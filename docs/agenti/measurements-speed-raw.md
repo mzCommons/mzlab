@@ -39,6 +39,11 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | App: provisional TIC of a native `.raw` build from the scan head before the reader opens whole (`idxbuild_nat::early_then_open`, RAW-OPEN-PREVIEW-APP); `raw_times` «early TIC», best of 5, 4 vCPU | 0.017 s (PXD077492, 31.8 MB), 0.041 s (synthetic 890 MB, 24 000 scans) | 0.003 s; 0.009 s | −80 % |
 | App: `guscio` of a native sample made ready while its index is built (APP-OPEN-ENTRY, `natives_warm.rs`); synthetic `.raw` 890 MB, 24 000 scans, 4 vCPU cloud, release, `examples/entry_times.rs`, 5 alternate runs, median: `lr_entry` | 0.304 s | 0.210 s | −31 % |
 | Same runs: `lr_index` (the warm thread runs beside the decoders; within the noise of the runs) | 1.495 s | 1.447 s | −3 % |
+| Site load of a 1.5 GB DDA `.raw` (RAW-OPEN-WAITS): the copy not flushed, the light header for the builder, the reader and the header of the entry ready before the index ends; headless Chromium, isolated page, persistent profile, 4 vCPU cloud, 6 alternate runs, median [min-max], drop to usable row; `.mzidx` SHA-256 and row of the file identical | 12.64 s [12.34-13.17] | 11.45 s [11.03-12.13] | −9 % |
+| Same runs: from the end of the copy to the start of the index (the disk; more on a slower one) | 0.76 s | 0.19 s | −75 % |
+| Same change, four public `.raw` of 140-220 MB, 3 runs each, median | 5.04; 5.09; 3.87; 7.41 s | 4.45; 4.43; 3.81; 6.39 s | −12 %; −13 %; −2 %; −14 % |
+| App, the 1.5 GB file (`entry_times`, 3 runs): `lr_index` 3.85 s, `lr_entry` 0.48 s; it has none of the three waits (read in place, light header, `natives_warm.rs`) | 4.3 s | not changed | |
+| `probe` of the `sciex` module from the block heads (WIFF-PROBE-LIGHT), headless Chromium, `File` reads, N=10 interleaved, median; synthetic 32 MB survey run (on real TOF and QTRAP pairs, known from their method, about −90 % and at most 1 MB of the `.wiff.scan` read) | 225 ms | 93 ms | −59 % |
 
 ## Parent-scan lookup (synthetic, 50,000 scans, all MS2)
 

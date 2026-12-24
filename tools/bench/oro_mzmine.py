@@ -103,8 +103,10 @@ def write(path: Path) -> str:
         specs.append(sm._scan(n, rt, 1, mz[o], it[o], filt=sm.FILTER1, res=60000))
         tic.append(float(it.sum()))
     chroms = [ds._chrom(0, "TIC", rts, np.array(tic))]
-    path.write_text(ds._hr_head("exploris", False, nome) + f'<spectrumList count="{len(specs)}" defaultDataProcessingRef="pwiz_Reader_Thermo_conversion">' + "".join(specs) + "</spectrumList>"
+    part = path.with_name(f"{path.name}.{os.getpid()}.part")          # several test programs write the same folder at once: a reader never sees half a file
+    part.write_text(ds._hr_head("exploris", False, nome) + f'<spectrumList count="{len(specs)}" defaultDataProcessingRef="pwiz_Reader_Thermo_conversion">' + "".join(specs) + "</spectrumList>"
                     + f'<chromatogramList count="{len(chroms)}" defaultDataProcessingRef="pwiz_Reader_Thermo_conversion">' + "".join(chroms) + "</chromatogramList></run></mzML>", encoding="utf-8", newline="\n")      # LF on every system: the sha256 below must not depend on the platform
+    os.replace(part, path)
     return content_sha(path.read_bytes())
 
 

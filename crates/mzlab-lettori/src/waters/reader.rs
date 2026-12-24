@@ -11,11 +11,12 @@ use super::load::Loading;
 use super::sides::Table;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::Header;
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
 };
+use mzlab_core::wiff::dad::DadData;
 
 const FUNCTNS: &str = "_FUNCTNS.INF";
 const FIRST_DAT: &str = "_FUNC001.DAT";
@@ -64,6 +65,8 @@ impl Reader for WatersReader {
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let n = self.index_without_tic(c)?.len();
+        // the UV scans are checked when the matrix is read; what stops that read is told to who asks for the matrix
+        let _ = self.optical();
         // the scans of a SIR/MRM function are checked when its channels are decoded
         if self.funs.iter().any(|f| f.f.mirato()) {
             self.all_chromatograms(c)?;
@@ -91,7 +94,8 @@ impl Reader for WatersReader {
             f.dat.ok_or_else(|| read_error("no DAT"))?,
         );
         let (off, len) = idx::extension(&f.righe, r, cod.width() as u64, f.dat_len)?;
-        let tar = f.tar.for_mark(f.righe[r].mark);
+        let row = &f.righe[r];
+        let (tar, profile) = (f.tar.for_row(row), cod.profilo(row));
         let (livello, polarity, rt, precursor) = (v.livello, v.polarita, v.rt, v.precursore);
         let id = v.id.clone();
         let filter = v.filtro.clone();
@@ -103,7 +107,7 @@ impl Reader for WatersReader {
             level: livello,
             rt,
             polarity,
-            profile: cod.profilo(),
+            profile,
             filter,
             precursor,
             mz,
@@ -127,13 +131,7 @@ impl Reader for WatersReader {
         if let Some((a, b)) = f.f.interval() {
             out.push(field("scan range", format!("{a}-{b}"), Some("m/z")));
         }
-        let ce = f
-            .sts
-            .as_ref()
-            .and_then(|t| t.value("Collision Energy", r))
-            .filter(|&x| x > 0.0)
-            .or(f.ext.ce);
-        if let Some(ce) = ce {
+        if let Some(ce) = energy(f, r) {
             out.push(field("collision energy", ce.to_string(), Some("eV")));
         }
         if let Some((a, b)) = f.ext.rampa {
@@ -149,14 +147,18 @@ impl Reader for WatersReader {
             // MSe: the whole range is fragmented, msconvert's 775 +- 725 m/z "precursor" is only the scan range
             out.push(field(
                 "acquisition",
-                "MSe, no precursor selection".into(),
+                [
+                    "MSe, no precursor selection",
+                    "SONAR, summed over the quadrupole positions",
+                ][usize::from(f.ext.sonar)]
+                .into(),
                 None,
             ));
         }
         if let Some(p) = v.precursore {
             out.push(field("precursor", p.to_string(), Some("m/z")));
         }
-        let stored = f.righe[r].mark == idx::CALIBRATED;
+        let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
         if let Some(t) = &f.sts {
             let note =
@@ -166,6 +168,20 @@ impl Reader for WatersReader {
             }
         }
         Ok(out)
+    }
+
+    /// The scan range of the function and, for an MS2 spectrum (MSe too, which has no precursor), its collision energy: the cell of a Q-TOF or of a triple quadrupole is a beam-type one.
+    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let Ok((f, r, _)) = self.entry(c, k) else {
+            return SpectrumExtra::default();
+        };
+        let fragmented = s.level > 1;
+        SpectrumExtra {
+            window: f.f.interval(),
+            ce: energy(f, r).filter(|_| fragmented),
+            beam: fragmented,
+            ..Default::default()
+        }
     }
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
@@ -188,6 +204,13 @@ impl Reader for WatersReader {
             .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
     }
 
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        if c != 0 {
+            return Err(Error::new("error.badIndex").with("c", c));
+        }
+        Ok(self.optical()?.cloned())
+    }
+
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         if c != 0 {
             return Err(Error::new("error.badIndex").with("c", c));
@@ -203,6 +226,12 @@ impl Reader for WatersReader {
         self.ready()?;
         super::doc::document(self)
     }
+}
+
+/// The collision energy of scan `r` in eV: the one its `.STS` row holds, else the one the method gives the function.
+fn energy(f: &Fun, r: usize) -> Option<f64> {
+    let row = f.sts.as_ref().and_then(|t| t.energy(r));
+    row.filter(|&x| x > 0.0).or(f.ext.ce)
 }
 
 impl WatersReader {
@@ -263,6 +292,8 @@ impl Fun {
     pub(super) fn decoded(&self) -> bool {
         if self.f.mirato() {
             matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
+        } else if self.f.optical() {
+            self.larg == Some(super::uv::WIDTH) || self.righe.iter().all(|r| r.count == 0)
         } else {
             self.cod.is_some()
         }
@@ -275,7 +306,7 @@ pub struct WatersReader {
     pub(super) testata: WatersHeader,
     pub(super) ext: Extern,
     pub(super) inlet: Option<Inlet>,
-    pub(super) analogiche: Vec<super::chroms::Analog>,
+    pub(super) analogiche: Vec<super::analog::Analog>,
     pub(super) samples: Vec<Sample>,
     pub(super) indice: Vec<ScanEntry>,
     /// For each row of `indice`: (function, row of its IDX).
@@ -290,6 +321,8 @@ pub struct WatersReader {
     pub(super) warnings: Vec<(String, String)>,
     pub(super) sha1: Option<Vec<Option<String>>>,
     chroms: Option<Vec<Chromatogram>>,
+    /// The matrix of the diode array once read (`Some(None)`: there is none).
+    pub(super) uv: Option<Option<DadData>>,
 }
 
 fn level_of(funs: &[Fun], i: usize) -> u8 {
@@ -303,6 +336,7 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
         Mode::Ms => {
             let partner = funs.iter().any(|g| {
                 g.f.indice != f.indice
+                    && g.f.scanning()
                     && !g.f.riferimento()
                     && g.ext.mode == Mode::Ms
                     && g.ext.rampa.is_none()
@@ -313,7 +347,7 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
                 1
             }
         }
-        _ if f.indice == 1 || funs.len() == 1 => 1,
+        _ if f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
         _ => 2,
     }
 }
@@ -325,7 +359,7 @@ fn unknown_variant(name: &str, funs: &[Fun], without_analog: bool) -> Result<()>
     if !without_analog
         || funs
             .iter()
-            .any(|f| data(f) && (f.f.mirato() || f.cod.is_some()))
+            .any(|f| data(f) && (f.f.mirato() || f.decoded()))
     {
         return Ok(());
     }
@@ -413,7 +447,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         funs[i].livello = level_of(&funs, i);
     }
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
-    let (analogiche, a) = super::chroms::analog(&mut c);
+    let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);
     }
@@ -441,6 +475,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         warnings,
         sha1: None,
         chroms: None,
+        uv: None,
     };
     Ok(Box::new(l.with_index()))
 }

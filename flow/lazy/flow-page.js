@@ -43,8 +43,9 @@
     const root = el("div", { class: "flw", id: "fl-root" }, top, pal.root, main);
     sec.textContent = ""; sec.append(root);
 
+    // the saved plan names the files open in Data, not the placeholder input, and what they decide: `flow run` finds them and runs what the page runs
     const download = () => {
-      const a = el("a", { href: URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })), download: "flow.mzflow.json" });
+      const a = el("a", { href: URL.createObjectURL(new Blob([F.exportText(F.runPlanFromData ? F.runPlanFromData(S).plan : S.plan)], { type: "application/json" })), download: "flow.mzflow.json" });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
     const fileInput = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fl-file", onchange: async (/** @type {any} */ e) => {
@@ -134,7 +135,7 @@
       sec.dispatchEvent(new CustomEvent("flow:changed", { bubbles: true }));
       F.learnFacets(() => refresh(null, true));
     }
-    S.refresh = refresh; S.undo = doUndo; S.redo = doRedo; S.download = download;
+    S.refresh = refresh; S.undo = doUndo; S.redo = doRedo; S.download = download; S.open = () => fileInput.click();
     /** @type {any} */ (sec).__flow = S;
     refresh(null);
   };

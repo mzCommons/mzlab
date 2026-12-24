@@ -18,6 +18,14 @@ pub const MAX_LABEL_BYTES: usize = 4096;
 pub type Point = (f64, f64);
 pub type Rgb = [u8; 3];
 
+/// Horizontal reference of the baseline point. Legacy scenes use Start.
+#[derive(Clone, Copy, Debug)]
+pub enum Anchor {
+    Start,
+    Middle,
+    End,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub enum Primitive<'a> {
     /// Open path with round joins and butt caps. Use separate paths for gaps.
@@ -26,9 +34,10 @@ pub enum Primitive<'a> {
         width: f64,
         color: Rgb,
     },
-    /// Single line, positioned at the start of its alphabetic baseline.
+    /// Single line, positioned on its alphabetic baseline.
     Label {
         at: Point,
+        anchor: Anchor,
         text: &'a str,
         size: f64,
         color: Rgb,

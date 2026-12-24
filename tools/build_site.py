@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import css_join  # noqa: E402
 import css_min  # noqa: E402
 import js_min  # noqa: E402
+import site_packs  # noqa: E402
 import startup_packs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -205,11 +206,11 @@ def bundle_lang(static: Path) -> None:
 
 
 def file_hashes(out: Path) -> dict:
-    """SHA-256 and size of every file of the site, by path under `out` (sw.js, the manifest itself and the service worker's manifest left out)."""
+    """SHA-256 and size of every file of the site, by path under `out` (sw.js, the manifest itself, the service worker's manifest and the packs left out)."""
     files = {}
     for f in sorted(out.rglob("*")):
         rel = f.relative_to(out).as_posix()
-        if f.is_file() and rel not in ("sw.js", "static/manifest.json", "static/sw-manifest.json"):
+        if f.is_file() and rel not in ("sw.js", "static/manifest.json", "static/sw-manifest.json") and not rel.startswith(site_packs.DIR):
             data = f.read_bytes()
             files[rel] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
     return files
@@ -217,29 +218,39 @@ def file_hashes(out: Path) -> dict:
 
 def write_manifest(out: Path, version: str) -> None:
     """static/manifest.json: SHA-256 and size of every file of the site (the desktop app downloads only the ones that changed),
-    the commit as `version` and `desktop_min`, the oldest native desktop binary this web part works with (crates/mzlab-desktop/DESKTOP_MIN).
+    the commit as `version`, its date as `built` (the app never goes back to an older one) and `desktop_min`, the oldest native desktop binary
+    this web part works with (crates/mzlab-desktop/DESKTOP_MIN).
     sw.js is left out (the desktop app has no service worker) and so is the manifest itself, and so are the start-up packs (the app's loader never reads them)."""
     desktop_min = (ROOT / "crates" / "mzlab-desktop" / "DESKTOP_MIN").read_text(encoding="utf-8").strip()
     files = {p: h for p, h in file_hashes(out).items() if not p.startswith("static/" + startup_packs.PREFIX)}
-    doc = {"version": version, "desktop_min": desktop_min, "files": files}
+    built = git_commit_time()
+    doc = {"version": version, "desktop_min": desktop_min, "files": files} | ({"built": built} if built else {})
     (out / "static" / "manifest.json").write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
 
 
+# The page reads the texts from the bundles of `bundle_lang`; their sources stay in the site and out of the offline copy
+LANG_SOURCES = ("static/lang/en/", "static/lang/contesto/")
 # The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start
 ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/")
 
 
-def seal_sw(out: Path) -> None:
-    """Names the service worker's cache after the site as it will be published: writes `static/sw-manifest.json` ({app, files: path -> SHA-256,
+def seal_sw(out: Path, packs: bool = False) -> None:
+    """Names the service worker's cache after the site as it will be published: writes `static/sw-manifest.json` ({app, commit, files: path -> SHA-256,
     nofill: the big ones and the packages a user downloads on request, fetched only when used} of every file the worker may cache) and puts `app`, a hash of those paths and hashes, into sw.js. Runs again after the parts (.wasm,
-    packages) are in place (`--build-json`), so a change in any of them is a new cache and a cached file is always the right version."""
+    packages) are in place (`--build-json`), so a change in any of them is a new cache and a cached file is always the right version.
+    `packs`: also writes the packs an empty cache is filled from (tools/site_packs.py)."""
     # .nojekyll: GitHub Pages answers 404 for it, so a manifest listing it left the background fill failing for ever (no `.fill-done`, old caches kept)
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
     files = {p: h["sha256"] for p, h in found.items()}
-    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST) or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
+    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST + LANG_SOURCES) or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
     app = hashlib.sha1("".join(f"{p}\0{h}\n" for p, h in sorted(files.items())).encode()).hexdigest()[:10]
-    (out / "static" / "sw-manifest.json").write_text(json.dumps({"app": app, "files": files, "nofill": nofill}, indent=0, sort_keys=True), encoding="utf-8")
+    commit = re.search(r'MZLAB_COMMIT = "([^"]*)"', (out / "static" / "version.js").read_text(encoding="utf-8")) if (out / "static" / "version.js").is_file() else None
+    doc = {"app": app, "commit": commit.group(1) if commit else "", "files": files, "nofill": nofill}      # commit: what an open page knows of its own version
+    fill = {p: h["size"] for p, h in found.items() if p not in set(nofill)}
+    if packs and site_packs.build(out, fill):
+        doc["packs"] = True
+    (out / "static" / "sw-manifest.json").write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8")
     text = (out / "sw.js").read_text(encoding="utf-8")
     sealed, n = re.subn(r'const APPV = "[^"]*";', f'const APPV = "{app}";', text)
     if n != 1:
@@ -255,6 +266,16 @@ def git_commit_date() -> str:
     except Exception:
         d = ""
     return d if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else ""
+
+
+def git_commit_time() -> int | None:
+    """The commit time of HEAD in seconds since 1970 (not the clock: the same commit gives the same site), None outside a checkout."""
+    try:
+        import subprocess
+        t = subprocess.run(["git", "show", "-s", "--format=%ct", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    except Exception:
+        t = ""
+    return int(t) if t.isdigit() else None
 
 
 def git_commit() -> str:
@@ -311,12 +332,13 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "site")
     ap.add_argument("--release", action="store_true", help="a release build: MZLAB_BUILD is the plain version, else version+commit (X.Y.Z+abc1234, as the CLI and the app print it)")
     ap.add_argument("--build-json", action="store_true", help="only write static/build.json, seal the service worker and write the manifest again, once the .wasm files are in the site")
+    ap.add_argument("--packs", action="store_true", help="with --build-json: also write the packs of the offline copy (tools/site_packs.py), for the published site")
     a = ap.parse_args()
     out = a.out
     if a.build_json:
         ver = json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["version"]
         write_build_json(out, ver)
-        seal_sw(out)
+        seal_sw(out, a.packs)
         # LAST: the manifest hashes build.json and the .wasm files that were not there when the first one was written
         write_manifest(out, json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["commit"])
         return
@@ -369,6 +391,10 @@ def main() -> None:
     (static / "sw.js").unlink()
     big = "v-" + hashlib.sha1(b"".join(f.name.encode() + f.read_bytes() for f in sorted((static / "vendor").rglob("*")) if f.is_file())).hexdigest()[:8]   # the content, not the size: a same-size change must not be served from the old cache
     (out / "sw.js").write_text(sw.replace("__BIG__", big), encoding="utf-8")
+    kdir = static / "vendor" / "ketcher"
+    if kdir.is_dir():
+        kfiles = sorted(f.relative_to(kdir).as_posix() for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm"))
+        (static / "ketcher-files.json").write_text(json.dumps(kfiles), encoding="utf-8")
     # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
     before, after = js_min.shrink_site(static)
     print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")

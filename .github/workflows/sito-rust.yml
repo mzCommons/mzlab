@@ -46,6 +46,7 @@ jobs:
       actions: read   # tools/ci_same_commit.py lists the push runs of the commit
     outputs:
       run: ${{ steps.diff.outputs.run }}
+      start: ${{ steps.diff.outputs.start }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +71,8 @@ jobs:
           # the filter is derived in tools/ci_inputs.py: crates, web, tools the steps below call (and their imports), tools/moduli/, toolchain files, docs/schemi/ and the files the crates embed or read; an error runs everything.
           # On a pull request the native sources of the desktop app are no input (no crate depends on the app and no step here reads them); a push to main counts them as before.
           python3 tools/ci_inputs.py site "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+          # the files that decide whether the first visit loads at all: `sito-e2e` opens the page in Firefox too when one changed
+          if git diff --quiet "$BASE" "$GITHUB_SHA" -- mzlab/web/sw.js mzlab/web/sw-packs.js mzlab/web/browser.js mzlab/web/nomi.js; then echo "start=false" >> "$GITHUB_OUTPUT"; else echo "start=true" >> "$GITHUB_OUTPUT"; fi
 
   sito-wasm-core:
     needs: sito-changes
@@ -394,6 +397,12 @@ jobs:
         run: |
           ls -l site/static/wasm/*.wasm | awk '{print "motore .wasm:", $5, "bytes"}'
           python tools/verifica.py --smoke --browser chromium --only "$SOLO"
+      # a service worker that Chromium accepts can leave the first visit of Firefox loading for ever (#7894): seen only by the nightly run, after the site was published
+      - name: The page opens in Firefox (service worker or start-up files changed)
+        if: ${{ !cancelled() && needs.sito-changes.outputs.start == 'true' && !inputs.solo }}
+        run: |
+          python tools/ci_apt_sources.py --playwright firefox
+          python tools/verifica.py --smoke --browser firefox --only "e2e_isolamento,e2e_groups_drag"
       # post-merge net, push to main only (never a pull request, not a required check): the areas that broke unseen between two nightly runs (groups, load folder, Ketcher focus, integration, QA/QC, panel headers, tour); a red step marks the run of the commit red in the actions list
       - name: e2e of the user paths (push to main only)
         if: ${{ !cancelled() && github.event_name == 'push' && !inputs.solo }}
@@ -437,21 +446,21 @@ jobs:
           path: |
             ~/.cargo/bin/wasm-bindgen
           key: ${{ steps.cache3.outputs.cache-primary-key }}
-  # Short summary of the three .wasm builds and their size gate (5% tolerance): it needs no e2e, so it ends minutes before `sito` and is stable enough to be a
-  # REQUIRED check of main (ruleset step in docs/agenti/ci-selection.md). Without it, auto-merge waits only for the checks of test.yml and rust.yml and a PR with a module over its cap is merged (#5156).
+  # Summary of the three .wasm builds, their size gate (5% tolerance) and `sito-e2e`: a REQUIRED check of main (docs/agenti/ci-selection.md). Without it, auto-merge waits only
+  # for the checks of test.yml and rust.yml and merges a PR with a module over its cap (#5156) or with a red site e2e (22 Dec 2026).
   sito-wasm:
     if: always()
-    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b]
+    needs: [sito-changes, sito-wasm-core, sito-wasm-feat-a, sito-wasm-feat-b, sito-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The three .wasm builds passed their caps (or were skipped because no path of the filter changed)
+      - name: The three .wasm builds passed their caps and the site e2e are green (or were skipped because no path of the filter changed)
         run: |
-          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}"
+          echo "sito-changes: ${{ needs.sito-changes.result }} (run=${{ needs.sito-changes.outputs.run }}); core: ${{ needs.sito-wasm-core.result }}, feat-a: ${{ needs.sito-wasm-feat-a.result }}, feat-b: ${{ needs.sito-wasm-feat-b.result }}, sito-e2e: ${{ needs.sito-e2e.result }}"
           test "${{ needs.sito-changes.result }}" = success
-          # the filter must have said so: an empty output (the tool failed) is no reason to accept three skipped builds
+          # the filter must have said so: an empty output (the tool failed) is no reason to accept skipped jobs
           case "${{ needs.sito-changes.outputs.run }}" in true) want=success ;; false) want=skipped ;; *) echo "sito-changes gave no run decision"; exit 1 ;; esac
-          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}"; do test "$r" = "$want"; done
+          for r in "${{ needs.sito-wasm-core.result }}" "${{ needs.sito-wasm-feat-a.result }}" "${{ needs.sito-wasm-feat-b.result }}" "${{ needs.sito-e2e.result }}"; do test "$r" = "$want"; done
 
   sito:
     if: always()

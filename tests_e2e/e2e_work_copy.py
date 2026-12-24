@@ -1,17 +1,15 @@
-"""The user's saved work leaves the old address and comes back whole: the notice page (tools/moved_stub) makes the copy, a drop on the site restores it over other work, and a cut copy,
-a missing part or a full disk never costs anything in silence. Also the passage from the legacy database qqq_lab, interrupted half way. The two addresses are the real ones, answered by this test."""
+"""A copy of the user's saved work comes back whole: esporta-dati.js makes the copy, the site restores it over other work, and a cut copy,
+a missing part or a full disk never costs anything in silence. Also the passage from the legacy database qqq_lab, interrupted half way."""
 # covers: mzlab/web/esporta-dati.js, mzlab/web/esporta-dati-worker.js, mzlab/web/importa-dati.js, mzlab/web/zip-open.js, mzlab/web/qqq-db.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-import io, json, mimetypes, tempfile, zipfile
+import json, tempfile, zipfile
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_work_copy.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + " | ".join(l.strip() for l in str(e).split("\n") if l.strip())[:600]))
-OLD, NEW = "https://freeesta.github.io/mzlab/", "https://mzcommons.github.io/mzlab/"
-STUB = ROOT / "tools" / "moved_stub"
 r = Run(port=8893, wd="/tmp/wd_workcopy")
 tmp = Path(tempfile.mkdtemp(prefix="workcopy"))
 OPEN = """const open = (n, v, up) => new Promise((ok, no) => { const q = indexedDB.open(n, v); q.onupgradeneeded = () => up && up(q.result); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
@@ -29,23 +27,11 @@ SEED = "async () => {" + OPEN + """
   localStorage.setItem('mzlab.nbpending', nb('last change', 2000)); localStorage.setItem('mzlab.calc', '{"from":"old"}'); localStorage.setItem('mzlab.llm.token', 'SECRET'); localStorage.setItem('mzlab.dev.copies', '3');
   const lib = await (await navigator.storage.getDirectory()).getDirectoryHandle('librerie', { create: true }), w = await (await lib.getFileHandle('mine.msp', { create: true })).createWritable(); await w.write('NAME: invented\\n'); await w.close();
 }"""
-# everything the browser holds for the address, to the last record
-HELD = "async () => {" + OPEN + """
-  const out = { ls: { ...localStorage }, dbs: {}, opfs: [] };
-  for (const i of await indexedDB.databases()) { const d = await open(i.name), v = { ver: d.version }; for (const s of d.objectStoreNames) v[s] = await all(d, s); d.close(); out.dbs[i.name] = v; }
-  const walk = async (d, at) => { for await (const [n, h] of d.entries()) h.kind === 'file' ? out.opfs.push(at + n + (await h.getFile()).size) : await walk(h, at + n + '/'); }; await walk(await navigator.storage.getDirectory(), '');
-  return JSON.stringify(out); }"""
 STATE = "async () => {" + OPEN + """
   const db = await open('mzlab_lab'), kv = await all(db, 'kv'), out = { nb: JSON.parse(kv.notebook || '{}'), kv: Object.keys(kv).sort(), lists: Object.keys(await all(db, 'user_lists')).sort(), mols: Object.keys(await all(db, 'molecules')).sort(), calc: localStorage.getItem('mzlab.calc'), token: localStorage.getItem('mzlab.llm.token'), pending: localStorage.getItem('mzlab.nbpending') };
   db.close(); out.libs = {};
   try { for await (const [n, h] of (await (await navigator.storage.getDirectory()).getDirectoryHandle('librerie')).entries()) if (h.kind === 'file') out.libs[n] = await (await h.getFile()).text(); } catch (e) {}
   return out; }"""
-def answer(route):
-    u = route.request.url.split("?")[0].split("#")[0]
-    if u.startswith(OLD): return route.fulfill(body=(STUB / "index.html").read_text() if u == OLD else "<!doctype html>", content_type="text/html")
-    f = ROOT / "site" / u[len(NEW):]
-    if not f.is_file(): return route.fulfill(status=404, body="")
-    route.fulfill(body=f.read_bytes(), content_type="application/wasm" if f.suffix == ".wasm" else mimetypes.guess_type(f.name)[0] or "text/plain", headers={"Access-Control-Allow-Origin": "*"})
 def rezip(src, name, change):
     """The archive again, stored, with one entry changed (None = left out)."""
     out = tmp / name
@@ -57,23 +43,20 @@ def rezip(src, name, change):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); r.b = b
-        old = b.new_context(locale="en-US", accept_downloads=True); old.route("https://*.github.io/**", answer)
         copy = tmp / "mzlab-dati-copy.zip"
         def leaves():
-            q = old.new_page(); errs = []; q.on("pageerror", lambda e: errs.append(str(e)))
-            q.goto(OLD); hold(q, 300); assert not q.locator("#work").is_visible(), "a browser with no saved work is offered a copy"
-            q.goto(OLD + "seed"); q.evaluate(SEED); held = q.evaluate(HELD); q.goto(OLD); q.wait_for_selector("#save", state="visible")
-            with q.expect_download(timeout=60000) as d: q.click("#save")
-            d.value.save_as(copy); q.wait_for_function("document.querySelector('#said').textContent.startsWith('Saved mzlab-dati-')")
-            assert not errs, errs
-            assert q.evaluate(HELD) == held, "the notice changed what the old address holds"
+            # a page of the same address without the program, so that nothing but the seed is saved; the download helper of the page is given here
+            q = b.new_context(accept_downloads=True).new_page(); q.goto(f"http://127.0.0.1:{r.port}/static/nomi.js"); q.evaluate(SEED)
+            q.evaluate("() => { window.saveBlob = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.documentElement.append(a); a.click(); }; }")
+            with q.expect_download(timeout=60000) as d: out = q.evaluate("async () => (await import('/static/esporta-dati.js')).run()")
+            d.value.save_as(copy); assert out["unread"] == [] and out["name"].startswith("mzlab-dati-"), out
             z = zipfile.ZipFile(copy); assert z.testzip() is None
             assert set(z.namelist()) == {"manifesto.json", "localStorage.json", "indexeddb/kv.json", "indexeddb/user_lists.json", "indexeddb/molecules.json", "opfs/librerie/mine.msp"}, z.namelist()
             kv = json.loads(z.read("indexeddb/kv.json")); assert [x["key"] for x in kv] == ["notebook"], kv
             assert json.loads(kv[0]["value"])["memo"] == "last change", "the last change, not confirmed by the engine, is not in the copy"
             assert [x["key"] for x in json.loads(z.read("indexeddb/user_lists.json"))] == ["usr_old", "usr_qqq"], "a list of the legacy database is not in the copy"
             assert "SECRET" not in z.read("localStorage.json").decode()
-        step("the notice at the old address saves everything the user made, the last change included", leaves)
+        step("the copy holds everything the user made, the last change included", leaves)
 
         ctx = b.new_context(locale="en-US", accept_downloads=True, viewport={"width": 1280, "height": 900}, service_workers="block"); pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         base = f"http://127.0.0.1:{r.port}/"
@@ -127,6 +110,43 @@ try:
             pg.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000); pg.evaluate("nbEnsure()")
             assert pg.evaluate("[NB.memo, NB.onlyhere]") == ["typed at the last moment", "x"]
         step("the downloaded copy brings the replaced work back", undo)
+        def interrupted(move, fault):
+            # Exercise the shipped worker against real storage. Interrupt only the operation under test.
+            test = b.new_context(service_workers="block")
+            page = test.new_page(); page.goto(base + "static/nomi.js"); page.evaluate(SEED)
+            worker = "**/esporta-dati-worker.js*"
+            setup = "" if move else "delete FileSystemFileHandle.prototype.move;"
+            if fault == "short":
+                setup += """const proto = FileSystemSyncAccessHandle.prototype, put = proto.write;
+                  proto.write = function(data, opts) { return opts.at ? 4294967288 : put.call(this, data.subarray(0, 1), opts); };"""
+            elif fault in ("close", "reject"):
+                setup += """const stream = FileSystemWritableFileStream.prototype, put = stream.write;
+                  stream.write = async function(data) { await put.call(this, data.subarray(0, 1));
+                    if (MODE) throw new Error("full");
+                    postMessage({paused:true}); await new Promise(() => {}); };""".replace("MODE", json.dumps(fault == "reject"))
+            def inject(route):
+                response = route.fetch()
+                route.fulfill(response=response, body=setup + "\n" + response.text())
+            test.route(worker, inject)
+            try:
+                reply = page.evaluate("""async () => {
+                  const w = new Worker('/static/esporta-dati-worker.js', {type:'module'});
+                  return new Promise((ok, fail) => {
+                    w.onerror = e => fail(e.message); w.onmessage = e => ok(e.data);
+                    w.postMessage({op:'opfs', files:[{path:'librerie/mine.msp', bytes:new TextEncoder().encode('replacement')}]});
+                  });
+                }""")
+                if fault == "close": assert reply.get("paused"), reply
+                else: assert reply.get("failed") == (["librerie/mine.msp"] if fault else []), reply
+                page.close()
+                reopened = test.new_page(); reopened.goto(base + "static/nomi.js")
+                libs = reopened.evaluate(STATE)["libs"]
+                assert libs["mine.msp"] == ("NAME: invented\n" if fault else "replacement"), libs
+                if fault == "reject": assert "replacement" in [v for k, v in libs.items() if k.endswith(".tmp")], libs
+            finally: test.close()
+        for move, fault in [(True, "short"), (False, "short"), (False, "reject"), (False, "close"), (False, "")]:
+            step(f"library after reopening, move={move}, {fault or 'complete'}", lambda: interrupted(move, fault))
+
 
         def no_room():
             """The copy holds a library of 8 MB and the browser has room for 1."""

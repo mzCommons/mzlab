@@ -16,7 +16,7 @@ export const LINKS = [
 const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (globalThis).I18N.t(k, p);
 const OUT = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>';
 
-/** The libraries the site does not offer ready, as rows for the one list of the window: name, address, tooltip with the exact file. */
+/** The libraries the site does not offer ready, as rows for the one list of the window: name, address and the lines of the tooltip (why, the exact file, licence). */
 export async function rows(/** @type {string[]} */ readyIds = []) {      // a library the catalogue already offers is not repeated as a link
-  return LINKS.filter(l => !readyIds.some(r => r === l.id || r.startsWith(l.id + "-"))).map(l => ({ name: l.name, url: l.url, out: OUT, why: t(`lib.web.why.${l.id}`), tip: `${t(l.key || "lib.web.get", { file: l.file })}\n${t(`lib.web.why.${l.id}`)} · ${l.license}` }));
+  return LINKS.filter(l => !readyIds.some(r => r === l.id || r.startsWith(l.id + "-"))).map(l => ({ id: l.id, name: l.name, url: l.url, out: OUT, why: t(`lib.web.why.${l.id}`), get: t(l.key || "lib.web.get", { file: l.file }), license: t("lib.cont.link.note", { license: l.license }) }));
 }

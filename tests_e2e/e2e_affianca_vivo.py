@@ -16,11 +16,17 @@ try:
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("E.panels.filter(q => q.type === 'spec').slice(1).forEach(q => q.close && q.close())"); wait_for_js(pg, "stackOrder().length === 2")
         order = lambda: pg.evaluate("stackOrder().map(q => q.id)")
-        settled = "stackOrder().every(q => !q.el.style.transform && Math.abs(q.el.getBoundingClientRect().top - document.querySelector('#dpanels').getBoundingClientRect().top - q.y) < 1.5) && !document.querySelector('.arrange-prev') && !document.querySelector('#dpanels.arrange-live')"
+        settled = "stackOrder().every(q => !q.el.style.transform && q.el.getBoundingClientRect().right <= innerWidth + 1 && Math.abs(q.el.getBoundingClientRect().top - document.querySelector('#dpanels').getBoundingClientRect().top - q.y) < 1.5) && !document.querySelector('.arrange-prev') && !document.querySelector('#dpanels.arrange-live')"
         rect = lambda i: pg.evaluate("(i) => { const r = stackOrder()[i].el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }", i)
         top, bot = order()
+        # the middle of the handle, once it is on top and has stayed put for 12 frames: after a change of width the bars above can still wrap and push the panels down
         def grip(i):
-            return pg.evaluate("(i) => { const q = stackOrder()[i]; q.el.dispatchEvent(new MouseEvent('mouseover')); const g = q.el.querySelector('.arrange-grip').getBoundingClientRect(); return [g.x + g.width / 2, g.y + g.height / 2]; }", i)
+            r = pg.evaluate("""(i) => new Promise(done => { let last = "", still = 0, n = 0; const f = () => {
+              const q = stackOrder()[i]; q.el.dispatchEvent(new MouseEvent('mouseover')); const g = q.el.querySelector('.arrange-grip'), r = g.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+              const top = document.elementFromPoint(x, y), key = x + "," + y; still = key === last && (y > innerHeight || g.contains(top)) ? still + 1 : 0; last = key;
+              if (still >= 12) done({ at: [x, y] }); else if (++n > 1200) done({ at: null, top: top && top.outerHTML.slice(0, 120), key }); else requestAnimationFrame(f); }; f(); })""", i)
+            assert r["at"], ("the handle is covered or never stops moving", r)
+            return r["at"]
         live = lambda: pg.evaluate("document.querySelector('#arrange-live').textContent")
         def shot(name):
             if SHOTS: os.makedirs(SHOTS, exist_ok=True); pg.screenshot(path=os.path.join(SHOTS, name + ".png"))
@@ -93,10 +99,11 @@ try:
             sc = lambda: pg.evaluate("document.scrollingElement.scrollTop")
             # scroll made over n frames (the edge scroll runs on FRAME: frames, not milliseconds)
             during = lambda n: pg.evaluate("(n) => new Promise(r => { const a = document.scrollingElement.scrollTop; let k = 0; const f = () => ++k < n ? FRAME.next(f) : r(document.scrollingElement.scrollTop - a); FRAME.next(f); })", n)
+            end = pg.evaluate("document.scrollingElement.scrollHeight - innerHeight")           # the range before the pick-up: the scroll stops there
             g = grip(0); off = g[1] - rect(0)[1]; y = 560 - 8
             pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0] + 10, g[1] + 20, steps=3); pg.mouse.move(g[0] + 10, y, steps=6)
             wait_for_js(pg, "document.scrollingElement.scrollTop > 150")
-            s1 = sc(); wait_for_js(pg, f"document.scrollingElement.scrollTop > {s1 + 40}")    # still scrolling with the pointer at rest
+            s1 = sc(); wait_for_js(pg, f"document.scrollingElement.scrollTop > {min(s1 + 40, end - 1)}")    # still scrolling with the pointer at rest, or already at the end
             assert abs(rect(0)[1] + off - y) < 30, ("the held panel does not stay under the pointer while the page scrolls", rect(0), y)
             wait_for_js(pg, "document.querySelector('.arrange-prev') !== null")
             pg.keyboard.press("Escape"); wait_for_js(pg, settled); moved = during(8)

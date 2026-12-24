@@ -21,6 +21,8 @@ pub(crate) struct Sample {
     pub listing: Vec<(u32, String, usize)>,
     /// A line for stderr when the file has several samples and none was asked for.
     pub note: String,
+    /// The precursor a window of product-ion scans is narrowed to (`--precursor`).
+    pub precursor: Option<f64>,
     pub routes: Routes<File>,
     pub mzml: Mzml<Box<dyn ReadAt>>,
     pub chroms: Vec<Chrom>,
@@ -62,6 +64,16 @@ impl ReadAt for Shell {
     fn reader(&mut self) -> Option<(&mut dyn mzlab_core::readers::Reader, usize)> {
         Some((self.l.as_mut(), self.k))
     }
+}
+
+/// The shell of sample `k` of `l`, with the reader behind it.
+pub(crate) fn shell_of(
+    mut l: Box<dyn mzlab_core::readers::Reader>,
+    k: usize,
+) -> Result<Mzml<Box<dyn ReadAt>>> {
+    let bytes = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    let size = bytes.len() as u64;
+    Ok(Mzml::new(Box::new(Shell { bytes, l, k }), size))
 }
 
 /// The mzML of the sample read (the file itself, or the shell the reader builds for a vendor sample) and the position of that sample in `ids`.
@@ -220,6 +232,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         container,
         listing,
         note,
+        precursor: None,
         routes,
         mzml: m,
         chroms,

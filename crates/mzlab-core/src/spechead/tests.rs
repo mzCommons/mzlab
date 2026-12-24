@@ -246,3 +246,86 @@ fn only_valid_draft_levels_take_precedence_over_the_body() {
         );
     }
 }
+
+/// An MS2 header whose level param is `level`.
+fn ms2_with(level: &str) -> Head {
+    let xml = format!(
+        r#"<spectrum id="s" defaultArrayLength="1">{level}<cvParam accession="MS:1000580" value=""/><userParam name="note" value="1"/><scanList count="1"><scan><cvParam accession="MS:1000016" value="1" unitAccession="UO:0000031"/></scan></scanList>
+<precursorList count="1"><precursor><selectedIonList count="1"><selectedIon><cvParam accession="MS:1000744" value="250.5"/></selectedIon></selectedIonList></precursor></precursorList></spectrum>"#
+    );
+    parse(&xml, &Groups::new()).unwrap()
+}
+
+#[test]
+fn a_broken_level_param_never_makes_an_ms2_an_ms1_and_is_told() {
+    let whole = ms2_with(r#"<cvParam cvRef="MS" accession="MS:1000511" value="2"/>"#);
+    assert_eq!((whole.level(), whole.odd()), (2, false));
+    // an empty value states nothing and is no damage
+    let empty = ms2_with(r#"<cvParam cvRef="MS" accession="MS:1000511" value=""/>"#);
+    assert_eq!((empty.level(), empty.odd()), (2, false));
+    // one byte changed: the name of the element, the accession, the name of its attribute
+    for level in [
+        r#"<cvPara/ cvRef="MS" accession="MS:1000511" value="2"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000/11" value="2"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000511" value="2/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000511 value="2"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000611" value="2"/>"#,
+        r#"<cvParam cvRef="MS" accessiom="MS:1000511" value="2"/>"#,
+        "",
+    ] {
+        let h = ms2_with(level);
+        assert_eq!((h.level(), h.odd()), (2, true), "{level}");
+        // what follows the broken param is read
+        assert_eq!((h.rt_minutes(), h.precursors.len()), (1.0, 1), "{level}");
+    }
+}
+
+#[test]
+fn an_ms1_without_a_level_is_not_odd_and_a_broken_param_of_another_term_is() {
+    let one = |p: &str| {
+        let xml = format!(r#"<spectrum id="s" defaultArrayLength="1">{p}</spectrum>"#);
+        let h = parse(&xml, &Groups::new()).unwrap();
+        (h.level(), h.odd())
+    };
+    assert_eq!(one(""), (1, false));
+    assert_eq!(
+        one(r#"<cvParam accession="MS:1000129" value=""/>"#),
+        (1, false)
+    );
+    assert_eq!(
+        one(r#"<cvPar#m accession="MS:1000129" value=""/>"#),
+        (1, true)
+    );
+}
+
+#[test]
+fn a_changed_byte_in_any_tag_of_the_header_is_told_and_the_rest_is_read() {
+    let text = r#"<spectrum index="2" id="scan=3" defaultArrayLength="1"><cvParam accession="MS:1000511" value="2"/><scanList><scan><cvParam accession="MS:1000016" value="1" unitAccession="UO:0000031"/></scan></scanList><precursorList count="1"><precursor/></precursorList>"#;
+    let whole = parse(text, &Groups::new()).unwrap();
+    assert!(!whole.odd() && whole.rt_minutes() == 1.0);
+    // a byte of the start tag, and the `<` of a param
+    for (from, to) in [
+        ("index", "/ndex"),
+        ("id=", "i/="),
+        (" default", "/default"),
+        ("\"1\"><cv", "\"1\">/cv"),
+        ("<scan>", "/scan>"),
+    ] {
+        let h = parse(&text.replacen(from, to, 1), &Groups::new()).unwrap();
+        assert_eq!((h.level(), h.odd()), (2, true), "{to}");
+    }
+}
+
+#[test]
+fn a_level_of_zero_states_no_level() {
+    // msconvert writes `ms level 0` on ordinary scans of some files, with `MSn spectrum` and no precursor
+    let plain = r#"<spectrum id="scan=1" index="0" defaultArrayLength="2"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="0"/>
+<cvParam cvRef="MS" accession="MS:1000580" name="MSn spectrum" value=""/>
+<scanList><scan><cvParam accession="MS:1000016" name="scan start time" value="0.5" unitAccession="UO:0000031" unitName="minute"/></scan></scanList>"#;
+    let h = parse(plain, &Groups::new()).unwrap();
+    assert_eq!((h.level(), h.odd()), (1, false));
+    let with_precursor = format!(
+        "{plain}<precursorList count=\"1\"><precursor><selectedIonList count=\"1\"><selectedIon><cvParam accession=\"MS:1000744\" name=\"selected ion m/z\" value=\"400.2\"/></selectedIon></selectedIonList></precursor></precursorList>"
+    );
+    assert_eq!(parse(&with_precursor, &Groups::new()).unwrap().level(), 2);
+}

@@ -84,7 +84,8 @@
         "blank_artefact": {"type": "integer"},
         "decreasing": {"type": "integer"},
         "unchanged": {"type": "integer"},
-        "no_signal": {"type": "integer"}
+        "no_signal": {"type": "integer"},
+        "unavailable": {"type": "integer"}
       }
     },
     "rows": {
@@ -96,21 +97,21 @@
           "id": {"type": "string", "description": "The id of the CSV row, or the 1-based row number of a .mzfeat."},
           "mz": {"type": "number"},
           "rt_min": {"type": "number"},
-          "ref_level": {"type": "number", "description": "Maximum of the reference columns."},
-          "blank_level": {"type": "number", "description": "Maximum of the blank columns."},
-          "max_treated": {"type": "number"},
-          "max_file": {"type": "string", "description": "The treated column with the maximum."},
+          "ref_level": {"type": ["number", "null"], "description": "Maximum of the reference columns."},
+          "blank_level": {"type": ["number", "null"], "description": "Maximum of the blank columns."},
+          "max_treated": {"type": ["number", "null"]},
+          "max_file": {"type": ["string", "null"], "description": "The treated column with the maximum."},
           "t_max_min": {"type": ["number", "null"], "description": "Time of the maximum of the per-time means; null without times."},
-          "ratio_ref": {"type": "number", "description": "(max_treated + pc) / (ref_level + pc)."},
-          "ratio_blank": {"type": "number", "description": "(max_treated + pc) / (blank_level + pc)."},
-          "log2fc_ref": {"type": "number"},
-          "log2fc_blank": {"type": "number"},
-          "absent_in_reference": {"type": "boolean", "description": "ref_level <= pseudocount."},
+          "ratio_ref": {"type": ["number", "null"], "description": "(max_treated + pc) / (ref_level + pc)."},
+          "ratio_blank": {"type": ["number", "null"], "description": "(max_treated + pc) / (blank_level + pc)."},
+          "log2fc_ref": {"type": ["number", "null"]},
+          "log2fc_blank": {"type": ["number", "null"]},
+          "absent_in_reference": {"type": ["boolean", "null"], "description": "ref_level <= pseudocount."},
           "shape": {"enum": ["rises", "rises_falls", "falls", "flat", null]},
           "rho": {"type": ["number", "null"], "description": "Spearman of the treated time course against time."},
           "blank_rho": {"type": ["number", "null"], "description": "Spearman of the blank columns against their times; null with fewer than 3 timed blanks."},
-          "class": {"enum": ["candidate", "blank_artefact", "decreasing", "unchanged", "no_signal"]},
-          "reasons": {"type": "array", "items": {"enum": ["below_pseudocount", "blank_level", "blank_rises", "absent_in_reference", "above_reference", "below_reference", "falls"]}}
+          "class": {"enum": ["candidate", "blank_artefact", "decreasing", "unchanged", "no_signal", "unavailable"]},
+          "reasons": {"type": "array", "items": {"enum": ["below_pseudocount", "blank_level", "blank_rises", "absent_in_reference", "above_reference", "below_reference", "falls", "missing_treated", "missing_reference", "missing_blank"]}}
         }
       }
     }

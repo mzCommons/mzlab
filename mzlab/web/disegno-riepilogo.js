@@ -94,6 +94,15 @@ function chosen(K, pieces, pieceMolfile) {
   return molfile ? { molfile, atoms: ids.map(id => atomOf(st.atoms.get(id))), single: all.length === 1 } : null;
 }
 
+let shown = /** @type {Piece|null} */ (null);
+/** The molecule of the summary, null when there is none or several; the event `mzlab-piece` follows each change. */
+export const shownPiece = () => shown;
+function show(/** @type {Piece|null} */ piece) {
+  if (piece?.molfile === shown?.molfile) return;
+  shown = piece;
+  document.dispatchEvent(new CustomEvent("mzlab-piece"));
+}
+
 /** @param {()=>DrawKet} editor @param {Pieces} pieces @param {Molfile} pieceMolfile
  * @param {()=>Precision} precision @param {(mf:string,f:string)=>Promise<string>} convertOf */
 export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf) {
@@ -115,6 +124,7 @@ export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf)
   });
   const refresh = async () => {
     const piece = snapshot();
+    show(piece);
     if (!piece) { invalidate(); return; }
     const { atoms, molfile, single } = piece;
     const key = JSON.stringify([molfile, atoms, single]);

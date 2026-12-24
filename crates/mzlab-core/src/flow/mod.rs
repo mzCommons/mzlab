@@ -4,14 +4,20 @@
 
 pub mod auto;
 mod auto_facts;
+pub mod auto_input;
 mod auto_json;
 mod auto_plan;
+mod auto_roles;
+mod auto_rows;
 pub mod auto_tp;
+mod auto_tp_text;
 pub mod batch;
 mod batch_json;
+mod batch_own;
 mod canon;
 mod check;
 mod check_format;
+mod check_params;
 mod command;
 mod line;
 #[cfg(test)]
@@ -37,6 +43,7 @@ pub use auto_json::auto_json;
 pub use batch_json::Room;
 pub use canon::{cache_key, canonical, value_text, Resolved};
 pub use check::{check, conversion_path, Platform, Problem};
+pub use check_params::param_problems;
 pub use command::{command, route as command_route};
 pub use line::{apply_set, apply_sets, line, route as line_route, sets_of};
 pub use lineage::{job_layers_text, job_lineage_text, lineage_from_text, written, Layer, Lineage};
@@ -116,6 +123,8 @@ pub struct Instance {
     pub ins: Vec<(String, Vec<Ref>)>,
     /// Only the values that differ from the defaults, in the order written.
     pub params: Vec<(String, Value)>,
+    /// The names in `params` whose value a person gave (`--set`, the Flow form), the key `user` of the file; the other values were written by whoever made the plan.
+    pub user: Vec<String>,
 }
 
 impl Instance {

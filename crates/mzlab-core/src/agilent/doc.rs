@@ -41,7 +41,7 @@ impl AgilentD {
     }
 }
 
-fn sample(d: &AgilentD) -> Option<V> {
+fn campione(d: &AgilentD) -> Option<V> {
     obj(vec![
         ("name", d.sample_name().and_then(text)),
         ("vial", d.seq("Vial").and_then(text)),
@@ -66,7 +66,7 @@ fn strumento(d: &AgilentD) -> Option<V> {
     ])
 }
 
-fn param(id: &str, label: &str, value: f64, unit: &str) -> Option<V> {
+pub(super) fn param(id: &str, label: &str, value: f64, unit: &str) -> Option<V> {
     obj(vec![
         ("id", text(id)),
         ("label", text(label)),
@@ -226,6 +226,9 @@ fn fields(d: &AgilentD, ident: &Ident) -> Vec<V> {
         .map(|i| {
             let mut c = Field::new(&i.origin, &i.name, &i.value);
             c.mappato = mapped(&i.origin, &i.name);
+            if c.mappato.is_none() {
+                c.mappato = super::lcdoc::mapped(&i.origin, &i.name, &i.value);
+            }
             c.identita = is_identity(&i.origin, &i.name) || ident.names(&i.value);
             c
         })
@@ -264,7 +267,7 @@ fn raw_texts(d: &AgilentD) -> Vec<V> {
     out
 }
 
-/// The blocks the reader keeps only as bytes and SHA-1 (`undecoded bytes` in the metadata).
+/// The blocks the reader keeps only as bytes and SHA-1 (`undecoded bytes` in the metadata), then what was left out (`AgilentD::notes`).
 fn warnings(d: &AgilentD) -> Vec<V> {
     let mut seen: Vec<&str> = Vec::new();
     for i in d.metadata.iter().filter(|i| i.name == "undecoded bytes") {
@@ -277,7 +280,10 @@ fn warnings(d: &AgilentD) -> Vec<V> {
     // a field of an unknown type skipped by its size is not damage: the program does not decode it
     let left_out = d.notes.iter().map(|o| {
         note(
-            if o.starts_with("MSScan.xsd:") {
+            if ["MSScan.xsd:", "IMSFrameMeth.xml:"]
+                .iter()
+                .any(|f| o.starts_with(f))
+            {
                 "meta.notDecoded"
             } else {
                 "meta.damaged"
@@ -295,6 +301,9 @@ impl AgilentD {
         let created = self
             .acquired()
             .map(|t| t.chars().take(19).collect::<String>());
+        let (sample, instrument, acquisition) = (campione(self), strumento(self), ms(self));
+        let (sample, instrument, acquisition) =
+            super::lcdoc::extend(self, sample, instrument, acquisition);
         // the data folder as the instrument PC named it: the first drive path of the sample file that ends in `.d`
         let path = self
             .metadata
@@ -307,14 +316,14 @@ impl AgilentD {
                     .ends_with(".d")
             })
             .map(|i| i.value.trim().to_string());
-        let doc = obj(vec![
+        let mut parts = vec![
             ("schema", Some(V::s(method::SCHEMA))),
             (
                 "origin",
                 method::origin_at(src, created.as_deref(), path.as_deref()),
             ),
-            ("sample", sample(self)),
-            ("instrument", strumento(self)),
+            ("sample", sample),
+            ("instrument", instrument),
             (
                 "operator",
                 obj(vec![
@@ -322,12 +331,16 @@ impl AgilentD {
                     ("computer", self.computer().and_then(text)),
                 ]),
             ),
-            ("ms", ms(self)),
+            ("ms", acquisition),
+        ];
+        parts.extend(super::lcdoc::sections(self));
+        parts.extend([
             ("fields", Some(V::Arr(fields(self, &ident)))),
             ("log", Some(V::Arr(super::audit::entries(&self.metadata)))),
             ("raw", Some(V::Arr(raw_texts(self)))),
             ("warnings", Some(V::Arr(warnings(self)))),
         ]);
+        let doc = obj(parts);
         doc.map_or_else(String::new, |d| d.json())
     }
 }

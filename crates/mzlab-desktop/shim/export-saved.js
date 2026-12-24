@@ -6,16 +6,15 @@
 export function notice(p, reveal) {
   const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ q = {}) => /** @type {any} */ (window).I18N.t(k, q);
   const g = /** @type {any} */ (window);
-  if (!p.ok) { if (typeof g.toast === "function") g.toast(t("err.export.failed", { name: p.name || "", reason: t("err.export.failed.why") })); return; }
   const box = document.createElement("div");
-  box.className = "toast-msg show"; box.setAttribute("role", "status"); box.style.pointerEvents = "auto";      // the toast container passes clicks through; this notice has a button
-  const text = document.createElement("span"); text.textContent = t("export.saved", { name: p.name || "", folder: p.folder || "" });
+  box.className = "toast-msg show"; box.setAttribute("role", p.ok ? "status" : "alert"); box.style.pointerEvents = "auto";      // the toast container passes clicks through; this notice has a button
+  const text = document.createElement("span"); text.textContent = p.ok ? t("export.saved", { name: p.name || "", folder: p.folder || "" }) : t("err.export.failed", { name: p.name || "", reason: t("err.export.failed.why") });
   const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = t("export.saved.show");
-  box.append(text, " ", b);
+  box.append(text); if (p.ok) box.append(" ", b);
   let host = document.getElementById("toast-container");
   if (!host) { host = document.createElement("div"); host.id = "toast-container"; host.className = "toast-container"; host.setAttribute("aria-live", "polite"); document.body.appendChild(host); }
   host.appendChild(box);
-  const close = typeof g.avvisoAuto === "function" ? g.avvisoAuto(box, { ms: 8000 }) : () => box.remove();
+  const close = typeof g.avvisoAuto === "function" ? g.avvisoAuto(box, { ms: p.ok ? 8000 : 20000 }) : () => box.remove();
   b.onclick = () => { reveal(); close(); };
 }
 

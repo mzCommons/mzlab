@@ -18,7 +18,10 @@ impl ReadAt for Counting {
 
 /// A non-indexed mzML with one spectrum per entry of `sizes` (bytes of base64), and where each spectrum starts and ends.
 fn mzml(sizes: &[usize]) -> (Vec<u8>, Vec<(u64, u64)>) {
-    let mut s = String::from("<?xml version=\"1.0\"?><mzML><run id=\"r\"><spectrumList count=\"");
+    let mut s = String::from("<?xml version=\"1.0\"?><mzML>");
+    // an analyzer: a file that names none has a few scans read again for its resolution (`undeclared`), and these tests count the bytes of the walk
+    s.push_str("<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"I\"><componentList count=\"1\"><analyzer order=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000084\" name=\"time-of-flight\"/></analyzer></componentList></instrumentConfiguration></instrumentConfigurationList>");
+    s.push_str("<run id=\"r\" defaultInstrumentConfigurationRef=\"I\"><spectrumList count=\"");
     s.push_str(&format!("{}\">\n", sizes.len()));
     let mut spans = Vec::new();
     for (i, &n) in sizes.iter().enumerate() {

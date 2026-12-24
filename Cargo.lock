@@ -2462,15 +2462,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-calc-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-cascadefig-wasm"
 version = "1.2.0"
 dependencies = [
@@ -2488,8 +2479,8 @@ dependencies = [
  "mzlab-feat",
  "mzlab-mol",
  "nalgebra",
- "sci-form-conformer",
  "sci-form-core",
+ "sci-form-embed",
  "sci-form-ff",
  "sci-form-qm",
  "serde_json",
@@ -2526,15 +2517,6 @@ dependencies = [
  "tempfile",
  "ureq",
  "webpki-roots 1.0.12",
-]
-
-[[package]]
-name = "mzlab-cmdfuzzy-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2583,7 +2565,11 @@ dependencies = [
  "mzlab-llm",
  "mzlab-ops",
  "mzlab-rawsynth",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rayon",
+ "ruzstd",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -2596,6 +2582,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "windows",
 ]
 
 [[package]]
@@ -2611,20 +2598,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-feat-grafo-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-feat-import-wasm"
 version = "1.2.0"
 dependencies = [
+ "js-sys",
  "mzlab-core",
  "mzlab-feat",
+ "mzlab-ops",
  "wasm-bindgen",
 ]
 
@@ -2664,6 +2644,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-figure-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-filemethod-wasm"
 version = "1.2.0"
 dependencies = [
@@ -2694,36 +2683,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-flowkin-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-ops",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-flowplan-wasm"
 version = "1.2.0"
 dependencies = [
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-ion-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-ionfacts-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2744,6 +2706,7 @@ dependencies = [
  "bzip2-rs",
  "flate2",
  "libc",
+ "libm",
  "mzlab-core",
  "mzlab-lettori-wasm",
  "mzlab-parquet",
@@ -2806,16 +2769,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-manions-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-methodview-wasm"
+name = "mzlab-mobility-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
@@ -2851,28 +2805,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-msnfigura-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-msngrafo-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-msnregole-wasm"
-version = "1.2.0"
-dependencies = [
  "mzlab-core",
  "mzlab-feat",
  "wasm-bindgen",
@@ -2901,15 +2837,6 @@ version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-parent-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
  "wasm-bindgen",
 ]
 
@@ -2947,92 +2874,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-rawchecks-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawcomp-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawiso-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawms2-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawprofile-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rawscan-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-rawsynth"
 version = "1.2.0"
 
 [[package]]
-name = "mzlab-rawxic-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-rolewords-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-rotte-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-samplepair-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
@@ -3050,27 +2896,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-sequence-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-specdeconv-wasm"
 version = "1.2.0"
 dependencies = [
- "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-specpeak-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -3082,15 +2910,6 @@ dependencies = [
  "libm",
  "mzlab-core",
  "serde",
-]
-
-[[package]]
-name = "mzlab-textread-wasm"
-version = "1.2.0"
-dependencies = [
- "js-sys",
- "mzlab-core",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -4406,6 +4225,18 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "sci-form-embed"
+version = "3.3.0"
+dependencies = [
+ "libm",
+ "nalgebra",
+ "petgraph",
+ "sci-form-conformer",
+ "sci-form-core",
+ "sci-form-ff",
 ]
 
 [[package]]

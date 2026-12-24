@@ -6,7 +6,7 @@
 // The pure parts (dir, kind, split, pairKey, uniqueNames, readEntries) have no DOM and are tested in node (tests/test_cartella_carica.py).
 
 // members of a .D run (Agilent, Bruker): dropped without their folder they cannot be read as a run
-const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf)(_bin)?)$/i;
+const LOOSE_D = /^(MSScan\.bin|MSPeak\.bin|MSProfile\.bin|analysis\.(tdf|tsf|baf|yep)(_bin)?)$/i;
 const CART_CAP = 16;
 const cartCall = (o, m, ...a) => new Promise((ok, ko) => o[m](...a, ok, ko));
 // The entries are read in parallel (one IPC per file in the desktop app) with at most CART_CAP calls in flight; each walk returns its own array and the
@@ -36,8 +36,20 @@ async function cartWalkEntries(entries, onFile, HIDDEN, setDir, base = "") {
 const cartEntry = h => h.kind === "directory"
   ? { isFile: false, isDirectory: true, name: h.name, createReader: () => { let done = false; return { readEntries: async (ok, ko) => { if (done) return ok([]); done = true; try { const l = []; for await (const [, e] of h.entries()) l.push(cartEntry(e)); ok(l); } catch (x) { ko(x); } } }; } }
   : { isFile: true, isDirectory: false, name: h.name, file: (ok, ko) => h.getFile().then(ok, ko) };
+// the same file under another name: a file of the disk in the desktop app is a stub with no bytes, its number is in `type` and its real size is set apart (desktop-shim.js)
+function cartRenamed(/** @type {File} */ f, /** @type {string} */ name) {
+  const g = new File([f], name, { type: f.type, lastModified: f.lastModified });
+  if (g.size !== f.size) Object.defineProperty(g, "size", { value: f.size });
+  return CartCarica.setDir(g, CartCarica.dir(f));
+}
+
+// the stand-in of a run or file that cannot be read: it goes on with the batch and is a line of its notice (zip-open.js), which shows wherever the user is
+function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
+  return /** @type {File} */ (Object.defineProperty(new File([], name), "mzlabZipError", { value: JSON.stringify({ message }) }));
+}
+
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|cdf|nc|dam|raw|wiff|wiff\.scan)$/i;
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|uimf|dam|exp|lcm|raw|wiff|wiff\.scan|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -58,20 +70,18 @@ const CartCarica = (() => {
     return { ok, ignored };
   }
 
-  // a Bruker FLEX MALDI run among the ignored files: a `fid` beside its `acqu`/`acqus` (as `bruker::tdf_helpers::legacy_key`), named instead of only counted
-  const flexMaldi = (/** @type {File[]} */ fs) => fs.some(f => f.name.toLowerCase() === "fid") && fs.some(f => /^acqus?$/i.test(f.name));
-
   // two mzML/.dam with the same name in different folders: the second one gets the name of its folder («name (folder).mzML»); .wiff files keep their name (pairing)
-  function uniqueNames(files, taken = []) {
+  // (`known`: the files that already are a row of the list, givenRows of upload-helpers.js: they keep their name, so the usual notice says they are loaded)
+  function uniqueNames(files, taken = [], known = new Map()) {
     const seen = new Set(taken.map(n => n.toLowerCase())), out = [];
     for (const f of files) {
       let name = f.name;
-      if (!/\.(wiff|wiff\.scan)$/i.test(name)) {
+      if (!known.get(f) && !/\.(wiff|wiff\.scan)$/i.test(name)) {
         const m = /^(.*?)(\.[^.]+)$/.exec(name) || [null, name, ""], last = dir(f).split("/").filter(Boolean).pop() || "";
         for (let i = 1; seen.has(name.toLowerCase()); i++) name = `${m[1]} (${last || i}${last && i > 1 ? " " + i : ""})${m[2]}`;
         seen.add(name.toLowerCase());
       }
-      out.push(name === f.name ? f : setDir(new File([f], name, { lastModified: f.lastModified }), dir(f)));
+      out.push(name === f.name ? f : cartRenamed(f, name));
     }
     return out;
   }
@@ -86,13 +96,13 @@ const CartCarica = (() => {
   // ---- page part (only where there is a DOM)
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
-    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), { ok, ignored } = split(mm.rest);     // Agilent .D folders are converted by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), { ok, ignored } = split(mm.rest);     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
-    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "") + (flexMaldi(ignored) ? " " + T("err.file.brukerFlex") : "");
+    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
-    await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
+    await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name), await givenRows(ok)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
     if (!ig && document.getElementById("cartinfo")?.textContent === msg) note("");      // loaded: «n files to load» is done; the summary of the ignored files and later notices stay
   }
   function fromDrop(e, /** @type {(() => void) | undefined} */ done) {                // true when the drop was a folder (read and loaded here); the entries are taken before any await
@@ -106,6 +116,12 @@ const CartCarica = (() => {
   // a folder of the pointed list (a .D / .raw folder dataset): `base` is the folder it lies in, relative to the pointed root (the notice and the names read it)
   async function fromHandle(h, base) { note(I18N.t("cart.reading", { n: 0 })); const files = await readEntries([cartEntry(h)], null, base); await load(files, h.name); }
   async function fromInput(list) { const files = [...list]; await load(files, rootName(null, files)); }
-  return { dir, setDir, pairKey, split, flexMaldi, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  // files that come with their folders in ONE list (the desktop app gives a dropped, reopened or unzipped folder so): the ones of a folder go as a chosen folder does, so a .D or a Waters .raw is one sample; the loose ones go on as they are
+  async function give(/** @type {File[]} */ list, into) {
+    const inFolder = list.filter(f => dir(f)), loose = list.filter(f => !dir(f));
+    if (loose.length) await upload(loose, into);
+    if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
+  }
+  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;

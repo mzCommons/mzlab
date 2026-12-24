@@ -45,7 +45,9 @@ fn real(mz: &[f64]) -> bool {
 
 /// Puts the points of `s` and the per-peak arrays `extras` in ascending m/z.
 pub fn sort_points(s: &mut Spectrum, extras: &mut [Extra]) {
-    if s.intensity.len() != s.mz.len() || !real(&s.mz) {
+    // nearly every scan is in order already
+    let sorted = !s.mz.windows(2).any(|w| w[1] < w[0]);
+    if sorted || s.intensity.len() != s.mz.len() || !real(&s.mz) {
         return;
     }
     let Some(ix) = ascending(s.mz.len(), &|i| s.mz[i]) else {
@@ -115,6 +117,6 @@ mod tests {
             mz[k] = x;
             assert_eq!(sorted(&mz), mz, "{k} {x}");
         }
-        assert_eq!(sorted(&[]), []);
+        assert!(sorted(&[]).is_empty());
     }
 }

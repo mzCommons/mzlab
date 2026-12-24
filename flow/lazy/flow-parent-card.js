@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the parentcard .wasm on the site, `feat/grafo` kind
+// Flow (administrator mode): the card of the parent compound under the parent input. Everything on it comes from `parent/1` (the `parent` of the molkit .wasm on the site, `feat/grafo` kind
 // `parent` in the app, `mzlab-cli mol parent`: one Rust function, same bytes): formula, masses, adducts per polarity, isotope pattern, logP and pKa marked as predictions, and a reference MS2
 // (file name, SHA-256 of its bytes, scan; the scan is read and shown through parentms2/1, `mzlab-cli mol parent-ms2`; an mzML, or a vendor file: a .raw, a .wiff with its
 // .wiff.scan, a .D folder, whose SHA-256 is the one of the member the engine names in `source.hashed`). The card is a view of the parent that the node holds; taking the drawing, opening a .mol/.sdf file (through open/1), choosing
@@ -69,10 +69,10 @@
   const facts = c => {
     const out = [row("Formula", c.formula), row("Monoisotopic mass", W.massValue({ mass: c.mass })), row("Charge", String(c.charge))];
     for (const pol of ["positive", "negative"]) {
-      const list = c.adducts[pol].map((/** @type {any} */ a) => W.ion(a)).join(" · ");
+      const list = c.adducts[pol].map((/** @type {any} */ a) => W.ion(a)).join(", ");
       out.push(row((pol === "positive" ? "Positive adducts" : "Negative adducts"), list || "None: the structure is an ion."));
     }
-    for (const i of c.isotopes) out.push(row(W.isotopes({ adduct: i.adduct }), i.peaks.map((/** @type {any} */ p) => W.peak(p)).join(" · ")));
+    for (const i of c.isotopes) out.push(row(W.isotopes({ adduct: i.adduct }), i.peaks.map((/** @type {any} */ p) => W.peak(p)).join(", ")));
     out.push(row("logP", W.logpValue({ value: c.predicted.logp.value, method: c.predicted.logp.method })));
     const k = c.predicted.pka;
     if (k) {

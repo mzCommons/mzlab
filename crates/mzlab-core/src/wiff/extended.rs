@@ -23,12 +23,36 @@ fn f64_at(ole: &Ole, stream: &str, at: usize) -> Option<f64> {
     (v.is_finite() && v > 0.0).then_some(v)
 }
 
-/// The detection window of each scheduled MRM experiment (`Experiment::window_s`).
+/// The detection window of each scheduled MRM experiment (`Experiment::window_s`), and when each of its transitions was acquired in this sample.
 pub(crate) fn mark_windows(ole: &Ole, sample: u32, experiments: &mut [super::Experiment]) {
     let no = method_no(ole, sample);
     for (i, e) in experiments.iter_mut().enumerate() {
         e.window_s = crate::method_wiff::scheduled(ole, no, i);
+        if e.window_s.is_some() {
+            e.acquired = acquired(ole, sample, i).unwrap_or_default();
+        }
     }
+}
+
+/// When each transition of experiment `i` was acquired (min), from the streams `sMRMPro_adw<i + 1>` of the sample: `sMRMPro_adw_Info` has the number of
+/// transitions (u32 at +36), `sMRMPro_adw_Times` a 32-byte head, then the start and the end of each (u32, ms). A method that lets the instrument follow a late or wide peak has this stream: the real
+/// end is then after the one of the method. `None` when the two do not agree.
+fn acquired(ole: &Ole, sample: u32, i: usize) -> Option<Vec<[f64; 2]>> {
+    let at = format!(
+        "SampleSubtree/Sample{sample}/SampleDAM/sMRMPro_adw{}/sMRMPro_adw_",
+        i + 1
+    );
+    let info = ole.read(&format!("{at}Info"))?;
+    let n = u32::from_le_bytes(info.get(36..40)?.try_into().ok()?);
+    let d = ole.read(&format!("{at}Times"))?;
+    let ms = |b: &[u8]| Some(f64::from(u32::from_le_bytes(b.try_into().ok()?)));
+    let rows = d.get(32..)?;
+    if rows.len() as u64 != u64::from(n) * 8 {
+        return None;
+    }
+    rows.chunks_exact(8)
+        .map(|r| Some([ms(r.get(..4)?)? / 60e3, ms(r.get(4..)?)? / 60e3]))
+        .collect()
 }
 
 pub(crate) use super::method_no;
@@ -174,9 +198,9 @@ impl Wiff {
 
 /// The instrument of the mzML for the models the Log names, as `(accession, name)`; `m` is the `Component ID` without spaces and in lower case.
 /// Every accession and name is a term of the PSI-MS CV v4.2.6 kept in `data/psims-cv.json`. Longer keys come first (`contains` takes the first hit).
-/// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as a userParam (`instrument_terms`), never as a made-up accession.
+/// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as the text of the generic term (`instrument_term`), never as a made-up accession.
 fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
-    const MODELS: [(&str, &str, &str); 21] = [
+    const MODELS: [(&str, &str, &str); 27] = [
         ("qtrap6500+", "MS:1002582", "QTRAP 6500+"),
         ("qtrap6500", "MS:1002581", "QTRAP 6500"),
         ("qtrap5500", "MS:1000931", "QTRAP 5500"),
@@ -197,8 +221,14 @@ fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
         ("triplequad6500+", "MS:1002595", "Triple Quad 6500+"),
         ("triplequad6500", "MS:1002594", "Triple Quad 6500"),
         ("triplequad7500", "MS:1003144", "Triple Quad 7500"),
+        ("sciex7500+", "MS:1003445", "SCIEX 7500+"),
+        ("qstarelite", "MS:1000655", "QSTAR Elite"),
+        ("qstarxl", "MS:1000657", "QSTAR XL"),
         ("qstarpulsar", "MS:1000656", "QSTAR Pulsar"),
+        ("tripletof4600", "MS:1002583", "TripleTOF 4600"),
+        ("tripletof5600+", "MS:1002584", "TripleTOF 5600+"),
         ("tripletof5600", "MS:1000932", "TripleTOF 5600"),
+        ("tripletof6600+", "MS:1003456", "TripleTOF 6600+"),
         ("tripletof6600", "MS:1002533", "TripleTOF 6600"),
         ("zenotof7600+", "MS:1003444", "ZenoTOF 7600+"),
         ("zenotof7600", "MS:1003293", "ZenoTOF 7600"),
@@ -226,7 +256,6 @@ impl Wiff {
             .and_then(instrument_cv)
         {
             h.instrument = Some((acc.to_string(), term.to_string()));
-            h.run_params.clear();
         }
         for e in &self.experiments {
             if let Some((acc, term)) = spectrum_term(e.code)
@@ -261,17 +290,21 @@ mod tests {
             ("Triple Quad 5500", "MS:1002593", "Triple Quad 5500"),
             ("Triple Quad 6500+", "MS:1002595", "Triple Quad 6500+"),
             ("API 5000", "MS:1000654", "API 5000"),
+            ("QSTAR Elite", "MS:1000655", "QSTAR Elite"),
+            ("QSTAR XL", "MS:1000657", "QSTAR XL"),
             ("API 3200", "MS:1000653", "API 3200"),
+            // as SCIEX OS writes them
+            ("SCIEX QTRAP 5500", "MS:1000931", "QTRAP 5500"),
+            ("ZenoTOF 7600 System", "MS:1003293", "ZenoTOF 7600"),
         ] {
             let h = header_of(log);
             assert_eq!(h.instrument, Some((acc.into(), name.into())), "{log}");
             assert!(h.run_params.is_empty(), "{log}");
         }
         let h = header_of("QTRAP 7500");
-        assert_eq!(h.instrument.map(|i| i.0), Some("MS:1000031".to_string()));
         assert_eq!(
-            h.run_params,
-            [("instrument model".to_string(), "QTRAP 7500".to_string())]
+            h.instrument,
+            Some(("MS:1000031".into(), "QTRAP 7500".into()))
         );
         // the 3200 QTRAP keeps its own term (the probe and the engine reader treat it apart)
         assert_eq!(
@@ -300,11 +333,16 @@ mod tests {
             ("Triple Quad 6500", "MS:1002594"),
             ("Triple Quad 6500+", "MS:1002595"),
             ("Triple Quad 7500", "MS:1003144"),
+            ("SCIEX 7500+", "MS:1003445"),
             ("Triple Quad 3500", "MS:1002591"),
             ("API 5000", "MS:1000654"),
             ("API 3200", "MS:1000653"),
             ("QTRAP 6500+", "MS:1002582"),
             ("QTRAP 5500", "MS:1000931"),
+            ("TripleTOF 4600", "MS:1002583"),
+            ("Triple TOF 5600", "MS:1000932"),
+            ("TripleTOF 5600+", "MS:1002584"),
+            ("TripleTOF 6600+", "MS:1003456"),
         ] {
             let key = log.replace(' ', "").to_lowercase();
             let (a, n) = instrument_cv(&key).unwrap_or_else(|| panic!("{log}: no term"));
@@ -317,7 +355,7 @@ mod tests {
     #[test]
     fn a_model_without_a_term_is_not_given_one() {
         assert_eq!(instrument_cv("qtrap7500"), None);
-        assert_eq!(instrument_cv("sciex7500+"), None);
+        assert_eq!(instrument_cv("x500qtof"), None);
     }
 }
 

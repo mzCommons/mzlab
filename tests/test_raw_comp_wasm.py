@@ -1,4 +1,4 @@
-"""`raw companions` in the site: the lazy .wasm `rawcomp` (mzlab-rawcomp-wasm, through Node: `raw_companions(size, read, pol, query)`, the call rust-raw.js makes
+"""`raw companions` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `raw_companions(size, read, pol, query)`, the call rust-raw.js makes
 for the route `/api/rawcomp` over the .mzidx of OPFS) gives the same members and `result`, byte for byte, as `mzlab-cli raw companions` on the synthetic files
 of `tools/dati_sintetici.py` (full scan, profile, MS2, alternating polarity); a question the route refuses has the same `error_key` in both; `companion_list`
 turns a `liste/1` into the `rel=` the CLI sends for `--list`. The desktop answers the same route (`crates/mzlab-desktop/tests/parity_routes.rs`). Skipped on a
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { raw_companions, companion_list } = require(dir + '/mzlab_rawcomp_wasm.js'), fs = require('fs');
+const { raw_companions, companion_list } = require(dir + '/mzlab_raw_wasm.js'), fs = require('fs');
 const call = q => q.startsWith('list:') ? companion_list(q.slice(5)) : (() => { const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len)); return raw_companions(b.length, read, Number(pol), q); })();
 const out = queries.map(q => { try { return { s: call(q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
@@ -57,7 +57,7 @@ def work(tmp_path_factory):
     d.ms2(w / "MS2.mzML", r, 15)
     d.mixed_polarity(w / "POL.mzML", r)
     (w / "list.json").write_text(json.dumps(LISTE), encoding="utf-8")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-rawcomp-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w

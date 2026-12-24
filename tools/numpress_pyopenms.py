@@ -20,7 +20,7 @@ import pyopenms as oms  # noqa: E402
 from test_lettori_parita import create, need, run  # noqa: E402
 
 NS = "{http://psi.hupo.org/ms/mzml}"
-FAMILIES = ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
+FAMILIES = ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
 # accession -> (codec, zlib after it)
 CODECS = {
     "MS:1002312": ("LINEAR", False), "MS:1002313": ("PIC", False), "MS:1002314": ("SLOF", False),

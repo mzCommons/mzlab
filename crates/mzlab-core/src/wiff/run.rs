@@ -42,7 +42,7 @@ impl Wiff {
             if let Some(ce) = t.ce.map(f64::abs).filter(|c| *c > 0.0) {
                 id += &format!(" ce={ce}");
             }
-            match self.experiments.get(e).and_then(|x| x.window_s) {
+            match t.window_s {
                 Some(w) => id += &format!(" rt={} window={w}", t.dwell),
                 None => id += &format!(" dwell={}", t.dwell),
             }
@@ -156,7 +156,7 @@ impl Wiff {
             } else if let Some(v) =
                 blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(i, r, v);
+                blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
         tally.check()?;
@@ -193,6 +193,12 @@ impl Wiff {
             .get(r.experiment)
             .cloned()
             .unwrap_or_default();
+        let intensity: Vec<f32> = p.intensity.iter().map(|&v| v as f32).collect();
+        // 64-bit only when 32 bits lose something, as the transport of the readers module gives them (`transport.rs`): the same mzML in site and app
+        let exact = intensity
+            .iter()
+            .zip(&p.intensity)
+            .all(|(&a, &b)| f64::from(a) == b);
         Spectrum {
             index: n,
             id: format!(
@@ -208,8 +214,8 @@ impl Wiff {
             filter: String::new(),
             precursor: self.precursor_of(r),
             mz: p.mz,
-            intensity: p.intensity.iter().map(|&v| v as f32).collect(),
-            wide: Some(p.intensity),
+            intensity,
+            wide: (!exact).then_some(p.intensity),
         }
     }
 
@@ -248,7 +254,7 @@ impl Wiff {
             }
             if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
             {
-                blocks.add_dense(i, r, v);
+                blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
         let cycles = blocks.cycles;
@@ -267,22 +273,21 @@ impl Wiff {
 
     /// The header of the mzML of `name` (the `.wiff`); `scan_sha1`: SHA-1 of the `.wiff.scan` when it could be read.
     pub(crate) fn header(&self, name: &str, scan_sha1: Option<String>, centroid: bool) -> Header {
-        let (instrument, run_params) = self.instrument_terms();
-        // a TOF sample ends in a time-of-flight analyzer where a 3200 QTRAP has its linear ion trap
-        let last = match self
-            .experiments
-            .iter()
-            .any(|e| e.code.is_some_and(super::modes::is_tof))
-        {
-            true => ("analyzer", "MS:1000084", "time-of-flight"),
-            false => ("analyzer", "MS:1000078", "axial ejection linear ion trap"),
+        let instrument = self.instrument_term();
+        // a TOF sample ends in a time-of-flight analyzer, a triple quadrupole in a quadrupole, a QTRAP in its linear ion trap
+        let tof = |e: &super::Experiment| e.code.is_some_and(super::modes::is_tof);
+        let last = if self.experiments.iter().any(tof) {
+            ("analyzer", "MS:1000084", "time-of-flight")
+        } else if self.model.as_deref().is_some_and(triple_quad) {
+            ("analyzer", "MS:1000081", "quadrupole")
+        } else {
+            ("analyzer", "MS:1000078", "axial ejection linear ion trap")
         };
         Header {
             run: name.trim_end_matches(".wiff").to_string(),
             sources: vec![name.to_string(), format!("{name}.scan")],
             source_sha1: self.wiff_sha1.iter().cloned().chain(scan_sha1).collect(),
             acquired: self.created.clone(),
-            run_params,
             instrument: Some(instrument),
             components: [
                 ("source", "MS:1000073", "electrospray ionization"),
@@ -301,21 +306,23 @@ impl Wiff {
         }
     }
 
-    /// The instrument of the header: the CV term of the model the Log names (the known models), otherwise the generic `instrument model` and
-    /// the name as a userParam of the run; without a Log, the generic term alone.
-    fn instrument_terms(&self) -> ((String, String), Vec<(String, String)>) {
-        match self.model.as_deref() {
+    /// The instrument of the header: the CV term of the model the Log names (the known models), otherwise the generic `instrument model` with the
+    /// name as its text (`mzmlwrite::header_term`), which the file information reads back; without a Log, the generic term alone.
+    fn instrument_term(&self) -> (String, String) {
+        let (acc, name) = match self.model.as_deref() {
             // a file of another QTRAP (SCIEX OS) may have no Log either: never taken for a 3200
-            None => (("MS:1000031".into(), "instrument model".into()), Vec::new()),
-            Some(m) if m.replace(' ', "").contains("3200QTRAP") => {
-                (("MS:1000651".into(), "3200 QTRAP".into()), Vec::new())
-            }
-            Some(m) => (
-                ("MS:1000031".into(), "instrument model".into()),
-                vec![("instrument model".into(), m.to_string())],
-            ),
-        }
+            None => ("MS:1000031", "instrument model"),
+            Some(m) if m.replace(' ', "").contains("3200QTRAP") => ("MS:1000651", "3200 QTRAP"),
+            Some(m) => ("MS:1000031", m),
+        };
+        (acc.into(), name.into())
     }
+}
+
+/// Whether the model of the Log is a triple quadrupole with no linear ion trap (`Triple Quad 5500`, `API 4000`; a `QTRAP Ready` one has no trap yet).
+fn triple_quad(model: &str) -> bool {
+    let m = model.replace(' ', "").to_lowercase();
+    m.contains("triplequad") || (m.contains("api") && !m.contains("qtrap"))
 }
 
 /// The cps of an MRM block, read dense. A scheduled (sMRM) block, which starts with `-(N + 0.01)`, is `err.file.wiff`: only the readers module
@@ -340,26 +347,6 @@ fn dense_mrm<R: ReadAt>(
     } else {
         Mrm::Damaged
     })
-}
-
-/// A dense MRM block: a point of the TIC of its experiment and one of each of its transitions.
-#[cfg(not(feature = "estesi"))]
-impl Blocks {
-    fn add_dense(&mut self, rec: usize, r: &super::Record, v: Vec<f64>) {
-        let Some(e) = self.experiments.get_mut(r.experiment) else {
-            return;
-        };
-        if e.cols.len() < v.len() {
-            e.cols.resize_with(v.len(), Default::default);
-        }
-        let mut top = f64::NEG_INFINITY;
-        for (x, col) in v.into_iter().zip(&mut e.cols) {
-            top = top.max(x);
-            col.0.push(r.time_min);
-            col.1.push(x);
-        }
-        self.add_row(rec, r, Some(if top.is_finite() { top } else { 0.0 }));
-    }
 }
 
 /// The point count of the block of `r` as the reader's index takes it (`scan::Block::count`).
@@ -413,16 +400,32 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_model_is_the_generic_term_with_its_name_as_a_parameter() {
-        let generic = ("MS:1000031".to_string(), "instrument model".to_string());
+    fn an_unknown_model_is_the_generic_term_with_its_name_as_the_text() {
+        let term = |text: &str| Some(("MS:1000031".to_string(), text.to_string()));
         let h = sample(Some("Other Q")).header("a.wiff", None, false);
-        assert_eq!(h.instrument.as_ref(), Some(&generic));
-        assert_eq!(
-            h.run_params,
-            [("instrument model".to_string(), "Other Q".to_string())]
-        );
+        assert_eq!(h.instrument, term("Other Q"));
+        assert!(h.run_params.is_empty());
         let h = sample(None).header("a.wiff", None, false);
-        assert_eq!(h.instrument, Some(generic));
+        assert_eq!(h.instrument, term("instrument model"));
         assert!(h.run_params.is_empty() && h.source_sha1 == ["aa"]);
+    }
+
+    #[test]
+    fn a_triple_quadrupole_has_no_linear_ion_trap() {
+        let last = |m| {
+            let h = sample(m).header("a.wiff", None, false);
+            h.components.into_iter().nth(3).map(|c| c.2)
+        };
+        for m in [
+            "Triple Quad 5500",
+            "API 4000",
+            "Triple Quad 5500+ QTRAP Ready",
+        ] {
+            assert_eq!(last(Some(m)).as_deref(), Some("quadrupole"), "{m}");
+        }
+        for m in [Some("QTRAP 5500"), Some("4000 QTRAP"), None] {
+            let want = Some("axial ejection linear ion trap");
+            assert_eq!(last(m).as_deref(), want, "{m:?}");
+        }
     }
 }

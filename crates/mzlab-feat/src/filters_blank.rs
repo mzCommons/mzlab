@@ -91,6 +91,11 @@ pub(crate) fn value(
     })
 }
 
+/// Whether file `k` measured the row at all: a run that ended before it (`CELL_NA`) says neither "present" nor "absent".
+pub(crate) fn covers(t: &Aligned, row: usize, k: usize) -> bool {
+    t.state[row * t.n_files + k] != CELL_NA
+}
+
 /// Whether file `k` has no normalisation factor and so cannot give a `NormArea` value.
 pub(crate) fn unscaled(o: &BlankOpts, factors: Option<&[f64]>, k: usize) -> bool {
     o.quantity == Quantity::NormArea && factors.is_some_and(|f| !f[k].is_finite())
@@ -108,7 +113,7 @@ pub fn blank_level(
     for &k in blank {
         // a blank file without a factor has no level in this quantity: it is left out, not counted as a clean 0
         // and so is a blank that did not measure the row (a run that ended before it)
-        if unscaled(o, factors, k) || t.state[row * t.n_files + k] == CELL_NA {
+        if unscaled(o, factors, k) || !covers(t, row, k) {
             continue;
         }
         let seen = !o.detected_only
@@ -312,14 +317,12 @@ pub fn passes_groups(
 
 pub use crate::blank_subtract::{evidence, subtraction, Subtraction};
 
-/// CV (%) of the areas of `row` over the QC files with the files without a peak counted as 0: sample standard deviation over the mean. `None`
-/// (an empty cell, never 0) with fewer than 2 QC files or a mean that is not positive.
+/// CV (%) of the areas of `row` over the QC files with the files without a peak counted as 0: sample standard deviation over the mean. A QC file that
+/// did not measure the row (`CELL_NA`) is left out, never a 0. `None` (an empty cell, never 0) with fewer than 2 QC files or a mean that is not positive.
 pub fn qc_cv_percent(t: &Aligned, row: usize, qc: &[usize]) -> Option<f64> {
-    if qc.len() < 2 {
-        return None;
-    }
     let a: Vec<f64> = qc
         .iter()
+        .filter(|&&k| covers(t, row, k))
         .map(|&k| measured(t, row, k).unwrap_or(0.0))
         .collect();
     crate::qc_rsd::cv_percent(&a)

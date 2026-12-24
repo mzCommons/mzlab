@@ -32,6 +32,12 @@ pub fn flow_reactivity(params_json: &str, parent: &[u8]) -> std::result::Result<
     mzlab_chem::flow::reactivity_text(&params, parent).map_err(js_err)
 }
 
+/// `fukui-view/1` (indices and density maps of the Reactivity card) of a `fukui-drawn/1` or `fukui-gate/1` with an optional `"water": true`.
+#[wasm_bindgen]
+pub fn fukui_view(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_chem::view::fukui_view_json(request).map_err(js_err)
+}
+
 /// `fukui-fixed/1` on a geometry as given: `el` atomic numbers, `xyz` x, y, z of every atom in Å (3 numbers per atom), `water` true for ALPB water.
 /// The page checks the record with the 3D gate first. Errors as above.
 #[wasm_bindgen]

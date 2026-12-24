@@ -1,4 +1,4 @@
-"""`quant.targets@1` in the `quanttargets` .wasm (mzlab-feat-wasm, feature `quant_targets`, through Node: `flow_quant_targets`, the function the browser
+"""`quant.targets@1` in the `flowtab` .wasm (mzlab-feat-wasm, feature `flow_tab`, through Node: `flow_quant_targets`, the function the browser
 calls over the .mzidx of OPFS) gives the same table and log bytes as `mzlab-cli quant targets` on the mzML files and as the native step of a `flow run`
 on the synthetic unit-resolution files of `tools/lr_synthetic.py`, with the shape gates off (the defaults) and on (`min_half`); also with the internal RT
 reference on (`rt_ref`), on batches whose retention times drifted (a shift, a rival peak, a clipped peak, a blank): the wasm, the CLI and the `flow run` step
@@ -48,7 +48,7 @@ def work(tmp_path_factory):
     # the same list with its first row as the internal reference (role standard) for rt_ref
     ref = ["id,mz,rt_min,rt_max,polarity,role"] + [r + (",,standard" if k == 0 else ",,") for k, r in enumerate(rows[1:])]
     (d / "targets_ref.csv").write_text("\n".join(ref) + "\n", encoding="utf-8")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "quant_targets")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "targets.csv", "type": "report"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},
@@ -108,6 +108,23 @@ def test_rt_ref_gives_the_same_bytes_in_the_wasm_and_the_cli(work):
     assert got["log"] == log.read_text(encoding="utf-8")
     assert got["csv"].splitlines()[0].endswith(",mz_offset_da,rt_shift_min")
     assert '"rt_ref":{"reference":"c' in got["log"] and '"key":"rt_reference"' in got["log"], got["log"][:2000]
+
+
+def test_ion_ratios_give_the_same_bytes_in_the_wasm_and_the_cli(work):
+    head, first = (work / "targets.csv").read_text(encoding="utf-8").splitlines()[:2]
+    _, mz, lo, hi = first.split(",")
+    # the qualifier is the edge of the same nominal mass, so it peaks where the quantifier does
+    rows = [f"{head},role,compound", f"q,{mz},{lo},{hi},quantifier,x", f"r,{float(mz) + 0.25},{lo},{hi},qualifier,x"]
+    ions = work / "targets_ions.csv"
+    ions.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    got = wasm(work, ions, {**PARAMS, "standards": "LR_bench-s1*"})
+    assert not isinstance(got, str), got
+    log = work / "cli_ions.log.json"
+    table = cli("quant", "targets", "--targets", str(ions), *[str(work / n) for n in NAMES], "--blank-pattern", BLANK, "--standards", "LR_bench-s1*", "--log", str(log)).stdout
+    assert got["csv"] == table
+    assert got["log"] == log.read_text(encoding="utf-8")
+    last = got["csv"].splitlines()[-1].split(",")
+    assert last[1] == "r" and last[-5] == last[-4] != "" and last[-2:] == ["pass", "pass"], last
 
 
 # --- retention times that drifted between batches: synthetic MS1 centroid files (an ion = m/z, apex RT in min, height, sigma in min) ---

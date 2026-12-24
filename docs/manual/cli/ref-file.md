@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 What "Open folder" lists.
 
 ```
-mzlab-cli file list DIR [--json] [--out PATH]
+mzlab-cli file list DIR [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -45,7 +45,7 @@ mzlab-cli file info FILE... [--sample LIST] [--out PATH]
 
 Output: JSON, schema `file_info/1`.
 
-Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
 
@@ -67,7 +67,7 @@ mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--threads` | int | threads per index |
+| `--threads` | int | threads |
 
 Output: JSON, schema `index-build/1`.
 
@@ -110,7 +110,7 @@ mzlab-cli file verify OUT.wiff --against SRC.wiff...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--against` | path | sources to compare |
+| `--against` | path | sources |
 | `--out` | path | output file |
 
 Output: JSON.
@@ -167,7 +167,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 Thermo sequence rows.
 
 ```
-mzlab-cli file sequence FILE.sld [--json] [--out PATH]
+mzlab-cli file sequence FILE.sld [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -183,6 +183,30 @@ Output: JSON, schema `sequence/1`.
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
+
+## `file functions`
+
+Lock mass or MS2.
+
+```
+mzlab-cli file functions FILE [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+| `--function` | set | Waters: 2=lock\|ms1\|ms2 |
+
+Output: JSON, schema `functions/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file items`](#file-items), [`file channels`](#file-channels), `flow auto`.
 
 ## `file channels`
 
@@ -203,7 +227,7 @@ mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 
 Output: JSON, schema `channels/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `trace chrom`, `peak table`.
 
@@ -212,7 +236,7 @@ See also: `trace chrom`, `peak table`.
 SCIEX companion file.
 
 ```
-mzlab-cli file pair FILE... [--json]
+mzlab-cli file pair FILE...
 ```
 
 | Argument | Kind | Required |
@@ -228,7 +252,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 MzML validity check.
 
 ```
-mzlab-cli file validate FILE.mzML... [--json]
+mzlab-cli file validate FILE.mzML...
 ```
 
 | Argument | Kind | Required |
@@ -255,9 +279,9 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 |---|---|---|
 | `--out` | path | output file |
 | `--part-size` | string | e.g. 25MB |
-| `--name` | string | answer name; convert: file/sample |
+| `--name` | string | name; convert: file/sample |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace existing |
+| `--force` | bool | replace |
 
 Output: Text, schema `pack-run/1`.
 
@@ -278,9 +302,9 @@ mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace existing |
+| `--force` | bool | replace |
 
 Output: Text, schema `unpack-run/1`.
 
@@ -300,7 +324,7 @@ mzlab-cli file check-pack MANIFEST [--parts DIR]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--parts` | path | parts folder |
+| `--parts` | path | folder |
 
 Output: Text, schema `verify-pack/1`.
 
@@ -308,7 +332,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file convert`
 
-Vendor files to indexed mzML.
+Vendor files to mzML.
 
 ```
 mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
@@ -322,7 +346,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--name` | file\|sample | answer name; convert: file/sample |
+| `--name` | file\|sample | name; convert: file/sample |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
@@ -339,13 +363,13 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 
 Output: Text, schema `convert/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
 
 ## `file figure`
 
-Export a frozen figure.
+Frozen figure file.
 
 ```
 mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
@@ -357,10 +381,10 @@ mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg\|tiff | see usage line |
-| `--width` | string | TIFF width, px |
-| `--height` | string | TIFF height, px |
-| `--dpi` | string | TIFF dpi |
+| `--format` | pdf\|svg\|tiff | format |
+| `--width` | string | width, px |
+| `--height` | string | height, px |
+| `--dpi` | string | dpi |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.
@@ -385,7 +409,7 @@ mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
 |---|---|---|
 | `--out` | path | output file |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace existing |
+| `--force` | bool | replace |
 | `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary. Without it, files that inflate to more than 4 GiB and 250 times their packed size are refused |
 
 Output: Text, schema `unzip-run/1`.

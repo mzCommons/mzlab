@@ -175,10 +175,16 @@ impl WiffReader {
         let blocks = blocks_of(&self.ole);
         let end = indexed_end(&blocks);
         let sections = self.parts.iter().map(|p| &p.w).collect::<Vec<_>>();
+        // spectra inside the `.wiff`: no second file to measure or to copy in part
+        let pair = !self.embedded;
         Listing {
-            bytes: self.ole.byte_len() + self.scan_len,
-            scan: Some((self.scan_len, end)),
-            sections: section_ranges(&blocks, self.scan_len, end),
+            bytes: self.ole.byte_len() + if pair { self.scan_len } else { 0 },
+            scan: pair.then_some((self.scan_len, end)),
+            sections: if pair {
+                section_ranges(&blocks, self.scan_len, end)
+            } else {
+                Vec::new()
+            },
             samples: sections
                 .iter()
                 .map(|w| summary(w, super::method_name::dam_of(&self.ole, w.sample)))
@@ -201,11 +207,28 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         .next()
         .unwrap_or("x.wiff")
         .to_string();
-    let Some(si) = fs.find(SCAN) else {
-        return Err(no_scan(fs, wi, &name, limits));
+    let si = fs.find(SCAN);
+    let mut ole = super::container::open_member(member(fs, wi)?, &name, limits).map_err(|e| {
+        if si.is_some() {
+            e
+        } else {
+            no_scan(&name, None)
+        }
+    })?;
+    // the spectra of an old file are in its own streams: they become the partner it never had, whatever `.wiff.scan` was given with it
+    let si = match (super::embedded::scan_of(&mut ole, limits)?, si) {
+        (Some(scan), _) => {
+            fs.members.push(crate::readers::Member {
+                name: String::new(),
+                dim: scan.len() as u64,
+                data: Box::new(scan),
+                sha1: None,
+            });
+            fs.members.len() - 1
+        }
+        (None, Some(si)) => si,
+        (None, None) => return Err(no_scan(&name, Some(&ole))),
     };
-    let m = member(fs, wi)?;
-    let ole = super::container::open_member(m, &name, limits)?;
     // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
     if let Some(needed) = ole.cut_short().filter(|_| super::samples(&ole).is_empty()) {
         return Err(super::container::truncated(&name, ole.byte_len(), needed));
@@ -220,13 +243,10 @@ pub fn spectra_in_wiff2(ole: &Ole) -> bool {
         .any(|s| super::dad::wiff2_sample_info(ole, s).is_some())
 }
 
-/// A `.wiff` with no `.wiff.scan`: a SCIEX OS one says its spectra are in the `.wiff2` (no `.wiff.scan` exists to be asked for);
+/// A `.wiff` with no `.wiff.scan`: a SCIEX OS one names both the `.wiff.scan` and the `.wiff2` (it does not say which of them its spectra are in);
 /// any other `.wiff` (or one whose container does not open) just misses its partner.
-fn no_scan(fs: &mut FileSet, wi: usize, name: &str, limits: &Limits) -> Error {
-    let in_wiff2 = member(fs, wi)
-        .and_then(|m| super::container::open_member(m, name, limits))
-        .is_ok_and(|ole| spectra_in_wiff2(&ole));
-    match in_wiff2 {
+fn no_scan(name: &str, ole: Option<&Ole>) -> Error {
+    match ole.is_some_and(spectra_in_wiff2) {
         true => Error::new("err.file.wiffNeeds2"),
         false => Error::new("err.file.wiffNoScan").with("name", name),
     }

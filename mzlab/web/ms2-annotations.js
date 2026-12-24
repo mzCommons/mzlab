@@ -62,7 +62,7 @@ export function peakInfo(p, m) {
     const parts = [T("pk.ms2.theo", { mz: I18N.num(c.mz, s.dec ?? 4) })];
     if (c.dbe != null) parts.push(T("pk.ms2.rdb", { n: I18N.num(c.dbe, 1) }));
     parts.push(T("pk.ms2.delta", { d: sg(mda ? c.err_mda : c.err_ppm, mda ? 2 : 1), u: mda ? "mDa" : "ppm" }));
-    return `<div class="sm">${q.cands.length > 1 ? `<i>${window.fmtFormula(c.formula)}</i> · ` : ""}${parts.join(" · ")}</div>`;
+    return `<div class="sm">${q.cands.length > 1 ? `<i>${window.fmtFormula(c.formula)}</i>: ` : ""}${parts.join(", ")}</div>`;
   }).join("");
 }
 
@@ -96,16 +96,18 @@ function header(p, s) {
   }
   b.hidden = false;
   const q = s.result?.precursor;
-  b.textContent = q ? subText(q.neutral) + " " + q.adduct + (s.losses ? " · " + reference(s) : "") :
+  b.dataset.ms2Setup = q ? "formula" : "";                 // fitHd keeps a header button that carries a formula out of «⋯»
+  b.textContent = q ? subText(q.neutral) + " " + q.adduct + (s.losses ? ", " + reference(s) : "") :
     T(s.pending ? "ctx.ms2.wait" : "ctx.ms2.formulas");
   b.title = T(q ? "ctx.ms2.edit" : "ctx.ms2.setup");
-  b.setAttribute("aria-label", b.textContent + " · " + b.title);
+  b.setAttribute("aria-label", b.textContent + ", " + b.title);
   b.onclick = () => { if (current(p, s)) edit(p, s); };
 }
 
 /** @param {Pannello} p */
 export function prepare(p) {
   const a = p._a, { d, f, prec } = a.data[0], y = d.y0 || d.y;
+  if (window.TITOLI?.fixedScan(f)) { a.ms2Reason = T("ctx.ms2.notProduct"); return; }
   if (a.data.length !== 1 || d.diff || p.iso?.only || d.mz.length > 5000) {
     a.ms2Reason = T(d.mz.length > 5000 ? "ctx.ms2.limit" : "ctx.ms2.single");
     return;

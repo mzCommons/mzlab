@@ -2,7 +2,7 @@
 
 ## Acquisition method
 
-"Method" in the toolbar (or in Search) shows what the instrument measured: experiment type (Q1, EMS, MS², MRM), instrument, polarity, mass range, MRM transitions and the method parameters. With a SCIEX `.dam` method loaded next to the data, its settings are compared with what the file holds.
+"Method" in the toolbar (or in Search) shows what the instrument measured: experiment type (Q1, EMS, MS², MRM), instrument, polarity, mass range, MRM transitions and the method parameters. With a SCIEX `.dam`, Waters `.EXP` or Shimadzu `.lcm` method loaded next to the data, its settings are compared with what the file holds.
 
 ## Scan header and scan list
 
@@ -16,4 +16,4 @@ Search lists three views under "Scan":
 
 ## MSn experiments
 
-Data-dependent files list their MSn experiments in the "MSn tree" window: one tab with the list of experiments, one with the tree of precursors and fragments.
+Data-dependent files list their MSn experiments in the "MSn tree" window, grouped by precursor. With MS3 or higher there are two tabs: the list of experiments and the tree of precursors and fragments.

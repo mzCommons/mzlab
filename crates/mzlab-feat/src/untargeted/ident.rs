@@ -160,6 +160,7 @@ fn hypothesis(
         rt_ref: Some(t.rt[row] as f32),
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 

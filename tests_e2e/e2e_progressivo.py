@@ -70,6 +70,8 @@ try:
         def tablet_progress():
             for width, height in ((820, 1180), (1180, 820)):
                 pg.set_viewport_size({"width": width, "height": height})
+                # the page closes or opens the side list on its resize event, one frame after the new innerWidth: read the list only then
+                wait_for_js(pg, f"innerWidth === {width}"); frames(pg, 3)
                 if not pg.is_visible("#flst"):
                     pg.click("#stbar [data-cmd=file]")
                 pg.wait_for_selector("#flst .fl.up")

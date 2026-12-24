@@ -1,4 +1,5 @@
-"""The study report says the real facts of the files: size, instrument data of an MRM file, long parameters inside the page, black on white in print.
+"""The study report says the real facts of the files: size, instrument data of an MRM file, long parameters inside the page, black on white in print,
+the name of the program that wrote an mzML of mzLab, the concentration of a standard.
 Example files of the site; the report is opened as the user opens it, from the saved file."""
 # covers: mzlab/web/rapporto-corpo.js, mzlab/web/workflow.js, mzlab/web/rust-bridge-info.js
 import tempfile
@@ -9,6 +10,40 @@ from lib import ROOT, Run, loaded, open_first, ready, sync_playwright
 EX = ROOT / "mzlab" / "web" / "esempi"
 NAMES = ["FullScan-0min.mzML", "MRM-Sample-0min.mzML"]
 OVER = "() => [...document.querySelectorAll('table')].filter(t => t.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length"
+
+
+def by_mzlab(folder):
+    """A copy of an example whose header names mzLab the way our writer does: the generic PSI-MS term, with the name as its value."""
+    text = (EX / NAMES[1]).read_text(encoding="utf-8").replace("pwiz_Reader_ABI", "mzlab").replace(
+        '<cvParam cvRef="MS" accession="MS:1000615" name="ProteoWizard software" value=""/>',
+        '<cvParam cvRef="MS" accession="MS:1000799" name="custom unreleased software tool" value="mzLab"/>').replace('version="3.0.24288"', 'version="9.8.7"')
+    assert "custom unreleased" in text and "ProteoWizard software" not in text
+    out = folder / "Std-ours.mzML"
+    out.write_text(text, encoding="utf-8")
+    return out
+
+
+def software_and_concentration(p):
+    r = Run(port=8878, wd="/tmp/wd_report_program")
+    try:
+        pg = r.page(p)
+        pg.set_input_files("#pick", [str(EX / NAMES[0]), str(by_mzlab(Path(tempfile.mkdtemp(prefix="report_program_"))))])
+        loaded(pg); open_first(pg); ready(pg)
+        rep, html, plain = pg.evaluate("""async () => {
+            await loadScript('rapporto-corpo.js');
+            const plain = RAPPORTO.html(await RAPPORTO.build());
+            const f = E.files.find(x => x.file.startsWith('Std-ours')); f.conc = 2.5; f.cunit = 'mg/L';
+            const rep = await RAPPORTO.build();
+            return [rep, RAPPORTO.html(rep), plain];
+        }""")
+        ours = next(a for a in rep["acquisition"] if a["name"].startswith("Std-ours"))
+        assert "mzLab 9.8.7" in ours["software"], ours
+        assert "custom unreleased" not in html and "ProteoWizard software 3.0.24288" in html
+        assert "<td>2.5 mg/L</td>" in html and "Concentration</th>" in html
+        assert "Concentration</th>" not in plain, "no column when no file has a concentration"
+        assert not [e for e in r.errs if e[0] in ("pageerror", "console.error")], r.errs
+    finally:
+        r.close()
 
 
 def check(p):
@@ -41,6 +76,9 @@ def check(p):
             page.emulate_media(media="print", color_scheme="dark")
             assert page.evaluate(OVER) == 0, "A table is cut on paper"
             assert page.evaluate("getComputedStyle(document.body).color") == "rgb(29, 33, 39)", "The print keeps the dark colours"
+            broken = page.evaluate("""() => { document.querySelectorAll('table tr td:nth-child(2)').forEach(e => { if (/^(sample|blank)$/.test(e.textContent)) e.textContent = 'standard'; }); return [...document.querySelectorAll('td')].filter(e => { if (!/^[a-z]{1,8}$/.test(e.textContent)) return false;
+              const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects().length > 1; }).map(e => e.textContent); }""")
+            assert not broken, f"A short word is split over two lines on paper: {broken[:5]}"
             page.close()
         assert not [e for e in r.errs if e[0] in ("pageerror", "console.error")], r.errs
         return name
@@ -50,4 +88,5 @@ def check(p):
 
 with sync_playwright() as pw:
     check(pw)
+    software_and_concentration(pw)
 print("OK study report")

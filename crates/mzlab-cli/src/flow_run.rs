@@ -27,7 +27,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                           [--json] [--progress text|jsonl] [--events]
 
   PLAN.json                the plan; its inputs are files named in it
-  --in FILE|FOLDER...      where the inputs are: a file is matched by its name, a folder holds files with those names (default: the folder of the plan)
+  --in FILE|FOLDER...      where the inputs are: a file or a run folder (.d, .raw) is matched by its name, any other folder holds the inputs (default: the folder of the plan)
   --out FOLDER             the run folder: plan.json (the plan as run), one file per step, prov.json and report.json (not needed with --dry-run)
   --set INSTANCE.NAME=V    a parameter of a step instance (INSTANCE is its id, or the step id when the plan has one instance of it);
                            NAME may also be `algorithm` or `preset`; repeat for more
@@ -127,27 +127,34 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
     Ok(Some(a))
 }
 
-/// Where each input of `plan` is: a `--in` file of that name, else a `--in` folder that has it, else the folder of the plan.
+/// Where each input of `plan` is: a `--in` file or run folder (`.d`, `.raw`) of that name, else a `--in` folder that has it, else the folder of the plan.
 fn locate(
     plan: &Plan,
     ins: &[PathBuf],
     plan_dir: &Path,
 ) -> Result<HashMap<String, PathBuf>, (Error, String)> {
     let mut found = HashMap::new();
+    let apart = |name: &str| -> Vec<PathBuf> {
+        let found = ins.iter().map(|p| crate::flow_set::given_apart(p, name));
+        found.flatten().collect()
+    };
     for f in &plan.inputs {
         // `NAME@ID` is the sample ID of the dataset NAME (`convert.mzml`, `index.mzidx`): the file or folder is NAME
         let name = crate::flow_set::dataset_name(&f.name);
-        let files = ins
+        let mut hits: Vec<PathBuf> = ins
             .iter()
-            .filter(|p| p.is_file() && p.file_name().is_some_and(|n| n.to_string_lossy() == name));
-        let dirs = ins
-            .iter()
-            .filter(|p| p.is_dir())
-            .filter_map(|d| crate::fence::below(d, name))
-            .filter(|p| p.exists());
-        let mut hits: Vec<PathBuf> = files.cloned().chain(dirs).collect();
+            .filter_map(|p| crate::flow_set::given(p, name))
+            .collect();
         if ins.is_empty() {
             hits.extend(crate::fence::below(plan_dir, name).filter(|p| p.exists()));
+        }
+        if hits.is_empty() {
+            hits = apart(name);
+        } else if hits.len() > 1 {
+            // two files of one name: the ones that are another input of the plan, `NAME (FOLDER).EXT`, are not this one
+            let others = plan.inputs.iter().filter(|o| o.name != f.name);
+            let theirs: Vec<PathBuf> = others.flat_map(|o| apart(&o.name)).collect();
+            hits.retain(|p| !theirs.contains(p));
         }
         match hits.len() {
             1 => found.insert(f.name.clone(), hits.remove(0)),
@@ -214,8 +221,9 @@ fn agent() -> Agent {
     let sha = SHA.get_or_init(|| {
         std::env::current_exe()
             .ok()
-            .and_then(|p| std::fs::read(p).ok())
-            .map(|b| sha256_hex(&b))
+            .and_then(|p| std::fs::File::open(p).ok())
+            // in pieces: the whole program in memory would be the peak of a small run
+            .and_then(|f| mzlab_core::budget::sha256_hex_read(f).ok())
     });
     if let Some(sha) = sha {
         a.modules.push(("mzlab-cli".into(), sha.clone()));
@@ -232,7 +240,8 @@ pub(crate) fn run_checked(
 ) -> mzlab_core::Result<(Run, String)> {
     runner.budget.run_with(workers);
     runner.name_columns(plan);
-    let run = execute(plan, &steps(), runner, workers)?;
+    let mut run = execute(plan, &steps(), runner, workers)?;
+    runner.label_inputs(&mut run);
     runner.save_cache()?;
     let prov = prov_text(text, &run);
     Ok((run, prov))
@@ -250,6 +259,21 @@ mod lines;
 #[cfg(test)]
 pub(crate) use lines::{lobes_line, rt_warp_line};
 pub(crate) use lines::{memory_advice, progress_line};
+/// What `tp.link` of `plan` will stop on with this sample list, in the words of its error; None when it can run or the plan has no such step. The step comes
+/// after the long ones, so the commands say it before they start.
+pub(crate) fn link_warning(plan: &Plan, samples: &str) -> Option<String> {
+    if !plan.steps.iter().any(|s| s.step == "tp.link") {
+        return None;
+    }
+    let list = mzlab_core::samples::from_json(samples.as_bytes()).ok()?;
+    let key = match mzlab_core::samples::missing_role(&list) {
+        "control" => "err.flow.link.noControl",
+        "treated" => "err.flow.link.noTreated",
+        _ => return None,
+    };
+    Some(crate::error_text::human_error(&Error::new(key)))
+}
+
 /// What `--dry-run` prints: the inputs where they were found and every instance in order with its canonical parameters.
 fn dry_text(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> String {
     let mut s = String::from("inputs:\n");
@@ -350,6 +374,14 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         Ok(r) => r,
         Err(o) => return o,
     };
+    let list = ready
+        .inputs
+        .iter()
+        .find(|f| f.ty.as_deref() == Some("samples"));
+    let list = list.and_then(|f| std::fs::read_to_string(found.get(&f.name)?).ok());
+    if let Some(line) = list.and_then(|text| link_warning(&ready, &text)) {
+        eprintln!("warning: {line}");
+    }
     if a.dry {
         let text = if a.style.json {
             crate::flow_json::dry_json(&ready, &reg, &found)

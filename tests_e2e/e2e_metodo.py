@@ -1,7 +1,7 @@
 """method/1 on the built site with the Rust engine: an mzML that names a .wiff by SHA-1 (as ProteoWizard writes it) is opened, then that .wiff arrives ALONE
 (no .wiff.scan): it is not an error, the mzML gets the method of its sample (notice + /api/metodo source "wiff"); a .wiff nobody names still gets the usual notice. Synthetic files only
 (tools/wiff_riferimento.py, tools/dati_sintetici.py). Needs the site and the .wasm like e2e_wiff.py (python tools/build_site.py)."""
-# covers: mzlab/web/metodo-doc.js, mzlab/web/metodo-incl.js, mzlab/web/metodo-registro.js
+# covers: mzlab/web/metodo-doc.js, mzlab/web/metodo-finestra.js, mzlab/web/metodo-incl.js, mzlab/web/metodo-registro.js
 import hashlib, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -84,6 +84,16 @@ try:
             pg.wait_for_function("document.querySelector('#unopen') && document.querySelector('#unopen').innerText.includes('.wiff2')", timeout=60000)
             t = pg.inner_text("#unopen"); assert "mzML" in t and "sciexos.wiff" in t, t
         step("a lone .wiff of SCIEX OS says its spectra are in the .wiff2", lone_in_wiff2)
+        def same_name():
+            # the file is removed, then another one that names no .wiff takes its name
+            (D / "other").mkdir(); ds.full_scan(D / "other" / "named.mzML", 0, np.random.default_rng(2))
+            pg.evaluate("document.querySelector('#flist [data-rm]').click()"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length === 0", timeout=60000)
+            pg.set_input_files("#pick", [str(D / "other" / "named.mzML")]); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length === 1", timeout=60000)
+            pg.evaluate("Array.from(document.querySelectorAll('#flist input[data-k=use]')).forEach(i => { if (!i.checked) i.click(); })")
+            if pg.locator("#opbtn").is_visible(): pg.click("#opbtn")
+            pg.wait_for_function("E.files.length === 1 && E.pending.length === 0", timeout=120000)
+            r = pg.evaluate(JSON, "api/metodo?k=0"); assert r["status"] == 200 and r["j"]["source"] == "mzml", r["j"].get("source")
+        step("another file with the name of a removed one does not show the method of the .wiff", same_name)
         def noerr():
             assert not errs, errs
         step("no page error", noerr)

@@ -81,3 +81,51 @@ fn an_mzml_named_as_an_input_is_still_refused() {
     let o = convert(&[p(&src.join("c.mzML")), "--out", p(&dir.join("out"))]);
     assert_eq!(o.code, 4, "{}", o.stderr);
 }
+
+#[test]
+fn hidden_names_in_a_folder_are_not_datasets() {
+    let dir = folder("hidden_names");
+    let src = makers(&dir, false);
+    std::fs::write(src.join("._a.mzXML"), "\0\u{5}\u{16}\u{7}Mac OS X").unwrap();
+    std::fs::create_dir(src.join("__MACOSX")).unwrap();
+    std::fs::write(src.join("__MACOSX/a.mzXML"), "no run").unwrap();
+    let out = dir.join("out");
+    let o = convert(&[p(&src), "--out", p(&out), "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(names(&out), ["a.mzML", "b.mzML"]);
+}
+
+/// Links that go round (`a/up` to the folder above, two folders linked to each other) end: every file is met once.
+#[cfg(unix)]
+#[test]
+fn links_that_go_round_give_every_file_once() {
+    use std::os::unix::fs::symlink;
+    let d = tempfile::tempdir().unwrap();
+    for n in ["a", "b"] {
+        std::fs::create_dir_all(d.path().join(n)).unwrap();
+        std::fs::write(d.path().join(n).join(format!("{n}.mzXML")), "x").unwrap();
+    }
+    symlink("..", d.path().join("a/up")).unwrap();
+    symlink("../b", d.path().join("a/other")).unwrap();
+    symlink("../a", d.path().join("b/other")).unwrap();
+    let (mut out, mut left) = (Vec::new(), Vec::new());
+    let known = [".mzxml", ".mzml"];
+    super::scan(d.path(), Path::new(""), &known, (&mut out, &mut left)).unwrap();
+    let mut names: Vec<_> = out.iter().filter_map(|p| p.file_name()).collect();
+    names.sort();
+    assert_eq!(names, ["a.mzXML", "b.mzXML"], "{out:?}");
+}
+
+#[test]
+fn a_folder_with_only_an_archive_says_how_to_unpack_it() {
+    let dir = folder("only_zip");
+    std::fs::create_dir_all(dir.join("in/deep")).unwrap();
+    std::fs::write(dir.join("in/deep/runs.zip"), b"x").unwrap();
+    let o = convert(&[p(&dir.join("in")), "--out", p(&dir.join("out"))]);
+    assert_eq!(o.code, 4, "{}", o.stderr);
+    assert!(
+        o.stderr.contains("runs.zip") && o.stderr.contains("file unzip"),
+        "{}",
+        o.stderr
+    );
+}

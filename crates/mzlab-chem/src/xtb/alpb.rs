@@ -43,7 +43,7 @@ pub const WATER: Solvent = Solvent {
     hbond: water::hbond,
 };
 
-/// D3 van der Waals radius (Å) for the elements of `mol3d`.
+/// D3 van der Waals radius (Å) for `ELEMENTS`.
 pub(super) fn vdw_d3(z: u8) -> f64 {
     match z {
         1 => 1.09155,
@@ -51,19 +51,22 @@ pub(super) fn vdw_d3(z: u8) -> f64 {
         7 => 1.31125,
         8 => 1.24085,
         9 => 1.14980,
+        14 => 1.89585,
         15 => 1.75085,
         16 => 1.65535,
         17 => 1.55230,
         35 => 1.68310,
         53 => 1.86900,
-        _ => 1.6,
+        _ => f64::NAN, // not in ELEMENTS
     }
 }
 
 /// Descreening integral of atom j from atom i (radii and distance in bohr).
 fn psi_pair(d: f64, rho: f64, rj: f64) -> f64 {
     let (pl, mi) = (d + rho, d - rho);
-    if d < rj + rho && pl > rj {
+    if pl <= rj {
+        0.0 // atom i lies inside the sphere of atom j (H on C or N): it displaces no solvent there
+    } else if d < rj + rho {
         let (rj1, pl1) = (1.0 / rj, 1.0 / pl);
         rj1 - pl1 + 0.5 / d * (0.5 * mi * (pl1 - rj1 * pl * rj1) - crate::fm::log(pl * rj1))
     } else {
@@ -131,7 +134,7 @@ pub fn matrix(el: &[u8], pos: &[[f64; 3]], s: &Solvent) -> DMatrix<f64> {
     let born = born_radii(el, pos, s);
     let alpbet = ALPB_ALPHA / s.epsilon;
     let keps = (1.0 / s.epsilon - 1.0) / (1.0 + alpbet);
-    let shape = alpbet * adet(el, pos);
+    let shape = alpbet / adet(el, pos);
     let hbond = hbond_weights(el, pos, s);
     DMatrix::from_fn(n, n, |i, j| {
         let r = dist(&pos[i], &pos[j]);

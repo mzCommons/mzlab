@@ -36,10 +36,15 @@ impl<R: ReadAt> Routes<R> {
         if ids.is_empty() {
             return Ok("[]".into());
         }
-        // precursor of each scan in tenths of a Da (`np.round(p, 1)`): <= 0 = none
+        // precursor of each scan in tenths of a Da (`np.round(p, 1)`): <= 0 = none; the fixed ion of a precursor-ion scan is its product, that of a
+        // neutral-loss scan is a loss
         let tenths: Vec<i64> = ids
             .iter()
-            .map(|&i| (self.idx.scans[i as usize].prec(-1.0) * 10.0).round_ties_even() as i64)
+            .map(|&i| &self.idx.scans[i as usize])
+            .map(|s| match s.kind_name() {
+                Some("PREC" | "NL" | "NG") => -1,
+                _ => (s.prec(-1.0) * 10.0).round_ties_even() as i64,
+            })
             .collect();
         let n = self.idx.sections[si].n_peaks;
         let mut tot: BTreeMap<(i64, i64), f64> = BTreeMap::new();
@@ -65,7 +70,7 @@ impl<R: ReadAt> Routes<R> {
             for (q3, y) in g {
                 o.raw(if first { "{\"q1\":" } else { ",{\"q1\":" });
                 first = false;
-                o.num(k1 as f64 / 10.0).raw(",\"q3\":").num(q3 as f64).raw(",\"y\":").num(crate::json::round(y, 1)).raw("}");
+                o.num(k1 as f64 / 10.0).raw(",\"q3\":").num(q3 as f64).raw(",\"y\":").num(crate::smallint::rounded_one(y)).raw("}");
             }
         }
         o.raw("]");

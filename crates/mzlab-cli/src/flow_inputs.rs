@@ -11,7 +11,7 @@ use mzlab_core::Result;
 /// held back 4 files on 4 cores took two rounds; the desktop window is another process the system still schedules); one file is read in place,
 /// and 1 where the platform gives no count of its cores (WASI). At most `MAX_READERS`: past a few readers one disk only seeks between the files and
 /// each reader holds its own buffers.
-fn threads(files: usize) -> usize {
+pub(crate) fn threads(files: usize) -> usize {
     std::thread::available_parallelism()
         .map_or(1, |n| n.get())
         .min(files)
@@ -96,9 +96,9 @@ pub fn fill_inputs(plan: &mut Plan, locate: impl Fn(&str) -> PathBuf + Sync) -> 
         (Err(e), fa) => (Err(e.clone()), *fa),
     });
     let mut facts = Vec::with_capacity(read.len());
-    for (f, (dig, fa)) in plan.inputs.iter_mut().zip(read) {
+    for ((f, (dig, fa)), path) in plan.inputs.iter_mut().zip(read).zip(&paths) {
         let (bytes, sha) = dig.map_err(|e| e.with("input", &f.name))?;
-        if !f.sha256.is_empty() && f.sha256 != sha {
+        if !crate::flow_set::is_named(path, &f.sha256, &sha) {
             return Err(mzlab_core::Error::new("err.flow.input.sha").with("input", &f.name));
         }
         f.sha256 = sha;

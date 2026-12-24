@@ -8,7 +8,7 @@ Orbitrap and Q-TOF files hold survey scans (MS1) and fragmentation scans (MS²) 
 
 - Spectra show m/z to four decimals; hovering a peak gives the exact m/z and intensity.
 - The menu "all types" of the chromatogram chooses the scans it draws: the survey, or one type of MS² scan. The pin keeps a spectrum from following the cursor.
-- A triangle on a peak marks an ion that was fragmented. A click on the peak opens its MS² spectrum in the panel below.
+- A triangle on a peak marks an ion that was fragmented. The panel below opens with the MS² spectrum of the first one, or of the tallest ion fragmented nearby. A click on another peak opens its MS² spectrum.
 - XIC windows are set in ppm, in Settings, not in Da.
 - Hovering a peak shows "Compatible with a known contaminant" when its m/z matches a list within the tolerance.
 
@@ -21,6 +21,10 @@ msconvert file.raw --mzML --zlib --filter "peakPicking vendor msLevel=1-"
 ```
 
 To make a file lighter, keep only a time interval (`--filter "scanTime [600,1500]"`, in seconds) or the most intense peaks of each scan (`--filter "threshold count 300 most-intense"`). mzLab can also convert instrument files itself: see [Convert to mzML](../files/convert.md).
+
+## A lock mass read as MS2 or MS1, or the other way round
+
+A Waters file converted to mzML can hold a lock mass that the file does not declare. mzLab then recognises it from the scans and leaves it out of the MS2 data. If the reading is wrong for your file, right-click the file in the list, open "Scan functions" and choose "Function 2: MS2" or "Function 2: lock mass". A lock mass written as MS1 is corrected the same way ("Function 3: MS1" or "Function 3: lock mass"). The row marked "(automatic)" goes back to the reading of mzLab. The choice stays with the file, and Flow uses it too. From the command line: `mzlab-cli file functions run.mzML --function 2=ms2`.
 
 ## Large files
 

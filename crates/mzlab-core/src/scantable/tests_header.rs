@@ -110,3 +110,21 @@ fn scan_start_time_in_seconds_by_unit_name_or_accession() {
     assert_eq!(rt("unitAccession=\"UO:0000010\" unitName=\"second\""), 1.5);
     assert_eq!(rt("unitAccession=\"UO:0000031\" unitName=\"minute\""), 90.0);
 }
+
+#[test]
+fn the_header_read_directly_is_the_one_of_its_text_for_a_source_known_by_name() {
+    for (name, nce) in [("run.RAW", true), ("run.wiff", false), ("run.yep", false)] {
+        let h = crate::mzmlwrite::Header {
+            sources: vec![name.into()],
+            ..Default::default()
+        };
+        let doc = crate::mzmlwrite::MzmlWriter::new(Vec::new(), &h)
+            .unwrap()
+            .finish()
+            .unwrap();
+        let text = String::from_utf8(doc).unwrap();
+        let written = super::rows::Head::parse(&text[..text.find("<run ").unwrap()], "");
+        let direct = super::rows::Head::da_testata(&h).unwrap();
+        assert_eq!((direct.nce(), written.nce()), (nce, nce), "{name}");
+    }
+}

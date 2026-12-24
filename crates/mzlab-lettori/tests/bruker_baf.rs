@@ -1,0 +1,223 @@
+//! The reader of `analysis.baf` (docs/agenti/bruker-baf.md) on runs made in the test: every coding and scan type, a cut copy, a damaged spectrum, the recalibration, an FT-ICR.
+//! Invented numbers only; the mutations are in `robustness_bruker_keys.rs`.
+#![cfg(feature = "brukerbaf")]
+
+mod common_baf;
+
+use common_baf::*;
+use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+
+type Members = Vec<(String, Vec<u8>)>;
+
+fn fileset(m: &Members) -> FileSet {
+    let member = |(name, b): &(String, Vec<u8>)| Member {
+        name: name.clone(),
+        dim: b.len() as u64,
+        data: Box::new(b.clone()),
+        sha1: None,
+    };
+    FileSet {
+        members: m.iter().map(member).collect(),
+    }
+}
+
+fn folder(baf: Vec<u8>) -> Members {
+    vec![("x.d/analysis.baf".to_string(), baf)]
+}
+
+fn open(m: &Members) -> Box<dyn Reader> {
+    mzlab_lettori::open(fileset(m), &Limits::desktop()).unwrap()
+}
+
+fn mzml(l: &mut dyn Reader) -> String {
+    let mut o = Vec::new();
+    mzlab_core::readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
+    String::from_utf8(o).unwrap()
+}
+
+/// The mzML element of spectrum `id`.
+fn spectrum(t: &str, id: u32) -> &str {
+    let from = t.find(&format!("id=\"scan={id}\"")).unwrap();
+    &t[from..from + t[from..].find("</spectrum>").unwrap()]
+}
+
+#[test]
+fn every_coding_and_scan_type_is_read() {
+    let mut l = open(&folder(every_kind().bytes()));
+    let ix = l.index(0).unwrap().to_vec();
+    assert_eq!(ix.len(), 8);
+    let of = |k: usize| (ix[k].livello, ix[k].filtro.as_str(), ix[k].precursore);
+    assert_eq!(of(0), (1, "TOF MS", None));
+    assert_eq!(of(5), (2, "TOF MS2 144.0000@25", Some(144.0)));
+    assert_eq!(of(6), (2, "TOF bbCID MS2 @30", Some(250.0)));
+    assert_eq!((ix[0].tic, ix[0].base_peak), (168_000.0, Some(160_000.0)));
+    assert!((ix[4].rt - 5.0 / 60.0).abs() < 1e-12);
+    // the four codings hold the same samples; the profile wins over the lines beside it
+    let first = l.scan(0, 0).unwrap();
+    // two peaks of five samples and the zeros beside them, out of 2200 samples
+    assert_eq!(first.intensity.len(), 14);
+    assert_eq!((first.intensity[0], first.intensity[10]), (0.0, 160_000.0));
+    assert!(
+        (first.mz[0] - 10.497f64.powi(2)).abs() < 1e-12 && (first.mz[10] - 144.0).abs() < 1e-12
+    );
+    for k in 1..4 {
+        let s = l.scan(0, k).unwrap();
+        assert_eq!(
+            (&s.mz, &s.intensity),
+            (&first.mz, &first.intensity),
+            "coding {k}"
+        );
+    }
+    let s = l.scan(0, 4).unwrap();
+    assert!((s.mz[0] - 10.50025f64.powi(2)).abs() < 1e-12);
+    assert_eq!(s.intensity, [900.0, 1200.0]);
+    assert!(l.scan(0, 7).unwrap().mz.is_empty());
+}
+
+#[test]
+fn the_mzml_says_what_the_file_says() {
+    let t = mzml(open(&folder(every_kind().bytes())).as_mut());
+    for want in [
+        "MS:1000815",
+        "MS:1000772",
+        "MS:1001547\" name=\"Bruker Daltonics maXis series",
+        "startTimeStamp=\"2015-03-05T10:30:15+01:00\"",
+        "MS:1000073",
+    ] {
+        assert!(t.contains(want), "{want}");
+    }
+    assert!(spectrum(&t, 1).contains("MS:1000128") && spectrum(&t, 5).contains("MS:1000127"));
+    let ms2 = spectrum(&t, 6);
+    for want in [
+        "name=\"isolation window target m/z\" value=\"144\"",
+        "name=\"isolation window lower offset\" value=\"1.5\"",
+        "name=\"charge state\" value=\"2\"",
+        "name=\"collision energy\" value=\"25\"",
+        "MS:1000133",
+        "name=\"scan window upper limit\" value=\"400\"",
+    ] {
+        assert!(ms2.contains(want), "{want} in {ms2}");
+    }
+    // every ion of the scan range is fragmented: the range is the window and no ion is selected
+    let all = spectrum(&t, 7);
+    assert!(
+        all.contains("name=\"isolation window lower offset\" value=\"150\"")
+            && !all.contains("selected ion m/z"),
+        "{all}"
+    );
+}
+
+#[test]
+fn an_ft_icr_is_not_a_time_of_flight() {
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration = ft(1.0, 2e8, 2200, 1e6);
+    s.profile = Some((samples(&[(1100, 8000)]), Coding::Zlib));
+    let mut run = Run::new(vec![s]);
+    run.instrument = "solariX XR";
+    let mut l = open(&folder(run.bytes()));
+    assert_eq!(l.index(0).unwrap()[0].filtro, "FTICR MS");
+    assert_eq!(l.scan(0, 0).unwrap().mz[3], 2e8 / 500_001.0);
+    let t = mzml(l.as_mut());
+    assert!(t.contains("MS:1001548") && t.contains("MS:1000079") && t.contains("MS:1000624"));
+}
+
+#[test]
+fn the_recalibration_beside_the_data_gives_the_masses() {
+    let mut m = folder(every_kind().bytes());
+    let mut c = EASY;
+    c[3] *= 1.0 + 20e-6;
+    m.push(("x.d/Calibrator.ami".into(), ami(&tof10(c, 0.0, None))));
+    let mut l = open(&m);
+    let mz = l.scan(0, 0).unwrap().mz[10];
+    assert!((mz - 144.0 * (1.0 + 20e-6)).abs() < 1e-11, "{mz}");
+    let t = mzml(l.as_mut());
+    assert!(t.contains("Calibrator.ami"));
+    assert!(!l.losses(0).unwrap().partial());
+}
+
+/// A recalibration that is there and cannot be used is said, with the masses of the acquisition; one that is not there says nothing.
+#[test]
+fn a_recalibration_that_cannot_be_used_is_said() {
+    let mut c = EASY;
+    c[3] *= 1.0 + 20e-6;
+    let good = ami(&tof10(c, 0.0, None));
+    let read = |ami: Option<Vec<u8>>| {
+        let mut m = folder(every_kind().bytes());
+        m.extend(ami.map(|b| ("x.d/Calibrator.ami".to_string(), b)));
+        let mut l = open(&m);
+        (l.scan(0, 0).unwrap().mz[10], l.losses(0).unwrap())
+    };
+    let (mz, losses) = read(None);
+    assert!((mz - 144.0).abs() < 1e-11 && !losses.partial());
+    let mut other = c;
+    other[1] = 0.5;
+    let n = good.len();
+    let unusable = [0, 8, n / 10, n / 2, n * 9 / 10, n - 1]
+        .map(|k| good[..k].to_vec())
+        .into_iter()
+        // zeros in the place of the constants, a calibration of another digitizer, bytes after the end
+        .chain([
+            ami(&vec![0; n - 12]),
+            ami(&tof10(other, 0.0, None)),
+            [good.clone(), vec![0]].concat(),
+        ]);
+    for b in unusable {
+        let len = b.len();
+        let (mz, losses) = read(Some(b));
+        assert!((mz - 144.0).abs() < 1e-11, "{len}: {mz}");
+        assert_eq!(losses.cause, "warn.bruker.recalibration", "{len}");
+        assert!(losses.partial() && losses.lost() == 0, "{len}");
+    }
+}
+
+/// An FT-ICR does not use the file, whatever it holds.
+#[test]
+fn the_recalibration_of_an_ft_icr_is_not_missed() {
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration = ft(1.0, 2e8, 2200, 1e6);
+    s.profile = Some((samples(&[(1100, 8000)]), Coding::Zlib));
+    let mut m = folder(Run::new(vec![s]).bytes());
+    m.push(("x.d/Calibrator.ami".into(), vec![1, 2, 3]));
+    assert!(!open(&m).losses(0).unwrap().partial());
+}
+
+#[test]
+fn a_copy_cut_short_gives_the_spectra_before_the_cut_and_says_so() {
+    let b = every_kind().bytes();
+    let mut l = open(&folder(b[..b.len() * 3 / 4].to_vec()));
+    let n = l.index(0).unwrap().len();
+    assert!((1..8).contains(&n), "{n}");
+    let t = mzml(l.as_mut());
+    assert!(
+        t.contains("&quot;partial&quot;:true"),
+        "{}",
+        &t[..t.len().min(4000)]
+    );
+}
+
+#[test]
+fn a_spectrum_whose_data_are_damaged_is_an_error_not_an_empty_one() {
+    let run = every_kind();
+    let mut b = run.bytes();
+    // the count inside the line block of spectrum 5
+    let block = lines(5, run.spectra[4].lines.as_ref().unwrap());
+    let at = b.windows(block.len()).position(|w| w == block).unwrap();
+    b[at + 52] ^= 1;
+    let mut l = open(&folder(b));
+    assert!(l.scan(0, 3).is_ok());
+    assert_eq!(l.scan(0, 4).unwrap_err().key, "err.file.brukerDamaged");
+}
+
+#[test]
+fn a_calibration_of_an_unknown_kind_is_said() {
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration[0] = 99;
+    s.lines = Some(vec![(1.0, 1.0)]);
+    let e = mzlab_lettori::open(
+        fileset(&folder(Run::new(vec![s]).bytes())),
+        &Limits::desktop(),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(e.key, "err.file.brukerDamaged");
+}

@@ -43,8 +43,8 @@ fn kind_of(t: &spechead::Terms) -> (ArrayKind, &'static str, String) {
     for term in &t.0 {
         let k = match term.acc.as_str() {
             "MS:1000514" => ArrayKind::Mz,
-            // the y values of a pressure chromatogram are a `pressure array` (MS:1000821) where the unit is pascal
-            "MS:1000515" | "MS:1000821" => ArrayKind::Intensity,
+            // the y values of a flow, pressure or temperature trace have an array of their own
+            "MS:1000515" | "MS:1000820" | "MS:1000821" | "MS:1000822" => ArrayKind::Intensity,
             "MS:1000595" => ArrayKind::Time,
             // charge, signal-to-noise and named arrays are kept next to the peaks; they never outrank an m/z, intensity, time or mobility term
             "MS:1000516" | "MS:1000517" | "MS:1000786" => {
@@ -59,7 +59,7 @@ fn kind_of(t: &spechead::Terms) -> (ArrayKind, &'static str, String) {
                 }
                 continue;
             }
-            acc => match mobility_of(acc) {
+            acc => match super::mobility_of_array(acc, &term.unit_acc) {
                 Some(u) => {
                     mobility = u;
                     ArrayKind::Mobility
@@ -229,14 +229,14 @@ pub(super) fn number_after(id: &str, key: &str) -> Option<f64> {
 }
 
 /// Follow trace_points_raw: last intensity/pressure array, otherwise first Other/Extra.
-/// The writer stores the real unit in a userParam when the array has only generic counts.
+/// The writer keeps the unit as the instrument spells it in a userParam: it wins over the name of the vocabulary, and over the counts of an array without a term.
 pub(crate) fn unit_of(h: &Head) -> String {
     let mut fallback = "";
     let mut unit = None;
     'arrays: for a in h.arrays.iter().rev() {
         for term in &a.terms.0 {
             match term.acc.as_str() {
-                "MS:1000515" | "MS:1000821" => {
+                "MS:1000515" | "MS:1000820" | "MS:1000821" | "MS:1000822" => {
                     unit = Some(term.unit_name.as_str());
                     break 'arrays;
                 }
@@ -254,7 +254,7 @@ pub(crate) fn unit_of(h: &Head) -> String {
     }
     let unit = unit.unwrap_or(fallback);
     match h.terms.user("unit").or_else(|| h.terms.user("unit\u{e0}")) {
-        Some(u) if unit.is_empty() || unit == "number of detector counts" => u.to_string(),
+        Some(u) if !u.is_empty() => u.to_string(),
         _ => unit.to_string(),
     }
 }

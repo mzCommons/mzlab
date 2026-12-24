@@ -4,6 +4,7 @@
 
 pub mod reader;
 
+mod analog;
 mod chroms;
 mod counts;
 mod cuts;
@@ -17,5 +18,6 @@ mod load;
 mod mrm;
 mod scans;
 mod sides;
+mod uv;
 
 pub use reader::ENTRY;

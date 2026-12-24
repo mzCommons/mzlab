@@ -2,19 +2,26 @@
 # The installers are never committed and never published in the site. They are not code-signed.
 # Runs by hand (workflow_dispatch), every night, in every pull request and when called: by release.yml for a tag and by app-main.yml three times a day
 # (that one publishes the rolling pre-release `app-prebuilt`; there is no push trigger here, so the two cannot cancel each other).
-# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate or this workflow changed
+# Pull requests: the `plan` job reads the changed files. The page against the native engine (`shim`, ~10 min) runs only when the app's own crate, this workflow or a page script its tests read changed
 # (tools/ci_inputs.py shim; owner's choice, 9 Dec 2026: 5 red runs alone in 500, 82 runner-hours in three weeks, stat-ci): an engine or page change that breaks it is seen on main
 # (app-main.yml three times a day, the night, and the `app-gate` of pages.yml before every deploy); the
 # Windows installer, with the start check of the real window, only when the app itself changed (the Windows app was broken 5-7 Dec 2026
 # and only main saw it). Linux and macOS run on main (app-main.yml), nightly and releases: the Linux build of PRs was red once in 153 runs (3-9 Dec 2026),
-# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). Not a required check of the protected main branch.
+# always with other jobs red too, and cost up to 16 runner-hours a day (stat-ci). No required check of its own: `browser` of test.yml waits for the end of this run and is red with it (tools/ci_other_run.py).
 name: desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      main_build:                     # by hand: the same numbering as app-main.yml, with every check of the night
+        type: boolean
+        default: false
   workflow_call:                      # release.yml builds the installers of a tag by calling this workflow
     inputs:
       published:                      # release.yml and app-main.yml: users install these, so no throwaway updater key is ever compiled in
+        type: boolean
+        default: false
+      main_build:                     # app-main.yml: the installers are numbered as a build of main (tools/note_app_main.py), so the app can install one over the other
         type: boolean
         default: false
       store:                          # release.yml: keeps the Windows mzlab.exe as artifact mzlab-store-exe-X.Y.Z for store.yml (Microsoft Store package)
@@ -98,6 +105,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_a11y.py
       - name: The header is the title bar (free space drags the window, controls keep their click, double click zooms, not in full screen)
         run: python crates/mzlab-desktop/tests/e2e_shim_titlebar.py
+      - name: A saved Flow result dropped on the window opens in the Flow page
+        run: python crates/mzlab-desktop/tests/e2e_shim_flow_drop.py
 
   plan:
     name: plan
@@ -106,6 +115,7 @@ jobs:
     outputs:
       shim: ${{ steps.m.outputs.shim }}
       matrix: ${{ steps.m.outputs.matrix }}
+      mac_chem: ${{ steps.m.outputs.mac_chem }}
     steps:
       # a pull request checks out its merge commit: its first parent is the base, so the diff of the two is exactly the change (tools/ci_inputs.py is run from the checkout)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,13 +127,13 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
+          linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb\ntarget/desktop/bundle/deb/*.deb.sig"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
-          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig\ntarget/desktop/mzlab-portable.zip"}'
+          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig\ntarget/desktop/mzlab-portable.zip\ntarget/desktop/mzlab-portable.zip.sig"}'
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$winarm,$linux"
+          shim=true; list="$mac,$win,$winarm,$linux"; mac_chem=false
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
@@ -131,23 +141,107 @@ jobs:
               if [ "$(python3 tools/ci_inputs.py shim HEAD^1 HEAD)" = "shim=false" ]; then shim=false; fi
               if grep -Eq '^(crates/mzlab-desktop/|tools/(measure_old_pc_app|dati_sintetici)\.py$|\.github/workflows/desktop\.yml$)' <<<"$files"; then list="$win"; else list=""; fi
               if grep -Eq '^\.github/workflows/desktop\.yml$' <<<"$files"; then list="$list,$winarm"; fi
+              if grep -q '^crates/mzlab-chem/' <<<"$files"; then mac_chem=true; fi
             else
               list="$win"
             fi
           fi
           echo "shim=$shim" >> "$GITHUB_OUTPUT"
+          echo "mac_chem=$mac_chem" >> "$GITHUB_OUTPUT"
           if [ -n "$list" ]; then echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"; else echo "matrix=" >> "$GITHUB_OUTPUT"; fi
-          echo "shim=$shim builds=${list:-none}"
+          echo "shim=$shim mac_chem=$mac_chem builds=${list:-none}"
+
+  # The chemistry calls the system's math library, and Apple's rounds in another way: a golden value was right on Linux and Windows and wrong on macOS, seen only
+  # after the merge. Pull requests that change `crates/mzlab-chem` (3 of 320 commits in two weeks) run the tests of the app there: 13 min, no installer.
+  mac-chem:
+    name: chemistry tests on macOS
+    needs: plan
+    if: needs.plan.outputs.mac_chem == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: rustup show
+      - run: python -m pip install --require-hashes -r tools/requirements-ci.txt
+      - env:
+          MZLAB_GOLDEN_STRICT: "1"
+        run: cargo test --locked --no-fail-fast -p mzlab-chem -p mzlab-desktop
+
+  # The .wasm modules the page of the app loads itself (Flow: plan, result table, reports, package). They are the same bytes on every system, so they are built once
+  # here and every build job downloads them: the app works on a computer with no internet (owner rule, 9 Dec 2026), and no runner compiles them four times.
+  app-wasm:
+    name: WASM modules of the package
+    needs: plan
+    if: needs.plan.outputs.matrix != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the binaryen tarball of tools/wasm_opt.sh, one cache per version: a GitHub release outage does not stop the build, and the script still checks its SHA-256
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: binaryen-version_133-${{ runner.os }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: rustup show
+      # the identity of the build for option_env! (prov/1): rustc, SHA-256 of Cargo.lock, target; never the commit, so the bytes do not change at every commit
+      - name: Build identity of the WASM modules
+        run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
+      - id: rcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: desktop-appwasm-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          restore-keys: |
+            desktop-appwasm-${{ runner.os }}-
+      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file (tools/ci_cargo_mtime.py)
+      - id: mtime
+        name: Reuse the compiled crates of the cache
+        run: python3 tools/ci_cargo_mtime.py restore
+      - name: wasm-bindgen CLI (the version of Cargo.lock)
+        run: python3 tools/ci_tool.py wasm-bindgen
+      - name: Build them (tools/moduli.py --list-app; built like in pages.yml, never committed)
+        run: tools/build_app_wasm.sh site/static
+      - name: Record the tree of the cache
+        if: steps.rcache.outputs.cache-hit != 'true'
+        run: python3 tools/ci_cargo_mtime.py record
+      - name: Save the Rust cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: ${{ steps.rcache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-wasm
+          path: site/static/wasm-feat
+          retention-days: 1
+          if-no-files-found: error
 
   build:
     name: build (${{ matrix.name }})
-    needs: plan
+    needs: [plan, app-wasm]
     if: needs.plan.outputs.matrix != ''
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # at night and by hand the self-update adds 20-30 minutes: with 60 the Windows run of 23 Dec 2026 was cut in the middle of it
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 110 }}
     env:
       TAURI_CLI: "2.12.3"                 # the version of the Tauri CLI (cargo-tauri); a new one is compiled once and kept in the cache
       TAURI_DRIVER: "2.2.0"               # tauri-driver of the Linux window smoke test: no release binary and no --version, so compiled (~15 s) when the cache lacks it
@@ -184,9 +278,26 @@ jobs:
       - name: numpy (the Python reference of tests/fast_spectra_merge.rs; the program itself has no Python)
         run: python -m pip install --require-hashes -r tools/requirements-ci.txt
       - name: cargo test (the mzlab:// protocol against the golden data)
+        # no debug information: over 100 test programs with it took 86 GB on Windows and filled the disk of the Linux runner (the linker died with «Bus error»),
+        # and compiling them took 17 of the 60 min of the Windows job, which was cancelled at the limit. A failed test still names its file and line
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_INCREMENTAL: "0"
         run: cargo test --locked -p mzlab-desktop
+      # the test programs are over 100 and nothing later uses them; with them the disk of the Linux runner was full before the installer was built
+      - name: Free the disk of the test programs
+        shell: bash
+        run: |
+          df -h . && rm -rf target/debug && df -h .
+      # the one test of the command line that exists on Windows only (tools/ci_tests_ran.py ELSEWHERE). Its file has no dependency, so it is compiled alone in seconds
+      - name: Parent process tag of the repeat hint (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          rustc --test --edition 2024 --crate-name repeat_hint_win -o "$RUNNER_TEMP/repeat_hint_win.exe" crates/mzlab-cli/src/repeat_hint_win.rs
+          "$RUNNER_TEMP/repeat_hint_win.exe" | tee "$RUNNER_TEMP/repeat_hint_win.txt"
+          grep -q "^test result: ok. 1 passed" "$RUNNER_TEMP/repeat_hint_win.txt"
       - name: "The page of the program (no Python, the app has none)"
         run: python tools/build_site.py --no-pyodide
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
@@ -195,8 +306,14 @@ jobs:
           python tools/ci_tool.py wasm-bindgen
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
+      # the modules the page of the app loads itself (Flow: plan, result table, reports, package), built once by the job above: they travel in the package, because the app works with no internet
+      - name: WASM modules of the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-wasm
+          path: site/static/wasm-feat
       - name: Desktop folder
-        run: python crates/mzlab-desktop/prepare.py
+        run: python crates/mzlab-desktop/prepare.py --require-modules
       # the pinned release binary (tools/ci_tools.json); compiled only when the version has no pinned archive
       - name: Tauri CLI
         shell: bash
@@ -206,6 +323,11 @@ jobs:
       - name: Remove stale bundles
         shell: bash
         run: rm -rf target/desktop/bundle target/universal-apple-darwin/desktop/bundle
+      # before the build: the signatures carry this number too. Only the package takes it; the engine and its results keep the version of the code
+      - name: Number of a build of main
+        if: ${{ inputs.main_build }}
+        shell: bash
+        run: python tools/note_app_main.py --stamp
       # The updater key (docs/agenti/rust-desktop-selfupdate.md): the owner's (secrets TAURI_SIGNING_PRIVATE_KEY and _PASSWORD, variable
       # TAURI_UPDATER_PUBKEY) signs the update artifacts and its public key is compiled in. Without it, installers that users get (release,
       # app-prebuilt) carry no key and keep the «new version» notice; every other build makes a throwaway key, so the self-update is still tested.
@@ -251,8 +373,23 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"     # Linux: linuxdeploy is an AppImage and the runners have no FUSE
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
+          # only macOS has exceptions to catch (crates/mzlab-desktop/src/panic_exit.rs); elsewhere a panic ends the app before any unwinding
+          CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the page is once in the bundle (tauri.macos.conf.json), not in each of the two programs of the universal binary
+      - name: The page of the app is one file (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)
+          cmp crates/mzlab-desktop/web.pack "$app/Contents/Resources/web.pack"
+          ls -l "$app/Contents/MacOS" "$app/Contents/Resources" target/universal-apple-darwin/desktop/bundle/*/*.{dmg,tar.gz} || true
+      # `mzlab` and `mzlab-cli` hold the same engine: xz sees it, the gzip of Tauri does not. Before the signature and before every check that installs the package
+      - name: .deb packed with xz (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python tools/deb_xz.py target/desktop/bundle/deb/*.deb
+          rm -f target/desktop/bundle/deb/*.deb.sig     # of the package as Tauri wrote it; signed again below
       # The Mac window: Tauri skips the Finder styling on a CI runner, so the .dmg it made is a plain window with two small icons. Rebuild it from the same .app with
       # dmgbuild (no Finder, hashed in tools/requirements-ci.txt; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
       - name: Styled .dmg (macOS)
@@ -280,7 +417,7 @@ jobs:
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y webkit2gtk-driver xvfb openbox
+          sudo apt-get install -y webkit2gtk-driver xvfb openbox wmctrl
           command -v tauri-driver || cargo install tauri-driver --version "=$TAURI_DRIVER" --locked
           python crates/mzlab-desktop/tests/e2e_window.py --app target/desktop/mzlab
           python crates/mzlab-desktop/tests/e2e_window_state.py --app target/desktop/mzlab
@@ -295,7 +432,11 @@ jobs:
             Windows) app=target/desktop/mzlab.exe ;;
             macOS) app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1) ;;
           esac
-          python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app"
+          # macOS: the app ended by itself at some starts only (an exception of the system while the page reloads), so one good start proves little
+          [ "$RUNNER_OS" = macOS ] && starts=6 || starts=1
+          for i in $(seq "$starts"); do python crates/mzlab-desktop/tests/e2e_smoke.py --app "$app" || exit 1; done
+          # a quit with unsaved work asks first, also when the system asks for it (the Dock)
+          python crates/mzlab-desktop/tests/e2e_quit.py --app "$app"
       # the app program is also the command line and the MCP server (`mzlab cli ...`), no window: the tools list and the Claude Desktop block
       - name: App as command line (mzlab cli, every system)
         shell: bash
@@ -318,12 +459,26 @@ jobs:
           rm -rf pz && mkdir -p pz/mzLab && cp target/desktop/mzlab.exe pz/mzLab/ && : > pz/mzLab/portable
           (cd pz && python -c "import shutil; shutil.make_archive('../target/desktop/mzlab-portable', 'zip', '.', 'mzLab')")
           python -c "import zipfile; n=zipfile.ZipFile('target/desktop/mzlab-portable.zip').namelist(); print(n); assert 'mzLab/portable' in n and 'mzLab/mzlab.exe' in n"
+      # the self-update installs these two as well; the Tauri bundler signs the AppImage, the .app and the installer (and the .deb, in some versions)
+      - name: Signatures of the .deb and of the portable zip
+        if: ${{ env.UPDATER_MODE != 'off' && runner.os != 'macOS' }}
+        shell: bash
+        run: |
+          v=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')
+          for f in target/desktop/bundle/deb/*.deb target/desktop/mzlab-portable.zip; do
+            if [ -f "$f" ] && [ ! -f "$f.sig" ]; then cargo tauri signer sign --app-version "$v" "$f" > /dev/null; test -s "$f.sig"; fi
+          done
       # the zip is unpacked in a fresh folder and the program started from there (real window, start check). A hosted runner has a system WebView2,
       # so a PC without one is NOT proved here; nor a real stick (tools/portable_zip_check.py)
       - name: Portable zip starts from a clean folder (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip
+      # the case of a PC without WebView2: the same zip with a fixed runtime in its `webview2` folder. It downloads 260 MB, so only the nightly run and a run by hand
+      - name: Portable zip with its own web view (Windows x64)
+        if: ${{ matrix.name == 'Windows' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.published }}
+        shell: bash
+        run: python tools/portable_zip_check.py target/desktop/mzlab-portable.zip --own-webview
       # what a user gets, not the program of the build folder: the last release is installed and used, the new installer goes over it, a data file is opened
       # by its type, then the uninstall (crates/mzlab-desktop/tests/installer_check.py). Not in the calls that publish (release.yml, app-main.yml): a check of the runner's own
       # system must not hold a release back; the night and the pull requests see it
@@ -353,11 +508,28 @@ jobs:
           path: target/desktop/mzlab.exe
           if-no-files-found: error
           retention-days: 30
-      # the AppImage installs a new version of itself from a local latest.json: a good one is kept, one that exits at once is replaced by
-      # the previous AppImage (~1 min). Not with the key-less installers of a release: they have no self-update to test.
-      - name: App self-update (Linux AppImage, xvfb)
-        if: runner.os == 'Linux' && env.UPDATER_MODE != 'off'
-        run: python crates/mzlab-desktop/tests/e2e_selfupdate.py --appimage target/desktop/bundle/appimage/*.AppImage
+      # the package itself (x64 only): signed with a certificate made here, installed, its command line and its window started, no update of its own
+      - name: Microsoft Store package installs and starts (Windows x64)
+        if: ${{ matrix.name == 'Windows' && !inputs.published }}
+        shell: bash
+        run: python crates/mzlab-desktop/tests/store_check.py --msix target/store/*.msix
+      # the app of every package takes a new version of itself from a local latest.json (tests/e2e_selfupdate.py): a forged one is refused, a good one is kept, one
+      # that does not start goes back; the same after an install made when the app closes, by the app itself when no file is open, and from the last published
+      # version. Not with the key-less installers of a release: they have no self-update to test. macOS and Windows only at night and by hand: on Windows a
+      # version that hangs is waited for 3 minutes
+      - name: App self-update (every package of this system)
+        if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
+        shell: bash
+        timeout-minutes: 45          # a step that hangs is stopped here with its log, not with the whole job
+        run: |
+          b=target/desktop/bundle; m=target/universal-apple-darwin/desktop/bundle
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-*) sudo apt-get install -y -qq openbox wmctrl; pkgs=("$b"/appimage/*.AppImage "$b"/deb/*.deb) ;;
+            Windows-X64) pkgs=("$b"/nsis/*.exe target/desktop/mzlab-portable.zip) ;;
+            Windows-*) pkgs=("$b"/nsis/*.exe) ;;
+            macOS-*) pkgs=("$m"/macos/*.app.tar.gz "$m"/dmg/*.dmg) ;;
+          esac
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py "${pkgs[@]/#/--package=}"
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
@@ -403,3 +575,35 @@ jobs:
           path: target/offline/*.exe
           if-no-files-found: error
           retention-days: 14
+
+  # The universal app was only ever started on Apple silicon: the same files on a Mac with an Intel processor, from the last published version too. With the
+  # owner's key only: the throwaway key of the job that built them is gone.
+  mac-intel:
+    name: self-update on an Intel Mac
+    needs: build
+    if: ${{ !cancelled() && !inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      TAURI_CLI: "2.12.3"
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      UPDATER_MODE: owner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mzlab-desktop-macOS
+          path: bundle
+      - name: Requirements and the page of the program
+        run: |
+          python -m pip install --require-hashes -r tools/requirements-ci.txt
+          python tools/ci_tool.py tauri-cli --version "$TAURI_CLI"
+          python tools/build_site.py --no-pyodide
+      - name: App start check and self-update
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::warning::no updater key: nothing to test here"; exit 0; fi
+          python crates/mzlab-desktop/tests/e2e_selfupdate.py --package bundle/macos/*.app.tar.gz --package bundle/dmg/*.dmg

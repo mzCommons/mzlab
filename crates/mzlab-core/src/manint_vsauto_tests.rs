@@ -69,7 +69,7 @@ fn a_shoulder_cut_by_hand_differs_a_lot() {
 fn no_peak_is_absent_and_an_engine_row_is_na() {
     let auto = ",\"origin\":\"auto\",\"grp\":3.0";
     let (_, r) = rows(&[win(0, 6.0, 6.4, ""), win(0, 2.8, 3.2, auto)], "");
-    let none = r.iter().find(|x| x["start_min"] == "6.000").unwrap();
+    let none = r.iter().find(|x| x["start_min"] == "6").unwrap();
     assert_eq!(none["auto_state"], "absent");
     assert_eq!(
         (none["auto_area"].as_str(), none["auto_diff_pct"].as_str()),

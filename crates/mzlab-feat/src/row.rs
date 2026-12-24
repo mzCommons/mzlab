@@ -2,8 +2,8 @@
 //! file) and, read from the `.mzidx` of the series, the XIC of every file, the MS1 at the best apex and the MS2 of the row. Numbers only: no verdict. A summary
 //! that was not computed is `null`, never a made-up number.
 
-use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxcycle::merge_close;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
@@ -11,7 +11,9 @@ use crate::aligned::{
     no_peak, Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
 use crate::hypo::{SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED, SRC_NETWORK, SRC_RULE, SRC_SUSPECT};
-use crate::ms2spec::{pick, read_peaks};
+use crate::ms2isomer::Isomers;
+use crate::ms2own::Ms2Scans;
+use crate::ms2spec::read_peaks;
 use crate::norm::measured;
 use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
 use crate::rowident::{adduct_names, SRC_DETECTED};
@@ -264,13 +266,13 @@ fn list(o: &mut Out, v: &[f64]) {
     o.floats(v);
 }
 
-/// The apex of the cell of file `k` and the window of the XIC: the edges of the peak (±0.1 min around the apex when the table has none) plus `PAD_WIDTHS` widths on each side.
+/// The apex of the cell of file `k` and the window of the XIC: the edges of the peak in the times of the file (±0.1 min around the apex when the table has none) plus `PAD_WIDTHS` widths on each side.
 fn window(t: &Aligned, r: usize, k: usize, q: Option<&RowQ>) -> (f64, f64, f64) {
     let c = t.cell(r, k);
     let apex = fin(t.apex_rt[c])
         .filter(|_| !no_peak(t.state[c]))
         .unwrap_or(t.rt[r]);
-    let edges = q.map(|q| (f64::from(q.rt_lo), f64::from(q.rt_hi)));
+    let edges = q.map(|_| t.range_in(r, k));
     let (lo, hi) = match edges {
         Some((lo, hi)) if lo.is_finite() && hi.is_finite() && hi > lo => (lo, hi),
         _ => (apex - 0.1, apex + 0.1),
@@ -300,14 +302,12 @@ fn xic_of<R: ReadAt>(
     Ok((rts, x, y))
 }
 
-/// One spectrum of `row_traces/2`: `{"file", <extra>, "mz", "y"}`.
-fn spectrum(o: &mut Out, file: &str, extra: (&str, f64), mz: &[f64], y: &[f64]) {
+/// The MS1 spectrum of `row_traces/2`: `{"file", "rt", "mz", "y"}`.
+fn spectrum(o: &mut Out, file: &str, rt: f64, mz: &[f64], y: &[f64]) {
     o.raw("{\"file\":")
         .str(file)
-        .raw(",\"")
-        .raw(extra.0)
-        .raw("\":")
-        .num(extra.1)
+        .raw(",\"rt\":")
+        .num(rt)
         .raw(",\"mz\":");
     list(o, mz);
     o.raw(",\"y\":");
@@ -337,6 +337,9 @@ fn ms1_at<R: ReadAt>(
             sy.push(v);
         }
     })?;
+    if index.sections[si].joins() {
+        merge_close(&mut sx, &mut sy);
+    }
     Ok((rts[near], sx, sy))
 }
 
@@ -363,40 +366,49 @@ pub(crate) fn apex_ms1<R: ReadAt>(
     ms1_at(index, si, &rts, apex, t.mz[r]).map(Some)
 }
 
-/// The MS2 the exports use for a row of the file of `q`: `(precursor, m/z, intensity)`.
+/// The MS2 of a row: file, isolated ion, whether it is the ion of the row, and the peaks.
+type RowMs2 = (usize, f64, bool, Vec<f64>, Vec<f64>);
+
+/// The MS2 the exports use for row `r` (`ms2spec`): of its ion in the file of its purest MS2, else in the other files where it has a peak. When no file isolated
+/// its ion, the scan of the neighbour that was, told apart by `own` false.
 fn ms2_of<R: ReadAt>(
-    index: &mut Index<R>,
-    q: &crate::table::RowQ,
-    mz: f64,
+    idx: &mut [Index<R>],
+    t: &Aligned,
+    r: usize,
     pol: i8,
-) -> Result<Option<Peaks>> {
-    let mut by_rt: Vec<u32> = (0..index.scans.len() as u32)
-        .filter(|&g| index.scans[g as usize].level == 2)
-        .collect();
-    by_rt.sortc_by(|&a, &b| {
-        index.scans[a as usize]
-            .rt
-            .total_cmp(&index.scans[b as usize].rt)
-    });
-    let Some(g) = pick(
-        index,
-        &by_rt,
-        mz,
-        pol,
-        f64::from(q.rt_lo),
-        f64::from(q.rt_hi),
-    ) else {
+) -> Result<Option<RowMs2>> {
+    let home = t.meta.ms2_file[r] as usize;
+    let isomers = Isomers::of_row(t, r);
+    let mut best: Option<(usize, u32, bool, f64)> = None;
+    let others =
+        (0..t.n_files).filter(|&k| k != home && measured(t, r, k).is_some_and(|a| a > 0.0));
+    for k in std::iter::once(home).chain(others) {
+        let ion = crate::ms2spec::ion_of(t, r, k, pol);
+        let found = Ms2Scans::of(&idx[k]).of_ion(&idx[k], &ion);
+        let found = isomers.own(&idx[k], r, k, found);
+        let Some(g) = found.best(&idx[k]).filter(|_| found.own || k == home) else {
+            continue;
+        };
+        let tic = idx[k].scans[g as usize].tic;
+        if best.is_none_or(|b| found.own && (!b.2 || tic > b.3)) {
+            best = Some((k, g, found.own, tic));
+        }
+        if k == home && found.own {
+            break;
+        }
+    }
+    let Some((k, g, own, _)) = best else {
         return Ok(None);
     };
-    let prec = index.scans[g as usize].prec(0.0);
-    Ok(read_peaks(index, pol, &[g])?
+    let prec = idx[k].scans[g as usize].isolated_ion().unwrap_or(0.0);
+    Ok(read_peaks(&mut idx[k], pol, &[g])?
         .remove(&g)
-        .map(|(m, v)| (prec, m, v)))
+        .map(|(m, v)| (k, prec, own, m, v)))
 }
 
 /// The `row_traces/2` of the row with `id`: `xic` (one per file: `rt`, `y` in the window of the edges of the peak plus `PAD_WIDTHS` widths on each side, at
 /// most `MAX_POINTS`), `ms1` (spectrum at the apex of the file with the largest area, from `SPEC_BELOW` below to `SPEC_ABOVE` above the m/z of the row) and
-/// `ms2` (the one `ms2spec` chooses for the exports, from `RowMeta::ms2_file`); `ms1` and `ms2` are `null` when there is none. `open(k)` gives the index of file `k`.
+/// `ms2` (the one `ms2spec` chooses for the exports; with `own` false that of a co-isolated ion, which the exports leave out); `ms1` and `ms2` are `null` when there is none. `open(k)` gives the index of file `k`.
 pub fn traces<R: ReadAt>(
     t: &Aligned,
     s: &[Sample],
@@ -468,19 +480,29 @@ pub(crate) fn traces_in<R: ReadAt>(
     };
     o.raw(",\"ms1\":");
     match ms1 {
-        Some((k, (rt, sx, sy))) => spectrum(&mut o, &s[k].file, ("rt", rt), &sx, &sy),
+        Some((k, (rt, sx, sy))) => spectrum(&mut o, &s[k].file, rt, &sx, &sy),
         None => {
             o.raw("null");
         }
     }
     o.raw(",\"ms2\":");
     let ms2 = match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
-        Some(q) => ms2_of(&mut idx[q.ms2_file as usize], &q, mz, pol.unwrap_or(1))?
-            .map(|m| (q.ms2_file as usize, m)),
+        Some(_) => ms2_of(idx, t, r, pol.unwrap_or(1))?,
         None => None,
     };
     match ms2 {
-        Some((k, (prec, m, v))) => spectrum(&mut o, &s[k].file, ("prec", prec), &m, &v),
+        Some((k, prec, own, m, v)) => {
+            o.raw("{\"file\":")
+                .str(&s[k].file)
+                .raw(",\"prec\":")
+                .num(prec);
+            o.raw(",\"own\":").raw(if own { "true" } else { "false" });
+            o.raw(",\"mz\":");
+            list(&mut o, &m);
+            o.raw(",\"y\":");
+            list(&mut o, &v);
+            o.raw("}");
+        }
         None => {
             o.raw("null");
         }

@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json peak`. Every command also has `--json`
 
 ## `peak auto`
 
-Every high-resolution peak.
+High-resolution peaks.
 
 ```
 mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]
@@ -18,9 +18,9 @@ mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|lin
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
+| `--baseline` | zero\|edges\|line | mode |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min (the old unit) |
 
@@ -32,7 +32,7 @@ See also: `features`, `features.detect`, [`peak auto-lr`](#peak-auto-lr).
 
 ## `peak auto-lr`
 
-Peaks of a SIM/MRM trace.
+SIM/MRM peaks.
 
 ```
 mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]
@@ -44,9 +44,9 @@ mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
-| `--split` | drop\|valley | split rule |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
+| `--split` | drop\|valley | rule |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min |
 
@@ -58,7 +58,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 
 ## `peak noise`
 
-One-ion noise floor, S/N.
+Noise floor, S/N.
 
 ```
 mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
@@ -73,7 +73,7 @@ mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--sc
 | `--rt` | string | min: A,B or A |
 | `--set` | set | NAME=VALUE |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 
 Output: JSON, schema `noise-floor/1`.
 
@@ -103,9 +103,43 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
 
 See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
+## `peak qc`
+
+Control ion along a series.
+
+```
+mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--mz` | string | m/z |
+| `--rt` | string | min: A,B or A |
+| `--win` | string | half RT window |
+| `--ppm` | string | ppm |
+| `--da` | string | Da |
+| `--roles` | string | file roles |
+| `--ratio` | bool | over the blanks |
+| `--thr` | string | least ratio |
+| `--ms-level` | string | MS level (1) |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
+
+Output: JSON, schema `qaqc/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
+
+See also: [`peak table`](#peak-table), `raw masscal`, `quant targets`.
+
 ## `peak edges`
 
-Peak limits; click=1 guarded.
+Peak limits.
 
 ```
 mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]
@@ -118,7 +152,7 @@ mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=V
 | Flag | Type | Meaning |
 |---|---|---|
 | `--at` | number | RT, min |
-| `--noise` | mad\|rms\|manual | noise method |
+| `--noise` | mad\|rms\|manual | method |
 | `--set` | set | NAME=VALUE |
 | `--ref` | string | ref columns |
 | `--mrm` | bool | the trace is an MRM transition |
@@ -131,7 +165,7 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak; blanks ratio.
+One peak, blank ratio.
 
 ```
 mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
@@ -143,10 +177,10 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | window start, min |
-| `--to` | number | window end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
-| `--blank` | string | blank columns/trace |
+| `--from` | number | start, min |
+| `--to` | number | end, min |
+| `--baseline` | zero\|edges\|line | mode |
+| `--blank` | string | blank |
 | `--set` | set | NAME=VALUE |
 
 Output: JSON.
@@ -182,7 +216,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `peak split`
 
-Split a peak at valleys.
+Split at valleys.
 
 ```
 mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]
@@ -197,9 +231,9 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--tr` | string | transition index |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
-| `--baseline` | zero\|edges\|line | baseline mode |
-| `--split` | string | split rule |
-| `--file` | string | MS2 file name |
+| `--baseline` | zero\|edges\|line | mode |
+| `--split` | string | rule |
+| `--file` | string | file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | valley depth, fraction |
 | `--label` | string | the name of the window (column 4, label, of the table) |
@@ -223,26 +257,26 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--traces` | path | traces JSON |
-| `--auto` | bool | engine peaks, JSON |
-| `--windows` | path | windows JSON |
+| `--traces` | path | JSON |
+| `--auto` | bool | engine peaks |
+| `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
-| `--columns` | string | sn,fig,quality,state,auto |
-| `--max-shift` | number | max shift, min |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--columns` | string | columns |
+| `--max-shift` | number | shift, min |
+| `--rt-ref` | string | RT reference |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
-| `--roles` | path | JSON file roles |
+| `--roles` | path | file roles |
 | `--background` | string | background SPEC |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
-| `--params` | path | Pipeline numbers |
+| `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
+| `--params` | path | numbers |
 
 Output: Csv. With `--json`: JSON.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 8 (input still being written).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 8 (input still being written).
 
 See also: `chrom.transitions`, [`peak auto-lr`](#peak-auto-lr), `trace xic`, `quant.curve`.

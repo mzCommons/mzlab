@@ -10,11 +10,12 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_predefinito.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
-FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__apply = {outcome: 'steps'}; window.__start = false; window.__standing = 'other';
+FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__apply = {outcome: 'steps'}; window.__start = false; window.__starts = 0; window.__standing = 'other';
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
 window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : c);
     if (c === 'take_opened') { const o = window.__open; window.__open = {files: [], ask: false}; return o; }
     if (c === 'assoc_answer' && a && a.answer === 'si') return window.__apply;
+    if (c === 'assoc_get' && a && a.start) window.__starts++;
     if (c === 'assoc_get') return {answer: null, count: 0, standing: window.__standing, due: !!(a && a.start && window.__start)};
     return JSON.stringify({}); } },
   event: { listen: async (n, f) => { window.__handlers[n] = f; return () => {}; } } };"""
@@ -102,12 +103,15 @@ try:
             assert pg.evaluate("I18N.t('predef.applied.settings')") in txt and "xdg-mime" not in txt, txt
         step("on Windows the system's page was opened: Yes says the user confirms there", settings_page)
         def at_start():
+            pg.wait_for_function("window.__starts > 0")   # the page asks by itself 3 s after the load: let that go by, or it shows a second dialog in the middle of this step
             pg.evaluate("window.__start = false"); pg.evaluate("DESKDEF.start()")
             assert pg.query_selector("#predefdlg[open]") is None, "a start that is not due shows nothing"
             pg.evaluate("window.__start = true"); pg.evaluate("DESKDEF.start()"); pg.wait_for_selector("#predefdlg[open]")
             assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')")
             pg.wait_for_function("document.getElementById('predefdlg').contains(document.activeElement)")   # Esc before the dialog has the focus goes to the page behind
-            pg.keyboard.press("Escape"); pg.wait_for_function("!document.getElementById('predefdlg')")
+            pg.evaluate("window.__calls = []"); pg.keyboard.press("Escape")
+            try: pg.wait_for_function("!document.getElementById('predefdlg')")
+            except Exception: raise AssertionError(f"still open after Esc: {pg.evaluate('[window.__calls, window.__starts]')}") from None   # an answer «no» here = Esc arrived and the question came again
             pg.evaluate("window.__start = false")
         step("the question comes by itself only at a start the native counter calls due", at_start)
         def settings_row():
@@ -125,6 +129,12 @@ try:
             assert "assoc_answer:si" in pg.evaluate("window.__calls")
             pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
         step("the setting row tells when mzLab is already the default, forgets the old answer and asks again; only Yes changes anything", settings_row)
+        def settings_row_silent():
+            pg.evaluate("window.__standing = 'other'; window.__calls = []")
+            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); pg.wait_for_function("window.__calls.includes('assoc_get')"); frames(pg, 2)
+            assert pg.evaluate("(e => [e.textContent, e.offsetHeight])(document.getElementById('uip-predef-st'))") == ["", 0], "a row with nothing to say draws an empty box"
+            pg.keyboard.press("Escape")
+        step("when mzLab is not the default app the settings row shows no empty box", settings_row_silent)
         def opened_files_reach_the_side_list():
             # the real upload (not the recorder above): the files appear in the side list; the drop area stays visible and usable while they load,
             # and a second file added during loading is queued next to the first

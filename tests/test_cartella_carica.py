@@ -1,6 +1,7 @@
 """Pure parts of the folder loading (mzlab/web/cartella-carica.js, run by node): folder of a file, compatible files, wiff pairing inside the same
 folder, equal names in different folders and the recursive reading of dropped entries (simulated, in batches)."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -24,6 +25,14 @@ def test_dir_of_a_file_chosen_alone_and_of_a_folder():
 def test_split_keeps_compatible_files_and_counts_the_others():
     r = run("(()=>{const s=c.split([F('a.mzML','t/'),F('b.dam','t/'),F('c.wiff','t/'),F('c.wiff.scan','t/'),F('d.raw','t/'),F('notes.txt','t/'),F('e.d','t/'),F('.hid.mzML','t/'),F('x.mzML','t/.cache/')]);return [s.ok.map(f=>f.name),s.ignored.length]})()")
     assert r == [["a.mzML", "b.dam", "c.wiff", "c.wiff.scan", "d.raw"], 3]   # notes.txt is a tool by-product: not counted
+
+def test_a_folder_keeps_every_single_file_format_of_the_readers():
+    """An extension a readers family opens alone (`soloModulo` in lettori-famiglie.js) is never counted as «format not recognized» in an opened folder."""
+    table = (JS.parent / "lettori-famiglie.js").read_text(encoding="utf-8")
+    exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.\w+)"', m)} - {".d", ".meth"}
+    assert {".mzpeak", ".mzmlb", ".lcd"} <= exts, exts
+    files = ",".join(f"F('a{e}','t/')" for e in sorted(exts))
+    assert run(f"c.split([{files}]).ignored.map(f=>f.name)") == []
 
 
 def test_tool_byproducts_are_skipped_silently():
@@ -82,3 +91,25 @@ def test_one_unreadable_entry_still_rejects_the_whole_walk():
             "const root={isFile:false,isDirectory:true,name:'lab',createReader(){let i=0;return{readEntries(ok){ok(i++?[]:[{isFile:true,isDirectory:false,name:'a.mzML',file:ok=>ok(new File(['x'],'a.mzML'))},bad])}}}};"
             "try{await c.readEntries([root]);return 'ok'}catch(x){return x.message}})()")
     assert r == "boom"
+
+
+STUB = "const stub=(n,p,id,size)=>{const f=new File([],n,{type:'mzlab/'+id});Object.defineProperty(f,'size',{value:size});if(p)Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};"
+
+
+def test_a_file_of_the_desktop_app_keeps_its_number_and_size_when_it_is_renamed():
+    r = run("(()=>{" + STUB + "const o=c.uniqueNames([stub('s.mzML','lab/a/',3,700),stub('s.mzML','lab/b/',4,900)]);return o.map(f=>[f.name,f.type,f.size,c.dir(f)])})()")
+    assert r == [["s.mzML", "mzlab/3", 700, "lab/a/"], ["s (b).mzML", "mzlab/4", 900, "lab/b/"]]
+
+
+def test_give_groups_the_datasets_of_a_mixed_list_and_leaves_loose_files_alone():
+    """What the desktop app hands over after a drop of a .D folder, a Waters .raw folder and a loose file: one run each, not their single files."""
+    code = STUB + r"""
+      const got=[]; global.I18N={t:k=>k}; global.ST={files:[]}; global.givenRows=async()=>new Map(); global.document={getElementById:()=>null}; global.AVVIO=undefined;
+      global.upload=async(fs,into)=>{got.push([fs.map(f=>f.name),into])};
+      const runs=(re,ext)=>fs=>{const by=new Map(),rest=[];for(const f of fs){const m=re.exec(c.dir(f));if(!m){rest.push(f);continue}by.set(m[1],[...(by.get(m[1])||[]),f])}return{runs:[...by].map(([n,l])=>({n,l})),rest}};
+      const mzml=rs=>rs.map(x=>new File(['x'],x.n+'.mzML'));
+      global.WatersRaw={group:runs(/([^/]+)\.raw\//i),toMzml:async r=>mzml(r)}; global.AgilentD={group:runs(/([^/]+)\.d\//i),toMzml:async r=>mzml(r),groupMethods:rest=>({methods:[],rest}),held:[]};
+      await c.give([stub('loose.mzML','',1,5),stub('MSScan.bin','A.D/AcqData/',2,5),stub('MSPeak.bin','A.D/AcqData/',3,5),stub('_FUNC001.DAT','W.raw/',4,5)],'data');
+      await c.give([],'data');
+      return got"""
+    assert run("(async()=>{" + code + "})()") == [[["loose.mzML"], "data"], [["A.mzML", "W.mzML"], None]]

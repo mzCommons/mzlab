@@ -58,6 +58,10 @@ pub(super) fn plain(root: &Path, s: &str) -> Result<String, Error> {
     let rests = s.match_indices(cuts).map(|(i, c)| &s[i + c.len()..]);
     for piece in std::iter::once(s).chain(rests).chain(s.split(cuts)) {
         if reaches_out(root, piece.trim()) {
+            // a folder of the root with a link that leaves it: the answer names the link
+            if confine(root, piece.trim()).is_ok() {
+                inside(root, piece.trim())?;
+            }
             return Err(Error::new("err.mcp.path.outside").with("path", s));
         }
     }
@@ -91,13 +95,56 @@ fn reaches_out(root: &Path, piece: &str) -> bool {
     named && inside(root, piece).is_err()
 }
 
+/// The first link under `p` that leads out of `root`: a command that walks the folder `p` would follow it, and the reader of a `.wiff` opens the
+/// `.wiff.scan` beside it. A link to another folder of the root is looked through too, each folder once.
+fn link_out(root: &Path, p: &Path) -> Option<PathBuf> {
+    let leaves = |l: &Path| l.canonicalize().is_ok_and(|r| !r.starts_with(root));
+    if !p.is_dir() {
+        let half = mzlab_lettori::pair::companion_in_dir(p).and_then(|c| c.found);
+        return half.filter(|h| leaves(h));
+    }
+    let (mut todo, mut seen) = (vec![p.to_path_buf()], std::collections::BTreeSet::new());
+    while let Some(dir) = todo.pop() {
+        if !seen.insert(dir.clone()) {
+            continue;
+        }
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let Ok(kind) = e.file_type() else { continue };
+            if kind.is_dir() {
+                todo.push(e.path());
+            } else if kind.is_symlink() {
+                if leaves(&e.path()) {
+                    return Some(e.path());
+                }
+                todo.extend(e.path().canonicalize().ok().filter(|r| r.is_dir()));
+            }
+        }
+    }
+    None
+}
+
 pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
     let p = confine(root, s)?;
+    if let Some(l) = link_out(root, &p) {
+        let name = l.strip_prefix(root).unwrap_or(&l).display().to_string();
+        return Err(Error::new("err.mcp.path.outside").with("path", name));
+    }
     // the log and the review records are the server's own: no command may read or overwrite them
     if p == root.join(LOG_FILE) || p.starts_with(root.join("reviews")) {
         return Err(Error::new("err.mcp.path.outside").with("path", s));
     }
     Ok(p.to_string_lossy().into_owned())
+}
+
+/// `path` in the everyday form. On Windows `canonicalize` gives `\\?\C:\...`, where `/` is no separator: a command that adds `/prov.json` to it finds nothing.
+pub(super) fn everyday(path: &str) -> String {
+    match path.strip_prefix(r"\\?\") {
+        Some(p) => match p.strip_prefix(r"UNC\") {
+            Some(share) => format!(r"\\{share}"),
+            None => p.to_string(),
+        },
+        None => path.to_string(),
+    }
 }
 
 /// A `--names` file is a plain list of file names: a data file (mzML and other XML, binary vendor files) is refused before the CLI reads it.

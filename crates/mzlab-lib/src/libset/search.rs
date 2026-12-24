@@ -183,14 +183,14 @@ impl<S: Source> LibSet<S> {
         let (mut bad, mut first) = (Vec::new(), None);
         let mut acc = self.acc.borrow_mut();
         for k in self.selected(mask) {
+            let admits = keep.map(|f| move |i: u32| f(k as u16, i));
+            let admits = admits.as_ref().map(|f| f as &dyn Fn(u32) -> bool);
             let hits = self.tolerant(lenient, k, &mut bad, &mut first, |l| {
-                analogs_with(l, q, o, &mut acc)
+                analogs_kept(l, q, o, &mut acc, admits)
             })?;
             for h in hits {
                 let i = h.index;
-                if keep.is_none_or(|f| f(k as u16, i)) {
-                    all.push(self.tag(k, h, i, mask));
-                }
+                all.push(self.tag(k, h, i, mask));
             }
         }
         self.all_damaged(&bad, first, mask)?;

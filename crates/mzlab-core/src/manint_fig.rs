@@ -22,7 +22,7 @@ pub(super) struct Cols {
     /// The ion ratio of each qualifier against the quantifier of its precursor, judged against the standards (`manint_ionratio`).
     pub ion: bool,
     pub lr: crate::peakq_lrauto::LrAutoParams,
-    /// The cells of the group, given by the caller: none in the ion-scale build (`manions`), so its `.wasm` does not carry the automatic integration.
+    /// The cells of the group, given by the caller: none with the ion scale (`manual_table_ions`), so the lazy `.wasm` `raw` does not carry the automatic integration.
     pub auto_fn: Option<AutoFn>,
 }
 
@@ -43,8 +43,10 @@ pub const ENGINE_HEAD: &str = ",area_pos,sn_engine";
 pub const NEGATIVE_AREA: &str = "negative_area";
 /// The flag of an engine window (`peak table --auto`) that missed a shape gate: its state is `forced`.
 pub const BAD_SHAPE: &str = "bad_shape";
+/// The flag of a window of another sample that kept its edges and cuts the peak, which comes earlier or later there (`manint_follow::cut_of`).
+pub const CUT_EDGE: &str = "cut_edge";
 /// Which quantity each name of the table is, as `--json` prints it (`definitions`).
-pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr)\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced\"}";
+pub const DEFINITIONS_JSON: &str = "{\"area\":\"counts x s above minus under the window baseline (signed; area_signed of peak auto-lr)\",\"area_pos\":\"counts x s above the window baseline, the part under it left out (area of peak auto-lr)\",\"snr\":\"peak1d S/N around the window (the noise of its own search; not the sn of peak auto-lr); a trace with a unit, as a UV one: height above the line between the edges over the noise of peak auto-lr, so a drift is in neither\",\"sn_engine\":\"height over the noise of the whole trace, the engine's S/N (sn of peak auto-lr); empty for a window you drew\",\"flag\":\"negative_area = the signed area is below 0, state forced; cut_edge = the window of another sample kept its edges and cuts the peak: moved by shift_min it would hold more area (cut_pct)\"}";
 
 /// The windows alone (an array), or `{"windows": [...], "columns": ["sn", "fig", "quality", "state", "engine", "noise", "auto"], "auto_params": {...}}` to add the optional columns.
 /// `auto`: the cells of the `auto` group this table can write; asking for the group without them is `err.manint.autoIons` (the ion scale leaves it out).
@@ -93,7 +95,7 @@ impl Cols {
             + 2 * usize::from(self.engine)
             + 3 * usize::from(self.noise)
             + 5 * usize::from(self.auto)
-            + 4 * usize::from(self.ion)
+            + 5 * usize::from(self.ion)
     }
     pub(super) fn any(&self) -> bool {
         self.count() > 0
@@ -169,10 +171,14 @@ impl Cols {
             } else {
                 w
             };
-            let flags: Vec<&str> = [(neg, NEGATIVE_AREA), (gate, BAD_SHAPE)]
-                .iter()
-                .filter_map(|&(on, f)| on.then_some(f))
-                .collect();
+            let flags: Vec<&str> = [
+                (neg, NEGATIVE_AREA),
+                (gate, BAD_SHAPE),
+                (r.cut.is_some(), CUT_EDGE),
+            ]
+            .iter()
+            .filter_map(|&(on, f)| on.then_some(f))
+            .collect();
             s += &format!(",{w},{}", flags.join(";"));
         }
         if self.engine {
@@ -302,9 +308,10 @@ pub(super) fn chrom_peak(
         None => (edge3(&y[..n], i0), edge3(&y[..n], i1)),
     };
     let span = if t[i1] == t[i0] { 1.0 } else { t[i1] - t[i0] };
+    let z = crate::baseline::floor(&y[..n]);
     let c: Vec<f64> = (i0..=i1)
-        // held at zero as the area is (`Baseline::at`)
-        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(0.0))
+        // held at the floor of the trace as the area is (`Baseline::at`)
+        .map(|j| y[j] - (ya + (yb - ya) * (t[j] - t[i0]) / span).max(z))
         .collect();
     let ap = (i0..=i1).fold(i0, |m, j| if c[j - i0] > c[m - i0] { j } else { m });
     let h = c[ap - i0];

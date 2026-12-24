@@ -86,7 +86,7 @@ function draw(/** @type {any} */ p) {
   if (z.opt) import("./mappa-tabella-varianti.js").then(m => m.again(p, z, () => draw(p)), console.error);
   import("./mappa-tabella-semi.js").then(m => m.mount(p, z, () => run(p)), console.error);
   syncInputs(p, z);
-  q("plan").onclick = () => { if (z.checkMarks?.() === false) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([F.exportText(S.plan)], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  q("plan").onclick = async () => { if (z.checkMarks?.() === false) return; const text = await (await import("./mappa-tabella-plan.js")).planText(F, S.plan), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = "plan.mzflow.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   MAPPA.grow(p, "ft", Math.ceil(box.offsetHeight) + 4);
 }
 /** a press on «Cancel»: every job of the live session that runs is stopped in the pool */

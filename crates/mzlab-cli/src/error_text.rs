@@ -196,6 +196,15 @@ pub(crate) fn with_job_file(
     with_file(e, &file)
 }
 
+/// The error of one file of several, with `file` added unless it names its file already: the text of a reader says what is wrong, not where.
+pub(crate) fn of_file(e: mzlab_core::Error, file: impl std::fmt::Display) -> mzlab_core::Error {
+    let named = |k: &str| ["file", "name", "path"].contains(&k);
+    if e.params.iter().any(|(k, _)| named(k)) {
+        return e;
+    }
+    e.with("file", file)
+}
+
 /// A damaged index names the file the caller was reading; the engine does not know it. Other errors and an error that has a `file` pass unchanged.
 fn with_file(e: mzlab_core::Error, file: &str) -> mzlab_core::Error {
     if e.key != "error.badIndex" || file.is_empty() || e.params.iter().any(|(k, _)| *k == "file") {
@@ -210,6 +219,12 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.cli.file" => "check that the path exists and can be read; a relative path starts at the current folder",
         "err.channel.unknown" => "list the channel ids of the file with `mzlab-cli file channels FILE --json`",
         "err.raw.ms2.precursor" => "list the precursors of the file with `mzlab-cli raw ms2 list FILE`",
+        "err.flow.report.duplicateFile" => "give each file a unique name in both samples and the attribution table",
+        "err.flow.report.unknown" => "use a report id from the registry returned with an empty reports object",
+        "err.flow.report.setting" => "remove the unknown setting or use one of the listed names",
+        "err.flow.followUp.missing" => "give the flow-reports/1 of a request that selects follow_up, or the request itself",
+        "err.flow.followUp.action" => "use the id of an action in `ranked` of the follow-up report: only a recommended action has a list",
+        "err.flow.followUp.ms2" => "choose an action of kind ms2: the other actions have no targets to isolate",
         "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
         "err.ms2links.table" => "give the ms2links/1 that `flow run` wrote with features.ms2_link for this same table",
         "err.pillars.table" => "give the pillars/1 that `flow run` wrote with tp.pillars for this same table",
@@ -226,7 +241,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
 
 /// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
 /// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user attaches the file or pastes a link there, and it becomes public (docs/users/send-files.md).
-const OFFER_KEYS: [&str; 12] = [
+const OFFER_KEYS: [&str; 13] = [
     "err.file.wiff",
     "err.file.wiffScanType",
     "err.file.wiffPeriods",
@@ -236,6 +251,7 @@ const OFFER_KEYS: [&str; 12] = [
     "err.file.rawVersion",
     "err.file.rawDamaged",
     "err.file.brukerDamaged",
+    "err.file.uimfDamaged",
     "err.file.shimadzu",
     "err.file.notAccepted",
     "err.load.failed",
@@ -307,7 +323,8 @@ fn render_params(msg: &str, key: &str, par: Vec<(String, String)>) -> String {
     };
     let mut t = text.to_string();
     let mut rest = String::new();
-    for (k, v) in par {
+    // the header of a refused file is for `--json` and the page: a line has no room for it
+    for (k, v) in par.into_iter().filter(|(k, _)| k != "head") {
         let sign = format!("{{{k}}}");
         if t.contains(&sign) {
             let name = (k == "fase")

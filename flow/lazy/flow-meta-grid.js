@@ -40,28 +40,27 @@
   const emptyDoc = () => ({ schema: "samples/1", columns: [], samples: [] });
   const call = async (/** @type {string} */ op, /** @type {any} */ body) => {
     const r = await G.SAMPLES_DOC.post(op, body);
-    if (r && r.error) throw new Error(String(r.error_key || r.error));
+    if (r && r.error) throw G.I18N ? G.I18N.err(r) : new Error(String(r.error_key || r.error));
     return r;
   };
   /** a samples/1 document as it is; any other document is not one, so the grid starts empty @param {any} d */
   const asDoc = async d => (d && d.schema === "samples/1" ? d : emptyDoc());
   /** the sample rows of a document and their number (kept out of template strings: the English-only guard reads those) */
   const rowsOf = (/** @type {any} */ d) => d.samples;
-  const keyOf = (/** @type {any} */ r) => (r.sha256 || r.file) + "\0" + (r.sub_sample || "");
   const base = (/** @type {string} */ p) => p.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
   const cut = (/** @type {number} */ x) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(4)));
 
   /** the files open in the Data tab as the entries `from_file` reads (polarity, ranges, scans, instrument) */
-  const fileInfo = () => (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && f.file).map((/** @type {any} */ f) => ({
+  const fileInfo = () => F.openFiles().map((/** @type {any} */ f) => ({
     name: String(f.file), sha256: f.sha256 || "", polarity: f.polarity === "positive" ? [1] : f.polarity === "negative" ? [-1] : f.polarity === "mixed" ? [1, -1] : [], rt_min: f.rt_min ?? null, rt_max: f.rt_max ?? null,
     mz_min: f.mz_min ?? null, mz_max: f.mz_max ?? null, scans: (f.ms1 || 0) + (f.ms2 || 0) || null, instrument: f.instrument || "" }));
 
   /** the rows of Data with what their names say added (`propose`: series, matrix, group, kind of blank, and role, time and replicate where Data's user has not set them);
    * what was set in the Data tab (a role, a time, a replicate) stays @param {any} v3 */
   const withNames = async v3 => {
-    const open = (typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []).filter((/** @type {any} */ f) => f && !f.gone && f.file), by = new Map(open.map((/** @type {any} */ f) => [String(f.file).split("#")[0], f]));
+    const open = F.openFiles(), by = new Map(open.map((/** @type {any} */ f) => [f.file, f]));
     let prop;
-    try { prop = await call("propose", { files: open.map((/** @type {any} */ f) => ({ name: String(f.file).split("#")[0], sha256: f.sha256 || "", kind: f.kind === "infusion" ? "msn" : "" })) }); } catch (_) { return v3; }
+    try { prop = await call("propose", { files: open.map((/** @type {any} */ f) => ({ name: f.file, sha256: f.sha256 || "", kind: f.kind === "infusion" ? "msn" : "" })) }); } catch (_) { return v3; }
     const named = new Map(prop.samples.map((/** @type {any} */ p) => [p.file, p]));
     const rows = v3.samples.map((/** @type {any} */ r) => {
       const p = /** @type {any} */ (named.get(r.file)), f = /** @type {any} */ (by.get(r.file));
@@ -84,29 +83,13 @@
     try { return (await call("from_file", { samples: v3, file: info })).samples; } catch (_) { return v3; }
   };
 
-  /** the rows of `add` laid over `cur` (same file and sample, or same SHA-256), the others appended; the file data of the current rows are kept @param {any} cur @param {any} add */
-  const merge = (cur, add) => {
-    const rows = /** @type {any[]} */ ([...cur.samples]), cols = [...cur.columns];
-    for (const c of add.columns || []) if (!cols.some(x => x.name === c.name)) cols.push(c);
-    for (const r of add.samples) {
-      const at = rows.findIndex(x => keyOf(x) === keyOf(r) || (r.sha256 && x.sha256 === r.sha256 && x.sub_sample === r.sub_sample));
-      if (at < 0) { rows.push({ ...r, injection_order: rows.length + 1 }); continue; }
-      const o = rows[at];
-      rows[at] = { ...o, ...r, extra: { ...o.extra, ...r.extra }, sha256: r.sha256 || o.sha256, acquired: r.acquired ?? o.acquired, polarity: r.polarity ?? o.polarity, file_data: o.file_data ?? r.file_data, injection_order: o.injection_order };
-    }
-    return { ...cur, columns: cols, samples: rows };
-  };
-
-  /** reads a CSV/TSV text into the sample list of `input` (laid over what is there, or over the files open in Data); the old header names (Time (min), Series…) are renamed first
+  /** reads a CSV/TSV text into the sample list of `input`: laid over what is there, or over the files open in Data (`csv_over`: a row takes its file by SHA-256 or name, only its filled cells change it)
    * @param {any} S @param {any} input @param {string} text @returns {Promise<{count: number, absent: number, doc: any}>} */
   F.metaImport = async (S, input, text) => {
-    const lines = text.replace(/^﻿/, "").split(/\r?\n/), sep = ["\t", ";", ","].map(c => [c, lines[0].split(c).length]).sort((a, b) => /** @type {number} */ (b[1]) - /** @type {number} */ (a[1]))[0][0];
-    lines[0] = lines[0].split(/** @type {string} */ (sep)).map(h => { const t = h.trim().replace(/^"|"$/g, ""); const k = Object.entries(F.META_HEADERS || {}).find(([, re]) => /** @type {RegExp} */ (re).test(t)); return k ? k[0] : h; }).join(/** @type {string} */ (sep));
-    const add = await call("csv_read", { text: lines.join("\n"), separator: sep });
     const cur = (S.samples && S.samples[input.name] && (await asDoc(S.samples[input.name]))) || (await fromData()) || emptyDoc();
-    const open = new Set(F.dataFiles()), doc = merge(cur, add);
-    await F.samplesSet(S, input, doc);
-    return { count: add.samples.length, absent: add.samples.filter((/** @type {any} */ r) => !open.has(r.file)).length, doc };
+    const r = await call("csv_over", { text, samples: cur }), open = new Set(F.dataFiles());
+    await F.samplesSet(S, input, r.samples);
+    return { count: r.files.length, absent: r.files.filter((/** @type {string} */ f) => !open.has(f)).length, doc: r.samples };
   };
 
   /** the cells of a pasted text (tab separated, quotes as Excel writes them) @param {string} text @returns {string[][]} */
@@ -434,7 +417,7 @@
     mg.panel = el("div");
     mg.fileIn = el("input", { type: "file", accept: ".csv,.tsv,.txt", hidden: true, "aria-label": "Sample table (CSV or TSV)", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-      try { const r = await F.metaImport(mg.S, mg.input, await f.text()); mg.commit(r.doc); mg.say.textContent = `${r.count} rows read from ${f.name}.` + (r.absent ? ` ${r.absent} not in Data.` : ""); } catch (err) { mg.say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; }
+      try { const b = new Uint8Array(await f.arrayBuffer()), tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); const r = await F.metaImport(mg.S, mg.input, tx); mg.commit(r.doc); mg.say.textContent = `${r.count} rows read from ${f.name}.` + (r.absent ? ` ${r.absent} not in Data.` : ""); } catch (err) { mg.say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; }
     } });
     mg.sepSel = el("select", { "aria-label": "CSV separator" }, el("option", { value: ",", text: "Comma" }), el("option", { value: ";", text: "Semicolon" }), el("option", { value: "\t", text: "Tab" }));
     mg.groupSel = el("select", { "aria-label": "Group rows by", onchange: (/** @type {any} */ e) => { mg.group = e.target.value; mg.refresh(); } });

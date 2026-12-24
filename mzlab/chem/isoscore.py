@@ -3,7 +3,7 @@
 Evidence, not a verdict. Two independent terms, both between 0 and 1, both shown with their parts:
 
 * isotope score: the theoretical fine structure (every isotopologue with its exact mass) is fused at the resolving power of the instrument
-  (same rule as ``HR.mergeRes`` in hr.js: neighbours closer than FWHM = m / R(m) become one peak, R(m) = R200 * sqrt(200 / m)) and compared with
+  (``resolve``: the apexes of the sum of Gaussian lines of FWHM = m / R(m), R(m) = R200 * sqrt(200 / m)) and compared with
   ALL the observed isotope peaks, in m/z and in intensity, with declared expected errors (sigma_ppm, sigma_int). The probabilistic idea of
   SIRIUS (Boecker et al. 2009): each peak is a Gaussian in mass and a log-normal in intensity; peaks the theory predicts but the spectrum lacks, and
   peaks the spectrum shows but the theory does not predict, both count against the formula.
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +41,10 @@ ISO = {
     "I": [(126.9044719, 1.0)],
 }
 ISO.update({el: [tuple(i) for i in row] for el, row in json.loads((Path(__file__).parent / "isotable.json").read_text()).items()})   # the elements beyond the core 13 (tools/generate_isotopes.py)
+# the isotopes a molecule is labelled with: one mass, no natural pattern (a label is taken as complete)
+ISO.update({s: [(m, 1.0)] for s, m in {
+    "D": 2.01410177812, "2H": 2.01410177812, "T": 3.0160492779, "3H": 3.0160492779, "13C": 13.00335483507, "14C": 14.0032419884, "15N": 15.00010889888,
+    "17O": 16.99913175650, "18O": 17.99915961286, "33S": 32.9714589098, "34S": 33.967867004, "37Cl": 36.965902602, "81Br": 80.9162897}.items()})
 MERGE_TOL = 0.0005            # Da: isotopologues closer than this are one peak (as in hr.js)
 WEIGHT_POW = 0.0              # a peak weighs rel ** WEIGHT_POW in the score (0: every peak the same, the monoisotopic one is fitted by construction; 1: its share of the theory)
 MAX_SHIFT = 6                 # nominal mass units above the monoisotopic peak that are considered
@@ -94,18 +99,36 @@ def fine_pattern(counts: dict[str, int], z: int = 1, min_rel: float = 0.001, cut
 
 
 def merge_res(pat: list[dict], r200: float) -> list[dict]:
-    """Fuse the peaks that the instrument does not resolve (``HR.mergeBy`` with the width m / R(m)); r200 <= 0 keeps the fine structure."""
-    if not (r200 > 0) or not pat:
-        return pat
-    out: list[list[float]] = []
-    for r in pat:
-        fw = r["mz"] / (r200 * math.sqrt(200.0 / r["mz"]))
-        if out and r["mz"] - out[-1][2] <= fw:
-            out[-1][0] += r["mz"] * r["rel"]; out[-1][1] += r["rel"]; out[-1][2] = r["mz"]
-        else:
-            out.append([r["mz"] * r["rel"], r["rel"], r["mz"]])
-    top = max(c[1] for c in out)
-    return [{"mz": s / p, "rel": 100.0 * p / top} for s, p, _ in out]
+    """The peaks an instrument of resolving power `r200` (at m/z 200) shows; r200 <= 0 keeps the fine structure."""
+    return resolve(pat, lambda mz: mz / (r200 * math.sqrt(200.0 / mz))) if r200 > 0 else pat
+
+
+def resolve(pat: list[dict], width: Callable[[float], float]) -> list[dict]:
+    """The apexes of the sum of Gaussian lines at the peaks of `pat` (sorted by m/z), each `width(mz)` wide at half height; the highest = 100.
+    As the engine (isoscore/resolve.rs): a grid of 8 points per width, a parabola of the logarithms, lines within 2 widths."""
+    out: list[tuple[float, float]] = []
+    i = 0
+    while i < len(pat):
+        w, j = width(pat[i]["mz"]), i + 1
+        while j < len(pat) and pat[j]["mz"] - pat[j - 1]["mz"] <= 2.0 * w:
+            j += 1
+        out += [(pat[i]["mz"], pat[i]["rel"])] if j - i == 1 else _apexes(pat[i:j], w)
+        i = j
+    top = max((r for _, r in out), default=1.0)
+    return [{"mz": m, "rel": 100.0 * r / top} for m, r in out]
+
+
+def _apexes(lines: list[dict], w: float) -> list[tuple[float, float]]:
+    k, first, last, step = 4.0 * math.log(2) / (w * w), lines[0]["mz"], lines[-1]["mz"], w / 8.0
+    y = [sum(p["rel"] * math.exp(-k * (p["mz"] - x) ** 2) for p in lines if abs(p["mz"] - x) <= 2.0 * w)
+         for x in (first + (i - 1.0) * step for i in range(math.ceil((last - first) / step) + 3))]
+    out = []
+    for i in range(1, len(y) - 1):
+        if y[i] > y[i - 1] and y[i] >= y[i + 1]:
+            la, lb, lc = (math.log(v) for v in y[i - 1:i + 2])
+            sh = 0.5 * (la - lc) / (la - 2.0 * lb + lc)
+            out.append((first + (i - 1.0) * step + sh * step, math.exp(lb - 0.25 * (la - lc) * sh)))
+    return out
 
 
 def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]], *, r200: float = 70000.0, sigma_ppm: float = 3.0,
@@ -120,10 +143,11 @@ def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]]
     norm "mono" / "max" / "sum", so that the monoisotopic peak / the theoretically most intense peak / the sum of the matched peaks agree with the theory.
     """
     th = [p for p in merge_res(fine_pattern(counts, z), r200) if p["rel"] >= min_rel]
-    if not th or not obs:
+    span = pattern_span(counts)                                      # only the peaks where THIS pattern may lie: not another ion of a wide window
+    o = [(m, i) for m, i in sorted(obs) if th and th[0]["mz"] - 0.5 <= m <= th[0]["mz"] + span / abs(z)]
+    if not th or not o:
         return {"score": 0.0, "peaks": [{**p, "obs_mz": None, "obs_rel": None, "d_ppm": None, "t_mass": 0.0, "t_int": 0.0, "t": 0.0, "w": 0.0} for p in th],
                 "extra": [], "scale": None, "n_missing": len(th), "n_extra": 0}
-    o = sorted(obs)
     omax = max(i for _, i in o)
     o = [(m, i) for m, i in o if i >= omax * noise_rel / 100.0]
     used: set[int] = set()
@@ -152,7 +176,7 @@ def isotope_score(counts: dict[str, int], z: int, obs: list[tuple[float, float]]
                 scale = o[mt[0]][1] / a["rel"]
     wt = lambda r: r ** WEIGHT_POW
     tot_th = sum(wt(p["rel"]) for p in th)
-    extra, span = [], pattern_span(counts)
+    extra = []
     if scale:
         for j, (m, i) in enumerate(o):
             r = i / scale

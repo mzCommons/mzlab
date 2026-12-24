@@ -1,7 +1,4 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
 use crate::cmd::entries;
 use crate::{
     execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
@@ -10,6 +7,8 @@ use crate::{
     spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
     Outcome,
 };
+use std::path::{Path, PathBuf};
+use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
@@ -21,13 +20,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
-    &[
-        "sample",
-        "design",
-        "propose",
-        "--samples",
-        "/nonexistent/s.json",
-    ],
+    &["mol", "sites", "/no/s.json", "--reactivity", "/no/r"],
+    &["sample", "design", "propose", "--samples", "/no/s.json"],
     &["sample", "design", "validate", "/nonexistent/d.json"],
     &["sample", "design", "canonical", "/nonexistent/d.json"],
     &["features", "/nonexistent/x.mzML"],
@@ -40,8 +34,12 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "products", "/no/t.mzfeat"],
     &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "attrib", "/no/t.mzfeat"],
+    &["table", "long", "/no/t.json", "--kind", "areas"],
+    &["flow", "save", "/no/run", "--out", "/no/x"],
+    &["flow", "open", "/no/x"],
     &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
@@ -61,6 +59,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "validate", "/nonexistent/x.mzML"],
     &["file", "channels", "/nonexistent/x.mzML"],
     &["file", "items", "/nonexistent/x.mzML"],
+    &["file", "functions", "/nonexistent/x.mzML"],
     &["file", "method", "/nonexistent/x.mzML"],
     &["method", "check", "/no/x.dam", "/no/x.mzML"],
     &["layout", "check", "/no/x.json"],
@@ -141,6 +140,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["peak", "auto", "/nonexistent/t.csv"],
     &["peak", "auto-lr", "/nonexistent/t.csv"],
     &["peak", "noise", "/nonexistent/t.csv"],
+    &["peak", "qc", "/no/t.mzML", "--mz", "3", "--rt", "5"],
     &["peak", "candidates", "/nonexistent/t.csv"],
     &[
         "peak",
@@ -165,6 +165,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["ion", "match", "1", "--tables", "/nonexistent/t.json"],
     &["search", "18", "--table", "/nonexistent/t.json"],
     &["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"],
+    &["search", "commands", "x", "--items", "/no/c.json"],
     &["msn", "graph", "/nonexistent/g.json"],
     &["msn", "lib", "export", "/nonexistent/lib.json"],
     &["msn", "rules", "sum", "/nonexistent/lines.json"],
@@ -193,14 +194,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["flow", "check", "/nonexistent/p.json"],
     &["flow", "report", "/nonexistent/run"],
-    &[
-        "flow",
-        "archive",
-        "/nonexistent/run",
-        "--out",
-        "/nonexistent/a.zip",
-    ],
+    &["flow", "archive", "/no/run", "--out", "/no/a.zip"],
     &["flow", "tables", "/nonexistent/run"],
+    &["flow", "signals", "/nonexistent/det.mzfeatf"],
     &[
         "flow",
         "record",
@@ -229,14 +225,12 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "mech", "/nonexistent/r.json"],
     &["file", "inventory", "/nonexistent/x.wiff"],
     &["db", "ref-list", "/nonexistent/l.csv"],
-    &[
-        "dad",
-        "subtract",
-        "/nonexistent/x.mzML",
-        "/nonexistent/y.mzML",
-    ],
+    &["dad", "subtract", "/no/x.mzML", "/no/y.mzML"],
     &["dad", "trace", "/nonexistent/x.mzML"],
     &["dad", "ms-at", "/nonexistent/x.mzML", "--rt", "1"],
+    &["trace", "mobility", "/nonexistent/x.mzML"],
+    &["table", "mobility", "/no/t.mzfeat", "/no/x.mzML"],
+    &["table", "spectra", "/no/t.mzfeat", "--index", "/no"],
     &["dad", "delay", "/nonexistent/x.mzML"],
     &["dad", "peaks", "/nonexistent/x.mzML"],
     &["dad", "purity", "/nonexistent/x.mzML", "--rt", "1,2"],
@@ -303,8 +297,6 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "parent", "/nonexistent/p.mol"],
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
-    &["mol", "ecosar", "/nonexistent/s.csv"],
-    &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
@@ -321,6 +313,7 @@ const NO_FILE: &[&str] = &[
     "db normative build",
     "ion pattern",
     "ion mz",
+    "ion ccs",
     "ion read",
     "mol search",
     "mol find",

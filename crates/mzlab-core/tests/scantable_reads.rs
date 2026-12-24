@@ -34,10 +34,16 @@ fn spectrum(i: usize, level: u8, payload: usize) -> String {
     )
 }
 
-/// An indexed mzML; `sizes` are the payloads of the spectra (every third is an MS2).
-fn indexed(sizes: &[usize]) -> Vec<u8> {
-    let mut doc = String::from(
-        "<?xml version=\"1.0\"?>\n<indexedmzML><mzML><run id=\"r\"><spectrumList count=\"0\">\n",
+/// An indexed mzML; `sizes` are the payloads of the spectra (every third is an MS2). `analyzer`: the file names one.
+fn indexed(sizes: &[usize], analyzer: bool) -> Vec<u8> {
+    let (tof, run) = if analyzer {
+        ("<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"I\"><componentList count=\"1\"><analyzer order=\"1\"><cvParam cvRef=\"MS\" accession=\"MS:1000084\" name=\"time-of-flight\"/></analyzer></componentList></instrumentConfiguration></instrumentConfigurationList>",
+         " defaultInstrumentConfigurationRef=\"I\"")
+    } else {
+        ("", "")
+    };
+    let mut doc = format!(
+        "<?xml version=\"1.0\"?>\n<indexedmzML><mzML>{tof}<run id=\"r\"{run}><spectrumList count=\"0\">\n",
     );
     let mut offs = Vec::new();
     for (i, n) in sizes.iter().enumerate() {
@@ -56,8 +62,8 @@ fn indexed(sizes: &[usize]) -> Vec<u8> {
     doc.into_bytes()
 }
 
-fn read_rows(sizes: &[usize]) -> (usize, String) {
-    let bytes = indexed(sizes);
+fn read_rows(sizes: &[usize], analyzer: bool) -> (usize, String) {
+    let bytes = indexed(sizes, analyzer);
     let size = bytes.len() as u64;
     let mut src = Counting {
         bytes: bytes.clone(),
@@ -81,10 +87,11 @@ fn one_read_per_header_and_same_rows() {
     let sizes = [
         200usize, 5000, 90_000, 0, 7, 300_000, 4000, 12_000, 50, 2_000,
     ];
-    let (calls, rows) = read_rows(&sizes);
-    assert_eq!(rows, EXPECTED);
+    assert_eq!(read_rows(&sizes, false).1, EXPECTED);
+    // counted on a file that names its analyzer: one that does not has a few scans read again for its resolution (`scantable::undeclared`)
+    let (calls, _) = read_rows(&sizes, true);
     // what a spectrum adds to the reads, whatever the fixed ones of the file are
-    let (half, _) = read_rows(&sizes[..5]);
+    let (half, _) = read_rows(&sizes[..5], true);
     assert_eq!(calls - half, 5, "one read per further spectrum");
 }
 
@@ -105,7 +112,7 @@ fn spans_are_whole_for_mixed_sizes() {
             }
         })
         .collect();
-    read_rows(&sizes);
+    read_rows(&sizes, false);
 }
 
 /// The rows as the reader wrote them with two reads per header.

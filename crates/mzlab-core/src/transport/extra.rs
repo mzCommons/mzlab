@@ -1,13 +1,17 @@
 //! The extras of a scan (`mzmlwrite::SpectrumExtra`) between a readers module and the engine: one byte array per scan, little-endian, so that the
 //! engine writes the header a linked reader would write (precursors, activation, isolation window, the maker's totals, the cvParams and userParams).
 //!
-//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
+//! `u8 flags (1 sim, 2 observed, 4 no window, 8 beam-type CID, 16 points with mobility, 32 that mobility is a drift time)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
-//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent).
+//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent); then the fill time of the trap (ms) and the number of the experiment, optional numbers.
+//! Last, with flag 16 (builds with `mobility`), the points before the sum over the mobility (`Frame`): `u32 count`, the m/z as `f64`s, the intensities
+//! and the mobilities; since version 8 which mobility array it is (`Frame::array`, a `u8`) comes before them, and each of the two begins with its width in bytes (4 or 8).
 use super::guasto;
 use crate::error::Result;
 use crate::mzmlwrite::{combination_name, SpectrumExtra};
+#[cfg(feature = "mobility")]
+use crate::mzmlwrite::{Column, Frame};
 #[cfg(feature = "precursori")]
 use crate::mzmlwrite::{CvPar, Precursore};
 
@@ -15,6 +19,8 @@ const SIM: u8 = 1;
 const OBSERVED: u8 = 2;
 const NO_WINDOW: u8 = 4;
 const BEAM: u8 = 8;
+#[cfg(feature = "mobility")]
+const FRAME: u8 = 16;
 
 #[derive(Default)]
 struct Out(Vec<u8>);
@@ -92,6 +98,36 @@ impl Out {
             self.number(p.ms_level.map(f64::from));
         }
     }
+    #[cfg(feature = "mobility")]
+    fn frame(&mut self, f: &Frame) {
+        let n = f.mz.len();
+        self.0.reserve(5 + 16 * n);
+        self.count(n);
+        for x in &f.mz {
+            self.0.extend_from_slice(&x.to_le_bytes());
+        }
+        self.0.push(f.array);
+        for c in [&f.intensity, &f.mobility] {
+            match c {
+                Column::F32(v) => {
+                    self.0.push(4);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+                Column::F64(v) => {
+                    self.0.push(8);
+                    self.0.extend(v.iter().flat_map(|x| x.to_le_bytes()));
+                }
+            }
+        }
+    }
+}
+
+/// The points of a scan with their mobility as the last part of `encode_extra` writes them, after `first`.
+#[cfg(feature = "mobility")]
+pub(crate) fn encode_frame(first: u8, f: &Frame) -> Vec<u8> {
+    let mut o = Out(vec![first]);
+    o.frame(f);
+    o.0
 }
 
 /// The extras of a scan as a block of bytes.
@@ -113,23 +149,28 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
     o.number(e.product);
     o.number(e.product_half);
     o.texts(&e.params);
+    o.pair(e.base_peak);
     #[cfg(feature = "precursori")]
     {
-        o.pair(e.base_peak);
         o.precursors(&e.precursors);
         o.terms(&e.scan_params);
         o.terms(&e.cv_params);
     }
     #[cfg(not(feature = "precursori"))]
-    {
-        o.pair(None);
-        for _ in 0..3 {
-            o.count(0);
-        }
+    for _ in 0..3 {
+        o.count(0);
     }
     o.arrays(&e.arrays);
     // the instrument configuration of the scan, after everything else
     o.0.push(e.ic);
+    o.number(e.fill_ms);
+    o.number(e.preset.map(f64::from));
+    #[cfg(feature = "mobility")]
+    if let Some(f) = &e.frame {
+        // the flags are the first byte of the block
+        o.0[0] |= FRAME;
+        o.frame(f);
+    }
     o.0
 }
 
@@ -179,10 +220,9 @@ impl In<'_> {
             .map(|_| Ok((self.text()?, self.text()?)))
             .collect()
     }
-    /// Step over the base peak and the three lists of a build with `precursori` (the build without it keeps none of them).
+    /// Step over the three lists of a build with `precursori` (the build without it keeps none of them).
     #[cfg(not(feature = "precursori"))]
     fn skip_precursor_block(&mut self) -> Result<()> {
-        self.pair()?;
         for _ in 0..self.count()? {
             (0..6).try_for_each(|_| self.number().map(drop))?;
             self.texts()?;
@@ -198,6 +238,32 @@ impl In<'_> {
             }
         }
         Ok(())
+    }
+    #[cfg(feature = "mobility")]
+    fn frame(&mut self) -> Result<Frame> {
+        let n = self.count()?;
+        // sixteen bytes a point, checked before any allocation
+        let len = n.checked_mul(8).ok_or_else(|| guasto("extra"))?;
+        let mz = self.take(len)?.chunks_exact(8);
+        let mz = mz.filter_map(|w| w.try_into().ok().map(f64::from_le_bytes));
+        let mz: Vec<f64> = mz.collect();
+        let array = self.take(1)?[0];
+        let mut column = || -> Result<Column> {
+            if self.take(1)?[0] == 4 {
+                let b = self.take(len / 2)?.chunks_exact(4);
+                let v = b.filter_map(|w| w.try_into().ok().map(f32::from_le_bytes));
+                return Ok(Column::F32(v.collect()));
+            }
+            let b = self.take(len)?.chunks_exact(8);
+            let v = b.filter_map(|w| w.try_into().ok().map(f64::from_le_bytes));
+            Ok(Column::F64(v.collect()))
+        };
+        Ok(Frame {
+            mz,
+            intensity: column()?,
+            mobility: column()?,
+            array,
+        })
     }
     fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {
         (0..self.count()?)
@@ -288,9 +354,9 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         ..SpectrumExtra::default()
     };
     e.params = i.texts()?;
+    e.base_peak = i.pair()?;
     #[cfg(feature = "precursori")]
     {
-        e.base_peak = i.pair()?;
         e.precursors = i.precursors()?;
         e.scan_params = i.terms()?;
         e.cv_params = i.terms()?;
@@ -299,6 +365,12 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     i.skip_precursor_block()?;
     e.arrays = i.arrays()?;
     e.ic = i.take(1)?.first().copied().unwrap_or(0);
+    e.fill_ms = i.number()?;
+    e.preset = i.number()?.map(|v| v as u32);
+    #[cfg(feature = "mobility")]
+    if flags & FRAME != 0 {
+        e.frame = Some(i.frame()?);
+    }
     Ok(e)
 }
 

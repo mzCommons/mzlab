@@ -5,7 +5,7 @@
 use crate::error::Result;
 use crate::ionpattern::ion_counts;
 use crate::isofit_peaks::{observed, Obs, Seen};
-use crate::isoscore::fine_pattern_cut;
+use crate::isoscore::{fine_pattern_cut, resolve};
 use crate::pysum::pysum;
 use std::collections::BTreeMap;
 
@@ -114,11 +114,10 @@ pub struct Fit {
     pub mono_missing: bool,
 }
 
-/// The sticks of the ion at the resolution asked, sorted by m/z, the highest = 100, those under `min_rel` left out.
-/// The limits of the unit pattern of `ionpattern` (`ion pattern`), so both routes show the same sticks.
+/// The limit of the unit pattern of `ionpattern` (`ion pattern`), so both routes show the same sticks.
 const UNIT_MIN_REL: f64 = 0.05;
-const UNIT_MAX_OFF: i32 = 40;
 
+/// The sticks of the ion at the resolution asked, sorted by m/z, the highest = 100, those under `min_rel` left out.
 fn sticks(n: &BTreeMap<String, i64>, z: i32, p: &Params) -> Result<Vec<Stick>> {
     let blank = |off, mz, rel| Stick {
         off,
@@ -132,42 +131,44 @@ fn sticks(n: &BTreeMap<String, i64>, z: i32, p: &Params) -> Result<Vec<Stick>> {
     let counts: Vec<(String, i64)> = n.iter().map(|(e, k)| (e.clone(), *k)).collect();
     let zf = f64::from(z.abs());
     // unit resolution: every isotopologue (down to the floor of the convolution), one stick per nominal mass below;
-    // high resolution: the isotopologues of 0.001 % or more, neighbours merged at the peak width
+    // high resolution: the isotopologues of 0.001 % or more, as peaks of the width asked
     let fine = fine_pattern_cut(&counts, z, if p.hr { 0.001 } else { 0.0 }, f64::INFINITY)?;
     let lightest = fine.first().map_or(0.0, |r| r.mz);
     let nominal = |mz: f64| ((mz - lightest) * zf).round();
     let mut groups: Vec<[f64; 3]> = Vec::new();
-    for r in &fine {
-        let same = match groups.last() {
-            // the sum of the isotopologues of one nominal mass at their mean m/z (what a unit-resolution analyser sees)
-            Some(g) if !p.hr => nominal(g[2]) == nominal(r.mz),
-            // neighbours closer than the width at the peak are one peak (the rule the simulation of the page had: `HR.mergeBy`)
-            Some(g) => p.width.at(r.mz).is_some_and(|w| r.mz - g[2] <= w),
-            None => false,
+    if p.hr {
+        // what the instrument resolves of the fine structure
+        let seen = match p.width {
+            Width::None => fine,
+            w => resolve(&fine, |mz| w.at(mz).unwrap_or(0.0)),
         };
-        match groups.last_mut() {
-            Some(g) if same => {
-                g[0] += r.mz * r.rel;
-                g[1] += r.rel;
-                g[2] = r.mz;
+        groups = seen.iter().map(|r| [r.mz * r.rel, r.rel, r.mz]).collect();
+    } else {
+        // the sum of the isotopologues of one nominal mass at their mean m/z (what a unit-resolution analyser sees)
+        for r in &fine {
+            match groups.last_mut() {
+                Some(g) if nominal(g[2]) == nominal(r.mz) => {
+                    g[0] += r.mz * r.rel;
+                    g[1] += r.rel;
+                    g[2] = r.mz;
+                }
+                _ => groups.push([r.mz * r.rel, r.rel, r.mz]),
             }
-            _ => groups.push([r.mz * r.rel, r.rel, r.mz]),
         }
     }
     let top = groups.iter().map(|g| g[1]).fold(f64::MIN, f64::max);
     let m0 = groups.first().map_or(0.0, |g| g[0] / g[1]);
-    // a unit pattern keeps what `ion pattern` keeps: 0.05 % or more, up to 40 units above the lightest ion
-    let (least, last) = if p.hr {
-        (p.min_rel, i32::MAX)
+    // a unit pattern keeps what `ion pattern` keeps: 0.05 % or more
+    let least = if p.hr {
+        p.min_rel
     } else {
-        (p.min_rel.max(UNIT_MIN_REL), UNIT_MAX_OFF)
+        p.min_rel.max(UNIT_MIN_REL)
     };
     Ok(groups
         .iter()
         .map(|g| (g[0] / g[1], 100.0 * g[1] / top))
         .filter(|(_, rel)| *rel >= least)
         .map(|(mz, rel)| blank(((mz - m0) * zf).round() as i32, mz, rel))
-        .filter(|s| s.off <= last)
         .collect())
 }
 

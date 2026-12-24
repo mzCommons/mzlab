@@ -179,15 +179,15 @@
   /** The only file loaded when it is an infusion: the «Fragmentation graph» (infusione-grafo.js) belongs to that case. */
   const single = () => { const l = E.files.filter((/** @type {any} */ f) => !f.gone); return l.length === 1 && INF.isInf(l[0]); };
   /** Files with channels of level 2 or more (api/channels): the tree tab belongs to them too, whatever the experiment type says. */
-  const HAS = new Map();
-  const hasTree = (/** @type {any} */ f) => !!f && !f.gone && (INF.isInf(f) || HAS.get(f.k) === true);
+  const HAS = new Map();      // by name: the place of a file changes when another one is removed or moved
+  const hasTree = (/** @type {any} */ f) => !!f && !f.gone && (INF.isInf(f) || HAS.get(f.file) === true);
   const any = () => E.files.some(hasTree);
   /** Looks for the MSn channels of the files and brings the tab in when one is found. */
   async function probe(/** @type {any[]} */ files) {
     let changed = false;
     for (const f of files) {
-      if (!f || f.gone || HAS.has(f.k)) continue;
-      try { const j = await J(`api/channels?k=${f.k}`); const has = j.channels.some((/** @type {any} */ c) => (c.family === "ms" || c.family === "dd") && c.ms_level >= 2); HAS.set(f.k, has); changed ||= has && !INF.isInf(f); } catch (e) { console.info("INF probe", e); }
+      if (!f || f.gone) continue;      // asked again for a file loaded again: the name can hold another file
+      try { const j = await J(`api/channels?k=${f.k}`); const has = j.channels.some((/** @type {any} */ c) => (c.family === "ms" || c.family === "dd") && c.ms_level >= 2); HAS.set(f.file, has); changed ||= has && !INF.isInf(f); } catch (e) { console.info("INF probe", e); }
     }
     if (changed && window.BARRA) BARRA.syncMode();
   }

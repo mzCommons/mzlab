@@ -242,8 +242,7 @@ fn align_inner<R: ReadAt>(
         par_open,
         &mut prog,
     )?;
-    let shifts = crate::rtref_align::applied(n, r);
-    crate::rowmeta::compute_shifted(&mut table, r.row_window(), &shifts, &mut |k, range| {
+    crate::rowmeta::compute_in(&mut table, r.row_window(), &mut |k, range| {
         let want = Want {
             lean: false,
             mz: Some(range),
@@ -266,7 +265,7 @@ fn ion_slabs(
     prog.add_total(cuts.len().saturating_sub(1) + stages_after(r, s.rows.len()));
     prog.announce();
     let map = if r.align.warp.on() {
-        first_map(src, &cuts, budget, r, &r.rt, Plan::default())?
+        first_map(src, &cuts, budget, r, &r.series_rt(), Plan::default())?
     } else {
         RtMap::default()
     };

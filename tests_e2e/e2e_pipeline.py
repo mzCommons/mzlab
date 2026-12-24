@@ -293,7 +293,7 @@ try:
 
         def table_step():
             pg.wait_for_function("document.querySelector('#ft-n').textContent.includes(' of ')", timeout=60000)
-            count = lambda: [int(x.replace(',', '')) for x in re.findall(r"[\d,]+", pg.inner_text("#ft-n"))]
+            count = lambda: [int(x.replace(',', '')) for x in re.match(r"([\d,]+) of ([\d,]+) rows", pg.inner_text("#ft-n")).groups()]
             kept, total = count(); assert kept == total > 0, pg.inner_text("#ft-n")
             pg.wait_for_selector("#ft-t tbody tr.clk")
             assert pg.evaluate("document.querySelector('#ft-t').tagName") == "TABLE" and int(pg.get_attribute("#ft-t", "aria-rowcount")) == kept + 1

@@ -76,23 +76,89 @@ pub(super) fn mass(x: f64) -> f64 {
     }
 }
 
+/// The detection window (s) of experiment `i` when its `sMRM` stream says it is scheduled (u32 flag at +36, u32 window at +40). When every
+/// transition has a window of its own (u32 flag at +36 of `sMRMEX`), the default of those windows (`sMRMEX` +40): the one of `sMRM` is not used.
+pub(crate) fn window_s(ole: &Ole, base: &str, i: usize) -> Option<u32> {
+    let exp = format!("{base}DeviceMethod0/Period0/Experiment{i}/");
+    let b = ole.read(&format!("{exp}sMRM"))?;
+    let common = (u32_at(&b, 36)? == 1).then(|| u32_at(&b, 40)).flatten()?;
+    Some(own_window(ole, &exp).unwrap_or(common))
+}
+
+/// The default window (s) of an experiment whose transitions have their own.
+fn own_window(ole: &Ole, exp: &str) -> Option<u32> {
+    let b = ole.read(&format!("{exp}sMRMEX"))?;
+    (u32_at(&b, 36)? == 1).then(|| u32_at(&b, 40)).flatten()
+}
+
+/// The detection window (s) of each of the `n` transitions of experiment `i`: its own, else the one of the experiment. `None` when not scheduled.
+pub(crate) fn windows(ole: &Ole, base: &str, i: usize, n: usize) -> Option<Vec<f64>> {
+    let common = f64::from(window_s(ole, base, i)?);
+    let exp = format!("{base}DeviceMethod0/Period0/Experiment{i}/");
+    let mut out = own_windows(ole, &exp, n).unwrap_or_else(|| vec![common; n]);
+    for w in out.iter_mut().filter(|w| !(w.is_finite() && **w > 0.0)) {
+        *w = common;
+    }
+    Some(out)
+}
+
+/// The windows (s) of the `n` transitions, from `MassRangeExEx/MassRangeExEx`: a 32-byte head, then per transition a u16 byte length, the UTF-16
+/// name, the window (f64) and 20 bytes more. `None` when the stream does not hold exactly `n` entries.
+fn own_windows(ole: &Ole, exp: &str, n: usize) -> Option<Vec<f64>> {
+    own_window(ole, exp)?;
+    let d = ole.read(&format!("{exp}MassRangeExEx/MassRangeExEx"))?;
+    let (mut at, mut out) = (32, Vec::new());
+    for _ in 0..n {
+        at += 2 + u16_at(&d, at)?;
+        out.push(f64::from_le_bytes(d.get(at..at + 8)?.try_into().ok()?));
+        at += 28;
+    }
+    (at == d.len()).then_some(out)
+}
+
+/// The dwell field of the transitions as the method means it: a dwell time (ms) at 1 decimal, but the target retention time (min) of a scheduled
+/// experiment at the precision of the file, with its detection window. At 1 decimal the target, and the window around it, would be up to 3 s off.
+pub(super) fn settle_dwell(ole: &Ole, base: &str, i: usize, rows: &mut [Transition]) {
+    let Some(windows) = windows(ole, base, i, rows.len()) else {
+        rows.iter_mut().for_each(|t| t.dwell = round(t.dwell, 1));
+        return;
+    };
+    for (t, w) in rows.iter_mut().zip(windows) {
+        t.dwell = mass(t.dwell);
+        t.window_s = Some(w);
+    }
+}
+
+/// An experiment whose table cannot be read: no transition, or a scan with no value.
+pub(super) fn no_table(is_mrm: bool) -> Kind {
+    if is_mrm {
+        return Kind::Mrm(Vec::new());
+    }
+    Kind::Scan {
+        range: None,
+        ce: Vec::new(),
+        ces: Vec::new(),
+        dp: Vec::new(),
+        precursor: None,
+        code: None,
+    }
+}
+
+/// Whether experiment `i`, which has no table, is a gap of the method: its header is there, and an experiment after it (their headers follow each other) has a table.
+pub(super) fn table_after(ole: &Ole, base: &str, i: usize) -> bool {
+    let at = |k: usize, name: &str| {
+        ole.has(&format!("{base}DeviceMethod0/Period0/Experiment{k}/{name}"))
+    };
+    (i..)
+        .take_while(|&k| at(k, "ExperimentHeader"))
+        .any(|k| at(k, "MassRangeEx/MassRangeEx"))
+}
+
 /// The experiment read by the counted grammar, and whether its stream is damaged (it does not hold the announced entries): a damaged stream keeps no
 /// table (the `.wiff` reader refuses the sample) and the method document reports it as `damaged`.
 pub(super) fn counted(d: &[u8], n: u32, is_mrm: bool) -> (Kind, bool) {
     let Ok(entries) = parse(d, n) else {
-        let kind = if is_mrm {
-            Kind::Mrm(Vec::new())
-        } else {
-            Kind::Scan {
-                range: None,
-                ce: Vec::new(),
-                ces: Vec::new(),
-                dp: Vec::new(),
-                precursor: None,
-                code: None,
-            }
-        };
-        return (kind, true);
+        return (no_table(is_mrm), true);
     };
     let value = |e: &Entry, id: &str| {
         e.params
@@ -109,13 +175,14 @@ pub(super) fn counted(d: &[u8], n: u32, is_mrm: bool) -> (Kind, bool) {
                 .map(|e| Transition {
                     q1: mass(f64::from(e.m0)),
                     q3: mass(f64::from(e.m2)),
-                    dwell: round(f64::from(e.dwell), 1),
+                    dwell: f64::from(e.dwell),
                     name: e.name.clone(),
                     ce: p(e, "CE"),
                     dp: p(e, "DP"),
                     ep: p(e, "EP"),
                     cep: p(e, "CEP"),
                     cxp: p(e, "CXP"),
+                    window_s: None,
                 })
                 .collect(),
         );

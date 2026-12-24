@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 
 
 def run(code):
-    prelude = "const c=require(%r);" % str(JS) + """
+    prelude = "global.plainName=require(%r).plainName;const c=require(%r);" % (str(JS.with_name("conversione.js")), str(JS)) + """
 const fileH=n=>({kind:'file',name:n});
 const dirH=(n,kids)=>({kind:'directory',name:n,async*entries(){for(const k of kids)yield [k.name,k]}});
 """
@@ -21,9 +21,26 @@ const dirH=(n,kids)=>({kind:'directory',name:n,async*entries(){for(const k of ki
 
 
 def test_kinds_of_file():
-    names = ["a.mzML", "b.RAW", "c.wiff", "m.dam", "l.msp", "l.mgf", "l.mzlib", "t.csv", "t.tsv", "r.txt", "x.json", "d.pdf", "c.wiff.scan"]
+    names = ["a.mzML", "b.RAW", "c.wiff", "m.dam", "m.LCM", "l.msp", "l.mgf", "l.mzlib", "t.csv", "t.tsv", "r.txt", "x.json", "d.pdf", "c.wiff.scan"]
     r = run("%s.map(n=>c.kindOf(n))" % json.dumps(names))
-    assert r == ["data", "data", "data", "method", "library", "library", "library", "table", "table", None, None, None, None]
+    assert r == ["data", "data", "data", "method", "method", "library", "library", "library", "table", "table", None, None, None, None]
+
+
+def test_reader_families_list_runs_without_opening_them():
+    # The same module as the page, including native SCIEX companions and method files.
+    names = ["a.mzXML", "b.CDF", "c.nc", "d.mzML.gz", "e.mzXML.gz", "f.mzData", "g.mzMLb",
+             "h.mz5", "i.mzpeak", "j.LCD", "k.qgd", "l.RAW", "m.wiff", "n.mzML"]
+    r = run("""(async()=>{
+      global.window={};
+      const src=require('fs').readFileSync(%s,'utf8');
+      await import('data:text/javascript,'+encodeURIComponent(src));
+      const key=require.resolve(%s);delete require.cache[key];const folder=require(key);
+      const root=dirH('r',%s.map(fileH));
+      const items=await folder.collect(root);
+      return ['data','library'].map(k=>items.filter(x=>x.kind===k).map(x=>x.name));
+    })()""" % (json.dumps(str(JS.with_name("lettori-famiglie.js"))), json.dumps(str(JS)),
+               json.dumps(names + ["a.mgf", "b.msp", "m.wiff.scan", "bad.d", "m.meth", "x.cdf.txt"])))
+    assert r == [names, ["a.mgf", "b.msp"]]
 
 
 def test_collect_is_recursive_skips_hidden_and_keeps_scan_companions():
@@ -54,3 +71,31 @@ def test_desktop_side_lists_through_the_native_commands_and_opens_a_stub_file():
     r = json.loads(out)
     assert r[:8] == [True, "lab", 1, 7, True, "application/x-mzlab-file;id=3", 7, "a.mzML"]
     assert r[8] == ["data_get_dir", "data_list", "data_register"]
+
+
+def test_a_folder_chosen_while_the_saved_one_is_read_stays():
+    """At a slow start the read of the saved folder ended after the choice and put «no folder» in its place: the list stayed empty."""
+    code = """
+const c=require(%r);
+(async()=>{
+  const h={name:'chosen',queryPermission:async()=>'granted',async*entries(){yield ['a.mzML',{kind:'file',getFile:async()=>({size:1,lastModified:1})}]}};
+  global.window=global;global.document={hidden:false,getElementById:()=>null};
+  global.CAPACITA={ha:()=>true};global.showDirectoryPicker=async()=>h;
+  await Promise.all([c.start(),c.choose()]);          // start waits for the database, the choice does not
+  console.log(JSON.stringify([c.state.handle===h,c.state.name,c.state.items.map(x=>x.name)]));process.exit(0);
+})()""" % str(JS)
+    out = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout
+    assert json.loads(out) == [True, "chosen", ["a.mzML"]]
+
+
+def test_desktop_side_opens_a_folder_dataset_as_all_its_files():
+    desk = JS.with_name("cartella-puntata-desktop.js")
+    code = """(async()=>{
+      const dirs=new WeakMap();global.CartCarica={dir:f=>dirs.get(f)??f.rel,setDir:(f,d)=>{dirs.set(f,d);return f}};global.I18N={err:e=>({message:e.error_key})};let answer;
+      global.window={MZLAB_DESKTOP:true,MZLAB_TOFILE:f=>({name:f.name.split('/').pop(),rel:f.name.split('/').slice(0,-1).join('/')+'/'}),__TAURI__:{core:{invoke:async(c,a)=>c+':'+a.path==='data_register_folder:sub/r.D'?answer:null}}};
+      const d=require(%r),x={path:'sub/r.D',name:'r.D',dir:'sub/',bundle:'d'};
+      answer=[{id:1,name:'r.D/AcqData/MSScan.bin',size:3},{id:2,name:'r.D/GC.ini',size:4}];const ok=(await d.filesOf(x)).map(f=>CartCarica.dir(f)+f.name);
+      answer=[{id:0,name:'r.D',size:0,err:JSON.stringify({error_key:'gone'})}];const bad=await d.filesOf(x).then(()=>'opened',e=>e.message);
+      return [ok,bad]})()""" % str(desk)
+    out = subprocess.run(["node", "-e", "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r));process.exit(0)})()"], check=True, capture_output=True, encoding="utf-8").stdout
+    assert json.loads(out) == [["sub/r.D/AcqData/MSScan.bin", "sub/r.D/GC.ini"], "gone"]

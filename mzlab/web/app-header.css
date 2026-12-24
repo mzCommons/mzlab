@@ -1,11 +1,16 @@
 /* the button of the session is always in the header (hidden = invisible, space kept): when it comes nothing moves */
 header #newrun[hidden]{display:inline-flex!important;visibility:hidden}
 /* header texts are translated before the first paint (index.html): its space is kept, invisible, until then */
-html.i18n-wait body>:not(header){visibility:hidden}html.i18n-wait header{visibility:hidden}html.i18n-wait header :is(#np-set,#sb-toggle,#fs-btn,.hq){visibility:visible}header .ib .ic{min-width:16px;min-height:16px}
+html.i18n-wait body>:not(header){visibility:hidden}html.i18n-wait header{visibility:hidden}html.i18n-wait header :is(#np-set,#sb-toggle,#fs-btn,.hq){visibility:visible}
+/* a page that arrives in pieces: the buttons on the right wait for the last of them, or each one that comes would push the others */
+html.i18n-wait header:not(:has(>.hq)) :is(#np-set,#fs-btn){visibility:hidden}
+header .ib .ic{min-width:16px;min-height:16px}
 /* toolbar of the header */
 #stbar{flex:1 1 0;min-width:0;height:30px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;gap:3px;overflow:hidden;white-space:nowrap}
 @media (max-width:760px){header{flex-wrap:wrap}#nav{flex-wrap:wrap;min-width:0}#stbar{flex:1 1 100%;order:20;justify-content:flex-start}}
 #stbar .tb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;min-height:30px;flex:none;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1))}
+/* a small laptop screen: tighter buttons, so every one keeps its word also with a wide system font */
+@media (min-width:1280px) and (max-width:1439px){#stbar{gap:1px}#stbar .tb{padding-inline:5px}}
 #stbar .tb:hover{background:var(--soft)}
 header #newrun{border-color:transparent;border-radius:var(--r-ctl)}
 header #newrun:hover{background:var(--soft)}

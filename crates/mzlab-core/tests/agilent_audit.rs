@@ -177,6 +177,7 @@ impl Loaded {
             data_sim: self.get("dataSim.ms"),
             ms_peak_len: self.get(main[1]).unwrap().len() as u64,
             ms_profile_len: 0,
+            ms_empty: false,
             ms_scan_xsd: self.get(main[2]),
             ms_ts: self.get(main[3]),
             devices: self.get(main[4]),

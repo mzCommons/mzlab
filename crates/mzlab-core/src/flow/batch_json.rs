@@ -5,6 +5,9 @@ use super::batch::{Batch, Walk};
 use super::{canonical, Instance};
 use crate::json::Out;
 
+/// The steps that write the table of a group, the last one of the plan.
+pub(super) const TABLE: [&str; 3] = ["features.gapfill", "features.align", "features.mrm"];
+
 /// The memory a run works in: the budget of one job in MB and how many run at once.
 #[derive(Debug, Clone, Copy)]
 pub struct Room {
@@ -107,9 +110,17 @@ impl Batch {
         let rows = self.rows(k);
         o.raw("{\"group\":").str(&g.id);
         o.raw(",\"preset\":").str(&g.preset);
-        o.raw(",\"reason\":").str(&g.reason);
+        o.raw(",\"reason\":").str(&g.reason).raw(",\"notes\":[");
+        for (i, n) in g.notes.iter().enumerate() {
+            sep(o, i);
+            o.str(n);
+        }
+        o.raw("]");
         if let Some(t) = &g.tp {
             group_tp(o, t);
+        }
+        if w.own.is_some() {
+            o.raw(",\"own_plan\":true");
         }
         o.raw(",\"state\":").str(w.state).raw(",\"files\":[");
         for (i, f) in rows.iter().enumerate() {
@@ -127,9 +138,14 @@ impl Batch {
         self.table_json(o, k, &rows, exists);
         self.cells_json(o, k);
         self.preflight_json(o, k, room);
-        if let Some((inst, key)) = &w.problem {
-            o.raw(",\"problem\":{\"instance\":").str(inst);
-            o.raw(",\"error_key\":").str(key).raw("}");
+        if let Some(p) = &w.problem {
+            o.raw(",\"problem\":{\"instance\":").str(&p.instance);
+            o.raw(",\"error_key\":").str(&p.error_key);
+            for (i, (name, v)) in p.params.iter().enumerate() {
+                o.raw(if i > 0 { "," } else { ",\"params\":{" });
+                o.str(name).raw(":").str(v);
+            }
+            o.raw(if p.params.is_empty() { "}" } else { "}}" });
         }
         retry_json(o, w, &rows);
         o.raw("}");
@@ -137,10 +153,7 @@ impl Batch {
 
     fn table_json(&self, o: &mut Out, k: usize, rows: &[FileRow], exists: &dyn Fn(&str) -> bool) {
         let there = |steps: &[&str], ext| self.path_of(k, steps, ext).filter(|p| exists(p));
-        let table = there(
-            &["features.gapfill", "features.align", "features.mrm"],
-            "mzfeat",
-        );
+        let table = there(&TABLE, "mzfeat");
         o.raw(",\"table\":");
         let Some(t) = table.filter(|_| table_done(&self.walks[k])) else {
             o.raw("null");
@@ -149,7 +162,13 @@ impl Batch {
         let done = rows.iter().filter(|f| f.state == "done").count();
         o.raw("{\"file\":").str(&t);
         o.raw(",\"files\":").int(done as i64).raw(",\"csv\":");
-        match there(&["export.table_csv"], "csv") {
+        // the last one that was written: the table of the products, or the plain one when `tp.link` could not run
+        let g = &self.auto.groups[k];
+        let exports = g.plan.steps.iter().rev();
+        let mut csv = exports
+            .filter(|s| s.step == "export.table_csv")
+            .map(|s| format!("{}/run/{}.csv", g.id, s.id));
+        match csv.find(|p| exists(p)) {
             Some(c) => o.str(&c),
             None => o.raw("null"),
         };
@@ -181,7 +200,13 @@ impl Batch {
             return;
         };
         let algorithm = r.algorithm.map(|(id, v)| format!("{id}@{v}"));
-        let from = r.params.iter().find(|(n, _)| n == "area_from");
+        let value = |name: &str| r.params.iter().find(|(n, _)| n == name)?.1.str();
+        let base = value("area_base");
+        // an area from the foot of the peak is always the trapezoid on the real times
+        let from = match base {
+            Some("foot") => Some("xic"),
+            _ => value("area_from"),
+        };
         o.raw("{\"unit\":\"counts x s\",\"algorithm\":")
             .str(&algorithm.unwrap_or_else(|| inst.step_ref()));
         let (area, bounds) = if is_mrm(inst) {
@@ -195,8 +220,10 @@ impl Batch {
                 "left and right of each peak, in minutes (the .mzfeatf of each file)",
             )
         };
-        o.raw(",\"area_from\":")
-            .str(from.and_then(|(_, v)| v.str()).unwrap_or(area));
+        o.raw(",\"area_from\":").str(from.unwrap_or(area));
+        if let Some(base) = base {
+            o.raw(",\"area_base\":").str(base);
+        }
         o.raw(",\"bounds\":").str(bounds);
         o.raw(",\"states\":[\"detected\",\"filled\",\"absent\",\"not acquired\",\"error\",\"not processed\"]}");
     }
@@ -231,11 +258,19 @@ impl Batch {
         for (k, (g, w)) in self.auto.groups.iter().zip(&self.walks).enumerate() {
             let (id, preset, n) = (&g.id, &g.preset, g.files.len());
             t += &format!("{id}  {preset}  {}  {n} files\n", w.state);
+            for n in &g.notes {
+                t += &format!("  note: {n}\n");
+            }
             for f in self.rows(k).iter().filter(|f| f.state == "error") {
                 t += &format!("  {}  failed at {}: {}\n", f.file, f.step, f.error_key);
             }
-            if let Some((i, key)) = &w.problem {
-                t += &format!("  group failed {i} {key}\n");
+            if let Some(p) = &w.problem {
+                let what = if table_done(w) {
+                    "the table is written, not done:"
+                } else {
+                    "group failed"
+                };
+                t += &format!("  {what} {} {}\n", p.instance, p.error_key);
             }
         }
         for s in &self.auto.skipped {

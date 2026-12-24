@@ -20,12 +20,21 @@ fn bell(t: f64, half: f64) -> f64 {
 
 /// 120 Orbitrap profile survey scans (0.05 min apart, points every 0.004 around m/z 250 and 400): the ion at 250.1 rises at 3 min, 400.2 is flat.
 fn profile_file() -> Vec<u8> {
-    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
-    w.open_spectra(120).unwrap();
     let mz: Vec<f64> = [250.0, 400.0]
         .iter()
         .flat_map(|a| (0..100).map(move |i| a + f64::from(i) * 0.004))
         .collect();
+    survey(&mz, true)
+}
+
+/// The same run saved as centroids: two ions per scan.
+fn centroid_file() -> Vec<u8> {
+    survey(&[250.1, 400.2], false)
+}
+
+fn survey(mz: &[f64], profile: bool) -> Vec<u8> {
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(120).unwrap();
     for k in 0..120 {
         let rt = 0.05 * k as f64;
         let rise = 9000.0 * bell(rt - APEX, 0.15);
@@ -39,9 +48,12 @@ fn profile_file() -> Vec<u8> {
             level: 1,
             rt,
             polarity: 1,
-            profile: true,
-            filter: "FTMS + p ESI Full ms [100.0000-1000.0000]".into(),
-            mz: mz.clone(),
+            profile,
+            filter: format!(
+                "FTMS + {} ESI Full ms [100.0000-1000.0000]",
+                if profile { "p" } else { "c" }
+            ),
+            mz: mz.to_vec(),
             intensity,
             ..Default::default()
         })
@@ -58,12 +70,11 @@ fn opened(b: &[u8]) -> Routes<Vec<u8>> {
         .unwrap()
         .0;
     let n = idx.len() as u64;
-    let r = Routes::new(Index::open(idx, n).unwrap());
-    assert!(
-        r.idx.sections[r.idx.section_of(1, None).unwrap()].f4,
-        "the level is single precision"
-    );
-    r
+    Routes::new(Index::open(idx, n).unwrap())
+}
+
+fn single_precision(r: &Routes<Vec<u8>>) -> bool {
+    r.idx.sections[r.idx.section_of(1, None).unwrap()].f4
 }
 
 /// The spectrum of the scan at the apex, asked as the page asks it: from here on the engine knows the spacing.
@@ -106,13 +117,24 @@ fn uv() -> DadData {
 #[test]
 fn the_ions_of_a_uv_peak_are_there_before_any_spectrum_was_shown() {
     let b = profile_file();
+    assert!(single_precision(&opened(&b)));
+    uv_ions_unasked(&b);
+}
+
+/// The index alone does not answer one scan of such a file: every UV peak used to come back with no ions.
+#[test]
+fn the_ions_of_a_uv_peak_are_there_in_a_centroid_file() {
+    uv_ions_unasked(&centroid_file());
+}
+
+fn uv_ions_unasked(b: &[u8]) {
     let mo = MsOpts {
         offset: Some(0.0),
         ..Default::default()
     };
     let ask = |r: &mut Routes<Vec<u8>>| {
         r.pda_peaks(
-            &mut Mzml::new(b.clone(), b.len() as u64),
+            &mut Mzml::new(b.to_vec(), b.len() as u64),
             &[],
             &uv(),
             &PeakOpts::default(),
@@ -120,7 +142,7 @@ fn the_ions_of_a_uv_peak_are_there_before_any_spectrum_was_shown() {
         )
         .unwrap()
     };
-    let mut r = opened(&b);
+    let mut r = opened(b);
     let first = ask(&mut r);
     let v = parse(first.as_bytes()).unwrap();
     let ions = v.get("peaks").unwrap().arr()[0].get("ions").unwrap().arr();
@@ -130,7 +152,7 @@ fn the_ions_of_a_uv_peak_are_there_before_any_spectrum_was_shown() {
         .and_then(|m| m.f64())
         .unwrap();
     assert!((top - 250.1).abs() < 0.01, "{first}");
-    show(&mut r, &b);
+    show(&mut r, b);
     assert_eq!(ask(&mut r), first);
 }
 

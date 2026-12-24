@@ -155,6 +155,7 @@ fn view(run: &Run) -> Vec<DiaScan<'_>> {
             level: s.1,
             pol: 0,
             iso: s.2,
+            ce: None,
             mz: &s.3,
             int: &s.4,
         })
@@ -165,8 +166,10 @@ fn prec(id: usize, s: &Spec) -> Prec {
     Prec {
         id: id.to_string(),
         mz: s.mz,
+        max_charge: 0,
         rt_lo_s: s.apex - 5.0 * s.sigma,
         rt_hi_s: s.apex + 5.0 * s.sigma,
+        peak_s: None,
     }
 }
 
@@ -268,8 +271,10 @@ fn no_cycles_gives_nothing() {
     let p = Prec {
         id: "x".into(),
         mz: 150.0,
+        max_charge: 0,
         rt_lo_s: 0.0,
         rt_hi_s: 10.0,
+        peak_s: None,
     };
     assert!(pseudo_ms2(&none, &[p], &DiaParams::default()).is_empty());
 }
@@ -298,6 +303,7 @@ fn windows_are_grouped_per_polarity() {
             level: x.1,
             pol: 1,
             iso: x.2,
+            ce: None,
             mz: &x.3,
             int: &x.4,
         });
@@ -306,6 +312,7 @@ fn windows_are_grouped_per_polarity() {
             level: y.1,
             pol: -1,
             iso: y.2,
+            ce: None,
             mz: &y.3,
             int: &y.4,
         });
@@ -316,4 +323,201 @@ fn windows_are_grouped_per_polarity() {
     assert_eq!(hits(&out[0], &b), 0, "no fragment of the negative ion");
     assert_eq!(hits(&out[1], &c), c.frags.len());
     assert_eq!(hits(&out[1], &a), 0);
+}
+
+/// An all-ion run with a heavy ion at the time of a light one: a fragment heavier than the precursor, or than its mass on one charge, is not its own.
+#[test]
+fn no_fragment_is_heavier_than_the_precursor() {
+    let mut r = Lcg(5);
+    let light = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 0.5), (241.0034, 0.1), (300.0, 0.4), (520.0, 1.0)],
+    };
+    let mut run = build(&mut r, std::slice::from_ref(&light), 200, 0, 0);
+    run.scans.retain(|s| s.1 == 1 || s.2 == Some(WINDOWS[1]));
+    for s in &mut run.scans {
+        s.2 = None;
+    }
+    let scans = view(&run);
+    let kept = |max_charge: u32| {
+        let p = Prec {
+            max_charge,
+            ..prec(0, &light)
+        };
+        let out = pseudo_ms2(&scans, &[p], &DiaParams::default());
+        out[0].peaks.iter().map(|k| k.0).collect::<Vec<_>>()
+    };
+    assert_eq!(kept(1), [120.0, 241.0034]);
+    assert_eq!(kept(2), [120.0, 241.0034, 300.0]);
+    assert_eq!(kept(3), [120.0, 241.0034, 300.0, 520.0]);
+    assert_eq!(kept(0), kept(3), "nothing says the charge: no limit");
+}
+
+/// A file that lists the bins beside a peak as peaks of their own: the fragment is written once, at its highest bin. One farther than `frag_ppm` stays.
+#[test]
+fn a_fragment_split_over_neighbour_bins_is_written_once() {
+    let mut r = Lcg(6);
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![
+            (119.9992, 0.3),
+            (120.0, 0.9),
+            (120.0008, 0.9),
+            (120.0040, 0.4),
+            (180.0, 1.0),
+        ],
+    };
+    let run = build(&mut r, std::slice::from_ref(&ion), 200, 0, 0);
+    // The same heights in the bins of one fragment, without the noise of the run.
+    let mut scans = run.scans.clone();
+    for s in &mut scans {
+        if s.1 == 2 && s.2 == Some(WINDOWS[1]) {
+            let y = 1e4 + ion.h * gauss(&ion, s.0);
+            s.3 = ion.frags.iter().map(|f| f.0).collect();
+            s.4 = ion.frags.iter().map(|f| y * f.1).collect();
+        }
+    }
+    let run = Run { scans };
+    let out = pseudo_ms2(&view(&run), &[prec(0, &ion)], &DiaParams::default());
+    let mz: Vec<f64> = out[0].peaks.iter().map(|k| k.0).collect();
+    assert_eq!(mz, [120.0, 120.0040, 180.0]);
+}
+
+/// A strong fragment that saturates the detector is written up to 30 ppm too heavy at the top of the peak: it stays in the spectrum. The same drift on a weak
+/// peak is no saturation, and an ion that is higher below the fragment is another one.
+#[test]
+fn a_saturated_fragment_is_kept() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 1.0), (150.0, 0.05), (180.0, 0.3)],
+    };
+    let run = |other: f64| {
+        let mut scans: Vec<RawScan> = Vec::new();
+        for t in 0..200 {
+            let t = f64::from(t);
+            let y = gauss(&ion, t);
+            scans.push((t, 1, None, vec![ion.mz], vec![1e3 + ion.h * y]));
+            let y = gauss(&ion, t + 0.5);
+            let drift = 1.0 + 28e-6 * y.powi(3);
+            // an ion with a trace of its own, 20 ppm under the third fragment at the top
+            let (mut mz, mut int) = (vec![120.0 * drift, 150.0 * drift], vec![0.0; 2]);
+            for (i, f) in int.iter_mut().zip(&ion.frags) {
+                *i = 1e2 + ion.h * f.1 * y;
+            }
+            if other > 0.0 {
+                mz.push(180.0 * (1.0 + 8e-6 * y.powi(3)));
+                int.push(other);
+            }
+            mz.push(180.0 * drift);
+            int.push(1e2 + ion.h * 0.3 * y);
+            scans.push((t + 0.5, 2, Some(WINDOWS[1]), mz, int));
+        }
+        let out = pseudo_ms2(
+            &view(&Run { scans }),
+            &[prec(0, &ion)],
+            &DiaParams::default(),
+        );
+        out[0].peaks.iter().map(|k| k.0.round()).collect::<Vec<_>>()
+    };
+    assert_eq!(run(0.0), [120.0, 180.0]);
+    assert_eq!(run(6e4), [120.0]);
+}
+
+/// All Ions at three energies in turn: each fragment is strongest at one of them, and the ion itself loses to them. The three scans are one cycle. Energies
+/// that change once in the run are no turn.
+#[test]
+fn the_energies_of_a_window_are_one_cycle() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 4.0,
+        h: 1e5,
+        frags: vec![(80.0, 1.0), (120.0, 1.0), (180.0, 1.0)],
+    };
+    let share = [[0.05, 0.3, 1.0], [0.2, 1.0, 0.3], [1.0, 0.4, 0.05]];
+    let mut scans: Vec<RawScan> = Vec::new();
+    for t in 0..200 {
+        let t = f64::from(t);
+        scans.push((t, 1, None, vec![ion.mz], vec![1e3 + ion.h * gauss(&ion, t)]));
+        for (k, part) in share.iter().enumerate() {
+            let rt = t + 0.25 * (k + 1) as f64;
+            let y = ion.h * gauss(&ion, rt);
+            // the calibration of each scan is a little off
+            let mz = ion.frags.iter().map(|f| f.0 * (1.0 + 1e-6 * k as f64));
+            let int = part.iter().map(|p| 50.0 + p * y);
+            scans.push((rt, 2, Some((50.0, 1200.0)), mz.collect(), int.collect()));
+        }
+    }
+    let run = Run { scans };
+    let with = |ce: &dyn Fn(f64) -> f64| {
+        let mut v = view(&run);
+        for s in v.iter_mut().filter(|s| s.level == 2) {
+            s.ce = Some(ce(s.rt_s));
+        }
+        let out = pseudo_ms2(&v, &[prec(0, &ion)], &DiaParams::default());
+        out.first().map_or(Vec::new(), |p| p.peaks.clone())
+    };
+    let got = with(&|t| 40.0 - 40.0 * t.fract());
+    let mz: Vec<f64> = got.iter().map(|k| k.0.round()).collect();
+    assert_eq!(mz, [80.0, 120.0, 180.0]);
+    assert!(got.iter().all(|k| k.1 > 0.9 * ion.h), "{got:?}");
+    let once = with(&|t| if t < 100.0 { 10.0 } else { 20.0 });
+    assert_ne!(once, got);
+}
+
+/// Windows that slide with the mobility (Synchro-PASEF): two frames a cycle, 60 mobility scans each, windows 25 wide that move by 1. The precursor lies in 26 windows
+/// of each frame, but its fragments are only in four mobility scans of the second one, a quarter of the ions in each.
+#[test]
+fn sliding_windows_are_summed() {
+    let ion = Spec {
+        win: 1,
+        mz: 240.0,
+        apex: 100.0,
+        sigma: 3.0,
+        h: 1e5,
+        frags: vec![(120.0, 0.5), (180.0, 1.0)],
+    };
+    let mut scans: Vec<RawScan> = Vec::new();
+    for t in 0..200 {
+        let t = f64::from(t);
+        let y = ion.h * gauss(&ion, t);
+        scans.push((t, 1, None, vec![ion.mz], vec![1e3 + y]));
+        for frame in 0..2 {
+            let rt = t + 0.3 * f64::from(frame + 1);
+            let y = ion.h * gauss(&ion, rt);
+            for k in 0..60 {
+                let lo = 200.0 + 25.0 * f64::from(frame) + f64::from(k);
+                // a constant ion in every scan, so that no scan is empty
+                let (mut mz, mut int) = (vec![90.0], vec![500.0]);
+                if frame == 1 && (3..7).contains(&k) {
+                    mz.extend(ion.frags.iter().map(|f| f.0));
+                    int.extend(ion.frags.iter().map(|f| f.1 * y / 4.0));
+                }
+                scans.push((rt, 2, Some((lo, lo + 25.0)), mz, int));
+            }
+        }
+    }
+    let run = Run { scans };
+    let scans = view(&run);
+    let out = pseudo_ms2(&scans, &[prec(0, &ion)], &DiaParams::default());
+    let mz: Vec<f64> = out[0].peaks.iter().map(|k| k.0).collect();
+    assert_eq!(mz, [120.0, 180.0]);
+    assert!(out[0].peaks[1].1 > 0.9 * ion.h, "the four scans are summed");
+    assert!(
+        scans.iter().any(|s| s.rt_s == out[0].apex_rt_s),
+        "the time of a scan of the file"
+    );
 }

@@ -1,4 +1,4 @@
-//! `parent/1` (`chem::parent_card`, the one function of the Flow input, the parentcard `.wasm`, the app and `mzlab-cli mol parent`): the bytes of
+//! `parent/1` (`chem::parent_card`, the one function of the Flow input, the molkit `.wasm`, the app and `mzlab-cli mol parent`): the bytes of
 //! `tests/dati/parent_card.json` (read by the CLI, desktop and molkit parity tests too), values checked by hand, the old parent-file reader on the card,
 //! and keyed errors.
 
@@ -201,7 +201,7 @@ fn bad_requests_have_their_keys() {
         "err.mol.draw.inchi"
     );
     // an isotope-labelled formula is outside the adduct table
-    assert_eq!(key(json!({"spec": "smiles:[13CH4]"})), "err.parent.formula");
+    assert_eq!(key(json!({"spec": "smiles:[3H]C"})), "err.parent.formula");
 }
 
 #[test]
@@ -239,4 +239,19 @@ fn several_records_are_counted_and_the_first_is_the_card() {
         .unwrap()
         .iter()
         .all(|w| w["key"] != "records"));
+}
+
+#[test]
+fn a_labelled_compound_has_its_own_masses_and_pattern() {
+    let near = |v: &Value, m: f64| (v.as_f64().unwrap() - m).abs() < 1e-3;
+    // the only carbon is 13C: no M+1 of carbon is left
+    let c13 = card(json!({"spec": "smiles:[13CH4]"}));
+    assert!(near(&c13["adducts"]["positive"][0]["mz"], 18.0419), "{c13}");
+    let peaks = c13["isotopes"][0]["peaks"].as_array().unwrap();
+    assert!(near(&peaks[0]["mz"], 18.0419) && peaks[0]["pct"] == 100.0);
+    assert!(peaks[1..].iter().all(|p| p["pct"].as_f64().unwrap() < 0.1));
+    // CD3OH: the deuterium counts with its own mass
+    let d3 = card(json!({"spec": "smiles:[2H]C([2H])([2H])O"}));
+    assert!(near(&d3["adducts"]["positive"][0]["mz"], 36.0523), "{d3}");
+    assert!(near(&d3["isotopes"][0]["peaks"][0]["mz"], 36.0523), "{d3}");
 }

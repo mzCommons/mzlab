@@ -7,7 +7,7 @@
 // Only measures are shown here: no automatic labels, no candidates.
 /** @param {string} k @param {Record<string, any>} [o] */
 const T = (k, o) => I18N.t(k, o);
-import { scansIn, holdScans, floorAxis, blur, topCell } from "./mappa3d-data.js";
+import { scansIn, holdScans, floorAxis, blur, topCell, signals, signalBins, floorLines } from "./mappa3d-data.js";
 const PREF_KEY = "d3";                                   // inside MAPPA.prefs ("qqq.map")
 const REDUCED = () => FRAME.calm();
 const SMALL = () => !!(window.MZLAB_PHONE || (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || (/** @type {any} */ (navigator).deviceMemory && /** @type {any} */ (navigator).deviceMemory <= 4));
@@ -40,10 +40,7 @@ uniform sampler2D uH; uniform ivec2 uN; uniform mat4 uVP; uniform vec3 uBox; uni
 out float vZ; out vec3 vN; out vec3 vW;
 float h(int i, int j) { return texelFetch(uH, ivec2(clamp(j, 0, uN.y - 1), clamp(i, 0, uN.x - 1)), 0).r; }
 void main() {
-  int cell = gl_VertexID / 6, k = gl_VertexID - cell * 6, cw = uN.y - 1;
-  int ci = cell / cw, cj = cell - ci * cw;
-  int di = (k == 1 || k == 4 || k == 5) ? 1 : 0, dj = (k == 2 || k == 3 || k == 5) ? 1 : 0;
-  int i = ci + di, j = cj + dj;
+  int i = gl_InstanceID + (gl_VertexID & 1), j = gl_VertexID >> 1;      // one strip per pair of RT rows
   float z = h(i, j);
   float x = (float(i) / float(uN.x - 1) - 0.5) * uBox.x, zz = (0.5 - float(j) / float(uN.y - 1)) * uBox.z;
   float dx = uBox.x / float(uN.x - 1) * 2.0, dz = uBox.z / float(uN.y - 1) * 2.0;
@@ -185,7 +182,7 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><button data-m="reset">${T("m3d.reset")} (R)</button><button data-m="png">${T("m3d.png")}</button></div></details>
 <details data-m="more"${P.more ? " open" : ""}><summary>${T("m3d.g.more")}</summary>
 <div class="rw"><label>RT <input class="mzf" data-m="rt0" inputmode="decimal" aria-label="RT ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="rt1" inputmode="decimal" aria-label="RT ${T("ctl.range.to")}"> min</label></div>
-<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="m/z ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="m/z ${T("ctl.range.to")}"></label></div>
+<div class="rw"><label><i>${V.pda ? "nm" : "m/z"}</i> <input class="mzf" data-m="mz0" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.from")}"> ${T("ctl.range.to")} <input class="mzf" data-m="mz1" inputmode="decimal" aria-label="${V.pda ? "nm" : "m/z"} ${T("ctl.range.to")}"></label></div>
 <div class="rw"><button data-m="apply">${T("m3d.apply")}</button><button data-m="sync" title="${T("m3d.sync.title")}">${T("m3d.sync")}</button></div>
 <div class="rw"><label>${T("m3d.ex")} <input type="range" data-m="ex" min="0.2" max="4" step="0.1" value="${P.ex}" aria-label="${T("m3d.ex")}"></label></div>
 <div class="rw"><label>${T("m3d.asp")} <input type="range" data-m="asp" min="0.5" max="3" step="0.1" value="${P.asp}" aria-label="${T("m3d.asp")}"></label></div>
@@ -265,7 +262,8 @@ export function open(p, opener) {
   };
   const bufs = { stick: gl.createBuffer(), cont: gl.createBuffer(), plane: gl.createBuffer(), box: gl.createBuffer() };
   let nStick = 0, nCont = 0;
-  const bgCol = () => { const c = css("--panel"); const m = /#([0-9a-f]{6})/i.exec(c); if (m) return [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255]; const r = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c); return r ? [+r[1] / 255, +r[2] / 255, +r[3] / 255] : [1, 1, 1]; };
+  const fileOf = () => E.files[V.k] || f;                 // the file chosen in the viewer, not the one of the 2D panel
+  const bgCol = () => { const c = ecss("--panel"); const m = /#([0-9a-f]{6})/i.exec(c); if (m) return [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255]; const r = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c); return r ? [+r[1] / 255, +r[2] / 255, +r[3] / 255] : [1, 1, 1]; };
 
   // ---- geometry of the box: RT along x, m/z along -z (high m/z at the back, like the 2D map seen from above), height along y
   const box = () => ({ x: P.asp, y: 0.55 * P.ex, z: 1 });
@@ -322,12 +320,11 @@ export function open(p, opener) {
   const scaleT = (/** @type {number} */ r) => P.hs === "lin" ? r : P.hs === "log" ? Math.log10(1 + 1000 * r) / 3 : Math.sqrt(r);
   const thr = () => P.thr ?? V.auto ?? clamp((prefs.thr ?? (V.signed ? 0.02 : 0.004)) * V.q995 / V.refv, 1e-6, 0.99);
   function process() {
-    const g = V.g, raw = V.raw, n = raw.length, st = Math.max(1, n >> 17), nz = new Float32Array(Math.ceil(n / st));   // raw is a Float32Array: the sample sorts natively, the same values in the same order
-    let m = 0; for (let i = 0; i < n; i += st) { const x = Math.abs(raw[i]); if (x > 0) nz[m++] = x; }
-    nz.subarray(0, m).sort();
-    V.q995 = m ? nz[Math.min(m - 1, Math.floor(m * 0.995))] : 1; let mx = 0; for (let i = 0; i < n; i++) { const x = Math.abs(raw[i]); if (x > mx) mx = x; }
+    const g = V.g, raw = V.raw, n = raw.length; V.again = false;
+    if (V.found?.of !== raw) V.found = signals(raw, AUTOQ);      // the threshold, the smoothing and the height scale leave the measures as they are
+    const { q995, max: mx, auto } = V.found; V.q995 = q995;
     // high resolution with a carpet of small signals (over 5 % of the cells hold one): the default threshold is their 90th percentile, logged in the read-out tooltip
-    V.auto = hr && !V.signed && mx > 0 && m > 0.05 * nz.length ? Math.min(0.5, nz[Math.floor(m * AUTOQ)] / mx) : null;
+    V.auto = hr && !V.signed ? auto : null;
     V.refv = mx || 1;   // the true maximum, no clipping; the threshold is a fraction of it (default: the old 99.5th-percentile default, converted)
     const Z = new Float32Array(n), th = thr();
     for (let i = 0; i < n; i++) { const x = raw[i], r = Math.min(1, Math.abs(x) / V.refv); Z[i] = r < th ? 0 : (x < 0 ? -1 : 1) * scaleT(r); }
@@ -344,6 +341,12 @@ export function open(p, opener) {
     mkTex("h", g.nmz, g.nrt, F, gl.FLOAT, V.Z, gl.NEAREST);
     // the palette changes with the palette choice and with a difference map only: the Z of a new threshold leaves it as it is
     const tab = palData(); if (V.palTab !== tab) { V.palTab = tab; mkTex("pal", 256, 1, { internal: gl.RGBA8, format: gl.RGBA }, gl.UNSIGNED_BYTE, new Uint8Array(tab.buffer.slice(0)), gl.LINEAR); }
+    V.floorOld = true; V.lines = null;                       // both are made when a frame shows them
+    if (V.pts) uploadSticks();
+    const ti = Q("ti"); ti.max = String(g.nrt - 1);
+  }
+  function floorImage() {
+    const g = V.g, tab = V.palTab; V.floorOld = false;
     // the colour image of the floor: j upwards = m/z upwards
     const px4 = new Uint8Array(g.nrt * g.nmz * 4);
     for (let i = 0; i < g.nrt; i++) for (let j = 0; j < g.nmz; j++) {
@@ -351,9 +354,6 @@ export function open(p, opener) {
       px4[o] = tab[q * 4]; px4[o + 1] = tab[q * 4 + 1]; px4[o + 2] = tab[q * 4 + 2]; px4[o + 3] = 255;
     }
     mkTex("map", g.nrt, g.nmz, { internal: gl.RGBA8, format: gl.RGBA }, gl.UNSIGNED_BYTE, px4, gl.NEAREST);
-    contours();
-    if (V.pts) uploadSticks();
-    const ti = Q("ti"); ti.max = String(g.nrt - 1);
   }
   function uploadSticks() {
     const pt = V.pts, g = V.g, th = thr(), a = new Float32Array(pt.n * 3); let n = 0;
@@ -367,33 +367,18 @@ export function open(p, opener) {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bufs.stick); gl.bufferData(gl.ARRAY_BUFFER, a.subarray(0, n * 3), gl.STATIC_DRAW); nStick = n; V.dirty = true;
   }
-  // marching squares on a coarser grid, 8 levels, drawn flat on the floor
+  // the contour lines on the floor of the box, as wide as the RT:m/z proportion says
   function contours() {
-    const g = V.g, st = Math.max(1, Math.ceil(Math.max(g.nrt, g.nmz) / 256)), nx = Math.ceil(g.nrt / st), ny = Math.ceil(g.nmz / st), seg = [];
-    const val = (/** @type {number} */ i, /** @type {number} */ j) => Math.abs(V.Z[Math.min(g.nrt - 1, i * st) * g.nmz + Math.min(g.nmz - 1, j * st)]), tab = palData();
-    const L = V.signed ? 6 : 8;
-    for (let l = 1; l <= L; l++) {
-      const lev = Math.max(l / (L + 1) * Math.max(Math.abs(V.zmin), V.zmax), 1e-6), t = clamp(l / (L + 1), 0, 1), q = Math.round(t * 255), col = V.signed ? [0.1, 0.1, 0.1] : [tab[q * 4] / 255, tab[q * 4 + 1] / 255, tab[q * 4 + 2] / 255];
-      const X = (/** @type {number} */ i) => (Math.min(i * st, g.nrt - 1) / (g.nrt - 1) - 0.5), Zc = (/** @type {number} */ j) => (0.5 - Math.min(j * st, g.nmz - 1) / (g.nmz - 1));
-      const lerp = (/** @type {number} */ a0, /** @type {number} */ a1) => (lev - a0) / (a1 - a0 || 1e-9);
-      for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) {
-        const v0 = val(i, j), v1 = val(i + 1, j), v2 = val(i + 1, j + 1), v3 = val(i, j + 1), c = (v0 > lev ? 1 : 0) | (v1 > lev ? 2 : 0) | (v2 > lev ? 4 : 0) | (v3 > lev ? 8 : 0);
-        if (c === 0 || c === 15) continue;
-        const e = [[X(i) + lerp(v0, v1) * (X(i + 1) - X(i)), Zc(j)], [X(i + 1), Zc(j) + lerp(v1, v2) * (Zc(j + 1) - Zc(j))], [X(i) + lerp(v3, v2) * (X(i + 1) - X(i)), Zc(j + 1)], [X(i), Zc(j) + lerp(v0, v3) * (Zc(j + 1) - Zc(j))]];
-        /** @type {Record<number, number[][]>} */ const T2 = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
-        for (const [s0, s1] of T2[c]) seg.push(e[s0][0], 0, e[s0][1], ...col, e[s1][0], 0, e[s1][1], ...col);
-      }
-    }
-    const b = box(), arr = new Float32Array(seg); for (let i = 0; i < arr.length; i += 6) { arr[i] *= b.x; arr[i + 2] *= b.z; }
-    V.contRaw = new Float32Array(seg); nCont = arr.length / 6;
+    V.lines ||= floorLines(V.Z, V.g.nrt, V.g.nmz, V.signed ? null : palData(), Math.max(Math.abs(V.zmin), V.zmax));
+    const b = box(), arr = V.lines.slice(); for (let i = 0; i < arr.length; i += 6) { arr[i] *= b.x; arr[i + 2] *= b.z; }
+    V.linesX = b.x; nCont = arr.length / 6;
     gl.bindBuffer(gl.ARRAY_BUFFER, bufs.cont); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
   }
   function hist() {
     // small histogram of |value| / reference (log scale of the ratio), with the threshold
     if (!V.raw) return;
     const c = Q("hist"), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); c.width = Math.max(10, Math.round((r.width || 280) * d)); c.height = Math.round(46 * d);
-    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")), W = c.width, H = c.height, nb = 64, h = new Float64Array(nb), raw = V.raw;
-    for (let i = 0; i < raw.length; i += Math.max(1, raw.length >> 18)) { const x = Math.abs(raw[i]) / V.refv; if (x > 0) h[clamp(Math.floor((Math.log10(Math.min(1, x)) + 6) / 6 * nb), 0, nb - 1)]++; }
+    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")), W = c.width, H = c.height, h = V.found?.of === V.raw ? V.found.bins ||= signalBins(V.raw, V.refv, 64) : signalBins(V.raw, V.refv, 64), nb = h.length;
     let mx = 1; for (let i = 0; i < nb; i++) mx = Math.max(mx, Math.log1p(h[i])); g.clearRect(0, 0, W, H); g.fillStyle = css("--muted");
     for (let i = 0; i < nb; i++) { const bh = Math.log1p(h[i]) / mx * (H - 4); g.fillRect(i * W / nb + 1, H - bh, W / nb - 1, bh); }
     const th = thr(), xx = clamp((Math.log10(Math.max(th, 1e-6)) + 6) / 6, 0, 1) * W; g.strokeStyle = css("--accent"); g.lineWidth = 2 * d; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke();
@@ -407,17 +392,19 @@ export function open(p, opener) {
   }
   function frame(scale = 1) {
     if (!V.g || !V.Z) { gl.viewport(0, 0, glc.width, glc.height); { const bg0 = bgCol(); gl.clearColor(bg0[0], bg0[1], bg0[2], 1); }; gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (V.again) { process(); V.dirty = false; }
     VP = matVP();
     const g = V.g, b = box(), bg = bgCol(), eye = eyeOf();
     gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(vao);
     const bindT = (/** @type {WebGLUniformLocation | null} */ u, /** @type {string} */ id, /** @type {number} */ unit) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex[id]); gl.uniform1i(u, unit); };
     const cont = P.mode === "cont", floorMap = P.fl || cont;
+    if (floorMap && V.floorOld) floorImage(); if (cont && (!V.lines || V.linesX !== b.x)) contours();
     gl.useProgram(PR.floor.p); gl.uniformMatrix4fv(PR.floor.u.uVP, false, VP); gl.uniform3f(PR.floor.u.uBox, b.x, b.y, b.z);
-    gl.uniform1f(PR.floor.u.uUse, floorMap ? 1 : 0); gl.uniform4f(PR.floor.u.uCol, bg[0] * 0.93, bg[1] * 0.93, bg[2] * 0.93, 1); bindT(PR.floor.u.uMap, "map", 3); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.uniform1f(PR.floor.u.uUse, floorMap ? 1 : 0); gl.uniform4f(PR.floor.u.uCol, bg[0] * 0.93, bg[1] * 0.93, bg[2] * 0.93, 1); bindT(PR.floor.u.uMap, floorMap ? "map" : "pal", 3); gl.drawArrays(gl.TRIANGLES, 0, 6);
     if (P.mode === "surf") {
       const s = PR.surf; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVP, false, VP); gl.uniform3f(s.u.uBox, b.x, b.y, b.z); gl.uniform2i(s.u.uN, g.nrt, g.nmz);
       gl.uniform1f(s.u.uSigned, V.signed ? 1 : 0); gl.uniform1f(s.u.uLight, P.lt ? 1 : 0); gl.uniform3f(s.u.uEye, eye[0], eye[1], eye[2]);
-      bindT(s.u.uH, "h", 0); bindT(s.u.uPal, "pal", 1); gl.drawArrays(gl.TRIANGLES, 0, (g.nrt - 1) * (g.nmz - 1) * 6);
+      bindT(s.u.uH, "h", 0); bindT(s.u.uPal, "pal", 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, g.nmz * 2, g.nrt - 1);
     } else if (P.mode === "sticks" && nStick) {
       const s = PR.stick; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVP, false, VP); gl.uniform3f(s.u.uBox, b.x, b.y, b.z); bindT(s.u.uPal, "pal", 1);
       const loc = gl.getAttribLocation(s.p, "aP"); gl.bindBuffer(gl.ARRAY_BUFFER, bufs.stick); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(loc, 1);
@@ -439,7 +426,7 @@ export function open(p, opener) {
     }
     // the time plane and the spectrum line at that RT
     if (V.plane && V.cur) {
-      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = css("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.23, 0.26, 0.31];
+      const i = V.cur.i, x = px(i), y1 = Math.max(b.y * V.zmax, b.y * 0.2) * 1.08, y0 = V.signed ? b.y * V.zmin * 1.08 : 0, h = b.z / 2, ac = ecss("--accent"), m = /#([0-9a-f]{6})/i.exec(ac), c = m ? [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4), 16) / 255] : [0.23, 0.26, 0.31];
       const quad = new Float32Array([x, y0, -h, ...c, x, y0, h, ...c, x, y1, -h, ...c, x, y1, -h, ...c, x, y0, h, ...c, x, y1, h, ...c]);
       const s = PR.line; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uVP, false, VP); gl.uniform1f(s.u.uA, 0.2); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufs.plane); gl.bufferData(gl.ARRAY_BUFFER, quad, gl.DYNAMIC_DRAW);
@@ -457,7 +444,7 @@ export function open(p, opener) {
   const fmtMz = (/** @type {number} */ v) => v.toFixed(hr ? 4 : 1);
   function overlay(scale = 1) {
     const g = V.g, b = box(), c = ov; c.save(); c.setTransform(V.dpr * scale, 0, 0, V.dpr * scale, 0, 0); c.clearRect(0, 0, V.W, V.H);
-    const ink = css("--muted"), strong = css("--ink"); c.font = "11px system-ui, sans-serif"; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 1;
+    const ink = ecss("--muted"), strong = ecss("--ink"); c.font = "11px system-ui, sans-serif"; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 1;
     const e = eyeOf(), cw = [[-b.x / 2, -b.z / 2], [b.x / 2, -b.z / 2], [b.x / 2, b.z / 2], [-b.x / 2, b.z / 2]];
     // the floor outline
     c.beginPath(); cw.forEach(([x, z], i) => { const q = project(x, 0, z); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.stroke();
@@ -477,15 +464,15 @@ export function open(p, opener) {
       MAPPA.pts(p).forEach((/** @type {Pt3d} */ s, /** @type {number} */ n) => {
         const m = markCell(s); if (!m) return;
         const q = project(px(m.i), m.z * b.y, pz(m.j)), q0 = project(px(m.i), 0, pz(m.j));
-        c.strokeStyle = strong; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke(); c.fillStyle = css("--panel"); MAPPA.shapePath(c, MAPPA.grpShape(p, n), q[0], q[1], 8); c.fill(); c.stroke();
+        c.strokeStyle = strong; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke(); c.fillStyle = ecss("--panel"); MAPPA.shapePath(c, MAPPA.grpShape(p, n), q[0], q[1], 8); c.fill(); c.stroke();
         c.fillStyle = strong; c.textAlign = "center"; c.font = "bold 10px system-ui, sans-serif"; c.fillText(String(n + 1), q[0], q[1] + 3.5); c.font = "11px system-ui, sans-serif";
       });
     } catch (err) { /* no points */ }
     // the ray: from the floor to the surface at the cursor
     if (V.cur) {
       const i = V.cur.i, j = V.cur.j, z = V.Z[i * g.nmz + j], q = project(px(i), z * b.y, pz(j)), q0 = project(px(i), 0, pz(j));
-      c.strokeStyle = css("--accent"); c.lineWidth = 2; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke();
-      c.fillStyle = css("--accent"); c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fill(); c.beginPath(); c.arc(q0[0], q0[1], 3, 0, 7); c.fill();
+      c.strokeStyle = ecss("--accent"); c.lineWidth = 2; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q[0], q[1]); c.stroke();
+      c.fillStyle = ecss("--accent"); c.beginPath(); c.arc(q[0], q[1], 4, 0, 7); c.fill(); c.beginPath(); c.arc(q0[0], q0[1], 3, 0, 7); c.fill();
     }
     c.restore();
   }
@@ -523,7 +510,7 @@ export function open(p, opener) {
     if (!V.cur || !V.g) { rd.textContent = ""; return; }
     const g = V.g, { i, j } = V.cur, v = V.raw[i * g.nmz + j], rt = rtAt(i), mz = mzAt(j);
     const cell = !hr && !V.pda && g.dmz >= 0.9 ? T("m3d.read.nom", { n: Math.round(g.mz0 + j * g.dmz + 0.2) }) : "";
-    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${f.label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmtA(v)}` + ASSE.tag();
+    rd.textContent = (V.lock ? T("mappa.read.locked") + " · " : "") + `${fileOf().label}${V.ref != null ? " − " + (E.files[V.ref] || {}).label : ""} · RT ${rt.toFixed(2)} min · ${V.pda ? "nm" : "m/z"} ${fmtMz(mz)}${cell ? " (" + cell + ")" : ""} · ${T("mappa.read.int")} ${(V.signed && v > 0 ? "+" : "") + fmtA(v)}` + ASSE.tag();
     const auto = [P.bg == null && prefs.bg ? T("m3d.auto.bg") : "", V.held ? T("m3d.auto.hold", { n: V.held }) : "", P.thr == null && V.auto != null ? T("m3d.auto.thr") : "", P.pal == null && palName() === "slate" ? T("m3d.auto.pal") : ""].filter(Boolean); rd.title = T("m3d.read.ref", { v: fmt(V.refv) }) + (auto.length ? " · " + T("m3d.read.auto", { l: auto.join(", ") }) : "");
     Q("ti").value = String(i); Q("tt").textContent = `RT ${rt.toFixed(2)}`;
     mini();
@@ -536,7 +523,7 @@ export function open(p, opener) {
   }
 
   // ---- interaction
-  const setCur = (/** @type {number} */ i, /** @type {number} */ j) => { const g = V.g; if (!g) return; i = clamp(i, 0, g.nrt - 1); j = clamp(j, 0, g.nmz - 1); if (V.cur && V.cur.i === i && V.cur.j === j) return; V.cur = { i, j }; readout(); V.dirty = true; };
+  const setCur = (/** @type {number} */ i, /** @type {number} */ j) => { const g = V.g; if (!g) return; i = clamp(i, 0, g.nrt - 1); j = clamp(j, 0, g.nmz - 1); if (V.cur && V.cur.i === i && V.cur.j === j) return; V.cur = { i, j }; readout(); if (V.plane) V.dirty = true; else V.moved = true; };   // without the time plane the cursor is on the overlay alone: the scene stays as it is
   const ptrs = new Map();
   /** @type {Record<string, any> | null} */
   let drag = null; let moved = 0, lastPinch = 0, lpT = 0, lpDone = false;
@@ -613,7 +600,7 @@ export function open(p, opener) {
   /** @param {{ i: number, j: number } | null} hit */
   function ad3(hit) {
     return {
-      view: "map3d", kind: "3d", p, k: V.k, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
+      view: "map3d", kind: "3d", p, k: V.k, uv: !!V.pda, pt: () => cellOf(V.lock ? V.cur : hit || V.cur), locked: () => V.lock, toggleLock,
       resetAll: () => { resetCam(35, 32); },
       camera: (/** @type {number} */ n) => setView(n), zoomBy: (/** @type {number} */ f) => { V.cam.d = clamp(V.cam.d * f, 0.2, 12); V.dirty = true; },
       // the menu must live inside the modal dialog to be seen and used
@@ -647,15 +634,15 @@ export function open(p, opener) {
   on("sync", "click", () => { const b2 = p._a; if (!b2) return; V.rt = [b2.x0, b2.x1]; V.mz = [b2.y0, b2.y1]; load(); });
   on("mode", "change", e => { P.mode = e.target.value; savePrefs(); if (P.mode === "sticks" && !V.pts) loadSticks(V.gen); V.dirty = true; });
   on("hs", "change", e => { P.hs = e.target.value; savePrefs(); process(); });
-  on("ex", "input", e => { P.ex = +e.target.value; savePrefs(); contours(); V.dirty = true; });
-  on("asp", "input", e => { P.asp = +e.target.value; savePrefs(); contours(); V.dirty = true; });
+  on("ex", "input", e => { P.ex = +e.target.value; savePrefs(); V.dirty = true; });
+  on("asp", "input", e => { P.asp = +e.target.value; savePrefs(); V.dirty = true; });
   on("pal", "change", e => { P.pal = e.target.value; savePrefs(); upload(); V.dirty = true; });
   on("lt", "change", e => { P.lt = e.target.checked; savePrefs(); V.dirty = true; });
   on("fl", "change", e => { P.fl = e.target.checked; savePrefs(); V.dirty = true; });
   on("pl", "change", e => { V.plane = e.target.checked; V.dirty = true; });
   on("thr", "change", e => { const v = num(e.target); if (v != null && v >= 0 && v < 100) { P.thr = v / 100; savePrefs(); process(); if (V.pts) uploadSticks(); } });
   on("bg", "change", e => { P.bg = prefs.bg = e.target.checked; savePrefs(); load(); });
-  on("sig", "input", e => { P.sig = +e.target.value; savePrefs(); process(); });
+  on("sig", "input", e => { P.sig = +e.target.value; savePrefs(); V.again = V.dirty = true; });    // once per frame, however many steps the slider sends
   on("hist", "click", e => { const r = e.target.getBoundingClientRect(), t = Math.pow(10, (e.clientX - r.left) / r.width * 6 - 6); P.thr = +Math.min(0.99, t).toPrecision(2); savePrefs(); process(); if (V.pts) uploadSticks(); });
   [1, 2, 3, 4].forEach(n => on("v" + n, "click", () => setView(n))); on("reset", "click", reset);
   on("ti", "input", e => { V.plane = true; dlg.querySelector('[data-m="pl"]').checked = true; if (V.cur) setCur(+e.target.value, V.cur.j); });
@@ -670,19 +657,11 @@ export function open(p, opener) {
     V.playing = FRAME.next(tick);
   });
   on("png", "click", () => exportPng());
-  function exportPng() {
-    if (!V.g) return; const d = V.dpr, s = pngScale(V.W, V.H, d);
-    const w0 = glc.width, h0 = glc.height;
-    glc.width = Math.round(V.W * d * s); glc.height = Math.round(V.H * d * s); ovc.width = glc.width; ovc.height = glc.height;
-    frame(s);
-    const out = document.createElement("canvas"); out.width = glc.width; out.height = glc.height; const o = /** @type {CanvasRenderingContext2D} */ (out.getContext("2d")); o.drawImage(glc, 0, 0); o.drawImage(ovc, 0, 0);
-    glc.width = w0; glc.height = h0; ovc.width = w0; ovc.height = h0; ov.setTransform(d, 0, 0, d, 0, 0); V.dirty = true;
-    out.toBlob(bl => { saveBlob(bl, `${f.label}_3d.png`); }, "image/png");
-  }
+  async function exportPng() { if (V.g) (await import("./mappa3d-png.js")).savePng({ V, P, glc, ovc, lv, frame, upload, scale: pngScale }); }
 
   // ---- life cycle
   let raf = 0, alive = true;
-  const loop = () => { if (!alive) return; if (V.dirty) { V.dirty = false; frame(); } raf = FRAME.next(loop); };
+  const loop = () => { if (!alive) return; if (V.dirty) { V.dirty = V.moved = false; frame(); } else if (V.moved && V.g && V.Z) { V.moved = false; overlay(); } raf = FRAME.next(loop); };
   let offRo = () => {};
   function close() { if (dlg.open) dlg.close(); }
   dlg.addEventListener("close", () => {

@@ -66,6 +66,12 @@ function attach(record, history) {
 /** @param {string} action @param {Bag} details */
 const event = (action, details) => ({ action, at: new Date().toISOString(), details: copy(details) });
 
+/** What sets the area of a window: its ends, its line and its splits. "Integrate all files" keeps it (`found`), so a later change by the user shows.
+ * @param {Bag} it */
+export const shapeOf = it => JSON.stringify([it.a, it.b, it.bm, it.bl ?? null, it.splits?.length ? it.splits : null]);
+/** Changed by the user since then: the row says Drawn, no longer Automatic. A peak with no counterpart keeps that word: the calibration leaves it out by it. @param {Bag} it */
+export const edited = it => it.org === "auto" && !!it.found && it.found !== shapeOf(it);
+
 /** Only for a newly inserted automatic result, once its baseline and area are final.
  * Metadata comes from the caller (engine/version, resolved method, sample indices,
  * search window, noise definition, units and any evidence absent from the record).

@@ -18,6 +18,8 @@ pub(super) struct Group {
     pub(super) tag: Option<&'static str>,
     pub(super) etichetta: String,
     pub(super) group: String,
+    /// Another target of a nominal mass already counted: it does not count for `MAX_KEYS`.
+    pub(super) twin: bool,
 }
 
 pub(super) fn nominal(m: f64) -> i64 {
@@ -69,7 +71,7 @@ pub(super) fn activation_of(s: &Scan) -> (String, Option<f64>) {
 }
 
 /// The id of the channel a scan belongs to. For an MS2 scan the key of the scan does not name the precursor, the channel does.
-pub(super) fn id_ms(s: &Scan, path: &[i64]) -> String {
+pub(super) fn id_ms(s: &Scan, path: &[i64], target: Option<&str>) -> String {
     if wiff::dipendente(s) {
         return wiff::ID_IDA.into();
     }
@@ -77,7 +79,7 @@ pub(super) fn id_ms(s: &Scan, path: &[i64]) -> String {
     if s.level != 2 || path.is_empty() {
         return format!("ms:{key}");
     }
-    let m = path[0];
+    let m = target.map_or_else(|| path[0].to_string(), str::to_string);
     match key.rfind(" @") {
         Some(p) => format!("ms:{} {m}{}", &key[..p], &key[p..]),
         None => format!("ms:{key} {m}"),
@@ -85,7 +87,7 @@ pub(super) fn id_ms(s: &Scan, path: &[i64]) -> String {
 }
 
 pub(super) fn code_of(s: &Scan) -> Option<&'static str> {
-    if s.level <= 1 && s.filter.to_ascii_lowercase().contains(" sim ") {
+    if s.level <= 1 && crate::ionscale::has_sim(&s.filter) {
         return Some("SIM");
     }
     s.kind_name().or_else(|| wiff::sigla(s))
@@ -99,10 +101,101 @@ pub(super) fn pol_label(pol: i8) -> &'static str {
     }
 }
 
-/// The group a first scan opens.
-pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
-    let (act, ce) = activation_of(s);
-    let ce_int = ce.map(|c| c.round() as i64);
+/// More distinct energies than this in the MS2 scans with no precursor: a ramp, one channel.
+const MAX_ENERGIES: usize = 8;
+
+/// How the MS2 scans with no precursor (MSe, all-ion) are split: nothing else tells the functions of such a file apart.
+#[derive(Clone, Copy, PartialEq)]
+enum Energies {
+    One,
+    /// A few, in turn: a channel each.
+    Turns,
+    /// The energy changes from scan to scan: no channel is named after one of them.
+    Ramp,
+}
+
+fn open_ms2(s: &Scan, path: &[i64]) -> bool {
+    s.level == 2 && path.is_empty() && !wiff::dipendente(s)
+}
+
+fn energy_of(s: &Scan) -> Option<i64> {
+    activation_of(s).1.map(|c| c.round() as i64)
+}
+
+fn energies(scans: &[Scan]) -> Energies {
+    let mut seen: Vec<Option<i64>> = Vec::new();
+    for s in scans.iter().filter(|s| s.level == 2) {
+        if !open_ms2(s, &path_of(s)) {
+            continue;
+        }
+        let e = energy_of(s);
+        if !seen.contains(&e) {
+            seen.push(e);
+            if seen.len() > MAX_ENERGIES {
+                return Energies::Ramp;
+            }
+        }
+    }
+    if seen.len() > 1 {
+        Energies::Turns
+    } else {
+        Energies::One
+    }
+}
+
+/// `ms:ms2 @hcd` and 40 eV: `ms:ms2 @hcd40`, as an MS3 key writes it.
+fn with_energy(id: &str, ce: i64) -> String {
+    let named = id.rsplit(' ').next().is_some_and(|w| w.starts_with('@'));
+    format!("{id}{}{ce}", if named { "" } else { " @" })
+}
+
+/// Two precursors of a list are two targets when they are further apart than this (m/z), as `raw ms2 list` tells them apart.
+const TARGET_GAP: f64 = 0.005;
+/// Each m/z of a list comes back at least this often; the ions a DDA run picks do not.
+const TARGET_SCANS: usize = 5;
+
+/// The precursor of an MS2 scan that its channel is named after.
+fn target_of(s: &Scan) -> Option<f64> {
+    if s.level != 2 || wiff::dipendente(s) {
+        return None;
+    }
+    let of_path = s.path.as_deref().and_then(|p| p.first()).map(|p| p.0);
+    of_path.or(s.precursor).filter(|m| m.is_finite())
+}
+
+/// The targets of a precursor list that share a nominal mass, lowest m/z of each, sorted: those need more digits than the nominal mass.
+fn close_targets(scans: &[Scan]) -> Vec<f64> {
+    let mut all: Vec<f64> = scans.iter().filter_map(target_of).collect();
+    crate::sortc::by(&mut all, f64::total_cmp);
+    let mut out = Vec::new();
+    for same in all.chunk_by(|a, b| nominal(*a) == nominal(*b)) {
+        let listed = |v: &[f64]| v.len() >= TARGET_SCANS;
+        let ions = same.chunk_by(|a, b| b - a <= TARGET_GAP);
+        if ions.clone().count() > 1 && same.chunk_by(|a, b| a == b).all(listed) {
+            out.extend(ions.map(|v| v[0]));
+        }
+    }
+    out
+}
+
+/// The target of `s` among `close` (sorted), as text: `533.764`.
+fn close_target(s: &Scan, close: &[f64]) -> Option<String> {
+    let m = target_of(s)?;
+    let at = close.partition_point(|c| *c <= m).checked_sub(1)?;
+    let text = format!("{:.3}", close[at]);
+    (nominal(close[at]) == nominal(m))
+        .then(|| text.trim_end_matches('0').trim_end_matches('.').into())
+}
+
+/// The group a first scan opens; `ce_int` is the energy its label and its group name, `target` its precursor when the nominal mass is not enough.
+fn new_group(
+    id: String,
+    s: &Scan,
+    path: Vec<i64>,
+    ce_int: Option<i64>,
+    target: Option<&str>,
+) -> Group {
+    let act = activation_of(s).0;
     let sigla = code_of(s);
     if id == wiff::ID_IDA {
         return Group {
@@ -115,22 +208,23 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
             tag: sigla,
             etichetta: format!("{} IDA", apex(s.level)),
             group: format!("dd|{}|{}", s.level, sigla.unwrap_or_default()),
+            twin: false,
         };
     }
-    let masse = path
-        .iter()
-        .map(i64::to_string)
-        .collect::<Vec<_>>()
-        .join(">");
+    let masses = |sep: &str| match target {
+        Some(t) => t.to_string(),
+        None => path
+            .iter()
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+            .join(sep),
+    };
+    let masse = masses(">");
     let mut label = apex(s.level.max(1));
     if s.level >= 2 && !path.is_empty() {
-        label += &format!(
-            " {}",
-            path.iter()
-                .map(i64::to_string)
-                .collect::<Vec<_>>()
-                .join("→")
-        );
+        // an MS2 has one isolation: its masses were isolated together, they are not steps
+        let together = s.level == 2 && path.windows(2).any(|w| w[0] != w[1]);
+        label += &format!(" {}", masses(if together { "+" } else { "→" }));
     }
     if s.level >= 2 && !act.is_empty() {
         label += &format!(
@@ -139,9 +233,18 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
             ce_int.map(|c| c.to_string()).unwrap_or_default()
         );
     }
+    // a file with no activation: the energy alone tells the split channels apart
+    if let Some(c) = ce_int.filter(|c| act.is_empty() && id.ends_with(&format!(" @{c}"))) {
+        label += &format!(" @{c}");
+    }
     let cv = crate::idxscan::faims_cv(&s.filter);
     if let Some(v) = cv {
         label += &format!(" CV {v}");
+    }
+    // the MS1 functions of a Waters file: one channel each, named like the voltages
+    let function = crate::scanname::ms1_function(s);
+    if let Some(n) = function {
+        label += &format!(" function {n}");
     }
     let group = format!(
         "ms|{}|{masse}|{act}|{}|{}|{}",
@@ -149,7 +252,10 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
         ce_int.map(|c| c.to_string()).unwrap_or_default(),
         sigla.unwrap_or(""),
         pol_label(s.polarity)
-    ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default();
+    ) + &cv.map(|v| format!("|cv{v}")).unwrap_or_default()
+        + &function
+            .map(|n| format!("|function {n}"))
+            .unwrap_or_default();
     Group {
         id,
         level: s.level,
@@ -160,6 +266,7 @@ pub(super) fn new_group(id: String, s: &Scan, path: Vec<i64>) -> Group {
         tag: sigla,
         etichetta: label,
         group,
+        twin: false,
     }
 }
 
@@ -168,18 +275,49 @@ pub(super) fn group(scans: &[Scan]) -> (Vec<Group>, Vec<u32>) {
     let mut groups: Vec<Group> = Vec::new();
     let mut per_id: HashMap<String, u32> = HashMap::new();
     let mut di: Vec<u32> = Vec::with_capacity(scans.len());
-    for s in scans {
+    // the first scan of each group, its energy, and whether another scan of the group has a different one
+    let mut first: Vec<(usize, Option<i64>, bool)> = Vec::new();
+    let split = energies(scans);
+    let close = close_targets(scans);
+    for (i, s) in scans.iter().enumerate() {
         let path = if s.level >= 2 { path_of(s) } else { Vec::new() };
-        let id = id_ms(s, &path);
+        let target = close_target(s, &close);
+        let target = target.as_deref();
+        let (mut id, mut ce) = (id_ms(s, &path, target), energy_of(s));
+        if split != Energies::One && open_ms2(s, &path) {
+            match (split, ce) {
+                (Energies::Turns, Some(c)) => id = with_energy(&id, c),
+                _ => ce = None,
+            }
+        }
         let key = format!("{id}\u{1}{}", s.polarity);
         let g = *per_id.entry(key).or_insert_with(|| {
-            groups.push(new_group(id, s, path));
+            let twin = target.is_some() && groups.iter().any(|g| g.level == 2 && g.path == path);
+            let mut new = new_group(id, s, path, ce, target);
+            new.twin = twin;
+            groups.push(new);
+            first.push((i, ce, false));
             (groups.len() - 1) as u32
         });
         let x = &mut groups[g as usize];
         x.n += 1;
         x.rt = (x.rt.0.min(s.rt), x.rt.1.max(s.rt));
+        first[g as usize].2 |= first[g as usize].1 != ce;
         di.push(g);
+    }
+    // one precursor at several energies is one channel: its name states none of them
+    for (g, (i, _, mixed)) in groups.iter_mut().zip(first) {
+        if mixed && g.level >= 2 {
+            let target = close_target(&scans[i], &close);
+            let plain = new_group(
+                g.id.clone(),
+                &scans[i],
+                g.path.clone(),
+                None,
+                target.as_deref(),
+            );
+            (g.etichetta, g.group) = (plain.etichetta, plain.group);
+        }
     }
     (groups, di)
 }
@@ -192,7 +330,11 @@ pub(super) fn split_by_polarity(groups: &mut [Group]) {
     }
     for g in groups.iter_mut() {
         if doppi[&g.id] > 1 {
-            g.id += if g.pol < 0 { "#-" } else { "#+" };
+            g.id += match g.pol {
+                p if p > 0 => "#+",
+                p if p < 0 => "#-",
+                _ => "#?",
+            };
         }
     }
 }
@@ -202,7 +344,7 @@ pub(super) fn merge_dd(groups: Vec<Group>) -> (Vec<Group>, Vec<u32>) {
     let mut keys: HashMap<u8, usize> = HashMap::new();
     for g in groups
         .iter()
-        .filter(|g| g.level >= 2 && !g.id.starts_with("dd:"))
+        .filter(|g| g.level >= 2 && !g.twin && !g.id.starts_with("dd:"))
     {
         *keys.entry(g.level).or_default() += 1;
     }
@@ -232,6 +374,7 @@ pub(super) fn merge_dd(groups: Vec<Group>) -> (Vec<Group>, Vec<u32>) {
                 tag: Some("DDA"),
                 etichetta: format!("{} DDA", apex(g.level)),
                 group: format!("dd|{}", g.level),
+                twin: false,
             });
             (finali.len() - 1) as u32
         });

@@ -12,7 +12,8 @@ def issue(n, *labels, **k):
 
 def test_pending_rows():
     issues = [issue(12, "bug"), issue(7, "suggestion", "from-form"), issue(9, "bug", "triaged"), issue(3, "question"),
-              issue(15, "bug", pull_request={}), issue(12, "bug"), issue(20, "suggestion", "triage")]
+              issue(15, "bug", pull_request={}), issue(12, "bug"), issue(20, "suggestion", "triage"),
+              issue(21, "bug", "agent:claude"), issue(22, "suggestion", "agent:codex", "area:ui")]
     rows = t.pending(issues)
     assert [(r["number"], r["kind"], r["form"]) for r in rows] == [(7, "suggestion", True), (12, "bug", False)]
 

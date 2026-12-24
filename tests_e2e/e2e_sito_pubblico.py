@@ -22,16 +22,14 @@ try:
             assert not re.search(r'<a [^>]*href="[^"]*(teoria|BasePeak)', html), "link to the Teoria"
         step("the served page has no link to the rolling build or the Teoria (the releases page is linked by the download button)", served)
         def values():
-            assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false,"docs":false}'
-        step("production values are off", values)
-        def docs_hidden():
-            assert pg.query_selector("#docslink") is None and pg.query_selector("a[data-docs]") is None
+            assert pg.evaluate("JSON.stringify(window.SITO_PUBBLICO)") == '{"scaricaApp":false,"docs":true}'
+        step("production values: no installers of the rolling build, documentation on", values)
+        def docs_shown():
+            assert "Documentation" not in pg.inner_text("#wdata") + pg.inner_text("#sb-pane"), "not on the start page"
             pg.click("button.hq[data-help=header]"); wait_for_js(pg, "!!document.querySelector('#helppop .hp-row')")
-            assert pg.query_selector("a[data-docs]") is None
-            q = r.b.new_page(); q.goto(U + "?sito=docs"); q.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
-            assert q.query_selector("#docslink") is not None
-            q.close()
-        step("the Documentation links are hidden, and come back with ?sito=docs", docs_hidden)
+            assert pg.query_selector("#helppop a[data-docs]") is not None, "the (i) popup links the documentation"
+            pg.keyboard.press("Escape")
+        step("the Documentation link is in the (i) popup alone", docs_shown)
         def dom():
             ready(pg)
             assert pg.evaluate("""document.querySelectorAll('[data-v="theory"], #tframe, a[href*="releases/tag"], a[href*="static/teoria"], a[href*="installer"]').length""") == 0

@@ -22,10 +22,24 @@
   /** one live session: the plan sent, the items (one per .mzidx), the keys and the states the scheduler reported @param {any} S */
   const session = S => ({
     S, plan: S.plan, items: /** @type {any[]} */ ([]), ok: false, q: Promise.resolve(), seq: 0, sent: "", keys: new Map(), nodes: new Map(), info: new Map(), errors: new Map(), notes: new Map(), last: new Map(),
-    running: new Map(), observing: new Map(), waitingInput: new Set(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
+    running: new Map(), observing: new Map(), waitingInput: new Set(), made: new Map(), memAsk: new Map(), allowed: new Set(), loading: new Map(), listeners: new Set(), log: /** @type {any[]} */ ([]), logFrom: 0,
     waitingProfile: new Set(), waitingSource: new Set(), files: new Map(), pooled: 0, peak: 0, pumping: /** @type {any} */ (null), again: false, waiters: /** @type {(() => void)[]} */ ([]), started: 0, starting: /** @type {Promise<void> | null} */ (null), turn: Promise.resolve(), tick: new Map(), registry: null, drainSoon: 0,
   });
 
+  /** one request to the scheduler; an `{error_key, params}` reply is thrown @param {string} op @param {any} [body] */
+  const raw = async (op, body) => {
+    const t = await (await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body || {}) })).text(), v = t ? JSON.parse(t) : null;
+    if (v && typeof v === "object" && !Array.isArray(v) && v.error_key) throw Object.assign(new Error(v.error_key), { key: v.error_key, params: v.params || {} });
+    return v;
+  };
+  /** a new scheduler for the plan `text` when the engine worker was replaced: the old jobs stop, the states are read from 0, OPFS is found again by plan_key; inside the queue, so `raw` @param {any} x @param {string} text */
+  const relive = async (x, text) => {
+    for (const key of x.running.keys()) kit().poolIfAny()?.cancelJob(key);
+    for (const m of [x.running, x.memAsk, x.observing, x.keys, x.nodes, x.waitingInput, x.waitingProfile, x.waitingSource, x.allowed]) m.clear();
+    Object.assign(x, { seq: 0, pooled: 0, sent: text }); view()?.clear();
+    await raw("new", { plan: JSON.parse(text), registry: x.registry, version: String(G.MZLAB_VERSION || ""), identities: x.ids });
+    if (!following || held) await raw("pause");
+  };
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
   const call = (x, op, body) => {
     // a retired session never speaks to the scheduler again: the one of the new plan answers on the same address
@@ -33,9 +47,13 @@
     if (x.retired) return Promise.reject(gone());
     const go = x.q.then(async () => {
       if (x.retired) throw gone();      // retired while this call waited behind another one
-      const r = await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body || {}) }), t = await r.text(), v = t ? JSON.parse(t) : null;
-      if (v && typeof v === "object" && !Array.isArray(v) && v.error_key) throw Object.assign(new Error(v.error_key), { key: v.error_key, params: v.params || {} });
-      return v;
+      try { return await raw(op, body); }
+      catch (/** @type {any} */ e) {
+        // the engine worker was replaced (recycler, cancel of a copy, fault): its scheduler is gone and `new` was sent once; make it again and go on
+        if (e.key !== "err.flow.sched" || !x.started || op === "new" || op === "drop") throw e;
+        await relive(x, op === "update" ? JSON.stringify(body.plan) : x.sent);
+        return op === "update" ? [] : raw(op, body);
+      }
     });
     x.q = go.catch(() => {});
     if (!["events", "nodes", "jobs", "next", "rev"].includes(op)) { clearTimeout(x.drainSoon); x.drainSoon = setTimeout(() => drain(x).catch(() => {}), 0); }
@@ -56,12 +74,15 @@
   /** an event of the scheduler for a card becomes the event of the runner of the page: the same words, the memory the step asks for and the file k of n @param {any} x @param {any} n */
   const fromNode = (x, n) => {
     const inst = instOf(x, n.instance);
-    if (!inst) return;
+    // a plan just replaced (a template over the default plan) keeps its session until `replan`: its late events are not news of the plan on the screen
+    if (!inst || x.retired || !x.S.plan.steps.some((/** @type {any} */ s) => s.id === n.instance)) return;
     const known = here(inst), memory = n.state === "blocked" && [...x.memAsk.values()].some((/** @type {any} */ a) => a.spec.instance === n.instance);
     const stato = memory ? "blocked" : WEB[n.state] || "waiting", info = x.info.get(n.instance) || {};
     const note = n.note;
     const ev = { passo: n.instance, stato, via: known ? "browser" : "computer", parte: n.parte || 0, di: n.di || 0, mb: base(inst) === "features.detect" ? x.peak || null : info.mb ?? null, modo: info.modo ?? null, ...(note ? { note } : {}) };
-    const was = x.last.get(n.instance);
+    const was = x.last.get(n.instance), frac = stato === "running" && typeof n.frac === "number" ? n.frac : null;
+    // the part of a file already read moves only the page that waits for the run: the log and the document keep one event for each change of state
+    if (frac !== null) for (const f of x.listeners) f({ ...ev, frac });
     if (was && was.stato === ev.stato && was.parte === ev.parte && was.di === ev.di && was.mb === ev.mb && was.note === ev.note) return;
     // the last file counted before the end, as the runner of a plan has always reported
     if (stato === "done" && was && was.stato === "running" && was.parte < ev.di) { const last = { ...was, parte: ev.di }; x.last.set(n.instance, last); emitWeb(x, last); }
@@ -92,12 +113,12 @@
   const build = async (S, x) => {
     // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
     const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => n === stem || n.replace(/\.[^.]+$/, "") === stem);
-    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
+    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
     const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };
-    // `hr`: a high-resolution profile file (heavy: stays with the desktop app); `size`: its bytes, for the room the centroid copy needs
-    const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { hr: !!(f && f.hr_profile), size: f && f.size || 0 }; };
+    // `size`: its bytes, for the room the centroid copy needs
+    const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { size: f && f.size || 0 }; };
     const items = files.map((/** @type {any} */ f) => { const stem = f.name.replace(/\.mzidx$/, ""), input = open.find((/** @type {string} */ n) => n && (n === stem || stemOf(n) === stem)) || stem + ".mzML"; return { input, stem, idx: f, cen: f.cen || null, mode: modeOf(input), ...sizeOf(input) }; });
     for (const stem of x.loading.keys()) if (mine(stem) && !items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
     // the files in the order of the plan's scan inputs, the order `flow run` aligns them in (a file the plan does not name follows, by name: the sort is stable)
@@ -120,6 +141,7 @@
         s.in[port] = many ? [...new Set([...list.slice(0, at), ...refs, ...list.slice(at + 1)])] : msnSteps.includes(base(s)) && refs.includes("file:" + infusion) ? "file:" + infusion : refs[0];
       }
     }
+    F.withReadings(plan);
     return { plan, items, ids: Object.fromEntries(items.map((/** @type {any} */ i) => [i.input, i.idx ? `${i.idx.key}:${i.mode}` : "loading"])) };
   };
 
@@ -233,6 +255,8 @@
 
   /** @param {any} x @param {{ plan: any, items: any[], ids: Record<string, string> }} b */
   const send = async (x, b) => {
+    // a centroid copy made while the list of the files was being read is not in the list: without it the detection of that file would wait for a file that is there
+    for (const it of b.items) it.cen ||= x.made.get(it.stem) || null;
     x.plan = b.plan; x.items = b.items;
     const text = JSON.stringify(F.exportPlan(b.plan));
     // one `new` per session: a second replan while the first `new` is in flight (Run and the debounced change of opening Flow) would start a second scheduler
@@ -259,6 +283,7 @@
   /** reads the plan again and tells the scheduler what changed @param {any} x */
   const replan = async x => {
     await alone(x, async () => {
+      x.made.clear();
       await send(x, await build(x.S, x));
       await settleIndex(x);
       await drain(x);
@@ -307,14 +332,21 @@
     await replan(x);
   };
 
-  /** the record of the run of `x` (prov/1, run-report/2) for the plans of the base chain; a failure of it never fails the run @param {any} x */
-  const recordOf = async (/** @type {any} */ x) => F.webProv ? F.webProv.record(x, /** @type {any[]} */ (await call(x, "jobs"))).catch((/** @type {any} */ e) => { console.warn("record of the run:", e && e.key || e && e.message || e); return null; }) : null;
+  /** the record of the run of `x` (prov/1, run-report/2) for the plans of the base chain; a failure of it never fails the run. `x.S.keep` (the batch: flow-web-batch.js) is given the outputs of the steps, `x.record` keeps the record of a run that ends in an error @param {any} x */
+  const recordOf = async (/** @type {any} */ x) => x.record = F.webProv ? await F.webProv.record(x, /** @type {any[]} */ (await call(x, "jobs")), x.S.keep).catch((/** @type {any} */ e) => { console.warn("record of the run:", e && e.key || e && e.message || e); return null; }) : null;
   const refused = (/** @type {any} */ x, /** @type {string} */ instance) => x.errors.get(instance) || Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: {} });
+  /** the error of a run that ended without its table: the first step of the plan that is blocked, and why @param {any} x */
+  const notMade = x => {
+    const inst = x.plan.steps.find((/** @type {any} */ i) => x.nodes.get(i.id)?.state === "blocked"), e = inst && x.nodes.get(inst.id);
+    if (!inst) return Object.assign(new Error("err.flow.blocked"), { key: "err.flow.blocked", params: {} });
+    const jobs = view().jobsOf(inst.id).filter((/** @type {any} */ j) => j.state === "blocked"), files = jobs.filter((/** @type {any} */ j) => j.item).map((/** @type {any} */ j) => j.item), by = (jobs[0] || e).blocked_by || "";
+    return Object.assign(new Error("err.flow.blocked"), { key: "err.flow.blocked", params: { step: F.nameOf(base(inst))[0], file: files.join(", "), blocked_by: by, why: by === "input.missing" ? "" : view().look(jobs[0] || e).title } });
+  };
   /** the page asks to use more memory for the blocked alignments, detections and groupings; the user answers once per phase, and only here (never in the middle of an edit) @param {any} x @param {any} o */
   const answerAsks = async (x, o) => {
     /** @type {Map<string, boolean>} */ const answers = new Map();   // one answer per phase for the jobs blocked together (the detections of several files)
     for (const [key, a] of [...x.memAsk]) {
-      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || budgetMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
+      const high = kit().highMb(), q = a.err.params || {}, budget = Number(q.budget_mb) || kit().safeMb(), job = jobOf(key), fase = a.fase || q.fase || "align";
       if (!answers.has(fase)) answers.set(fase, o.askMore ? !!await o.askMore({ fase, stima_mb: a.est.mb, budget_mb: budget, libero_mb: Number(q.libero_mb) || budget, high_mb: high }) : false);
       const ok = answers.get(fase);
       x.memAsk.delete(key);
@@ -351,17 +383,21 @@
   /** runs the plan of S in the live session: starts it if it is not running, and resolves when every step this browser can do is done or reused. Resolves with { steps, table, llm }, rejects with {key, params}
    * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
   const runGuarded = async (S, opts = {}) => {
-    const o = { askMore: G.mzlabAskMore, ...opts };
+    const o = { askMore: G.mzlabAskMore, ...opts }; S.ran = true;      // a plan that was run stays on the canvas (flow-button-canvas.js)
     const live = await attach(S, true);
     // Run is a request to get the plan done: it follows the plan again and goes on if it was paused
     if (live && live.ok && (!following || held)) { following = true; held = false; await hold(live); }
     if (!live || !live.ok) throw Object.assign(new Error("err.flow.input.missing"), { key: "err.flow.input.missing", params: {} });
+    live.record = null;
     await replan(live);
     // a plan with no scan input (a library lookup, a model) needs no file of Data: only a plan that names scan inputs waits for them
     if (!live.items.length && scans(S.plan)) throw Object.assign(new Error("err.flow.input.missing"), { key: "err.flow.input.missing", params: {} });
     if (!await outputsKept(live)) await restart(live);
-    // Run is a new request: an MSn step that failed (the engine refused, the file was not open) is tried again, the other failures wait for a change of the plan
-    for (const j of await call(live, "jobs")) { const inst = instOf(live, j.instance); if (inst && F.webMsn?.STEPS.includes(base(inst)) && ["error", "refused", "cancelled"].includes(j.state)) await call(live, "retry", { job: { instance: j.instance, item: j.item ?? null } }); }
+    // Run is a new request: an MSn step that failed (the engine refused, the file was not open) and a job that found no room in the browser are tried again, the other failures wait for a change of the plan
+    for (const j of await call(live, "jobs")) {
+      const inst = instOf(live, j.instance), msn = inst && F.webMsn?.STEPS.includes(base(inst)) && ["error", "refused", "cancelled"].includes(j.state);
+      if (msn || (inst && j.state === "error" && j.error_key === "flow.start.no.space")) await call(live, "retry", { job: { instance: j.instance, item: j.item ?? null } });
+    }
     // what happened since the last run is reported again to this run; with nothing new, every finished step is reused
     // only the steps of the current plan: the log also holds the events of a plan that was replaced (the default plan before a template)
     const hist = live.log.slice(live.logFrom).filter((/** @type {any} */ ev) => instOf(live, ev.passo));
@@ -391,7 +427,10 @@
     live.logFrom = live.log.length;
     // the table of the first alignment, or of its first gap filling when only fillings read it
     const al = S.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), key = al && live.tableKey(live.onlyFilled(al) ? live.fillers(al)[0] : al);
-    const table = key ? await (await kit().getPool()).fs.read(F.liveJobs.DIR + key + ".mzfeat") : null;
+    const pool = key ? await kit().getPool() : null, path = F.liveJobs.DIR + key + ".mzfeat";
+    // the table was not made: a step before it waits for something outside the run, and that is the cause to tell
+    if (pool && !await F.liveJobs.has(pool, path)) { await recordOf(live); throw notMade(live); }
+    const table = pool ? await pool.fs.read(path) : null;
     const record = await recordOf(live);
     // a run launched by the assistant keeps who launched it (llm of prov/1: S.llmRef = {log_sha256, turn, provider, model, level})
     return { record, steps: S.plan.steps.map((/** @type {any} */ i) => i.id), table, filesByKey, files: S.plan.steps.flatMap((/** @type {any} */ i) => filesOf(filesByKey, live, i.id)), llm: S.llmRef || null };

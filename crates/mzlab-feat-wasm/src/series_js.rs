@@ -6,7 +6,7 @@
 use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::{Hashing, MemBudget, WriteAt};
 use mzlab_core::error::{Error, Result};
-use mzlab_feat::facts::{file_facts, FileFacts};
+use mzlab_feat::facts::{facts_in, FileFacts};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
@@ -31,18 +31,18 @@ pub fn series_recipe(
     let mut r = recipe_for(text, &mut ix)?;
     let (mut facts, mut kinds, mut wanted) = (Vec::new(), Vec::new(), Vec::new());
     let own_floors = r.detect.axis.is_da() || r.floor_basis.is_some();
-    // a series of measured floors fills each file at the floor its own profile gave (`run::with_file_floors`, the rule of `flow run`)
-    let mut floors = Vec::new();
+    // a series of measured floors reads each file at the levels its own profile gave (`run::with_file_floors`, the rule of `flow run`)
+    let mut own = Vec::new();
     for (k, &size) in sizes.iter().enumerate() {
         if k > 0 {
             ix = open_one(read, k, size)?;
             if own_floors {
-                floors.push(recipe_for(text, &mut ix)?.fill.floor);
+                own.push(recipe_for(text, &mut ix)?);
             }
         } else {
-            floors.push(r.fill.floor);
+            own.push(r.clone());
         }
-        let f = file_facts(&ix);
+        let f = facts_in(&ix, r.detect.polarity);
         let name = ix.source.get("name").and_then(|v| v.str()).unwrap_or("");
         kinds.push((name.to_string(), f.polarity, ix.hr1()));
         wanted.push(mzlab_feat::lrscreen::centroid_wanted(&mut ix, &r));
@@ -51,9 +51,21 @@ pub fn series_recipe(
     mzlab_feat::nature::one_kind(&kinds)?;
     r.screen.centroid_files = wanted;
     if own_floors {
-        r.screen.set_file_floors(floors);
+        r.screen.set_file_levels(own);
     }
     Ok((r, facts))
+}
+
+/// What the steps of this worker measured on the files since the last call (`mzlab_feat::known`): the page hands it to its other workers.
+#[wasm_bindgen]
+pub fn known_take() -> Vec<f64> {
+    mzlab_feat::known::take()
+}
+
+/// Keeps what `known_take` gave in another worker, so the same file is not measured again; the outputs are the same with or without it.
+#[wasm_bindgen]
+pub fn known_put(numbers: &[f64]) {
+    mzlab_feat::known::put(numbers)
 }
 
 /// L4-L6: alignment and gap filling of the `.mzfeatf` of a series (an `Array` of `Uint8Array`, in the order of the indexes) written to

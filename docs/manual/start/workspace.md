@@ -1,6 +1,6 @@
 # The workspace
 
-mzLab has three views: Data, Drawing and Flow. Data holds the plots. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)). Flow runs a chain of steps on the open files, for example to build a feature table, and has ready-made templates. The results of Flow are still being validated, so check them against your own.
+mzLab has three views: Data, Flow and Drawing. Data holds the plots. [Flow](#flow) turns a series of files into one table of signals. Drawing holds the chemical editor ([Draw molecules](../tools/draw.md)).
 
 ## The toolbar
 
@@ -15,7 +15,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
 | Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
 | Search | everything else (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | an empty session: "Files" closes the files, "Full reset" also removes what the browser has stored |
+| New session ("New" in a narrow window) | an empty session: "Close the files" keeps drawings, libraries and settings, "Delete everything" also removes what the browser has stored |
 
 The button at the far left (Ctrl/⌘+B) shows or hides the side panel. The tools that are not in the bar are in [Search](../tools/search.md).
 
@@ -31,11 +31,30 @@ Each row is a file, with its color in the plots. The list has one group per acqu
 
 ## Panels
 
-The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". With high-resolution files the second one is "+ Mass spectrum". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
+The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". High-resolution files also have "Cell" and, with MS2 scans, "MSn tree". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, figure, or data as Excel or CSV) and full screen.
 - A right click on a plot lists the actions for that point: extract an ion, integrate, annotate, open a spectrum.
+
+## Flow
+
+Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. [What is validated](https://github.com/mzCommons/mzlab/blob/main/docs/users/validation.md) says how its feature tables were tested.
+
+1. Open the files in Data and keep the tick on the ones to use.
+2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
+3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
+4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
+5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
+7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
+8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
+
+"Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. It has a column for each step of the page. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
+
+The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
+
+On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the same work: see the [list of commands](../cli/index.md).
 
 ## Settings
 
@@ -43,4 +62,4 @@ The gear opens Settings: light or dark theme and its color tint, font, text size
 
 ## The information button
 
-The "i" in the header opens "About mzLab": the version, the guided tour, "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.
+The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages, beside your data), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.

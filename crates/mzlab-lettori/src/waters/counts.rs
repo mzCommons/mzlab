@@ -77,10 +77,22 @@ fn channel_notes(f: &Fun) -> Vec<String> {
             rows.len()
         ));
     }
-    let inf = f.f.channels().len();
+    let chans = f.f.channels();
+    let inf = chans.len();
     if n > 0 && inf != n {
         v.push(format!(
             "function {k}: {inf} channels in _FUNCTNS.INF, {n} in _FUNC{k:03}.IDX"
+        ));
+    }
+    let bad_mz = chans
+        .iter()
+        .filter(|&&(q1, q3, _)| {
+            !q1.is_finite() || q1 < 0.5 || !q3.is_finite() || (q3 != 0.0 && q3 < 0.5)
+        })
+        .count();
+    if bad_mz > 0 {
+        v.push(format!(
+            "function {k}: {bad_mz} channels with invalid m/z in _FUNCTNS.INF"
         ));
     }
     v
@@ -141,8 +153,11 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
             .flat_map(|f| super::idx::mark_notes(name, f.f.indice, &f.righe)),
     );
     // IMS functions are read summed over the drift bins: the drift time is not decoded
-    if funs.iter().any(|f| f.ext.mobilita) {
-        out.push((KEY.to_string(), format!("{name}: ion mobility")));
+    let sonar = funs.iter().any(|f| f.ext.sonar);
+    if sonar || funs.iter().any(|f| f.ext.mobilita) {
+        // SONAR stores its quadrupole positions as drift bins, and its functions say mobility too
+        let what = ["ion mobility", "SONAR quadrupole position"][usize::from(sonar)];
+        out.push((KEY.to_string(), format!("{name}: {what}")));
     }
     out
 }

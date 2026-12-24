@@ -41,6 +41,12 @@ try:
             undo(); same(before, "undo of close all")
             undo(); undo(); same(base, "the older steps find the panels opened again")
         step("the X of a panel and of all the panels: undo gives back the same rows", closed)
+        def source():
+            assert pg.evaluate(LIVE) == 1; before = pg.evaluate(SHAPE)
+            for lap in range(2):
+                pg.evaluate("closePanelWithUndo(E.panels.find(q=>q.type==='chrom'))"); ready(pg); undo(); same(before, "undo of the close")
+                assert pg.evaluate(LIVE) == 1, f"lap {lap}: the spectrum follows the chromatogram that came back"
+        step("the X of a chromatogram: undo links its spectrum again", source)
         def files():
             pg.evaluate("HISTORY.clear()"); before = pg.evaluate(SHAPE)
             pg.evaluate("fileViewDo(()=>{E.files[0].label='first'})"); ready(pg)

@@ -5,24 +5,27 @@
 // The other files directly under AcqData (module traces, DAD data...) go along under the key «x:» + path: the readers module of the LC/MS variants keeps them as size and SHA-1 (docs/agenti/agilent-lcms.md).
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_agilent_d.py).
 
-// A Bruker timsTOF `.d` folder shares the extension with Agilent's: its members tell it (analysis.tdf/.tsf with their bin, or only a BAF). The readers module `bruker` reads it; the engine does not.
+// A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
-  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", yep: "analysis.yep", ser: "ser", fid: "fid" },
+  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", yep: "analysis.yep", ser: "ser", fid: "fid" },
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
-  LEGACY: ["baf", "yep", "ser", "fid"],
-  is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the key of a folder of a kind no reader reads: BAF, YEP (ion traps), FT-ICR (`ser`/`fid` in a `.d`) */
-  legacyKey: (/** @type {any} */ r) => r.files.baf ? "err.file.brukerBaf" : r.files.yep ? "err.file.brukerYep" : "err.file.brukerFtms",
+  LEGACY: ["ser", "fid"],
+  is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
+  /** the members of each kind of run: the timsTOF files, `analysis.baf` with its recalibration, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal"], baf: ["baf", "ami"], yep: ["yep"] }),
+  /** the members the module takes (a BAF beside timsTOF files is not the run) */
+  taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
+  kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
   async toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm, /** @type {any} */ rb) {
-    const M = window.LETTORI_MOD, mem = Object.entries(r.files).filter(([n]) => !BrukerD.LEGACY.includes(n) && BrukerD.BRUKER[n]).map(([n, f]) => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: f }));
+    const M = window.LETTORI_MOD, mem = r.flex || BrukerD.taken(r).map(n => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: r.files[n] }));
     if (r.missing.length) out.errs.push([T("err.file.brukerNoBin", { name: r.name, file: r.missing[0] }), r.name]);
-    else if (!mem.length) out.errs.push([T(BrukerD.legacyKey(r)), r.name]);
+    else if (!mem.length) out.errs.push([T("err.file.brukerFtms"), r.name]);
     else if (!M) out.errs.push([T("err.file.notAccepted", { name: r.name }), r.name]);
     else if (rb && !rb.disabled && rb.nativeSamples) {
-      // read as it is: the members are copied into OPFS and the engine reads them through the module `bruker` (lettore-esterno.js), no mzML in between
+      // read as it is: the members are copied into OPFS and the engine reads them through the module of the family (lettore-esterno.js), no mzML in between
       try {
         if (await NATIVO.cachedOne(rb, mem, ST.files || [])) return;      // the same folder again (same members, its copy and index stored): its sample stays the one of the list
         const s = (await rb.nativeSamples(mem)).samples;
@@ -34,6 +37,35 @@ const BrukerD = {
   },
 };
 
+// A Bruker flex (MALDI) sample is a folder with any name: below it one folder for each spot (`0_B1`), run and spectrum, with `fid` and `acqus` (docs/agenti/bruker-flex.md).
+// The same rule as `flexname.rs` of the engine and `folder.rs` of the readers.
+const BrukerFlex = {
+  SPOT: /^\d+_[A-Z][A-Z\d]*\d$/,
+  /** the sample folder of the spectrum folder `dir` («plate/mix/0_B1/1/1SRef/»): above the spot, the spot itself when nothing is above it, `dir` when there is no spot */
+  root(/** @type {string} */ dir) {
+    const p = dir.split("/").filter(Boolean), i = p.findIndex((s, k) => BrukerFlex.SPOT.test(s) && /^\d+$/.test(p[k + 1] || ""));
+    return (i < 0 ? p : p.slice(0, Math.max(i, 1))).join("/") + "/";
+  },
+  /** the samples among the files (every spectrum with its parameters, as the members of the dataset), and the files outside them; the maker's results inside a sample are left */
+  group(/** @type {File[]} */ files, /** @type {(f: File) => string} */ dirOf) {
+    const acqu = new Set(files.filter(f => /^acqus?$/i.test(f.name)).map(dirOf)), roots = new Map();
+    for (const f of files) if (/^fid$/i.test(f.name) && acqu.has(dirOf(f))) { const r = BrukerFlex.root(dirOf(f)); if (!roots.has(r)) roots.set(r, []); }
+    if (!roots.size) return { runs: [], rest: files };
+    const rest = [];
+    for (const f of files) {
+      const d = dirOf(f), parts = d.split("/");
+      const root = parts.map((_, i) => parts.slice(0, i + 1).join("/") + "/").find(r => roots.has(r));
+      if (!root) rest.push(f);
+      else if (/^(fid|acqus?)$/i.test(f.name)) roots.get(root).push(f);
+    }
+    const runs = [...roots].map(([root, fs]) => {
+      const name = root.split("/").filter(Boolean).pop() || "";
+      return { name, root, files: {}, found: [], bruker: true, missing: [], flex: fs.map((/** @type {File} */ f) => ({ name: name + "/" + (dirOf(f) + f.name).slice(root.length), blob: f })) };
+    });
+    return { runs, rest };
+  },
+};
+
 // «1.5 MB»: the size of a file seen, in the notice of a folder that is not whole
 const agSizeText = /** @type {(n: number) => string} */ n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " kB" : (n / 1048576).toFixed(1) + " MB";
 // what the browser gave for a folder, as the notice lists it (the first 30 entries), so «incomplete copy» can be told from a bug
@@ -41,8 +73,9 @@ const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.fou
 
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
-  const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
-  const OTHER = /^AcqData\/[^/]+$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+  const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", msd2: "MSD2.MS", msd3: "MSD3.MS", msd4: "MSD4.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
+  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), and the detector files of a ChemStation run
+  const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D
   function locate(f) {
@@ -63,8 +96,9 @@ const AgilentD = (() => {
       r.seen.add(loc.rel.toLowerCase()); r.found.push(loc.rel + " (" + agSizeText(f.size) + ")");
       const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
-    const list = [...runs.values()].map(r => ({ name: r.name, root: r.root, files: r.files, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || r.files.msd ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }));
-    return { runs: list, rest };
+    const list = [...runs.values()].map(r => ({ name: r.name, root: r.root, files: r.files, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }));
+    const flex = BrukerFlex.group(rest, dirOf);
+    return { runs: [...list, ...flex.runs], rest: flex.rest };
   }
 
   // method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
@@ -82,9 +116,12 @@ const AgilentD = (() => {
     return { methods: [...found.values()], rest };
   }
 
+  // the notice of a folder that is not whole: one missing file is named, with both the list of what arrived is shown
+  const lackKey = /** @type {(r: { missing: string[] }) => string} */ r => r.missing.length > 1 ? "err.file.notAgilentDList" : r.missing[0] === NEED.scan ? "err.file.agilentNoScan" : "err.file.agilentNoPeaks";
+
   // name of the mzML of a run: «x.D» → «x.mzML»; two runs of the same name in different folders take the name of the folder above (as cartella-carica.js does for equal names)
   function mzmlName(run, taken) {
-    const base = run.name.replace(/\.d$/i, "").replace(/#/g, "_");
+    const base = plainName(run.name.replace(/\.d$/i, ""));
     const above = run.root.split("/").filter(Boolean).slice(0, -1).pop() || "";
     const seen = new Set(taken.map(n => n.toLowerCase()));
     let name = base + ".mzML";
@@ -92,30 +129,29 @@ const AgilentD = (() => {
     return name;
   }
 
-  // ---- page part: converts the runs with the engine into the box of the loading (#up); resolves to the Files of mzML (a run that fails shows its notice there)
+  // ---- page part: converts the runs with the engine; resolves to the Files of mzML (a run that fails is a stand-in that the notice of the batch names)
   async function toMzml(runs) {
-    const T = (k, p) => I18N.t(k, p), out = /** @type {{ files: File[], errs: any[] }} */ ({ files: [], errs: [] }), box = /** @type {HTMLElement} */ (document.getElementById("up"));
+    const T = (k, p) => I18N.t(k, p), out = /** @type {{ files: File[], errs: any[] }} */ ({ files: [], errs: [] });
     if (!runs.length) return [];
     const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null;
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
       if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
-      else if (r.missing.length) out.errs.push([T("err.file.notAgilentDList", { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
+      else if (r.missing.length) out.errs.push([T(lackKey(r), { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
       else {
-        // the folder is read as it is: its files are the members, a run is one sample
+        // the folder is read as it is: its files are the members; a run is one sample, an LC/MSD one has a sample for each signal
         const mem = Object.entries(r.files).map(([k, f]) => ({ name: r.name + "/" + relOf(k), blob: f }));
         try {
-          if (await NATIVO.cachedOne(rb, mem, ST.files || [])) continue;      // the same .D again (same members, its copy and index stored): its sample stays the one of the list, no second row
-          const nm = mzmlName(r, [...taken, ...out.files.map(f => f.name)]), s = (await rb.nativeSamples(mem)).samples;
-          out.files.push(NATIVO.sample(nm, NATIVO.key(r.name), mem, 0, s.length ? s[0].id : 1, false));
+          const listed = async () => await rb.nativeSamples(mem); if (await NATIVO.cachedOne(rb, mem, ST.files || [], r.files.msd2 ? listed : undefined)) continue;      // the same .D again (same members, its copy and index stored): its sample stays the one of the list, no second row
+          const s = (await listed()).samples, key = NATIVO.key(r.name), named = (/** @type {any} */ x) => mzmlName(s.length > 1 ? { name: x.name, root: r.root } : r, [...taken, ...out.files.map(f => f.name)]);
+          (s.length ? s : [{ id: 1 }]).forEach((/** @type {any} */ x, /** @type {number} */ c) => out.files.push(NATIVO.sample(named(x), key, mem, c, x.id, false, s.length > 1 ? x.size : undefined)));
         } catch (e_) { const e = /** @type {Lanciato} */ (e_); const M = window.LETTORI_MOD, fam = M && e.json ? M.retriable(e.json.error || e.json.error_key) : ""; if (fam) { if (!NATIVO.cachedModulo(mem, ST.files || [])) out.files.push(M.stand(mzmlName(r, [...taken, ...out.files.map(f => f.name)]), mem, 0, fam)); } else out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }   // a variant the engine refuses: the readers module tries it (shell.js moduloToMzml)
       }
     }
-    out.errs.forEach(([msg, nm]) => { const d = document.createElement("div"); d.className = "fail"; d.textContent = nm + ": " + msg; box.appendChild(d); });
-    return out.files;
+    return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, BrukerD, locate, group, groupMethods, held, mzmlName, toMzml };
+  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

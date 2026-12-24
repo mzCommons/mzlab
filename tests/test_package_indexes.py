@@ -1,5 +1,6 @@
 """tools/package_indexes.py: MCP bundles hold a runnable binary and a valid manifest; the registry entry, the Homebrew formula and the winget
 manifests take every checksum from SHA256SUMS and refuse a release that lacks a file."""
+import gzip
 import json
 import stat
 import sys
@@ -7,6 +8,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -48,7 +50,49 @@ def test_manifests_take_their_checksums_from_sha256sums(tmp_path):
     assert sums[f"mzLab-{V}-Windows-ARM64.exe"].upper() in inst and "InstallerType: nullsoft" in inst
 
 
+def test_each_cli_binary_gets_a_compressed_copy_with_the_same_content(tmp_path):
+    for c in pk.CLI:
+        (tmp_path / c).write_bytes(c.encode() * 50)
+    first = {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)}
+    assert {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)} == first and set(first) == {pk.packed_name(c) for c in pk.CLI}
+    assert gzip.decompress(first["mzlab-cli-linux-x86_64.gz"]) == (tmp_path / "mzlab-cli-linux-x86_64").read_bytes()
+    with zipfile.ZipFile(tmp_path / "mzlab-cli-windows-aarch64.zip") as z:
+        assert z.namelist() == ["mzlab-cli-windows-aarch64.exe"] and z.read(z.namelist()[0]) == b"mzlab-cli-windows-aarch64.exe" * 50
+
+
+def test_the_formula_takes_the_compressed_binary_when_the_release_has_it():
+    names = release_names()
+    old = pk.formula(V, pk.parse_sums(fake_sums(names)))
+    sums = pk.parse_sums(fake_sums(names + [pk.packed_name(c) for c in pk.CLI]))
+    new = pk.formula(V, sums)
+    assert ".gz" not in old and new.count('.gz"\n') == 4 and sums["mzlab-cli-macos-aarch64.gz"] in new
+
+
+def test_the_release_packs_before_the_checksums():
+    yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    last = yml.index("mzlab-cli-windows-aarch64.exe\n")
+    assert last < yml.index("package_indexes.py pack --dist dist") < yml.index("sha256sum * > SHA256SUMS")
+
+
 def test_a_missing_release_file_stops_the_manifests(tmp_path):
     sums = pk.parse_sums(fake_sums(release_names()[:-1]))
     with pytest.raises(SystemExit, match="Windows-ARM64"):
         pk.write_manifests(V, sums, tmp_path)
+
+
+def test_winget_files_can_be_written_alone_for_a_release_without_bundles(tmp_path):
+    exes = [f"mzLab-{V}-Windows.exe", f"mzLab-{V}-Windows-ARM64.exe"]
+    (tmp_path / "SUMS").write_text(fake_sums(exes))
+    pk.main(["manifests", "--version", V, "--sums", str(tmp_path / "SUMS"), "--out", str(tmp_path / "out"), "--only", "winget"])
+    files = [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
+    assert {p.name for p in files} == {f"mzCommons.mzLab{end}.yaml" for end in ("", ".installer", ".locale.en-US")}
+    assert all(p.parent.name == V and b"\r" not in p.read_bytes() for p in files)
+    docs = {p.name: yaml.safe_load(p.read_text(encoding="utf-8")) for p in files}      # a colon in a text needs quotes, or winget refuses the file
+    assert docs["mzCommons.mzLab.locale.en-US.yaml"]["ShortDescription"] == pk.SUMMARY and len(pk.SUMMARY) <= 256
+    assert {d["PackageVersion"] for d in docs.values()} == {V}
+
+
+def test_the_winget_check_never_submits():
+    yml = (ROOT / ".github" / "workflows" / "packaging.yml").read_text(encoding="utf-8")
+    job = yml[yml.index("\n  winget:"):yml.index("\n  mcp-registry:")]
+    assert job.count("winget validate --manifest") == 2 and "secrets." not in job and "wingetcreate" not in yml

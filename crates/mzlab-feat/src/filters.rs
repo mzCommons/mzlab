@@ -48,7 +48,7 @@ pub enum Rule {
     /// every other row, and any series with no blank or no summaries, passes (the rule never errors).
     BroadBlank(f64),
     /// In at least one group of replicates (`replicate_groups`) the row is detected in at least this fraction of the files, rounded to a whole file and at
-    /// least one.
+    /// least one; a file that did not measure the row (`CELL_NA`) is not counted.
     MinReplicates(f64),
     /// The row has (`true`) or does not have (`false`) the user tag `.0` (`tags`; the tags come with the view).
     Tag(String, bool),
@@ -156,7 +156,8 @@ fn passes(
                 .iter()
                 .filter(|&&k| t.state[row * t.n_files + k] == CELL_DETECTED)
                 .count();
-            seen >= needed(f, g.len())
+            let covering = g.iter().filter(|&&k| fb::covers(t, row, k)).count();
+            seen >= needed(f, covering)
         }),
         Rule::QcCvZero(max, _) => fb::qc_cv_percent(t, row, qc).is_some_and(|cv| cv <= max),
         Rule::Mz(lo, hi) => (lo..=hi).contains(&t.mz[row]),

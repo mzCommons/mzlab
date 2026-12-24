@@ -1,7 +1,7 @@
 //! `file_method/1`: the tandem-MS method parameters per scan segment (precursor, collision energy, its spread, declustering potential, fill time, Q1 resolution)
 //! read from the `method/1` document of a sample and the `items/1` document of its scans, plus the check of the m/z a sample name carries against the precursors.
 //! A value the file does not hold is `null` and `unavailable` says why: `not_in_method` (the method of this format has no such parameter for the segment),
-//! `not_in_file` (the format has no field for it), `unknown` (mzLab does not read it for this format and it is not established that the file holds it) or
+//! `not_in_file` (the format has no field for it), `unknown` (mzLab does not read it for this format and it is not established that the file holds it), `per_scan` (the instrument sets it for each scan) or
 //! `damaged` (a stream of the method that holds it is damaged and was not read; listed in `damaged`). Pure functions of two JSON texts: site, app and CLI give the same bytes.
 
 use crate::error::Result;
@@ -30,6 +30,8 @@ struct Segment {
     dp: Option<f64>,
     dwell: Option<f64>,
     fill: Option<f64>,
+    /// The instrument sets the fill time of every scan: the method has no one value.
+    fill_dynamic: bool,
 }
 
 fn nums(v: Option<&Value>) -> Vec<f64> {
@@ -125,13 +127,18 @@ fn segments(doc: &Value) -> Vec<Segment> {
             ms_level: if from_mzml {
                 index
             } else {
-                scan.as_deref().and_then(level_of)
+                let given = e.get("ms_level").and_then(Value::f64);
+                given
+                    .map(|x| x as i64)
+                    .or_else(|| scan.as_deref().and_then(level_of))
             },
             precursor: e.get("precursor_mz").and_then(Value::f64),
             range: nums(e.get("mz")).get(..2).map(|r| [r[0], r[1]]),
             ce: nums(e.get("ce_eV")),
             ces: one(&nums(e.get("ces_eV"))),
             dp: one(&nums(e.get("dp_V"))),
+            fill: e.get("fill_time_ms").and_then(Value::f64),
+            fill_dynamic: e.get("fill_time_mode").and_then(Value::str) == Some("dynamic"),
             scan,
             ..Default::default()
         };
@@ -240,9 +247,22 @@ fn present(s: &Segment, key: &str) -> bool {
 fn reason(format: &str, key: &str, damaged: bool) -> &'static str {
     match (format, key) {
         (_, "ce_eV" | "ces_eV" | "dp_V") if damaged => "damaged",
-        ("sciex-wiff", "fill_time_ms" | "q1_resolution") => "unknown",
+        ("sciex-wiff", "q1_resolution") => "unknown",
         ("sciex-wiff", _) => "not_in_method",
         _ => "not_in_file",
+    }
+}
+
+/// Why no tandem segment of a `.wiff` has a fill time: the instrument sets it for each scan, or no segment is a scan of the trap (the scans of the
+/// quadrupoles have none), or the method does not say it.
+fn fill_reason(tandem: &[&Segment]) -> &'static str {
+    let quadrupole = |s: &&Segment| matches!(s.scan.as_deref(), Some("MRM" | "PI" | "PREC" | "NL"));
+    if tandem.iter().any(|s| s.fill_dynamic) {
+        "per_scan"
+    } else if tandem.iter().all(quadrupole) {
+        "not_in_method"
+    } else {
+        "unknown"
     }
 }
 
@@ -355,10 +375,10 @@ fn write_unavailable(o: &mut Out, segs: &[Segment], format: &str, damaged: bool)
     let mut sep = "";
     for key in KEYS {
         if !tandem.iter().any(|s| present(s, key)) {
-            o.raw(sep)
-                .str(key)
-                .raw(":")
-                .str(reason(format, key, damaged));
+            o.raw(sep).str(key).raw(":").str(match (format, key) {
+                ("sciex-wiff", "fill_time_ms") => fill_reason(&tandem),
+                _ => reason(format, key, damaged),
+            });
             sep = ",";
         }
     }
@@ -393,9 +413,8 @@ pub fn document(sample: Option<u32>, method: Option<&str>, items: &str) -> Resul
     crate::methodview::attach(&document_head(sample, method, items)?, method)
 }
 
-/// The document without its `lc` and `dad` views (a closed object): the site's `.wasm` `filemethod` gives this and the lazy `.wasm` `methodview` adds the
-/// views, so that the view code is not part of a module with a tight cap; `document` joins the two and is the bytes of the CLI and the app.
-pub fn document_head(sample: Option<u32>, method: Option<&str>, items: &str) -> Result<String> {
+/// The document without its `lc` and `dad` views (a closed object), which `document` adds.
+fn document_head(sample: Option<u32>, method: Option<&str>, items: &str) -> Result<String> {
     let items = parse(items.as_bytes())?;
     let doc = match method {
         Some(m) => Some(parse(m.as_bytes())?),

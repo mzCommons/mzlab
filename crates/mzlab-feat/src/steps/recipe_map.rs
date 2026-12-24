@@ -12,6 +12,7 @@ use crate::lrnoise::set_gate;
 use crate::recipe::{Mode, Recipe};
 
 use super::recipe_algo;
+use super::recipe_area;
 use super::recipe_iso;
 
 /// `err.flow.param.type` of parameter `name` of `step`, with the value it was given.
@@ -20,41 +21,6 @@ fn bad(step: &str, name: &str, v: &Value) -> Error {
         .with("instance", step)
         .with("param", name)
         .with("detail", mzlab_core::flow::value_text(v))
-}
-
-/// `area_from` of `features.detect` (`channel`; `window`, the sum of the quality trace; `xic`, its trapezoid on the real retention times) and
-/// `stitch` (`strict` or `wide`): a value other than the first turns its switch on.
-fn set_trace_choice(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
-    if k == "area_from" {
-        let q = &mut r.steps.quality;
-        (q.area_window, q.area_xic) = match v.str() {
-            Some("channel") => (false, false),
-            Some("window") => (true, false),
-            Some("xic") => (false, true),
-            _ => return Err(bad(step, k, v)),
-        };
-        r.fill.xic = q.area_xic;
-        return Ok(());
-    }
-    let (flag, on) = (&mut r.detect.stitch_wide, ["strict", "wide"]);
-    *flag = match v.str() {
-        Some(x) if x == on[0] => false,
-        Some(x) if x == on[1] => true,
-        _ => return Err(bad(step, k, v)),
-    };
-    Ok(())
-}
-
-fn area_from(q: &crate::quality::QParams) -> &'static str {
-    match (q.area_window, q.area_xic) {
-        (_, true) => "xic",
-        (true, _) => "window",
-        _ => "channel",
-    }
-}
-
-fn choice(on: bool, yes: &str, no: &str) -> Value {
-    Value::Str(if on { yes } else { no }.into())
 }
 
 /// A tolerance written on the wrong axis: `param` is in ppm on the unit axis or `tol_da`/`dup_da` on the ppm axis; never read as the other unit.
@@ -316,8 +282,10 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.detect", "max_gap") => r.detect.max_gap = num()? as u32,
         ("features.detect", "long_trace") => r.detect.long_trace = num()? as u32,
         ("features.detect", "merge_overlap") => r.detect.merge_overlap = num()?,
-        ("features.detect", "area_from" | "stitch") => set_trace_choice(r, step, k, v)?,
-        ("features.detect", "min_width" | "min_snr") => set_gate(&mut r.detect, k, num()?),
+        ("features.detect", _) if recipe_area::owns(k) => recipe_area::set(r, step, k, v)?,
+        ("features.detect", "min_width" | "min_snr" | "min_sigma") => {
+            set_gate(&mut r.detect, k, num()?)
+        }
         ("features.detect", "grid_touch") => r.detect.grid_touch = num()?,
         ("features.detect", _) if recipe_iso::owns(k) => recipe_iso::set(r, step, k, v)?,
         ("features.detect", _) if PEAK_KEYS.contains(&k) => set_peak(r, step, k, v)?,
@@ -465,14 +433,14 @@ pub fn values(r: &Recipe, step: &str) -> Vec<(String, Value)> {
                 ("max_gap", n(f64::from(r.detect.max_gap))),
                 ("long_trace", n(f64::from(r.detect.long_trace))),
                 ("merge_overlap", n(r.detect.merge_overlap)),
-                ("area_from", Value::Str(area_from(&r.steps.quality).into())),
-                ("stitch", choice(r.detect.stitch_wide, "wide", "strict")),
                 ("min_width", n(r.detect.min_width)),
                 ("min_snr", n(r.detect.min_snr)),
+                ("min_sigma", n(r.detect.min_sigma)),
                 ("grid_touch", n(r.detect.grid_touch)),
                 ("centroid", Value::Str(r.screen.centroid.name().into())),
             ];
             push_peak(&r.detect.peak, &mut v);
+            recipe_area::values(r, &mut v);
             recipe_iso::values(r, &mut v);
             if let Some((a, b)) = r.rt_range {
                 v.push(("rt_range", Value::Arr(vec![n(a), n(b)])));

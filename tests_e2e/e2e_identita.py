@@ -2,11 +2,11 @@
 the best member, the evidence of every link and a small network; two co-eluting features with an unexplained difference stay apart; the table goes back to one row per feature.
 Needs the built site (python3 tools/build_site.py). Run from the repo root: python3 tests_e2e/e2e_identita.py"""
 # covers: TP_Mine/
-import json, os, shutil, subprocess, sys, tempfile, time
+import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import open_mzfinder, ROOT, wait_for_js
-from lib import copy_file as lib_copy_file, write_file as lib_write_file
+from lib_copie import copy_site_file, list_scripts
 
 from lib import free_port; PORT = free_port()
 errs, steps = [], []
@@ -17,9 +17,9 @@ def step(name, fn):
 if not (ROOT / "site" / "index.html").exists():
     print("  ", ("site", "FAIL site/ not built: python3 tools/build_site.py")); sys.exit(0)
 mf = ROOT / "site" / "static" / "mzfinder"
-for f in (ROOT / "TP_Mine" / "js").glob("*.js"): lib_copy_file(f, mf / f.name)
-idx = json.loads((mf / "indice.json").read_text()); idx["js"] = sorted(f.name for f in (ROOT / "TP_Mine" / "js").glob("*.js")); lib_write_file(mf / "indice.json", json.dumps(idx))
-for f in ("libreria-worker.js", "libreria.js", "livelli.js", "livelli-1.js"): lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+for f in (ROOT / "TP_Mine" / "js").glob("*.js"): copy_site_file(f, mf / f.name)
+list_scripts(ROOT / "site", [f.name for f in (ROOT / "TP_Mine" / "js").glob("*.js")])
+for f in ("libreria-worker.js", "libreria.js", "livelli.js", "livelli-1.js"): copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 P, M0 = 1.00727646688, 300.1
 RAMP, OTHER = [1.0, 2.5, 4.0, 3.0, 6.0], [5.0, 1.0, 4.0, 6.0, 0.5]

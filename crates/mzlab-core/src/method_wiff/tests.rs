@@ -108,3 +108,49 @@ fn component_id_is_read_in_any_case_so_sciex_os_model_names_are_extracted() {
     assert_eq!(find_ci(b"Component Id:", b"COMPONENT id:"), Some(0));
     assert_eq!(find_ci(b"abc", b"zz"), None);
 }
+
+#[test]
+fn the_instrument_record_of_sciex_os_has_no_config_table() {
+    let os = "Mass Spectrometer: SCIEX QTRAP 5500,Firmware Version: 1,Component Id: SCIEX QTRAP 5500,Serial Number: S1".to_string();
+    let state = "Mass Spectrometer:QTRAP 5500:0:,Start of Run - Detailed Status".to_string();
+    let analyst = "Mass Spectrometer:M:0:,Config Table Version: 01,Component ID: M".to_string();
+    let pump = "LCPump: P,Component Id: P,Serial Number: S2".to_string();
+    let log = [pump.clone(), state.clone(), os.clone()];
+    assert_eq!(instrument_record(&log), Some(&os));
+    assert_eq!(instrument_record(&[os, analyst.clone()]), Some(&analyst));
+    assert_eq!(instrument_record(&[pump, state]), None);
+}
+
+#[test]
+fn a_record_cut_by_stray_words_still_names_the_instrument() {
+    let cut = [
+        "Mass Spectrometer:M1 System:0:".to_string(),
+        ", Config Table Ver: 01, Component ID: M1, S/N: S3".to_string(),
+    ];
+    assert_eq!(instrument_record(&cut), Some(&cut[1]));
+    assert_eq!(field(&cut[1], "Component ID:"), Some("M1"));
+}
+
+/// Some firmware writes a description as the component: the model is then the name of the record, and a component that names a model is kept.
+#[test]
+fn a_component_that_only_says_mass_spectrometer_leaves_the_model_to_the_record() {
+    let rec = |name: &str, id: &str| {
+        format!("Mass Spectrometer:{name}:0:,Config Table Version: 01,Component ID: {id},Serial Number: S1")
+    };
+    for (name, id, want) in [
+        (
+            "4000 Q TRAP",
+            "Quadrupole LC/MS/MS Mass Spectr",
+            "4000 Q TRAP",
+        ),
+        (
+            "Triple Quad 5500+",
+            "5500+ MASS SPECTROMETER",
+            "Triple Quad 5500+",
+        ),
+        ("QTRAP 6500+ Low Mass", "QTRAP 6500+", "QTRAP 6500+"),
+        ("", "5500+ MASS SPECTROMETER", "5500+ MASS SPECTROMETER"),
+    ] {
+        assert_eq!(model_of(&rec(name, id)), Some(want), "{name} / {id}");
+    }
+}

@@ -1,10 +1,11 @@
 //! The opt-in formation-decay fit of `quant.kinetics@1`: a product ion listed in `products` rises from the parent and decays, so it is fitted with
 //! the consecutive model `mzlab_core::kinetics::fit_consecutive` instead of a first-order decay. The parent's k1 is taken from the parent's own
-//! first-order fit in the same series (`parent`) or given (`k1`). Nothing here runs, and no key is written, when `products` is empty.
+//! first-order fit in the same series (`parent`) or given (`k1`). The time of the maximum is also given over the half-life of the parent, per series and
+//! over the series (`products_json`). Nothing here runs, and no key is written, when `products` is empty.
 
 use mzlab_core::json::Value;
-use mzlab_core::jsonb::{num, text};
-use mzlab_core::kinetics::fit_consecutive;
+use mzlab_core::jsonb::{num, opt, text, Obj};
+use mzlab_core::kinetics::{at_slowest, fit_consecutive, tmax};
 use mzlab_core::stats::wspearman;
 
 use super::kinetics::{data_of, r2_of, unfit, Choice, File, Pt};
@@ -79,17 +80,67 @@ pub(super) fn formation_json(
     ));
     let (f, sse) = fit_consecutive(&d.t, &d.y, k1, set.boot, set.seed);
     let reliable = d.y.len() >= 5;
-    let o = head
+    let half = std::f64::consts::LN_2 / k1;
+    let last = d.times[d.times.len() - 1];
+    let f = f.done();
+    let get = |k: &str| f.get(k).and_then(Value::f64);
+    // both count from the time the curve counts from
+    let zero = get("t_zero").unwrap_or(0.0);
+    let t_max = get("t_max").unwrap_or(f64::NAN);
+    let rising =
+        t_max.is_nan() || t_max >= last || get("k2").is_some_and(|k2| at_slowest(&d.t, k2));
+    let r = tmax::ratio(t_max - zero, last - zero, half, rising);
+    let mut o = head
         .put(
             "times",
             Value::Arr(d.times.iter().map(|v| num(*v)).collect()),
         )
         .n("k1", k1)
-        .put("k1_source", text(&source))
-        .extend(f)
+        .put("k1_source", text(&source));
+    for (k, v) in f.entries() {
+        o.set(k, v.clone());
+    }
+    let o = o
+        .n("parent_half_life", half)
+        .put("tmax_over_half_life", opt(r.map(|r| r.value)))
+        .b("still_rising", rising)
         .put("r2", r2_of(&d.y, sse))
         .n("spearman_time", wspearman(&d.t, &d.y, None))
         .b("reliable", reliable)
         .done();
-    (o, if reliable { vec![] } else { vec!["fewPoints"] })
+    let flags = [
+        (!reliable, "fewPoints"),
+        (o.get("t_zero").is_some(), "lateStart"),
+    ];
+    (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
+}
+
+/// Per product, over the series: the median and the range of `tmax_over_half_life` (`tmax::summary`); `n_series` counts the ones without a fit too.
+pub(super) fn products_json(set: &Set, fits: &[Value]) -> Vec<Value> {
+    let of = |f: &Value| {
+        Some(tmax::Ratio {
+            value: f.get("tmax_over_half_life")?.f64()?,
+            still_rising: f.get("still_rising")?.bool()?,
+        })
+    };
+    let mut ids: Vec<&String> = Vec::new();
+    for p in &set.products {
+        if !ids.contains(&p) {
+            ids.push(p);
+        }
+    }
+    ids.into_iter()
+        .filter_map(|p| {
+            let own: Vec<&Value> = fits
+                .iter()
+                .filter(|f| f.get("id").and_then(Value::str) == Some(p))
+                .collect();
+            let ratios: Vec<tmax::Ratio> = own.iter().filter_map(|f| of(f)).collect();
+            let head = Obj::new()
+                .put("id", text(p))
+                .i("n_series", own.len() as i64);
+            let sum = tmax::summary(&ratios).map_or(Value::Null, Obj::done);
+            (!own.is_empty()).then(|| head.put("tmax_over_half_life", sum).done())
+        })
+        .collect()
 }

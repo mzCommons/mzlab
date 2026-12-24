@@ -49,6 +49,18 @@ fn a_precursor_list_cycling_over_the_run_is_prm_with_or_without_survey() {
     assert_eq!(kind(true, &tied), Some(("PRM", "precursor_list_cycling")));
 }
 
+/// A triple quadrupole that alternates a full scan and the product ions of one ion: no scan was picked from the survey.
+#[test]
+fn one_ion_in_many_scans_is_the_ion_of_the_method() {
+    for tied in [false, true] {
+        let v = cycle(&[512.8, 512.8], 1.0, 30, tied);
+        assert_eq!(kind(tied, &v), Some(("PRM", "precursor_list_cycling")));
+    }
+    // a few scans of one ion tied to a survey can be an excerpt of a DDA run
+    let few = cycle(&[512.8], 1.0, 8, true);
+    assert_eq!(kind(true, &few), Some(("DDA", "tied_to_survey")));
+}
+
 #[test]
 fn a_dda_run_stays_dda_and_untied_scans_stay_ms2() {
     let v: Vec<Scan> = (0..60)
@@ -62,12 +74,46 @@ fn a_dda_run_stays_dda_and_untied_scans_stay_ms2() {
 }
 
 #[test]
+fn a_dda_run_cut_in_time_stays_dda_though_its_first_scans_lost_their_survey() {
+    // the background ions of a sparse run come back all the time: over 5 scans per centre, as in a precursor list
+    let mut v: Vec<Scan> = (0..300)
+        .map(|i| {
+            let ion = if i % 8 == 0 {
+                310.0 + 2.7 * i as f64
+            } else {
+                301.0 + 11.3 * (i % 7) as f64
+            };
+            ms2(i as f64 * 0.01, ion, 2.0, i >= 2)
+        })
+        .collect();
+    assert_eq!(kind(true, &v), Some(("DDA", "tied_to_survey")));
+    let survey = Scan {
+        level: 1,
+        ..Default::default()
+    };
+    assert!(of_file(&[&survey], &v.iter().collect::<Vec<_>>()).1);
+    // a scan without its survey in the middle of the run is no cut
+    v[150].parent = None;
+    assert_eq!(kind(true, &v), Some(("PRM", "precursor_list_cycling")));
+}
+
+#[test]
 fn scans_without_windows_have_no_rule() {
     let v = vec![Scan {
         level: 2,
         ..Default::default()
     }];
     assert_eq!(kind(true, &v), None);
+    // each after a survey scan, but nothing was picked from it: no DDA
+    let all_ions = Scan {
+        parent: Some(1),
+        ..v[0].clone()
+    };
+    let survey = Scan {
+        level: 1,
+        ..Default::default()
+    };
+    assert_eq!(of_file(&[&survey], &[&all_ions, &all_ions]), (None, false));
 }
 
 #[test]
@@ -169,4 +215,73 @@ fn a_dense_dda_run_is_dda_by_the_flag_and_dia_without_it() {
         kind(true, &flag(dense, false)),
         Some(("DIA", "tiled_windows_cycling"))
     );
+}
+
+/// A file cut to one or two cycles is what it was cut from: wide windows that tile the range, or one as wide as MSe, are no DDA.
+#[test]
+fn a_short_excerpt_of_a_wide_window_run_is_dia() {
+    let dia = Some(("DIA", "wide_windows_cycling"));
+    let swath: Vec<f64> = (0..20).map(|i| 412.0 + 24.0 * i as f64).collect();
+    for cycles in [1, 2] {
+        assert_eq!(kind(true, &cycle(&swath, 25.0, cycles, true)), dia);
+        assert_eq!(kind(true, &cycle(&[600.0], 1100.0, cycles, true)), dia);
+    }
+    // 5 m/z windows whose edges are rounded in the file
+    assert_eq!(kind(true, &cycle(&[402.5, 460.0], 4.9999, 4, true)), dia);
+    // a few wide-ish picks far apart stay DDA
+    let picks = cycle(&[301.1, 455.3, 512.8], 8.0, 1, true);
+    assert_eq!(kind(true, &picks), Some(("DDA", "tied_to_survey")));
+}
+
+#[test]
+fn a_waters_mse_has_no_window_and_is_dia() {
+    let scan = |filter: &str| Scan {
+        level: 2,
+        filter: filter.into(),
+        parent: Some(1),
+        ..Default::default()
+    };
+    let mse = vec![scan("function 2 MSe"); 4];
+    assert_eq!(kind(true, &mse), Some(("DIA", "mse_whole_range")));
+    assert_eq!(kind(false, &mse), None);
+    let mut mixed = mse;
+    mixed.push(scan("function 4 MS/MS"));
+    assert_eq!(kind(true, &mixed), None);
+    assert_eq!(kind(true, &[scan("function 2")]), None);
+}
+
+/// Pairs of precursors, each pair in its own time window of 1 min in a run of 12 min, as a scheduled PRM.
+fn scheduled(d: bool) -> Vec<Scan> {
+    let mut v = Vec::new();
+    for (k, pair) in [[301.1, 306.1], [455.3, 460.3], [512.8, 517.8]]
+        .iter()
+        .enumerate()
+    {
+        for i in 0..20 {
+            for m in pair {
+                let mut s = ms2(1.0 + 4.0 * k as f64 + 0.05 * i as f64, *m, 1.2, true);
+                s.filter = format!(
+                    "FTMS + p NSI {}Full ms2 {m}@hcd27.00 [120.0000-900.0000]",
+                    if d { "d " } else { "" }
+                );
+                v.push(s);
+            }
+        }
+    }
+    v
+}
+
+#[test]
+fn a_scheduled_precursor_list_is_prm_by_its_filters_and_dda_with_the_flag() {
+    let v = scheduled(false);
+    assert!(!cycling(&v.iter().collect::<Vec<_>>()));
+    assert_eq!(kind(true, &v), Some(("PRM", "precursor_list_cycling")));
+    assert_eq!(
+        kind(true, &scheduled(true)),
+        Some(("DDA", "tied_to_survey"))
+    );
+    // another maker states nothing in a filter: the scans tied to a survey stay DDA
+    let mut silent = scheduled(false);
+    silent.iter_mut().for_each(|s| s.filter.clear());
+    assert_eq!(kind(true, &silent), Some(("DDA", "tied_to_survey")));
 }

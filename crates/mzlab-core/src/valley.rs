@@ -3,7 +3,7 @@
 //! noise of a tail never splits it and a shoulder (no minimum between two maxima) is never split. The parts share the baseline and the split
 //! points, so their areas add up to the area of the whole window (`manint`, `mzlab-cli peak split`).
 
-use crate::baseline::integrate;
+use crate::baseline::{floor, integrate_held, Baseline};
 
 /// The default depth: the smaller peak rises above the valley by a tenth of the highest point.
 pub const DEPTH: f64 = 0.1;
@@ -81,7 +81,21 @@ pub struct Part {
     pub pv: Option<f64>,
 }
 
-/// The parts of the window `lo..=hi` cut at `cuts` (points inside it; the others ignored), all against the same `line`. Hp/Hv of a part: its height
+/// `parts` against a baseline of the user (`Baseline::at` and its corner).
+pub fn parts_on(
+    t: &[f64],
+    y: &[f64],
+    lo: usize,
+    hi: usize,
+    cuts: &[usize],
+    base: Baseline,
+) -> Vec<Part> {
+    let z = floor(y);
+    let line = |x: f64| base.at(x, z).unwrap_or(0.0);
+    parts(t, y, lo, hi, cuts, line, base.corner(z))
+}
+
+/// The parts of the window `lo..=hi` cut at `cuts` (points inside it; the others ignored), all against the same `line` (`corner`: `Baseline::corner`). Hp/Hv of a part: its height
 /// over the higher of the valleys next to it (Ph. Eur. 2.2.46 gives the value of the smaller peak).
 pub fn parts(
     t: &[f64],
@@ -90,6 +104,7 @@ pub fn parts(
     hi: usize,
     cuts: &[usize],
     line: impl Fn(f64) -> f64,
+    corner: Option<f64>,
 ) -> Vec<Part> {
     let mut b = vec![lo];
     b.extend(cuts.iter().copied().filter(|&k| k > lo && k < hi));
@@ -100,7 +115,7 @@ pub fn parts(
     b.windows(2)
         .enumerate()
         .map(|(i, w)| {
-            let r = integrate(t, y, w[0], w[1], &line);
+            let r = integrate_held(t, y, w[0], w[1], &line, corner);
             let v = [
                 (i > 0).then(|| hv(w[0])),
                 (i + 2 < b.len()).then(|| hv(w[1])),

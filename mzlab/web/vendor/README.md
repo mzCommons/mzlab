@@ -9,4 +9,5 @@
 
 ## Hand changes to the Ketcher build (redo them after every rebuild; SEC-DRAW-FRAME-ORIGIN)
 - `ketcher/assets/index-CVWz0NsB.js`: the Indigo `new Worker(url, opts)` call starts the worker from a `blob:` module (`import "<url>"`) when `self.origin === "null"`, that is when the editor runs in a frame without `allow-same-origin`. Same-origin frames keep the plain call.
+- `ketcher/assets/index-CVWz0NsB.js`: `python3 tools/ketcher_fast_edit.py` (repeatable) makes an edit redraw only the atoms that depend on it and stops Raphael from turning a path into text again for every path of its list (DRAW-EDIT-SPEED).
 - `ketcher/opaque-shim.js` (new, loaded first by `ketcher/index.html`): gives Ketcher in-memory `localStorage` and `sessionStorage` when the browser refuses them in an opaque origin.

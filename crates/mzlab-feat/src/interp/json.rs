@@ -64,6 +64,12 @@ fn change(o: &mut Out, r: &RowInterp) {
     o.raw(",\"change\":");
     let Some(c) = r.change.first() else {
         o.raw("null");
+        // only a product with no change, so the other rows keep their bytes
+        if let Some(why) = r.why {
+            o.raw(",\"why\":{\"by\":").str(why);
+            from(o, r);
+            o.raw("}");
+        }
         return;
     };
     o.raw("{\"delta\":")
@@ -79,6 +85,22 @@ fn change(o: &mut Out, r: &RowInterp) {
     if !c.provenance.is_empty() {
         o.raw(",\"provenance\":").str(&c.provenance);
     }
+    // the structure the list gave for this product, and the predicted logP of that structure (Crippen, as Drawing); none of them without a structure
+    if !c.smiles.is_empty() {
+        o.raw(",\"smiles\":").str(&c.smiles);
+        if let Some(p) = crate::chem::logp_pred::of(&c.smiles) {
+            o.raw(",\"logp_pred\":").num(p);
+        }
+    }
+    // only a change read on another ion of the family, so the other rows keep their bytes
+    if let Some((mz, role)) = r.on {
+        o.raw(",\"on\":{\"mz\":")
+            .num(round(mz, 5))
+            .raw(",\"role\":")
+            .str(crate::table::role_name(role))
+            .raw("}");
+    }
+    from(o, r);
     o.raw(",\"alternatives\":[");
     for (i, a) in r.change[1..].iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -91,6 +113,16 @@ fn change(o: &mut Out, r: &RowInterp) {
             .raw("}");
     }
     o.raw("]}");
+}
+
+/// The row and the rule of the network, when they explain the row.
+fn from(o: &mut Out, r: &RowInterp) {
+    if let Some((id, rule)) = &r.from {
+        o.raw(",\"from\":")
+            .int(i64::from(*id))
+            .raw(",\"rule\":")
+            .str(rule);
+    }
 }
 
 fn ms1(o: &mut Out, r: &RowInterp) {

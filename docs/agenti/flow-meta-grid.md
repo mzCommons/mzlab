@@ -5,7 +5,7 @@ English only. A virtual-row ARIA grid (`role=grid`, `aria-rowcount`, `aria-colin
 ## Document and saving
 - `F.metaGrid(S, input)` (`F.samplesEditor` calls it): the document lives in `S.samples[input.name]`; any other document is not a `samples/1` and the grid starts empty. With no document and with files open in Data, it opens by itself: `F.samplesFromData` → `propose` → `from_file` with polarity, ranges, scans and instrument read from `E.files`.
 - Every edit shows at once; 120 ms after `F.samplesSet` it computes the canonical SHA-256 (`SAMPLES_DOC.canonical`, in `input.sha256`) and `validate` redraws the warnings. The saved document therefore has the same SHA as `SAMPLES_DOC.canonical`.
-- `F.metaImport(S, input, text)`: `csv_read` (`,` `;` tab; `F.META_HEADERS` renames "Time (min)", "Series"...) and merge by file+sample or SHA-256: known rows are overwritten keeping the file data, new ones are added, free columns are merged.
+- `F.metaImport(S, input, text)`: `csv_over` (`samples.md`) on the document, or on the files open in Data: only the filled cells of a row change its file, a row that names no open file is added and counted in `absent`.
 
 ## Columns
 - Fixed and editable: `file`, `sub_sample`, `sample_id`, `kind`, `matrix`, `series`, `group`, `time`, `time_unit`, `replicate`, `batch`, `concentration`, `concentration_unit`, `note`; then the free columns of `columns` (text, number, category), then read-only polarity, re-injection, acquired, instrument, m/z and RT range, scans.

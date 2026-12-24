@@ -7,8 +7,8 @@ const COMP = (() => {
   const KEY = NOMI.KEY("comp");
   const P_CHNO = I18N.t("comp.preset.chnosp"), BUILTIN = { [I18N.t("comp.preset.organic")]: "C:0-60,H:0-120,N:0-10,O:0-12", [P_CHNO]: "C:0-60,H:0-120,N:0-10,O:0-12,S:0-3,P:0-3",
     [I18N.t("comp.preset.halogens")]: "C:0-60,H:0-120,N:0-10,O:0-12,S:0-3,P:0-3,F:0-6,Cl:0-3,Br:0-2" };
-  const IONS = [["[M+H]+", "[M+H]⁺"], ["[M+NH4]+", "[M+NH₄]⁺"], ["[M+Na]+", "[M+Na]⁺"], ["[M+K]+", "[M+K]⁺"], ["[M]+", I18N.t("comp.ion.plus")], ["M+.", I18N.t("comp.ion.radical")],
-    ["[M-H]-", "[M−H]⁻"], ["[M+Cl]-", "[M+Cl]⁻"], ["[M+HCOO]-", "[M+HCOO]⁻"], ["[M]-", I18N.t("comp.ion.minus")]];
+  const IONS = [["[M+H]+", "[M+H]⁺"], ["[M+NH4]+", "[M+NH₄]⁺"], ["[M+Na]+", "[M+Na]⁺"], ["[M+K]+", "[M+K]⁺"], ["[M+H-H2O]+", "[M+H−H₂O]⁺"], ["[M]+", I18N.t("comp.ion.plus")], ["M+.", I18N.t("comp.ion.radical")],
+    ["[M-H]-", "[M−H]⁻"], ["[M+Cl]-", "[M+Cl]⁻"], ["[M+HCOO]-", "[M+HCOO]⁻"], ["[M+CH3COO]-", "[M+CH₃COO]⁻"], ["[M]-", I18N.t("comp.ion.minus")]];
   const RULES = [["HC", I18N.t("comp.rule.HC")], ["NC", I18N.t("comp.rule.NC")], ["OC", I18N.t("comp.rule.OC")], ["PC", I18N.t("comp.rule.PC")], ["SC", I18N.t("comp.rule.SC")], ["FC", I18N.t("comp.rule.FC")], ["ClC", I18N.t("comp.rule.ClC")], ["BrC", I18N.t("comp.rule.BrC")], ["LEWIS", "Lewis"], ["SENIOR", "Senior"]];
   const rd = () => { return lsObj(KEY); };
   const wr = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* not available */ } };
@@ -114,7 +114,7 @@ const COMP = (() => {
             const det = i => {
               const r = j.results[i], pk = r.iso.peaks || [];
               $("#cmp-out").querySelectorAll("tr[data-i]").forEach(t => { t.style.background = +t.dataset.i === i ? "var(--sel, rgba(120,160,255,.2))" : ""; });
-              $("#cmp-det").innerHTML = `<div><b>${fmtFormula(r.formula)}</b> · ${I18N.t("comp.det.title")}</div><div class="muted sm">${I18N.t("comp.det.limits", { r: sc.r200, p: sc.sppm, s: Math.round(sc.sint * 100), mn: 1, w: q.w || "1,2,1" })}</div>
+              $("#cmp-det").innerHTML = `<div><b>${fmtFormula(r.formula)}</b>: ${I18N.t("comp.det.title")}</div><div class="muted sm">${I18N.t("comp.det.limits", { r: sc.r200, p: sc.sppm, s: Math.round(sc.sint * 100), mn: 1, w: q.w || "1,2,1" })}</div>
                 <table class="lct"><tr><th class="num">m/z</th><th class="num">${I18N.t("comp.det.th")}</th><th class="num">${I18N.t("comp.det.obs")}</th><th class="num">Δ ppm</th><th class="num">${I18N.t("comp.det.tm")}</th><th class="num">${I18N.t("comp.det.ti")}</th><th class="num">${I18N.t("comp.det.w")}</th><th class="num">${I18N.t("comp.det.contrib")}</th></tr>
                 ${pk.map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">${x.rel.toFixed(1)}</td><td class="num">${x.obs_rel == null ? I18N.t("comp.det.missing") : x.obs_rel.toFixed(1)}</td><td class="num">${x.d_ppm == null ? "" : x.d_ppm.toFixed(1)}</td><td class="num">${f2(x.t_mass)}</td><td class="num">${f2(x.t_int)}</td><td class="num">${f2(x.w)}</td><td class="num">${f2(x.w * x.t)}</td></tr>`).join("")}
                 ${(r.iso.extra || []).map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">–</td><td class="num">${x.rel.toFixed(1)}</td><td></td><td colspan="3" class="muted sm">${I18N.t("comp.det.extra")}</td><td class="num">${f2(x.w)}</td></tr>`).join("")}</table>`;
@@ -135,7 +135,7 @@ const COMP = (() => {
   // ---------------------------------------------------------------- «Albero MSn» (WP-H4): the fragmentation paths of an MSn file (server: mzlab/chem/msntree.py, /api/msntree)
   async function tree(k, formula) {
     const f = E.files[k], ph = (/** @type {any} */ x) => String(x && x.file).split("#")[0], dda = !formula && E.files.some(x => x && x.dda && ph(x) === ph(f));
-    big(I18N.t("tree.title"), `${dda ? '<div id="mt-tabs"></div><div id="mt-pexp" role="tabpanel" aria-labelledby="mt-texp"></div><div id="mt-ptree" role="tabpanel" aria-labelledby="mt-ttree" hidden>' : "<div>"}<div class="muted sm" style="margin-bottom:6px">${I18N.t("tree.note")}</div>
+    big(I18N.t("tree.title") + (f && f.label ? ": " + f.label : ""), `${dda ? '<div id="mt-tabs"></div><div id="mt-pexp" role="tabpanel" aria-labelledby="mt-texp"></div><div id="mt-ptree" role="tabpanel" aria-labelledby="mt-ttree" hidden>' : "<div>"}<div class="muted sm" style="margin-bottom:6px">${I18N.t("tree.note")}</div>
       <div class="cmp-grid"><label>${I18N.t("tree.formula")} <input id="mt-f" value="${EH(formula || "")}" placeholder="${I18N.t("tree.formula.ph")}" style="width:200px"></label>
         <button id="mt-go" type="button" class="go">${I18N.t("comp.go")}</button></div><div id="mt-out" style="margin-top:8px"></div></div>`, () => {
       const go = async () => {

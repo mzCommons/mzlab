@@ -281,7 +281,7 @@ fn only_the_user_changes_a_user_decision() {
     assert_eq!((actor_of(&old, 0), actor_of(&old, 1)), ("user", "auto"));
     let user = table(&[&row("2b", "ann", "user")]);
     for actor in ["agent", "auto"] {
-        let (merged, stats) = merge_decisions(&user, &table(&[&row("3", "ann", actor)]));
+        let (merged, stats) = merge_decisions(&user, &table(&[&row("3", "ann", actor)]), &[]);
         assert_eq!(
             (stats.refused, stats.added, stats.replaced),
             (1, 0, 0),
@@ -290,12 +290,12 @@ fn only_the_user_changes_a_user_decision() {
         assert_eq!(merged.rows, user.rows, "{actor}: nothing written");
     }
     let agent = table(&[&row("3", "bot", "agent")]);
-    let (merged, stats) = merge_decisions(&agent, &table(&[&row("2b", "ann", "user")]));
+    let (merged, stats) = merge_decisions(&agent, &table(&[&row("2b", "ann", "user")]), &[]);
     assert_eq!(
         (stats.added, merged.len(), actor_of(&merged, 1)),
         (1, 2, "user")
     );
-    let (_, stats) = merge_decisions(&agent, &table(&[&row("2b", "bot", "agent")]));
+    let (_, stats) = merge_decisions(&agent, &table(&[&row("2b", "bot", "agent")]), &[]);
     assert_eq!(
         stats.replaced, 1,
         "an agent revises its own decision of the day"
@@ -323,22 +323,25 @@ fn merge_replaces_the_row_of_the_same_day_and_reviewer_and_adds_the_others() {
     };
     let existing = table(&[&day("2b", "2026-09-24", "ann")]);
     let same_day = table(&[&day("3", "2026-09-24", "ann")]);
-    let (merged, stats) = merge_decisions(&existing, &same_day);
+    let (merged, stats) = merge_decisions(&existing, &same_day, &[]);
     assert_eq!((stats.replaced, stats.added, stats.unchanged), (1, 0, 0));
     assert_eq!((merged.len(), merged.get(0, "level")), (1, "3"));
-    let (merged, stats) = merge_decisions(&existing, &table(&[&day("3", "2026-09-30", "ann")]));
+    let (merged, stats) =
+        merge_decisions(&existing, &table(&[&day("3", "2026-09-30", "ann")]), &[]);
     assert_eq!((stats.replaced, stats.added, stats.unchanged), (0, 1, 0));
     assert_eq!(
         (merged.len(), merged.get(0, "level"), merged.get(1, "level")),
         (2, "2b", "3")
     );
-    let (merged, stats) = merge_decisions(&existing, &table(&[&day("3", "2026-09-24", "bob")]));
+    let (merged, stats) =
+        merge_decisions(&existing, &table(&[&day("3", "2026-09-24", "bob")]), &[]);
     assert_eq!(
         (stats.added, merged.len()),
         (1, 2),
         "another reviewer adds a row"
     );
-    let (merged, stats) = merge_decisions(&existing, &table(&[&day("2b", "2026-10-01", "bob")]));
+    let (merged, stats) =
+        merge_decisions(&existing, &table(&[&day("2b", "2026-10-01", "bob")]), &[]);
     assert_eq!(
         (stats.unchanged, merged.len()),
         (1, 1),
@@ -354,7 +357,7 @@ fn merge_replaces_the_row_of_the_same_day_and_reviewer_and_adds_the_others() {
         ("decided_by", "ann"),
         ("justification", "x"),
     ];
-    let (merged, stats) = merge_decisions(&existing, &table(&[&moved]));
+    let (merged, stats) = merge_decisions(&existing, &table(&[&moved]), &[]);
     assert_eq!(
         (stats.added, merged.len()),
         (1, 2),
@@ -369,7 +372,7 @@ fn merge_replaces_the_row_of_the_same_day_and_reviewer_and_adds_the_others() {
         ("decided_on", "2026-10-02"),
         ("decided_by", "ann"),
     ];
-    let (merged, _) = merge_decisions(&existing, &table(&[&other]));
+    let (merged, _) = merge_decisions(&existing, &table(&[&other]), &[]);
     assert_eq!(merged.len(), 2);
 }
 
@@ -426,7 +429,7 @@ fn a_file_with_the_run_columns_is_read_and_written_back_unchanged_and_an_old_one
     );
     assert_eq!(write_feature_decisions(&t), new);
     // a new row without a run keeps the columns of the file and leaves them empty
-    let (merged, _) = merge_decisions(&t, &t);
+    let (merged, _) = merge_decisions(&t, &t, &[]);
     assert_eq!(write_feature_decisions(&merged), new);
 }
 

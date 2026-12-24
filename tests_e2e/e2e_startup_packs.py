@@ -45,6 +45,12 @@ def check(name, ok, detail=""):
 def ready(pg):
     pg.wait_for_function("() => window.qqReady === true && document.readyState === 'complete' && window.__p && __p.atLoad !== null", timeout=90000)
 
+PAGE = "(new page)"      # in the list of the files asked for: the isolation reload of a first visit starts a second page, before or after the snapshot
+def pages_of(asked):
+    """The files asked for by each page of a visit."""
+    cut = [i for i, a in enumerate(asked) if a == PAGE] + [len(asked)]
+    return [asked[i + 1:j] for i, j in zip(cut, cut[1:])]
+
 def visit(b, url, names, lazy=None, route=None, tauri=False, wait=True, also=None):
     """One first visit in a new context: (snapshot, script files the page asked for, packs it asked for, console lines).
     With a route the context has no service worker, which would answer past the route."""
@@ -57,6 +63,7 @@ def visit(b, url, names, lazy=None, route=None, tauri=False, wait=True, also=Non
     pg = ctx.new_page()
     asked, packs, lines = [], [], []
     pg.on("request", lambda r: (packs if PACK.search(r.url) else asked).append(r.url.split("/static/", 1)[-1]) if "/static/" in r.url and (r.resource_type == "script" or PACK.search(r.url)) else None)
+    pg.on("framenavigated", lambda f: asked.append(PAGE) if f == pg.main_frame else None)
     pg.on("console", lambda m: lines.append(m.type + ": " + m.text[:300]))
     pg.on("pageerror", lambda e: lines.append("pageerror: " + str(e)[:300]))
     pg.goto(url)
@@ -112,7 +119,8 @@ try:
         ran = [n for n in packed["order"] if n in todo]
         check("packed scripts and files together in the order of the list", ran == todo, str([(a, b) for a, b in zip(ran, todo) if a != b][:3]))
         ahead = [n for n in startup_packs.classic(SITE / "static") if n not in MEMBERS]
-        check("the files between the packed scripts are asked for once each", ahead and all(asked.count(n) == 1 for n in ahead), str({n: asked.count(n) for n in ahead}))
+        check("the files between the packed scripts are asked for once each", ahead and all(any(n in pg for pg in pages_of(asked)) and all(pg.count(n) <= 1 for pg in pages_of(asked)) for n in ahead),
+              str([{n: pg.count(n) for n in ahead if pg.count(n) != 1} for pg in pages_of(asked)]))
         # xlsx.js is read on first use (carica.js): asked for here while the packs are still on their way
         early, _, _, lines = visit(b, URL + "#/data", LIST, lazy="xlsx.js")
         tags = early["src"]

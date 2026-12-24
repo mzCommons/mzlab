@@ -11,7 +11,7 @@
     qc: ["schema", "file", "groups", "standard_cv", "blanks", "m1_over_m", "discarded"], blank: ["file", "rows", "rows_with_peak"], m1: ["rows", "min", "median", "max"], rejected: ["rule", "rows"], qcFile: ["file", "detected", "targeted", "filled", "absent", "total_area"], qcGroup: ["kind", "group", "time_min", "file", "rows", "median_cv"],
     view: ["digest", "rows", "factors", "counts"],
     row: ["schema", "id", "mz", "rt", "rt_lo", "rt_hi", "charge", "quality", "iso_m1", "ms2", "ident", "cells"], rowQuality: ["shape", "snr", "fwhm", "flags"], rowMs2: ["file", "purity"], rowIdent: ["neutral", "adduct", "sources"], rowCell: ["file", "type", "time", "area", "height", "apex_rt", "width", "state"],
-    traces: ["schema", "id", "mz", "ppm", "xic", "ms1", "ms2"], traceXic: ["file", "rt", "y"], traceMs1: ["file", "rt", "mz", "y"], traceMs2: ["file", "prec", "mz", "y"], counts: ["rows", "kept", "discarded"],
+    traces: ["schema", "id", "mz", "ppm", "xic", "ms1", "ms2"], traceXic: ["file", "rt", "y"], traceMs1: ["file", "rt", "mz", "y"], traceMs2: ["file", "prec", "own", "mz", "y"], counts: ["rows", "kept", "discarded"],
     plausible: ["schema", "rows", "summary", "checks"], plausibleCheck: ["id", "flag", "count", "limit", "rows", "missing"],
     report: ["crate", "table_sha256", "samples_sha256", "rows", "file", "cells", "view", "qc"], cells: ["detected", "targeted", "filled", "absent"], reportView: ["params", "counts"], rows: ["hojas"], sheet: ["nombre", "filas"],
   };
@@ -45,10 +45,13 @@
     return JSON.stringify(doc);
   }
 
+  /** the .mzidx of the files of the table, in its order: `a.paths()` where the caller knows them, else the plain path of each name */
+  const indexPaths = async (/** @type {any} */ a) => (a.paths ? a.paths() : a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx"));
+
   /** the traces of a row from the .mzidx of the series, read by the pool (OPFS in the page, the index folder in the app); `a.pool` gives it */
   async function tracesVia(/** @type {any} */ a, /** @type {Uint8Array} */ bytes, /** @type {string} */ samples, /** @type {number} */ id, /** @type {number} */ ppm) {
     const pool = await a.pool();
-    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
+    return pool.rowTraces({ table: bytes, samples, sha: await G.UNT.sha256Hex(bytes), id, ppm, paths: await indexPaths(a) });
   }
 
   /** the `row_traces/2` text the card draws its charts from; "" when the .mzidx cannot be read (the page then says that no trace was read) */
@@ -66,7 +69,7 @@
     /** @type {Map<number, any>} */ const rows = new Map();
     /** @type {Promise<{ pool: any, table: Uint8Array }> | null} */ let built = null;
     const registry = typeof o.registry === "string" ? o.registry : o.registry ? new TextDecoder().decode(o.registry) : "";
-    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: a.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") }) }))));
+    const build = () => built || (built = ((p) => { if (onBuilt) onBuilt(p.then(b => b.table)); return p; })(a.pool().then(async (/** @type {any} */ pool) => ({ pool, table: await pool.interpBuild({ table: bytes, parent: o.parent, registry, polarity: o.pol < 0 ? -1 : 1, infusion: o.infusion, paths: await indexPaths(a) }) }))));
     return {
       interp: async (/** @type {number} */ id) => {
         if (rows.has(id)) return rows.get(id);
@@ -120,18 +123,22 @@
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),
+      // the mobility and the CCS of the rows (`row-mobility/1`): what to read in each file, or the document of the answers (the bytes of the app and of `mzlab-cli table mobility`)
+      mobility: async (/** @type {string} */ request) => run(() => m.table_mobility(read, size, samples, request)),
       // «Compare with table» (`tablediff/1`): this table against the bytes of another `.mzfeat` (the bytes of the app and of `mzlab-cli table diff`)
       diff: (/** @type {Uint8Array} */ other, /** @type {string} */ params) => run(() => m.table_diff(read, size, (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => other.slice(off, off + len), other.length, params, samples, false)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
-      // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
+      // feature-card/1: the table's side from `slots`, the page drawn by `msngrafo` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
-      card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msnfigura"), mk = dec ? await engine(a.base, "molkit") : null;
+      card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msngrafo"), mk = dec ? await engine(a.base, "molkit") : null;
         return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, uv || undefined, mk ? mk.card_decisions(dec) : undefined, a.output || "", sha, window.MZLAB_BUILD || "")); },
       // the assistant's structure proposals (TP_Mine/lazy/struct-ai.js): the card's docs (`slots`), the task and the checked answer (`molkit`, the bytes of the app and of `llm context`)
       cardDocs: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_card_docs(read, size, samples, id, a.output || "", a.links || "")); },
       structure: async (/** @type {"structure_task" | "structure_proposals"} */ kind, /** @type {string} */ req) => { const mk = await engine(a.base, "molkit"); return run(() => mk[kind](req)); },
       tpTable: () => JSON.parse(run(() => m.tp_table(read, size, samples, ""))),
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
+      // the fifteen checks (`tabcheck/1`) the assistant of the Flow reads
+      check: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_check(read, size, samples, spec, a.pol, ""))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
@@ -175,6 +182,7 @@
       slots: async (/** @type {number} */ id) => JSON.parse(await V("slots", "", { id, output: a.output || "", links: a.links || "", pillars: a.pillars || "", semi: a.semi || "" })),
       kinetics: async (/** @type {number} */ id) => JSON.parse(await V("kinetics", "", { id, output: a.output || "" })),
       tags: async (/** @type {string} */ request) => V("tags", "", { request }),
+      mobility: async (/** @type {string} */ request) => V("mobility", "", { request }),
       diff: async (/** @type {Uint8Array} */ other, /** @type {string} */ params, current = () => true) => {
         await gate; const o = await G.UNT.sha256Hex(other);
         // A closed view must not evict the replacement table from the desktop cache.
@@ -191,6 +199,7 @@
       structure: (/** @type {string} */ kind, /** @type {string} */ request) => grafo(kind, request),
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
+      check: async (/** @type {string} */ spec) => JSON.parse(await V("check", spec, { options: "" })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: F,
@@ -266,14 +275,25 @@
     return Math.abs(s.mz[a] - mz) < 0.02 && Math.abs(s.mz[b] - (mz + 1.00336)) < 0.02 && a !== b ? { obs: { mz: [s.mz[a], s.mz[b]], y: [s.y[a], s.y[b]] } } : undefined;
   }
 
+  /** the title of an MS2 whose scan isolated a neighbour of the row, not the row: it is shown, and never searched in a library @param {number} prec */
+  const coIsolated = prec => ({ other: true, label: `MS2 of a co-isolated ion, m/z ${prec.toFixed(4)}`, tip: "No scan isolated the ion of this row. These fragments belong to the ion named in the title." });
+
   /** the charts of a row from its `row_traces/2` (read from the .mzidx, or from the `.mztraces` file a phone holds): the XIC of each file with its group and time from `samples`, the MS1 at the apex with the observed M+1 peak, the MS2; the drawing is TPRIGA's */
   function traceModel(/** @type {any} */ t, /** @type {{ type?: string, time?: number | null }[]} */ samples, /** @type {number} */ mz) {
     return {
       xic: t.xic.map((/** @type {any} */ x, /** @type {number} */ j) => ({ file: x.file, group: samples[j].type, time: samples[j].time, rt: x.rt, y: x.y })),
       spectrum: t.ms1 && t.ms1.mz.length ? { kind: "ms1", mz: t.ms1.mz, y: t.ms1.y, iso: isoOf(t.ms1, mz) } : null,
-      spectrum2: t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y } : null,
+      spectrum2: t.ms2 && t.ms2.mz.length ? { kind: "ms2", mz: t.ms2.mz, y: t.ms2.y, ...(t.ms2.own === false ? coIsolated(t.ms2.prec) : {}) } : null,
     };
   }
 
-  G.PIPEQC = { open, render, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel };
+  /** the line and the band of the XIC chart from a `row/2`: the traces keep the times of their files and the row is in the common time of the series, so both move to the file with
+   * the largest peak, the one of the MS1 spectrum @param {any} row @returns {{ apexRt: number | null, lo: number | null, hi: number | null }} */
+  function peakOf(row) {
+    const top = row.cells.reduce((/** @type {any} */ b, /** @type {any} */ c) => (c.apex_rt != null && (c.area || 0) >= (b ? b.area || 0 : 0) ? c : b), null);
+    const d = top && row.rt != null ? top.apex_rt - row.rt : 0, at = (/** @type {number | null} */ v) => (v == null ? null : v + d);
+    return { apexRt: at(row.rt), lo: at(row.rt_lo), hi: at(row.rt_hi) };
+  }
+
+  G.PIPEQC = { open, render, peakOf, engine, CONTRACT, fmt, WHY, css: qcCss, plausibleHtml, traceModel, base64Of };
 })();

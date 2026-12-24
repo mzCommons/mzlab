@@ -1,6 +1,6 @@
 //! The module `aperti` reads an mzData 1.05 file and an mzML draft named `.xml` (docs/agenti/readers-open.md). The files are built here; the official PSI samples are
 //! checked by `tests/test_mzml_official_wasm.py`.
-#![cfg(feature = "aperti")]
+#![cfg(feature = "mzxml")]
 
 mod common;
 
@@ -166,4 +166,91 @@ fn arrays_that_cannot_be_read_are_an_error_not_an_empty_spectrum() {
     let x = br#"<?xml version="1.0"?><mzML version="0.93"><run id="r"><spectrumList count="1"><spectrum index="0" id="S1" defaultArrayLength="1"><binaryDataArrayList><binaryDataArray dataType="32-bit float"><cvParam accession="MS:1000514"/><binary>AAAAwA==</binary></binaryDataArray><binaryDataArray dataType="32-bit float"><cvParam accession="MS:1000515"/><binary>AAAAwA==</binary></binaryDataArray></binaryDataArrayList></spectrum></spectrumList></run></mzML>"#;
     let mut l = open("tiny.mzML0.93.xml", x.to_vec()).unwrap();
     assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.xml");
+}
+
+#[test]
+fn invalid_metadata_fields_flag_the_spectrum_as_damaged() {
+    let base = file(false, true);
+    let replace_one = |from: &[u8], to: &[u8]| {
+        let pos = base
+            .windows(from.len())
+            .position(|w| w == from)
+            .expect("needle present");
+        let mut out = base.clone();
+        out.splice(pos..pos + from.len(), to.iter().copied());
+        out
+    };
+    let cases: [(&str, usize, usize, Vec<u8>); 5] = [
+        (
+            "bad TimeInMinutes",
+            0,
+            1,
+            replace_one(br#"value="0.1""#, br#"value="0.1X""#),
+        ),
+        (
+            "bad msLevel",
+            1,
+            0,
+            replace_one(br#"msLevel="2""#, br#"msLevel="2X""#),
+        ),
+        (
+            "bad precursor m/z",
+            1,
+            0,
+            replace_one(br#"value="250.5""#, br#"value="250.X""#),
+        ),
+        (
+            "control byte before value",
+            0,
+            1,
+            replace_one(br#" value="0.1""#, b"\x16value=\"0.1\""),
+        ),
+        (
+            "invalid utf8 in Method",
+            1,
+            0,
+            replace_one(br#"value="CID""#, b"value=\"CI\xf8\""),
+        ),
+    ];
+    for (label, bad_k, good_k, bytes) in cases {
+        let mut l = open("bad.mzData", bytes).expect(label);
+        let err = l
+            .scan(0, bad_k)
+            .err()
+            .unwrap_or_else(|| panic!("{label}: expected err.file.xml"));
+        assert_eq!(err.key, "err.file.xml", "{label}");
+        assert!(
+            l.scan(0, good_k).is_ok(),
+            "{label}: healthy scan must still read"
+        );
+        let index = l.index(0).expect(label).to_vec();
+        assert_eq!((index[0].livello, index[1].livello), (1, 2), "{label}");
+        assert!(index.iter().all(|v| v.rt.is_finite()), "{label}");
+        for id in ["TIC", "BPC"] {
+            let t = l.chromatogram(0, id).expect(label).time;
+            assert!(t.iter().all(|x| x.is_finite()), "{label} {id}: {t:?}");
+        }
+        let lost = l.losses(0).expect(label);
+        assert_eq!((lost.declared, lost.read), (2, 1), "{label}");
+    }
+}
+
+#[test]
+fn a_charge_or_an_energy_with_its_unit_does_not_cost_the_spectrum() {
+    let base = String::from_utf8(file(false, true)).unwrap();
+    for (from, to) in [
+        (
+            r#"name="ChargeState" value="2""#,
+            r#"name="ChargeState" value="2+""#,
+        ),
+        (
+            r#"name="CollisionEnergy" value="25""#,
+            r#"name="CollisionEnergy" value="25 eV""#,
+        ),
+    ] {
+        assert!(base.contains(from));
+        let mut l = open("unit.mzData", base.replace(from, to).into_bytes()).unwrap();
+        let s = l.scan(0, 1).expect(to);
+        assert_eq!((s.level, s.precursor), (2, Some(250.5)), "{to}");
+    }
 }

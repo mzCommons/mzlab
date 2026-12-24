@@ -34,6 +34,13 @@ function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: str
   };
 }
 
+/** The listing of a format that always holds one sample (mzXML, mzData), from the first bytes alone: the engine finds every scan before it lists, which is the whole of a big file read with nothing
+ *  on the page yet. null: another format, or bytes that do not say it (the engine lists it, or tells why it cannot) @param {{ name: string, blob: Blob }[]} members */
+async function oneSample(members) {
+  const [, stem = "", root = ""] = members.length === 1 && /([^/\\]*)\.(mzxml|mzdata)$/i.exec(members[0].name) || [];
+  return root && (await members[0].blob.slice(0, 4096).text()).toLowerCase().includes("<" + root.toLowerCase()) ? { samples: [{ id: 1, name: stem }] } : null;
+}
+
 /** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any, dest?: string) => void }} h */
 export function makeNativo(h) {
   // the files of the session that are samples of a maker's file
@@ -53,8 +60,9 @@ export function makeNativo(h) {
     clearNative: () => { names.clear(); },
     isNative: (/** @type {string} */ n) => names.has(h.base(n)),
     nativeNames: () => [...names],
-    /** the samples of a dataset (`members`: [{ name, blob }], names relative to the dataset): { format, samples: [{ id, name, scans }] } */
+    /** the samples of a dataset (`members`: [{ name, blob }], names relative to the dataset): { format, samples: [{ id, name, scans }] }, or the one of `oneSample` */
     async nativeSamples(/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) {
+      const one = await oneSample(members); if (one) return one;
       const r = await h.rpc({ op: "natsamples", members, listing: !!listing });
       if (r.dead || r.error) throw fail(r, "err.file.nativeStopped", dataset(members));
       return JSON.parse(r.info);
@@ -91,8 +99,8 @@ export function makeNativo(h) {
       const r = await h.rpc({ op, name: name == null ? undefined : h.base(name) });
       return r.dead || r.error || !r.info ? null : JSON.parse(r.info);
     },
-    /** the mzML of the sample `name` as a File of OPFS (a Blob without OPFS; in the desktop app an empty Blob that carries `mzlabId`, the number of the mzML on the disk); `onProgress({ scans, scansTotal, written })`; `signal` cancels it (the worker is stopped and started again) */
-    async nativeToMzml(/** @type {string} */ name, /** @type {number} */ size, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {string | undefined} */ compression, /** @type {string | undefined} */ dadDelay) {
+    /** the mzML of the sample `name` as a File of OPFS (a Blob without OPFS; in the desktop app an empty Blob that carries `mzlabId`, the number of the mzML on the disk); `onProgress({ scans, scansTotal, written })`; `signal` cancels it (the worker is stopped and started again); `centroid`: its profile scans as centroids, as the step spectra.centroid of `flow run` writes them */
+    async nativeToMzml(/** @type {string} */ name, /** @type {number} */ size, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {string | undefined} */ compression, /** @type {string | undefined} */ dadDelay, /** @type {boolean | undefined} */ centroid, /** @type {boolean | undefined} */ uvSpectra) {
       const w = h.current(), cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
       if (signal && signal.aborted) throw cancelled();
       // the desktop app writes on the disk, not in the browser storage
@@ -106,7 +114,7 @@ export function makeNativo(h) {
       if (signal) signal.addEventListener("abort", onAbort, { once: true });
       // the stopped worker may still hold the file for a moment: removeHeld tries again, so a cancelled conversion leaves no partial mzML in conv/
       const drop = () => removeHeld("conv", dest).catch(() => {});
-      const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
+      const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}), ...(centroid ? { centroid } : {}), ...(uvSpectra ? { dad: true } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off; dad: `--set conv.dad=true`
       if (signal) signal.removeEventListener("abort", onAbort);
       if (r.cancelled || signal && signal.aborted) { drop(); throw cancelled(); }
       if (r.dead || r.error) { drop(); throw fail(r, "err.file.mzmlWrite", h.base(name)); }

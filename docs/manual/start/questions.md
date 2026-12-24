@@ -32,11 +32,11 @@ The site, the app and the command line write the same bytes, and every mzML is i
 
 ## Is there free software for MRM quantitation?
 
-mzLab integrates MRM peaks, builds calibration curves and writes a reproducible report. It shows the scores, errors and parameters behind each result, and you make the decision. Step by step: [Quantify with MRM](../guides/quantify-mrm.md).
+mzLab integrates MRM peaks, builds calibration curves and writes a reproducible report. It shows the scores, errors and parameters behind each result. Step by step: [Quantify with MRM](../guides/quantify-mrm.md).
 
 ## How do I search MS² spectra in a spectral library?
 
-Open "Libraries ▸ Spectral libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. The results are candidates by spectral similarity, with their scores and matched peaks. See [Spectral libraries](../hr/libraries.md).
+Open "Libraries ▸ Spectral libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. Each result has its similarity scores and the number of matched peaks. See [Spectral libraries](../hr/libraries.md).
 
 ## Can an AI assistant use mzLab?
 

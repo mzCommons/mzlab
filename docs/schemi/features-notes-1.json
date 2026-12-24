@@ -36,7 +36,7 @@
         "required": ["key", "params"],
         "additionalProperties": false,
         "properties": {
-          "key": { "enum": ["warn.features.profileUnit", "note.features.centroided", "warn.features.profileLabel", "warn.features.profileHr", "note.features.centroidedHr"] },
+          "key": { "enum": ["warn.features.profileUnit", "note.features.centroided", "warn.features.profileLabel", "warn.features.profileHr", "note.features.centroidedHr", "note.features.binsJoined", "warn.features.levelsHigh"] },
           "params": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
         }
       }

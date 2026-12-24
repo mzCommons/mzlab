@@ -57,12 +57,13 @@ function arm(on) {
   setDirty("draw", on);
 }
 
-/** @returns {Promise<boolean>} recomputes the state from the canvas and arms or disarms the prompt */
-export async function check() {
+/** @param {string} [known] the .ket of the canvas when the caller has just read it: a large drawing takes long to write
+ * @returns {Promise<boolean>} recomputes the state from the canvas and arms or disarms the prompt */
+export async function check(known) {
   const K = hooks && hooks.K(), g = gen;
   if (!K) return false;
   let blank = true, ket = "";
-  try { blank = K.editor.struct().isBlank(); if (!blank) ket = await K.getKet(); } catch (_) { return dirty; }
+  try { blank = K.editor.struct().isBlank(); if (!blank) ket = known ?? await K.getKet(); } catch (_) { return dirty; }
   if (g === gen) arm(isDirty(ket, saved, blank)); else return check();
   return dirty;
 }

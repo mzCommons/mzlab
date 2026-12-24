@@ -1,4 +1,4 @@
-"""Flow is available from the main menu without a stored preference. The explicit opt-out disables the canvas route and idle download. Guided Flow remains available."""
+"""Flow is a page of the main menu without a stored preference. The explicit opt-out takes away the canvas and the idle download; the page stays."""
 # covers: mzlab/web/tpmine-loader.js, mzlab/web/features.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,7 @@ def step(name, fn):
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 
 TABS = "[...document.querySelectorAll('#nav button[data-v]')].map(b => b.dataset.v)"
+NAV = ["data", "flow", "draw"]
 
 def visit(pg, port, path, reqs):
     pg.goto("about:blank")  # Finish the previous document before counting requests from this navigation.
@@ -27,59 +28,84 @@ try:
 
         def spento():
             visit(pg, r.port, "?flow=0", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw"], pg.evaluate(TABS)
-            assert pg.locator("#flow-start").is_visible() and pg.locator("#flow-start").is_disabled()
+            assert pg.evaluate(TABS) == NAV, pg.evaluate(TABS)
+            assert pg.locator("#flow-start").is_enabled()
             assert not any("/static/mzfinder/" in url for url in reqs), [u for u in reqs if "/static/mzfinder/" in u][:3]
             assert pg.evaluate("window.MZLAB_FLOW") is False and pg.evaluate("FEATURES.flow") is False
-            assert not pg.evaluate("QTOOLS.list().length") and not pg.evaluate("!!document.querySelector('#v-flow')"), "no tool registered: the package did not run"
-        step("?flow=0: no Flow tab, no tools package downloaded", spento)
+            assert not pg.evaluate("QTOOLS.list().length"), "no tool registered: the package did not run"
+            pg.click("#flow-start")
+            assert pg.locator("#flow-page h1").is_visible() and pg.locator("#flow-advanced").is_hidden()
+        step("?flow=0: the page without the canvas, no tools package downloaded", spento)
 
         def mai_dipinta():
-            # the tab is in index.html and removed by the loader, which runs late: until then it must not be painted (it showed for a moment on a reload)
-            pg.add_init_script("document.addEventListener('DOMContentLoaded', () => { const b = document.querySelector('#nav [data-v=flow]'); window.__flowEarly = b ? getComputedStyle(b).display : 'none'; })")
+            # the way to the canvas is made by the loader: with the opt-out it must not be painted, not even for a moment
+            pg.add_init_script("""new MutationObserver(() => { const b = document.querySelector('#flow-advanced');
+              if (b && window.__flowEarly === undefined) window.__flowEarly = getComputedStyle(b).display; }).observe(document, { childList: true, subtree: true })""")
             visit(pg, r.port, "?flow=0", reqs)
             assert pg.evaluate("window.__flowEarly") == "none", pg.evaluate("window.__flowEarly")
-        step("off: the Flow tab is never painted, not even before the loader runs", mai_dipinta)
+        step("off: the Advanced button is never painted", mai_dipinta)
 
         def indirizzo():
             visit(pg, r.port, "?flow=0#/flow", reqs)
-            assert pg.evaluate("S.view") == "data" and pg.evaluate("!document.querySelector('#v-flow')")
-        step("off: the address #/flow stays on Data", indirizzo)
+            assert pg.evaluate("S.view") == "flow" and pg.locator("#flow-page h1").is_visible() and pg.locator("#flow-advanced").is_hidden()
+            assert not any("/static/mzfinder/" in url for url in reqs), [u for u in reqs if "/static/mzfinder/" in u][:3]
+        step("off: the address #/flow opens the page, still without the canvas and its download", indirizzo)
 
         def menu():
             visit(pg, r.port, "", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
-            assert pg.locator('#nav [data-v="draw"] + #flow-start').is_visible()
-            assert pg.locator("#flow-start svg").count() == 1
-            button = pg.get_by_role("button", name="Canvas", exact=True).and_(pg.locator("#nav button"))
+            assert pg.evaluate(TABS) == NAV, pg.evaluate(TABS)
+            button = pg.get_by_role("button", name="Flow", exact=True).and_(pg.locator("#nav button"))
             assert button.is_visible() and button.locator('svg[aria-hidden="true"]').count() == 1
             button.press("Enter")
             wait_for_js(pg, "S.view === 'flow' && !document.querySelector('#v-flow').hidden", 60000)
-        step("default: the Canvas tab opens the editor from the keyboard", menu)
+            assert pg.locator("#flow-canvas").is_hidden()
+            pg.locator("#flow-advanced").press("Enter")
+            pg.wait_for_selector("#flx-root", timeout=60000)
+            assert pg.evaluate("document.activeElement.id") == "flow-back" and pg.locator("#nav").is_hidden()
+            pg.locator("#flow-back").press("Enter")
+            assert pg.locator("#flow-page").is_visible() and pg.evaluate("document.activeElement.id") == "flow-advanced"
+            pg.locator("#flow-advanced").press("Enter")
+            assert pg.locator("#flx-root").count() == 1, "the canvas and its plan are kept"
+        step("default: Flow opens its page, Advanced the canvas, Back returns, all from the keyboard", menu)
+
+        def parte_della_pagina():
+            visit(pg, r.port, "", reqs)
+            pg.locator("input[type=file]:not([webkitdirectory])").first.set_input_files(str(ROOT / "mzlab/web/esempi/HRMS-0min.mzML"))
+            loaded(pg)
+            pg.click("#flow-start")
+            box = pg.locator("#flow-review")
+            box.wait_for(timeout=60000)          # with or without the engine: this site can have no .wasm
+            box.evaluate("d => { d.dataset.same = '1'; }")
+            pg.locator("#flow-page").click(position={"x": 3, "y": 3}); pg.keyboard.press("Escape")
+            pg.click('#nav button[data-v="data"]'); pg.click("#flow-start")
+            assert box.is_visible() and box.get_attribute("data-same") == "1", "a click outside, Escape or a visit to Data must not close it"
+            assert box.locator(".cl-x, .dlgx").count() == 0
+        step("the settings are a part of the page: no X, not closed by Escape, by a click outside or by going to Data", parte_della_pagina)
 
         def stored_off():
             pg.evaluate("localStorage.setItem('mzlab.dev.flow', '0')")
             visit(pg, r.port, "", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw"]
-            assert pg.locator("#flow-start").is_visible()
+            assert pg.evaluate(TABS) == NAV
+            pg.click("#flow-start")
+            assert pg.locator("#flow-page").is_visible() and pg.locator("#flow-advanced").is_hidden()
         step("explicit stored opt-out hides only the canvas", stored_off)
 
         def acceso():
             visit(pg, r.port, "?flow=1", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
+            assert pg.evaluate(TABS) == NAV, pg.evaluate(TABS)
             wait_for_js(pg, "!!window.FEATURES && FEATURES.flow === true", 20000)
             wait_for_js(pg, "QTOOLS.list().length > 0", 60000)          # the package ran and Flow registered
-        step("?flow=1: the tab and the package are back", acceso)
+        step("?flow=1: the package is back", acceso)
         r.close()
 
         r = Run(port=8965, wd="/tmp/wd_flow_nascosto2"); pg = r.page(p)          # legacy profile with a stored preference
         reqs = []; pg.on("request", lambda q: reqs.append(q.url))
         def memorizzato():
             visit(pg, r.port, "", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw", "flow"], pg.evaluate(TABS)
+            assert pg.evaluate(TABS) == NAV, pg.evaluate(TABS)
             visit(pg, r.port, "?flow=0", reqs)
-            assert pg.evaluate(TABS) == ["data", "draw"] and not pg.evaluate("QTOOLS.list().length")
-        step("existing profile: the tab shows; ?flow=0 turns it off again", memorizzato)
+            assert pg.locator("#flow-advanced").is_hidden() and not pg.evaluate("QTOOLS.list().length")
+        step("existing profile: the tab shows; ?flow=0 takes the canvas away again", memorizzato)
 
         def pulita():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]

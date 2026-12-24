@@ -1,11 +1,11 @@
 //! GFN2-xTB charges and condensed Fukui functions against tblite 0.7.0 (`tests/data/cc_ref.json`, same geometry):
-//! neutral, cation and anion converge; |Δq| ≤ 2e-3 and |Δf| ≤ 3e-3 per atom, in the gas phase and in ALPB water.
+//! neutral, cation and anion converge; |Δq| ≤ 4e-4 and |Δf| ≤ 4e-4 per atom, in the gas phase and in ALPB water.
 
 use mzlab_chem::xtb::{alpb, System};
 use std::time::Instant;
 
-const DQ: f64 = 2e-3;
-const DF: f64 = 3e-3;
+const DQ: f64 = 4e-4;
+const DF: f64 = 4e-4;
 
 fn reference() -> serde_json::Value {
     let text = std::fs::read_to_string(concat!(

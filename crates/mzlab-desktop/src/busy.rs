@@ -1,22 +1,27 @@
 //! Which long jobs the app is running right now, so that an update never cuts one (`selfupdate_app.rs` asks before it installs).
 //! Flow runs and feature detections hold a guard while they work; conversions and index builds are counted where they already are.
 
+pub mod quit_hold;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{json, Value};
 
 static FLOW: AtomicUsize = AtomicUsize::new(0);
 static FEATURES: AtomicUsize = AtomicUsize::new(0);
+static DOWNLOADS: AtomicUsize = AtomicUsize::new(0);
 
 /// The kinds of job an update waits for.
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
     Flow,
     Features,
+    /// a library package: only the app that relaunches by itself waits for it, a quit does not ask about it
+    Download,
 }
 
 /// Held for the length of one job: the count goes back down when it is dropped, whichever way the job ends.
-pub(crate) struct Hold(Kind);
+pub struct Hold(Kind);
 
 pub(crate) fn hold(k: Kind) -> Hold {
     counter(k).fetch_add(1, Ordering::SeqCst);
@@ -33,7 +38,17 @@ fn counter(k: Kind) -> &'static AtomicUsize {
     match k {
         Kind::Flow => &FLOW,
         Kind::Features => &FEATURES,
+        Kind::Download => &DOWNLOADS,
     }
+}
+
+/// Held while library packages are downloaded.
+pub fn downloading() -> Hold {
+    hold(Kind::Download)
+}
+
+pub fn downloads() -> usize {
+    DOWNLOADS.load(Ordering::SeqCst)
 }
 
 /// The mark for a long `feat/` call (detection, alignment); the quick routes get none.

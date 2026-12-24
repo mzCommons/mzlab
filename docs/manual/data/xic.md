@@ -8,6 +8,7 @@ An XIC is the chromatogram of one m/z: it shows when that ion leaves the column.
 
 - From a spectrum: right click on a peak, then "Extract XIC of m/z …". The "XIC" button of the panel bar asks for an m/z and a tolerance.
 - From a chromatogram: "XIC" in the panel bar opens "Extract ion (XIC)…". Type an m/z, a range (`250.8-251.5`), or a neutral formula or compound name with its adduct, and choose the files. From a formula mzLab computes the m/z of the adduct and puts the window around it.
+- From an MS² spectrum: click a fragment, then "XIC". The trace uses only the scans of that precursor, and the trace of the precursor in MS1 is drawn with it. Choose another fragment to add it to the same panel. In a DIA file the fragments of an isolation window are drawn alone, because the window is not one ion. `mzlab-cli raw ms2 xic --points` gives the same numbers.
 - "Range" in the header of the XIC panel changes the two ends of the window.
 - From the map, the calculator or Drawing: the window is the same wherever you open it from.
 

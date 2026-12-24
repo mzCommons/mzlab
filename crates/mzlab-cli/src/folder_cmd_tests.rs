@@ -23,6 +23,8 @@ fn kinds() {
     assert_eq!(kind_of("A.MZML"), Some("data"));
     assert_eq!(kind_of("s.wiff.scan"), Some("scan"));
     assert_eq!(kind_of("m.DAM"), Some("method"));
+    assert_eq!(kind_of("m.EXP"), Some("method"));
+    assert_eq!(kind_of("m.lcm"), Some("method"));
     assert_eq!(kind_of("notes.txt"), None);
 }
 
@@ -92,4 +94,38 @@ fn resolve_refuses_escapes() {
     for bad in ["", "../x.mzML", "sub/../../x", "/etc/passwd"] {
         assert_eq!(resolve(r, bad), None, "{bad}");
     }
+}
+
+/// A linked file has the size of the file it leads to, and a broken link is left out.
+#[cfg(unix)]
+#[test]
+fn a_linked_file_has_the_size_of_the_file() {
+    let d = tree(&["real/a.mzML", "real/in/b.D/c.bin"]);
+    std::os::unix::fs::symlink("real/in/b.D", d.path().join("k.D")).unwrap();
+    std::os::unix::fs::symlink("real", d.path().join("folder")).unwrap();
+    std::os::unix::fs::symlink("real/a.mzML", d.path().join("l.mzML")).unwrap();
+    std::os::unix::fs::symlink("nowhere", d.path().join("broken.mzML")).unwrap();
+    let sizes: Vec<_> = list(d.path())
+        .into_iter()
+        .map(|i| format!("{} {}", i.path, i.size))
+        .collect();
+    assert_eq!(
+        sizes,
+        ["k.D 2", "l.mzML 2", "real/a.mzML 2", "real/in/b.D 2"]
+    );
+}
+
+/// A folder that cannot be read is an error, not an empty list (the superuser reads every folder: nothing to check there).
+#[cfg(unix)]
+#[test]
+fn a_folder_that_cannot_be_read_is_an_error() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tree(&["shut/a.mzML"]);
+    let shut = d.path().join("shut");
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read_dir(&shut).is_err() {
+        let o = crate::execute(&["file".into(), "list".into(), shut.display().to_string()]);
+        assert_eq!(o.code, 4, "{}", o.stderr);
+    }
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
 }

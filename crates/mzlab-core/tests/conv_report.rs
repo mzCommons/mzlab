@@ -130,7 +130,7 @@ fn pressure_and_device_traces_are_written_with_their_term_and_unit() {
     w.close_chromatograms().unwrap();
     let xml = w.finish().unwrap();
     let text = String::from_utf8_lossy(&xml);
-    assert!(text.contains("MS:1003019") && text.contains("MS:1000626"));
+    assert!(text.contains("MS:1003019") && text.contains("MS:1002715"));
     assert!(text.contains("name=\"unit\" value=\"pascal\""));
     assert!(text.contains("name=\"unit\" value=\"degree Celsius\""));
     let run = mzml::read(&xml[..]).unwrap();

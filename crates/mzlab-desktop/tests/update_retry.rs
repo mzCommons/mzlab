@@ -11,6 +11,7 @@ fn manifest(version: &str, files: &[(&str, &[u8])]) -> Manifest {
     Manifest {
         version: version.into(),
         desktop_min: "0.1.0".into(),
+        built: None,
         files: files
             .iter()
             .map(|(n, b)| {

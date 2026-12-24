@@ -1,6 +1,6 @@
 //! The text of `tp.pillars@1` (`pillars/1`): for every row that `tp.link` interpreted, the three pillars of its link to the parent side by side (MS2 against
 //! the parent's, the side of the parent its RT falls on, its time course against the parent's decay), each `supports`, `against` or `no_data` with its
-//! numbers (`flow_pillars_judge`). Nothing is combined into a score and no row is removed. Bytes in, text out: `flow run` and the `.wasm` `flowkinclass`
+//! numbers (`flow_pillars_judge`). Nothing is combined into a score and no row is removed. Bytes in, text out: `flow run` and the `.wasm` `flowtab`
 //! write the same bytes.
 
 use mzlab_core::budget::sha256_hex;
@@ -178,7 +178,8 @@ fn kinetic_inputs(
     tp: &[u8],
     samples: Option<&[u8]>,
 ) -> Result<Kin> {
-    let l = load(tp, name, &o.quantity, None)?;
+    let mut l = load(tp, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let mut conds = conditions(&cols);
@@ -204,7 +205,7 @@ fn kinetic_inputs(
 fn parent_json(t: &crate::table::Aligned, pr: usize, ion: &str, c: Option<&Cell>) -> Value {
     Obj::new()
         .i("id", i64::from(t.id(pr)))
-        .n("mz", t.mz[pr])
+        .n("mz", t.tp.parent_ion_mz(t))
         .n("rt_min", t.rt[pr])
         .put("ion_formula", text(ion))
         .put("class", c.map_or(Value::Null, |c| text(c.class)))

@@ -13,7 +13,6 @@
   const job = (/** @type {any} */ spec) => ({ instance: spec.instance, item: spec.item ?? null });
   /** a file of OPFS is there (a folder that is gone is not an error) @param {any} p @param {string} path */
   const has = async (p, path) => { try { return await p.fs.exists(path); } catch (_) { return false; } };
-  const budgetMb = () => Number(G.MZLAB_RUST && G.MZLAB_RUST.budgetMb) || 0;
 
   /** a failed or cancelled job reported to the scheduler: a cancelled one is not an error of the step @param {any} x @param {any} spec @param {any} inst @param {any} e */
   const fail = async (x, spec, inst, e) => {
@@ -76,16 +75,16 @@
   const guard = async fn => { await enter(); try { return await fn(); } finally { leave(); } };
 
   /** spectra.centroid: a file of centroids is reused as it is («already centroided»). A profile file has the index of its centroids (`<name>.cen.mzidx`, where features.detect reads its peaks). A maker's file gets it from
-   * the engine (nothing is computed here). A low-resolution profile mzML gets it from the centroid copy of the engine, the call of Settings (`rb.flowCentroid`), reused when its source, parameters and engine are the same.
-   * Still with the desktop app: a high-resolution profile mzML (memory) and a plan that sets `fwhm` or `threshold` (the engine call has no parameters) */
+   * the engine (nothing is computed here). A profile mzML gets it from the centroid copy of the engine, the call of Settings (`rb.flowCentroid`), reused when its source, parameters and engine are the same.
+   * Still with the desktop app: a plan that sets `fwhm` or `threshold` (the engine call has no parameters) */
   const centroid = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
     const it = x.item(spec.item), j = job(spec);
     if (!it || !it.idx) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
     if (!x.profile(it)) { await x.call("cached", { job: j }); return {}; }
     const rb = await G.MZLAB_RUST_READY, native = !!(rb && rb.isNative && rb.isNative(it.input));
-    if (it.cen) { await x.call("cached", { job: j }); return {}; }      // the centroid index Data keeps (the card says «centroided earlier»): the same answer in the browser and in the app
     const given = inst.params || {}, custom = given.fwhm != null || given.threshold != null;
-    if (native ? !rb.nativeCentroidIndex : !rb || !rb.flowCentroid || it.hr || custom) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (it.cen && !custom) { await x.call("cached", { job: j }); return {}; }      // the centroid index Data keeps (the card says «centroided earlier»): the same answer in the browser and in the app
+    if (custom || (native ? !rb.nativeCentroidIndex : !rb || !rb.flowCentroid)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // a profile file whose mzML is not in the session (only its index is) waits for the file; the other files go on
     if (!native && rb.flowCentroid.can && (c => !c.source && !c.have)(await rb.flowCentroid.can(it.input))) { await x.call("block", { job: j, by: "input.missing" }); x.waitingSource.add(x.jk(spec)); return {}; }
     await x.call("started", { job: j });
@@ -95,15 +94,23 @@
       else await rb.flowCentroid(it.input, it.size || 0, "");
       // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
       const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
-      if (made && now) now.cen = made.cen;
+      if (made && now) { now.cen = made.cen; x.made.set(now.stem, made.cen); }      // `made`: for a list of the files being read right now
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
       F.live.change();
     });
   };
 
   /** index.mzidx: the index of the file is the one Data keeps in OPFS (reused), or the one Data is building now (progress from the event mzlab-index), else the job waits for the file */
-  const index = async (/** @type {any} */ x, /** @type {any} */ spec) => {
-    const it = x.item(spec.item), j = job(spec);
+  const index = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
+    const it = x.item(spec.item), j = job(spec), named = it && it.idx ? F.readingsOf(inst.params?.functions, it.input) : "";
+    // the plan reads a function of this file as the user said (lock mass or MS2): the index of Data takes that reading, once for a run
+    if (named && !(x.read ||= new Set()).has(it.input)) {
+      x.read.add(it.input);
+      try { if ((await (await fetch("api/functions?name=" + encodeURIComponent(it.input))).json()).functions.some((/** @type {any} */ f) => `,${named},`.includes(`,${f.function}=${f.read === "lock" ? "ms2" : "lock"},`))) {
+        const r = await (await fetch("api/functions", { method: "POST", body: JSON.stringify({ name: it.input, set: named }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
+        E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();      // the index is another one: the steps after it take new keys
+      } } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
+    }
     if (it && it.idx) { await x.call("cached", { job: j }); return {}; }
     if (it && x.loading.has(it.stem)) { await x.call("started", { job: j }); x.observing.set(x.jk(spec), spec); return {}; }
     await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec));
@@ -118,9 +125,9 @@
     const src = x.source(it);
     if (!src) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
     if (await has(p, path)) { await x.call("cached", { job: j }); return {}; }
-    const recipe = await k.recipeOf(x.plan, x.registry, inst), jk = x.jk(spec), high = k.highMb(), budget = budgetMb();
-    // the estimate from the header of the index (`trace_stima`); without it the check of the .wasm still refuses in order
-    const est = k.stimaDetect ? await k.stimaDetect(src.path, recipe).catch(() => null) : null;
+    const recipe = await k.recipeOf(x.plan, x.registry, inst), jk = x.jk(spec), high = k.highMb(), budget = safeMb();
+    // the estimate of the memory (`trace_stima`) under the budget the pool gives a detection; without it the check of the .wasm still refuses in order
+    const est = k.stimaDetect ? await k.stimaDetect(src, recipe).catch(() => null) : null;
     const raise = !!est && est.via === "refused" && x.allowed.has(jk);
     if (est && est.via === "refused" && !raise) {
       const err = refusal(est, budget, "detect");
@@ -134,7 +141,10 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk }], recipe, raise ? high : undefined))[0];
+      const out = (await p.detectAll([{ name: it.input || src.name, path: src.path, id: jk, original: await k.originalOf(it, src) }], recipe, raise ? high : undefined))[0];
+      // the weak candidates of the detection, kept beside it as the app keeps its `.weak`: the alignment (and the record of the run) reads them and does not detect the file again
+      const weak = p.weak.take(out);
+      if (weak) await p.fs.write(DIR + spec.key + ".weak", weak).catch(() => {});      // no room: the alignment detects them
       await p.fs.write(path, out.slice());
       // the record names the preset the files decided (unit resolution runs `lr`), as `flow run` does
       const seen = ((x.plan.inputs || []).find((/** @type {any} */ i) => i.name === (it.input || src.name)) || {}).observed;
@@ -163,6 +173,13 @@
   /** the refusal of the budget with the numbers of the phase, as the pipeline reports it @param {any} est @param {number} budget @param {string} [fase] */
   const refusal = (est, budget, fase = "align") => Object.assign(new Error("error.featMemory"), { key: "error.featMemory", params: { fase, stima_mb: est.mb, budget_mb: budget, libero_mb: budget } });
 
+  /** the stored detections `keys`, each with the weak candidates kept beside it (one without them is detected again by the alignment, with the same result) @param {any} p @param {string[]} keys @returns {Promise<Uint8Array[]>} */
+  const detections = (p, keys) => Promise.all(keys.map(async key => {
+    const bytes = await p.fs.read(DIR + key + ".mzfeatf"), at = DIR + key + ".weak";
+    if (await has(p, at)) p.weak.give(bytes, await p.fs.read(at));
+    return bytes;
+  }));
+
   /** features.align and features.gapfill, each into its own table (the pool aligns and fills the gaps in one call): the estimate first; past the budget
    * the job is blocked by `permission.memory` until the user agrees (flow-live.js asks on Run), past the high level it is refused with its numbers @param {any} x @param {any} spec @param {any} inst */
   const align = async (x, spec, inst) => {
@@ -174,9 +191,9 @@
     if (await fresh(p, alKey, recipe)) { await x.call("cached", { job: j }); return {}; }
     const up = x.upstream(al);
     let stored;
-    try { stored = await Promise.all(up.map(async u => p.fs.read(DIR + u.key + ".mzfeatf"))); } catch (_) { stored = []; }
+    try { stored = await detections(p, up.map(u => u.key)); } catch (_) { stored = []; }
     if (!stored.length || stored.length !== up.length) { await x.call("started", { job: j }); await fail(x, spec, inst, Object.assign(new Error("err.flow.lineage"), { key: "err.flow.lineage", params: { step: inst.step } })); return {}; }
-    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = budgetMb();
+    const est = await k.stima(stored, recipe), jk = x.jk(spec), high = k.highMb(), budget = safeMb();
     x.info.set(inst.id, { mb: est.mb, modo: est.via });
     const raise = est.via === "refused" && x.allowed.has(jk);
     if (est.via === "refused" && !raise) {
@@ -211,11 +228,17 @@
   const MSN_DIR = "mzlab/flow/msn/", MSN_KEEP = 32;
   /** SHA-256 hex of a text @param {string} s */
   const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  // changes when the page reads the same parameters another way, so a text kept by an older version of the page is not taken again
+  const MSN_RULE = "\nroot-adduct,every-option,match-step";
   /** the key of an MSn job: its plan_key (step, parameters, program version, the open infusion, the jobs upstream) and, for the search, the library of the user, which the plan does not hold @param {any} spec @param {any} inst */
-  const msnKey = async (spec, inst) => sha(spec.key + (base(inst) === "spectra.match" ? "\n" + await F.webMsn.library() : ""));
-  /** the {name, text} kept under `key`, or null @param {any} p @param {string} key */
-  const recall = async (p, key) => {
-    try { return await has(p, MSN_DIR + key + ".json") ? JSON.parse(new TextDecoder().decode(await p.fs.read(MSN_DIR + key + ".json"))) : null; } catch (_) { return null; }
+  const msnKey = async (spec, inst) => sha(spec.key + MSN_RULE + (base(inst) === "spectra.match" ? "\n" + await F.webMsn.library() : ""));
+  /** the {name, text} kept under `key`, or null. The key does not hold the id of the step: a renamed step, a twin of the same settings or an older version of this page left the text under another name, so
+   * `stem` (the id, or `<id>.<output>` of a second output) gives it the one of the step that asks @param {any} p @param {string} key @param {string} [stem] */
+  const recall = async (p, key, stem = "") => {
+    try {
+      const r = await has(p, MSN_DIR + key + ".json") ? JSON.parse(new TextDecoder().decode(await p.fs.read(MSN_DIR + key + ".json"))) : null;
+      return r && stem ? { ...r, name: stem + r.name.slice(r.name.lastIndexOf(".")) } : r;
+    } catch (_) { return null; }
   };
   /** the writes of index.json one after the other: jobs that end together read and write it in turn, so none drops the key of another (a key not listed is never trimmed) */
   let kept = Promise.resolve();
@@ -243,7 +266,7 @@
     // a closed infusion is an error to show, never a result to take from the cache
     let open = true;
     try { M.infusion(x.S); } catch (_) { open = false; }
-    const hit = open ? await recall(p, key) : null;
+    const hit = open ? await recall(p, key, inst.id) : null;
     if (hit) {
       x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text });
       await M.keep(hit.name, hit.text);
@@ -254,7 +277,7 @@
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const r = await M.one(inst, { plan: x.plan, k: M.infusion(x.S), graph: null, phase: (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); } });
+      const r = await M.one(inst, { plan: x.plan, k: M.infusion(x.S), reg: x.S.reg, phase: (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); } });
       await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       F.webMsnAfterRun(x.S, [x.files.get(inst.id)]);
@@ -265,7 +288,7 @@
 
   /** tp.generate (flow-web-tp.js): the registry of the hypotheses of the parent the plan holds; kept like the MSn results, under the key of the job (the plan_key has the SHA-256 of the parent) */
   const tpGenerate = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
@@ -277,18 +300,21 @@
     });
   };
 
-  /** tp.filter@2, tp.position, tp.network, tp.review, tp.pillars (flow-web-tp.js `post`): a text made by the pool from the `.tp.mzfeat` of the tp.link they follow, kept like the MSn results under the key of the job */
+  /** tp.filter@2, tp.position, tp.network, tp.review, tp.pillars, tp.scheme (flow-web-tp.js `post`): a text made by the pool from the `.tp.mzfeat` of the tp.link they follow, kept like the MSn results under the key of the
+   * job; the second output of tp.scheme (`more`) is a second entry, `<key>-figure`, and a hit needs both */
   const tpPost = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), two = base(inst) === "tp.scheme" ? "figure" : "";
+    const show = async (/** @type {any} */ r, /** @type {string} */ id) => { x.files.set(id, { id: inst.id, name: r.name, text: r.text }); await F.webMsn.keep(r.name, r.text); };
+    const hit = await recall(p, key, inst.id), more = hit && two ? await recall(p, `${key}-${two}`, inst.id) : null;
+    if (hit && (!two || more)) { await show(hit, inst.id); if (more) await show(more, `${inst.id}.${two}`); await x.call("cached", { job: j }); return {}; }
     const t0 = performance.now();
     /** @type {any} */ let r = null;
     try { r = F.webTp ? await F.webTp.post({ x, p, dir: DIR }, inst) : null; } catch (e) { if (!(e && e.held)) { await x.call("started", { job: j }); await fail(x, spec, inst, e); } return {}; }
     if (!r) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     return detached(x, spec, inst, async () => {
-      await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
-      x.files.set(inst.id, { id: inst.id, ...r });
+      await show(r, inst.id); await remember(p, key, r);
+      if (r.more) { await show(r.more, `${inst.id}.${r.more.port}`); await remember(p, `${key}-${r.more.port}`, r.more); }
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };
@@ -296,7 +322,7 @@
   /** tp.dig_lr (flow-web-tp.js `digInputs`): the Dig of a unit-resolution series over the table of its alignment, the stored peaks and the indexes of the files (one call to the pool, the same Rust as `flow run`);
    * the JSON is kept like the MSn results under the key of the job. A parent or samples that are not this plan's stay with the computer @param {any} x @param {any} spec @param {any} inst */
   const tpDig = async (x, spec, inst) => {
-    const j = job(spec), k = kit(), p = await k.getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const j = job(spec), k = kit(), p = await k.getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const t = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]) || inst, al = x.alignOf(t), alKey = x.tableKey(t), up = x.upstream(al);
     /** @type {any} */ let inp = null;
@@ -307,7 +333,7 @@
     return detached(x, spec, inst, async () => {
       const [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const text = await p.digLr({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, samples: inp.samples, names: x.items.map((/** @type {any} */ i) => i.input), recipe: await k.recipeOf(x.plan, x.registry, t, false), settings: JSON.stringify(inst.params || {}), peaks, paths: up.map(u => u.path) });
-      const r = { name: inst.id + ".dig.json", text };
+      const r = { name: inst.id + ".json", text };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
@@ -316,6 +342,12 @@
 
   /** the steps whose table is kept in OPFS under the key of their job (`x.tableKey`) */
   const TABLES = ["features.align", "features.gapfill", "features.mrm"];
+  /** the table on port `table` of a filter or an export: one of TABLES, or the one of a tp.link (the same series with the products it adds); `series`: the step its files are read from @param {any} x @param {any} inst */
+  const tableOn = (x, inst) => {
+    const of = (/** @type {any} */ i) => x.inst(String(F.refs(i, "table")[0] || "").split(".")[0]), step = of(inst), link = !!step && base(step) === "tp.link";
+    const key = link ? x.keys.get(x.jk({ instance: step.id, item: null })) : x.tableKey(step);
+    return { step, series: link ? of(step) : step, file: key ? key + (link ? ".tp.mzfeat" : ".mzfeat") : "" };
+  };
   /** the table on port `port` of `inst`: the alignment (or gap filling, or MRM table) of the plan kept in OPFS, or the table a `table.filter` view of it stands for (`flow_table_of_view` of the `table` .wasm, the Rust
    * `flow run` calls before a step that reads a table); `key` names it for the cache, `read` gives its bytes. null when this browser does not hold it @param {any} x @param {any} p @param {any} inst @param {string} port @param {number} [nth] which of the tables wired to a many port (the first by default) */
   const tableOf = async (x, p, inst, port, nth = 0) => {
@@ -333,24 +365,44 @@
     return { key: view ? alKey + "\n" + await sha(view) : alKey, read, name: view ? "view-" + (await sha(view)).slice(0, 16) + ".mzfeat" : up0.id + ".mzfeat" };
   };
 
+  /** the kind the `table` .wasm writes for the parameters of export.table_csv: `na_state`, `blank_fold` and `qc_rsd` are the suffixes `csv_job` of flow_export.rs adds to the two full tables @param {any} v @returns {string} */
+  const csvKind = v => { const k = v.kind || "full"; return k === "full" || k === "full_mzmine" ? k + (v.na_state === true ? "_na" : "") + (v.blank_fold === true ? "_fold" : "") + (v.qc_rsd === true ? "_qc" : "") : k; };
+
+  /** the texts of the ports of a step, results of this plan or files of it; null when one is not in this page @param {any} x @param {any} p @param {any} inst @param {string[]} ports @returns {Promise<{ port: string, name: string, text: string }[] | null>} */
+  const portTexts = async (x, p, inst, ports) => {
+    const out = [];
+    for (const port of ports) {
+      for (let k = 0; k < F.refs(inst, port).length; k++) { const t = await F.webIdent.textOf(x, p, inst, port, k); if (!t) return null; out.push({ port, name: t.name, text: t.text }); }
+    }
+    return out;
+  };
+  /** files as `flow_export_annot::unpack` reads them: a list of names and lengths over their bytes @param {{ port: string, name: string, text: string }[]} files */
+  const pack = files => {
+    const bytes = files.map(f => new TextEncoder().encode(f.text)), blob = new Uint8Array(bytes.reduce((n, b) => n + b.length, 0));
+    let at = 0; for (const b of bytes) { blob.set(b, at); at += b.length; }
+    return { manifest: JSON.stringify(files.map((f, i) => ({ port: f.port, name: f.name, len: bytes[i].length }))), blob };
+  };
+
   /** export.table_csv, export.mztab: the table file of the alignment (the table of a gap filling is the alignment's) with the polarity its recipe and its files give and the roles of the samples, from the `table` .wasm
-   * (`export_table_auto`, the Rust `flow run` calls); kept like the MSn results under the key of the job. A table that is not this plan's alignment (or its filter view) or without samples stays with the computer
+   * (`export_table_auto`, the Rust `flow run` calls); an mzTab-M with the levels or the library candidates of the plan comes from the `import` .wasm. Kept like the MSn results under the key of the job. A table that is not this plan's alignment (or its filter view) or without samples stays with the computer
    * @param {any} x @param {any} spec @param {any} inst */
   const tableExport = async (x, spec, inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const par = { ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }, csv = base(inst) === "export.table_csv", kind = csv ? csvKind(par) : par.cell_state === true ? "mztab_state" : "mztab";
+    // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    let up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), view = "";
+    let on = tableOn(x, inst), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
-    if (up0 && base(up0) === "table.filter" && x.files.get(up0.id)) { view = x.files.get(up0.id).text; up0 = x.inst(String(F.refs(up0, "table")[0] || "").split(".")[0]); }
-    const isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null, up = isTable && base(up0) !== "features.mrm" ? x.upstream(x.alignOf(up0)) : [];
+    if (on.step && base(on.step) === "table.filter" && x.files.get(on.step.id)) { view = x.files.get(on.step.id).text; on = tableOn(x, on.step); }
+    const up = on.file && base(on.series) !== "features.mrm" ? x.upstream(x.alignOf(on.series)) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
-    if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const files = csv ? [] : await portTexts(x, p, inst, ["annot", "candidates"]);
+    if (!on.file || !samples || !files || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
-    const t0 = performance.now(), csv = base(inst) === "export.table_csv", kind = csv ? ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).kind || "full" : (({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) }).cell_state === true ? "mztab_state" : "mztab");
+    const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
-      const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path) })).text() };
+      const [table] = await wholeRead(x, spec, p, [DIR + on.file]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
+      const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path), ...(files.length ? pack(files) : {}) })).text() };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
@@ -360,16 +412,15 @@
   /** table.filter: the view of the table of the alignment under the rules the step spells (`table_view_auto` of the `table` .wasm, the Rust `flow run` calls), kept like the MSn results under the key of the job.
    * A table that is not this plan's alignment, or without samples, stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tableFilter = async (x, spec, inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key);
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null;
+    const on = tableOn(x, inst);
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
-    if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!on.file || !samples || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) });
     return detached(x, spec, inst, async () => {
-      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]))[0], samples, params }) };
+      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + on.file]))[0], samples, params }) };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
@@ -392,7 +443,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: budgetMb(), peaks, paths });
+      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, budgetMb: safeMb(), peaks, paths });
       const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
       await p.fs.write(path, out.slice());
       await p.fs.write(notes, new TextEncoder().encode(ev.pairing));
@@ -401,5 +452,5 @@
     });
   };
 
-  F.liveJobs = { msnKey, tableOf, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "annot.hazard": (...a) => F.webSuspects.hazard(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
+  F.liveJobs = { detections, msnKey, tableOf, portTexts, pack, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.scheme": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
 })();

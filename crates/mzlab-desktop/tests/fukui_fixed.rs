@@ -47,3 +47,30 @@ fn fukui_gate_route_equals_the_fixture() {
         Some("error.fukui.notThreeD")
     );
 }
+
+/// `{"drawn"}` and then `kind: "fukui_view"`: the two answers of the fixture that the engine, the CLI and the `.wasm` tests read too.
+#[test]
+fn fukui_view_route_equals_the_fixture() {
+    let st = State::new();
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_view.json")).unwrap();
+    let ask = |kind: &str, request: serde_json::Value| match st
+        .rpc(
+            "feat/grafo",
+            &json!({"kind": kind, "request": request}),
+            &[],
+        )
+        .unwrap()
+    {
+        Answer::Text(t) => t,
+        Answer::Bytes(_) => panic!("bytes"),
+    };
+    let drawn = ask("fukui_gate", json!({"drawn": fx["molfile"]}));
+    assert_eq!(drawn, fx["drawn"].as_str().unwrap());
+    let view = ask("fukui_view", serde_json::from_str(&drawn).unwrap());
+    assert_eq!(view, fx["view"].as_str().unwrap());
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_view_butyne.json")).unwrap();
+    let request = serde_json::from_str(fx["drawn"].as_str().unwrap()).unwrap();
+    assert_eq!(ask("fukui_view", request), fx["view"].as_str().unwrap());
+}

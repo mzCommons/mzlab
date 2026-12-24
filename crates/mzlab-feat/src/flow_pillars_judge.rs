@@ -175,6 +175,12 @@ pub(crate) fn kinetics(cond: Option<&str>, parent: Option<&Cell>, c: Option<&Cel
             .put("reason", text("no_time_course"))
             .done();
     };
+    if p.class == "unavailable" || c.class == "unavailable" || p.series.0 != c.series.0 {
+        return Obj::new()
+            .put("sign", text(NO_DATA))
+            .put("reason", text("missing_measurements"))
+            .done();
+    }
     let decays = p.class == "decreasing";
     let rises = c.class == "bell" || c.class == "rising";
     let (sign, why) = match (decays, rises) {

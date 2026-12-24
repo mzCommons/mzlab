@@ -9,6 +9,21 @@ function withoutSequences(/** @type {File[]} */ files) {
   return sld.length ? files.filter(f => !/\.sld$/i.test(f.name)) : files;
 }
 
+/** a saved Flow result (.flowpkg) opens in the Flow page (tpmine-loader.js listens); the other files are returned */
+function withoutResults(/** @type {File[]} */ files) {
+  const saved = files.find(f => /\.flowpkg$/i.test(f.name));
+  if (saved) document.dispatchEvent(new CustomEvent("flowpkg", { detail: saved }));
+  return saved ? files.filter(f => !/\.flowpkg$/i.test(f.name)) : files;
+}
+
+/** a structure file dropped while the Draw page is shown is drawn there, wherever it falls and also while the editor loads; the other files are returned */
+function withoutStructures(/** @type {File[]} */ files) {
+  const draw = /** @type {any} */ (window).TPDraw, own = (/** @type {File} */ f) => /\.(mol|sdf|sd|rxn|cdxml|cdx|ket|smi)$/i.test(f.name);
+  if (!draw || !document.documentElement.classList.contains("in-draw") || !files.some(own)) return files;
+  draw.files(files.filter(own)).catch(() => {});      // a start that failed has its own notice
+  return files.filter(f => !own(f));
+}
+
 const DROP = (() => {
   const has = (/** @type {DragEvent} */ e) => {
     const dt = e.dataTransfer;
@@ -19,7 +34,7 @@ const DROP = (() => {
   const keep = (/** @type {DataTransfer} */ dt) => { for (const i of [...dt.items || []]) { const n = i.kind === "file" && /\.wiff(\.scan)?$/i.test((i.getAsFile() || { name: "" }).name) && /** @type {any} */ (i).getAsFileSystemHandle ? i : null; if (n) /** @type {any} */ (n).getAsFileSystemHandle().then((/** @type {any} */ h) => { if (h) handles.set(h.name.toLowerCase(), h); }, () => {}); } };
   /** @type {((state: string, held?: boolean) => void) | null} */ let overlay = null;
   /** @type {((on: boolean) => void) | null} */ let active = null;
-  let state = "";
+  let state = "", nativeDrag = false;
   /** @param {string} next @param {boolean} [held] the app's native drag: no dragover keeps it, only drag-leave or the drop ends it */
   const show = (next, held = false) => {
     if (overlay) overlay(next, held);
@@ -27,7 +42,7 @@ const DROP = (() => {
       if (state === "none") window.toast(I18N.t("drop.all.none"));
       state = "";
     });
-    state = next;
+    state = next; nativeDrag = held;
   };
   // a local target only drops its own state: the page-wide overlay stays up between two parts of the window
   const release = () => { if (active) active(false); active = null; };
@@ -38,7 +53,7 @@ const DROP = (() => {
     if (!dt || e.defaultPrevented || !has(e)) return;
     e.preventDefault(); e.stopPropagation();
     keep(dt);
-    const files = withoutSequences([...dt.files]);
+    const files = withoutStructures(withoutResults(withoutSequences([...dt.files])));
     if (!files.length && [...dt.files].length) { reset(); return; }
     // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
     const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
@@ -91,5 +106,13 @@ const DROP = (() => {
   addEventListener("dragleave", e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) reset(); });
   addEventListener("dragend", reset);
   addEventListener("keydown", e => { if (e.key === "Escape") reset(); });
-  return { has, target, handles, keep, hint, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state); } };
+  return { has, target, handles, keep, hint, take, bind: (/** @type {(state: string, held?: boolean) => void} */ render) => { overlay = render; render(state, nativeDrag); } };
 })();
+function openEarly(/** @type {any} what first-paint.js kept before the scripts were in */ early) {
+  const el = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
+  early.on = false;
+  early.drops.splice(0).forEach((/** @type {any} */ dataTransfer) => DROP.take(/** @type {any} */ ({ dataTransfer, preventDefault() {}, stopPropagation() {} }), true));
+  ["pick", "pickdir"].forEach(id => { if (el(id).files?.length) el(id).dispatchEvent(new Event("change")); });
+  if (early.demo) el("demobtn").click();
+}
+if (/** @type {any} */ (window).MZLAB_EARLY) /** @type {any} */ (window).scriptsListed.then(() => openEarly(/** @type {any} */ (window).MZLAB_EARLY));

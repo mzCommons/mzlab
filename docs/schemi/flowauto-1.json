@@ -25,10 +25,10 @@
           "lc": {"type": "string"},
           "ok": {"type": "boolean", "description": "the plan passes the step check"},
           "files": {"type": "array", "items": {"type": "string"}},
-          "roles": {"type": "array", "items": {"type": "object", "required": ["file", "role", "doubtful"], "properties": {"file": {"type": "string"}, "role": {"type": "string"}, "doubtful": {"type": "boolean"}}}},
+          "roles": {"type": "array", "items": {"type": "object", "required": ["file", "role", "doubtful"], "properties": {"file": {"type": "string"}, "role": {"type": "string"}, "doubtful": {"type": "boolean"}, "from": {"const": "user", "description": "Only on a role the user gave; without it the file name gave the role."}}}},
           "decisions": {"type": "array", "items": {"type": "object", "required": ["instance", "param", "value", "unit", "origin", "reason"], "properties": {"instance": {"type": "string"}, "param": {"type": "string"}, "value": {"type": "string"}, "unit": {"type": "string"}, "origin": {"enum": ["recipe", "group", "estimate", "edit"]}, "reason": {"type": "string"}}}},
           "notes": {"type": "array", "items": {"type": "string"}},
-          "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}}},
+          "tp": {"type": "object", "description": "Only with --tp: what the TP option does in this group", "required": ["status", "adduct", "expected_mz", "kinetics", "steps"], "properties": {"status": {"enum": ["planned", "weak", "not_acquired", "no_parent", "polarity"]}, "adduct": {"type": "string"}, "expected_mz": {"type": ["number", "null"]}, "kinetics": {"enum": ["off", "needs_confirmation", "no_times", "ready"]}, "steps": {"type": "array", "items": {"type": "string"}}, "missing": {"enum": ["control", "treated"], "description": "The role no file has and tp.link needs: control (t0, blank or dark) or treated. Only when one is missing"}}},
           "problems": {"type": "array", "items": {"type": "object", "required": ["instance", "error_key"], "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}}},
           "samples": {"type": "object", "description": "samples/1"},
           "plan": {"type": "object", "description": "mzflow/2"}
@@ -38,7 +38,7 @@
     "tp": {"type": "object", "description": "Only with --tp: how the molecule was read. found (one record), formula (no structure), ambiguous (several records, the user chooses), unknown or impossible; the last three leave the TP chain out", "required": ["state"], "properties": {"state": {"enum": ["found", "formula", "ambiguous", "unknown", "impossible"]}, "name": {"type": "string"}, "id": {"type": "string"}, "formula": {"type": "string"}, "structure": {"type": "boolean"}, "reason": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "formula": {"type": "string"}}}}}},
     "skipped": {
       "type": "array",
-      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"enum": ["duplicate", "duplicate_name", "not_lc_ms", "unknown_acquisition", "unknown_resolution", "unknown_polarity", "both_polarities", "no_preset", "preset_mismatch", "preset_unknown", "unreadable"]}, "detail": {"type": "string"}}}
+      "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"enum": ["duplicate", "duplicate_name", "not_lc_ms", "unknown_acquisition", "unknown_resolution", "unknown_polarity", "no_preset", "preset_mismatch", "preset_unknown", "unreadable"]}, "detail": {"type": "string"}}}
     }
   },
   "additionalProperties": false

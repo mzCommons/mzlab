@@ -136,14 +136,15 @@ fn maxima(z: &[f64], snr: f64) -> Vec<(usize, f64)> {
 }
 
 /// The foot of a peak walking from the apex `a` towards `stop` (inclusive): the lowest point reached while a lower one keeps coming within `span`
-/// points. A wiggle of the noise on the flank does not stop it; the flat baseline, where the trace stops falling, does.
-fn foot(z: &[f64], a: usize, stop: usize, span: usize) -> usize {
+/// points. A wiggle of the noise on the flank does not stop it; the flat baseline, where the trace stops falling, does. Above `half` the trace is still in
+/// the peak: the top of a wide one is flat for longer than `span`.
+fn foot(z: &[f64], a: usize, stop: usize, span: usize, half: f64) -> usize {
     let (mut best, mut i) = (a, a);
     while i != stop {
         i = if stop < a { i - 1 } else { i + 1 };
         if z[i] < z[best] {
             best = i;
-        } else if i.abs_diff(best) > span {
+        } else if i.abs_diff(best) > span && z[best] <= half {
             break;
         }
     }
@@ -165,7 +166,9 @@ pub(super) fn resolve(z: &[f64], snr: f64, min_pts: usize) -> Vec<Span> {
         let right = m
             .get(idx + 1)
             .map_or(z.len() - 1, |&(b, _)| valley(apex, b));
-        let (lo, hi) = (foot(z, apex, left, min_pts), foot(z, apex, right, min_pts));
+        let half = z[apex] - rise / 2.0;
+        let foot = |stop| foot(z, apex, stop, min_pts, half);
+        let (lo, hi) = (foot(left), foot(right));
         if hi - lo + 1 >= min_pts {
             out.push(Span { apex, lo, hi, rise });
         }

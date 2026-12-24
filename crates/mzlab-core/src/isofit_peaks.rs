@@ -59,8 +59,28 @@ pub fn observed(
     }
 }
 
+/// The intensity-weighted m/z of the line through `pts`, from where it crosses `half` on the `left` to where it does on the `right`. Without the ends of
+/// the line the centre moves with the sampling: up to 2 ppm at six points per peak width.
+fn centre(pts: &[(f64, f64)], left: Option<f64>, right: Option<f64>, half: f64) -> Option<f64> {
+    let line = left
+        .map(|x| (x, half))
+        .into_iter()
+        .chain(pts.iter().copied())
+        .chain(right.map(|x| (x, half)));
+    let (mut sw, mut sm, mut last) = (0.0, 0.0, None::<(f64, f64)>);
+    for p in line {
+        if let Some(q) = last {
+            let d = p.0 - q.0;
+            sw += d * (p.1 + q.1);
+            sm += d * (p.0 * p.1 + q.0 * q.1);
+        }
+        last = Some(p);
+    }
+    (sw > 0.0).then(|| sm / sw)
+}
+
 /// The apexes of a profile: a point above zero that no point within `half` exceeds (the first one of a flat top), with the intensity-weighted
-/// m/z of the contiguous points at or above half its height, and its full width at half height (linear between the points that straddle it).
+/// m/z of its line at or above half its height, and its full width at half height (linear between the points that straddle it).
 fn apexes(pts: &[(f64, f64)], half: f64) -> (Vec<Obs>, Vec<Option<f64>>) {
     let (mut out, mut widths) = (Vec::new(), Vec::new());
     for (i, &(m, v)) in pts.iter().enumerate() {
@@ -82,16 +102,16 @@ fn apexes(pts: &[(f64, f64)], half: f64) -> (Vec<Obs>, Vec<Option<f64>>) {
         while hi + 1 < pts.len() && pts[hi + 1].1 >= v / 2.0 && pts[hi + 1].1 <= pts[hi].1 {
             hi += 1;
         }
-        let (sw, sm) = pts[lo..=hi]
-            .iter()
-            .fold((0.0, 0.0), |a, p| (a.0 + p.1, a.1 + p.0 * p.1));
-        out.push(Obs { mz: sm / sw, y: v });
         // where the line between a point under half the height and its neighbour above crosses it
         let cross =
             |a: (f64, f64), b: (f64, f64)| a.0 + (b.0 - a.0) * (v / 2.0 - a.1) / (b.1 - a.1);
         let left = (lo > 0 && pts[lo - 1].1 < v / 2.0).then(|| cross(pts[lo - 1], pts[lo]));
         let right =
             (hi + 1 < pts.len() && pts[hi + 1].1 < v / 2.0).then(|| cross(pts[hi + 1], pts[hi]));
+        out.push(Obs {
+            mz: centre(&pts[lo..=hi], left, right, v / 2.0).unwrap_or(m),
+            y: v,
+        });
         widths.push(left.zip(right).map(|(l, r)| r - l));
     }
     (out, widths)

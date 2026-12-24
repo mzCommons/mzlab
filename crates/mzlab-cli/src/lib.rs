@@ -3,6 +3,8 @@
 //! "Pipeline"), the steps are `run::detect` and `run::align`, and the CSV is the export "full" of the table (`core::table_file`), so the numbers are the ones of the page.
 
 use mzlab_core::error::Error;
+#[macro_use] // first: every module below takes its `eprintln!`
+pub mod stderr;
 mod argv;
 mod blank_ratio_cmd;
 mod catalog;
@@ -204,6 +206,8 @@ mod flow_transitions;
 mod flow_union;
 #[cfg(test)]
 mod flow_union_tests;
+mod functions_cmd;
+mod functions_opt;
 pub mod idx_cache;
 mod idx_open;
 mod idx_wait;
@@ -293,7 +297,7 @@ mod traces_in;
 mod validate;
 mod wiff_cmd;
 fn io(e: std::io::Error) -> Error {
-    Error::new("err.file.index").with("detail", e)
+    Error::io("err.file.index", e)
 }
 pub use features_series::{features, features_full, features_of, features_plan_of};
 pub(crate) use flow_pace::build_index_of;
@@ -394,7 +398,7 @@ impl Outcome {
 
 /// `mzlab-cli <args>`: `args` without the program name.
 pub fn execute(args: &[String]) -> Outcome {
-    let (command, o) = executed(&idx_cache::hoist(args));
+    let (command, o) = executed(&idx_cache::hoist(&argv::after_dashes(args)));
     error_text::with_help(args, contract::finish(args, command, o))
 }
 
@@ -494,6 +498,9 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
     if let Err(m) = idx_cache::start(e.name, &mut rest) {
         return (e.name, Outcome::fail(&m));
     }
+    if let Err(o) = functions_opt::take_flag(e.name, &mut rest) {
+        return (e.name, o);
+    }
     if cmd::wants_help(&rest) {
         return (e.name, cmd::help_of(e, &rest));
     }
@@ -503,7 +510,7 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
         }
         rest.retain(|a| a != "--json");
     }
-    let mut o = out_guard::run(e.name, e.run, rest);
+    let mut o = functions_opt::finish(out_guard::run(e.name, e.run, rest));
     partial_read::finish(e.name, &mut o);
     // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
     let notes = idx_cache::take_notes();

@@ -104,9 +104,9 @@
       try { by.value = localStorage.getItem(KEY()) || ""; } catch (_) { /* no storage: the reviewer is typed every time */ }
       const f = { by, note, msg }, accept = () => decide(rev, F.reviewLevel(p.proposed), "", f), reject = () => decide(rev, "", "ambiguous", f), expert = () => hooks.expert(list, st.at);
       const card = el("div", { class: "flw-rv-card" },
-        el("h3", { tabindex: -1, id: "flw-rv-h", text: `Review · ${rev.pol} ${rev.id} · m/z ${num(rev.mz, 4)} · RT ${num(rev.rt, 2)}` }),
+        el("h3", { tabindex: -1, id: "flw-rv-h", text: `Review: ${rev.pol} ${rev.id}, m/z ${num(rev.mz, 4)}, RT ${num(rev.rt, 2)}` }),
         el("progress", { max: list.length, value: done.size, "aria-label": `${done.size} of ${list.length} decided` }), el("span", { class: "mut", text: ` ${done.size} of ${list.length} decided · feature ${st.at + 1}` }),
-        el("p", {}, el("strong", { text: `Now L${cur.level}${cur.sub && cur.sub !== "a" ? cur.sub : ""}` }), ` ${cur.name || cur.identity || "no name"}. The program proposes: ${p.class} (level ${p.proposed}). The decision is yours.`),
+        el("p", {}, el("strong", { text: `Now L${cur.level}${cur.sub && cur.sub !== "a" ? cur.sub : ""}` }), ` ${cur.name || cur.identity || "no name"}. The program proposes: ${p.class} (level ${p.proposed}).`),
         el("ul", {}, ...(p.reasons || []).slice(0, 4).map((/** @type {string} */ r) => el("li", { text: r }))),
         el("div", { class: "flw-rv-proofs" }, ...proofsOf(rev).map(([t, v]) => el("div", {}, el("b", { text: t }), v))),
         el("div", { class: "flw-rv-bar flw-rv-acts" }, act("ok", "Accept proposal", "A", accept, "Accept"), act("run", "Skip feature", "S", () => go(1), "Skip"),
@@ -127,7 +127,7 @@
     /** the proofs of the feature `i` from the engine, then its card @param {number} i */
     const show = async i => {
       st.at = i; st.rev = null;
-      const f = list[i], title = el("h3", { text: `Review · ${f.pol} ${f.id}` });
+      const f = list[i], title = el("h3", { text: `Review: ${f.pol} ${f.id}` });
       root.replaceChildren(title, el("p", { role: "status", text: "Loading the proofs…" }));
       try { st.rev = await (await G.ATTRIBUTIO_CORE.pool()).attributioReview(c.files, c.root, f.pol, f.id); } catch (e) {
         const x = /** @type {any} */ (e);

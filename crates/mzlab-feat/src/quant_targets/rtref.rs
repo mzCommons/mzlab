@@ -159,10 +159,11 @@ pub(super) fn measure<R: ReadAt>(
         .find(|g| g.polarity == t.polarity)
         .map_or(0.0, |g| g.offset.da);
     routes.forget_sweep();
-    let m = routes.sweep_matrix(&[t.mz], &[p.da], p.ms_level, None)?;
-    if !m.rt.is_empty() {
-        let rt: Vec<f64> = m.rt.iter().map(|&x| round(x, 4)).collect();
-        let y: Vec<f64> = m.y[0].iter().map(|&v| round(v, 1)).collect();
+    let m = routes.sweep_by_type(&[t.mz], &[p.da], p.ms_level, None)?;
+    if !m.is_empty() {
+        let (rt, y) = m.column(0);
+        let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
+        let y = mzlab_core::smallint::rounded(&y);
         let (hit, peaks, _, edge) = peak_in(&rt, &y, search, p);
         out.peaks = peaks;
         if peaks >= 2 {

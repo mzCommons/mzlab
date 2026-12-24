@@ -96,11 +96,11 @@ try:
         def first():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, ROWS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert any(e["passo"] == "rev" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), r["ev"][-6:]
-            kept = pg.evaluate(KEPT); assert "rev.review.json" in kept, list(kept)
+            kept = pg.evaluate(KEPT); assert "rev.json" in kept, list(kept)
             nat = [x for x in (run / "out").iterdir() if x.name.startswith("rev") and not x.name.endswith(".mzidx")]
             assert len(nat) == 1, nat
-            assert nat[0].read_text() == kept["rev.review.json"], (nat[0].read_text()[:400], kept["rev.review.json"][:400])
-            j = json.loads(kept["rev.review.json"]); assert j["schema"] == "review/2" and j["summary"]["user_kept"] == 1, j
+            assert nat[0].read_text() == kept["rev.json"], (nat[0].read_text()[:400], kept["rev.json"][:400])
+            j = json.loads(kept["rev.json"]); assert j["schema"] == "review/2" and j["summary"]["user_kept"] == 1, j
         step("tp.review in the browser gives the text of the native flow run", first)
 
         def again():

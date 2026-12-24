@@ -182,22 +182,33 @@ const ORDER_SAMPLE: usize = 256;
 
 /// The base64 text of an array of a pre-1.0 draft (big-endian values, maybe zlib) as the base64 text of the same values little-endian and not
 /// compressed, which `decode_array` reads. The text of an empty array stays empty.
-pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -> Result<String> {
+pub(crate) fn big_to_little(
+    mut num: Num,
+    zlib: bool,
+    text: &str,
+    declared: usize,
+) -> Result<String> {
     let Some(mut raw) = unbase64(text)? else {
         return Ok(String::new());
     };
     if zlib {
         // the inflated bytes, their copy and the text need room before anything is inflated: the declared points must fit the budget
-        crate::budget::points_fit(declared, num.width() * 4, crate::budget::TARGET_BYTES)?;
+        crate::budget::points_fit(
+            declared,
+            num.width().max(8) * 4,
+            crate::budget::TARGET_BYTES,
+        )?;
         let mut inf = Inflate::new();
         // as `decode_array`: an array inflates to what the spectrum declares, else to what the bytes of the file explain
-        let limit = match declared.saturating_mul(num.width()) {
+        let limit = match declared.saturating_mul(num.width().max(8)) {
             0 => crate::budget::undeclared_inflate(raw.len()),
             n => n,
         };
         inf.run(&raw, limit)?;
         raw = inf.out().to_vec();
     }
+    // a wrong label of the width: the bytes of a value are turned at the width `decode_array` reads them
+    num = proven_width(num, raw.len(), declared).unwrap_or(num);
     // the drafts say network order, and some files of theirs hold little-endian values all the same: the order that gives numbers is the one they have
     let sane = |c: &[u8], flip: bool| {
         let mut b = c.to_vec();
@@ -219,6 +230,15 @@ pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -
         }
     }
     Ok(base64::engine::general_purpose::STANDARD.encode(raw))
+}
+
+/// The other width of the type, when the bytes hold exactly the declared count at it and not at the width of the label (the 0.99 drafts).
+fn proven_width(num: Num, bytes: usize, declared: usize) -> Option<Num> {
+    let other = num.other_width()?;
+    (declared > 0
+        && bytes != declared.saturating_mul(num.width())
+        && bytes == declared.saturating_mul(other.width()))
+    .then_some(other)
 }
 
 pub(crate) fn decode_array(
@@ -251,17 +271,10 @@ pub(crate) fn decode_array(
     } else {
         &raw
     };
-    // the label says one width and the bytes hold exactly the declared count at the other (the 0.99 drafts): the bytes win, and the read says so
-    let mut reread = false;
-    if inf.allow_rewidth
-        && expected > 0
-        && bytes.len() != expected.saturating_mul(num.width())
-        && let Some(other) = num.other_width()
-        && bytes.len() == expected.saturating_mul(other.width())
-    {
-        num = other;
-        reread = true;
-    }
+    // the bytes win over a wrong label of the width, and the read says so
+    let proven = proven_width(num, bytes.len(), expected).filter(|_| inf.allow_rewidth);
+    let reread = proven.is_some();
+    num = proven.unwrap_or(num);
     let n = bytes.len() / num.width();
     let mut f64s: Vec<f64> = Vec::new();
     let mut f32s: Vec<f32> = Vec::new();

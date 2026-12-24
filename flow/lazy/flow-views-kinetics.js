@@ -47,13 +47,18 @@
     const head = f.model === "formation_decay"
       ? T("flow.kin.fitFd", { id: f.id, series: f.series, k1: p4(f.k1), src: f.k1_source, k2: p4(f.k2), lo: p4(ci[0]), hi: p4(ci[1]), tmax: fx(f.t_max, 1), r2, n })
       : T("flow.kin.fit", { id: f.id, series: f.series, k: p4(f.k), lo: p4(ci[0]), hi: p4(ci[1]), half: fx(f.half_life, 2), r2, n });
-    const more = [f.note ? word(NOTE, f.note) : "", f.reliable === false ? T("flow.kin.unreliable") : ""].filter(Boolean);
+    const ratio = f.tmax_over_half_life;
+    const more = [ratio === null || ratio === undefined ? "" : T(f.still_rising ? "flow.kin.halvesMin" : "flow.kin.halves", { n: fx(ratio, 2) }), f.note ? word(NOTE, f.note) : "", f.reliable === false ? T("flow.kin.unreliable") : ""].filter(Boolean);
     return more.length ? `${head}; ${more.join("; ")}` : head;
   };
 
-  /** the fitted curve at time t, with k (k2) replaced by `kk` for the band; null when the fit has no curve @param {any} f @param {number} t @param {number} [kk] */
-  const curveAt = (f, t, kk) => {
-    if (f.error) return null;
+  /** the time the curve counts from: 0, or the first time of a series that starts late @param {any} f @returns {number} */
+  const zeroOf = f => Number(f.t_zero) || 0;
+
+  /** the fitted curve at time t, with k (k2) replaced by `kk` for the band; null when the fit has no curve @param {any} f @param {number} at @param {number} [kk] */
+  const curveAt = (f, at, kk) => {
+    const t = at - zeroOf(f);
+    if (f.error || t < 0) return null;
     if (f.model === "formation_decay") { const k1 = f.k1, k2 = kk ?? f.k2; return Math.abs(k2 - k1) < 1e-12 ? f.s * k1 * t * Math.exp(-k1 * t) : f.s * k1 / (k2 - k1) * (Math.exp(-k1 * t) - Math.exp(-k2 * t)); }
     return Number.isFinite(f.A) && Number.isFinite(f.k) ? f.A * Math.exp(-(kk ?? f.k) * t) : null;
   };
@@ -72,8 +77,8 @@
 
   /** the line of the curve (or of one end of the band) through 80 times @param {any} f @param {(t: number) => number} x @param {(v: number) => number} y @param {number} hi @param {number} [kk] */
   const path = (f, x, y, hi, kk) => {
-    const out = [];
-    for (let i = 0; i <= 80; i++) { const t = hi * i / 80, v = curveAt(f, t, kk); if (v !== null && Number.isFinite(v)) out.push(`${x(t).toFixed(1)},${y(v).toFixed(1)}`); }
+    const out = [], from = zeroOf(f);
+    for (let i = 0; i <= 80; i++) { const t = from + (hi - from) * i / 80, v = curveAt(f, t, kk); if (v !== null && Number.isFinite(v)) out.push(`${x(t).toFixed(1)},${y(v).toFixed(1)}`); }
     return out;
   };
 
@@ -82,7 +87,7 @@
     const { el } = F, f = panel.fit, W = 640, L = 64, R = 12, T0 = 12, PH = 220, SH = uv && panel.strip.length ? 34 : 0, B = 40, H = T0 + PH + B + SH, caption = F.kineticsCaption(f);
     const times = panel.points.map((/** @type {any} */ p) => Number(p.time_min) || 0), hi = Math.max(1, ...times) * 1.04;
     const vals = panel.points.filter((/** @type {any} */ p) => p.value !== null).map((/** @type {any} */ p) => Number(p.value));
-    const top = Math.max(1, ...vals, curveAt(f, 0) || 0, ...(f.model === "formation_decay" && f.t_max ? [curveAt(f, f.t_max) || 0] : [])) * 1.1;
+    const top = Math.max(1, ...vals, curveAt(f, zeroOf(f)) || 0, ...(f.model === "formation_decay" && f.t_max ? [curveAt(f, f.t_max) || 0] : [])) * 1.1;
     const x = (/** @type {number} */ t) => L + t / hi * (W - L - R), y = (/** @type {number} */ v) => T0 + (1 - v / top) * PH, base = T0 + PH;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "flx-sticks", role: "img", "aria-label": caption, "data-kin": "chart" });
     svg.append(sv("line", { x1: L, y1: base, x2: W - R, y2: base, class: "flx-ax" }), sv("line", { x1: L, y1: T0, x2: L, y2: base, class: "flx-ax" }));
@@ -150,6 +155,10 @@
     if (w.length) host.append(el("ul", { class: "fl-note", "aria-label": T("flow.kin.warnings"), "data-kin": "warnings" }, ...w.map(k => el("li", { text: F.message ? F.message({ key: k, params: {} }) : k }))));
     legend(host);
     for (const p of r.panels) chart(host, p, !!uv.wired);
+    const made = /** @type {any[]} */ (doc.products || []), at = (/** @type {any} */ v, /** @type {string} */ k) => !v ? "" : `${v.at_least.includes(k) ? "≥ " : ""}${fx(v[k], 2)}`;
+    if (made.length) F.drawTable(host, { caption: T("flow.kin.products"), label: T("flow.kin.products"),
+      head: [T("flow.kin.col.product"), T("flow.kin.col.median"), T("flow.kin.col.min"), T("flow.kin.col.max"), T("flow.kin.col.nSeries"), T("flow.kin.col.rising")],
+      rows: made.map(x => { const v = x.tmax_over_half_life; return [x.id, at(v, "median"), at(v, "min"), at(v, "max"), `${v ? v.n : 0} / ${x.n_series}`, v ? String(v.n_still_rising) : ""]; }) });
     F.drawTable(host, { caption: T("flow.kin.files", { label }), label: T("flow.kin.files", { label }),
       head: [T("flow.kin.col.file"), T("flow.kin.col.kind"), T("flow.kin.col.series"), T("flow.kin.col.time"), T("flow.kin.col.uvArea"), T("flow.kin.col.factor"), T("flow.kin.col.uvOff"), T("flow.kin.col.used"), T("flow.kin.col.reason")],
       rows: r.files.map((/** @type {any} */ f) => [f.file, f.kind, f.series, fx(f.time_min, 2), sig(f.uv_area), fx(f.factor, 3), T(f.uv_off ? "flow.kin.yes" : "flow.kin.no"), T(f.used ? "flow.kin.yes" : "flow.kin.no"), f.reason ? word(WHY, f.reason) : ""]) });

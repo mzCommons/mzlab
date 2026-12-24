@@ -13,7 +13,7 @@ const fmt = (/** @type {any} */ v, d = 3) => I18N.dash(v, d);
 const st = Object.assign({ ion: "[M-H]-", tol: 3, ms2tol: 5, minRel: 1 }, lsObj(KEY));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) { /* no storage */ } };
 
-/** @typedef {{i: number, id: string, mz: number, rt: number|null, formula: string|null, ppm: number|null, nCand: number, c: number, mc: number|null, mdc: number|null, series: number|null, ms2: any}} Row */
+/** @typedef {{i: number, id: string, mz: number, rt: number|null, formula: string|null, label: string, ppm: number|null, nCand: number, c: number, mc: number|null, mdc: number|null, series: number|null, ms2: any}} Row */
 /** @type {{rows: Row[], pol: number, nMs2: number, total: number, elements: string}|null} */
 let res = null;
 let selRow = /** @type {number|null} */ (null), curBox = /** @type {HTMLElement|null} */ (null), seq = 0;
@@ -22,12 +22,14 @@ let selRow = /** @type {number|null} */ (null), curBox = /** @type {HTMLElement|
 const ms2Files = () => E.files.filter((/** @type {any} */ f) => f.kind === ESP.ids[1] && !f.gone && HR.isHr(f, 2));
 const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
 
+/** what stands in place of the formula of an ion that may be a labelled standard; "" for the others */
+const labelText = (/** @type {any} */ l) => l ? (l.formula ? t("pfas.labelled.f", { f: l.formula }) : t("pfas.labelled")) : "";
 /** the engine's object of one feature as the row the tables and the plot read; `i` = its place in the feature table, `k` = its row of the Kendrick view */
 function rowOf(/** @type {any} */ f, /** @type {number} */ i, /** @type {any} */ k) {
   const m = f.ms2;
   const ms2 = m ? { k: Number(String(m.file)), sid: m.scan - 1, rt: m.rt, prec: m.precursor,
     ev: { n: m.evidence, cf2: m.cf2_pairs, frags: m.fragments.map((/** @type {any} */ h) => ({ label: h.label, obs: h.observed, ppm: h.ppm })), losses: m.losses.map((/** @type {any} */ h) => ({ label: h.label, dm: h.dm, ppm: h.ppm })) } } : null;
-  return { i, id: f.id, mz: f.mz, rt: Number.isFinite(f.rt) ? f.rt : null, formula: f.formula, ppm: f.formula_ppm ?? null, nCand: f.candidates, c: f.carbons || 0, mc: f.mc ?? null, mdc: f.mdc ?? null, series: k ? k.series : null, ms2 };
+  return { i, id: f.id, mz: f.mz, rt: Number.isFinite(f.rt) ? f.rt : null, formula: f.formula, label: labelText(f.labelled), ppm: f.formula_ppm ?? null, nCand: f.candidates, c: f.carbons || 0, mc: f.mc ?? null, mdc: f.mdc ?? null, series: k ? k.series : null, ms2 };
 }
 async function compute(/** @type {HTMLElement} */ box) {
   const tb = TABELLA.table, my = ++seq, msg = /** @type {HTMLElement|null} */ (box.querySelector("#pfas-msg"));
@@ -93,7 +95,7 @@ function formulaTable(/** @type {NonNullable<typeof res>} */ rs) {
   return `<div class="qq-scroll"><table class="qq-tab" id="pfas-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("pfas.col.formula")}</th>`
     + `<th scope="col">ppm</th><th scope="col">${t("pfas.col.ncand")}</th><th scope="col">m/C</th><th scope="col">MD/C</th><th scope="col">${t("kmd.col.series")}</th></tr></thead><tbody>`
     + shown.map(r => `<tr data-i="${r.i}" tabindex="0" role="button" aria-label="${eh(t("pfas.row.aria", { mz: fmt(r.mz, 4), rt: fmt(r.rt, 2) }))}"${selRow === r.i ? ' aria-current="true" class="sel"' : ""}>`
-      + `<td class="num">${eh(r.id)}</td><td class="num">${fmt(r.mz, 4)}</td><td class="num">${fmt(r.rt, 2)}</td><td>${r.formula ? w.fmtFormula(r.formula) : "–"}</td><td class="num">${fmt(r.ppm, 1)}</td>`
+      + `<td class="num">${eh(r.id)}</td><td class="num">${fmt(r.mz, 4)}</td><td class="num">${fmt(r.rt, 2)}</td><td>${r.formula ? w.fmtFormula(r.formula) : eh(r.label || "–")}</td><td class="num">${fmt(r.ppm, 1)}</td>`
       + `<td class="num">${r.nCand || "–"}</td><td class="num">${fmt(r.mc, 3)}</td><td class="num">${fmt(r.mdc, 5)}</td><td class="num">${r.series || "–"}</td></tr>`).join("")
     + `</tbody></table></div>` + (list.length > shown.length ? `<p class="sm">${eh(t("kmd.more", { n: shown.length, m: list.length }))}</p>` : "");
 }
@@ -157,7 +159,7 @@ function paint(/** @type {HTMLElement} */ box) {
 }
 function xlsx() {
   if (!res) return;
-  dlx("pfas.xlsx", [{ name: "Features", head: ["ID", "m/z", "RT", "Formula", "ppm", "N", "C", "m/C", "MD/C", t("kmd.col.series")], rows: res.rows.map(r => [r.id, r.mz, r.rt, r.formula || "", r.ppm == null ? "" : r.ppm, r.nCand, r.c, r.mc == null ? "" : r.mc, r.mdc == null ? "" : r.mdc, r.series || ""]), widths: [10, 12, 8, 16, 8, 6, 6, 10, 10, 8] },
+  dlx("pfas.xlsx", [{ name: "Features", head: ["ID", "m/z", "RT", "Formula", "ppm", "N", "C", "m/C", "MD/C", t("kmd.col.series")], rows: res.rows.map(r => [r.id, r.mz, r.rt, r.formula || r.label, r.ppm == null ? "" : r.ppm, r.nCand, r.c, r.mc == null ? "" : r.mc, r.mdc == null ? "" : r.mdc, r.series || ""]), widths: [10, 12, 8, 16, 8, 6, 6, 10, 10, 8] },
     { name: "MS2", head: ["ID", "m/z", "RT", t("pfas.col.frags"), t("pfas.col.losses"), t("pfas.col.cf2"), t("pfas.col.evidence")], rows: res.rows.filter(r => r.ms2).map(r => [r.id, r.mz, r.rt, evText(r.ms2.ev), lossText(r.ms2.ev), r.ms2.ev.cf2, r.ms2.ev.n]), widths: [10, 12, 8, 40, 30, 8, 10] },
     { name: "Parameters", head: [t("kmd.param"), t("kmd.value")], rows: [[t("pfas.ion"), st.ion], [t("pfas.tol"), st.tol], [t("pfas.ms2tol"), st.ms2tol], [t("pfas.minrel"), st.minRel], ["Elements", res.elements]], widths: [30, 40] }], { table: "pfas" });
 }

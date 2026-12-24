@@ -210,3 +210,111 @@ fn the_converted_mzml_carries_ce_dp_and_the_spread() {
     assert!(text.contains(r#"name="collision energy spread (eV)" value="15""#));
     assert!(text.contains(r#"accession="MS:1000045" name="collision energy" value="35""#));
 }
+
+/// A QTRAP method says how the trap is filled: the fixed time of a survey scan, and that the one of a product-ion scan changes from scan to scan. The mzML has
+/// the time of every scan whose ranges were filled for the same time.
+#[test]
+fn the_fill_time_of_the_trap_is_in_the_method_and_in_every_scan() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let o = run(&["file", "method", &w.to_string_lossy()]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let fill = |i: usize| {
+        let s = &v.get("segments").unwrap().arr()[i];
+        s.get("fill_time_ms").unwrap().f64()
+    };
+    assert_eq!((fill(0), fill(1)), (Some(20.0), None));
+    let why = v.get("unavailable").unwrap().get("fill_time_ms").unwrap();
+    assert_eq!(why.str(), Some("per_scan"));
+
+    let out = w.parent().unwrap().join("fill_time_converted");
+    let (w, out) = (w.to_string_lossy(), out.to_string_lossy());
+    let o = run(&["file", "convert", &w, "--out", &out]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    // by name: the folder also holds `.convert`, and the order of its entries depends on the disk
+    let text = std::fs::read_to_string(Path::new(&*out).join("fill_time.mzML")).unwrap();
+    let times: Vec<Option<&str>> = text
+        .split("<spectrum ")
+        .skip(1)
+        .map(|s| {
+            let t = s.split("name=\"ion injection time\" value=\"").nth(1)?;
+            assert!(t.contains("unitAccession=\"UO:0000028\""));
+            t.split('"').next()
+        })
+        .collect();
+    let (survey, first, second) = (Some("20"), Some("80"), Some("160"));
+    assert_eq!(times, [survey, first, survey, second, survey, None]);
+    assert!(text.contains("fill_time_mode&quot;:&quot;dynamic&quot;"));
+}
+
+/// The number of the experiment is on every scan as `MS:1000616`, as msconvert writes it.
+#[test]
+fn every_scan_names_its_experiment() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let out = w.with_file_name("experiment_numbers");
+    let (from, to) = (w.to_string_lossy(), out.to_string_lossy());
+    let o = run(&["file", "convert", &from, "--out", &to]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let text = std::fs::read_to_string(out.join("fill_time.mzML")).unwrap();
+    let term = r#"accession="MS:1000616" name="preset scan configuration" value=""#;
+    let found: Vec<Option<&str>> = text
+        .split("<spectrum ")
+        .skip(1)
+        .map(|s| s.split(term).nth(1)?.split('"').next())
+        .collect();
+    let (survey, product) = (Some("1"), Some("2"));
+    assert_eq!(found, [survey, product, survey, product, survey, product]);
+}
+
+/// The counts of those scans are not proportional to the fill time: the sum of a window names the times and does not count ions from them.
+#[test]
+fn the_ions_of_a_trap_scan_are_not_counted_from_its_fill_time() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let w = w.to_string_lossy();
+    let o = run(&["spectrum", "get", &w, "--rt", "0,1", "--sum", "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let sum = v.get("evidence").unwrap().get("sum").unwrap();
+    let time = sum.get("fill_time").unwrap();
+    assert_eq!(time.get("ms").unwrap().f64(), Some(20.0));
+    let note = time.get("note").unwrap().str();
+    assert_eq!(note, Some("note.spec.sum.stepCounts"));
+    assert!(sum.get("ions").unwrap().is_null());
+}
+
+/// `raw xic` takes the same ion quantum with `--ions` (from the index) and without (from the scans, no index): the one of a stated fill time.
+#[test]
+fn raw_xic_counts_the_scans_of_a_dynamic_fill_the_same_way_with_and_without_ions() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let w = w.to_string_lossy();
+    let quantum = |more: &[&str]| {
+        let mut a = vec![
+            "raw",
+            "xic",
+            &w,
+            "--mz",
+            "300",
+            "--rt",
+            "0,1",
+            "--ms-level",
+            "2",
+        ];
+        a.extend(more);
+        let o = run(&a);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let t = String::from_utf8(o.stdout).unwrap();
+        let from = t.find("\"ion_quantum\":").unwrap();
+        t[from..].split('}').next().unwrap().to_string()
+    };
+    let plain = quantum(&[]);
+    assert!(plain.contains("\"fill_ref_ms\":"), "{plain}");
+    assert_eq!(plain, quantum(&["--ions"]));
+}

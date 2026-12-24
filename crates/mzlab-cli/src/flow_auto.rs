@@ -1,4 +1,4 @@
-//! `mzlab-cli flow auto FILES [--preset P] [--lib FILE]... [--set I.N=V]... [--out FOLDER] [--dry-run] [--json]`: the plan of the Flow button.
+//! `mzlab-cli flow auto FILES [--preset P] [--lib FILE]... [--suspects FILE]... [--set I.N=V]... [--out FOLDER] [--dry-run] [--json]`: the plan of the Flow button.
 //! Reads what each file is (`file info`), splits the files into groups that may be processed together, and writes one `mzflow/2` plan and one `samples/1`
 //! list per group (`mzlab_core::flow::auto`, presets in `crates/mzlab-core/data/flow-presets-1.json`). It reads no spectra beyond `file info`, uses no network
 //! and starts nothing: the user starts a plan with `flow run`.
@@ -9,35 +9,46 @@ use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{compile, Auto, Options};
 use mzlab_core::flow::auto_tp::{parent_json, Parent};
 
-use super::flow_facts::{library_of, read_all};
+use super::flow_facts::{self as facts, library_of, read_all};
 use super::flow_tp_args as tp_args;
 use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
-usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib FILE]... [--set INSTANCE.NAME=VALUE]... [--out FOLDER] [--dry-run] [--json]
+usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
+                           [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
+  --polarity P   pos or neg: your answer for the files that declare no polarity (left out as unknown_polarity without it); the others keep theirs
+  --file-role FILE=ROLE  the role of a file (repeatable), it wins over its name: sample, t0, blank, dark, qc, pool, std, calibration or infusion; FILE@ID for one
+                 sample of a .wiff, FILE for all of them
+  --file-time FILE=MIN  the sampling time of a sample in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
-  --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
-  --tp MOLECULE  also search the transformation products of one molecule (name, synonym or formula; the local catalog only, no network): HR groups get tp.generate,
+  --suspects F   a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --set I.N=V    your value for a parameter of the plan; it wins over the preset and the estimates
+  --tp MOLECULE  also search the transformation products of one molecule (name, synonym, formula or SMILES; the local catalog only, no network): HR groups get tp.generate,
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
+  --tp-profile P  the set of reactions of the rule file: photocatalysis (default) or metabolism_I_II; written in parent.json
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
 
-Files are split by LC method, polarity, resolution and acquisition; incompatible files are never aligned together. Roles come from the file names.
+Files are split by LC method, polarity, resolution and acquisition; incompatible files are never aligned together. A role comes from --file-role, else from the file name.
 No network. Nothing is started.
 exit codes: 0 done, 2 usage, 3 a plan fails the step check, 4 a file is unreadable, 5 the molecule of --tp is ambiguous, unknown or impossible (plans are still made, without TP), 6 cannot write, 1 no file could be planned";
 
 struct Args {
     files: Vec<PathBuf>,
     sample: Option<Vec<u32>>,
+    polarity: Option<i8>,
+    roles: Vec<(String, String)>,
+    times: Vec<(String, Option<f64>)>,
     libs: Vec<PathBuf>,
+    suspects: Vec<PathBuf>,
     opts: Options,
     out: Option<PathBuf>,
     json: bool,
@@ -49,7 +60,11 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
     let mut a = Args {
         files: vec![],
         sample: None,
+        polarity: None,
+        roles: vec![],
+        times: vec![],
         libs: vec![],
+        suspects: vec![],
         opts: Options {
             preset: "auto".into(),
             ..Options::default()
@@ -71,7 +86,17 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
                 a.sample = Some(ids.map_err(|e| crate::sample_select::fail(&e))?);
             }
             "--preset" => a.opts.preset = value(&mut it)?,
+            "--polarity" => {
+                a.polarity = Some(facts::polarity_word(&value(&mut it)?).map_err(usage)?);
+            }
+            "--file-time" => a
+                .times
+                .push(facts::time_word(&value(&mut it)?).map_err(usage)?),
+            "--file-role" => a
+                .roles
+                .push(facts::role_word(&value(&mut it)?).map_err(usage)?),
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
+            "--suspects" => a.suspects.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
             f if f.starts_with("--tp") => {
@@ -106,6 +131,9 @@ fn text_of(a: &Auto) -> String {
                 "  (the plan fails the check)"
             }
         );
+        for n in &g.notes {
+            t += &format!("  note: {n}\n");
+        }
     }
     if let Some(p) = &a.tp {
         t += &format!("tp  {}\n", p.key());
@@ -116,29 +144,46 @@ fn text_of(a: &Auto) -> String {
     t
 }
 
+/// What to say when every file was left out: how many, each file with its first reason, and what the user can do.
+pub(super) fn none_planned(a: &Auto) -> String {
+    let mut t = format!(
+        "no plan: {} of {} files left out\n",
+        a.skipped.len(),
+        a.files
+    );
+    let mut last = "";
+    for s in &a.skipped {
+        // sorted by file: a second reason of the same file stays in `skipped`
+        if s.file == last {
+            continue;
+        }
+        last = &s.file;
+        let comma = if s.detail.is_empty() { "" } else { ", " };
+        t += &format!("  {}: {}{comma}{}\n", s.file, s.reason, s.detail);
+    }
+    t + "Look at a file with `file items FILE`, or choose a preset with --preset\n"
+}
+
 fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
-    let io = |e: std::io::Error| {
-        Outcome::fail_error(
-            &Error::new("err.cli.out")
-                .with("path", dir.display().to_string())
-                .with("message", e.to_string()),
-        )
-    };
+    let io = |e| Outcome::fail_error(&crate::emit::output_error(dir, e));
     std::fs::create_dir_all(dir).map_err(io)?;
     for g in &a.groups {
         // one folder per group: the plan asks for the input `samples.json`, so `flow run DIR/gN/mzflow.json --in DIR/gN` finds it
         let sub = dir.join(&g.id);
         std::fs::create_dir_all(&sub).map_err(io)?;
-        std::fs::write(
-            sub.join("mzflow.json"),
-            mzlab_core::flow::plan_json(&g.plan),
-        )
-        .map_err(io)?;
-        std::fs::write(sub.join("samples.json"), &g.samples_json).map_err(io)?;
+        let put = |name: &str, text: &str| {
+            let to = sub.join(name);
+            crate::emit::save(&to, text.as_bytes()).map_err(|e| Outcome::fail_error(&e))
+        };
+        put("mzflow.json", &mzlab_core::flow::plan_json(&g.plan))?;
+        put("samples.json", &g.samples_json)?;
         // the plans of the TP option read `parent.json` as an input: it sits next to them, so `--in DIR/gN` finds it
         let adduct = g.tp.as_ref().map_or("", |t| t.adduct.as_str());
-        if let Some(t) = a.tp.as_ref().and_then(|p| parent_json(p, adduct)) {
-            std::fs::write(sub.join("parent.json"), t).map_err(io)?;
+        if let Some(t) =
+            a.tp.as_ref()
+                .and_then(|p| parent_json(p, adduct, &a.tp_profile))
+        {
+            put("parent.json", &t)?;
         }
     }
     Ok(())
@@ -152,15 +197,25 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(a) => a,
         Err(o) => return o,
     };
-    let (facts, unreadable) = match read_all(&a.files, a.sample.as_deref()) {
+    let (mut facts, unreadable) = match read_all(&a.files, a.sample.as_deref()) {
         Ok(x) => x,
         Err(o) => return o,
     };
+    facts::answer(&mut facts, a.polarity);
+    let given = facts::give_roles(&mut facts, &a.roles);
+    if let Err(o) = given.and_then(|()| facts::give_times(&mut facts, &a.times)) {
+        return o;
+    }
     let facts: Vec<_> = facts.into_iter().map(|(_, f)| f).collect();
-    for l in &a.libs {
-        match library_of(l) {
-            Ok(x) => a.opts.libraries.push(x),
-            Err(o) => return o,
+    for (from, to) in [
+        (&a.libs, &mut a.opts.libraries),
+        (&a.suspects, &mut a.opts.suspects),
+    ] {
+        for l in from {
+            match library_of(l) {
+                Ok(x) => to.push(x),
+                Err(o) => return o,
+            }
         }
     }
     if let Err(o) = tp_args::resolve(&mut a.opts) {
@@ -186,6 +241,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut o = Outcome::ok(body.into_bytes());
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
+        o.stderr = none_planned(&auto);
     } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
@@ -197,6 +253,12 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "flow_auto_edge_tests.rs"]
 mod edge_tests;
+#[cfg(test)]
+#[path = "flow_auto_roles_tests.rs"]
+mod roles_tests;
+#[cfg(test)]
+#[path = "flow_auto_rows_tests.rs"]
+mod rows_tests;
 #[cfg(test)]
 #[path = "flow_auto_tests.rs"]
 mod tests;

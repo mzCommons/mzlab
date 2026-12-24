@@ -14,17 +14,13 @@ import numpy as np
 
 from .explore import Session, sniff
 from .i18n import UserError, message
-from .peaks import merge_unit, pad_zeros, profile_peaks
+from .peaks import decimals, hr_peaks, hr_zeros, levels, means, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
+from .reader.profile import is_ei
 from .project import guess_conc, guess_sample
 
 
 UPLOAD_SUFFIXES = (".mzml", ".dam")
-
-
-def names_ei(filt: str) -> bool:
-    """A scan filter names electron ionisation: EI as a word of its own (the Rust rule is `ei.rs`)."""
-    return "ei" in filt.lower().split()
 
 
 def _method_summary(m: dict | None) -> dict | str:
@@ -290,31 +286,32 @@ class App:
         item = self._item(k)
         item.run.activate()
         rt, y = item.total(kind, level, mz0, mz1, prec, filt)
-        return {"rt": rounded(rt, 4), "y": rounded(y, 1)}
+        return {"rt": rounded(rt, 4), "y": rounded(y, decimals(y))}
 
     def xic(self, ks: list[int], mz: float, tol: float, level: int) -> dict:
         out = []
         for k in ks:
             rt, y = self._item(k).xic(mz, tol, level)
-            out.append({"k": k, "rt": rounded(rt, 4), "y": rounded(y, 1)})
+            out.append({"k": k, "rt": rounded(rt, 4), "y": rounded(y, decimals(y))})
         return {"mz": mz, "tol": tol, "traces": out}
 
     def qaqc_ion(self, ks: list[int], roles: list[str], mz: float, rt: float, win: float, tol: float, unit: str = "da",
-                 level: int = 1, thr: float = 3.0, ratio: bool = False) -> dict:
+                 level: int = 1, thr: float = 3.0, ratio: bool = False, lines: list | None = None) -> dict:
         """QA/QC measures of ONE ion (an internal standard, a known ion) in every file of `ks`: apex RT, RT shift, area, area
         relative to the median, observed m/z and error in ppm (the m/z of the apex window, intensity weighted), plus the summary
-        of the series (drift, CV, mass accuracy) and, with `ratio`, the sample / blank area ratio. tol in Da (unit "da") or ppm."""
+        of the series (drift, CV, mass accuracy) and, with `ratio`, the sample / blank area ratio. tol in Da (unit "da") or ppm.
+        `lines`: for each file the limits and the baseline the Rust engine found (None = the whole window)."""
         from . import qaqc
         if len(roles) != len(ks):
             raise UserError("err.qaqc.roles", text="one role per file is needed")
         tol_da = tol if unit == "da" else mz * tol * 1e-6
         rows = []
-        for k in ks:
+        for i, k in enumerate(ks):
             item = self._item(k)
             item.run.activate()
             t = item._tbl(level)
             y = t.xic(mz, tol_da)
-            pk = qaqc.peak_in_window(t.rt, y, rt, win)
+            pk = qaqc.peak_in_window(rounded(t.rt, 4), rounded(y, decimals(y)), rt, win, lines[i] if lines else None, unit != "da")
             if not pk:
                 rows.append(None)
                 continue
@@ -324,7 +321,8 @@ class App:
             mo = float(np.sum(t.mz[a:b][sel].astype(float) * w) / w.sum()) if w.sum() > 0 else None
             rows.append({"k": k, "rt": round(pk["apex"], 4), "area": pk["area"], "height": pk["height"],
                          "mz_obs": None if mo is None else round(mo, 5),
-                         "dppm": None if (mo is None or unit == "da") else round(qaqc.ppm_error(mo, mz), 3)})
+                         "dppm": None if (mo is None or unit == "da") else round(qaqc.ppm_error(mo, mz), 3),
+                         "limits": pk["limits"], "line": pk["line"]})
         out = qaqc.summarize(rows, roles, rt)
         if ratio:
             out["ratio"] = qaqc.sample_blank_ratios([r["area"] if r else 0.0 for r in rows], roles, thr)
@@ -457,30 +455,36 @@ class App:
     @staticmethod
     def _spec_arrays(item, level: int, mz, y, merge: bool | None, hr: bool = True) -> dict:
         """What _spec_json sends, as numpy arrays (not rounded, not listed): mode, mz/y (peaks) and, for profile spectra, pmz/py (the profile line)."""
-        hr = item.hr_on(level, hr)
+        hr0, hr = hr, item.hr_on(level, hr)
         if item.spectrum_mode(level) == "profile":
-            pm, py = profile_peaks(mz, y)
-            lm, ly = pad_zeros(mz, y, item._step(level))
+            pm, py, lm, ly = App._profile_parts(mz, y, item._step(level), item.profile(level, hr0), 1)
             return {"mode": "profile", "mz": np.asarray(pm, float), "y": np.asarray(py, float), "pmz": np.asarray(lm, float), "py": np.asarray(ly, float)}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
         return {"mode": item.spectrum_mode(level), "mz": np.asarray(mz, float), "y": np.asarray(y, float)}
 
     @staticmethod
-    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True) -> dict:
-        """A spectrum for the front end. Centroids: the peaks (merged by unit window if asked). Profile: `mz`/`y` are the PEAKS (one per
-        nominal mass, `peaks.profile_peaks`) and `pmz`/`py` the profile points, drawn as a line; labels, table, ruler and clicks use the peaks."""
-        hr = item.hr_on(level, hr)                                  # high-resolution centroids: decimals of the profile + 1, never merged by nominal mass
-        d = item.profile(level)["dec"] + 1 if hr else 3
+    def _profile_parts(mz, y, step: float, prof: dict, scans: int) -> tuple:
+        """The peaks and the line of a profile spectrum summed from `scans` scans, by its resolution (`prof`: `Item.profile`)."""
+        if not prof["hr"]:
+            return *profile_peaks(mz, y), *pad_zeros(mz, y, step)
+        ppm = prof["tol"] if scans > 1 else 0.0
+        return *hr_peaks(mz, y, step, ppm, max(scans, 1)), *hr_zeros(mz, y, step, ppm)
+
+    @staticmethod
+    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True, digits=levels, scans: int = 1) -> dict:
+        """A spectrum for the front end. Centroids: the peaks (merged by unit window if asked). Profile of `scans` scans: `mz`/`y` are the PEAKS (one per
+        nominal mass, `peaks.profile_peaks`; at high resolution `peaks.hr_peaks`) and `pmz`/`py` the profile points, drawn as a line; labels, table, ruler and clicks use the peaks."""
+        prof = item.profile(level, hr)
+        d = prof["dec"] + 1 if prof["hr"] else 3                    # high resolution, centroid or profile: one decimal more than the resolution needs
+        hr = item.hr_on(level, hr)                                  # high-resolution centroids are never merged by nominal mass
         r3 = lambda a: [round(float(v), d) for v in a]
-        r1 = lambda a: [round(float(v), 1) for v in a]
         if item.spectrum_mode(level) == "profile":
-            pm, py = profile_peaks(mz, y)
-            lm, ly = pad_zeros(mz, y, item._step(level))
-            return {"mode": "profile", "mz": r3(pm), "y": r1(py), "pmz": r3(lm), "py": r1(ly)}
+            pm, py, lm, ly = App._profile_parts(mz, y, item._step(level), prof, scans)
+            return {"mode": "profile", "mz": r3(pm), "y": digits(py), "pmz": r3(lm), "py": digits(ly)}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
-        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": r1(y)}
+        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": digits(y)}
 
     def nearest_scan(self, k: int, rt: float, filter: str | None = None, level: int = 1, precursor: float | None = None) -> dict:
         ans = self._item(k).nearest_scan(rt, level, precursor, filter)
@@ -512,7 +516,7 @@ class App:
             except Exception:  # noqa: BLE001
                 pass
         out.pop("mz", None)
-        if any(names_ei(s.filter or "") for s in it.run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in out["components"]):
+        if is_ei(it.run, out["components"]):
             out["ei"] = True
         return out
 
@@ -523,9 +527,9 @@ class App:
         pt = item.ptol(level, precursor, hr)
         mz, y, n = item.spectrum(rt0, rt1, level, precursor, prec_tol=pt, bin_da=bin_da, bg=bg, hr=hr, filt=filt)
         if bg is not None:           # a difference is drawn as lines (up and down), never as a profile
-            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": [round(float(v), 1) for v in y], "scans": n,
+            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": means(y), "scans": n,
                     **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
-        out = {**self._spec_json(item, level, mz, y, merge, hr), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
+        out = {**self._spec_json(item, level, mz, y, merge, hr, means, n), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
         if merge is None and out.get("n") and out["mode"] == "centroid" and not item.hr_on(level, hr):      # no scan of the level at all = the engine's fixed empty answer
             out["auto_merge"] = True                  # the engine's own choice, stated (the request did not say)
         return out
@@ -590,7 +594,19 @@ class App:
         return self._item(k).dda(hr)
 
     def scan(self, k: int, sid: int, hr: bool = True) -> dict:
-        return self._item(k).scan(sid, hr)
+        it = self._item(k)
+        ans = it.scan(sid, hr)
+        return {**ans, **self._profile_json(it, ans["level"], [sid], hr)} if ans["profile"] and it._step(ans["level"]) else ans
+
+    @staticmethod
+    def _profile_json(item, level: int, sids: list[int], hr: bool) -> dict:
+        """The peaks and the line of profile scans: the points of all of them on one grid (mean per scan), as `spectrum` gives a window."""
+        parts = [item.run.read(i) for i in sids]
+        mz, y = (np.concatenate([p[a] for p in parts]) for a in (0, 1))
+        _, inv = np.unique(np.rint(mz / item._step(level)).astype(np.int64), return_inverse=True)
+        sy, n = np.bincount(inv, weights=y), np.bincount(inv)
+        mz = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), np.bincount(inv, weights=mz) / np.maximum(n, 1))
+        return App._spec_json(item, level, mz, sy / len(sids), None, hr, means if len(sids) > 1 else levels, len(sids))
 
     def msn_tree(self, k: int, formula: str | None = None, ppm: float = 5.0) -> dict:
         """Tree of the fragmentation paths of file k (MSn files; see chem/msntree.py)."""
@@ -600,7 +616,9 @@ class App:
     def scanavg(self, k: int, sids: list[int], hr: bool = True) -> dict:
         if len(sids) > 200:
             raise UserError("err.scan.maxAverage", {"n": 200}, "at most 200 scans per average")
-        return self._item(k).scan_avg(sids, hr)
+        it = self._item(k)
+        ans = it.scan_avg(sids, hr)
+        return {**ans, **self._profile_json(it, ans["level"], ans["sids"], hr)} if it.spectrum_mode(ans["level"]) == "profile" and it._step(ans["level"]) else ans
 
     def reset(self, fresh: bool = False):
         with self.lock:

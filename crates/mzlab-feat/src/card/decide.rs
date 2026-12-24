@@ -14,7 +14,7 @@ const LEVELS: [(&str, &str); 9] = [
     ("1", "Confirmed"),
     ("2a", "Probable (library)"),
     ("2b", "Probable (diagnostic)"),
-    ("3a", "Few candidates (isomers)"),
+    ("3a", "Few candidates"),
     ("3b", "Generic class"),
     ("4", "Unequivocal formula"),
     ("5", "Exact mass"),
@@ -218,8 +218,8 @@ fn accepted(o: &mut H, a: &Value) {
             o.t("<b>").e(n).t("</b>");
         }
         if let Some(f) = formula {
-            o.t(if name.is_some() { " · " } else { "" }).e(f);
-            o.t(" · monoisotopic mass ").n(num(a, "mono_mass"), 4);
+            o.t(if name.is_some() { ", " } else { "" }).e(f);
+            o.t(", monoisotopic mass ").n(num(a, "mono_mass"), 4);
         }
         o.t("</p>");
     }
@@ -243,5 +243,5 @@ fn structure(o: &mut H, s: &Value) {
     o.e(text(s, "by").unwrap_or("structure.render"))
         .t("</code> (interp/1) on the parent <code>")
         .e(text(s, "smiles").unwrap_or(""));
-    o.t("</code>; orange: the atoms of the change, grey: the atoms a loss removes. The fragments rank the positions; they do not prove one.</p>");
+    o.t("</code>; orange: the atoms of the change, grey: the atoms a loss removes. The fragments rank the positions.</p>");
 }

@@ -263,6 +263,24 @@ console.log(JSON.stringify(out));
     assert json.loads(r.stdout) == [0, 0.25, 0.5, 0.5, 0.75, 1]
 
 
+@pytest.mark.parametrize("copied,least,read,stops", [
+    (False, 2, 0.4, 60),         # what is written, twice, passes the room: sure
+    (False, 1.6, 0.4, 70),       # a maker's 64-bit peaks may shrink in the index
+    (True, 2, 0.4, 30),          # 30 bytes at 40 % of the file: 150 in all, the copy can be given back
+    (True, 2, 0.1, 60),          # too early to tell from the share read
+    (True, 2, 1, 60)])
+def test_a_build_that_cannot_fit_stops_as_soon_as_it_is_known(copied, least, read, stops):
+    code = """
+import { makeSpill } from %r;
+let full = 0; const s = makeSpill({}, (off, n) => { full = off + n; }, (_, d) => d.length, { room: 110, read: () => %s, copied: %s, least: %s });
+try { for (let k = 0; k < 20; k++) s.put(k * 10, new Uint8Array(10)); } catch (e) { full = [full, e.message]; }
+console.log(JSON.stringify(full));
+""" % (JS.with_name("idx-spill.js").as_uri(), read, str(copied).lower(), least)
+    r = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [stops, "storage full"]
+
+
 def test_write_full_turns_silent_loss_of_written_bytes_into_a_short_write():
     # a handle that accepts every write but keeps only the first 1000 bytes of the file (an ephemeral window past its real limit)
     code = """
@@ -333,3 +351,51 @@ def test_the_engine_takes_the_size_of_the_device_from_the_policy_of_the_page():
     policy = src[src.index("function applyPolicy("):]
     policy = policy[: policy.index("\n}\n")]
     assert "fitGate(gate, true" in policy and "m.small" in policy
+
+
+# a worker of plain mzML files whose `done` tells the size of its memory; made = workers started, live = not closed yet
+KEPT = """
+  const plain = (n, more) => ({ name: n, blob: n, prep: { size: 1 }, part: n + ".part", ...more });
+  let made = 0; const by = [];
+  const kept = (heap, act = () => "done") => { const F = fake(act); return class extends F {
+    constructor() { super(); this.id = ++made; const self = this; let on = null;
+      Object.defineProperty(this, "onmessage", { set(f) { on = f; }, get() { return on && (ev => on.call(self, ev.data.op === "done" ? { data: { ...ev.data, heap } } : ev)); } }); }
+    postMessage(m) { if (m.op !== "module") by.push(m.blob + "@" + this.id); super.postMessage(m); } }; };
+"""
+
+
+def test_a_worker_with_a_small_memory_takes_the_next_mzml_and_is_closed_when_none_comes():
+    got = run(KEPT + """
+await out(async () => {
+  const p = createPool({ workerUrl: "x", size: 2, WorkerClass: kept(20 << 20) });
+  const r = await Promise.all(["a", "b", "c", "d", "e"].map(n => p.build(plain(n))));
+  const after = [live, p.active];
+  await new Promise(s => setTimeout(s, 600));
+  return { ok: r.every(x => x.ok), made, maxLive, after, end: live, files: by.map(x => x[0]).sort().join("") };
+});""")
+    assert got == {"ok": True, "made": 2, "maxLive": 2, "after": [2, 0], "end": 0, "files": "abcde"}
+
+
+def test_a_worker_whose_memory_grew_or_that_did_another_kind_of_job_is_closed_at_once():
+    got = run(KEPT + """
+await out(async () => {
+  const big = createPool({ workerUrl: "x", size: 1, WorkerClass: kept(200 << 20) });
+  await big.build(plain("a")); await big.build(plain("b"));
+  const one = [made, live]; made = 0;
+  const nat = createPool({ workerUrl: "x", size: 1, WorkerClass: kept(20 << 20) });
+  await nat.build(plain("a", { nat: {} })); await nat.build(plain("b", { msg: { op: "x" } })); await nat.build(job("c"));
+  return [one, [made, live]];
+});""")
+    assert got == [[2, 0], [3, 0]]
+
+
+def test_a_file_that_kills_a_reused_worker_is_tried_again_on_a_new_one_and_a_cancel_closes_the_worker():
+    got = run(KEPT + """
+await out(async () => {
+  const p = createPool({ workerUrl: "x", size: 1, WorkerClass: kept(20 << 20, (n, a) => n === "b" && a === 1 ? "die" : n === "h" ? "hang" : "done") });
+  await p.build(plain("a")); const b = await p.build(plain("b")), used = [...by];
+  await p.build(plain("c")); const h = p.build(plain("h")); await new Promise(s => setTimeout(s, 10)); p.cancel("h");
+  const left = [live, p.active], reason = (await h).reason;
+  return { ok: b.ok, used, left, reason };
+});""")
+    assert got == {"ok": True, "used": ["a@1", "b@1", "b@2"], "left": [0, 0], "reason": "cancelled"}

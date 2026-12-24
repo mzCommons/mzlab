@@ -15,8 +15,10 @@ use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
 pub use super::feature::{
-    attrib_json, card_docs, card_html, kinetics_json, row_json, slots_json, tags_json,
+    attrib_json, card_docs, card_html, kinetics_json, mobility_json, row_json, slots_json,
+    tags_json,
 };
+pub use super::products::{tp_table_cond_json, tp_table_json};
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
 pub(crate) fn load<R: ReadAt>(
@@ -70,14 +72,14 @@ fn duplicate_axis(spec: &str, unit: bool) -> Result<()> {
 }
 
 /// The view of the parameters `spec` (`{"normalize":..., "filter":[...]}`); an empty text is no view.
-fn view_of(t: &Aligned, s: &[Sample], spec: &str) -> Result<Option<View>> {
+pub(crate) fn view_of(t: &Aligned, s: &[Sample], spec: &str) -> Result<Option<View>> {
     if spec.trim().is_empty() {
         return Ok(None);
     }
     view::from_spec(t, s, spec.as_bytes()).map(Some)
 }
 
-fn ctx<'a>(
+pub(super) fn ctx<'a>(
     t: &'a Aligned,
     s: &'a [Sample],
     v: Option<&'a View>,
@@ -153,59 +155,6 @@ pub fn report_json<R: ReadAt>(
     Ok(report::to_json(&t, &s, v.as_ref(), table_sha256))
 }
 
-/// The `tptab/1` of a table: the rows of the JSON list `rows_json` (indices of the table), or, empty, the rows of the view `tp/2`, with their numbers and the controls.
-pub fn tp_table_json<R: ReadAt>(
-    r: &mut R,
-    size: u64,
-    samples_json: &str,
-    rows_json: &str,
-) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    let rows: Option<Vec<usize>> = if rows_json.trim().is_empty() {
-        None
-    } else {
-        let v = mzlab_core::json::parse(rows_json.as_bytes())?;
-        Some(
-            v.arr()
-                .iter()
-                .filter_map(|x| x.f64())
-                .map(|x| x as usize)
-                .collect(),
-        )
-    };
-    mzlab_feat::tp::table_json(&t, &s, rows.as_deref())
-}
-
-/// `tp_table_json` with the conditions: `series_json` is the `samples/1` of the files and `infos_json` the list `[{"row","neutral_formula","ion_formula","ppm"}]` of
-/// what the caller knows of the best hypothesis of each row. With fewer than two conditions the text is the one of `tp_table_json`; with more it carries `gruppi`.
-pub fn tp_table_cond_json<R: ReadAt>(
-    r: &mut R,
-    size: u64,
-    samples_json: &str,
-    rows_json: &str,
-    series_json: &str,
-    infos_json: &str,
-) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    let rows: Option<Vec<usize>> = if rows_json.trim().is_empty() {
-        None
-    } else {
-        let v = mzlab_core::json::parse(rows_json.as_bytes())?;
-        Some(
-            v.arr()
-                .iter()
-                .filter_map(|x| x.f64())
-                .map(|x| x as usize)
-                .collect(),
-        )
-    };
-    let names = mzlab_feat::store::table_names(r, size)?;
-    let series_json = mzlab_core::samples::order_like(series_json, &names)?;
-    let cs = mzlab_core::samples::from_json(series_json.as_bytes())?;
-    let infos = mzlab_feat::tp::infos_from_json(infos_json)?;
-    mzlab_feat::tp::table_json_cond(&t, &s, rows.as_deref(), Some((&cs, &infos)))
-}
-
 /// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate and group are read from the names).
 pub fn samples_json(files_json: &str) -> Result<String> {
     let v = mzlab_core::json::parse(files_json.as_bytes())?;
@@ -238,7 +187,7 @@ pub fn qc_json<R: ReadAt>(r: &mut R, size: u64, samples_json: &str, spec: &str) 
 }
 
 /// The `tabcheck/1` of a table under the view `spec` (empty = the whole table): fifteen checks with value, threshold, flag, example rows and proof. `polarity` is the one the
-/// table was made with; `options_json` is empty or `{"expected_polarity": 1|-1, "mz_tol_da": number}` (what the inspection of the files found, the m/z tolerance of the alignment).
+/// table was made with; `options_json` is empty or `{"expected_polarity": 1|-1, "mz_tol_da": number}` (what the inspection of the files found, the m/z tolerance of the alignment; without it the recipe of the table says, so a unit-resolution table is read as one).
 pub fn tabcheck_json<R: ReadAt>(
     r: &mut R,
     size: u64,
@@ -247,11 +196,11 @@ pub fn tabcheck_json<R: ReadAt>(
     polarity: i32,
     options_json: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let mut o = tabcheck::Options {
         polarity: if polarity < 0 { -1 } else { 1 },
-        ..tabcheck::Options::default()
+        ..tabcheck::Options::of_recipe(&recipe)
     };
     if !options_json.trim().is_empty() {
         let j = mzlab_core::json::parse(options_json.as_bytes())?;
@@ -401,7 +350,7 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
     let (opts, blanks) = ms2_options(spec, kind, &s);
     let (sp, info) = ms2spec::spectra_with(&c, &mut { open }, &opts, &blanks)?;
-    let mut first = !info.bg.is_empty();
+    let mut first = !info.bg.is_empty() || info.coisolated > 0;
     let mut put = |p: &str| {
         if first {
             first = false;
@@ -413,6 +362,8 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
     match kind {
         "mgf" => export_ms::mgf_to(&c, &sp, &mut put),
         "mgf_unit" => export_ms::mgf_unit_to(&c, &sp, &mut put),
+        // the query of a library search (`rows_mgf`)
+        "rows" | "rows_unit" => export_ms::rows_to(&c, &sp, kind == "rows_unit", &mut put),
         "sirius" => export_ms::sirius_to(&c, &sp, &mut put),
         _ => return Err(Error::new("error.badView")),
     }
@@ -420,13 +371,17 @@ pub fn ms2_file_to<R: ReadAt, I: ReadAt>(
 }
 
 /// The choices of the spectrum from the keys `ms2_spectrum` (`best`, `consensus`) and `ms2_background` of the view spec, and the files with the role blank.
-fn ms2_options(spec: &str, kind: &str, samples: &[Sample]) -> (ms2spec::SpecOpts, Vec<usize>) {
+pub(super) fn ms2_options(
+    spec: &str,
+    kind: &str,
+    samples: &[Sample],
+) -> (ms2spec::SpecOpts, Vec<usize>) {
     let v = mzlab_core::json::parse(spec.as_bytes()).ok();
     let get = |k: &str| v.as_ref().and_then(|v| v.get(k));
     let opts = ms2spec::SpecOpts {
         consensus: get("ms2_spectrum").and_then(|x| x.str()) == Some("consensus"),
         background: get("ms2_background").and_then(|x| x.bool()) == Some(true),
-        unit: kind == "mgf_unit",
+        unit: kind.ends_with("_unit"),
     };
     let blanks = (0..samples.len())
         .filter(|&k| samples[k].kind == "blank")
@@ -434,13 +389,25 @@ fn ms2_options(spec: &str, kind: &str, samples: &[Sample]) -> (ms2spec::SpecOpts
     (opts, blanks)
 }
 
-/// A `#` line after the header of the file that says what the background step did; nothing when it was off.
+/// The `#` lines after the header of the file: the rows left out because their scans isolated a neighbour, and what the background step did.
 fn ms2_note(text: String, info: &ms2spec::SpecInfo) -> String {
-    if info.bg.is_empty() {
+    let mut note = String::new();
+    if info.coisolated > 0 {
+        note = format!(
+            "# MS2 of a co-isolated ion, not written: {} rows\n",
+            info.coisolated
+        );
+    }
+    if !info.bg.is_empty() {
+        let lost: u32 = info.lost.iter().sum();
+        note.push_str(&format!(
+            "# MS2 background: {}, {} peaks removed\n",
+            info.bg, lost
+        ));
+    }
+    if note.is_empty() {
         return text;
     }
-    let lost: u32 = info.lost.iter().sum();
-    let note = format!("# MS2 background: {}, {} peaks removed\n", info.bg, lost);
     let at = text
         .split_inclusive('\n')
         .take_while(|l| l.starts_with('#'))

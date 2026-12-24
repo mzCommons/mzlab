@@ -16,9 +16,14 @@ pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         resolution: res.into(),
         polarity: vec![pol],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: false,
         samples: 1,
         sample: String::new(),
+        functions: String::new(),
+        role: String::new(),
+        time_min: None,
+        polarity_from: String::new(),
     }
 }
 
@@ -51,6 +56,8 @@ fn every_preset_makes_a_plan_that_passes_the_step_check_and_reruns_from_its_file
     let reg = crate::flow::steps();
     let cases = [
         (lr_series(), "q1"),
+        // an ion trap: the same MS1 and product-ion scans as a Q1 file with EPI
+        (vec![f("a.mzML", "dda", "lr", 1)], "q1"),
         (vec![f("a.mzML", "mrm", "lr", 1)], "mrm"),
         (
             vec![f("a.mzML", "dda", "hr", 1), f("b.mzML", "dda", "hr", 1)],
@@ -115,10 +122,6 @@ fn a_duplicate_file_and_unknown_metadata_are_left_out_and_said() {
         polarity: vec![],
         ..f("y.mzML", "full", "lr", 1)
     });
-    files.push(Facts {
-        polarity: vec![1, -1],
-        ..f("z.mzML", "full", "lr", 1)
-    });
     files.push(f("w.mzML", "msn", "hr", 1));
     files.push(f("v.mzML", "weird", "hr", 1));
     let r = run(&files, "auto");
@@ -134,8 +137,7 @@ fn a_duplicate_file_and_unknown_metadata_are_left_out_and_said() {
             ("v.mzML", "unknown_acquisition"),
             ("w.mzML", "not_lc_ms"),
             ("x.mzML", "unknown_resolution"),
-            ("y.mzML", "unknown_polarity"),
-            ("z.mzML", "both_polarities")
+            ("y.mzML", "unknown_polarity")
         ]
     );
     assert_eq!(r.groups.len(), 1);
@@ -183,6 +185,7 @@ fn dia_needs_valid_windows_and_otherwise_stays_ms1() {
     assert!(none.groups[0].reason.contains("MS1 only"));
     let ok = run(
         &[Facts {
+            mixed: false,
             windows_ok: true,
             ..f("a.mzML", "dia", "hr", 1)
         }],
@@ -194,6 +197,14 @@ fn dia_needs_valid_windows_and_otherwise_stays_ms1() {
         "{:?}",
         ok.groups[0].problems
     );
+    // a DIA run names no precursor: its spectra are made from the rows of the table, and only then can a library be searched
+    let ms2 = ok.groups[0].plan.steps.iter().find(|s| s.id == "ms2");
+    let text = plan_json(&ok.groups[0].plan);
+    assert!(
+        ms2.is_some() && text.contains("\"dia_pseudo\":true"),
+        "{text}"
+    );
+    assert!(!text.contains("spectra.match"), "{text}");
 }
 
 #[test]
@@ -224,7 +235,7 @@ fn the_match_needs_a_library_and_a_missing_one_is_said() {
         .plan
         .steps
         .iter()
-        .any(|s| s.step == "table.match"));
+        .any(|s| s.step == "table.match" || s.step == "annot.level"));
     let opts = Options {
         preset: "auto".into(),
         libraries: vec![Library {
@@ -235,11 +246,11 @@ fn the_match_needs_a_library_and_a_missing_one_is_said() {
         ..Options::default()
     };
     let with = compile(&files, &opts, &crate::flow::steps()).unwrap();
-    assert!(with.groups[0]
-        .plan
-        .steps
-        .iter()
-        .any(|s| s.step == "table.match"));
+    // the hits alone name nothing: the level step turns them into the names of the rows
+    for step in ["table.match", "annot.level"] {
+        let steps = &with.groups[0].plan.steps;
+        assert!(steps.iter().any(|s| s.step == step), "{step}");
+    }
     assert!(
         with.groups[0].problems.is_empty(),
         "{:?}",
@@ -414,3 +425,6 @@ fn the_name_of_a_folded_blank_never_changes_the_mode_of_the_group() {
                 .any(|s| s.starts_with("features.link") || s.contains("link"))
     );
 }
+
+#[path = "flow_auto_waters_tests.rs"]
+mod waters;

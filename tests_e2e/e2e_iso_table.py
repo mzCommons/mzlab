@@ -94,6 +94,23 @@ try:
             t = open(d.value.path(), encoding="utf-8").read(); assert d.value.suggested_filename.endswith("_isotopes.svg") and t.startswith("<svg "), t[:80]
             assert f"Score {f['score']['value']:.2f} ({f['score']['found']} of {f['score']['sticks']} sticks found)" in t, t[:600]   # the numbers of the table
         step("Excel and SVG are the engine's workbook and figure of the same comparison", xlsx_svg)
+        def each_ion():
+            pg.evaluate(f"(async()=>{{await ISOOVER.set({SPEC},{{formula:'{LR}',ad:'[M+H]+',adds:[{{ad:'[M+H]+'}},{{ad:'[M+Na]+'}}]}})}})()"); wait_for_js(pg, f"{SPEC}._isoFit.val.length===2"); ready(pg)
+            got = []
+            with pg.expect_event("download", lambda d: got.append(d) or len(got) == 2): pg.evaluate(f"ISOTAB.file({SPEC},'svg')")
+            names = sorted(d.suggested_filename for d in got); assert len(names) == 2 and names[0].endswith("_isotopes_M+H+.svg") and names[1].endswith("_isotopes_M+Na+.svg"), names
+            for d, ad in zip(sorted(got, key=lambda d: d.suggested_filename), ("[M+H]+", "[M+Na]+")): assert f"{LR} {ad}" in open(d.path(), encoding="utf-8").read(), ad
+            put(LR)
+        step("several ions drawn: one figure per ion, the adduct in the name", each_ion)
+        def profile():
+            # a unit-resolution profile scan asks twice (peaks, then the line for the peak width): the saved table is that of the peaks
+            t = pg.evaluate(f"""(async()=>{{const p={SPEC},d=p._a.data[0].d,keep=[d.pmz,d.py],x=[],y=[];
+              for(let i=0;i<d.mz.length;i++)for(let j=-3;j<=3;j++){{x.push(d.mz[i]+j*0.1);y.push(d.y[i]*Math.exp(-j*j/4))}}
+              const o=x.map((v,i)=>[v,y[i]]).sort((a,b)=>a[0]-b[0]);d.pmz=o.map(q=>q[0]);d.py=o.map(q=>q[1]);
+              try{{await ISOOVER.fits(p,p._a.data[0],false);return await ISOTAB.csv(p)}}finally{{d.pmz=keep[0];d.py=keep[1]}}}})()""")
+            assert t.startswith("stick,mz_theoretical") and f'formula,"{LR}"' in t, t[:200]
+            put(LR); ready(pg)
+        step("a profile scan at unit resolution saves its table", profile)
         def a11y():
             ax = axe_path()
             if not ax: return

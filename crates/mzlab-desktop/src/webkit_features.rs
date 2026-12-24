@@ -49,7 +49,9 @@ pub fn enable(wv: &webkit2gtk::WebView) {
             sym::<SetOn>(c"webkit_settings_set_feature_enabled"),
             sym::<Unref>(c"webkit_feature_list_unref"),
         ) else {
-            eprintln!("mzlab: WebKitGTK older than 2.42: the storage features cannot be turned on");
+            mzlab_cli::stderr::put(format_args!(
+                "mzlab: WebKitGTK older than 2.42: the storage features cannot be turned on\n"
+            ));
             return;
         };
         let list = all();
@@ -67,7 +69,10 @@ pub fn enable(wv: &webkit2gtk::WebView) {
         unref(list);
     }
     if !turned.is_empty() {
-        eprintln!("mzlab: WebKitGTK features turned on: {}", turned.join(", "));
+        mzlab_cli::stderr::put(format_args!(
+            "mzlab: WebKitGTK features turned on: {}\n",
+            turned.join(", ")
+        ));
         wv.reload();
     }
 }

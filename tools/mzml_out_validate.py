@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "tools"))
-FAMILIES = ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
+FAMILIES = ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"]
 XSD_BASE = "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/schema/schema_1.1/"
 INDEXED = ["mzML1.1.3_idx.xsd", "mzML1.1.2_idx.xsd"]
 # (family, text in the finding): why it stays

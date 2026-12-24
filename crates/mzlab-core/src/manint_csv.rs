@@ -122,7 +122,7 @@ pub(super) fn csv_text(
             }
             if shape {
                 out.pop();
-                out += ",,\n";
+                out += ",,,\n";
             }
         }
     }
@@ -132,7 +132,7 @@ pub(super) fn csv_text(
 /// The base cells of one row, line break included.
 fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> String {
     format!(
-        "{head},{},{},{},{:.3},{},{:.3},{:.3},{},{},{},{},{},{},{},{},{}\n",
+        "{head},{},{},{},{:.3},{},{},{},{},{},{},{},{},{},{},{},{}\n",
         field(&samples[r.file].0),
         minutes_text(samples[r.file].2),
         field(&labels[r.label]),
@@ -152,18 +152,19 @@ fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> Strin
     )
 }
 
-/// The columns of the shape of a followed window, after every other one.
-pub const SHAPE_HEAD: &str = ",shape,shape_points";
+/// The columns of a followed window, after every other one: the part of its peak left out (%, from 10 on) and the shape.
+pub const SHAPE_HEAD: &str = ",cut_pct,shape,shape_points";
 
 /// The shape cells of a row (with the leading commas and the line break): empty for a row that was not applied from another sample or found no peak.
 fn shape_cells(r: &Row) -> String {
     match r.found {
         Some(f) => format!(
-            ",{},{}\n",
+            ",{},{},{}\n",
+            r.cut.map_or(String::new(), |v| format!("{:.0}", v * 100.0)),
             f.shape.map_or(String::new(), |v| format!("{v:.3}")),
             f.points
         ),
-        None => ",,\n".to_string(),
+        None => ",,,\n".to_string(),
     }
 }
 

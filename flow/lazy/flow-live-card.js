@@ -35,7 +35,7 @@
     if (!e) { line.dataset.state = ""; line.querySelector(".fln-lw")?.replaceChildren(); line.querySelector(".fln-lm")?.replaceChildren(); /** @type {HTMLElement} */ (line.querySelector(".fln-bar")).hidden = true; if (card) { card.removeAttribute("data-live"); if (card.dataset.lbl) card.setAttribute("aria-label", card.dataset.lbl); } if (F.kinClass) F.kinClass.paint(line); return; }
     const v = F.liveView.look(e), note = F.live && F.live.centroidNote ? F.live.centroidNote(ids(line)) : "";
     if (note && (v.state === "done" || v.state === "reused")) { v.title = `${note} · ${v.title}`; v.word = note.replace(/ \(.*\)$/, ""); }
-    else if (note && v.state === "blocked") v.title = `${v.title} (${note})`;
+    else if (note && (v.state === "blocked" || v.tone === "wait")) v.title = `${v.title} (${note})`;
     const word = line.querySelector(".fln-lw"), bar = /** @type {HTMLElement} */ (line.querySelector(".fln-bar"));
     line.dataset.state = v.state; line.dataset.tone = v.tone;
     if (word && word.textContent !== v.word) word.textContent = v.word;

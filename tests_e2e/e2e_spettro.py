@@ -46,6 +46,14 @@ try:
             assert pg.evaluate(f"{SPEC}.anns[0].text") in ("fragment A", "fragment")
             pg.screenshot(path=SH + "spettro_ann.png", clip={"x": 0, "y": max(0, q["y"] - 250), "width": 1300, "height": 330})
         step("S3: annotation is a framed label inside the plot; double click edits it", annot)
+        def notes_apart():
+            mz = peak_x(194.2)["mz"]
+            pg.evaluate(f"(()=>{{const p={SPEC};p.anns=[0,0.1,0.2].map((d,i)=>({{x:{mz}+d,text:'note number '+i}}));draw(p)}})()"); wait_for_js(pg, f"{SPEC}._a.lbls.filter(l=>l.ann).length===3")
+            lb = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>l.ann).map(l=>[l.x,l.y,l.w,l.h])")
+            for i, a in enumerate(lb):
+                for b in lb[i + 1:]: assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (a, b)
+            H = pg.evaluate(f"{SPEC}._a.H"); assert all(14 <= y and y + h < H for _, y, _, h in lb), (lb, H)
+        step("notes on close peaks do not cover each other", notes_apart)
         def ruler():
             pg.evaluate(f"(()=>{{const p={SPEC};p.anns=[];p.zoom=null;p.zoomY=null;draw(p)}})()"); frames(pg, 3)
             a = peak_x(364.4); pg.mouse.click(a["x"], a["y"] + 3, button="right"); wait_for_js(pg, CTX_OPEN)

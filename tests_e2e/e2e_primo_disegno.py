@@ -7,7 +7,8 @@ Measures layout shift (CLS), bounding box differences and element text changes a
 Runs across matrix: 1300x900 and 1000x700, cold and warm cache.
 """
 from io import BytesIO
-import json, os, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json, os, sys, threading, urllib.error, urllib.request
 from pathlib import Path
 from PIL import Image
 import numpy as np
@@ -222,6 +223,54 @@ def run_measurement(port):
     return all_defects
 
 
+def in_pieces(port, cut, go):
+    """The site of `port`, with the page itself sent in two pieces, split at the text `cut`: the second one goes when `go` is set (a slow line, or a busy computer)."""
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{self.path}") as a:
+                    code, body, kind = a.status, a.read(), a.headers.get("Content-Type", "")
+            except urllib.error.HTTPError as e:
+                code, body, kind = e.code, b"", ""
+            at = body.find(cut) if self.path == "/" else -1
+            self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers()
+            try:
+                if at > 0:
+                    self.wfile.write(body[:at]); self.wfile.flush(); go.wait(20); body = body[at:]
+                self.wfile.write(body)
+            except OSError:
+                pass      # the page was closed
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H); srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def header_in_pieces(port):
+    """The header arrives in two pieces: nothing of it may move when the rest comes."""
+    moved = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for cut in (b'<div id="stbar"', b'<span id="session-btn-wrap"', b'<button type="button" id="fs-btn"', b'<button type="button" id="np-set"', b'<button class="hq" data-help="header"'):
+            go = threading.Event(); srv = in_pieces(port, cut, go)
+            ctx = b.new_context(viewport={"width": 1000, "height": 700}, locale="en-US", reduced_motion="reduce", service_workers="block")
+            ctx.add_init_script(INIT_TRACK_JS); pg = ctx.new_page()
+            pg.goto(f"http://127.0.0.1:{srv.server_port}/", wait_until="commit")
+            pg.wait_for_function("!!document.querySelector('header > #nav')")
+            frames = "() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(res))))"
+            pg.evaluate(frames)
+            assert pg.evaluate("document.readyState === 'loading' && !document.querySelector('header > .hq')"), "the page did not arrive in two pieces"
+            go.set(); pg.wait_for_function("window.__dcl_nodes !== null"); pg.evaluate(frames)
+            shifts = pg.evaluate("window.__shifts")
+            if shifts: moved[cut.decode()] = shifts
+            ctx.close(); srv.shutdown(); srv.server_close()
+        b.close()
+    return moved
+
+
 def main():
     r = Run(port=8895, wd="/tmp/wd_primo_disegno")
     try:
@@ -237,6 +286,9 @@ def main():
             print(f"DCL -> i18n node changes: {first['d12_count']}")
             print(f"i18n -> qqReady node changes: {first['d23_count']}")
             raise AssertionError(f"FAIL: first drawing is not final: {len(defects)} configurations have layout jumps or DOM changes")
+        moved = header_in_pieces(r.port)
+        print("Header in two pieces, layout shifts:", json.dumps(moved))
+        assert not moved, f"FAIL: the header moves when its second piece arrives: {list(moved)}"
     finally:
         r.close()
 

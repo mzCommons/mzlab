@@ -10,7 +10,7 @@
 //! | Format           | Versions     | Instruments              | Record shape                |
 //! |------------------|--------------|--------------------------|-----------------------------|
 //! | `PacketHeader`   | 57, 63, 64, 66 | Orbitrap / ion trap / Q-Orbitrap | Variable, self-describing |
-//! | `FixedPointV50`  | 50            | LCQ ion traps            | 8-byte peaks, no header     |
+//! | `FixedPointV50`  | 50, 63        | LCQ ion traps            | 8-byte peaks, no header     |
 //! | `FlatV63`        | 63            | TSQ Vantage (SRM)        | Variable; offset = cumulative end |
 //! | `FlatV66`        | 64, 66        | TSQ Quantiva / Altis (SRM) | Fixed size; offset = start, header+windows+peaks |
 
@@ -37,7 +37,7 @@ pub enum ScanDataFormat {
     /// - bytes 32+8·n..: peak triplets `(u32 channel, f32 mz, f32 intensity)`
     FlatV66,
 
-    /// Centroid peaks of eight bytes each, no packet header (file version 50, LCQ ion traps): see [`crate::scan_legacy`].
+    /// Centroid peaks of eight bytes each, no packet header (LCQ ion traps: file version 50, and 63 of a Deca XP): see [`crate::scan_legacy`].
     FixedPointV50,
 }
 

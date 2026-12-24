@@ -6,6 +6,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::hr_profile;
 use crate::json::{round, Out};
+use crate::linejoin::Together;
 use crate::routes::{Query, Routes};
 use crate::specpeaks::merge_unit;
 
@@ -138,7 +139,11 @@ impl<R: ReadAt> Routes<R> {
             fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
         };
         let (only, kind) = (self.msn.opts.only, self.msn.opts.kind);
-        let in_window = |j: usize| ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
+        // a scan asked by its number or by its channel may be one of a lock mass; the mean of a level takes none, though its scans keep their places
+        let lock_too = fl.is_some() || only.is_some() || self.idx.trace_section(level, self.pol) == Some(si);
+        // likewise the scans of the other type in a run that takes turns (`scanturn.rs`)
+        let typed = if fl.is_none() && only.is_none() { self.scans_of_mean(level, (lo, hi))? } else { None };
+        let in_window = |j: usize| typed.as_ref().is_none_or(|t| t[ar.scan_ids[j] as usize]) && (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock()) && ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
             && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p);
         let ok: Vec<bool> = (0..ar.rt.len())
             .map(|j| in_window(j) && keep(j, &self.idx))
@@ -156,6 +161,11 @@ impl<R: ReadAt> Routes<R> {
 
     /// The mean spectrum of a window with the peaks summed per cell `cell(m/z)` (cells come in order because the peaks do).
     pub(crate) fn binned_cells(&mut self, level: u8, lo: f64, hi: f64, prec: (Option<f64>, f64), filt: Option<&str>, cell_of: impl Fn(f64) -> i64) -> Result<Option<Binned>> {
+        self.binned_lines(level, (lo, hi), prec, filt, cell_of, None)
+    }
+
+    /// `binned_cells`; with `ppm` (high resolution) the cells that hold the pieces of one ion are joined (`linejoin.rs`).
+    pub(crate) fn binned_lines(&mut self, level: u8, (lo, hi): (f64, f64), prec: (Option<f64>, f64), filt: Option<&str>, cell_of: impl Fn(f64) -> i64, ppm: Option<f64>) -> Result<Option<Binned>> {
         let Some(Selection { si, ok, n, sel, in_win, scan_ids }) = self.select_scans(level, lo, hi, prec, filt)? else {
             return Ok(None);
         };
@@ -166,8 +176,8 @@ impl<R: ReadAt> Routes<R> {
             // the peaks come in order of m/z, so the cells of `floor(mz / bin)` come in order too
             let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
             let (mut cm, mut cy) = (vec![], vec![]);
-            let total = self.idx.sections[si].n_peaks;
-            self.idx.each_peak(si, 0, total, |pos, m, v| {
+            let mut together = ppm.map(|t| (Together::default(), t));
+            self.window_peaks(si, &ok, n, |pos, m, v| {
                 if !ok[pos] {
                     return;
                 }
@@ -175,22 +185,28 @@ impl<R: ReadAt> Routes<R> {
                 if c != cell {
                     if cell != i64::MIN && cm.len() <= cap {
                         cm.push(acc.mz());
-                        cy.push(acc.sy / div);
+                        cy.push(acc.sy);
                     }
                     cell = c;
                     acc = Default::default();
                 }
                 acc.add(v, m);
+                if let Some((t, _)) = &mut together {
+                    t.see(pos, cm.len());
+                }
             })?;
             if cell != i64::MIN {
                 cm.push(acc.mz());
-                cy.push(acc.sy / div);
+                cy.push(acc.sy);
             }
             if cm.len() > cap {
                 return Err(Error::new("err.msn.cells").with("n", cap));
             }
-            mz = cm;
-            y = cy;
+            (mz, y) = match together {
+                Some((t, ppm)) => t.join(&cm, &cy, ppm),
+                None => (cm, cy),
+            };
+            y.iter_mut().for_each(|v| *v /= div);
         }
         Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids }))
     }
@@ -232,11 +248,8 @@ pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> Stri
     for (i, v) in mz.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).num(round(*v, nd));
     }
-    o.raw("],\"y\":[");
-    for (i, v) in y.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).num(round(*v, 1));
-    }
-    o.raw("],\"scans\":").int(n as i64).raw(",\"i0\":");
+    o.raw("],\"y\":").means(&y);
+    o.raw(",\"scans\":").int(n as i64).raw(",\"i0\":");
     match in_win.first() {
         Some(i) => o.int(*i as i64),
         None => o.raw("null"),

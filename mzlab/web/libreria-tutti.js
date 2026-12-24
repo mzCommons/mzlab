@@ -11,6 +11,13 @@ const dockBtn = (/** @type {boolean} */ on) => `<button type="button" id="li-doc
 /** A query of the run: its peaks stay two arrays of numbers, the [m/z, intensity] pairs are made only for who asks (an export, the window of one scan).
  * @param {any} q @param {ArrayLike<number>} mz @param {ArrayLike<number>} it */
 const query = (q, mz, it) => Object.defineProperties(q, { mz: { value: mz }, it: { value: it }, peaks: { get: () => Array.from(mz, (m, j) => [m, it[j]]) } });
+/** What stands for the precursor of a scan: its ion; or in a DIA file the whole window, `half` Da on each side of the centre, which is no ion and has no charge.
+ * @param {any} f @param {any} dda @param {number} i @param {number} pr */
+function precursor(f, dda, i, pr) {
+  const isolation = dda.lo && dda.hi ? W_.LIB.isolationQuery(f, dda.lo[i], dda.hi[i], pr) : null;
+  if (isolation?.source !== "window_center") return { isolation, prec: pr, half: 0, z: dda.z?.[i] };
+  return { isolation, prec: isolation.search_mz, half: (isolation.hi - isolation.lo) / 2, z: null };
+}
 /** The queries as the worker takes them: the peaks of all in two number arrays (query i owns off[i]..off[i + 1]). A message of millions of small pairs froze the page while it was copied. */
 function pack(/** @type {any[]} */ queries) {
   const off = new Uint32Array(queries.length + 1); queries.forEach((q, i) => { off[i + 1] = off[i] + q.mz.length; });
@@ -30,10 +37,9 @@ async function intensities(/** @type {number} */ k2) {
 }
 /** The excel sheets of the table; `word` gives the decision of a row, `which` says which rows these are. */
 function allXlsx(/** @type {any} */ f, /** @type {any[]} */ rows, /** @type {number} */ total, /** @type {boolean} */ hasK, /** @type {(g: any) => string} */ word, /** @type {string} */ which) {
-  const L = W_.LIB;
   dlx(t("lib.all.xlsxPrefix") + String(f.label || f.file || "file").replace(/[^\w.-]+/g, "_") + ".xlsx", [
     { name: t("lib.all.sheetCand"), head: ["RT (min)", t("lib.all.precMz"), t("lib.col.name"), t("lst.col.formula"), t("lib.all.bestEntropy"), t("lib.all.ms1Int"), t("lib.all.scans"), t("lv.proposed"), t("lv.decided"), t("lv.evidence"), t("lib.col.adduct"), t("lib.col.library"), "InChIKey", "SMILES"].concat(hasK ? [t("lib.all.contaminant")] : [], [t("lw.tri.col")]), rows: rows.map((/** @type {any} */ x) => [+x.g.rt.toFixed(3), +x.g.prec.toFixed(5), x.g.best.name || "", x.g.best.formula || "", x.g.best.ent != null ? +x.g.best.ent.toFixed(3) : "", x.int != null ? x.int : "", x.g.n, x.v.proposed, x.v.decided || "", x.v.lines.concat([x.v.decisive]).join(" | "), x.g.best.type || "", x.g.best.lib || "", x.g.best.ik || "", x.g.best.smiles || ""].concat(hasK ? [x.k || ""] : [], [word(x.g)])), widths: [10, 14, 40, 20, 14, 14, 10, 12, 12, 60, 12, 20, 28, 30] },
-    { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${L.profOf(f).v} ppm`], [t("lib.all.peakTol"), t("lib.all.peakTolVal")], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total })], [t("lib.all.level"), t("lib.all.levelVal")], [t("lw.tri.xlsxFilter"), which]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") });
+    { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${W_.LIBWIN.winOf(f).ppm} ppm`], [t("lib.all.peakTol"), `${W_.LIBWIN.winOf(f).frag} Da`], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total })], [t("lib.all.level"), t("lib.all.levelVal")], [t("lw.tri.xlsxFilter"), which]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") });
 }
 
 /** The «Background» cell of a row (CONT-MS2-TAG, #5927; the three levels of #4996). The MS2 evidence is the engine's: `b.cont` (`libmatch/1` `contaminant`: classes and `level`, from the thresholds sent with the request),
@@ -116,4 +122,4 @@ function mark(/** @type {number | null} */ rt, /** @type {string | undefined} */
   cv.offsetParent.appendChild(line);
 }
 
-W_.LIBALL = { query, pack, open, set, is, pick, mark, dockBtn, fInt, intensities, bg, xlsx: allXlsx };
+W_.LIBALL = { query, precursor, pack, open, set, is, pick, mark, dockBtn, fInt, intensities, bg, xlsx: allXlsx };

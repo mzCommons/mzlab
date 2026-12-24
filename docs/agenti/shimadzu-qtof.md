@@ -1,0 +1,18 @@
+# Shimadzu Q-TOF `.lcd` (LCMS-9030, folder `qtof/` of the module `shimadzu`)
+
+Code: `crates/mzlab-lettori/src/shimadzu/qtof/`. It gives MS1 and dependent MS2 as profiles, or as centroids when the file has no profile. The container, the other families and the method fields are in `shimadzu.md`.
+A real file also has the empty `Mass Raw Data` and `TLM Raw Data` storages of every `.lcd`; it is told as Q-TOF when `QTFL RawData/Profile Data` or `Centroid Data` holds bytes. The LCMS-IT-TOF has another layout: `shimadzu-ittof.md`.
+
+## Layout and rules
+The layout comes from the Apache-2.0 crate `sage-plus-shimadzu` of rawbridge (`THIRD-PARTY-LICENSES.md`), read as a description and written anew. The parameter streams are protocol-buffer messages (`pb.rs`); m/z are stored x 1e9, times of flight x 1e12.
+- `Retention Time` (12 bytes per scan, u32 ms first) gives the number of scans; `Profile Index` and `Centroid Index` have 24 bytes per scan (u64 offset, event number at 20); `Profile TIC` the u64 sum of the raw counts.
+- A scan starts with a 64-byte head (`points::Head`: cycle, index, size, event, level, profile or centroid, bytes per value, scan range in bins, blocks of 512 bins). The head must agree with the index, else the scan is counted as lost. Centroids: all the times (u64), then all the counts. Profile: a table of two bytes per block, then 3-byte words: with the top bit, a run of up to 256 equal bins (none if the count is 0); without it, the number of counts that follow. A profile whose bins or whose sum do not agree with the file is an error, never other numbers.
+- Points as msconvert writes them: the two ends of the scan range with 0, each group of bins between two empty ones, only the ends of a run of equal bins. m/z = (a + b x t)^2 with four decimals, intensity = counts x 100 / field 140 of the event, rounded. TIC and base peak are those of the centroids.
+- **Calibration** (`params::calibrations`): `LCMSQTOF Tuning/TOF Calibration Table` has three tables per polarity, a few ppm apart; a and b are the least-squares line through its points. A run with dependent scans uses the first table, one of survey scans alone the third. This rule is inferred: it holds for every file with a reference, but no field that states the choice is known, and rawbridge has another rule (by serial number) that one of these files contradicts. The method of the file says which table was used (`m/z calibration, positive scans`).
+  When `Mass Correction Cache` has a line for the polarity, the times pass through it first.
+- **Precursor** (`DDA`): the centroid of the survey scan of the same cycle whose count is the one the instrument wrote, within 0.01 m/z of the m/z it wrote; if none, that m/z.
+- Checked against msconvert on three files (positive with dependent scans; negative survey scans, one run with a mass correction and one without): number of scans, times, points, m/z, intensities, TIC, base peak, precursors and scan ranges are the same in every spectrum (one reference keeps its m/z in 32 bits). Not tried: data-independent scans, LCMS-9050, a file with both polarities.
+
+## Tests
+`cargo test -p mzlab-lettori --features shimadzu`: `qtof/tests.rs` (messages, profile words, rounding), `tests/shimadzu_qtof.rs` on the containers of `tests/common/shimadzu_qtof.rs` (invented numbers), the damaged copies of `robustness_shimadzu.rs` and the session parity of `external_parity_shimadzu.rs`. Page: `tests_e2e/e2e_shimadzu.py`.
+Module size: the Q-TOF reader takes `lettori-shimadzu` from 378,349 to 395,862 B (local build), inside the tolerance of its cap. The maker's base peak (`SpectrumExtra::base_peak`) is in every build of `mzlab-core`, not behind `precursori`, which cost 8 kB here.

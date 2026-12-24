@@ -41,6 +41,18 @@ def test_the_state_of_a_row_follows_the_phase():
     assert run("['read','scans','chrom','x',undefined].map(n.rowState)") == ["nread", "nscan", "nchrom", "index", "index"]
 
 
+def test_a_format_of_one_sample_is_listed_from_its_first_bytes():
+    page = (WEB / "rust-nativo-pagina.js").as_uri()
+    code = """import(%r).then(async({makeNativo})=>{const asked=[],read=[],f=(name,text)=>[{name,blob:{size:text.length,slice:(a,b)=>{read.push(b-a);return new Blob([text.slice(a,b)])}}}];
+      const rb=makeNativo({rpc:async m=>{asked.push(m.members[0].name);return{info:'{"samples":[]}'}},base:n=>n,current:()=>null,abort(){}}),out=[];
+      for(const m of [f('d/a.b.mzXML','<?xml?><mzXML>'),f('b.MZDATA','<mzData version="1.05">'),f('c.mzXML','no xml'),f('d.mzXML','x'.repeat(5000)+'<mzXML>'),f('e.lcd','<mzXML>')])out.push(await rb.nativeSamples(m));
+      console.log(JSON.stringify([out,asked,read]))})""" % page
+    out, asked, read = json.loads(subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout)
+    assert out == [{"samples": [{"id": 1, "name": "a.b"}]}, {"samples": [{"id": 1, "name": "b"}]}] + [{"samples": []}] * 3
+    # the others go to the engine, which tells why it cannot read them
+    assert asked == ["c.mzXML", "d.mzXML", "e.lcd"] and read == [4096] * 4
+
+
 def test_only_a_plain_numpress_mzml_becomes_a_native_sample_and_the_order_is_kept():
     r = run("""(async()=>{
       const flagged=n.sample('n.mzML','k',[{name:'n.mzML',blob:new Blob(['x'])}],0,1,false),
@@ -70,14 +82,37 @@ def test_only_a_plain_numpress_mzml_becomes_a_native_sample_and_the_order_is_kep
 def test_a_dataset_the_module_wrote_is_found_again_by_its_members():
     """cachedModulo: the same members (names, sizes, dates) as the source of a listed sample -> its row says «from the cache»; any difference -> not found."""
     r = run("""(()=>{const rows=[];global.CONVROWS={add:(k,s)=>rows.push(['add',k,s]),finish:(k,s,o)=>rows.push(['finish',k,s,o.cached])};
+      let open=true; const ticked=[]; global.window={}; global.GORD={full:0}; global.OPENNOW={isOpen:()=>open,coming:()=>false,tick:(x,on)=>ticked.push([x.name,on])};
       const mk=(n,sz,t)=>({name:n,blob:{size:sz,lastModified:t}}), src=[mk('x.D/AcqData/a.bin',10,5),mk('x.D/AcqData/b.bin',20,6)];
       global.CONV={sources:new Map([['x.mzML',{fam:'agilent',mem:src,c:0}]])};
       const list=[{name:'x.mzML'},{name:'other.mzML'}];
       const same=n.cachedModulo([src[1],src[0]],list), rowsSame=rows.splice(0);
       const size=n.cachedModulo([mk('x.D/AcqData/a.bin',11,5),src[1]],list), date=n.cachedModulo([mk('x.D/AcqData/a.bin',10,9),src[1]],list),
         fewer=n.cachedModulo([src[0]],list), gone=n.cachedModulo(src,[{name:'other.mzML'}]);
-      return [same,rowsSame,size,date,fewer,gone,rows.length]})()""")
-    assert r == [True, [["add", "x.mzML", "open"], ["finish", "x.mzML", "done", True]], False, False, False, False, 0]
+      const left=rows.length, still=ticked.length; open=false; n.cachedModulo(src,[{name:'x.mzML',kind:'full'}]);      // removed a moment ago: opened again
+      return [same,rowsSame,size,date,fewer,gone,left,still,ticked]})()""")
+    assert r == [True, [["add", "x.mzML", "open"], ["finish", "x.mzML", "done", True]], False, False, False, False, 0, 0, [["x.mzML", True]]]
+
+
+def test_the_desktop_asks_for_many_files_together_and_keeps_the_order_of_the_list():
+    """With many files the questions to the native side go out several at a time, never more than eight; the rows stay in the order of the list whatever answers first."""
+    r = run("""(async()=>{
+      const files=Array.from({length:30},(_,i)=>new File(['zz'],`f${i}.mzXML`)); let now=0, most=0;
+      const samplesOf=async m=>{most=Math.max(most,++now);await new Promise(r=>setTimeout(r,(7*parseInt(m[0].name.slice(1)))%11));now--;return {samples:[{id:0,name:'s'}]}};
+      const out=await n.desktop(files,['.mzxml'],async()=>true,samplesOf,x=>x.replace('.mzXML','.mzML'));
+      return {names:out.map(f=>f.name),most};
+    })()""")
+    assert r["names"] == [f"f{i}.mzML" for i in range(30)] and r["most"] == 8
+
+
+def test_the_desktop_leaves_out_a_file_the_list_already_holds():
+    """desktop: a file `known` says is already listed is not asked for and does not enter a second time; the others keep their order."""
+    r = run("""(async()=>{
+      const files=['a.cdf','b.cdf','c.cdf'].map(x=>new File(['zz'],x)), known=m=>Promise.resolve(m[0].name==='b.cdf');
+      const out=await n.desktop(files,['.cdf'],async()=>true,async()=>({samples:[{id:0,name:'s'}]}),x=>x.replace('.cdf','.mzML'),known);
+      return out.map(f=>f.name);
+    })()""")
+    assert r == ["a.mzML", "c.mzML"]
 
 
 def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lists():
@@ -95,4 +130,4 @@ def test_the_desktop_turns_the_module_types_into_the_samples_its_native_side_lis
     assert r["rows"][:-1] == [["np.mzML", [0, 0, 2, "np.mzML"]], ["plain.mzML", None], ["page.mzML", None], ["x.mzML", [0, 0, 2, "x.mzXML"]], ["t.txt", None],
                               ["A.mzML", [0, 3, 7, "two.lcd"]], ["B.mzML", [1, 4, 9, "two.lcd"]]]
     assert len(set(r["keys"])) == 1 and r["flagged"]
-    assert r["asked"] == ["np.mzML", "plain.mzML", "x.mzXML", "two.lcd"]
+    assert sorted(r["asked"]) == ["np.mzML", "plain.mzML", "two.lcd", "x.mzXML"]   # the questions go out together: once each, in any order

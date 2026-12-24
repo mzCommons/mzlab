@@ -1,9 +1,10 @@
 //! `mzlab-cli raw info FILE... --tic` (`raw-tic/1`, RAW-OPEN-PREVIEW): the TIC a file declares for its MS1 scans (every scan when none is MS1), without building
-//! an index or hashing the file: a Thermo `.raw` from its scan index and scan events alone (`rawreader::early_tic`), any other file from its reader's
-//! index (`readers::tic_ms1`). The same numbers the site and the app draw while a file loads (`early_tic` of the `thermo` module, `native_early_tic`).
+//! an index or hashing the file: a Thermo `.raw` from its scan index and scan events alone (`rawreader::early_tic`), an mzML from its scan table
+//! (`early_scan::mzml`), any other file from its reader's index (`readers::tic_ms1`). The same numbers the site and the app draw while a file loads (`early_tic` of the `thermo` module, `native_early_tic`).
 
 use std::path::{Path, PathBuf};
 
+use mzlab_core::early_scan::mzml;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
 use mzlab_core::rawreader::{First, Warm, Which};
@@ -83,14 +84,59 @@ fn scan_json(b: &[u8]) -> String {
     o.0
 }
 
-/// The entry of one file: where the trace comes from, and its points; with `which`, also that scan, read from the scan head when it can say it
-/// (`rawreader::first`), else from the reader (`early_scan::bytes`): no index is built in either case.
-fn one(
+/// The trace of an mzML, the scan `w` of it and, with `request_child`, its first product: from the scan table, without an index or a hash.
+fn mzml(f: &Path, w: Option<Which>, request_child: bool) -> Result<Answer> {
+    let mut file = std::fs::File::open(f).map_err(crate::extract::io)?;
+    let size = file.metadata().map_err(crate::extract::io)?.len();
+    // the prints given as known: they are not taken, and nothing here shows them
+    let known = Some((String::new(), String::new()));
+    let table = mzlab_core::upload::prepare_with(&mut file, size, &name_of(f), known)?.table;
+    let rows = (table.rt.iter().zip(&table.tic).zip(&table.level)).map(|((r, t), l)| (*r, *t, *l));
+    let (rt, tic) = mzlab_core::readers::tic_ms1_rows(rows);
+    let mut out = Answer {
+        source: "scan_table",
+        scan_source: "scan_table",
+        first: First {
+            rt,
+            tic,
+            scan: None,
+        },
+        child: None,
+    };
+    let Some(w) = w else { return Ok(out) };
+    let outside = || mzlab_core::Error::new("err.scan.outside");
+    let t = mzml::Table::whole(size, &table.scans_json).ok_or_else(outside)?;
+    let k = match w {
+        Which::K(k) => Some(k),
+        Which::Rt(x) => t.nearest(x),
+        Which::Apex => {
+            mzlab_core::rawreader::apex(&out.first.rt, &out.first.tic).and_then(|x| t.nearest(x))
+        }
+    }
+    .ok_or_else(outside)?;
+    out.first.scan = Some(t.row(&mut file, k)?);
+    if request_child {
+        out.child = t.child(&mut file, k, None);
+    }
+    Ok(out)
+}
+
+/// What one file answered, and where its trace and its scan come from.
+struct Answer {
+    source: &'static str,
+    scan_source: &'static str,
+    first: First,
+    child: Option<Vec<u8>>,
+}
+
+/// The answer of a maker's file; with `which`, also that scan, read from the scan head when it can say it (`rawreader::first`), else from the reader
+/// (`early_scan::bytes`): no index is built in either case.
+fn native(
     f: &Path,
     sample: Option<u32>,
     which: Option<Which>,
     request_child: bool,
-) -> Result<(String, bool)> {
+) -> Result<Answer> {
     let mut fs = Some(crate::flow_set::file_set(f)?);
     let (mut source, mut scan_source) = ("scan_head", "scan_head");
     let mut held = None;
@@ -144,6 +190,31 @@ fn one(
         let k = k.ok_or_else(|| mzlab_core::Error::new("err.scan.outside"))?;
         scan = Some(mzlab_core::early_scan::bytes(&mut *l, c, k)?);
     }
+    Ok(Answer {
+        source,
+        scan_source,
+        first: First { rt, tic, scan },
+        child,
+    })
+}
+
+/// The entry of one file, and whether the product asked for is missing.
+fn one(
+    f: &Path,
+    sample: Option<u32>,
+    which: Option<Which>,
+    request_child: bool,
+) -> Result<(String, bool)> {
+    let Answer {
+        source,
+        scan_source,
+        first: First { rt, tic, scan },
+        child,
+    } = if crate::flow_pace::reads_as_mzml(f) {
+        mzml(f, which, request_child)?
+    } else {
+        native(f, sample, which, request_child)?
+    };
     let mut o = Out::default();
     o.raw("{\"file\":").str(&name_of(f)).raw(",\"sample\":");
     o.raw(&sample.map_or("null".into(), |i| i.to_string()));
@@ -202,7 +273,11 @@ pub(crate) fn run(p: &Parsed, files: &[PathBuf], command: &[String]) -> Outcome 
             Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
             Err(e) => {
                 bad = true;
-                notes += &format!("error: {}\n", crate::error_text::human_error(&e));
+                notes += &format!(
+                    "error: {}: {}\n",
+                    f.display(),
+                    crate::error_text::human_error(&e)
+                );
                 entries.push(error_entry(f, &e, "raw info"));
             }
         }
@@ -230,7 +305,7 @@ pub(crate) fn run(p: &Parsed, files: &[PathBuf], command: &[String]) -> Outcome 
             o.code = crate::exit::DATA;
         } else if absent {
             o.code = crate::exit::SELECTOR;
-            o.stderr = "error: no verified adjacent MS2 for one or more requested scans\n".into();
+            o.stderr = "error: no verified MS2 for one or more requested scans\n".into();
         }
     }
     o

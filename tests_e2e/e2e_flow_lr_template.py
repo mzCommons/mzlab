@@ -1,5 +1,5 @@
 """Flow template «Unit-resolution feature table» (flow/lazy/flow-names.js, id lrtable): two synthetic unit-resolution full-scan files (B_FullMass-t0, -t30) run in «This browser» and the CSV of
-the template equals the one written by `mzlab-cli flow run` on the same plan, byte for byte. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
+the template equals the one written by `mzlab-cli flow run` on the same plan, byte for byte, also when the engine worker is replaced before and once during the run (FLOW-SCHED-LOST). Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_lr_template.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -28,6 +28,7 @@ tmp = Path(tempfile.mkdtemp(prefix="flow_lr_tpl_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
 from lib_sito import add_wasm; add_wasm(site)
+from lib_flow import more
 from lib import build_feat; build_feat(site / "static", env)
 run = tmp / "run"; run.mkdir()
 for n, t in zip(NAMES, (0, 30, None)): ds.full_scan(run / n, 1000 if t is None else t, np.random.default_rng(5 + (t or 0)))      # the blank: the standard decayed to nothing
@@ -41,7 +42,9 @@ BUILD = """(names) => {
   return { plan: p, samples: sm.name };
 }"""
 RUN = """async ([plan, samplesName, samples]) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], on = e => ev.push(e.detail);
+  // FLOW-SCHED-LOST (#7781): the engine worker is replaced before the run (idle), and once more at the first job that runs (jobs in the pool): the live session gives the new scheduler its plan again
+  const S = document.querySelector('.flx-list').__flow, ev = [], fire = [1], on = e => { ev.push(e.detail); if (e.detail.stato === 'running' && fire.pop()) MZLAB_RUST.recycler.now(); };
+  MZLAB_RUST.recycler.now();
   S.plan.inputs = JSON.parse(JSON.stringify(plan.inputs)); S.plan.steps = JSON.parse(JSON.stringify(plan.steps));
   // as the sample-list editor does (FLOW.samplesSet): the text and its SHA-256 on the input, so the live session that started with the template sees a new list
   await FLOW.samplesSet(S, S.plan.inputs.find(i => i.name === samplesName), JSON.parse(samples));
@@ -74,7 +77,7 @@ try:
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
 
         def card():
-            (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])'))
+            more(pg, "Start from template")
             c = pg.locator('.flx-tc[data-tpl="lrtable"]'); assert c.count() == 1
             assert "Unit resolution: m/z values are nominal" in c.inner_text() and c.inner_text().count("Good for:") == 1, c.inner_text()
             c.click()

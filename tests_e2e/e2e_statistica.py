@@ -1,6 +1,6 @@
 """Statistics panel: sample metadata (low and high resolution), time profile, blank subtraction, exploratory PCA (high resolution only)."""
 # covers: mzlab/web/profilo.js, mzlab/web/profilo-corpo.js, mzlab/web/tabella.js, mzlab/web/bianco.js, mzlab/web/pca.js, mzlab/statistica.py, tools/dati_sintetici.py
-# covers: mzlab/web/stat.js, mzlab/web/samples.js, mzlab/web/samples-doc.js, mzlab/web/samples-table.js
+# covers: mzlab/web/stat.js, mzlab/web/samples.js, mzlab/web/samples-doc.js, mzlab/web/samples-table.js, mzlab/web/samples-panel.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
@@ -90,6 +90,14 @@ try:
             f = pg.evaluate("(()=>{const f=E.files.find(f=>f.file==='S_t30.mzML');return [f.type,f.time]})()")
             assert f == ["blank", 120], f
             assert pg.evaluate("SAMPLES.importTsv('filename\\tsample_type\\nnofile.mzML\\tblank\\n').unknown.length") == 1
+            # a table with some of the columns leaves the other fields alone; an empty cell empties its own
+            part = pg.evaluate("""() => { const f = E.files.find(f => f.file === 'S_t60.mzML'), v = () => [f.time, f.conc ?? null, f.cunit ?? null, f.rep ?? null], keep = v();
+              SAMPLES.apply([{ file: f.file, conc: 4, cunit: 'mg/L', rep: 'R9' }]); const a = v();
+              SAMPLES.importTsv('filename\\tsample_type\\nS_t60.mzML\\tsample\\n'); const b = v();
+              SAMPLES.importTsv('filename\\tconcentration\\treplicate\\nS_t60.mzML\\t\\tR9\\n'); const c = v();
+              SAMPLES.apply([{ file: f.file, conc: keep[1], cunit: keep[2], rep: keep[3] }]); return [a, b, c, keep, v()]; }""")
+            assert part[0] == part[1] and part[1][1:] == [4, "mg/L", "R9"] and part[1][0] is not None, part
+            assert part[2] == [part[1][0], None, None, "R9"] and part[3] == part[4], part
         step("TSV export in the mzmine columns; import converts the unit and reports unknown files", tsv)
         def gradient():
             pg.evaluate("SAMPLES.apply([{file:'S_t30.mzML',type:'sample',time:30}])"); ready(pg)
@@ -235,6 +243,16 @@ try:
             pg.select_option("#pca-sc", "auto"); assert pg.is_visible("#pca-scnote"), "the note on auto scaling"
             pg.click("#pca-go"); pg.wait_for_function("PCA.result.r.scaling==='auto'", timeout=30000)
         step("HR: the «?» explains the arch effect; auto scaling carries its warning", pca_help)
+        def new_table():
+            new = "TABELLA.fromText('row ID,row m/z,row retention time,' + SAMPLES.files()[0].file + ' Peak area\\n1,200.1,3,1000')"
+            need = pg.evaluate("[I18N.t('blank.err.table'), I18N.t('pca.needtable')]"); shown = lambda: pg.evaluate("['blank', 'pca'].map(s => document.querySelector(`details.stat-sec[data-s=${s}]`).textContent)")
+            assert pg.locator("#blank-kept, #pca-scores").count() == 2, "the two sections hold the results of the table before"
+            pg.evaluate(new)
+            assert pg.locator("#blank-kept, #blank-disc, #pca-scores").count() == 0, "results of the old table under the new one"
+            pg.evaluate("document.querySelector('#feat-clear').click()"); assert all(n in t for n, t in zip(need, shown())), "no table: both sections say so"
+            pg.evaluate(new)
+            assert not any(n in t for n, t in zip(need, shown())), "a table is loaded and a section still asks for it"
+        step("HR: another table clears the lists and the PCA of the old one, and the sections ask for a table only without one", new_table)
 finally:
     r3.close()
 for s in steps: print(s)

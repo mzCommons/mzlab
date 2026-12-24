@@ -10,7 +10,6 @@ use mzlab_parquet::{Column, ParquetFile};
 
 use super::bad;
 use super::container::Part;
-use super::frames::{merge_equal_mz, mobility, sort_by_mz};
 use super::grid::GridRow;
 use super::nulls;
 
@@ -114,11 +113,7 @@ impl Signal {
     /// The arrays that a reader returns for an entity: the point arrays, or the chunk values and then the other arrays of the chunk.
     pub(super) fn outputs(&self) -> Vec<&ArrayDef> {
         if !self.chunked {
-            return self
-                .defs
-                .iter()
-                .filter(|d| d.format == "point" && !mobility(&d.array_type))
-                .collect();
+            return self.defs.iter().filter(|d| d.format == "point").collect();
         }
         let main = self.defs.iter().find(|d| d.format == "chunk_values");
         let main_type = main.map(|d| d.array_type.as_str());
@@ -129,12 +124,7 @@ impl Signal {
                     && !self.has_plain(d))
         };
         main.into_iter()
-            .chain(
-                self.defs
-                    .iter()
-                    .filter(extra)
-                    .filter(|d| !mobility(&d.array_type)),
-            )
+            .chain(self.defs.iter().filter(extra))
             .collect()
     }
 
@@ -198,6 +188,16 @@ impl Signal {
         Ok(())
     }
 
+    /// One more than the highest index of the rows, never more than there are rows.
+    pub fn entities(&mut self) -> Result<usize> {
+        self.load_bounds()?;
+        let last = self.bounds.iter().map(|b| b.1).max().unwrap_or(-1);
+        let rows = self.file.meta.num_rows.min(usize::MAX as u64) as usize;
+        Ok(usize::try_from(last.saturating_add(1))
+            .unwrap_or(0)
+            .min(rows))
+    }
+
     /// The arrays of entity `k` (empty when it has no rows). `model` is the spacing model of the entity for null marking.
     pub fn read(&mut self, k: u64, model: &[f64]) -> Result<Vec<Series>> {
         self.load_bounds()?;
@@ -251,10 +251,6 @@ impl Signal {
                 }
             })
         });
-        sort_by_mz(&mut series);
-        if self.defs.iter().any(|d| mobility(&d.array_type)) {
-            merge_equal_mz(&mut series);
-        }
         Ok(series)
     }
 

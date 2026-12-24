@@ -5,7 +5,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, write, Obj};
 use mzlab_core::step::json::step_json;
-use mzlab_core::step::Step;
+use mzlab_core::step::{DataType, Step};
 
 use crate::flow::{executable, steps};
 use crate::flow_json::{fail, Style};
@@ -18,7 +18,7 @@ usage: mzlab-cli flow steps [--json] [--compact] [--id ID[@VERSION] [--template]
   (no option)       one line per step: id@version, `native` when `flow run` executes it (else `page`: only the Flow page does), title
   --json            the step/1 descriptors as a JSON array, each with \"executable_native\" and \"citation\" at the end
   --compact         steps-compact/1: per step the id, version, title, ports with their types, parameter names and algorithm ids, no prose;
-                    defaults left out: \"version\" 1, a port's \"type\" equal to its name, empty \"params\" and \"algorithms\",
+                    defaults left out: \"version\" 1, a port's \"type\" equal to its name (or report, when its name is no type), empty \"params\" and \"algorithms\",
                     \"executable_native\" true (a few KB; --json is the full descriptors)
   --id ID[@V]       one step only (with --json one step/1 object); without @V the highest version
   --template        with --id: not the descriptor but a one-step mzflow/2 plan to edit (a file input per required port, every parameter at its default; `flow check` reads it)
@@ -44,7 +44,9 @@ fn compact_json(list: &[&Step]) -> String {
             ps.iter()
                 .map(|p| {
                     let o = Obj::new().put("name", text(p.name));
-                    let o = if p.name == p.ty.name() {
+                    // a name that is no type stands for a report: most outputs are one
+                    let plain = p.ty == DataType::Report && DataType::from_name(p.name).is_none();
+                    let o = if p.name == p.ty.name() || plain {
                         o
                     } else {
                         o.put("type", text(p.ty.name()))
@@ -55,7 +57,7 @@ fn compact_json(list: &[&Step]) -> String {
                 .collect(),
         )
     };
-    // what is the default is left out: `version` 1, a port's `type` equal to its name, `params` and `algorithms` when empty, `executable_native` when true
+    // what is the default is left out: `version` 1, a port's `type` equal to its name (or `report`, when the name is no type), `params` and `algorithms` when empty, `executable_native` when true
     let steps = list
         .iter()
         .map(|s| {

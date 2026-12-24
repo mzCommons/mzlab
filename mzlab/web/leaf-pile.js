@@ -2,48 +2,27 @@
 // @ts-strict
 // @ts-noany
 // The pile of the empty file list (#fl-hint): objects that have landed stay as still copies in one layer, and the next one
-// is dropped somewhere else. Geometry and DOM only; the physics stay in leaf-wind.js. No timers and no frame loop here.
+// is dropped somewhere else. Every object is solid (leaf-solid.js): it lies on the floor or on the
+// others without entering them, and the pile grows up to the top of the box. DOM only; the motion stays in leaf-wind.js. No frame loop here.
+import { points, hull, ends, settle, lane } from "./leaf-solid.js";
 
-/** @typedef {{ c: number, hw: number, h: number, lift: number }} Foot centre of the drawing from the frame centre, half width, height, gap below it (px) */
-/** @typedef {{ id: string, x: number, hw: number, h: number }} Landed drawing, centre, half width and height of its bottom above the floor (px) */
-/** @typedef {{ x: number, h: number }} Spot */
+/** @typedef {{ lift: number, top: number }} Foot gap under the drawing in its frame; its top from the top of the frame (px) */
+/** @typedef {{ id: string, x: number, poly: import("./leaf-solid.js").Poly }} Landed drawing, centre and solid outline where it lies */
 
 export const REST_MS = 1650;    // plus the 0.38 s settle: the next object starts about 2 s after the last one touched down
-export const MAX_ITEMS = 9;     // landed objects and the one that rests; then the pile fades and starts again
+export const MAX_ITEMS = 80;    // only a guard for a very wide panel: the top of the box ends the pile
 export const FADE_MS = 900;
-const LAYER = 12;               // px: an object lying on another one rests this much higher, so the lower ones show as strata
-const MAX_H = 66;               // px: keeps at least 34 px of the 100 px drop above the highest object
+const REDRAWS = 5;              // drawings tried when one finds no place, before the pile is full
+const SKIN = 1.1;               // px around the drawing: half its line and a hair of air
+const EDGE = 2;                 // px kept free at the walls and at the top
 const SVG_W = 72, SVG_H = 48;   // the frame of every drawing
 
 /** Real size of the drawing: its bounding box in the frame, not the frame itself. Hidden (display none) gives a plain default. @param {SVGSVGElement} svg @returns {Foot} */
 export function footprint(svg) {
   let b = { x: 0, y: 0, width: 0, height: 0 };
   try { b = svg.getBBox(); } catch { /* not rendered */ }
-  if (!b.width || !b.height) return { c: 0, hw: 20, h: 30, lift: 0 };
   // The line is 1.5 px wide: half of it lies outside the box on every side.
-  return { c: b.x + b.width / 2 - SVG_W / 2, hw: b.width / 2 + .75, h: b.height + 1.5, lift: Math.max(0, SVG_H - (b.y + b.height) - .75) };
-}
-
-/** Where the next object lands: a free place on the floor first, then on top of the others with a small shift. Null when nothing fits.
- * @param {Landed[]} items @param {Foot} f @param {number} half half the width of the panel @param {number | null} last centre of the previous one @returns {Spot | null} */
-export function choose(items, f, half, last) {
-  const span = Math.max(0, half - f.hw - 6) * (items.length ? 1 : .6);
-  /** @type {Spot | null} */ let best = null;
-  let bestCost = Infinity;
-  for (let k = 0; k < 40; k++) {
-    const x = span ? (Math.random() * 2 - 1) * span : 0;
-    let h = 0, over = 0;
-    for (const it of items) {
-      const o = f.hw + it.hw - Math.abs(x - it.x);   // how far the two drawings overlap sideways
-      if (o > 0) over += o;
-      if (o > 4) h = Math.max(h, it.h + LAYER);
-    }
-    if (h > MAX_H) continue;
-    const near = last === null ? 0 : Math.max(0, 40 - Math.abs(x - last));
-    const cost = 2.2 * h + .6 * over + near + Math.random() * 6;
-    if (cost < bestCost) { bestCost = cost; best = { x, h }; }
-  }
-  return best;
+  return b.width && b.height ? { lift: Math.max(0, SVG_H - (b.y + b.height) - .75), top: b.y - .75 } : { lift: 0, top: 9 };
 }
 
 /** The layer that holds the still copies; made once, first child of the box so the live object stays on top. @param {HTMLElement} hint */
@@ -59,28 +38,17 @@ export function layerOf(hint) {
 }
 
 /** Leaves a still copy of the resting object (and its shadow) in the layer, where it rests now.
- * @param {HTMLElement} hint @param {SVGSVGElement} svg @param {HTMLElement | null} sh @param {number} bias @param {number} dy @param {number} tilt degrees */
-export function freeze(hint, svg, sh, bias, dy, tilt) {
+ * @param {HTMLElement} hint @param {SVGSVGElement} svg @param {HTMLElement | null} sh */
+export function freeze(hint, svg, sh) {
   const layer = layerOf(hint);
   if (sh) layer.appendChild(sh.cloneNode(true));
   const copy = /** @type {SVGSVGElement} */ (svg.cloneNode(true));
   copy.removeAttribute("data-tip");
   copy.dataset.kind = hint.dataset.leafKind || "";
-  // Same place as the live drawing: the layout position of its box plus the offset that position() gives it.
-  copy.style.cssText = `position:absolute;margin:0;display:block;top:${getComputedStyle(hint).paddingTop};` +
-    `left:calc(50% - ${SVG_W / 2}px + ${50 * bias}% - ${44 * bias}px);transform:translate3d(0,${dy.toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg);transform-origin:${svg.style.transformOrigin || "50% 50%"};overflow:visible`;
+  // Same place as the live drawing: the layout position of its box plus the shift that position() gives it.
+  copy.style.cssText = `position:absolute;margin:0;display:block;top:${getComputedStyle(hint).paddingTop};left:calc(50% - ${SVG_W / 2}px + ${svg.style.left || "0px"});` +
+    `transform:${svg.style.transform || "none"};transform-origin:${svg.style.transformOrigin || "50% 50%"};overflow:visible`;
   layer.appendChild(copy);
-}
-
-/** A solid copy of the blade under the drawing, so an object lying over another one hides the part of it under its body. @param {SVGSVGElement} svg */
-export function underlay(svg) {
-  const lf = svg.querySelector(".lf");
-  if (!(lf instanceof SVGPathElement) || svg.querySelector("[data-under]")) return;
-  const under = /** @type {SVGPathElement} */ (lf.cloneNode());
-  under.removeAttribute("class");
-  under.dataset.under = "1";
-  under.style.cssText = "fill:var(--panel);stroke:none;opacity:1";
-  svg.insertBefore(under, svg.firstChild);
 }
 
 /** Takes the copies away at once. @param {HTMLElement | null} hint */
@@ -96,35 +64,47 @@ export function fade(hint) {
   layer.style.opacity = "0";
 }
 
-/** @typedef {{ svg: SVGSVGElement | null, sh: HTMLElement | null, hint: HTMLElement | null, model: { id: string }, bias: number, rest: number, height: number, drop: number, tilt: number, foot: Foot, landed: Landed[], lastX: number | null, timer: number, active: boolean, mounted: boolean, wasVisible: boolean }} Sim */
-/** @typedef {{ visible: () => boolean, fall: () => void, replay: () => void, position: () => void, dropH: number }} Ops */
+/** @typedef {{ svg: SVGSVGElement | null, sh: HTMLElement | null, hint: HTMLElement | null, model: { id: string, origin: string, blade: string, veins: string }, px: number, rest: number, drop: number, ceil: number, tilt: number, floor: boolean, way: import("./leaf-solid.js").Lane | null, landed: Landed[], lastX: number | null, timer: number, active: boolean, mounted: boolean, wasVisible: boolean }} Sim */
+/** @typedef {{ visible: () => boolean, fall: () => boolean, replay: () => void, position: () => void }} Ops */
 
 /** The pile of one empty-state box: where each object rests, the copies it leaves, the timer of the next drop.
  * @param {Sim} sim @param {Ops} ops */
 export function createPile(sim, ops) {
   const still = () => FRAME.calm() || !ops.visible();
   const halfW = () => (sim.hint?.clientWidth || 256) / 2;
-  const reach = () => Math.max(1, halfW() - 44);   // how far position() can move the drawing from the centre (px per unit of bias)
+  /** Height of the floor under the top edge of the box. */
+  const tall = () => (sim.hint && parseFloat(getComputedStyle(sim.hint).paddingTop) || 112) + SVG_H;
+  /** @type {import("./leaf-solid.js").Poly} */ let here = [];   // outline of the object that rests or is on its way
 
-  /** Where the object rests: its real lowest point on the floor or on what lies there, then the pull of the free spot.
+  /** Finds where the object comes to rest, on the floor or on the others. False when nothing fits any more.
    * @param {boolean} flat true for the still picture of reduced motion */
   function place(flat) {
     const svg = sim.svg;
-    if (!svg) return;
-    const f = sim.foot = footprint(svg);
-    const spot = flat ? { x: f.c, h: 0 } : choose(sim.landed, f, halfW(), sim.lastX) || { x: f.c, h: 0 };
-    sim.bias = (spot.x - f.c) / reach();
-    sim.height = spot.h;
-    sim.rest = f.lift - spot.h;
-    sim.drop = ops.dropH - spot.h;
-    sim.tilt = sim.landed.length ? (Math.random() * 2 - 1) * 4.5 : 0;
+    if (!svg) return true;
+    const f = footprint(svg), top = tall();
+    sim.px = 0; sim.tilt = 0; sim.rest = f.lift; sim.drop = top; sim.ceil = top; sim.floor = true; sim.way = null; here = [];
+    if (!flat && !still()) {
+      const [u, v] = sim.model.origin.split(" ").map(parseFloat), o = [u / 100 * SVG_W, v / 100 * SVG_H];
+      const body = hull(points(sim.model.blade + sim.model.veins).map(p => [p[0] - o[0], p[1] - o[1]]), SKIN), pile = sim.landed.map(it => it.poly);
+      const rest = settle(body, pile, halfW() - EDGE, top - EDGE, sim.lastX);
+      if (!rest) return false;
+      here = rest.poly;
+      const [high, low] = ends(here, 1);
+      sim.px = rest.x - o[0] + SVG_W / 2;
+      sim.rest = rest.y - o[1] + SVG_H;
+      sim.tilt = rest.deg;
+      sim.drop = top + low + 2;                    // it starts just above the top edge of the box
+      sim.ceil = Math.max(10, top + high);         // a push of the pointer keeps it in sight
+      sim.floor = low > -3;
+      sim.way = lane(here, pile, halfW() - EDGE, sim.drop);
+    }
     ops.position();
-    if (sim.landed.length) underlay(svg);
+    return true;
   }
 
   function empty() {
     clearTimeout(sim.timer); sim.timer = 0;
-    sim.landed = []; sim.lastX = null;
+    sim.landed = []; sim.lastX = null; here = [];
     clear(sim.hint);
     if (sim.svg) sim.svg.style.visibility = "";
     if (sim.sh) sim.sh.style.visibility = "";
@@ -139,10 +119,10 @@ export function createPile(sim, ops) {
       const { svg, hint } = sim;
       if (!svg || !hint || !sim.mounted || still() || sim.active) return;
       // The resting object stays where it is, as a still copy under the live drawing.
-      freeze(hint, svg, sim.sh, sim.bias, sim.rest, sim.tilt);
-      sim.lastX = sim.bias * reach() + sim.foot.c;
-      sim.landed.push({ id: sim.model.id, x: sim.lastX, hw: sim.foot.hw, h: sim.height });
-      if (sim.landed.length < MAX_ITEMS) { ops.fall(); return; }
+      freeze(hint, svg, sim.sh);
+      sim.lastX = here.length ? here.reduce((s, p) => s + p[0], 0) / here.length : 0;
+      if (here.length) sim.landed.push({ id: sim.model.id, x: sim.lastX, poly: here });
+      for (let k = 0; k < REDRAWS && sim.landed.length < MAX_ITEMS; k++) if (ops.fall()) return;
       svg.style.visibility = "hidden";
       if (sim.sh) sim.sh.style.visibility = "hidden";
       fade(hint);
@@ -151,5 +131,10 @@ export function createPile(sim, ops) {
   }
   // Back on a visible tab: the object that rests there goes on with the pile.
   document.addEventListener("visibilitychange", () => { if (!document.hidden && sim.wasVisible && !sim.active && !sim.timer) after(); });
-  return { place, empty, after };
+  /** A panel made narrower than its pile starts again: the walls have moved in. */
+  function resized() {
+    const half = halfW() + 1;
+    if (sim.wasVisible && !still() && [here, ...sim.landed.map(it => it.poly)].some(h => h.some(p => Math.abs(p[0]) > half))) ops.replay();
+  }
+  return { place, empty, after, resized };
 }

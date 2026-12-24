@@ -1,8 +1,9 @@
 //! `Scan::prec` is the selected ion when the file states one, else the window centre. Synthetic mzML with an asymmetric window and with a
-//! selected ion that is not the target.
+//! selected ion that is not the target. The routes add `ion`, the isolated one, where the selected ion is a wrong guess.
 
 use mzlab_core::idxread::Index;
 use mzlab_core::mzidx::build_mzml_to_vec;
+use mzlab_core::routes::{Query, Routes};
 use mzlab_core::upload::prepare;
 
 fn b64(vals: &[f64]) -> String {
@@ -37,18 +38,30 @@ fn ms2(i: usize, target: f64, lo: f64, hi: f64, sel: Option<f64>) -> String {
     )
 }
 
-fn scans_of(spectra: &[String]) -> Vec<f64> {
-    let bytes = format!(
+/// `ms2` with the filter line of a Thermo file, which names the isolated peak.
+fn thermo(i: usize, target: f64, sel: f64) -> String {
+    ms2(i, target, 0.8, 0.8, Some(sel)).replacen("<scan>", &format!("<scan><cvParam cvRef=\"MS\" accession=\"MS:1000512\" name=\"filter string\" value=\"FTMS + c ESI d Full ms2 {target:.4}@hcd30.00 [50.0000-600.0000]\"/>"), 1)
+}
+
+fn mzml(spectra: &[String]) -> Vec<u8> {
+    format!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><cvList count=\"1\"><cv id=\"MS\" fullName=\"PSI-MS\" version=\"4.1.0\" URI=\"x\"/></cvList><run id=\"r\"><spectrumList count=\"{}\" defaultDataProcessingRef=\"d\">{}</spectrumList></run></mzML>",
         spectra.len(),
         spectra.concat()
     )
-    .into_bytes();
-    let mut src = bytes.clone();
+    .into_bytes()
+}
+
+fn index(bytes: &[u8]) -> Index<Vec<u8>> {
+    let mut src = bytes.to_vec();
     let p = prepare(&mut src, bytes.len() as u64, "t.mzML").unwrap();
-    let (idx, _) = build_mzml_to_vec(&p.table, &bytes, 64 << 20).unwrap();
+    let (idx, _) = build_mzml_to_vec(&p.table, bytes, 64 << 20).unwrap();
     let len = idx.len() as u64;
-    let ix = Index::open(idx, len).unwrap();
+    Index::open(idx, len).unwrap()
+}
+
+fn scans_of(spectra: &[String]) -> Vec<f64> {
+    let ix = index(&mzml(spectra));
     ix.scans.iter().map(|s| s.prec(-1.0)).collect()
 }
 
@@ -65,4 +78,33 @@ fn selected_ion_wins_over_the_window_centre() {
     assert!((got[0] - 300.4).abs() < 1e-9, "{got:?}");
     assert!((got[1] - 450.2).abs() < 1e-9, "{got:?}");
     assert!((got[2] - 500.0).abs() < 1e-9, "{got:?}");
+}
+
+#[test]
+fn the_routes_name_the_isolated_ion_where_the_selected_one_is_a_wrong_guess() {
+    let answer = |spectra: &[String]| {
+        let mut bytes = mzml(spectra);
+        let mut r = Routes::new(index(&bytes));
+        let dda = r.handle("/api/dda", &Query::parse("k=0")).unwrap().unwrap();
+        let scan = r
+            .mzml_route("/api/scan", &Query::parse("k=0&sid=0"), &mut bytes)
+            .unwrap()
+            .unwrap();
+        let json = |t: &str| serde_json::from_str::<serde_json::Value>(t).unwrap();
+        (json(&dda), json(&scan))
+    };
+    // another ion was isolated 2.0157 above the guess; the second scan isolated the first isotope peak of its ion
+    let (dda, scan) = answer(&[thermo(0, 402.1391, 400.1234), thermo(1, 501.2534, 500.25)]);
+    assert_eq!(dda["prec"], serde_json::json!([400.1234, 500.25]));
+    assert_eq!(dda["ion"], serde_json::json!([402.1391, 500.25]));
+    assert_eq!(
+        (&scan["prec"], &scan["ion"]),
+        (&serde_json::json!(400.1234), &serde_json::json!(402.1391))
+    );
+    // nothing is added to a file whose selected ions are the isolated ones
+    let (dda, scan) = answer(&[thermo(0, 501.2534, 500.25)]);
+    assert!(
+        dda.get("ion").is_none() && scan.get("ion").is_none(),
+        "{dda} {scan}"
+    );
 }

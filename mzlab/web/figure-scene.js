@@ -62,8 +62,10 @@ export function captureCentroidLayer(p) {
     // alphabetic baseline 3 px above its bottom. Only measured m/z is approved.
     if (!b || b.ann || b.nb || b.fl != null || b.text != null || !masses.has(b.m)) return null;
     const x = (b.x + 3) * scale, y = (b.y + b.h - 3) * scale, size = paint.size * scale;
+    // spettro.js centres the text on its peak, but keeps it inside the plot at the edges.
+    const half = (b.w - 6) / 2, at = Math.max(M.l + half + 2, Math.min(a.W - M.r - half - 2, a.X(b.m)));
     if (!(size >= 1 && size <= 1024 && x >= 0 && y >= size && y <= height && b.w > 6 &&
-          x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - a.X(b.m)) < 0.001)) return null;
+          x + (b.w - 6) * scale <= width && Math.abs(b.x + b.w / 2 - at) < 0.001)) return null;
     const label = {at:Object.freeze([x, y]), text:b.m.toFixed(a.dec), size, color:ink};
     primitives.push(Object.freeze({Label:Object.freeze(label)}));
   }
@@ -151,9 +153,10 @@ function capturePlot(p, chrom) {
     g.stroke = () => { primitives.push({Polyline: { points, width:g.lineWidth*s, color:rgb(String(g.strokeStyle)) }}); };
     g.fillText = (text, x, y) => {
       const w = g.measureText(text).width;
-      const left = x - (g.textAlign === "center" ? w/2 : w);
+      const anchor = g.textAlign === "center" ? "middle" : g.textAlign === "right" || g.textAlign === "end" ? "end" : "start";
+      const left = x - (anchor === "middle" ? w/2 : anchor === "end" ? w : 0);
       if (left < 0 || left + w > W || y < 0 || y > H) throw new RangeError();
-      primitives.push({Label:{at:[left*s, y*s], text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
+      primitives.push({Label:{at:[x*s, y*s], anchor, text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
     };
     const n = Math.max(chrom ? 8 : 10, Math.round((W - M.l - M.r) / ((chrom ? 75 : 48)*z)));
     const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), x]);
@@ -195,6 +198,31 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
     primitives.push({Label:{at:[(pad + 2*font)*scale, (pad+step*(lines.length+i+0.5)+font*0.35)*scale], size:font*scale, color:c, text}});
   });
   return {width, height, background, primitives};
+}
+
+/** Draw a scene on a canvas: the same geometry as the SVG with the panel's font, sharp at any scale.
+ * @param {CanvasRenderingContext2D} g @param {ReturnType<typeof svgScene>} scene */
+export function paintScene(g, {background, primitives}) {
+  const css = (/** @type {readonly number[]} */ c) => `rgb(${c.join()})`;
+  if (background) {
+    g.fillStyle = css(background);
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  }
+  g.lineJoin = "round";
+  for (const {Label, Polyline} of primitives) {
+    if (Label) {
+      g.font = Label.size + "px system-ui";
+      g.textAlign = Label.anchor === "middle" ? "center" : Label.anchor || "start";
+      g.fillStyle = css(Label.color);
+      g.fillText(Label.text, Label.at[0], Label.at[1]);
+    } else {
+      g.lineWidth = Polyline.width;
+      g.strokeStyle = css(Polyline.color);
+      g.beginPath();
+      for (const [x, y] of Polyline.points) g.lineTo(x, y);
+      g.stroke();
+    }
+  }
 }
 
 // The app's RPC returns the core encoder's bytes directly. Only frozen scene JSON
@@ -256,7 +284,7 @@ export function checkDesktopFormats(format, dialog) {
 // This module doubles as the dialog's short-lived encoding worker. Never send
 // canvas pixels, live traces or unselected identifiers across the boundary.
 if (typeof document === "undefined" && typeof self !== "undefined") {
-  const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "rotte"));
+  const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "figure"));
   /** @param {(write:(offset:number, bytes:Uint8Array)=>void)=>number} run @param {string} type @param {number} limit */
   function collect(run, type, limit) {
     /** @type {BlobPart[]} */

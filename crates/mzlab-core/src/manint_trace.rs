@@ -1,6 +1,8 @@
 //! One channel of a file as the manual-integration table reads it: the `Trace`, its group key across files and the channel's label.
 
+use super::snr::Drifting;
 use crate::json::Value;
+use std::cell::OnceCell;
 
 /// One channel of a file: its place in the file's list, Q1 / Q3 (absent when the reader gives none), name, times (min) and intensities. `dup`: how
 /// many earlier channels of the file round to the same Q1 / Q3 and name, so that two transitions closer than 0.005 Da stay two channels.
@@ -10,6 +12,8 @@ pub(super) struct Trace {
     pub(super) q1: Option<f64>,
     pub(super) q3: Option<f64>,
     pub(super) name: String,
+    /// +1 or -1, 0 when the file does not say.
+    pub(super) pol: i8,
     /// Set by a page-supplied trace: the panel, the channel's own label, the unit of its area, the concentration of the sample and its unit.
     pub(super) panel: Option<String>,
     pub(super) label: Option<String>,
@@ -18,6 +22,8 @@ pub(super) struct Trace {
     pub(super) conc_unit: String,
     pub(super) t: Vec<f64>,
     pub(super) y: Vec<f64>,
+    /// What `manint_snr` reads off a trace with a unit, once.
+    pub(super) drift: OnceCell<Drifting>,
 }
 
 /// The group of a channel across files: Q1 and Q3 at 0.01 (or the place in the list without Q1), the name the method gives it and `Trace::dup`.
@@ -40,6 +46,11 @@ pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Tr
             q1: t.get("q1").and_then(Value::f64),
             q3: t.get("q3").and_then(Value::f64),
             name: t.get("name").and_then(Value::str).unwrap_or("").to_string(),
+            pol: match t.get("polarity").and_then(Value::str) {
+                Some("positive") => 1,
+                Some("negative") => -1,
+                _ => 0,
+            },
             panel: t.get("panel").and_then(Value::str).map(str::to_string),
             label: t.get("label").and_then(Value::str).map(str::to_string),
             unit: t.get("unit").and_then(Value::str).unwrap_or("").to_string(),
@@ -47,6 +58,7 @@ pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Tr
             conc_unit: conc_unit.to_string(),
             t: rt,
             y,
+            drift: OnceCell::new(),
         };
         tr.dup = out.iter().filter(|o| key_of(o) == key_of(&tr)).count();
         out.push(tr);

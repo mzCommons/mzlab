@@ -13,7 +13,7 @@ pub const HEADER_LEN: usize = 160;
 const HEADER_MIN: usize = HEADER_LEN;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     I8,
     I16,
     I32,
@@ -25,7 +25,7 @@ enum Kind {
 }
 
 impl Kind {
-    fn size(self) -> usize {
+    pub(crate) fn size(self) -> usize {
         match self {
             Kind::Skip(n) => n as usize,
             Kind::I8 => 1,
@@ -34,7 +34,7 @@ impl Kind {
             Kind::I64 | Kind::F64 => 8,
         }
     }
-    fn of_xsd(t: &str) -> Option<Kind> {
+    pub(crate) fn of_xsd(t: &str) -> Option<Kind> {
         Some(match t.rsplit(':').next()? {
             "byte" | "unsignedByte" | "boolean" => Kind::I8,
             "short" | "unsignedShort" => Kind::I16,
@@ -92,10 +92,10 @@ const REQUIRED: &[&str] = &[
 ];
 
 #[derive(Debug, Clone, PartialEq)]
-struct Field {
-    name: String,
-    kind: Kind,
-    at: usize,
+pub(crate) struct Field {
+    pub(crate) name: String,
+    pub(crate) kind: Kind,
+    pub(crate) at: usize,
 }
 
 /// Where each field of a record lies.
@@ -176,7 +176,7 @@ impl Layout {
         let mut items: Vec<(String, String)> = Vec::new();
         for (name, ty) in &scan {
             if name == "SpectrumParamValues" {
-                if ty != "SpectrumParamsType" {
+                if local(ty) != "SpectrumParamsType" {
                     return Err(bad(format!(
                         "MSScan.xsd: SpectrumParamValues has type {ty}"
                     )));
@@ -239,15 +239,15 @@ pub fn file_record_len(bytes: &[u8], scans: usize) -> Option<usize> {
 /// The largest unknown field that is skipped by its size.
 pub(crate) const MAX_SKIP: usize = 64;
 
-/// An ion-mobility run (`FrameID` and `DriftBin` in the scan record, no `SpectrumParamValues`): its records are drift bins of IMS frames, a layout not
-/// read yet, so it gets its own notice rather than a missing field.
-fn ims(scan: &[(String, String)]) -> Option<Error> {
+/// An ion-mobility run (`FrameID` and `DriftBin` in the scan record, no `SpectrumParamValues`): its records are drift bins of IMS frames, which
+/// `ims.rs` reads: this reader gives its own notice rather than a missing field.
+pub(crate) fn ims(scan: &[(String, String)]) -> Option<Error> {
     let has = |n: &str| scan.iter().any(|(m, _)| m == n);
     (has("FrameID") && has("DriftBin") && !has("SpectrumParamValues"))
         .then(|| Error::new("err.file.agilentIms"))
 }
 
-fn strip_comments(s: &str) -> String {
+pub(crate) fn strip_comments(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(a) = rest.find("<!--") {
@@ -285,7 +285,7 @@ impl Layout {
     }
 }
 
-fn int_of(r: &[u8], f: &Field) -> Option<i64> {
+pub(crate) fn int_of(r: &[u8], f: &Field) -> Option<i64> {
     let b = &r[f.at..f.at + f.kind.size()];
     Some(match f.kind {
         Kind::I8 => b[0] as i8 as i64,
@@ -298,13 +298,18 @@ fn int_of(r: &[u8], f: &Field) -> Option<i64> {
     })
 }
 
-fn real_of(r: &[u8], f: &Field) -> Option<f64> {
+pub(crate) fn real_of(r: &[u8], f: &Field) -> Option<f64> {
     let b = &r[f.at..f.at + f.kind.size()];
     Some(match f.kind {
         Kind::F32 => f32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64,
         Kind::F64 => f64::from_le_bytes(b.try_into().ok()?),
         _ => int_of(r, f)? as f64,
     })
+}
+
+/// The name of a type without the prefix of its namespace: recent MassHunter versions write `mstns:SpectrumParamsType`.
+fn local(ty: &str) -> &str {
+    ty.rsplit(':').next().unwrap_or(ty)
 }
 
 fn attr(tag: &str, name: &str) -> Option<String> {
@@ -314,7 +319,7 @@ fn attr(tag: &str, name: &str) -> Option<String> {
 }
 
 /// (name, type) of the `xs:element`s inside the `xs:complexType` called `type_name`.
-fn elements(xsd: &str, type_name: &str) -> Result<Vec<(String, String)>> {
+pub(crate) fn elements(xsd: &str, type_name: &str) -> Result<Vec<(String, String)>> {
     let key = format!("name=\"{type_name}\"");
     let from = xsd
         .find(&key)
@@ -386,7 +391,7 @@ pub struct ScanRec {
     pub format: i32,
     pub offset: u64,
     pub bytes: u32,
-    /// `UncompressedByteCount` when the layout has it: different from `bytes` means the points are compressed.
+    /// `UncompressedByteCount` when the record states it (recent MassHunter versions write 0): different from `bytes` means the points are compressed.
     pub uncompressed: Option<u32>,
     pub points: u32,
     pub max_y: f64,
@@ -431,7 +436,8 @@ pub(super) fn record(layout: &Layout, ordinal: usize, r: &[u8]) -> ScanRec {
         bytes: i("ByteCount").max(0) as u32,
         uncompressed: layout
             .at("UncompressedByteCount")
-            .map(|_| i("UncompressedByteCount").max(0) as u32),
+            .map(|_| i("UncompressedByteCount").max(0) as u32)
+            .filter(|&u| u > 0),
         points: i("PointCount").max(0) as u32,
         max_y: f("MaxY"),
         extra: layout
@@ -443,76 +449,10 @@ pub(super) fn record(layout: &Layout, ordinal: usize, r: &[u8]) -> ScanRec {
     }
 }
 
-/// The records of an `MSScan.bin`, the scans of a copy cut short that are left out, and the damaged records left out. `data_len`: size of the file that
-/// holds the points of a record (`MSPeak.bin`, or `MSProfile.bin` for a profile), to check that every spectrum lies inside it. `scans`: how many scans the other files of the folder announce (`MSTS.xml`). A copy cut short keeps its whole
-/// scans: fewer whole records than announced scans are a cut (a part of a record at the end is dropped only then), and so are the last records whose points lie
-/// past the end of `MSPeak.bin`. A record with no time, or one before good ones with points outside `MSPeak.bin`, is damaged: left out and counted, the
-/// others are read. A part of a record that no announced scan explains is an error (the layout does not fit the file).
-pub fn parse(
-    bytes: &[u8],
-    layout: &Layout,
-    data_len: impl Fn(&ScanRec) -> u64,
-    scans: Option<usize>,
-) -> Result<(Vec<ScanRec>, usize, usize)> {
-    if bytes.len() < HEADER_MIN {
-        return Err(bad(format!("MSScan.bin has {} bytes", bytes.len())));
-    }
-    let start = i32::from_le_bytes([
-        bytes[DATA_OFFSET_AT],
-        bytes[DATA_OFFSET_AT + 1],
-        bytes[DATA_OFFSET_AT + 2],
-        bytes[DATA_OFFSET_AT + 3],
-    ]) as usize;
-    let n = layout.record_len;
-    let rest = bytes.len().saturating_sub(start);
-    let whole = rest / n;
-    let fragment = !rest.is_multiple_of(n);
-    if start < DATA_OFFSET_AT + 4
-        || start > bytes.len()
-        || (fragment && !scans.is_some_and(|a| a > whole))
-    {
-        let seen = scans
-            .filter(|s| *s > 0 && start <= bytes.len())
-            .map(|s| {
-                format!(
-                    ", {s} scans announced: record size {:.2}",
-                    (bytes.len() - start) as f64 / s as f64
-                )
-            })
-            .unwrap_or_default();
-        return Err(bad(format!(
-            "MSScan.bin: {} bytes, records from {start}, a record of {n} bytes does not fit{seen}",
-            bytes.len()
-        )));
-    }
-    let mut out = Vec::new();
-    out.try_reserve_exact(whole)
-        .map_err(|_| Error::memory_budget())?;
-    // records whose points lie inside MSPeak.bin and that have a time; the bad ones since the last good one: past the end (a cut when they are the
-    // last ones) and with no time (damaged wherever they are)
-    let (mut damaged, mut past, mut no_time) = (0, 0, 0);
-    for (ordinal, r) in bytes[start..].chunks_exact(n).enumerate() {
-        let rec = record(layout, ordinal, r);
-        let inside = rec
-            .offset
-            .checked_add(rec.bytes as u64)
-            .is_some_and(|e| e <= data_len(&rec));
-        if !rec.time_min.is_finite() {
-            no_time += 1;
-        } else if !inside {
-            past += 1;
-        } else {
-            damaged += past + no_time;
-            (past, no_time) = (0, 0);
-            out.push(rec);
-        }
-    }
-    let attese = scans.unwrap_or(0).max(whole + usize::from(fragment));
-    Ok((out, attese - whole + past, damaged + no_time))
-}
-
-#[cfg(feature = "estesi")]
-#[path = "../agilent_ext/scan_lc.rs"]
+#[path = "scan_records.rs"]
+mod records;
+pub use records::parse;
+#[path = "scan_lc.rs"]
 mod lc;
-#[path = "../agilent/scan_spectra.rs"]
+#[path = "scan_spectra.rs"]
 mod spectra;

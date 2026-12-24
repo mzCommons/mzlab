@@ -37,8 +37,19 @@ def history_download(pg, keyboard):
     entry = pg.locator('[data-azione="int.exportHistory"]:visible')
     if not entry.count(): pg.locator('#ctx [data-azione="menu.more"]').press("Enter", timeout=10000)
     assert entry.count(), pg.locator("#ctx [data-azione]").evaluate_all("els=>els.map(e=>e.dataset.azione)")
-    with pg.expect_download(timeout=12000) as download:
-        entry.press("Enter", timeout=10000)
+    try:
+        pg.evaluate("() => { const f=window.nearMsg; window.__said=''; if (f && !f.kept) { window.nearMsg=(m,...x)=>{window.__said=m; return f(m,...x)}; window.nearMsg.kept=true; } }")      # the notice hides itself before the wait for the file ends
+        with pg.expect_download(timeout=12000) as download:
+            entry.press("Enter", timeout=10000)
+    except Exception as e:                 # the action can answer with a notice instead of a file: say which guard refused
+        said = pg.evaluate("""() => {
+          const p=E.panels.find(q=>q.type==='mrm'), b=p?._a?.lbls?.find(q=>q.copy!=null&&q.int?.peakHistory), h=b?.int?.peakHistory;
+          const note=document.querySelector('#qnote');
+          return {note: note && !note.hidden ? note.textContent : "", said: window.__said, module: performance.getEntriesByName(new URL('static/integra-originale.js', location.href).href).length, label: !!b, cmp: !!p?._cmp, split: !!p?._split,
+            version: h?.version, route: h?.route, source: (h?.source || "").slice(0, 8), method: !!h?.metadata?.method,
+            checks: Array.isArray(h?.metadata?.checks), revisions: (h?.revisions || []).map(r => `${r.action}/${typeof r.at}`)};
+        }""")
+        raise AssertionError(f"{str(e).splitlines()[0]} | the page says {said}") from None
     assert download.value.suggested_filename == "peak-history.json"
     text = download.value.path().read_text()
     doc = json.loads(text)
@@ -67,7 +78,14 @@ def history_guard(pg):
         f.sha256=hash; delete it.peakHistory; if (AZIONI.shown(a,c)) return false;
         it.peakHistory=structuredClone(h);
         await row.run();
-        return !saved;
+        if (saved) return false;
+        // a repaint while the menu is open puts another peak's label under the pointer: the row still exports the peak it was opened on
+        it.peakHistory=h;
+        const own=a.rows(c)[0], all=p._a.lbls, other=all.find(q=>q.copy!=null&&q.int&&q.int!==it);
+        if (!other) return false;
+        p._a.lbls=all.map(q=>q===b?{...b,int:other.int}:q);
+        try { await own.run(); } finally { p._a.lbls=all; }
+        return saved;
       } finally { p._cmp=old; f.sha256=hash; it.peakHistory=h; window.dl=save; }
     }""")
 
@@ -117,7 +135,7 @@ try:
                 wait_for_js(pg, "document.querySelectorAll('.iep:not([hidden])').length>=0")
                 pb = pg.evaluate("(()=>{const b=document.querySelector('.pnl.mrm').getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})()")
                 for hd in pg.locator(".iep:not([hidden])").all():
-                    b = hd.bounding_box(); assert b["x"] >= pb[0] - 1 and b["x"] + b["width"] <= pb[2] + 1 and b["height"] >= 24, (name, b, pb)
+                    b = hd.bounding_box(); assert b["x"] >= pb[0] - 1 and b["x"] + b["width"] <= pb[2] + 1 and b["height"] > 23.99, (name, b, pb)   # Firefox gives 23.99997 for a 24 px box
             step(f"{name}: any end handle shown stays in the panel and is at least 24 px", handles)
             def undo():
                 pg.evaluate("HISTORY.undo()"); assert pg.evaluate(f"{M}.ints.length") == 0

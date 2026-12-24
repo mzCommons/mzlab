@@ -174,19 +174,25 @@ fn many_precursors_make_one_dda_channel() {
 
 #[test]
 fn two_polarities_with_the_same_key_are_two_channels() {
-    let mut scans = vec![];
-    for i in 0..10 {
-        for pol in [1i8, -1] {
-            scans.push(Scan {
-                polarity: pol,
+    let run = |pols: &[i8]| {
+        da(&(0..10)
+            .flat_map(|i| pols.iter().map(move |&p| (i, p)))
+            .map(|(i, p)| Scan {
+                polarity: p,
                 ..scan(1, i as f64 * 0.1, &[])
-            });
-        }
+            })
+            .collect::<Vec<_>>())
+    };
+    fn ids(x: &Channels) -> Vec<&str> {
+        x.v.iter().map(|g| g.id.as_str()).collect()
     }
-    let c = da(&scans);
-    let ids: Vec<&str> = c.v.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(ids, ["tic", "bpc", "ms:ms1#+", "ms:ms1#-"]);
-    assert_eq!((c.v[2].pol, c.v[3].pol), (1, -1));
+    let (c, u) = (run(&[1, -1]), run(&[1, 0]));
+    assert_eq!(ids(&c), ["tic", "bpc", "ms:ms1#+", "ms:ms1#-"]);
+    assert_eq!(ids(&u), ["tic", "bpc", "ms:ms1#+", "ms:ms1#?"]);
+    assert_eq!(
+        (c.v[2].pol, c.v[3].pol, u.v[2].pol, u.v[3].pol),
+        (1, -1, 1, 0)
+    );
 }
 
 pub(super) fn srm(index: usize, q1: f64, q3: f64, ce: f64, name: &str) -> Chrom {
@@ -494,4 +500,25 @@ fn a_file_of_sim_chromatograms_only_is_typed_sim_also_with_a_uv_trace() {
             "pda={pda}"
         );
     }
+}
+
+#[test]
+fn each_ms1_function_of_a_waters_file_is_a_channel_with_its_number() {
+    let scans: Vec<Scan> = (0..6)
+        .map(|k| Scan {
+            polarity: 1,
+            filter: format!("function {} MS", if k % 2 == 0 { 1 } else { 3 }),
+            ..scan(1, 0.1 * k as f64, &[])
+        })
+        .collect();
+    let c = da(&scans);
+    let ms: Vec<_> = c.v.iter().filter(|x| x.id.starts_with("ms:")).collect();
+    let said: Vec<_> = ms.iter().map(|x| (&*x.id, &*x.label, x.n)).collect();
+    assert_eq!(
+        said,
+        [
+            ("ms:function 1 MS", "MS¹ function 1", 3),
+            ("ms:function 3 MS", "MS¹ function 3", 3)
+        ]
+    );
 }

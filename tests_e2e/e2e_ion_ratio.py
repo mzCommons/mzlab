@@ -1,4 +1,4 @@
-"""Ion ratio in the card «Manual integrations» (synthetic MRM mzML, no laboratory data): two standards with the qualifier at half of the quantifier, a sample on
+"""Ion ratio in the card «Integrations» (synthetic MRM mzML, no laboratory data): two standards with the qualifier at half of the quantifier, a sample on
 the same ratio and one far off. The switch «Ion ratio» adds the four columns of the engine, the verdict of the historic 2002/657 band is Pass for the sample on the
 ratio and Fail for the other, the standards are the files the sample table calls std (the roles go to the engine), and the table is the bytes of `mzlab-cli
 peak table --columns ionratio --roles`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.
@@ -86,6 +86,17 @@ try:
             c = cli("peak", "table", *files, "--windows", w, "--times", tm, "--columns", "ionratio", "--roles", roles)
             need(st["csv"] == c, "the table is the bytes of mzlab-cli peak table: " + str([(a, b) for a, b in zip(st["csv"].split("\n"), c.split("\n")) if a != b][:2]))
         step("the table is the bytes of mzlab-cli peak table --columns ionratio --roles", parity)
+        def restore_ratio():
+            before = pg.evaluate("MANINT.state().csv")
+            need("ion_ratio_ref" in before and "ion_ratio_tol" in before and "fail" in before, "missing failing control")
+            pg.evaluate("uiSave(true)")
+            pg.reload()
+            wait_for_js(pg, "window.qqReady && E.files.length === 4 && window.MANINT && MANINT.state().csv.split('\\n').length >= 9", timeout=60000)
+            need(pg.locator('#manint input[data-opt=ir]').is_checked(), "ion ratio switched off after reopening")
+            need(pg.evaluate("MANINT.state().csv") == before, "reopening changed the exported table")
+            verdicts()
+            verdicts40()
+        step("saved ion ratio, reference, tolerances and verdicts survive a reload byte for byte", restore_ratio)
         def concentration():
             # the amount of the standards of the sample table: in the card and in its Excel sheet, not in the engine's CSV
             conc = pg.evaluate("I18N.t('canali.manint.h.conc')")
@@ -109,6 +120,16 @@ try:
             pg.evaluate("(() => { const f = E.files.find(x => x.file.startsWith('std2.')); f.role = 'sample'; document.dispatchEvent(new Event('filelist')); MANINT.sync(); })()")
             wait_for_js(pg, "MANINT.state().csv.includes('pass')", timeout=60000)
         step("the roles of the sample table decide which files are the standards", role_change)
+        def older():
+            # Keep the fixture without this field through the pagehide flush.
+            pg.evaluate("""async () => { uiSave(true); delete NB.ui.ionRatio; await nbSave(true); window.QQ_RESETTING = true; }""")
+            pg.reload()
+            wait_for_js(pg, "document.querySelector('#toast-container')?.textContent.includes('did not save the ion ratio')", timeout=60000)
+            wait_for_js(pg, "window.MANINT && MANINT.state().csv.split('\\n').length >= 9", timeout=60000)
+            need(not pg.locator('#manint input[data-opt=ir]').is_checked(), "an old notebook has no saved switch")
+            pg.evaluate("uiSave(true)")
+            need(pg.evaluate("NB.ui.ionRatio === false"), "explicit off must be saved")
+        step("old integrated MRM sessions warn that the ion ratio setting is unknown", older)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

@@ -1,7 +1,8 @@
 // @ts-check
 // «Formula analysis» card of Draw (`#anal-card`, a closed <details>): average mass, the theoretical isotope pattern of the drawn structure (always shown
-// once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the grafo .wasm, `feat/grafo` with kind "analysis" in
+// once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the molkit .wasm, `feat/grafo` with kind "analysis" in
 // the app, `mzlab-cli mol anal`); this module only draws. The pattern is theory for the formula, never compared with a spectrum; Composition does the scoring.
+import { shownPiece } from "./disegno-riepilogo.js";
 import { loadWasm } from "./disegno-frammenti.js";
 import { atomOf, formulaParts } from "./disegno-etichette.js";
 
@@ -62,15 +63,22 @@ export function mount(/** @type {Helpers} */ h) {
     const s = cur.structure, ion = s.charge !== 0, xl = ion ? "m/z" : t("draw.anal.mass");
     // What the summary above already says (formula, exact and nominal mass, m/z) is not repeated: only the average weight, the pattern and the composition.
     const W_ = /** @type {any} */ (window), hr = !!(W_.HR && W_.COMP && W_.E && W_.HR.anyHr(W_.E.files));
-    const comp = `<tr><th scope="col">${esc(t("draw.anal.element"))}</th><th scope="col" class="num">${esc(t("draw.anal.count"))}</th><th scope="col" class="num">${esc(t("draw.anal.pct"))}</th></tr>`
-      + cur.composition.map((/** @type {any} */ c) => `<tr><td>${esc(c.el)}</td><td class="num">${c.count}</td><td class="num">${c.pct.toFixed(2)}</td></tr>`).join("");
+    const comp = cur.composition.map((/** @type {any} */ c) =>
+      `<span title="${esc(t("draw.anal.element"))} ${esc(c.el)} · ${esc(t("draw.anal.count"))} ${c.count} · ${esc(t("draw.anal.pct"))} ${esc(I18N.num(c.pct, 2))}">${esc(c.el)} ${esc(I18N.num(c.pct, 2))}%</span>`).join(" · ");
     const html = `<table class="sm" id="anal-nums"><tr><th scope="row" style="text-align:left;font-weight:400">${esc(t("draw.anal.average"))}</th><td class="num">${cur.average.toFixed(4)}</td></tr></table>`
       + `<div id="anal-pattern" style="margin-top:6px"><div class="sm" style="font-weight:600" id="anal-title">${esc(t("draw.anal.title", { formula: "\u0001" })).replace("\u0001", formulaHtml(s))}</div>`
       + chartSvg(cur.pattern, xl, t)
       + `<div class="bar" style="margin-top:4px"><button type="button" class="sm" id="anal-table" style="min-height:24px">${esc(t("draw.anal.table"))}</button>`
       + (hr ? `<button type="button" class="sm" id="anal-comp-go" style="min-height:24px">${esc(t("draw.anal.composition.go"))}</button>` : "") + "</div></div>"
-      + `<details id="anal-comp-box" style="margin-top:4px"><summary class="sm" style="font-weight:600;min-height:24px">${esc(t("draw.anal.composition"))}</summary><table class="sm" id="anal-comp">${comp}</table></details>`;
+      + `<div class="sm" id="anal-comp" role="group" aria-label="${esc(t("draw.anal.composition"))}">${comp}</div>`;
     body.innerHTML = html;
+    // The molecule summary already displays the formula and the mean mass.
+    const properties = document.getElementById("ds-properties");
+    if (properties && !properties.hidden) {
+      for (const el of body.querySelectorAll("#anal-title, #anal-nums")) {
+        if (el instanceof HTMLElement) el.hidden = true;
+      }
+    }
   }
   /** the data of the chart, for TDATI */
   function tableOf() {
@@ -94,9 +102,9 @@ export function mount(/** @type {Helpers} */ h) {
   });
   async function refresh() {
     if (!card || !body || !card.open) return;
-    const atoms = h.atoms();
-    if (!atoms || !atoms.length) { lastKey = ""; cur = null; body.innerHTML = note(t("draw.anal.select")); return; }
-    const key = JSON.stringify({ atoms: atoms.map(atomOf) });
+    const atoms = shownPiece()?.atoms ?? h.atoms()?.map(atomOf);
+    if (!atoms || !atoms.length) { ++run; lastKey = ""; cur = null; body.innerHTML = note(t("draw.anal.select")); return; }
+    const key = JSON.stringify({ atoms });
     if (key === lastKey && cur) return;
     lastKey = key; const me = ++run;
     let r;

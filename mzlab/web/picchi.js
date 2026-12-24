@@ -7,10 +7,10 @@ const specColor = (/** @type {any} */ x) => precShade(x.f, x.prec) || x.f.color;
 // those of the Rust engine (LrParams, AutoParams), where the other detector numbers stay fixed (mzlab-cli peak edges / peak auto --set only).
 // hr* = the one-click integration of every peak of a high-resolution trace (autoAll).
 /** @type {Record<string, number>} */
-// bmode = the baseline of new integrations: 0 zero (the default, as mzlab_core::baseline::DEFAULT), 1 edges, 2 line. The older key `base` (0 edges, 1 zero,
-// 2 line) was saved with every setting, so its 0 cannot tell a choice from the old default: only its line is carried over.
-const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 0, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
-const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
+// bmode = the baseline of new integrations: 0 zero, 1 edges (the default, as mzlab_core::baseline::DEFAULT), 2 line. bver 1 marks the settings saved since edges is the
+// default: before it zero was, and it was saved with every setting, so a 0 without the mark cannot tell a choice from the old default. The older key `base` keeps its line.
+const PK_DEF = { edgeFrac: 3, win: 1.2, tail: 1.5, snMin: 0, multi: 50, hrSmooth: 5, hrSn: 5, minPts: 5, minSn: 3, bmode: 1, bver: 1, lrSmooth: 0, lrValley: 10, lrSn: 5, lrSplit: 0, lrMinHalf: 0, lrMaxFwhm: 0, lrMaxAsym: 0 };      // lr*: integra-tutti.js, = LrAutoParams::default and ShapeGates (0 off)
+const PK = (() => { /** @type {Record<string, unknown>} */ const o = lsObj(NOMI.KEY("peaks")); const r = { ...PK_DEF }; if (o.bmode === undefined && o.base === 2) o.bmode = 2; if (!o.bver && !o.bmode) delete o.bmode; Object.keys(r).forEach(k => { const v = o[k]; if (typeof v === "number" && v >= 0) r[k] = v; }); return r; })();
 const BMODES = ["zero", "edges", "line"];
 // the line of the tooltip for the peak that holds the dot of the ion chosen for the XIC (xic-spettro.js); nothing for any other peak
 function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
@@ -66,7 +66,7 @@ function intTargets(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {nu
 const intfOn = (/** @type {Bag} */ p) => (p.imode === "auto" || p.imode === "man") && p.type !== "chrom" && !p.intfFixed && !!p._a && !!p._a.sr && p._a.sr.length > 1;
 const intfOpts = (/** @type {Bag} */ p) => intfOn(p) ? [["", I18N.t("int.target.clicked")], ["all", I18N.t("int.target.all")], ...p._a.sr.map((/** @type {Bag} */ s) => [s.key, s.name])].map(o => h`<option value="${o[0]}">${o[1]}</option>`).join("") : "";
 // a total trace (TIC, TWC) sums every ion or λ: no compound's area
-const canInt = (/** @type {Bag} */ p) => p.type !== "chrom" || ms2Chrom(p) || p.kind === "pda" && p.mz0 != null;
+const canInt = (/** @type {Bag} */ p) => p.type !== "chrom" || ms2Chrom(p) || p.kind === "pda" && p.mz0 != null || CANALI.isSignal(p);
 // integration needs the traces on one axis: a stacked or cascade panel goes back to overlaid first (existing integrations stay in p.ints and are drawn as before)
 function toOverlaid(/** @type {Bag} */ p) {
   if (p.mode !== "stk" && p.mode !== "cas") return;
@@ -75,7 +75,7 @@ function toOverlaid(/** @type {Bag} */ p) {
 }
 function guardInt(/** @type {Bag} */ p) {
   if (canInt(p)) { toOverlaid(p); return true; }
-  const uv = p.kind === "pda"; yesno(I18N.t(uv ? "int.guard.uv" : "int.guard")).then((/** @type {boolean} */ v) => { if (v) uv ? xwc().then((/** @type {any} */ m) => m.press(p, false)) : openXic(null); });
+  const uv = p.kind === "pda"; if (isAnalog(p.kind)) info(I18N.t("int.guard.device")); else yesno(I18N.t(uv ? "int.guard.uv" : "int.guard")).then((/** @type {boolean} */ v) => { if (v) uv ? xwc().then((/** @type {any} */ m) => m.press(p, false)) : openXic(null); });
   return false;
 }
 // integrations never overlap (same trace and file): at most two peaks touch and share the border (drop line)
@@ -119,14 +119,14 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   pushIh(p);
   const rec = intRec(p, s, lo, hi, null, zero); p.ints.push(rec); p._intCur = rec.id; p._intT = Date.now();
   draw(p);
-  // MRM: the same window goes to the other transition panels (quantifier and qualifier), where it can still be moved on its own
-  if (p.type === "mrm" && mirror) tabPanels().filter((/** @type {Bag} */ q) => q !== p && q.type === "mrm" && q._a && q._a.sr).forEach((/** @type {Bag} */ q) => { const s2 = q._a.sr.find((/** @type {Bag} */ x) => x.k === s.k && x.ion !== s.ion); if (s2) addInt(q, s2, a, b, false, zero); });
+  // MRM: the same window goes to the other transition of the same precursor in the other panels (quantifier and qualifier), if measured there, where it can still be moved on its own. A SIM ion names no precursor: no copy
+  const q1 = String(s.ion).split(">", 1)[0] + ">"; if (p.type === "mrm" && mirror) tabPanels().filter((/** @type {Bag} */ q) => q !== p && q.type === "mrm" && q._a && q._a.sr).forEach((/** @type {Bag} */ q) => { const s2 = q._a.sr.find((/** @type {Bag} */ x) => x.k === s.k && x.ion !== s.ion && String(x.ion).startsWith(q1) && x.x[0] < hi && x.x[x.x.length - 1] > lo); if (s2) addInt(q, s2, a, b, false, zero); });
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
-  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p) : null; if (an) zero = false;
+  const f = E.files[s.k], an = ESP.mrm(p) ? snapNew(p, s) : null; if (an || PK.bmode) zero = false;      // a manual window ends at zero only for who chose «From zero»
   const rec = { id: E.seq++, k: s.k, key: s.key, a: lo, b: hi, name: s.name, ion: s.ion || s.name, file: f ? f.label : "", time: f ? f.time : null, panel: p.title, ...(base && !an ? { base } : {}), ...(zero ? { zero: true } : {}),
-    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : PK.bmode === 2 ? { bm: "edges" } : { bm: BMODES[PK.bmode] || "zero" }) };      // every new record names its baseline
+    ...(an ? snapBase(s, { a: lo, b: hi, ...an }) : zero ? {} : { bm: BMODES[PK.bmode === 2 ? 1 : PK.bmode] || "edges" }) };      // every new record names its baseline
   lineFromEdges(p, s, rec); return rec;
 }
 // a new integration of the "line from the edges" mode starts as `edges`, whose line is the engine's (an HR record's own base); it becomes that line when the engine answers
@@ -137,12 +137,12 @@ function lineFromEdges(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {Ba
 // SIM/MRM: an integration is two anchors, each end on the trace (curve), at zero or where the user put it (man, `my` = counts); two curve = edges, two zero = zero, else the line through them
 function snapBase(/** @type {Bag} */ s, /** @type {Bag} */ it) {
   const q = it.snap, l = it.a <= it.b ? "a" : "b", h = l === "a" ? "b" : "a", y = (/** @type {string} */ e) => (q[e] === "zero" ? 0 : q[e] === "man" ? Math.max(0, +((it.my || {})[e] || 0)) : typeof INTBASE !== "undefined" ? INTBASE.endAt(s, it[e]) : null);   // a curve end: the engine's mean, null until it answers
-  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; }
-  else { const y0 = y(l), y1 = y(h); if (y0 != null && y1 != null) { it.bm = "line"; it.bl = [it[l], y0, it[h], y1]; } else if (!(it.bm === "line" && it.bl)) { delete it.bm; delete it.bl; } }
+  if (q.a === q.b && q.a !== "man") { it.bm = q.a === "zero" ? "zero" : "edges"; delete it.bl; } else { const y0 = y(l), y1 = y(h); if (y0 != null && y1 != null) { it.bm = "line"; it.bl = [it[l], y0, it[h], y1]; } else if (!(it.bm === "line" && it.bl)) { delete it.bm; delete it.bl; } }
   delete it.zero; delete it.lvl; delete it.base; return it;
 }
-// the anchors of a new integration: those of the last one the user made or changed on the panel (a manual point keeps its counts), else both on the curve
-const snapNew = (/** @type {Bag} */ p) => { const o = p.ints.filter((/** @type {Bag} */ i) => i.snap).sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => (y.st || y.id) - (x.st || x.id))[0]; return o ? { snap: { ...o.snap }, ...(o.my ? { my: { ...o.my } } : {}) } : { snap: { a: "curve", b: "curve" } }; };
+// the anchors of a new integration on the trace s: those of the last one the user made or changed on the panel, else both on the curve. A level in counts serves only its own trace, and the engine's levels (autoEnd: `found`, integra-tutti.js) only their peak
+const autoEnd = (/** @type {Bag} */ it, /** @type {string} */ e) => { const bl = it.found && it.snap?.[e] === "man" ? JSON.parse(it.found)[3] : null; return !!bl && it.my?.[e] === bl[it[e] === iLo(it) ? 1 : 3]; };
+const snapNew = (/** @type {Bag} */ p, /** @type {Bag} */ s) => { const o = p.ints.filter((/** @type {Bag} */ i) => i.snap && !(autoEnd(i, "a") && autoEnd(i, "b"))).sort((/** @type {Bag} */ x, /** @type {Bag} */ y) => (y.st || y.id) - (x.st || x.id))[0], q = (/** @type {string} */ e) => (!o || (o.snap[e] === "man" && (o.key !== s.key || autoEnd(o, e))) ? "curve" : o.snap[e]); return { snap: { a: q("a"), b: q("b") }, ...(o?.my ? { my: { ...o.my } } : {}) }; };
 // [t0, y0, t1, y1] of the line between the edges: a custom line starts there
 const edgeLine = (/** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, /** @type {number[] | null | undefined} */ base) => INTBASE.edgeLine(s, { a, b, base });
 // a trace of a high-resolution file: the automatic tool integrates all its peaks at once (low resolution keeps one peak per click)
@@ -201,7 +201,7 @@ function intMenuItems(/** @type {Bag} */ p, /** @type {number} */ x, /** @type {
   if (p.ints.length) items.push({ label: I18N.t("int.menu.delAll"), icon: IC_DEL_INT, fn: () => delInts(p, [...p.ints]) });
   if (nearInt || p.ints.length) items.push("-");
   items.push({ label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams });
-  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) ICK("atRt", p, x); } }] : []), ...(p.ints.length && a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: () => ICK("sameAll", p, x) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []));
+  if (canInt(p)) items.push({ label: I18N.t("int.menu.auto"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py); } }, { label: I18N.t("int.menu.force"), icon: IC_AUTO, fn: () => { if (guardInt(p)) intClick(p, x, py, true); } }, ...(a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.atrt"), icon: IC_AUTO, fn: () => { if (guardInt(p)) ICK("atRt", p, x); } }] : []), ...(p.ints.length && a && a.sr && a.sr.length > 1 ? [{ label: I18N.t("int.menu.sameAll"), icon: IC_AUTO, fn: () => ICK("sameAll", p, x) }] : []), { label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intRun("runFiles", p) }] : []));
   if (p.sel && p.sel[1] > p.sel[0]) items.push({ label: I18N.t("int.menu.zoomSel"), icon: IC_ZOOM, fn: () => { const [s0, s1] = p.sel; const w = (s1 - s0) * 0.1; zoomTo(p, s0 - w, s1 + w); } });
   return items;
 }
@@ -241,7 +241,7 @@ async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** 
   // inside its original interval, even if a previous cursor request finishes late.
   const { r0, r1 } = p;
   const selected = () => p.averageWindow?.[0] === r0 && p.averageWindow?.[1] === r1;
-  if (selected()) return false;
+  if (selected() || !stillOpen(f)) return false;
   try {
     const pr = p.prec != null && p.prec !== "" ? `&precursor=${p.prec}` : "", ft = p.filt ? `&filter=${encodeURIComponent(p.filt)}` : "";
     const n = await J(`api/nearest_scan?k=${f.k}&rt=${(p.r0 + p.r1) / 2}&level=${p.level || 1}${pr}${ft}`);
@@ -252,10 +252,10 @@ async function snapNearest(/** @type {Pannello} */ p, /** @type {Bag} */ f, /** 
   } catch (e) { return false; }
 }
 // Builds p._a.snap of drawSpec: the peak nearest to a pixel, by binary search around it (the loops keep their exact tests).
-function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} */ X, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ W, /** @type {boolean} */ isDiff, /** @type {any} */ hrp) {
-  // indices of x.d.mz that can lie within 14 px of a pixel (and inside [x0, x1]): a binary search, the callers keep their own tests
-  let tol = 14; const near = (/** @type {Bag} */ x, /** @type {number} */ px) => { const k = (x1 - x0) / (W - M.l - M.r); return spanOf(x.d.mz, Math.max(x0, x0 + (px - tol - 2 - M.l) * k), Math.min(x1, x0 + (px + tol + 2 - M.l) * k)); };
-  return (/** @type {number} */ px, /** @type {number} */ t = 14) => {                                      // the peak nearest to a pixel (within t px): the top bin around it and the centroid (intensity weighted) of that peak tol = t;
+function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} */ X, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ W, /** @type {boolean} */ isDiff, /** @type {any} */ hrp, /** @type {(v: number) => number} */ Y) {
+  // near: indices of x.d.mz within 14 px of a pixel, inside [x0, x1] (binary search, the callers keep their own tests). hid: a line lower than one pixel is not seen, so nobody points at it: it answers only when nothing visible is near
+  const y0px = Y(0), hid = (/** @type {number} */ v) => Math.abs(Y(v) - y0px) < 1 ? 1e6 : 0; let tol = 14; const near = (/** @type {Bag} */ x, /** @type {number} */ px) => { const k = (x1 - x0) / (W - M.l - M.r); return spanOf(x.d.mz, Math.max(x0, x0 + (px - tol - 2 - M.l) * k), Math.min(x1, x0 + (px + tol + 2 - M.l) * k)); };
+  return (/** @type {number} */ px, /** @type {number} */ t = 14) => { tol = t;      // the peak nearest to a pixel (within t px): the top bin around it and the centroid (intensity weighted) of that peak
     if (isDiff) {                                          // a difference: the nearest line, up or down, as it is
       /** @type {any} */ let b = null;
       for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] === 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd)) b = { dd, m, source: x.d, j, y: x.d.y[j], f: x.f, multi: x.multi, prec: x.prec }; } }
@@ -263,7 +263,7 @@ function makeSnap(/** @type {Bag[]} */ data, /** @type {(m: number) => number} *
     }
     if (hrp) {                                             // high resolution: the nearest centroid itself (never an average of neighbours); on a tie the taller one
       /** @type {any} */ let b = null;
-      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const dd = Math.abs(X(m) - px); if (dd < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, source: x.d, j, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
+      for (const x of data) { const mz = x.d.mz, [a0, a1] = near(x, px); for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= 0) continue; const at = Math.abs(X(m) - px), dd = at + hid(x.d.y[j]); if (at < tol && (!b || dd < b.dd - 0.5 || (Math.abs(dd - b.dd) <= 0.5 && x.d.y[j] > b.y))) b = { dd, m, source: x.d, j, y: x.d.y[j], y0: (x.d.y0 || x.d.y)[j], f: x.f, multi: x.multi, prec: x.prec }; } }
       return b && { source: b.source, j: b.j, m: b.m, y: b.y, y0: b.y0, f: b.f, multi: b.multi, prec: b.prec };
     }
     /** @type {any} */ let best = null;
@@ -311,8 +311,8 @@ drawSpec.sticks = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */
 };
 /** @param {Pannello} p @param {boolean} [snapped] */
 async function drawSpec(p, snapped) {
-  ms2Annotations?.reset(p);
-  const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
+  if (p._keep || p._pre && !E.files[/** @type {number} */ (p.k)]?._pre) return false;      // the scan read before the index stays on screen until the index gives it (tic-provvisorio.js)
+  ms2Annotations?.reset(p); const tok = p._tok = (p._tok || 0) + 1;                // "last one wins": a slower, older request never paints over a newer one
   const say = async (/** @type {string} */ t, /** @type {boolean} */ pick = false) => { const { g, W, H: HF } = setup(p.cv); g.clearRect(0, 0, W, HF); p.leg.innerHTML = ""; if (p.leg2) p.leg2.innerHTML = ""; p._a = null; window.TABPICCHI?.sync(p); p._say = t; const w = /** @type {any} */ (window); const EH = (w.EMPTYHINT ||= await import("./empty-hint.js")); if (tok === p._tok) EH.note(p, t, pick); };      // _say: the same words for the screen reader (tdati-pannelli.js)
   const isDda = p.dda != null && !!window.DDA;                // MS2 panel of a DDA trio: shows one MS2 scan of the file (dda.js), whatever file is selected in the toolbar
   if (!isDda && !p.all && p.level === 1 && E.files[/** @type {number} */ (p.k)] && !E.files[/** @type {number} */ (p.k)].vis) { const v = shownFor(p).find((/** @type {Bag} */ x) => scanFiles([x]).length); if (v) { p.k = v.k; p.kSet = false; ctl(p); } }      // the file of the spectrum was unticked: the first ticked one
@@ -336,14 +336,14 @@ async function drawSpec(p, snapped) {
     files = other;
   }
   if (isDda) { const m = DDA.waiting(p); if (m) return say(m); }
-  else if (p.r0 == null) return say(I18N.t("spec.pickRange"), true);
+  else if (p._waits) return say(p._waits); else if (p.r0 == null) return say(I18N.t("spec.pickRange"), true);
   const sref = window.SUBREF ? SUBREF.eff(p) : null;          // the reference of the session (or the file chosen in «fondo»): same window of time, factor of the session
   const bgOf = await FONDOSP.bgOf(p, files, sref);          // the stretch typed, the automatic one (from the TIC), or the file chosen as reference
   // scan-by-scan walk (arrows): one file, no background subtraction -> the scan comes from the cache of neighbouring scans, not from a window request
   const one = !isDda && files.length === 1 && p.si != null && !bgOf(files[0]) && !p._exp;
   if (one && p.lock && p.lock.fresh) await scFetch(files[0].k, p.level, prk(p.prec, p.filt), p.si - SC_AHEAD, p.si + SC_AHEAD).catch(() => {});   // the axes of the walk look at +-20 scans
   // Background and cache lookups yield to linked cursor changes. Never request B under A's caption.
-  if (tok !== p._tok || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
+  if (tok !== p._tok || p._pre && !E.files[/** @type {number} */ (p.k)]?._pre || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
   const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
   // what 100 % is (p.nrm): null/"scan" the largest peak of each whole scan, "view" the largest peak inside the zoom window of each scan, "all" the largest peak of all the scans drawn
@@ -390,8 +390,8 @@ async function drawSpec(p, snapped) {
   // the m/z axis is always the widest range of all the scans of the file(s) (level / precursor of the panel): it only changes with a zoom, another file or another precursor
   const wide = files.reduce((/** @type {number[]} */ r, /** @type {Bag} */ f) => { const a = p.level > 1 ? f.mz2_min : f.mz_min, b = p.level > 1 ? f.mz2_max : f.mz_max; return a != null && b != null ? [Math.min(r[0], a), Math.max(r[1], b)] : r; }, [Infinity, -Infinity]);
   const full = wide[0] < wide[1] ? [Math.max(0, wide[0] - 1), wide[1] + 1] : [minOf(data.map((/** @type {Bag} */ x) => minOf(x.d.mz))) - 2, maxOf(data.map((/** @type {Bag} */ x) => maxOf(x.d.mz))) + 2];
-  // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file
-  const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
+  // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file (`_full`: the axis drawn before the index, nothing moves)
+  if (p._full?.k === files[0].k && files.length === 1 && p.level === 1) { full[0] = Math.min(full[0], p._full.mz[0]); full[1] = Math.max(full[1], p._full.mz[1]); } const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 && !window.TITOLI?.fixedScan(x.f) ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let ymax = inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // the same top in % and in cps (the data are already in %): switching the unit changes only the numbers on the axis, never the height of a peak
@@ -414,7 +414,7 @@ async function drawSpec(p, snapped) {
     if (ymin < 0) { g.fillStyle = ecss("--diff-neg"); g.fillText("▼ " + I18N.t("spec.diff.downAxis"), M.l + 8, H - M.b - 8); }
     g.restore();
   }
-  p._a.snap = makeSnap(data, X, x0, x1, W, isDiff, hrp);
+  p._a.snap = makeSnap(data, X, x0, x1, W, isDiff, hrp, Y);
   const cont = hrp && window.LISTE ? LISTE.forSpec(data[0].d.mz, data[0].d.y, files[0] && files[0].polarity, UIP.hrPpm) : null;       // known contaminants: only in the box that opens on a peak (high resolution only)
   p._a.cont = cont;
   const cst = (/** @type {Bag} */ x) => { if (!cont) return () => null; const c = x.cs = x.cs || new Map(); return (/** @type {number} */ j) => { let r = c.get(j); if (r === undefined) { r = cont.state(x.d.mz[j]); c.set(j, r); } return r; }; };     // contaminant state of a peak (HR only): compatible entries, hidden or not
@@ -492,7 +492,7 @@ async function drawSpec(p, snapped) {
   }).join("") : "") + isoNote;
   contLegend(p);
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
-  if (window.TABPICCHI) TABPICCHI.sync(p);                    // the open peak table follows the scan
+  if (window.TABPICCHI) TABPICCHI.sync(p); /** @type {any} */ (window).IMSMAP?.sync(p);                    // the open peak table and mobility map follow the scan
   if (window.XICBTN) XICBTN.sync(p);                         // the XIC under this spectrum follows its scan
   Object.assign(p._a, { figureToken: tok, figureSelection, figureColors, figurePaint });  // Only a completed draw may be exported.
 }

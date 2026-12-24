@@ -7,7 +7,7 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
   const CSS = `
-.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr) 340px var(--llmw,360px)}.flx .flx-body.flx-adv.flx-llm-on{grid-template-columns:200px minmax(0,1fr) 340px var(--llmw,360px)}
+.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr) 340px var(--llmw,360px)}
 .flx .flx-llm{display:flex;flex-direction:column;gap:6px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px;max-height:70vh;position:relative}
 .flx .flx-llm[hidden]{display:none}.flx .flx-llm h3{margin:0;font-size:14px}.flx .flx-llm-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .flx .flx-llm-level{border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:1px 8px;font-weight:600}.flx .flx-llm-cost{color:var(--muted);font-size:12px}
@@ -17,13 +17,15 @@
 .flx .flx-llm-msg.me{background:var(--sel);align-self:flex-end}.flx .flx-llm-msg.err{border:1px solid var(--bad);color:var(--bad)}
 .flx .flx-llm-card{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;background:var(--panel)}
 .flx .flx-llm-card.bad{border-left-color:var(--bad)}.flx .flx-llm-card ul{margin:0;padding-left:18px}.flx .flx-llm-card li.add::marker{color:var(--ok)}.flx .flx-llm-card li.remove::marker{color:var(--bad)}
+.flx .flx-llm-card fieldset{border:0;margin:0;padding:0;min-width:0}.flx .flx-llm-card legend{padding:0;font-weight:600;overflow-wrap:anywhere}.flx .flx-llm-card label{display:flex;gap:6px;align-items:center;min-height:24px;cursor:pointer;overflow-wrap:anywhere}
+@media (pointer:coarse){.flx .flx-llm-card label{min-height:40px}}
 .flx .flx-llm-card .row{display:flex;flex-wrap:wrap;gap:6px}.flx .flx-llm-done{opacity:.7}
 .flx .flx-llm-reg{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;font-size:12px}.flx .flx-llm-reg li{display:flex;gap:6px;align-items:center;justify-content:space-between}
 .flx .flx-llm pre{margin:0;max-height:160px;overflow:auto;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:4px;border-radius:4px}
 .flx .flx-llm textarea{width:100%;min-height:48px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .flx .flx-llm-chips{display:flex;flex-wrap:wrap;gap:6px}.flx .flx-llm-demo{color:var(--muted);font-size:12px}
 .flx .flx-llm-grip{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:12px}
-@media (max-width:900px){.flx .flx-body.flx-llm-on,.flx .flx-body.flx-adv.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.flx .flx-llm,.flx .flx-llm *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
   const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan"]);
@@ -66,6 +68,9 @@
   /** the messages and cards of the conversation log @param {HTMLElement} log */
   const logKit = log => {
     const { el, btn } = F;
+    let asked = 0;
+    /** closes the card that waits for the user, as «no» or with the answers given so far; Stop calls it, or the turn would wait for a click */
+    let drop = () => {};
     /** @param {string} text @param {string} [cls] */
     const say = (text, cls = "") => { const m = el("div", { class: "flx-llm-msg " + cls, text }); log.append(m); log.scrollTop = log.scrollHeight; return m; };
     /** @param {HTMLElement} card */
@@ -75,11 +80,25 @@
       const ul = el("ul", {}, ...lines.map(t => { const kind = /^Add/.test(t) ? "add" : /^Remove/.test(t) ? "remove" : "change"; return el("li", { class: kind, text: t }); }));
       const row = el("div", { class: "row" });
       const c = el("div", { class: "flx-llm-card " + cls, role: "group", "aria-label": title }, el("strong", { text: title }), lines.length ? ul : null, row);
-      for (const b of buttons) row.append(btn(b.icon, b.label, () => { row.remove(); c.classList.add("flx-llm-done"); c.append(el("em", { text: b.name + "." })); done(b.name); }, b.name));
+      const end = (/** @type {string} */ name) => { drop = () => {}; row.remove(); c.classList.add("flx-llm-done"); c.append(el("em", { text: name + "." })); done(name); };
+      for (const b of buttons) row.append(btn(b.icon, b.label, () => end(b.name), b.name));
+      drop = () => end("Stopped");
       put(c);
       const first = row.querySelector("button"); if (first) /** @type {HTMLElement} */ (first).focus();
     });
-    return { say, put, card };
+    /** the closed questions of the assistant (`ask_user`): one group of choices each. «Answer» works once every question has one; «Skip» gives the answers chosen so far @param {{id: string, text: string, options: string[]}[]} qs @returns {Promise<{answers: Record<string, string>, skipped?: boolean}>} */
+    const questions = qs => new Promise(done => {
+      const n = ++asked, answers = /** @type {Record<string, string>} */ ({}), row = el("div", { class: "row" });
+      const groups = qs.map((q, k) => el("fieldset", {}, el("legend", { text: q.text }), ...q.options.map(o => el("label", {}, el("input", { type: "radio", name: `flx-llm-q${n}-${k}`, value: o, onchange: () => { answers[q.id] = o; go.disabled = qs.some(x => !(x.id in answers)); } }), o))));
+      const c = el("div", { class: "flx-llm-card", role: "group", "aria-label": "Questions of the assistant" }, el("strong", { text: qs.length > 1 ? "The assistant has some questions" : "The assistant has a question" }), ...groups, row);
+      const end = (/** @type {string} */ word, /** @type {any} */ r) => { drop = () => {}; row.remove(); groups.forEach(g => { /** @type {HTMLFieldSetElement} */ (g).disabled = true; }); c.classList.add("flx-llm-done"); c.append(el("em", { text: word })); done(r); };
+      const go = btn("ok", "Answer questions", () => end("Answered.", { answers }), "Answer"); go.disabled = true;
+      row.append(go, btn("x", "Skip questions", () => end("Skipped.", { answers, skipped: true }), "Skip"));
+      drop = () => end("Stopped.", { answers, skipped: true });
+      put(c);
+      const first = c.querySelector("input"); if (first) first.focus();
+    });
+    return { say, put, card, questions, drop: () => drop() };
   };
 
   /** the register of the edits made by the assistant and the proposal of a plan @param {any} ctx @param {any} kit @param {HTMLElement} regList @param {any[]} reg */
@@ -111,12 +130,14 @@
 
   /** what the model may know of the page, the reference of a run in `prov/1` and the estimated cost @param {any} S @param {any} runs @param {any} st @param {HTMLElement} cost */
   const dataKit = (S, runs, st, cost) => {
-    const sources = () => ({
+    const sources = async () => ({
       profile: "research", hide_names: !!(st.agent && st.agent.hideNames),
-      plan: { sha256: S.snap || "", instances: S.plan.steps.map((/** @type {any} */ i) => ({ id: i.id, step: i.step, params: i.params })), problems: S.problems.map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance, port: p.port })) },
+      plan: { sha256: S.snap ? await sha256(S.snap) : "", instances: S.plan.steps.map((/** @type {any} */ i) => ({ id: i.id, step: i.step, params: i.params })), problems: S.problems.map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance, port: p.port })) },
       run: { steps: S.plan.steps.filter((/** @type {any} */ i) => runs.states[i.id]).map((/** @type {any} */ i) => ({ instance: i.id, step: i.step, status: runs.states[i.id] })) },
     });
-    const context = async () => (st.agent ? st.agent.context(JSON.stringify(sources())) : "{}");
+    const context = async () => (st.agent ? st.agent.context(JSON.stringify(await sources())) : "{}");
+    /** the summary of a CSV of the run (`features` of `context/1`: rows, range of each column, first rows); the caller cuts it, so the budget here is wide @param {string} text */
+    const csv = async text => JSON.parse(await (await st.ensure()).context(JSON.stringify({ profile: "research", features_csv: text }), 1e6)).features;
     /** what the charts can show: the TIC and BPC of the open files (`F.chartSources` of flow-llm-facts.js, a value or a promise) */
     const chartSources = async () => JSON.stringify(typeof F.chartSources === "function" ? await F.chartSources() : {});
     /** a specification of the model, checked by Rust: {ok, chart} or {ok: false, key, params} @param {any} spec */
@@ -132,7 +153,7 @@
       const tok = `${u[0]} in / ${u[1]} out tokens`;
       cost.textContent = st.price && st.price.in && st.price.out ? `Estimated cost: ${((u[0] * st.price.in + u[1] * st.price.out) / 1e6).toFixed(4)} ${st.price.currency || "USD"} (${tok})` : `Estimated cost: unknown (${tok})`;
     };
-    return { context, llmRef, money, chart, chartViews, chartPresets };
+    return { context, csv, llmRef, money, chart, chartViews, chartPresets };
   };
 
   /** what the page does for the machine of the agent: show text, call a tool, ask for a confirmation, close the turn @param {any} kit @param {any} ui @param {any} st */
@@ -152,7 +173,8 @@
         ui.sent.textContent = `${r && r.url || ""}\n` + (typeof body === "string" ? body : JSON.stringify(body, null, 1)).slice(0, 8000);
         st.money();
       },
-      readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role) : null),
+      names: async () => { const n = await F.llmFacts.names(st.S); return { ...n, inputs: [...n.inputs, ...(st.results ? st.results.names() : [])] }; },
+      readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role, st.agent.hideNames) : null),
       readerStage: (/** @type {string} */ role, /** @type {string} */ stage) => { host.cur = null; if (stage === "queued") rd.queued(role); else rd.stage(role, stage); },
       reader: (/** @type {any} */ info) => { host.cur = null; rd.verdict(info); },
       call: async (/** @type {string} */ _id, /** @type {string} */ name, /** @type {any} */ args) => {
@@ -241,15 +263,17 @@
       else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); resize(40); } else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); resize(-40); }
     });
     input.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
-    Object.assign(act, { submit, resize, close, chip: (/** @type {string} */ text) => { input.value = text; submit(); }, stop: () => { if (st.agent) st.agent.stop(); }, toggle: () => (panel.hidden ? show() : close()) });
+    Object.assign(act, { submit, resize, close, chip: (/** @type {string} */ text) => { input.value = text; submit(); }, stop: () => { if (st.agent) st.agent.stop(); kit.drop(); }, toggle: () => (panel.hidden ? show() : close()) });
 
     const kit = logKit(log); const { say, put, card } = kit;
 
     const { edited, propose } = planKit(ctx, kit, regList, reg);
     /** the rest of the work is the tools */
-    const { context, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
+    const { context, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
     const showChart = (/** @type {any} */ c) => put(c.error === "no_view" ? F.llmChart.noView(c) : F.llmChart.figure(c));
-    st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, context: () => context(), llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S) });
+    const results = st.results = F.llmResults.make({ S, runs, csv });
+    F.tabcheckSource = results.source;
+    st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
 
     const { unavailable, onSpend } = demoKit({ panel, input, send, chips, spend }, kit, st, mod.DEMO_WORDS);

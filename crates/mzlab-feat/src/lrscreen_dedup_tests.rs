@@ -212,6 +212,24 @@ fn rows_whose_areas_move_against_each_other_in_four_files_are_not_merged() {
     let (n, log) = merged_rows(t);
     assert_eq!(n, 2, "same peaks, but r <= -0.5 blocks the overlap rule");
     assert!(log.near[0].r <= APART_R && log.near[0].overlap == 1.0);
+    // a parent that turns into a product of the same response: their sum is steady, but the parent is not
+    let t = table(&[
+        (200.0, 5.0, [9e4, 7e4, 5e4, 2e4]),
+        (200.3, 5.0, [1e4, 3e4, 5e4, 8e4]),
+    ]);
+    assert_eq!(merged_rows(t).0, 2);
+}
+
+/// One peak that the detector shares out between two rows: what one loses the other gains, so their areas move against each other and it is still one ion.
+#[test]
+fn rows_that_share_out_one_steady_peak_are_merged() {
+    let t = table(&[
+        (200.0, 5.0, [9.0e4, 8.4e4, 8.7e4, 8.1e4]),
+        (200.3, 5.0, [1.0e4, 1.6e4, 1.35e4, 1.9e4]),
+    ]);
+    let (n, log) = merged_rows(t);
+    assert_eq!(n, 1);
+    assert!(log.merged[0].r <= APART_R && log.merged[0].rule == "overlap");
 }
 
 #[test]
@@ -269,4 +287,43 @@ fn a_file_that_cannot_be_opened_is_named_in_the_log_and_dedup_does_not_run() {
         "{}",
         c.reason
     );
+}
+
+/// `dedup` runs on files that state no polarity (GC-MS), alone or beside positive ones, and stays off when a file switches (#7564).
+#[test]
+fn files_that_state_no_polarity_are_of_one_polarity() {
+    let index = |terms: [&str; 2]| {
+        let scans: String = (0..4)
+            .map(|k| {
+                format!(
+                    r#"<spectrum index="{k}" id="scan={}" defaultArrayLength="0"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/>{}<scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{k}" unitAccession="UO:0000031" unitName="minute"/></scan></scanList></spectrum>"#,
+                    k + 1,
+                    terms[k % 2]
+                )
+            })
+            .collect();
+        let text = format!(
+            r#"<?xml version="1.0"?><mzML><run id="r"><spectrumList count="4">{scans}</spectrumList></run></mzML>"#
+        )
+        .into_bytes();
+        let p =
+            mzlab_core::upload::prepare(&mut text.clone(), text.len() as u64, "x.mzML").unwrap();
+        let bytes = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &text, 64 << 20)
+            .unwrap()
+            .0;
+        let n = bytes.len() as u64;
+        mzlab_core::idxread::Index::open(bytes, n)
+    };
+    let (pos, neg) = (
+        r#"<cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000129" name="negative scan"/>"#,
+    );
+    let mut r = Recipe::lr(0.0, 3e3, 7e3);
+    r.detect.polarity = None;
+    let one = |files: &[[&str; 2]]| one_polarity(files.len(), &r, &mut |k| index(files[k]));
+    assert!(one(&[["", ""]]));
+    assert!(one(&[["", ""], [pos, pos], [pos, ""]]));
+    assert!(one(&[[neg, ""]]));
+    assert!(!one(&[["", ""], [neg, neg]]));
+    assert!(!one(&[[pos, neg]]));
 }

@@ -52,7 +52,7 @@
       "type": "object",
       "description": "Rows per direction of their chosen condition.",
       "required": ["rising", "falling", "flat"],
-      "properties": {"rising": {"type": "integer"}, "falling": {"type": "integer"}, "flat": {"type": "integer"}}
+      "properties": {"rising": {"type": "integer"}, "falling": {"type": "integer"}, "flat": {"type": "integer"}, "unavailable": {"type": "integer"}}
     },
     "rows": {
       "type": "array",
@@ -85,7 +85,7 @@
     }
   },
   "$defs": {
-    "direction": {"enum": ["rising", "falling", "flat"]},
+    "direction": {"enum": ["rising", "falling", "flat", "unavailable"]},
     "fit": {
       "type": ["object", "null"],
       "required": ["slope_log2_per_min", "r2"],

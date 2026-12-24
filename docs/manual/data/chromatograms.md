@@ -22,17 +22,17 @@ The padlock ("Lock y scale") is in the panel bar when a spectrum is the active p
 |---|---|
 | Smoothing | changes the drawing only; areas are always computed on the raw signal |
 | Overlaid, stacked, cascaded | all traces on one baseline, one row per file, or each trace shifted from the one before |
-| Peaks | labels with the RT of each peak (where peaks are, not what they are) |
+| Peaks | labels with the RT of each peak |
 | Log scale | shows weak signals next to strong ones |
 | Correction | none, subtract another file (a blank), subtract the average of a stretch without peaks, automatic background, or a baseline fitted under the peaks (flat window, polynomial, arPLS) |
 
-"Amplify region…" (right click, under "More panel actions") draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
+"Amplify region…" (right click) draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
 
 ## Zoom
 
 Drag with the magnifier over the range to enlarge it; Ctrl (⌘ on a Mac) + wheel zooms around the pointer. The button next to the magnifier returns to the full view. On a trackpad, pinch to zoom the time and use two fingers sideways to pan.
 
-Integration is done on an XIC or an MRM trace, not on the TIC: see [Peak integration](integration.md).
+Integration is done on an XIC, an MRM trace or a UV trace at one wavelength, not on the TIC: see [Peak integration](integration.md).
 
 ## Layouts
 

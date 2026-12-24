@@ -59,6 +59,8 @@ pub struct Counts {
     pub z: f64,
     /// Mean counts per scan of the sides.
     pub background: f64,
+    /// Mean weight of the scans of the region (`ionfill::weights_of`, 1 without): counts x cps per ion / this = cps.
+    pub exposure: f64,
     pub n_region: usize,
     pub n_side: usize,
     /// The longest run of consecutive scans of the region with at least one ion.
@@ -87,19 +89,22 @@ fn cmp(ok: bool) -> &'static str {
     }
 }
 
-/// The counts of the scans `region` (indices) against the sides, from the intensities `y` and the ion quantum `q` (cps per ion).
+/// The counts of the scans `region` (indices) against the sides, from the intensities `y` and the ion quantum `q` (cps per ion). With `weights`
+/// (trap scans filled for different times) scan `i` holds `y[i] x weights[i] / q` ions, and a longer fill gathers more background in proportion.
 pub(crate) fn count_stats(
     y: &[f64],
     region: &[usize],
     sides: &[usize],
-    q: f64,
+    (q, weights): (f64, Option<&[f64]>),
     hit: Option<&Hit>,
     t: &Thresholds,
 ) -> Counts {
     let z = z_of(t.alpha);
-    let c = |i: usize| y[i] / q;
-    let n_p = region.len() as f64;
-    let n_b = sides.len() as f64;
+    let weight = |i: usize| weights.map_or(1.0, |w| w[i]);
+    let c = |i: usize| y[i] * weight(i) / q;
+    // the scans, each as many times as its weight
+    let n_p: f64 = region.iter().map(|&i| weight(i)).sum();
+    let n_b: f64 = sides.iter().map(|&i| weight(i)).sum();
     let gross: f64 = region.iter().map(|&i| c(i)).sum();
     let lambda = if sides.is_empty() {
         0.0
@@ -124,7 +129,7 @@ pub(crate) fn count_stats(
     let (mut run, mut cur) = (0usize, 0usize);
     let mut prev: Option<usize> = None;
     for &i in region {
-        let ion = y[i] >= q * (1.0 - QUANTUM_TOL);
+        let ion = y[i] * weight(i) >= q * (1.0 - QUANTUM_TOL);
         cur = if ion && prev.is_some_and(|p| p + 1 == i) {
             cur + 1
         } else {
@@ -133,20 +138,37 @@ pub(crate) fn count_stats(
         run = run.max(cur);
         prev = Some(i);
     }
+    let exposure = if region.is_empty() {
+        1.0
+    } else {
+        n_p / region.len() as f64
+    };
     Counts {
+        exposure,
         gross,
         net,
         sigma: var.sqrt(),
         l_c,
         l_d,
         z: net / sd,
-        background: lambda,
+        background: match weights {
+            Some(_) if !sides.is_empty() => lambda * n_b / sides.len() as f64,
+            _ => lambda,
+        },
         n_region: region.len(),
         n_side: sides.len(),
         run,
         ul: l_d.max(net.max(0.0) + z * sd),
         alpha: t.alpha,
-        sn_floor: hit.map(|h| h.height / (q * lambda.sqrt().max(1.0))),
+        sn_floor: hit.map(|h| {
+            // the weight of the scan of the apex
+            let top = region
+                .iter()
+                .copied()
+                .reduce(|a, b| if y[b] > y[a] { b } else { a });
+            let at = top.map_or(1.0, weight);
+            h.height * at / (q * (lambda * at).sqrt().max(1.0))
+        }),
     }
 }
 
@@ -222,6 +244,17 @@ fn rule_of(c: &Counts, t: &Thresholds, peak: bool, verdict: &str) -> String {
 /// The verdict of one window `[a, b]` of the trace (`rt`, `y` rounded like `trace xic`) with the ion quantum `q` of the file, `None` when its
 /// intensities are not counts. The numbers of `hit` are those of `quant targets`; the counts and the rule only decide the word.
 pub fn judge(rt: &[f64], y: &[f64], win: (f64, f64), q: Option<f64>, t: &Thresholds) -> Judged {
+    judge_filled(rt, y, win, (q, None), t)
+}
+
+/// `judge` with the weight of each scan (`count_stats`): the peak is found in the intensities as they are, only its counts are weighed.
+pub(crate) fn judge_filled(
+    rt: &[f64],
+    y: &[f64],
+    win: (f64, f64),
+    (q, weights): (Option<f64>, Option<&[f64]>),
+    t: &Thresholds,
+) -> Judged {
     let (a, b) = win;
     let none = |reason: String| Judged {
         verdict: "no_data",
@@ -263,7 +296,7 @@ pub fn judge(rt: &[f64], y: &[f64], win: (f64, f64), q: Option<f64>, t: &Thresho
     } else if left == 0 || left == sides.len() {
         flags.push("one_side");
     }
-    let c = count_stats(y, &region, &sides, q, hit.as_ref(), t);
+    let c = count_stats(y, &region, &sides, (q, weights), hit.as_ref(), t);
     let ok_n = c.net >= c.l_d;
     let ok_sn = c.sn_floor.is_some_and(|s| s >= t.min_sn);
     let ok_run = c.run >= t.min_points;

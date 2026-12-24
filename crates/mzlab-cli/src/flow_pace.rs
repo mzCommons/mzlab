@@ -199,6 +199,16 @@ pub(crate) fn build_index_of(path: &Path, label: &str, idx: &Path, budget: usize
     crate::idx_cache::through(path, label, idx, budget)
 }
 
+fn index_source_name(path: &Path) -> Result<String> {
+    let name = path
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    std::fs::metadata(path).map_err(|e| {
+        Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
+    })?;
+    Ok(name)
+}
+
 /// `build_index_of` telling `step(done, total)` how far pass 1 has got (scans of the sample, bytes of an mzML), at most once per 1 %; same bytes with any
 /// `step`. With the flag `stop` up the build ends at the next piece it reads (the file at `idx` is then partial: the caller removes it).
 pub(crate) fn build_index_with(
@@ -209,13 +219,30 @@ pub(crate) fn build_index_with(
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Losses> {
+    let name = index_source_name(path)?;
+    let source = crate::flow_base::Source::open(path)?;
+    let built = index_steady(path, &name, label, idx, budget, step, stop);
+    // a file another program is still writing fails in many ways (more spectra than counted, a cut block): the change of the file is the cause to tell
+    if built.is_ok() || !up(stop) {
+        source.check_grown()?;
+    }
+    let lost = built?;
+    // said by the reading commands (exit 3); an mzML has already printed its own line
+    crate::partial_read::record(&name, &lost, reads_as_mzml(path));
+    Ok(lost)
+}
+
+/// The build itself, for a file that stays as it is meanwhile (`build_index_with` checks that it did).
+fn index_steady(
+    path: &Path,
+    name: &str,
+    label: &str,
+    idx: &Path,
+    budget: usize,
+    step: &mut dyn FnMut(usize, usize),
+    stop: &Stop,
+) -> Result<Losses> {
     let mut pace = mzlab_core::pace::Pace::new(step);
-    let name = path
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    std::fs::metadata(path).map_err(|e| {
-        Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
-    })?;
     let mut out = File::create(idx).map_err(io)?;
     let lost = if reads_as_mzml(path) {
         let size = std::fs::metadata(path).map_err(io)?.len();
@@ -223,16 +250,16 @@ pub(crate) fn build_index_with(
         let (table, losses, mut late) = match flow_set::known_sha(path) {
             Some(sha) => {
                 let known = Some((sha, probe(&mut file, size)?));
-                let (p, losses) = prepare_counted(&mut file, size, &name, known, None)?;
+                let (p, losses) = prepare_counted(&mut file, size, name, known, None)?;
                 (p.table, losses, None)
             }
-            None => prepare_unknown(path, &mut file, size, &name)?,
+            None => prepare_unknown(path, &mut file, size, name)?,
         };
         // a cut file or a wrong count is told now; the damaged spectra only once the arrays have been decoded (below)
         if losses.cause != SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(&name))
+            && let Some(message) = losses.report(Path::new(name))
         {
-            eprintln!("{message}");
+            crate::said::say(&message);
         }
         // the peaks that do not fit in `budget` go to a scratch file, so the mzML is decoded once and not once per round
         let scratch_path = idx.with_extension("mzidx.scratch");
@@ -262,19 +289,17 @@ pub(crate) fn build_index_with(
             .with_damaged_total(built.damaged, built.damaged_traces)
             .with_rewidth(built.rewidth);
         if losses.cause == SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(&name))
+            && let Some(message) = losses.report(Path::new(name))
         {
-            eprintln!("{message}");
-        } else if let Some(message) = losses.width_notice(Path::new(&name)) {
-            eprintln!("{message}");
+            crate::said::say(&message);
+        } else if let Some(message) = losses.width_notice(Path::new(name)) {
+            crate::said::say(&message);
         }
         losses
     } else {
         index_reader(path, label, idx, &mut out, budget, &mut pace, stop)?
     };
     pace.at(1, 1);
-    // said by the reading commands (exit 3); an mzML has already printed its own line above
-    crate::partial_read::record(&name, &lost, reads_as_mzml(path));
     Ok(lost)
 }
 
@@ -338,7 +363,7 @@ impl Reader for Scans<'_, '_> {
     fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan(c, k); self.count(c); s }
     fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_profile(&mut self, c: usize, k: usize) -> mzlab_core::Result<Option<Spectrum>> { self.l.scan_profile(c, k) }
-    fn decoded_elsewhere(&mut self, c: usize) -> mzlab_core::Result<()> { self.gone()?; self.count(c); Ok(()) }
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> mzlab_core::Result<()> { self.gone()?; self.count(c); self.l.decoded_elsewhere(c, k, s) }
     fn scan_header(&mut self, c: usize, k: usize) -> mzlab_core::Result<Vec<Field>> { self.l.scan_header(c, k) }
     fn chromatograms(&mut self, c: usize) -> mzlab_core::Result<Vec<ChromatogramEntry>> { self.l.chromatograms(c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> mzlab_core::Result<Chromatogram> { self.l.chromatogram(c, id) }

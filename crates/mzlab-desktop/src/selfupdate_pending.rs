@@ -6,6 +6,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::selfupdate_channel::is_build;
+
 pub const PENDING: &str = "pending";
 
 fn root(dir: &Path) -> PathBuf {
@@ -18,18 +20,43 @@ fn meta(dir: &Path, version: &str) -> PathBuf {
     root(dir).join(format!("{version}.json"))
 }
 
-/// Keeps `bytes` for `version` (the caller has already checked the signature) and drops every other version.
-pub fn store(dir: &Path, version: &str, bytes: &[u8]) -> io::Result<()> {
+/// Keeps `bytes` for `version` (the caller has already checked the signature) and drops every other version. `list`: the manifest that announced it.
+pub fn store(dir: &Path, version: &str, bytes: &[u8], list: &serde_json::Value) -> io::Result<()> {
     fs::create_dir_all(root(dir))?;
     let part = root(dir).join(format!("{version}.part"));
     fs::write(&part, bytes)?;
     fs::write(
         meta(dir, version),
-        serde_json::json!({"version": version, "size": bytes.len()}).to_string(),
+        serde_json::json!({"version": version, "size": bytes.len(), "list": list}).to_string(),
     )?;
     fs::rename(&part, bin(dir, version))?;
     prune(dir, version);
     Ok(())
+}
+
+/// Whether a whole download waits, of any version: the app that closes asks the network only then.
+pub fn any(dir: &Path) -> bool {
+    fs::read_dir(root(dir)).is_ok_and(|rd| {
+        rd.flatten()
+            .any(|e| e.path().extension().is_some_and(|x| x == "bin"))
+    })
+}
+
+/// The manifest of the kept build of main, if one waits: builds follow each other several times a day, so the app that closes or relaunches by itself installs the
+/// one it has instead of asking the network for the newest, which it has not downloaded. A release is always asked again: it can be withdrawn.
+pub fn build(dir: &Path) -> Option<serde_json::Value> {
+    let all = fs::read_dir(root(dir)).ok()?;
+    all.flatten().find_map(|e| {
+        let p = e.path();
+        if p.extension()? != "bin" || !is_build(p.file_stem()?.to_str()?) {
+            return None;
+        }
+        let text = fs::read_to_string(p.with_extension("json")).ok()?;
+        let mut kept: serde_json::Value = serde_json::from_str(&text).ok()?;
+        kept.get_mut("list")
+            .map(serde_json::Value::take)
+            .filter(|l| l.is_object())
+    })
 }
 
 /// The kept bytes of `version`, if whole (size as recorded) and accepted by `verify`; otherwise the files are deleted and `None`.

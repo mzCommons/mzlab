@@ -45,8 +45,9 @@ pub(super) fn dam_of(ole: &Ole, sample: u32) -> Option<String> {
     Some(name)
 }
 
-/// The method of `sample` found by the name of its `.dam` file: its own `MethodN` when that one matches, else the first method that does.
-/// `None` when the sample names no method file or no method has that file name.
+/// The method of `sample` found by the name of its `.dam` file: its own `MethodN` when that one matches, else the nearest one before it that does (a method
+/// edited and saved under the same name is stored again, after the samples that ran the old one), else the first after it. `None` when the sample names no
+/// method file or no method has that file name.
 pub(super) fn by_name(ole: &Ole, sample: u32) -> Option<u32> {
     let data = ole.read(&format!("SampleSubtree/Sample{sample}/SampleDABE/DATA"))?;
     let wanted = dam_names(&data);
@@ -64,7 +65,24 @@ pub(super) fn by_name(ole: &Ole, sample: u32) -> Option<u32> {
     if matches(sample) {
         return Some(sample);
     }
-    (1..=256).find(|&k| matches(k))
+    // one pass over the paths: a table of 2 000 samples must not search each method number
+    let stored = ole.paths_list().filter_map(|p| {
+        let k = p.strip_prefix("MethodSubtree/Method")?;
+        k.strip_suffix("/AcqMethodFileInfoStm")?.parse().ok()
+    });
+    nearest_first(stored.collect(), sample)
+        .into_iter()
+        .take(256)
+        .find(|&k| matches(k))
+}
+
+/// `methods` in the order they are tried for `sample`: from the last one stored before it back to the first, then those after it.
+fn nearest_first(mut methods: Vec<u32>, sample: u32) -> Vec<u32> {
+    crate::sortc::slice_ord(&mut methods);
+    let after = methods.split_off(methods.partition_point(|&k| k <= sample));
+    methods.reverse();
+    methods.extend(after);
+    methods
 }
 
 #[cfg(test)]
@@ -73,6 +91,15 @@ mod tests {
 
     fn utf16(t: &str) -> Vec<u8> {
         t.bytes().flat_map(|c| [c, 0]).collect()
+    }
+
+    #[test]
+    fn a_method_is_looked_for_from_the_sample_back_then_after_it() {
+        // sample 20 ran the third revision (17) of a method stored as 3, 5 and 17
+        let v = nearest_first(vec![5, 21, 3, 17, 20], 20);
+        assert_eq!(v, vec![20, 17, 5, 3, 21]);
+        assert_eq!(nearest_first(vec![2, 3], 1), vec![2, 3]);
+        assert!(nearest_first(Vec::new(), 4).is_empty());
     }
 
     #[test]

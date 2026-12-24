@@ -16,7 +16,7 @@
 - `cycle` (median spacing of the MS1 scans of the file's polarity, minutes; the `cycle` member of `estimates/1`, `scanstats::ms1_cycle_min`) gives `min_points` as R-pts-1 of `llm params` does: half of median FWHM over median cycle, whole, at least 3, unit `points`; its `min` and `max` are the extreme FWHM at the median cycle. Every algorithm takes it. Without a `cycle` (fewer than two MS1 scans) it is `skipped` (`noValue`).
 - `dead` (the end of the void front, minutes) sets `tp.dig_lr.rt_min`, the end of the dead volume of the unit-resolution series (`dead_factor` x it is where the apex may start); on the ppm axis it is `skipped` (`axis`), as `llm params` R-win-1 does.
 - The `rule` of each proposal names the group that fed it (polarity, axis, number of files). `points` is evidence (peaks behind a ppm, Da or fwhm value), never the weight of the median: every file counts once.
-- `current` is what the plan writes for the instance; when it does not and the instance names a preset that writes the parameter (`unit` `tol_da=0.5`, `orbitrap` `ppm=5`, `lr`/`hr`/`nominal` `floor` and `min_height`), the preset value. `current_from` says which: `plan`, `preset`, or null (neither). Only a preset the plan names counts, never one picked by default. The proposal stays the measure.
+- `current` is what the plan writes for the instance; when it does not and the instance names a preset that writes the parameter (`unit` `tol_da=0.5`, `orbitrap` `ppm=5`, `hr`/`nominal` `floor` and `min_height`; `lr` and `unit` leave both to the files), the preset value. `current_from` says which: `plan`, `preset`, or null (neither). Only a preset the plan names counts, never one picked by default. The proposal stays the measure.
 - `skipped` says why a parameter is not proposed: `axis` (it is for the other axis), `noValue` (not measured), `noInstance` (the plan has no instance of the step), `algorithm` (an instance, named in `instance`, does not say the algorithm of the parameter).
 
 ## The nominal-resolution hint (`hints`)
@@ -47,21 +47,21 @@
 0 done, 1 a file gave no estimate or an error (the others are answered), or no value has a median, 2 usage, 3 the plan is not a plan (`err.flow.shape`, `err.flow.json`), 4 a file or the plan is missing, 5 unknown sample, 6 output not written.
 
 ## Parity
-What ships: the aggregator in the `rotte` `.wasm` (`estimate_set`) and the app op `lr_estimate`; the page calls them only for the estimate quoted on the parameter proposals (`llm-params.md`), since the site has no command line (its Flow runs `features.estimate` per file in `hr`). The `.wasm` leg of `parity_estimate.rs` only runs with `MZLAB_WASM_PKG`, which `tests/test_parita_rotte_app.py` sets after building the module; a plain `cargo test` skips it.
-`hints` and the note come from `estimates_hint.rs`, the same Rust in the three. `lr_estimate` (app, `rpc_lr.rs`) and `estimate_set` (`rotte` `.wasm`) take `{"files": [estimates/1 or {file, error}], "plan": mzflow/2 or null}` and give the same bytes as the CLI core (the CLI adds `citation`): `parity_estimate.rs`. The per-file `estimates/1` is the Flow step `features.estimate` in the site (`hr`). Tests: `estimate_cmd_tests.rs`.
+What ships: the aggregator in the lazy `estimate` `.wasm` (`estimate_set`) and the app op `lr_estimate`; the page calls them only for the estimate quoted on the parameter proposals (`llm-params.md`), since the site has no command line (its Flow runs `features.estimate` per file in `hr`). The `.wasm` leg of `parity_estimate.rs` only runs with `MZLAB_WASM_PKG`, which `tests/test_parita_rotte_app.py` sets after building the module; a plain `cargo test` skips it.
+`hints` and the note come from `estimates_hint.rs`, the same Rust in the three. `lr_estimate` (app, `rpc_lr.rs`) and `estimate_set` (`estimate` `.wasm`) take `{"files": [estimates/1 or {file, error}], "plan": mzflow/2 or null}` and give the same bytes as the CLI core (the CLI adds `citation`): `parity_estimate.rs`. The per-file `estimates/1` is the Flow step `features.estimate` in the site (`hr`). Tests: `estimate_cmd_tests.rs`.
 
 ## With `llm params`
 `mzlab-cli llm params FILE... --estimate` quotes the aggregate of this command on every rule proposal that sets the same step parameter (`llm-params.md`, "The estimate quoted next to a proposal"); the rule texts of `llm params` live in `params_rules::TARGETS`.
 
 ## `--optimize` (PARAM-OPTIMIZE): try variants, score the tables
 `mzlab-cli estimate FILE...
---optimize [--files N] [--budget TIME] [--weights NAME=N,...] [--json]` (`estimate_opt.rs`, `estimate_opt_score.rs`, `estimate_opt_out.rs`; schema `estimate-opt/1`): detection and alignment on a subset (`--files`, default 4: the first blank, the first QC, the rest evenly spread, the rule and the files are in the answer) for a grid around the measured values: the measured ones, floor x0.5/1/2 times min_height x0.25/0.5/1/2, then one at a time the tolerance (ppm axis only, x0.5 and x2) and `min_points` 3 and 8.
+--optimize [--files N] [--budget TIME] [--weights NAME=N,...] [--json]` (`crates/mzlab-feat/src/estimate_opt/`: `mod.rs`, `score.rs`, `out.rs`; schema `estimate-opt/1`): detection and alignment on a subset (`--files`, default 4: the first blank, the first QC, the rest evenly spread, the rule and the files are in the answer) for a grid around the measured values: the measured ones, floor x0.5/1/2 times min_height x0.25/0.5/1/2, then one at a time the tolerance (ppm axis only, x0.5 and x2) and `min_points` 3 and 8.
 Every trial is printed, ranked, with its components: rows (over the most rows of any trial), share of rows with good shape (the S/N, shape and points gates), share in an isotope group, share found in a blank, median QC RSD; the score is their weighted sum (blank and QC CV take away; weights `rows shape iso blank cv`, all 1, printed).
 A component that does not exist (no blank, no QC pair) is `null`.
 The best trial is given as `--set` lines; nothing is applied.
 The files of a trial run in parallel and the trials one after the other, so the answer is the same for any number of workers.
 `--budget` stops between trials (the measured trial always runs): exit 9, the answer under `report` of the `error/1`.
-Tests: `estimate_opt_tests.rs`, `tests/test_estimate_optimize.py`.
+Tests: `estimate_opt/tests.rs`, `tests/test_estimate_optimize.py`.
 The grid, the subset, the components and the answer live in `mzlab_feat::estimate_opt` (`plan_text`, `parts_text`, `render_text`); the CLI only reads the files and runs the trials. The site runs them from «Variants» of the map's feature table panel (`data-map-feature-table.md`).
 
 ## Not in this slice (follow-ups)

@@ -46,6 +46,8 @@ pub struct Params {
     pub offset: OffsetMode,
     /// Comma list of case-insensitive globs over the file names: the blanks.
     pub blank_pattern: String,
+    /// The same over the standards: the files whose ion ratios give the reference (`ratio.rs`).
+    pub standards: String,
     pub ms_level: u8,
     /// Savitzky-Golay half window of the detection copy (points, 0 = automatic per trace) and valley depth in % (`peak auto-lr`).
     pub smooth_half: usize,
@@ -74,6 +76,7 @@ impl Default for Params {
             max_asym: 0.0,
             offset: OffsetMode::Fixed(0.0),
             blank_pattern: String::new(),
+            standards: String::new(),
             ms_level: 1,
             smooth_half: 0,
             valley_pct: 10.0,
@@ -91,6 +94,14 @@ pub(super) fn bad(name: &str, v: &str) -> Error {
     Error::new("err.quant.targets.param")
         .with("name", name.to_string())
         .with("value", v.to_string())
+}
+
+/// Whether `name` matches one of the globs of the comma list `patterns` (case-insensitive, `*` and `?`).
+fn matches(patterns: &str, name: &str) -> bool {
+    let low: Vec<char> = name.to_lowercase().chars().collect();
+    (patterns.split(',').map(str::trim))
+        .filter(|g| !g.is_empty())
+        .any(|g| mzlab_core::glob::glob(&g.to_lowercase().chars().collect::<Vec<_>>(), &low))
 }
 
 fn text_of(v: &Value) -> String {
@@ -187,6 +198,7 @@ impl Params {
                 }
                 "offset" => p.offset = offset_of(&t)?,
                 "blank_pattern" => p.blank_pattern = t,
+                "standards" => p.standards = t,
                 "ms_level" => {
                     p.ms_level = count(1.0)
                         .filter(|x| *x <= 10.0)
@@ -220,7 +232,6 @@ impl Params {
         if !p.ions && (p.scan_type.is_some() || p.facts != Facts::default()) {
             return Err(Error::new("err.quant.targets.needsIons"));
         }
-        super::ions::refuse(&p)?;
         Ok(p)
     }
 
@@ -272,11 +283,11 @@ impl Params {
 
     /// Whether `name` is a blank: it matches one of the globs of `blank_pattern` (case-insensitive, `*` and `?`).
     pub fn is_blank(&self, name: &str) -> bool {
-        let low: Vec<char> = name.to_lowercase().chars().collect();
-        self.blank_pattern
-            .split(',')
-            .map(str::trim)
-            .filter(|g| !g.is_empty())
-            .any(|g| mzlab_core::glob::glob(&g.to_lowercase().chars().collect::<Vec<_>>(), &low))
+        matches(&self.blank_pattern, name)
+    }
+
+    /// Whether `name` is a standard: it matches one of the globs of `standards`.
+    pub fn is_standard(&self, name: &str) -> bool {
+        matches(&self.standards, name)
     }
 }

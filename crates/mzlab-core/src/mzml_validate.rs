@@ -15,6 +15,8 @@ mod tests;
 mod tests_broken;
 #[cfg(test)]
 mod tests_examples;
+#[cfg(test)]
+mod tests_other_writers;
 mod wellformed;
 
 use std::io::Read;
@@ -82,6 +84,8 @@ pub enum Item {
 #[derive(Debug, Default)]
 pub struct Report {
     pub problems: Vec<Problem>,
+    /// Warnings past the first thousand: counted, not in `problems`.
+    pub unlisted: usize,
     pub spectra: usize,
     pub chromatograms: usize,
     /// The file is an `indexedmzML`.
@@ -94,6 +98,12 @@ impl Report {
             .iter()
             .filter(|p| p.severity == Severity::Error)
             .count()
+    }
+
+    /// Every warning of the file, listed or not (the `limit` line is about the list, not about the file).
+    pub fn warnings(&self) -> usize {
+        let listed = |p: &&Problem| p.severity == Severity::Warning && p.code != "limit";
+        self.problems.iter().filter(listed).count() + self.unlisted
     }
 
     pub fn is_valid(&self) -> bool {
@@ -128,7 +138,7 @@ pub fn terms() -> usize {
     cv::get().len()
 }
 
-/// The JSON object of one file as `mzlab-cli file validate --json` prints it (and the page shows it): `{file, valid, indexed, spectra, chromatograms, problems: [{severity, path, code, message}]}`.
+/// The JSON object of one file as `mzlab-cli file validate --json` prints it (and the page shows it): `{file, valid, indexed, spectra, chromatograms, problems: [{severity, path, code, message}]}`, and `unlisted_warnings` when the list leaves some out.
 pub fn json_file(o: &mut Out, file: &str, r: &Report) {
     o.raw("{\"file\":").str(file);
     o.raw(&format!(
@@ -153,7 +163,11 @@ pub fn json_file(o: &mut Out, file: &str, r: &Report) {
             .str(&p.message)
             .raw("}");
     }
-    o.raw("]}");
+    o.raw("]");
+    if r.unlisted > 0 {
+        o.raw(&format!(",\"unlisted_warnings\":{}", r.unlisted));
+    }
+    o.raw("}");
 }
 
 /// The document `mzlab-cli file validate --json` prints, `{"schema":"mzml-validation/1","files":[...]}` and a newline: one object per file, in the

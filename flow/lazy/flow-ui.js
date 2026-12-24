@@ -21,7 +21,7 @@
   };
   const PATHS = {
     plus: "M12 5v14M5 12h14", up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", x: "M6 6l12 12M18 6L6 18", compare: "M8 4v16M16 4v16M3 8l5-4 5 4M11 16l5 4 5-4",
-    export: "M12 4v11M7 10l5 5 5-5M5 20h14", import: "M12 15V4M7 9l5-5 5 5M5 20h14", run: "M7 4l12 8-12 8z", undo: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8", redo: "M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 8", warn: "M12 4l9 16H3zM12 10v4M12 17v.01",
+    export: "M12 4v11M7 10l5 5 5-5M5 20h14", more: "M5 12h.01M12 12h.01M19 12h.01", import: "M12 15V4M7 9l5-5 5 5M5 20h14", run: "M7 4l12 8-12 8z", undo: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8", redo: "M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 8", warn: "M12 4l9 16H3zM12 10v4M12 17v.01",
     ok: "M5 12l5 5 9-10", file: "M7 3h7l4 4v14H7zM14 3v5h5", flow: "M4 6h6v4H4zM14 14h6v4h-6zM10 8h2a2 2 0 0 1 2 2v4", copy: "M9 9h10v11H9zM5 15V4h10", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5",
     minus: "M5 12h14", chat: "M4 5h16v11H9l-5 4z", stop: "M7 7h10v10H7z", fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", one: "M4 8l3-2v12M17 8l3-2v12M12 10v.01M12 15v.01", reset: "M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5", info: "M12 8v.01M12 11v6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
   };
@@ -132,9 +132,11 @@
       "err.flow.check": `The plan has problems: ${q.problems}.`,
       "err.flow.read.big": `${q.name} is too big to show here.`,
       "err.flow.run": "The run could not start.",
+      "err.flow.blocked": !q.step ? "The table was not made: a step before it did not run." : `The table was not made: «${q.step}» waits${q.file ? ` (${q.file})` : ""}. ${q.why || "The file it reads is not open or not ready: open it in the Data tab, then run again"}.`.replace(/\.\.$/, "."),
       "err.scan.outside": "The file has no scan the step can read. Open an MSn infusion (MS2 or deeper) in the Data tab, wait until it is read, then run again.",
       "err.flow.compare.few": "A comparison needs at least two variants.",
       "error.featFailed": "The Tabui engine could not start (its rules or its structure module are missing). Reload the page and run again.",
+      "flow.start.no.space": "The browser has no space left. Free space from the settings menu, then start a new run.",
       "error.featWorker": "A worker of the pipeline stopped working. Run again; if it happens again, close other tabs to free memory.",
       "error.featWasmHash": "The pipeline engine did not download correctly (its checksum is wrong). Reload the page.",
       "error.featNoHypotheses": "The hypotheses of the parent must be searched before the proofs are built.",
@@ -156,9 +158,9 @@
     // a memory refusal is told by the page's catalogue (IT+EN, the notice of its phase with the next step), as browser.js does
     const I = /** @type {any} */ (globalThis).I18N;
     if (p.key === "error.memoryBudget" && I) return I.err({ error_key: p.key, params: q }).message;
-    // the engine errors of the statistics steps have their text in the page's catalogue
-    if (!M[p.key] && I && /^err\.kinclass\./.test(p.key)) return I.err({ error_key: p.key, params: q }).message;
-    return M[p.key] || p.key;
+    // the other errors of the engine have their text in the page's catalogue, as the CLI says them
+    if (!M[p.key] && I && /^err(or)?\./.test(p.key)) return I.err({ error_key: p.key, params: q, error: p.key }).message;
+    return M[p.key] || p.key || p.message;
   };
 
   const CSS = `

@@ -12,7 +12,7 @@ const UNTARGETED_WASM: &str = "untargeted";
 const UNTARGETED_CEILING: u64 = 512_000;
 
 /// The ions `mzlab_core::composition::compose` knows (`ADDUCT_ATOMS`).
-const IONS: [&str; 11] = [
+const IONS: [&str; 13] = [
     "[M+H]+",
     "[M+NH4]+",
     "[M+Na]+",
@@ -20,6 +20,8 @@ const IONS: [&str; 11] = [
     "[M-H]-",
     "[M+Cl]-",
     "[M+HCOO]-",
+    "[M+CH3COO]-",
+    "[M+H-H2O]+",
     "M+.",
     "M-.",
     "[M]+",
@@ -78,7 +80,7 @@ pub(super) fn ms1() -> Step {
         ..attributio_step(
             "formula.ms1",
             "Formula from MS1",
-            "Candidate molecular formulas of each feature from the exact mass and, when the isotope finder finds a pattern, from the isotope pattern. The list is ordered by score and by a confidence that is a share of the list, never an identification: the chosen formula is the chemist's.",
+            "Candidate molecular formulas of each feature from the exact mass and, when the isotope finder finds a pattern, from the isotope pattern. The list is ordered by score and by a confidence that is a share of the list. You choose the formula.",
         )
     }
 }
@@ -132,7 +134,7 @@ pub(super) fn ms2() -> Step {
         ..attributio_step(
             "formula.ms2",
             "Formula from MS2",
-            "Assigns to each cleaned peak the closest sub-formula of the ion of the candidate formula and gives the neutral losses. A sub-formula supports the FORMULA, never the structure: isomers share it.",
+            "Assigns to each cleaned peak the closest sub-formula of the ion of the candidate formula and gives the neutral losses. The score joins what the formula explains above chance, with the mass errors of the fragments, and the MS1 score of the candidate; a spectrum of few or unexplained peaks counts less. A sub-formula supports the FORMULA, never the structure: isomers share it.",
         )
     }
 }
@@ -206,7 +208,7 @@ pub(super) fn rt_predict() -> Step {
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "rt.predict",
-            "Retention time plausibility",
+            "RT plausibility",
             "Compares the retention time of a candidate with what the campaign's own confident identifications predict. A warning aid that ranks or doubts a candidate: it never applies a level and does not tell isomers apart.",
         )
     }

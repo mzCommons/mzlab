@@ -1,4 +1,4 @@
-//! The ops of `rpc` that the site serves with the `msngrafo`, `msnregole` and centroid code of `rust-worker.js`: `msngrafo` (the fragmentation graph, its exports
+//! The ops of `rpc` that the site serves with the `msngrafo` and centroid code of `rust-worker.js`: `msngrafo` (the fragmentation graph, its exports
 //! and the library entry/search of `api/msn_grafo*`, `api/msnlib/*`), `mzml2cen` (a profile mzML as a centroid copy), `lr_index_cen` and `natsrm`.
 //! `msngrafo` is the twin of `crates/mzlab-msngrafo-wasm` (same `mzlab-core` / `mzlab-feat` calls, files read through memory maps); `tests/parity_msn.rs` holds the bytes together.
 
@@ -183,6 +183,7 @@ impl State {
             },
             &format!("{name}.cen"),
         )?;
+        self.carry_functions(name)?;
         text("{}")
     }
 
@@ -287,7 +288,7 @@ fn stop_set(indexer: &crate::idxbuild::IdxBuilder, name: &str) -> bool {
         .load(Ordering::Relaxed)
 }
 
-/// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msnregole`); a SMILES that does not parse is left to the graph.
+/// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msngrafo`); a SMILES that does not parse is left to the graph.
 fn add_expected(q: &mut Query) {
     if q.get("rules") != Some("1") || q.some("smiles").is_none() || q.some("expected").is_some() {
         return;
@@ -341,7 +342,7 @@ fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String>
             Some(v) => v
                 .parse::<f64>()
                 .ok()
-                .filter(|p| p.is_finite() && *p > 0.0)
+                .filter(|p| p.is_finite() && *p >= 0.0)
                 .ok_or_else(|| Error::new("err.request.badNumber").with("name", "loss_ppm"))?,
         };
         j = with_interpretation(&j, g, ppm);
@@ -378,7 +379,7 @@ fn graph_text(q: &Query, run: &mut dyn FnMut() -> Computed) -> Result<String> {
                 Some(v) => v
                     .parse::<f64>()
                     .ok()
-                    .filter(|p| p.is_finite() && *p > 0.0)
+                    .filter(|p| p.is_finite() && *p >= 0.0)
                     .ok_or_else(|| {
                         Error::new("err.request.badNumber").with("name", "struct_ppm")
                     })?,

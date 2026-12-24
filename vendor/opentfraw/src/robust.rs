@@ -39,12 +39,6 @@ pub fn layout_for(found: u32) -> Option<u32> {
     )
 }
 
-/// Whether a version below 64 holds the schema of the scan trailer (ion injection time, charge state, resolution...) after its error log: those whose real
-/// files were read (50 an LCQ, 60 an LTQ, 62 an LTQ FT). The 57 is not listed: no file of it was checked.
-pub fn trailer_after_error_log(found: u32) -> bool {
-    matches!(found, 50 | 60 | 62)
-}
-
 /// Whether a real file verified the version the file writes (`found`) with the layout it is read with (`layout`).
 pub fn is_verified(found: u32, layout: u32) -> bool {
     found == layout || VERIFIED_AS.contains(&(found, layout))
@@ -236,13 +230,15 @@ pub fn ordered_prefix(index: &[ScanIndexEntry]) -> usize {
 }
 
 /// The entries of the index that no run wrote: those with zero bytes over their m/z range or their offset while other scans have them (only the first record
-/// starts at 0), and the fewest whose removal leaves the times finite and never falling, so one time that is too high does not condemn the scans after it.
+/// starts at 0, with the scans without data that come before it), and the fewest whose removal leaves the times finite and never falling, so one time that is too high does not condemn the scans after it.
 /// A run may repeat a time.
 pub fn misplaced(index: &[ScanIndexEntry]) -> Vec<u32> {
     let ranges = index.iter().any(|e| e.high_mz > 0.0);
     let offsets = index.iter().any(|e| e.offset > 0);
+    // an empty scan takes no bytes: every scan up to the first one with data starts at 0
+    let first = index.iter().position(|e| e.data_size > 0).unwrap_or(0);
     let blank = |k: usize, e: &ScanIndexEntry| {
-        (ranges && e.high_mz == 0.0) || (offsets && k > 0 && e.offset == 0)
+        (ranges && e.high_mz == 0.0) || (offsets && k > first && e.offset == 0)
     };
     if ordered_prefix(index) == index.len() && !index.iter().enumerate().any(|(k, e)| blank(k, e)) {
         return Vec::new();
@@ -357,6 +353,7 @@ mod tests {
             index: 0,
             scan_event: 1,
             scan_segment: 1,
+            packet_type: 0,
             data_size: size,
             start_time: t,
             total_current: 0.0,
@@ -443,6 +440,14 @@ mod tests {
         ix[0].high_mz = 0.0;
         ix[2].offset = 0;
         assert_eq!(misplaced(&ix), vec![0, 2]);
+        // a run that starts with empty scans: they and the first scan with data start at 0, a later zero is still blank
+        let sizes = [(0, 0), (0, 0), (0, 10), (10, 0), (10, 10), (20, 10)];
+        let mut ix: Vec<_> = (0..6)
+            .map(|k| entry(0.1 * k as f64, sizes[k].0, sizes[k].1))
+            .collect();
+        assert!(misplaced(&ix).is_empty());
+        ix[4].offset = 0;
+        assert_eq!(misplaced(&ix), vec![4]);
     }
 
     #[test]

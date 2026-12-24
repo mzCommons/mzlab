@@ -38,8 +38,9 @@ const BANCO = (() => {
   const groupsOf = k => memo(`flt|${k}|${window.INF && INF.isInf(E.files[k]) ? INF.O.tol + INF.O.ce : ""}`, () => (window.INF && INF.isInf(E.files[k]) ? INF.groups(k) : channelsOf(k).catch(() => J(`api/filters?k=${k}`).then(j => j.filters))));
   const nfmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const IC_PIN = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.8l4.7 4.7-2 .6-2.4 2.6.1 3-1 1-2.6-3.1-3.6 3.6-.4-.4 3.6-3.6-3.1-2.6 1-1 3 .1 2.6-2.4z"/></svg>';
-  // which cells have a scan filter: not the product-ion spectrum of the DDA trio (its scan is the one the survey scan started) nor the MRM ones
-  const eligible = p => (p.type === "chrom" || p.type === "spec") && p.dda == null && p.dock == null && p.tab !== "mrm";
+  // which cells have a scan filter: not the product-ion spectrum of the DDA trio (its scan is the one the survey scan started), the MRM ones or anything of the UV detector
+  const free = p => p.dda == null && p.dock == null && p.tab !== "mrm", dadTrace = p => p.type === "chrom" && p.kind === "pda";
+  const eligible = p => (p.type === "chrom" || p.type === "spec") && !p.uv && !dadTrace(p) && free(p);
   // the file whose scan types the menu of a cell lists: the one of the cell, or the first visible one of its tab
   function fileOf(p) {
     if (p.type === "spec" && E.files[p.k] && !E.files[p.k].gone) return E.files[p.k];
@@ -114,7 +115,7 @@ const BANCO = (() => {
     const L = /** @type {HTMLElement} */ (pop.querySelector(".lst")), N = /** @type {HTMLElement} */ (pop.querySelector('[data-sp="n"]')), tp = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="type"]')), wh = /** @type {HTMLSelectElement} */ (pop.querySelector('[data-sp="where"]'));
     const H = 22; /** @type {any[]} */ let rows = []; let cur = 0;
     const cur0 = () => { const c = p.link != null ? E.panels.find(q => q.id === p.link) : null; return c && c.cur != null ? c.cur : p.r0 != null && p.r1 != null ? (p.r0 + p.r1) / 2 : null; };
-    const txt = (/** @type {any} */ s) => `${s.no} · ${s.rt.toFixed(3)} min · MS${s.level}${s.prec != null ? " → " + s.prec.toFixed(2) : ""}`;
+    const txt = (/** @type {any} */ s) => `${s.no} · ${s.rt == null ? "" : s.rt.toFixed(3) + " min · "}MS${s.level}${s.prec != null ? " → " + s.prec.toFixed(2) : ""}`;
     let pk = "", pr = rows;                 // what is on the screen: rebuilt only when the interval, the selected row or the list changes
     const paint = () => {
       const a = Math.max(0, Math.floor(L.scrollTop / H) - 2), z = Math.min(rows.length, a + Math.ceil(L.clientHeight / H) + 5), k = a + "|" + z + "|" + cur;
@@ -237,19 +238,18 @@ const BANCO = (() => {
   const dropRange = (p, id) => { p.ranges = (p.ranges || []).filter(r => r.id !== id); if (!p.ranges.length) p.ranges = null; ctl(p); draw(p); uiSave(); };
   // short header of a spectrum cell (as in Xcalibur): the scan type and the NL (highest intensity) next to the retention time
   function header(p) {
-    if (!sync()) return;
-    const ac = act();
-    // the header of the scan follows the cursor (of the cell or of its chromatogram)
+    const bench = sync(), ac = act();
+    // the header of the scan follows the cursor (of the cell or of its chromatogram), low-resolution files included
     if (ac && (p === ac || (p.type === "spec" && p.link === ac.id)) && ist.tab === "hdr") { clearTimeout(ist.t); ist.t = setTimeout(renderInfo, 250); }
-    if (p.type !== "spec") return;
+    if (!bench || p.type !== "spec") return;
     const rl = p.el.querySelector(".rtl"); if (!rl) return;
     SPECBAR.title(p, p.el.querySelector(".ttl"));
     let h = p.el.querySelector(".bnl"); if (!h) { h = document.createElement("span"); h.className = "bnl muted sm"; h.style.marginLeft = "8px"; rl.after(h); }
-    const d = p._a && p._a.data && p._a.data[0] && p._a.data[0].d, nl = d && d.y && d.y.length ? topOf(d.y) : null;      // kept per spectrum: a drag redraws the same one
+    const d = p._a && p._a.data && p._a.data[0] && p._a.data[0].d, ys = d && (d.y0 || d.y), nl = ys && ys.length ? topOf(ys) : null;      // y0: the intensities of the file when y is in percent; kept per spectrum: a drag redraws the same one
     h.textContent = nl == null ? "" : `${p.filt ? p.filt + " · " : ""}NL: ${nl.toExponential(2).replace("e+", "E")}`;
   }
   function decorate(p, c) {
-    if (!sync() || !c || !(eligible(p) || p.type === "xic")) return;
+    if (!sync() || !c || !(eligible(p) || p.type === "xic" || dadTrace(p) && free(p))) return;
     const wrap = document.createElement("span"); wrap.className = "bfw";
     if (p.type === "spec" && eligible(p) && !(window.INF && fileOf(p) && INF.isInf(fileOf(p)))) {
       const sb = document.createElement("button"); sb.type = "button"; sb.className = "bt"; sb.dataset.bf = "scan"; sb.textContent = I18N.t("bn.scan.btn");
@@ -315,16 +315,21 @@ const BANCO = (() => {
     const sh = t[0], txt = PROV.tsv([sh.head.join("\t"), ...sh.rows.map(r => r.map(v => (v == null ? "" : v)).join("\t"))].join("\n"), { p, table: "plot" });
     try { await clipboardCopy({ "text/plain": txt }); nearMsg(I18N.t("bn.copied.txt")); } catch (e) { info(I18N.t("bn.noClip")); }
   }
+  // the file of the type `tab` a new cell is about: the current one, else the first shown (many samples: the first of the list may be hidden)
+  function fileHere(tab) {
+    const l = tabFiles(tab), c = E.files[E.cur], same = c && c.vis ? sibsOf(c) : [];
+    return l.find(f => same.includes(f)) || l.find(f => f.vis) || l[0];
+  }
   function addCell(type) {
-    const tab = tabOfAct() === "mrm" ? "full" : tabOfAct(), f = tabFiles(tab)[0]; if (!f) return;
+    const tab = tabOfAct() === "mrm" ? "full" : tabOfAct(), f = fileHere(tab); if (!f) return;
     const q = E.panels.reduce((m, x) => Math.max(m, x.y + x.h + pnlGap()), 0), w = hostWidth();
     const o = { tab, x: 0, y: q, w, h: type === "map" ? 420 : 300, full: true };
-    const n = openWithUndo(type === "spec" ? addPanel("spec", { ...o, k: f.k, level: f.lv || 1, link: null }) : addPanel(type, o));
+    const n = openWithUndo(type === "spec" ? addPanel("spec", { ...o, k: f.k, level: f.lv || 1, link: null }) : addPanel(type, type === "map" ? { ...o, k: f.k } : o));
     relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
   }
   function subXicCell() { let a = act(); if (!a || a.type !== "chrom") { addCell("chrom"); a = act(); } if (a && a.type === "chrom") subXic(a); }
   const FN = {
-    tree: () => { const f = tabFiles("ms2")[0]; if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
+    tree: () => { const f = fileHere("ms2"); if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
   };
   function sync2() {
     if (!Q("#hrbar")) return;
@@ -352,18 +357,17 @@ const BANCO = (() => {
   const IK = NOMI.KEY("bench.info");
   const ist = (() => { const o = lsObj(IK); return { tab: I9.some(x => x[0] === o.tab) ? o.tab : "hdr", h: o.h || 340 }; })();
   const isave = () => { try { localStorage.setItem(IK, JSON.stringify(ist)); } catch (e) { /* none */ } };
-  const num = (v, d = 4) => (v == null || !Number.isFinite(+v) ? "" : String(+(+v).toFixed(d)));
   const esc = EH;
   // the file, the level and the time of the active cell
   const cFile = p => (p.type === "spec" ? E.files[p.k] : (p._a && p._a.sr && p._a.sr[0] ? E.files[p._a.sr[0].k] : fileOf(p))) || null;
   const cLevel = p => (p.type === "spec" ? p.level || 1 : p.flv ?? (cFile(p) || {}).lv ?? 1);
   const cRt = p => (p.type === "spec" ? (p.r0 != null ? (p.r0 + p.r1) / 2 : null) : p.cur);
   async function cScan(p) {
-    const f = cFile(p), rt = cRt(p); if (!f || rt == null) return null;
+    const f = cFile(p), rt = cRt(p); if (!f) return null;
+    if (f.no_times) { await loadScript("m:banco-scans.js"); const sid = /** @type {any} */ (window).BENCH_SCANS.shown(p); return sid == null ? null : { sid }; }
+    if (rt == null) return null;
     return J(`api/nearest_scan?k=${f.k}&rt=${rt}&level=${cLevel(p)}${p.filt ? "&filter=" + encodeURIComponent(p.filt) : ""}`).catch(() => null);
   }
-  // a value is text, or {h} for HTML built here (MS levels with their superscript)
-  const kv = rows => `<table>${rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td class="v">${b && b.h != null ? b.h : esc(b)}</td></tr>`).join("")}</table>`;
   async function tHdr(b, p, tok) {
     const n = await cScan(p);
     if (tok !== ist.tok) return;
@@ -373,13 +377,11 @@ const BANCO = (() => {
     if (h.error) return void (b.innerHTML = `<span class="fail">${esc(h.error)}</span>`);
     await loadScript("m:banco-file.js");
     if (tok !== ist.tok) return;
-    const top = [[I18N.t("bn.h.scan"), h.no], ["RT (min)", num(h.rt)], [I18N.t("bn.h.level"), { h: BFIL.msLv(h.level) }], [I18N.t("lib.col.polarity"), h.polarity === "positive" || h.polarity === "negative" ? I18N.t(`bn.h.pol.${h.polarity}`) : h.polarity], [I18N.t("bn.h.filter"), h.filter], [I18N.t("bn.add.kind"), h.key], [I18N.t("bn.h.prec"), num(h.prec, 5)],
-      [I18N.t("bn.h.isoWin"), h.iso ? `${num(h.iso[0])} – ${num(h.iso[1])}` : ""], [I18N.t("bn.h.act"), [h.act, h.ce != null ? I18N.t("bn.h.energy") + " " + h.ce : ""].filter(Boolean).join(" ")], [I18N.t("bn.h.res"), h.res ? Math.round(h.res) : ""],
-      [I18N.t("bn.h.analyzer"), h.analyzer || ""], [I18N.t("bn.h.spectrum"), h.profile ? I18N.t("hr.mode.profile") : I18N.t("hr.mode.centroid")], ["TIC", h.tic != null ? (+h.tic).toExponential(3) : ""]].filter(x => x[1] !== "" && x[1] != null);
-    b.innerHTML = `<div class="row"><span class="muted">${I18N.t("bn.h.nParams", { n: h.pairs.length })}</span></div>` + kv(top) + `<h2>${I18N.t("bn.h.all")}</h2>` + BFIL.paramsHtml(h.pairs);
+    b.innerHTML = BFIL.headHtml(h);
   }
   function goScan(p, sid, rt, k) {
     if (p.stand) return;
+    if (E.files[k]?.no_times) { loadScript("m:banco-scans.js").then(() => /** @type {any} */ (window).BENCH_SCANS.open(p, sid, k)); return; }
     const c = p.type === "spec" ? E.panels.find(q => q.id === p.link) : p;
     if (c && c.type !== "spec") { c.cur = rt; if (c.zoom && (rt < c.zoom[0] || rt > c.zoom[1])) { const w = c.zoom[1] - c.zoom[0]; c.zoom = clampView(rt - w / 2, rt + w / 2, c._a.full[0], c._a.full[1]); draw(c); } else cursorLine(c); pushLinked(c, rt - NEAR, rt + NEAR, k, true, {}); }
     else if (p.type === "spec") { p.r0 = rt - NEAR; p.r1 = rt + NEAR; p.si = null; draw(p); }
@@ -397,7 +399,7 @@ const BANCO = (() => {
       ttl.querySelectorAll(".sb-n,.sr-only").forEach(x => x.remove());
       ttl.insertAdjacentHTML("beforeend", `<span class="sb-n" aria-hidden="true"> · ${t.n}</span><span class="sr-only"> ${esc(I18N.t("bn.l.count", { n: t.n }))}</span>`);
     }
-    const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k));
+    const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k), f.no_times ? t.sid.indexOf(/** @type {any} */ (window).BENCH_SCANS.shown(p)) : -1);
     const warn = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.nameWarning(f), () => "");
     if (warn && tok === ist.tok && list.isConnected) b.insertAdjacentHTML("afterbegin", warn);
   }
@@ -427,7 +429,7 @@ const BANCO = (() => {
   const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (tok === ist.tok) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
   // TODO mzFlow: identificazione su feature table — the «identify all the MS2 of the file» button left this tab (LIB.identifyAll stays for the Flow work)
   // on the TIC or the Full Scan of a DDA file the search takes the MS2 spectrum open below them
-  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), sp = (s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
+  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), own = s1 && s1.level === 2 && s1._a?.data?.[0]?.d, sp = (!own && s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
   // the tabs «File and instrument», «Scans» and «Precursor tree» of the bar for file k in a container of the caller (Flow's Explore): the same functions on a stand-in cell that moves no panel
   const FILE_TABS = { fil: tFil, lst: tLst, alb: (b, p, tok) => INF.render(b, p, tok) };
   async function fileView(host, k, tab) {

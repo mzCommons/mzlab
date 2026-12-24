@@ -179,9 +179,9 @@ fn peak_area_mode_3_is_the_edges_text_of_the_cli_on_a_negative_and_a_positive_tr
         );
         let m = mzlab_core::manint::edges_measure(&rt, &y, 1.1, 1.5).unwrap();
         if offset < 0.0 {
-            // on fef1f149 the engine's area was 4511.93 here against the page's 3311.93: one number now
-            assert!((m.area - 3311.93).abs() < 0.5, "{want}");
-            assert!((m.height - 950.0).abs() < 1.0, "{want}");
+            // a trace recorded 50 lower keeps the whole peak: its line follows the trace below zero
+            assert!((m.area - 4511.93).abs() < 0.5, "{want}");
+            assert!((m.height - 1000.0).abs() < 1.0, "{want}");
         }
     }
     assert_eq!(super::peak_area(&[], &[], 0.0, 1.0, 3, &[]), "");
@@ -307,7 +307,7 @@ fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
         super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 3.0], names).is_empty()
     );
     assert!(
-        super::blank_ratio(&rt, &y, &[0.0, 1.5, 3.0], &brt, &by, &[4.0, 2.0], names).is_empty()
+        super::blank_ratio(&rt, &y, &[0.0, 1.5, 4.0], &brt, &by, &[4.0, 2.0], names).is_empty()
     );
     assert!(super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 2.0], "s").is_empty());
 }

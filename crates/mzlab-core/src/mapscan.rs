@@ -41,6 +41,30 @@ pub struct CellStore {
     pub(crate) zoom: Option<crate::mapzoom::ZoomCols>,
     /// The last big region window asked (`mapzoom`).
     pub(crate) zoom_seen: Option<crate::mapzoom::Key>,
+    /// The background of the run in the last window that was read from the peaks (`mapcells`).
+    pub(crate) background: Option<(crate::mapzoom::Key, Vec<f32>)>,
+    /// The tables being built.
+    pub(crate) growing: Vec<Growing>,
+    /// The cells read so far answer for the whole table (one request of the map in steps).
+    pub(crate) partial: bool,
+    /// The peaks of one step, for the tests (None = as `mapsteps` counts them).
+    pub(crate) step: Option<u64>,
+}
+
+/// A table being built: level, phase (code), the cells read so far and the place of the next peak.
+pub(crate) struct Growing {
+    level: u8,
+    code: usize,
+    cells: Arc<ScanCells>,
+    pub(crate) next: u64,
+}
+
+impl CellStore {
+    pub(crate) fn growing_at(&self, level: u8, code: usize) -> Option<usize> {
+        self.growing
+            .iter()
+            .position(|g| g.level == level && g.code == code)
+    }
 }
 
 pub struct ScanCells {
@@ -49,6 +73,7 @@ pub struct ScanCells {
     pub(crate) k0: i64,
     pub(crate) ncell: usize,
     pub(crate) n_scans: usize,
+    /// The scans of the first cell, then those of the next: the peaks come in order of m/z, so a cell is filled while it is in the processor's cache.
     pub(crate) cells: Vec<f32>,
     pub(crate) edge: Vec<Edge>,
 }
@@ -56,16 +81,6 @@ pub struct ScanCells {
 impl ScanCells {
     pub fn bytes(&self) -> usize {
         self.cells.len() * 4 + self.edge.len() * std::mem::size_of::<Edge>()
-    }
-
-    /// The maximum of scan `p` in cell `k` (0 outside the table).
-    fn at(&self, p: usize, k: i64) -> f32 {
-        let c = k - self.k0;
-        if c < 0 || c as usize >= self.ncell {
-            0.0
-        } else {
-            self.cells[p * self.ncell + c as usize]
-        }
     }
 
     /// Per cell `row_of(p) * nmz + j` the maximum over the scans `p` that `row_of` gives a row, of the table cells `first + j * w ..first + (j + 1) * w`.
@@ -77,13 +92,15 @@ impl ScanCells {
         row_of: impl Fn(usize) -> Option<usize>,
     ) -> Result<Vec<f64>> {
         let mut acc = crate::mapcells::zero_cells::<f64>(rows * nmz)?;
-        for p in (0..self.n_scans).filter_map(|p| row_of(p).map(|r| (p, r))) {
-            let (p, row) = p;
-            let out = &mut acc[row * nmz..][..nmz];
-            for (j, o) in out.iter_mut().enumerate() {
-                let c0 = first + j as i64 * w;
-                for k in c0..c0 + w {
-                    let v = self.at(p, k) as f64;
+        let scans: Vec<(usize, usize)> = (0..self.n_scans)
+            .filter_map(|p| row_of(p).map(|r| (p, r)))
+            .collect();
+        for j in 0..nmz {
+            let c0 = first + j as i64 * w - self.k0;
+            for c in c0.max(0)..(c0 + w).min(self.ncell as i64) {
+                let cell = &self.cells[c as usize * self.n_scans..][..self.n_scans];
+                for &(p, row) in &scans {
+                    let (v, o) = (f64::from(cell[p]), &mut acc[row * nmz + j]);
                     if v > *o {
                         *o = v;
                     }
@@ -120,6 +137,12 @@ impl<R: ReadAt> Routes<R> {
         self.cells.tables.clear();
         self.cells.zoom = None;
         self.cells.zoom_seen = None;
+        self.cells.growing.clear();
+    }
+
+    /// For the tests: how many peaks a step of the map reads.
+    pub fn set_cells_step(&mut self, peaks: u64) {
+        self.cells.step = Some(peaks.max(1));
     }
 
     /// Number of per-scan tables held.
@@ -156,9 +179,70 @@ impl<R: ReadAt> Routes<R> {
             c.3 = crate::routes::next_tick();
             return Ok(Some(c.2.clone()));
         }
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        if !self.grow_cells(level, code, u64::MAX)? {
+            return Ok(None);
+        }
+        let Some(i) = self.cells.growing_at(level, code) else {
             return Ok(None);
         };
+        if self.cells.partial {
+            return Ok(Some(self.cells.growing[i].cells.clone()));
+        }
+        let sc = self.cells.growing.swap_remove(i).cells;
+        self.cells
+            .tables
+            .push((level, code as u8, sc.clone(), crate::routes::next_tick()));
+        Ok(Some(sc))
+    }
+
+    /// Reads at most `most` more peaks into the table being built (none for a request that takes the cells read so far); false when there is no table to build.
+    pub(crate) fn grow_cells(&mut self, level: u8, code: usize, most: u64) -> Result<bool> {
+        let Some(si) = self.idx.section_of(level, self.pol) else {
+            return Ok(false);
+        };
+        let mut g = match self.cells.growing_at(level, code) {
+            Some(i) => self.cells.growing.swap_remove(i),
+            None => match self.empty_cells(si, code)? {
+                Some(c) => Growing {
+                    level,
+                    code,
+                    cells: Arc::new(c),
+                    next: 0,
+                },
+                None => return Ok(false),
+            },
+        };
+        let end = g
+            .next
+            .saturating_add(if self.cells.partial { 0 } else { most })
+            .min(self.idx.sections[si].n_peaks);
+        let Some(sc) = Arc::get_mut(&mut g.cells) else {
+            return Ok(false);
+        };
+        let (phase, k0, ncell, n_scans) = (sc.phase, sc.k0, sc.ncell, sc.n_scans);
+        let (cells, edge) = (&mut sc.cells, &mut sc.edge);
+        let mut at = g.next;
+        self.idx.each_peak(si, g.next, end, |p, mz, y| {
+            let x = mz - phase;
+            let kf = x.floor();
+            let k = kf as i64;
+            if !x.is_finite() || near_edge(x - kf, mz) || k < k0 || (k - k0) as usize >= ncell {
+                edge.push(Edge { at, pos: p, mz, y });
+            } else {
+                let v = &mut cells[(k - k0) as usize * n_scans + p];
+                if y as f32 > *v {
+                    *v = y as f32;
+                }
+            }
+            at += 1;
+        })?;
+        g.next = end;
+        self.cells.growing.push(g);
+        Ok(true)
+    }
+
+    /// The table of section `si` before its first peak; None when there is none to build (no peaks, too big, an odd m/z range).
+    fn empty_cells(&mut self, si: usize, code: usize) -> Result<Option<ScanCells>> {
         let (n_scans, n_peaks) = (self.idx.sections[si].n_scans, self.idx.sections[si].n_peaks);
         if n_scans == 0 || n_peaks == 0 {
             return Ok(None);
@@ -172,40 +256,18 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         }
         let (k0, ncell) = (k0 as i64, (k1 - k0) as usize + 1);
-        if n_scans.saturating_mul(ncell).saturating_mul(4)
-            > MAX_BYTES.min(TABLE_CAP.load(std::sync::atomic::Ordering::Relaxed))
-        {
+        if n_scans.saturating_mul(ncell).saturating_mul(4) > MAX_BYTES.min(table_cap()) {
             return Ok(None);
         }
-        let mut cells = vec![0.0f32; n_scans * ncell];
-        let mut edge = Vec::new();
-        let mut at = 0u64;
-        self.idx.each_peak(si, 0, n_peaks, |p, mz, y| {
-            let x = mz - phase;
-            let kf = x.floor();
-            let k = kf as i64;
-            if !x.is_finite() || near_edge(x - kf, mz) || k < k0 || (k - k0) as usize >= ncell {
-                edge.push(Edge { at, pos: p, mz, y });
-            } else {
-                let v = &mut cells[p * ncell + (k - k0) as usize];
-                if y as f32 > *v {
-                    *v = y as f32;
-                }
-            }
-            at += 1;
-        })?;
-        let sc = Arc::new(ScanCells {
+        let cells = vec![0.0f32; n_scans * ncell];
+        Ok(Some(ScanCells {
             phase,
             k0,
             ncell,
             n_scans,
             cells,
-            edge,
-        });
-        self.cells
-            .tables
-            .push((level, code as u8, sc.clone(), crate::routes::next_tick()));
-        Ok(Some(sc))
+            edge: Vec::new(),
+        }))
     }
 
     /// Builds the table the whole-file map of grid `g` reads, ahead of the first request (the page asks for it while the file is idle).

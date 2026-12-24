@@ -1,7 +1,7 @@
 // @ts-check
 // Files open as soon as they are read: upload0 (shell.js) calls OPENNOW.add(name) when a file is in the loading table. The first file of a session starts it (api/explore),
-// the others are appended (api/explore append) in the order of the drop (a file read early waits for the ones dropped before it), with one bootSession at most every 200 ms; a new file starts hidden (bootSession0):
-// the first file read of an upload (not a blank) is then shown by showFirst (starting layout, once per session); the others open on the student's click (area-lavoro.js). The world of the session (low or high resolution) is the world of the first file read: the other world stays unticked and #hrmix
+// the others are appended (api/explore append) in the order of the drop (a file read early waits for the ones dropped before it), with one bootSession at most every 500 ms; a new file starts hidden (bootSession0):
+// the first file read of an upload (a blank only when no sample comes) is then shown by showFirst (starting layout, once per session); the others open on the student's click (area-lavoro.js). The world of the session (low or high resolution) is the world of the first file read: the other world stays unticked and #hrmix
 // offers the switch. Also the write-through of the sample table to the open files (roles, times, concentrations: SAMPLES.apply). Used by shell.js and ruoli-carica.js.
 "use strict";
 
@@ -11,17 +11,19 @@ const OPENNOW = /** @type {any} */ ((() => {
   /** @type {string[]} */ const q = [];
   const held = new Set();      // «Choose» of a large folder: these files stay unticked until the student ticks them
   const sent = new Set();      // files whose roles and times went to the open files once
+  const landed = new Set();      // files the engine has and E.files not yet: the next boot brings them in (`late`)
   const tally = { n: 0, m: 0 };      // files opened and set aside since the last note of the side list
-  let busy = 0, last = 0, late = false, autoShown = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0
+  let busy = 0, last = 0, late = false, again = 0, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
   /** @type {(() => void)[]} */ let calm = [];
   const src = (/** @type {string} */ n) => String(n).split("#")[0];
-  const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && src(x.file) === name);
+  const openNames = () => { const s = new Set(); for (let i = 0; i < E.files.length; i++) { const x = E.files[i]; if (!x.gone && !x._pre) s.add(src(x.file)); } return s; };
+  const openOf = (/** @type {string} */ name) => E.files.filter((/** @type {FileAperto} */ x) => !x.gone && !x._pre && src(x.file) === name);
   const isOpen = (/** @type {string} */ name) => openOf(name).length > 0;
   /** the file is queued or being opened right now: not open yet, but not set aside either */
-  const coming = (/** @type {string} */ name) => q.includes(name) || cur === name;
+  const coming = (/** @type {string} */ name) => q.includes(name) || cur === name || landed.has(name);
   const rowOf = (/** @type {string} */ name) => ST.files.find((/** @type {FileRiga} */ f) => f.name === name);
   /** the world of the open files: true = high resolution, null = no file open */
-  const world = () => { const r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && isOpen(f.name)); return r ? !!r.hr : null; };
+  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? !!r.hr : null; };
   // the time of a dark is negative whatever way it got here (name, table, old project)
   const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, conc: isCal(f) ? f.conc : null, cunit: CU[ST.unit][0], label: null }; };
   /** the row of the table as an entry of SAMPLES.apply */
@@ -32,13 +34,13 @@ const OPENNOW = /** @type {any} */ ((() => {
     return e;
   }
   async function boot() {
-    last = Date.now(); late = false;
+    last = Date.now(); late = false; landed.clear();
     await bootSession();
-    const fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && isOpen(f.name));
+    const op = openNames(), fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && op.has(f.name));
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
     if (fresh.length) RUOLI.commit(fresh);
     showFirst();
-    /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (a blank, MS2 or MRM file, another file first) goes
+    /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (an MS2 or MRM file, another file first) goes
     applyView(); FILETAB.soon(); uiSave();
   }
   /** the first file read of an upload opens by itself (its starting layout, as the first click on the list would); once the student has a file or a panel, or after the first show, nothing opens by itself */
@@ -47,7 +49,8 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (E.panels.some((/** @type {Pannello} */ p) => !p._pre) || E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)) autoShown = true;
     if (autoShown) return;
     const f = E.files[firstOpenK(S.sess)];
-    if (!f || f.gone || isBlankFile(f)) return;
+    // a blank leaves the place to a sample that is still coming; alone, or with other blanks only, it is shown (note asks again at the end of the batch)
+    if (!f || f.gone || (isBlankFile(f) && (q.length || (UPBUSY > 0 && CONVROWS.running().some((/** @type {ConvRow} */ r) => !isOpen(r.name)))))) return;
     autoShown = batchShown = true;
     const last = HISTORY?.stack.v.at(-1); soloFile(f);
     const own = HISTORY?.stack.v.at(-1); if (own && own !== last) { HISTORY.stack.drop(own); HISTORY.sync(); }      // nobody asked for it: not a step to undo
@@ -67,27 +70,38 @@ const OPENNOW = /** @type {any} */ ((() => {
         q.sort((a, b) => rank(a) - rank(b));
         if (ahead(q[0])) break;
         const name = /** @type {string} */ (q.shift()), f = rowOf(name);
-        if (!f || !(f.kind in GORD) || isOpen(name)) continue;
+        if (!f || !(f.kind in GORD) || landed.has(name) || isOpen(name)) continue;
         if (held.has(name)) { f.use = false; continue; }
         const w = world();
         if (w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
+        if (w === null) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
         f.use = true; cur = name; t0 = Date.now();
         try {
           if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
-          else { await post("api/explore", { samples: [sample(f)], append: true }); if (Date.now() - last >= 200 || !q.length) await boot(); else late = true; }
+          else { await post("api/explore", { samples: [sample(f)], append: true }); landed.add(name); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
         } catch (e_) { f.use = false; fail(e_); } finally { cur = ""; }
       }
-      if (late) await boot();
+      // files still being read bring more: the boot of the last ones waits its turn, in the timer below, so two never run together
+      if (late && (!UPBUSY || Date.now() - last >= 500)) try { await boot(); } catch (e_) { fail(e_); }
     // stopped behind a file dropped earlier that is still read: try again soon (its end may come with no other call to drain)
-    } finally { busy = 0; FILETAB.soon(); if (q.length) setTimeout(drain, 150); else calm.splice(0).forEach(ok => ok()); }
+    } finally {
+      busy = 0; FILETAB.soon();
+      if (!q.length && !late) calm.splice(0).forEach(ok => ok());
+      else if (!again) again = window.setTimeout(() => { again = 0; drain(); }, q.length ? 150 : Math.max(50, 500 - (Date.now() - last)));
+    }
   }
   /** the file `name` (a row of ST.files) is read: open it, unless the student set it aside */
   function add(/** @type {string} */ name) { q.push(name); drain(); }
   /** a large folder answered «Choose», or × on a progress row: these files come in (or stay) unticked; a file already being opened still opens */
-  function hold(/** @type {string[]} */ names) { names.forEach(n => { held.add(n); const f = rowOf(n); if (f && n !== cur && !isOpen(n)) f.use = false; }); }
-  /** resolves when nothing is waiting to be opened */
-  const idle = () => busy || q.length ? new Promise(ok => calm.push(() => ok(undefined))) : Promise.resolve();
+  function hold(/** @type {string[]} */ names) { names.forEach(n => { held.add(n); const f = rowOf(n); if (f && n !== cur && !landed.has(n) && !isOpen(n)) f.use = false; }); }
+  /** files the student gives now: a hold whose row is gone (removed, cancelled) would leave them out without a word. While others load, a hold can also wait for its row: only the names given now @param {string[]} names */
+  function given(names) {
+    const ss = names.map(n => n.replace(/(\.wiff)?\.[^.]+$/i, "")), mine = (/** @type {string} */ h) => ss.some(s => h.startsWith(s) && !/^[A-Za-z0-9]/.test(h.slice(s.length)));
+    for (const h of [...held]) if (!rowOf(h) && (!UPBUSY || mine(h))) held.delete(h);
+  }
+  /** resolves when nothing is waiting to be opened and E.files holds every file opened */
+  const idle = () => busy || q.length || late ? new Promise(ok => calm.push(() => ok(undefined))) : Promise.resolve();
   /** the tick of the sample table: unticked = removed from the session (undo as usual), ticked = opened */
   function tick(/** @type {FileRiga} */ f, /** @type {boolean} */ on) {
     held.delete(f.name);
@@ -96,14 +110,19 @@ const OPENNOW = /** @type {any} */ ((() => {
     if (w !== null && !!f.hr !== w) { f.use = false; const b = /** @type {HTMLElement | null} */ (document.querySelector("#hrmix button:not([hidden])")); if (b) b.focus(); return; }
     f.use = true;
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
-    if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); return; }
+    if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it
+    if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); if (!E.files.some((/** @type {FileAperto} */ g) => g.vis && !g.gone)) soloFile(openOf(f.name)[0]); return; }      // nothing else on screen: it shows itself
     add(f.name);
   }
   /** a student edit of the sample table on an open file: one undoable step (the writer of Sample metadata) */
-  function edit(/** @type {FileRiga} */ f) { if (isOpen(f.name)) samplesEdit([entry(f)]); }
+  function edit(/** @type {FileRiga} */ f) { if (isOpen(f.name)) samplesEdit([entry(f), ...inUnit().filter(e => e.file !== f.name)]); }
+  /** the open files whose concentration is in another unit than the table: one series, one unit */
+  const inUnit = () => ST.files.filter((/** @type {FileRiga} */ f) => isCal(f) && f.conc != null && openOf(f.name).some((/** @type {any} */ x) => x.conc != null && x.cunit !== CU[ST.unit][0]))
+    .map((/** @type {FileRiga} */ f) => ({ file: f.name, conc: f.conc, cunit: CU[ST.unit][0] }));
+  function unit() { const es = inUnit(); if (es.length) samplesEdit(es); }
   /** proposals that landed after the files opened: quietly, for the cells the student did not touch */
   function sync() {
-    const fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && isOpen(f.name));
+    const op = openNames(), fs = ST.files.filter((/** @type {FileRiga} */ f) => f.use && !f.ed && (f.gR || f.gT) && op.has(f.name));
     if (fs.length) SAMPLES.apply(fs.map(entry), true);
   }
   // the rare paths (the switch of world, the question of a large folder) load on first use: open-now-raro.js
@@ -117,15 +136,19 @@ const OPENNOW = /** @type {any} */ ((() => {
     const { m } = tally; tally.n = tally.m = 0;
     // a veil raised for this loading (the example of the tour) drops with it
     if (UPBUSY === 0 && !(/** @type {HTMLElement} */ (document.querySelector("#loading")).hidden)) loading(false);
-    if (m) directNote("files.drop.mixed", { m });
+    if (S.sess) showFirst();      // only blanks were opened, or the sample they waited for failed
+    // one drop can come in several batches (folders, pairs, single files): the number is the one of the sample table, not the last batch
+    if (m) { const c = hrMixCount(); directNote("files.drop.mixed", { m: (world() ? c.lr : c.hr) || m }); }
     renderNav();
   }
   /** a folder of more than 50 data files asks once: true = open all, false = choose (all unticked) */
   const many = async (/** @type {number} */ n) => (await rare()).many(n);
-  return { add, hold, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return n === cur || q.includes(n); },      // true: still on its way in, nothing to add
+  /** a removed file is asked for again while its undo is still open: it comes back. False when there is nothing to bring back @param {string} name */
+  const regive = name => { const f = rowOf(name); if (!f || isOpen(name) || coming(name) || !E.files.some((/** @type {FileAperto} */ g) => g.gone && src(g.file) === name)) return false; tick(f, true); return true; };
+  return { add, hold, given, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
-    incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
-    idle, tick, edit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length, batchShown: () => batchShown, noAuto: () => { autoShown = true; },
+    incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...landed, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
+    idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },
     /** what the queue waits on (the message of a test that timed out) */
     state: () => ({ busy, q: q.slice(), cur, ms: cur ? Date.now() - t0 : 0, ahead: q.filter(ahead) }) };
 })());

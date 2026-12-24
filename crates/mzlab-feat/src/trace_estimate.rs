@@ -27,7 +27,7 @@ pub struct Inputs {
 
 /// The inputs of `index` under `r`: none (all zero) when the file has no MS1 scans of the polarity, which detects nothing.
 pub fn inputs<R: ReadAt>(index: &mut Index<R>, r: &Recipe) -> Result<Inputs> {
-    let Some(si) = index.section_of(1, r.detect.polarity) else {
+    let Some(si) = index.survey_of(r.detect.polarity) else {
         return Ok(Inputs {
             scans: 0,
             peaks: 0,
@@ -50,7 +50,7 @@ fn kept_of(h: &Hist, peaks: u64, floor: f64) -> u64 {
         return 0;
     }
     let above: u64 = (0..h.counts.len())
-        .filter(|&i| Hist::edge(i + 1) > floor)
+        .filter(|&i| h.edge(i + 1) > floor)
         .map(|i| h.counts[i])
         .sum();
     (peaks as u128 * above as u128).div_ceil(total as u128) as u64

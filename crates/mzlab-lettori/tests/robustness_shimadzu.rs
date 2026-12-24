@@ -5,6 +5,9 @@
 mod common;
 
 use common::shimadzu::*;
+use common::shimadzu_ittof::lcd_ittof;
+use common::shimadzu_pda::pda;
+use common::shimadzu_qtof::*;
 use mzlab_core::readers::{FileSet, Limits, Member};
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
@@ -54,8 +57,19 @@ fn seeds() -> Vec<Vec<u8>> {
         qgd(6),
         qgd_mrm(4),
         lcd2020(3),
+        lcd2020_with(2, pda(4)),
         lcd_tlm(4),
-        lcd_qtof(),
+        lcd_qtof_run(Run {
+            cycles: 2,
+            corrected: true,
+            ..RUN
+        }),
+        lcd_qtof_run(Run {
+            cycles: 2,
+            profile: false,
+            ..RUN
+        }),
+        lcd_ittof(2),
         lcd_pda_only(),
     ];
     v.extend(real());
@@ -80,6 +94,7 @@ fn everything(byte: Vec<u8>) {
             let _ = l.chromatogram(0, &c.id);
         }
     }
+    let _ = l.dad_data(0);
     let _ = l.method(0);
     let _ = l.mzml_header(0);
 }

@@ -117,10 +117,6 @@ fn distinct(mut v: Vec<f64>) -> Vec<f64> {
     v
 }
 
-fn names(files: &[(u32, &samples::Sample)]) -> Vec<String> {
-    files.iter().map(|(_, c)| c.file.clone()).collect()
-}
-
 /// The facts of one batch.
 struct Batch<'a> {
     name: String,
@@ -136,6 +132,14 @@ impl<'a> Batch<'a> {
             .iter()
             .filter(|(_, c)| roles.contains(&c.role()))
             .copied()
+            .collect()
+    }
+
+    /// The files of the roles with or without an injection order: a file without one is still in the batch.
+    fn present(&self, roles: &[&str]) -> Vec<&'a samples::Sample> {
+        let all = self.files.iter().map(|(_, c)| *c);
+        all.chain(self.unordered.iter().copied())
+            .filter(|c| roles.contains(&c.role()))
             .collect()
     }
 
@@ -158,9 +162,9 @@ impl<'a> Batch<'a> {
 
     fn std_levels(&self) -> Vec<f64> {
         distinct(
-            self.of_role(&["std", "calibration"])
+            self.present(&["std", "calibration"])
                 .iter()
-                .filter_map(|(_, c)| c.conc)
+                .filter_map(|c| c.conc)
                 .collect(),
         )
     }
@@ -176,7 +180,7 @@ fn batch_warnings(batch: &Batch, lim: &Limits) -> Vec<Warning> {
         files,
         condition: String::new(),
     };
-    if batch.of_role(&["qc"]).is_empty() {
+    if batch.present(&["qc"]).is_empty() {
         out.push(warn(NO_QC, None, batch.all_files()));
     }
     if let Some((gap, from, to)) = batch
@@ -191,16 +195,16 @@ fn batch_warnings(batch: &Batch, lim: &Limits) -> Vec<Warning> {
             vec![from.to_string(), to.to_string()],
         ));
     }
-    if lim.blank_per_batch && batch.of_role(&["blank"]).is_empty() {
+    if lim.blank_per_batch && batch.present(&["blank"]).is_empty() {
         out.push(warn(NO_BLANK, None, batch.all_files()));
     }
     let levels = batch.std_levels().len() as u32;
     if levels < lim.std_levels_min {
-        let std = batch.of_role(&["std", "calibration"]);
+        let std = batch.present(&["std", "calibration"]);
         out.push(warn(
             STD_LEVELS,
             Some(levels),
-            sorted_names(std.iter().map(|(_, c)| c.file.clone())),
+            sorted_names(std.iter().map(|c| c.file.clone())),
         ));
     }
     out
@@ -248,7 +252,11 @@ fn write_batch(batch: &Batch, o: &mut Out) {
         batch.qc_gaps().iter().map(|g| g.0).max(),
     );
     o.raw(",\"blanks\":");
-    strings(o, &names(&batch.of_role(&["blank"])));
+    let blanks = batch.present(&["blank"]);
+    strings(
+        o,
+        &blanks.iter().map(|c| c.file.clone()).collect::<Vec<_>>(),
+    );
     o.raw(",\"std_levels\":[");
     for (k, level) in batch.std_levels().iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).num(*level);

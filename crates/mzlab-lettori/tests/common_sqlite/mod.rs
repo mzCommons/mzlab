@@ -6,6 +6,7 @@ use mzlab_core::readers::Limits;
 use mzlab_lettori::bruker::sqlite_min::Sqlite;
 
 pub mod pasef;
+pub mod sweep;
 
 pub const PAG: usize = 4096;
 
@@ -14,6 +15,7 @@ pub enum V<'a> {
     I(i64),
     R(f64),
     T(&'a str),
+    B(&'a [u8]),
 }
 
 pub fn varint(mut v: u64) -> Vec<u8> {
@@ -43,6 +45,10 @@ pub fn record(vals: &[V<'_>]) -> Vec<u8> {
             V::T(s) => {
                 kinds.extend(varint(13 + 2 * s.len() as u64));
                 body.extend(s.as_bytes());
+            }
+            V::B(b) => {
+                kinds.extend(varint(12 + 2 * b.len() as u64));
+                body.extend(*b);
             }
         }
     }
@@ -82,6 +88,29 @@ pub fn leaf_cell(rowid: u64, rec: &[u8]) -> Vec<u8> {
     let mut c = varint(rec.len() as u64);
     c.extend(varint(rowid));
     c.extend(rec);
+    c
+}
+
+/// As `leaf_cell`; what does not fit in a page goes to overflow pages, added to `pages` (numbered from 2).
+fn leaf_cell_long(rowid: u64, rec: &[u8], pages: &mut Vec<Vec<u8>>) -> Vec<u8> {
+    let (most, least) = (PAG - 35, (PAG - 12) * 32 / 255 - 23);
+    if rec.len() <= most {
+        return leaf_cell(rowid, rec);
+    }
+    let some = least + (rec.len() - least) % (PAG - 4);
+    let local = if some <= most { some } else { least };
+    let mut c = varint(rec.len() as u64);
+    c.extend(varint(rowid));
+    c.extend(&rec[..local]);
+    c.extend((pages.len() as u32 + 2).to_be_bytes());
+    let n = rec[local..].len().div_ceil(PAG - 4);
+    for (i, part) in rec[local..].chunks(PAG - 4).enumerate() {
+        let next = if i + 1 < n { pages.len() as u32 + 3 } else { 0 };
+        let mut p = next.to_be_bytes().to_vec();
+        p.extend(part);
+        p.resize(PAG, 0);
+        pages.push(p);
+    }
     c
 }
 
@@ -262,7 +291,7 @@ pub fn db_rows(tables: &[(&str, &str, Vec<Vec<V<'_>>>)]) -> Vec<u8> {
         let cell_list: Vec<Vec<u8>> = rows
             .iter()
             .enumerate()
-            .map(|(i, r)| leaf_cell(i as u64 + 1, &record(r)))
+            .map(|(i, r)| leaf_cell_long(i as u64 + 1, &record(r), &mut pages))
             .collect();
         let mut leaves: Vec<(Vec<Vec<u8>>, u64)> = vec![(Vec::new(), 0)];
         let mut used = 8;

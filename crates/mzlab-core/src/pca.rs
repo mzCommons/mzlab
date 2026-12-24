@@ -2,8 +2,6 @@
 //! transform, centring and scaling, SVD, stability of the loadings leaving one sample out, 95 % ellipses of the groups of replicates.
 //! Matrices are row-major `Vec<f64>`; samples × features unless said.
 
-use std::cmp::Ordering::Equal;
-
 use crate::json::Value;
 use crate::jsonb::{floats, int, text, Obj};
 use crate::statistics::{bad, blank_filter, ncols, user, StatErr, NOT_SAMPLES, R};
@@ -107,9 +105,7 @@ fn align(full: &[f64], kf: usize, sub: &[f64], ks: usize, p: usize) -> Vec<f64> 
     for j in 0..kf {
         let c: Vec<f64> = (0..ks).map(|i| dot(j, i)).collect();
         let mut order: Vec<usize> = (0..ks).filter(|&i| !used[i]).collect();
-        // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-        #[allow(clippy::disallowed_methods)]
-        order.sort_by(|&a, &b| c[b].abs().partial_cmp(&c[a].abs()).unwrap_or(Equal));
+        crate::stats::sort_indices(&mut order, &|a, b| c[b].abs().partial_cmp(&c[a].abs()));
         let Some(&i) = order.first() else { continue };
         used[i] = true;
         let sign = if c[i] >= 0.0 { 1.0 } else { -1.0 };
@@ -153,6 +149,9 @@ fn ellipse(pts: &[[f64; 2]]) -> Option<Value> {
 
 fn ellipses(groups: &[Option<String>], sm: &[usize], f: &Fit, n: usize) -> Value {
     let mut out = Obj::new();
+    if f.k < 2 {
+        return out.done();
+    }
     let gs: Vec<String> = sm.iter().map(|&i| groups[i].clone().unwrap_or_else(|| "null".into())).collect();
     let mut seen: Vec<&String> = Vec::new();
     for g in &gs {
@@ -161,7 +160,7 @@ fn ellipses(groups: &[Option<String>], sm: &[usize], f: &Fit, n: usize) -> Value
         }
         seen.push(g);
         let pts: Vec<[f64; 2]> = (0..n).filter(|&j| gs[j] == *g).map(|j| [f.scores[j * f.k], f.scores[j * f.k + 1]]).collect();
-        if let (true, Some(e)) = (f.k >= 2, ellipse(&pts)) {
+        if let Some(e) = ellipse(&pts) {
             out.set(g, e);
         }
     }
@@ -178,6 +177,15 @@ fn step(name: &str, n: usize) -> Obj {
 
 /// `pca_analysis`: the table is features × files (areas); indices in the answer are relative to the input.
 pub fn pca_analysis(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Option<String>]>, o: &PcaOpts) -> R<Value> {
+    prepare::<true>(matrix, roles, groups, o)
+}
+
+/// Fingerprint projection. Keep diagnostics out of this monomorphization.
+pub fn pca_projection(matrix: &[Vec<f64>], roles: &[String], o: &PcaOpts) -> R<Value> {
+    prepare::<false>(matrix, roles, None, o)
+}
+
+fn prepare<const FULL: bool>(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Option<String>]>, o: &PcaOpts) -> R<Value> {
     if !["log", "none"].contains(&o.transform.as_str()) || !["pareto", "auto", "none"].contains(&o.scaling.as_str()) {
         return user("err.stat.pca.param", "unknown transform or scaling");
     }
@@ -211,11 +219,11 @@ pub fn pca_analysis(matrix: &[Vec<f64>], roles: &[String], groups: Option<&[Opti
     }
     let mut filled: Vec<Vec<f64>> = idx.iter().map(|&f| x[f].clone()).collect();
     let n_imp = impute(&mut filled);
-    analyse(&sm, idx, filled, n_imp, steps, groups, o)
+    analyse::<FULL>(&sm, idx, filled, n_imp, steps, groups, o)
 }
 
 /// Steps 3-6 of `pca_analysis`: transform, scaling, SVD, stability, ellipses.
-fn analyse(sm: &[usize], idx: Vec<usize>, filled: Vec<Vec<f64>>, n_imp: usize, steps: Vec<Obj>, groups: Option<&[Option<String>]>, o: &PcaOpts) -> R<Value> {
+fn analyse<const FULL: bool>(sm: &[usize], idx: Vec<usize>, filled: Vec<Vec<f64>>, n_imp: usize, steps: Vec<Obj>, groups: Option<&[Option<String>]>, o: &PcaOpts) -> R<Value> {
     let n = sm.len();
     let live: Vec<usize> = (0..idx.len()).filter(|&f| {
         // equal values can miss their mean by one rounding step: a variance of 1e-30 is not a feature that varies
@@ -232,6 +240,11 @@ fn analyse(sm: &[usize], idx: Vec<usize>, filled: Vec<Vec<f64>>, n_imp: usize, s
     let p = live.len();
     let zt: Vec<f64> = (0..n).flat_map(|j| live.iter().map(|&f| (j, f)).collect::<Vec<_>>()).map(|(j, f)| if o.transform == "log" { libm::log2(filled[f][j]) } else { filled[f][j] }).collect();
     let full = fit(&scale(&zt, n, p, &o.scaling), n, p, o.ncomp);
+    if !FULL {
+        let features = Value::Arr(live.iter().map(|&f| int(idx[f] as i64)).collect());
+        return Ok(Obj::new().put("samples", Value::Arr(sm.iter().map(|&i| int(i as i64)).collect())).put("features", features)
+            .put("scores", rows(&full.scores, full.k)).put("loadings", rows(&full.loadings, full.k)).put("explained", floats(&full.expl[..full.k])).done());
+    }
     let (stab_pc, ks) = loo_stability(&zt, n, p, &o.scaling, &full, 2);
     let stab: Vec<f64> = (0..p).map(|f| {
         let w: Vec<f64> = (0..ks).map(|j| full.loadings[f * full.k + j].powi(2)).collect();
@@ -244,4 +257,22 @@ fn analyse(sm: &[usize], idx: Vec<usize>, filled: Vec<Vec<f64>>, n_imp: usize, s
         .put("loadings", rows(&full.loadings, full.k)).put("explained", floats(&full.expl[..full.k])).put("stability", floats(&stab)).put("stability_pc", rows(&stab_pc, ks))
         .put("ellipses", ell).put("steps", Value::Arr(steps.into_iter().map(Obj::done).collect())).i("imputed", n_imp as i64)
         .put("transform", text(&o.transform)).put("scaling", text(&o.scaling)).i("n_samples", n as i64).i("n_features", p as i64).done())
+}
+
+#[test]
+fn projection_preserves_the_full_fit_including_tied_components() {
+    let roles = vec!["sample".to_string(); 8];
+    let opts = PcaOpts { scaling: "none".into(), ..PcaOpts::default() };
+    let a = vec![1., 2., 1., 2., 1., 2., 1., 2.];
+    let b = vec![1., 1., 2., 2., 1., 1., 2., 2.];
+    for matrix in [vec![a.clone(), a.clone()], vec![a.clone(), b.clone()], vec![a.clone(), b, vec![0., 3., 1., 5., 1., 4., 1., 2.]]] {
+        let full = pca_analysis(&matrix, &roles, None, &opts).unwrap_or_else(|e| panic!("{}", e.text));
+        let projection = pca_projection(&matrix, &roles, &opts).unwrap_or_else(|e| panic!("{}", e.text));
+        for key in ["samples", "features", "scores", "loadings", "explained"] {
+            assert_eq!(projection.get(key).unwrap(), full.get(key).unwrap());
+        }
+        for key in ["stability", "stability_pc", "ellipses"] {
+            assert!(full.get(key).is_some() && projection.get(key).is_none());
+        }
+    }
 }

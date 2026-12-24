@@ -2,13 +2,14 @@
 //! facts, its SVG chart when there are points (XIC of every file on one scale, kinetics, MS1 at the apex, MS2) or the step and command that fill it; a provenance
 //! footer (table and input files with SHA-256, the recipe and its step versions, the trace window) and the mzLab citation. No clock and no external resource:
 //! the same bytes on the site, in the app and from the CLI. The table's side (`feature-card-docs/1`: slots, row, kinetics, recipe, files) is read by
-//! `mzlab_ops` (`.wasm` `slots`); the page is drawn here from it (`.wasm` `msnfigura`). Written with `H`: no `format!` and no float formatting of `core::fmt`.
+//! `mzlab_ops` (`.wasm` `slots`); the page is drawn here from it (`.wasm` `msngrafo`). Written with `H`: no `format!` and no float formatting of `core::fmt`.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 
 use crate::samples::Sample;
 
+mod change;
 pub mod decide;
 mod safe;
 mod section;
@@ -69,6 +70,8 @@ struct Ctx<'a> {
     structure: Option<Value>,
     /// the structure the user accepted (`accepted` of the same document), drawn in the Structure section before it
     accepted: Option<Value>,
+    /// what links the row to the parent (`change` and `why` of its `interp/1`), said in the Structure section
+    change: change::Change<'a>,
     samples: &'a [Sample],
 }
 
@@ -158,12 +161,21 @@ fn footer(o: &mut H, i: &Input, c: &Ctx) {
 }
 
 /// The `feature-card-docs/1` of a row: its slots, `row/2`, `kin-series/1`, the recipe of the table and its files (name, SHA-256, kind, time) in the table's order.
-pub fn docs(slots: &str, row: &str, kinetics: &str, recipe: &str, files: &[Sample]) -> String {
+/// `change` is the text of `interp_read::changes` for the row ("" when it was not interpreted: no key).
+pub fn docs(
+    slots: &str,
+    change: &str,
+    row: &str,
+    kinetics: &str,
+    recipe: &str,
+    files: &[Sample],
+) -> String {
     let mut o = mzlab_core::json::Out::default();
     o.raw("{\"schema\":")
         .str(DOCS)
         .raw(",\"slots\":")
-        .raw(slots);
+        .raw(slots)
+        .raw(change);
     o.raw(",\"row\":")
         .raw(row)
         .raw(",\"kinetics\":")
@@ -292,6 +304,7 @@ pub fn page(
         uv,
         structure: part("structure"),
         accepted: part("accepted"),
+        change: change::Change::of(&d),
         samples: &files,
     };
     let i = Input {

@@ -10,6 +10,10 @@ impl Tables {
     pub fn new(pol: i8) -> Self {
         let mut t = Iimn::new();
         let positive = pol >= 0;
+        // a standard labelled on its acid carbon loses 13CO2: without it the loss of the unlabelled impurity (CO2) wins over the standard
+        let co2 = t.losses.iter().find(|l| l.0 == "CO2").map(|l| l.1);
+        t.losses
+            .extend(co2.map(|d| ("13CO2", d + mzlab_core::elements::C13_STEP)));
         Tables {
             pol: if positive { 1 } else { -1 },
             adducts: std::mem::take(&mut t.adducts[usize::from(!positive)]),

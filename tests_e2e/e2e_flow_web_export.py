@@ -22,6 +22,7 @@ def sample(n, t):
     return {"compound": "", "concentration": None, "file": n + ".mzML", "istd": False, "note": "", "injection_order": NAMES.index(n) + 1, "replicate": 1, "series": "", "sha256": "", "time": t, "time_confirmed": False,
             "time_min": t, "kind": "t0" if t == 0 else "sample", "blank_kind": None, "concentration_unit": None, "time_unit": "min"}
 SAMPLES = json.dumps({"samples": [sample(n, t) for n, t in zip(NAMES, TIMES)], "schema": "samples/1"}, separators=(",", ":"))
+OPTIN = {"cna": {"na_state": True}, "cfold": {"blank_fold": True}, "cqc": {"qc_rsd": True}, "call": {"kind": "full_mzmine", "na_state": True, "blank_fold": True, "qc_rsd": True}, "cquant": {"kind": "quant", "qc_rsd": True}}
 PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "sha256": "", "type": "samples"}, ],
         "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
                   {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
@@ -29,6 +30,8 @@ PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "ty
                   {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
                   {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "file:samples.json"}},
                   {"id": "quant", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"kind": "quant"}},
+                  # the opt-in columns, one by one and together (FLOW-CSV-OPTIONS): the browser once wrote the plain table
+                  *[{"id": i, "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": v} for i, v in OPTIN.items()],
                   {"id": "mzt", "step": "export.mztab@1", "in": {"table": "gap.table", "samples": "file:samples.json"}},
                   {"id": "flt", "step": "table.filter@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"min_detected": 3, "normalize": "sum"}},
                   {"id": "flt2", "step": "table.filter@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"min_replicate_fraction": 0.5, "normalize": "istd", "istd_id": 1}}]}
@@ -111,21 +114,23 @@ try:
 
         def first():
             r = pg.evaluate(RUN, [PLAN, SAMPLES]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
-            for i in ("csv", "quant", "mzt", "flt", "flt2"):
+            for i in ("csv", "quant", "mzt", "flt", "flt2", *OPTIN):
                 assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             kept = pg.evaluate(KEPT)
-            for name, nat_name in (("csv.csv", "csv.csv"), ("quant.csv", "quant.csv"), ("mzt.mzTab", "mzt.mzTab"), ("flt.json", "flt.json"), ("flt2.json", "flt2.json")):
+            for name, nat_name in (("csv.csv", "csv.csv"), ("quant.csv", "quant.csv"), ("mzt.mzTab", "mzt.mzTab"), ("flt.json", "flt.json"), ("flt2.json", "flt2.json"), *((i + ".csv", i + ".csv") for i in OPTIN)):
                 assert name in kept, (name, list(kept))
                 nat = (run / "out" / nat_name).read_text(); web = kept[name]
                 at = next((i for i, (x, y) in enumerate(zip(nat, web)) if x != y), min(len(nat), len(web)))
                 assert nat == web and len(nat) > 100, (name, "first difference at", at, len(nat), len(web), nat[max(0, at - 100):at + 100], web[max(0, at - 100):at + 100])
+            for i, cols in (("cfold", ["blank_fold"]), ("cqc", ["qc_rsd_area", "qc_n"]), ("call", ["blank_fold", "qc_rsd_area", "qc_n"])):
+                head = kept[i + ".csv"].split("\n", 1)[0].split(","); assert all(c in head for c in cols), (i, head[-4:])
             files, listed = pg.evaluate(LISTED)
             assert files == listed and len(files) >= 5, (files, listed)
         step("the CSV, the quant CSV, the mzTab-M and the filter views (the second with the replicate fraction and the internal standard) of the browser are the files of the native flow run", first)
 
         def again():
             r = pg.evaluate(RUN, [PLAN, SAMPLES]); assert not r.get("err"), r
-            assert not [e for e in r["ev"] if e["passo"] in ("csv", "quant", "mzt", "flt", "flt2") and e["stato"] == "running"], r["ev"]
+            assert not [e for e in r["ev"] if e["passo"] in ("csv", "quant", "mzt", "flt", "flt2", *OPTIN) and e["stato"] == "running"], r["ev"]
         step("a second run takes the files from OPFS", again)
 
         def branches():

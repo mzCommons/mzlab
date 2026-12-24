@@ -4,29 +4,36 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use mzlab_core::json::Value;
 use mzlab_core::readers::{FileSet, Limits, Member};
 use mzlab_core::wiff::inventory::{list, verify};
 
 fn fixtures() -> Option<PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_inventory_{}", std::process::id()));
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
-    let ok = Command::new("python3")
-        .arg(script)
-        .arg(&out)
-        .output()
-        .ok()
-        .filter(|o| o.status.success());
-    if ok.is_none() {
+    // All tests share the process directory. Publish it only after the writer exits.
+    static FIXTURES: OnceLock<Option<PathBuf>> = OnceLock::new();
+    let dir = FIXTURES.get_or_init(build_fixtures);
+    if dir.is_none() {
         assert!(
             std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
             "python3 not available"
         );
         eprintln!("SKIP wiff_inventory: python3 not available");
-        return None;
     }
-    Some(out)
+    dir.clone()
+}
+
+fn build_fixtures() -> Option<PathBuf> {
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_inventory_{}", std::process::id()));
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
+    Command::new("python3")
+        .arg(script)
+        .arg(&out)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|_| out)
 }
 
 fn set(dir: &Path, stem: &str) -> FileSet {
@@ -79,7 +86,7 @@ fn every_sample_is_listed_with_a_status() {
 #[test]
 fn refused_pairs_are_listed_as_refused_never_hidden() {
     let Some(dir) = fixtures() else { return };
-    for stem in ["periods", "er", "code", "tofblock", "version4"] {
+    for stem in ["periods", "emc", "code", "tofblock", "version4"] {
         let s = statuses(&dir, stem);
         assert!(s.iter().any(|x| x == "refused"), "{stem}: {s:?}");
     }
@@ -122,7 +129,7 @@ fn the_inventory_lists_the_directory_metadata() {
 #[test]
 fn the_site_and_the_app_limits_give_the_same_inventory() {
     let Some(dir) = fixtures() else { return };
-    for stem in ["one", "two", "gaps", "periods", "er", "unindexed"] {
+    for stem in ["one", "two", "gaps", "periods", "emc", "unindexed"] {
         for full in [false, true] {
             let a = list(vec![set(&dir, stem)], &Limits::sito(), full).unwrap();
             let b = list(vec![set(&dir, stem)], &Limits::desktop(), full).unwrap();

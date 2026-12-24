@@ -3,7 +3,9 @@
 //! Pure logic (no window): `main.rs` feeds it, `tests/opening.rs` proves it.
 
 use crate::libraries::Config;
+use crate::path_text::real;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -15,9 +17,6 @@ const NOT_ASSOCIATED: [&str; 1] = [".nc"];
 const WIFF_SCAN: &str = ".wiff.scan";
 /// The drawing file of the editor (Ketcher JSON): not data, it goes to the drawing editor and is not in the readers' registry.
 pub const DRAWING: &str = ".ket";
-/// Folder datasets the system can hand over (macOS «Open with», drag onto the icon, command line); no OS associates a folder, so they are not in `associated_extensions`.
-/// Waters `.raw` is a folder, Thermo `.raw` a file: the same name, told apart by what is on the disk (the readers also decide by content).
-const FOLDER_DATASETS: [&str; 2] = [".d", ".raw"];
 
 /// ONE source: the extensions of the readers' registry (`mzlab_lettori::estensioni()`, the same list the site's pickers get), without the folder-only ones.
 /// Lower case with the dot; a companion such as `.wiff.scan` is kept whole.
@@ -77,10 +76,9 @@ pub fn is_drawing(p: &Path) -> bool {
     lower_name(p).ends_with(DRAWING) && p.is_file()
 }
 
-/// Is it a folder dataset (Waters `.raw`, Agilent `.D`, Bruker `.d`)?
+/// Is it a folder dataset (Waters `.raw`, Agilent `.D`, Bruker `.d`, a sample of the Bruker flex series)?
 pub fn is_folder_dataset(p: &Path) -> bool {
-    let name = lower_name(p);
-    p.is_dir() && FOLDER_DATASETS.iter().any(|e| name.ends_with(e))
+    mzlab_lettori::folder::is_run(p)
 }
 
 /// Does the path name something the app opens: a file whose name ends with an extension of the readers' registry, a folder dataset or a drawing?
@@ -92,16 +90,25 @@ pub fn is_openable(p: &Path) -> bool {
         || is_zip(p)
 }
 
-/// The files among the command line arguments (program name already removed); relative paths are taken from `cwd`. Options and anything else are ignored.
-pub fn paths_from_args(args: &[String], cwd: Option<&Path>) -> Vec<PathBuf> {
+/// The arguments that are not options (program name already removed) as paths; relative ones are taken from `cwd`. A second launch gives them as text (`path_text`).
+fn candidates<'a>(
+    args: &'a [impl AsRef<OsStr>],
+    cwd: Option<&'a Path>,
+) -> impl Iterator<Item = PathBuf> + 'a {
     args.iter()
-        .filter(|a| !a.starts_with('-'))
-        .map(|a| match cwd {
-            Some(c) => c.join(a),
-            None => PathBuf::from(a),
+        .map(AsRef::as_ref)
+        .filter(|a| !a.as_encoded_bytes().starts_with(b"-"))
+        .map(move |a| {
+            real(match cwd {
+                Some(c) => c.join(a),
+                None => PathBuf::from(a),
+            })
         })
-        .filter(|p| is_openable(p))
-        .collect()
+}
+
+/// The files among the command line arguments. Options and anything else are ignored.
+pub fn paths_from_args(args: &[String], cwd: Option<&Path>) -> Vec<PathBuf> {
+    candidates(args, cwd).filter(|p| is_openable(p)).collect()
 }
 
 /// What an opening from outside becomes: the files to queue and the names of the `.scan` files refused (the page says why, in the user's language: `predef.scan.needs.wiff`).
@@ -153,15 +160,8 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
 }
 
 /// `paths_from_args` followed by `plan_from_paths`: the command line and the second launch use it.
-pub fn plan_from_args(args: &[String], cwd: Option<&Path>) -> Plan {
-    let cand = args
-        .iter()
-        .filter(|a| !a.starts_with('-'))
-        .map(|a| match cwd {
-            Some(c) => c.join(a),
-            None => PathBuf::from(a),
-        });
-    plan_from_paths(cand)
+pub fn plan_from_args(args: &[impl AsRef<OsStr>], cwd: Option<&Path>) -> Plan {
+    plan_from_paths(candidates(args, cwd))
 }
 
 /// Files that arrived before the page could take them (cold start, or the window still loading): the page empties it with `take_opened`.

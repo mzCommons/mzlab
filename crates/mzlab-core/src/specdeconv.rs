@@ -8,6 +8,7 @@ use crate::error::{Error, Result};
 use crate::isofit_json::points;
 use crate::isogroup::{averagine_nominal, group, Peaks, Rule, D_13C, ELECTRON_PROTON};
 use crate::json::{parse, round, Out};
+use crate::smallint::rounded_one;
 
 /// The parameters a request (and `--set` of the CLI) may carry, with their defaults: the highest charge, the m/z tolerance in ppm, the least
 /// intensity of a peak in % of the base peak, the least peaks of a cluster, the polarity (`pos`: M = (m/z - H+) x z; `neg`: (m/z + H+) x z).
@@ -329,7 +330,7 @@ fn found(c: &Cluster, mz: &[f64], y: &[f64], neg: bool) -> Found {
         (
             round(mz[i], 5),
             k,
-            round(y[i], 1),
+            rounded_one(y[i]),
             round((mz[i] - want) / want * 1e6, 2),
         )
     });

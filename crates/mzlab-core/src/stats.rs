@@ -293,3 +293,21 @@ pub fn perm_pvalue(stat: Stat, x: &[f64], y: &[f64], n_perm: usize, seed: u32) -
         (hit + 1) as f64 / (perms.len() + 1) as f64
     }
 }
+
+/// The values in rising order and the indices in the order of `cmp`, "no order" (a NaN) taken as equal. Std on purpose: with a NaN that is not a total
+/// order, and `sortc` could place those rows otherwise. One copy each, the comparison behind a `dyn`: a copy per caller is 5 KB of `.wasm` (#7032).
+#[inline(never)]
+#[allow(clippy::disallowed_methods)]
+pub(crate) fn sort_values(v: &mut [f64]) {
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+}
+
+/// See `sort_values`.
+#[inline(never)]
+#[allow(clippy::disallowed_methods)]
+pub(crate) fn sort_indices(
+    order: &mut [usize],
+    cmp: &dyn Fn(usize, usize) -> Option<std::cmp::Ordering>,
+) {
+    order.sort_by(|&a, &b| cmp(a, b).unwrap_or(std::cmp::Ordering::Equal));
+}

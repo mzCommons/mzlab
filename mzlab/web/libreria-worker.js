@@ -14,6 +14,14 @@
 
 const MAGIC = 0x4d5a4c31;                       // "MZL1"
 const pad8 = (/** @type {number} */ n) => (n + 7) & ~7;
+function libraryCatalogTitles(/** @type {{id:string,name?:string,energies?:object,replicates?:string,repeats_left_out?:number}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos) {
+  // Presentation only. Keep the file stem in the engine and in saved evidence.
+  const titles = new Map();
+  for (const p of packages) {
+    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", { catalogName: p.name.trim(), holds: { energies: p.energies, replicates: p.replicates, repeats_left_out: p.repeats_left_out } });
+  }
+  return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, ...titles.get(i.file) } : i);
+}
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
   const n = h[1], o1 = 16, o2 = o1 + n * 8, o3 = o2 + pad8(n * 4), o4 = o3 + pad8(n);
@@ -23,7 +31,7 @@ function unpackIndex(/** @type {ArrayBuffer} */ buf) {
 // ---------------------------------------------------------------- storage: OPFS, or IndexedDB where it is not there
 if (typeof self !== "undefined" && typeof self.postMessage === "function" && typeof importScripts === "function") {
   // the folder of the libraries (CARTELLA) and the download of the packages (SCARICA)
-  importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js");
+  importScripts("libreria-cartella.js", "libreria-rete.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js");
   const hasOpfs = () => !!(self.navigator && navigator.storage && navigator.storage.getDirectory);
   /** @type {boolean | null} */ let opfsOk = null;
   const root = () => navigator.storage.getDirectory();
@@ -68,24 +76,24 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", dprec: best ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)
   // ---------------------------------------------------------------- the WebAssembly engine (.mzlib libraries)
   /** @type {any} */ let W = null; // the wasm-bindgen module: generated, not in the tree
-  let wasmTried = false, allowWasm = false, migrated = false, engineError = "";
-  // keys the engine can answer with (the page translates them)
-  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
-  // null where WebAssembly or the file is not there (old browser, local development server): the commands then answer `lib.err.needWasm` (see needWasm)
+  /** @type {Promise<void> | undefined} */ let wasmStart;
+  let allowWasm = false, migrated = false, engineError = "";
+  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "err.lib.tooMany", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
   const needWasm = () => Object.assign(new Error("the library engine is not available"), { key: "lib.err.needWasm", params: { detail: engineError || "not started" } });
   async function wasm() {
     if (!allowWasm) { engineError = "WebAssembly is not enabled on this page"; return null; }
-    if (wasmTried) return W;
-    wasmTried = true;
-    // @ts-ignore the engine is generated by wasm-bindgen: it is not in the tree
-    try { if (typeof WebAssembly !== "object") throw new Error("no WebAssembly"); const mod = await import("./wasm-lib/mzlab_lib_wasm.js"); await mod.default(); W = mod; } catch (e_) { W = null; engineError = String(e_ && /** @type {any} */ (e_).message || e_); }
-    return W;
+    if (typeof WebAssembly !== "object") { engineError = "no WebAssembly"; return null; }
+    // @ts-ignore wasm-bindgen generates this module at build time
+    wasmStart ??= import("./wasm-lib/mzlab_lib_wasm.js")
+      .then(async mod => { await mod.default(); W = mod; })
+      .catch(e => { engineError = String(e && e.message || e); });
+    await wasmStart; return W;
   }
   // a worker has no `maxTouchPoints`, so an iPad with the Mac user agent looks like a computer here: the page names the device in `config` (as rust-worker.js takes it from the policy)
   let pageSmall = false;
@@ -121,7 +129,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @returns {Promise<LibSync>} */
   async function openSyncFile(/** @type {string} */ name) {
     const h = await (await (await root()).getFileHandle(name, { create: true })).createSyncAccessHandle(); try { h.truncate(0); } catch (e) { h.close(); throw e; }
-    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw new Error("storage full"); }, size: () => h.getSize(),
+    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); }, size: () => h.getSize(),
       async close(remove) { try { h.flush(); h.close(); } catch (e) { /* closed */ } if (remove) { try { await (await root()).removeEntry(name); } catch (e) { /* not there */ } } } };
   }
   /** @returns {LibMem} */
@@ -143,7 +151,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     try { out = opfs ? await openSyncFile(id + ".mzlib") : memFile(); } catch (e) { await scratch.close(true); throw e; }
     let imp = null;
     try {
-      imp = new w.Importer(file.name, head, scratch.read, scratch.write);
+      imp = new w.Importer(file.name, head, scratch.read, scratch.write); if (imp.scanChunk && imp.finishScan && !/\.(json|jsonl|ndjson)$/i.test(file.name)) { const sr = file.stream().getReader(); for (;;) { const { done, value } = await sr.read(); if (done) break; imp.scanChunk(value); } imp.finishScan(); }
       const rd = file.stream().getReader(), sha = new CARTELLA.Sha256(); let read = 0, last = 0;
       for (;;) {
         const { done, value } = await rd.read(); if (done) break;
@@ -161,7 +169,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       throw e;
     }
   }
-  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r, /** @type {{ version?: string, chrom?: string }} */ meta = {}) => ({ id, version: meta.version || "", chrom: meta.chrom || "", name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, sha256: r.sha256, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
+  const infoOfImport = (/** @type {string} */ id, /** @type {File} */ file, /** @type {LibMsg} */ r, /** @type {{ version?: string, chrom?: string }} */ meta = {}) => ({ id, version: meta.version || "", chrom: meta.chrom || "", name: file.name.replace(/\.(msp|mgf|json|jsonl|ndjson|txt)$/i, ""), file: file.name, size: file.size, n: r.n, pos: r.pos, neg: r.neg, dropped: r.dropped, noPrec: r.noPrec, noPeaks: r.noPeaks, broken: r.broken, cut: r.cut || 0, cutAt: r.cutAt, commaAmbig: r.commaAmbig || 0, commaMixed: !!r.commaMixed, commaFirst: r.commaFirst || "", countMismatch: r.countMismatch || 0, halfPeak: r.halfPeak || 0, chargeConflict: r.chargeConflict || 0, sha256: r.sha256, peaks: r.peaks, date: Date.now(), store: "mzlib", bytes: r.bytes });
   async function addLibraryWasm(/** @type {any} */ w, /** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {any} */ meta) {
     const { r, id, out } = await runImport(w, file, reqId, meta), info = infoOfImport(id, file, r, meta);
     try { await saveMzlib(id, info, out); } catch (e) { if (opfsOk) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e2) { /* not there */ } } throw e; }
@@ -219,15 +227,14 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
       const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)); if (side.length > CARTELLA.MAX_SIDE) throw Object.assign(new Error("sidecar too large"), { key: "lib.err.tooLarge", params: { what: "sidecar" } });   // the reader would call the entry damaged: refuse before writing
-      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await FOLD.dir.replace(M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib");
-      await FOLD.dir.write(M + "/" + key + ".idx.json", side);
+      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await CARTELLA.pair(FOLD.dir, M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib", M + "/" + key + ".idx.json", side);
       await foldRefresh();
       return info;
     } finally { if (opfs) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e) { /* not there */ } } }
   }
   // the catalog of the packages: from the site (only when the user asks) or handed over by the app; kept in the folder for the states of the next visit
   async function catalogCmd(/** @type {LibMsg} */ m) {
-    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.io", params: { detail: "folder" } });
+    if (!FOLD.dir) throw Object.assign(new Error("no folder"), { key: "lib.dl.err.noStore" });
     if (!(m.cached && FOLD.cat)) {
       let text;
       if (m.cat) text = JSON.stringify(m.cat);
@@ -238,7 +245,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         text = await res.text();
       }
       const dir = FOLD.dir; FOLD.cat = SCARICA.parseCatalog(text); FOLD.catTried = true;
-      try { await LIBPKG.hold(true, async () => { if (FOLD.dir === dir) await dir.write(CARTELLA.META + "/catalogo.json", text); }); } catch (e) { /* the states of the next visit only */ }
+      LIBPKG.hold(true, async () => { if (FOLD.dir === dir) await dir.write(CARTELLA.META + "/catalogo.json", text); }).catch(() => {});      // for the states of the next visit only: not waited for, a running search holds the writer back
     }
     const s = await foldRefresh();
     return { cat: FOLD.cat, avail: FOLD.cat.libraries.map((/** @type {LibPkg} */ p) => ({ id: p.id, stato: SCARICA.stateOf(p, s.voci) })) };
@@ -248,7 +255,8 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); try { await catalogCmd({}); } catch (e) { /* no connection: the list of the window */ }      // as the app: a site published again meanwhile has other pieces than the list of an open window
+    const dir = FOLD.dir; /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
@@ -281,7 +289,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       return addLibraryWasm(w, file, reqId, meta); }
     throw needWasm();
   }
-  // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go
+  // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go. `rd` answers a view of its window: its bytes are copied, its `.buffer` is the whole window
   async function migrateOne(/** @type {any} */ w, /** @type {LibMsg} */ info) {
     const id = info.id, opfs = await probeOpfs(); let idx, meta, peaks, file = null;
     if (opfs) { idx = unpackIndex(await (await readFile(id + ".idx")).arrayBuffer()); meta = JSON.parse(await (await readFile(id + ".meta.json")).text()); file = await readFile(id + ".peaks"); peaks = file.size > 200e6 ? null : await file.arrayBuffer(); }
@@ -292,7 +300,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     try {
       imp = w.Importer.forSpectra(scratch.read, scratch.write);
       for (let i = 0; i < n; i++) {
-        const a = idx.off[i], b = idx.off[i + 1], f = new Float32Array(peaks ? peaks.slice(a * 8, b * 8) : /** @type {any} */ (rd)(a * 8, (b - a) * 8).buffer), mz = new Float64Array(b - a), it = new Float64Array(b - a);
+        const a = idx.off[i], b = idx.off[i + 1], f = new Float32Array(peaks ? peaks.slice(a * 8, b * 8) : /** @type {any} */ (rd)(a * 8, (b - a) * 8).slice().buffer), mz = new Float64Array(b - a), it = new Float64Array(b - a);
         for (let j = 0; j < b - a; j++) { mz[j] = f[2 * j]; it[j] = f[2 * j + 1]; }
         imp.addSpectrum(precAt[i], idx.pol[i], mz, it, JSON.stringify(meta[i] || []));
       }
@@ -324,7 +332,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
       // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
       massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
@@ -349,25 +357,25 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { wIds, pending, byId } = await selection(m);
     if (!wIds.length && !pending) return { rows: m.queries.map((/** @type {LibMsg} */ Q) => rowOf(Q, null)) };
     const w = await wasm(); if (!w) throw needWasm();
-    const libs = []; for (const id of wIds) libs.push({ lib: await wlib(id), name: byId.get(id).name });
-    const rows = [], M = await import("./libreria-match.js"); let last = 0;
+    const libs = []; for (const id of wIds) libs.push({ id, lib: await wlib(id), name: byId.get(id).name });
+    const rows = [], from = /** @type {string[]} */ ([]), M = await import("./libreria-match.js"); let last = 0;
     for (let n = 0; n < m.queries.length; n++) {
-      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]);
+      const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
-        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag));
-        addHits(found, r, L.name);
+        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag));
+        addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));
       if (Date.now() - last > 200) { last = Date.now(); postMessage({ type: "progress", reqId, read: n + 1, total: m.queries.length }); }
     }
-    await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows); return { rows };
+    return { rows, contMissed: await M.contRows(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }, rows, from) };
   }
   // one handler per command: (message, request id) -> the fields of the answer
   async function listCmd() {
     await migrateAll();
     let voci = /** @type {LibVoce[]} */ ([]), r = {};
     if (await wasm()) { try { voci = (await foldRefresh()).voci; } catch (e_) { const e = /** @type {Lanciato} */ (e_); r = { folderError: String(e && e.name || e) }; } }
-    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...FOLD.infos], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
+    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...libraryCatalogTitles(FOLD.cat?.libraries || [], FOLD.infos)], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
   }
   async function indexCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     const w = await wasm();

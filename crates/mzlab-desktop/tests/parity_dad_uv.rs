@@ -41,6 +41,14 @@ fn the_app_op_holds_the_bytes_of_the_core_function() {
     let est = mzlab_core::uvfeat::delay_from_answer(&text(
         st.rpc("lr_delay", &json!({"name": NAME}), &[]).unwrap(),
     ));
+    // a part of a mixed file has the delay of its file
+    let part = st
+        .rpc("lr_delay", &json!({"name": format!("{NAME}#MS1 pos")}), &[])
+        .unwrap();
+    assert_eq!(
+        text(part),
+        text(st.rpc("lr_delay", &json!({"name": NAME}), &[]).unwrap())
+    );
     for (blank, given) in [
         ("", Some(0.02)),
         (NAME, Some(0.0)),

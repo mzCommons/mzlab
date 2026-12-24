@@ -1,10 +1,13 @@
 //! wasm-bindgen bridge of the readers of external tables of `mzlab-feat` (`import`): the page stages the files with `add` (one copy each, freed by `build`)
-//! and `build` gives ONE table as JSON. A `.wasm` of its own, loaded only when the user opens a table of mzMine, FBMN/GNPS2 or MS-DIAL.
+//! and `build` gives ONE table as JSON. A `.wasm` of its own, loaded only when the user opens a table of mzMine, FBMN/GNPS2, MS-DIAL or mzTab-M.
+//! `export_mztab_evidence` (`evidence.rs`) is the other way: the mzTab-M of a Flow plan with its library hits.
 //! Errors are JSON `{"error_key", "params"}` strings (`columns`, `empty`, `noTable`).
 use mzlab_core::json::Out;
 use mzlab_feat::import::{self, ImportError, InFile};
 use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
+
+mod evidence;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-import/1";
@@ -54,6 +57,14 @@ pub fn build(pol: i32, max_features: u32) -> std::result::Result<String, JsValue
     import::build(&files, pol, max_features as usize)
         .map(|t| import::table_json(&t))
         .map_err(js_err)
+}
+
+/// The table in `body` (its files packed as `zip::unpack` reads them) for a Flow result (`import::flow::route`, the function of the app's `flow/import`): `op`
+/// `report` = what would be lost (`flow-import/1`), `folder` = the run folder, packed, that `flow_package_save` of the `flowpkg` `.wasm` makes a package of.
+/// `polarity`: `positive`, `negative` or empty.
+#[wasm_bindgen]
+pub fn flow_import(op: &str, polarity: &str, body: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
+    import::flow::route(op, polarity, body).map_err(|e| JsValue::from_str(&e.to_json()))
 }
 
 /// Drops the staged files without building (the user closed the dialog).

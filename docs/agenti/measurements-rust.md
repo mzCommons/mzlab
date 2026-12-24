@@ -64,6 +64,9 @@ Step of sparse profiles (product MS2 and EPI of the 3200 QTRAP: few points per s
 
 Tried with it and dropped: in the weak pass, no quality measure for the rows that are not candidates (strong, too few points): −1 to −2 %, inside the noise.
 
+## Base of a peak (PEAK-BASE-ONCE, `peak_base::Around`)
+The running means, the lowest of them and the noise are taken once per peak, not in each of up to five rounds. `features` on 8 dense HR DDA mzML (4 vCPU cloud, `cli` profile, 2 alternated runs, mean, `main` 5d3a8f0): 10.8 s before, 9.7 s after; CPU 36.7 and 32.1 s. Same CSV by `cmp`, same bits on 400,000 random traces.
+
 ## Peak detectors and quality measures (`peakq.rs` against `peaks::detect_peaks`, native, release, mean of 20 rounds, synthetic 15 min trace with three Gaussian peaks and noise)
 | Trace points | CWT (ms) | prominence + local minimum (ms) | quality measures (µs per peak) |
 |---|---|---|---|
@@ -71,6 +74,16 @@ Tried with it and dropped: in the weak pass, no quality measure for the rows tha
 | 20 000 | 54 | 9.3 | 20 |
 
 The CWT is the default method (edge and area parity with Python in `golden.rs`); the prominence mode costs a tenth and separates double peaks where the CWT merges them (synthetic tests in `peakq.rs`: partly resolved double, shoulder, tail, noise only).
+
+## Median by selection (SELECT-ROBUST, `sortc::nth`)
+Pivot from scattered places for a slice of 64 elements or more, and a partition with no branch on the data; before = `main` 5d3a8f0, one core, invented values, same results.
+
+| data | before | after |
+|---|---|---|
+| 30 random values, native / Node 22 | 435 / 468 ns | 175 / 208 ns |
+| 300 random values, native / Node 22 | 3.9 / 4.1 µs | 1.3 / 1.5 µs |
+| bell of 20,000 points, native | 36 ms | 0.07 ms |
+| `features` on 4 dense HR DDA mzML, `cli`, 4 vCPU cloud, 6 alternated runs, median (CPU), on top of PEAK-BASE-ONCE | 5.4 s (17.1) | 5.0 s (15.6) |
 
 ## HR spectrum and DDA table (`cargo test -p mzlab-core --test hr_parity --release -- --nocapture`, same machine, one round)
 Two synthetic Orbitrap DDA files (`tools/hr_reference.py`, ~15.000 MS1 peaks per scan); native `Routes::handle`/`spectrum_exact` from the index. Parity ≤1e-9 relative on all values against the reference. Times in ms per request:
@@ -115,6 +128,9 @@ Median (min-max) and max RSS, without → with `ROUND_MAX` (32 MB): 64 MB 2684 (
 - Row merge (`lr/merge.rs`, m/z index against the pairwise loop, crowded random table, native): 2 000 rows 1.0 ms against 12.2 ms (49 merges each), 20 000 rows 32 ms against 1.21 s (3 427 merges each).
 - Browser (headless Chromium, site built without `wasm-opt`, 2 files per condition: t0 and t10): Dig from "Run" to the table, 20 files (10 conditions) 0.9-1.9 s (median 1.3 s), 40 files (20 conditions) 2.4-2.9 s (median 2.4 s): ratio 1.8× (single tests 1.5-2.7×, short and noisy times). Browser memory peak during the Dig 770-840 MB with 20 files, 850-915 MB with 40 (1.03-1.1×). First draw of the "Compare conditions" view 38-67 ms.
 
+## MS2 links of a long series (ENGINE-MS2LINK-FAST, `ms2links`)
+The rows are in m/z order, so a scan looks only at those in its window, and the last link of each row is kept, not searched. The step `features.ms2_link` alone in a plan of 38 dense HR DDA mzML (4 vCPU cloud, `cli` profile, `main` 5d3a8f0): 10.6 and 11.2 s before, 3.2 s after; `lnk.json` identical by `cmp`. What is left is the SHA-256 of the indexes and the JSON.
+
 ## Interpretation of the TPs on real data (`tools/valida/tp_timololo.py`)
 Metrics (numbers only in the private repository): literature TPs in view, concordant regions, position disagreements to review, new candidates, decoy FDR (`decoys.survived / decoys.rules`), null distribution of the margin, agreement with the mzmine gold (if the list is there).
 
@@ -128,6 +144,9 @@ hr, 1 library: identity 0.06 ms/query warm (0.28 cold); analogs 51 ms; hybrid op
 
 ## `run-report/2` report of a large run (`mzlab-cli flow report RUNDIR`)
 A dense synthetic HR file (`synthetic_data_large.py --files 1 --scans 12000 --compounds 20000`): the `features.group` step writes a 631 MB `ionnet/1` (7.5 million "MS1 correlation" edges: with fewer than `min_corr_samples` files every co-eluting pair is an edge). `run_report_build` reads from each `.json` only the members it uses (`json::parse_members`, the other values checked but not built): 2.0 s and 636 MB peak RSS (reading every member: 9.1 s and 5 581 MB); `run-report/2` byte-for-byte identical on three folders (1, 2 and 24 files).
+
+## Facts of the files before a plan (FLOW-PLAN-PARALLEL, `flow_facts::read_all`)
+`flow auto` and `flow batch` read the files together, with the readers of `flow run`. Dense HR DDA mzML, 4 vCPU cloud, `cli` profile, `main` 5d3a8f0, same JSON by `cmp`: `flow auto` of 8 files 8.2 s before, 2.8 s after (CPU 10.6 and 9.7 s).
 
 ## Spectral libraries: "Load folder…" (`tools/bench_librerie_cartella.py`)
 Synthetic folder (`tools/librerie_cartella_sintetica.py`: NIST MSP of 110 000 spectra, 29 MB, 4 mixes, 733 other files), Chromium Linux, `mzlab-lib-wasm`, 6 alternated rounds with and without the change, median. No long task on the main thread (the import runs in the worker). The `.mzlib` produced is identical by `cmp`.
@@ -158,3 +177,15 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 | Command | Before | After |
 |---|---|---|
 | `msn graph`, synthetic infusion of 27 MB (`synthetic_data_msn.msn_infusion`, 3000 rounds) | 3.44 s | 0.86 s |
+
+## Checksums of the index cache (INDEX-SUM-FAST)
+`file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
+
+| File | Index already there | First build |
+|---|---|---|
+| mzML, 0.9 GB (index 1.1 GB) | 19.5 → 11.0 s | 35.0 → 23.3 s |
+| Thermo `.raw`, 0.9 GB | 14.7 → 8.1 s | 30.6 → 21.9 s |
+| SCIEX TOF pair, 70 MB (index 0.4 GB) | 4.2 → 1.3 s | 10.0 → 6.9 s |
+| Waters `.raw`, 0.2 GB | 3.2 → 1.8 s | 6.7 → 5.2 s |
+
+What is left is the SHA-256 of the source, the name of the entry: one stream, it cannot be split.

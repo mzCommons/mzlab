@@ -6,13 +6,19 @@ use serde_json::json;
 #[test]
 fn desktop_matches_the_encoder_including_transparency_and_partial_strips() {
     let state = State::new();
-    for (width, height, dpi) in [(1, 1, 72), (3, 65, 300), (1025, 130, 600)] {
+    for (width, height, dpi, alpha) in [
+        (1, 1, 72, 0),
+        (3, 65, 300, 0),
+        (1025, 130, 600, 0),
+        (1025, 130, 600, 255),
+    ] {
         let layout = Layout::new(width, height, dpi).unwrap();
-        let pixels: Vec<_> = [31, 82, 99, 0, 144, 34, 88, 127, 1, 2, 3, 255]
+        let pixels: Vec<_> = [31, 82, 99, alpha, 144, 34, 88, 127 | alpha, 1, 2, 3, 255]
             .into_iter()
             .cycle()
             .take(layout.pixel_bytes())
             .collect();
+        let layout = layout.for_pixels(&pixels).unwrap();
         let mut expected = Vec::new();
         layout.write(&pixels, &mut expected).unwrap();
         let q = format!("width={width}&height={height}&dpi={dpi}");

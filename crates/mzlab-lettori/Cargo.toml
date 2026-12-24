@@ -7,26 +7,39 @@ license.workspace = true
 
 [features]
 # one feature per family (docs/agenti/readers-module.md); `tutte` is for the desktop app and for cargo test
-aperti = ["mzlab-core/precursori"]
+# `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
+aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
+# mzXML and mzData
+mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
 zstd = ["dep:ruzstd", "mzlab-parquet?/zstd"]
 andi = []
-# the minimal HDF5 reader and the formats on it (mzMLb, mz5): a module of its own, loaded at the first file of those formats; it reuses the mzML reader of `open`
-hdf5 = ["mzlab-core/precursori"]
-# mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; a module of its own, loaded at the first .mzpeak; it reuses the mzML reader of `open`
-mzpeak = ["mzlab-core/precursori", "dep:mzlab-parquet"]
-thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
-# the module `thermo-cold` of the page (the conversion of a .raw): the same reader as `thermo`
-thermo-cold = ["thermo"]
-agilent = ["mzlab-core/agilent-d"]
+# the minimal HDF5 reader and the formats on it (mzMLb, mz5); it reuses the mzML reader of `open`
+hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
+# mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
+mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-parquet"]
+# the points of an ion mobility frame with the mobility of each one (`SpectrumExtra::frame`)
+mobility = ["mzlab-core/mobility"]
+# with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
+thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
+# with the UV spectra of a ChemStation run in the mzML it writes (`uv-out`)
+agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility", "mzlab-core/uv-out"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori"]
+bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf"]
+# the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
+brukerbaf = ["mzlab-core/precursori", "dep:libm"]
+# `fid` + `acqus`, the MALDI-TOFs of the flex series
+brukerflex = ["mzlab-core/precursori", "dep:libm"]
+# `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`, in the same module of the page
+uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
+# `Analysis.yep`, the ion traps esquire, HCT and amaZon
+brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 
@@ -40,6 +53,8 @@ mzlab-parquet = { path = "../mzlab-parquet", optional = true, default-features =
 # the decoders of the peaks of an mzXML (base64 and zlib), versions as in mzlab-core
 base64 = "0.23"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# `exp` of the Bruker BAF and flex calibrations: the same bits in the site and in the app
+libm = { version = "0.2", optional = true }
 
 # the zstd decoder of the Bruker blocks (already in the workspace for the .mzlib format); without the checksum feature: the blocks have none
 ruzstd = { version = "0.9", optional = true, default-features = false, features = ["std"] }
@@ -54,7 +69,7 @@ mzlab-rawsynth = { path = "../mzlab-rawsynth" }
 # the zstd encoder of the tests of the zstd arrays
 ruzstd = { version = "0.9", default-features = true }
 # the engine side of tests/sciex_dad_method.rs: the mzML of the module read back as the engine reads it (`Mzml::dad`, `/api/uvspec`)
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad", "wiff-method"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["estesi", "indice", "mappa-dad"] }
 # the tests check the keys of method/1 against its schema
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 # the scandump example (tools of the Thermo oracle bench, docs/agenti/scandump.md) reads the file with the same functions as the `thermo` module; never part of a .wasm
@@ -85,4 +100,8 @@ required-features = ["bruker"]
 
 [[example]]
 name = "synthetic"
+required-features = ["tutte"]
+
+[[example]]
+name = "fuzz_seeds"
 required-features = ["tutte"]

@@ -6,6 +6,7 @@
 mod aes;
 pub mod alpb;
 mod basis;
+mod map;
 mod sasa;
 mod scc;
 mod water;
@@ -16,7 +17,11 @@ use sci_form_qm::xtb::d4::D4Model;
 use sci_form_qm::xtb::gfn2_params;
 
 pub use basis::{ANGSTROM_TO_BOHR, EV_PER_HARTREE};
+pub use map::Grid;
 pub use scc::MAX_ITER;
+
+/// Elements with every parameter here (the 3D gate accepts the same): any other one is refused, never computed with a generic radius.
+pub const ELEMENTS: [u8; 11] = [1, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53];
 
 /// Geometry-dependent part of a GFN2-xTB calculation.
 pub struct System {
@@ -30,6 +35,8 @@ pub struct System {
     aes: aes::Aes,
     d4: D4Model,
     solv: Option<DMatrix<f64>>,
+    /// Energy that does not depend on the charges (Hartree): repulsion and three-body dispersion.
+    fixed: f64,
 }
 
 /// Converged (or last) shell charges and atomic multipoles, to start another charge state from.
@@ -41,7 +48,7 @@ pub struct Guess {
 impl System {
     /// Elements (atomic numbers), positions in Å, optional solvent.
     pub fn new(el: &[u8], xyz: &[[f64; 3]], solvent: Option<&alpb::Solvent>) -> Result<System> {
-        if let Some(&z) = el.iter().find(|&&z| !gfn2_params::is_gfn2_supported(z)) {
+        if let Some(&z) = el.iter().find(|z| !ELEMENTS.contains(z)) {
             return Err(Error::new("error.chem.element").with("element", z.to_string()));
         }
         let pos: Vec<[f64; 3]> = xyz
@@ -57,10 +64,12 @@ impl System {
             .eigenvalues
             .map(|v| if v > 1e-8 { 1.0 / v.sqrt() } else { 0.0 });
         let x = &e.eigenvectors * DMatrix::from_diagonal(&inv) * e.eigenvectors.transpose();
+        let d4 = D4Model::new(el, &pos);
         Ok(System {
             gamma: basis::gamma(&pos, &b),
             aes: aes::Aes::new(el, &pos, &cn),
-            d4: D4Model::new(el, &pos),
+            fixed: basis::repulsion(el, &pos) + d4.get_atm_energy(&pos),
+            d4,
             solv: solvent.map(|s| alpb::matrix(el, &pos, s)),
             el: el.to_vec(),
             basis: b,
@@ -109,7 +118,8 @@ pub struct Scf {
     pub q: Vec<f64>,
     /// Orbital energies (eV), ascending.
     pub emo_ev: Vec<f64>,
-    /// Electronic energy (Hartree): band, second and third order, multipoles, self-consistent D4, solvation, entropy.
+    /// Total energy (Hartree) as xTB prints it: electronic terms, D4, repulsion and entropy; in water also the ALPB terms that depend on
+    /// the charges (not the surface term and the constant shift, the same for every charge state).
     pub energy: f64,
     pub converged: bool,
     pub iterations: usize,

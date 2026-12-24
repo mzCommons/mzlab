@@ -60,7 +60,7 @@ fn rounded_trace(t: &[f64], y: &[f64]) -> String {
     o.raw("{\"rt\":")
         .rounded(t, 4)
         .raw(",\"y\":")
-        .rounded(y, 1)
+        .levels(y)
         .raw("}");
     o.0
 }
@@ -73,8 +73,8 @@ fn family_ev(source: &str, id: &str, extra: &str) -> String {
     )
 }
 
-/// A UV or analog channel (`uv:*`, `an:*`): its trace from the mzML, or the band `uv:auto` proposes.
-fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Result<Answer> {
+/// A UV or analog channel (`uv:*`, `an:*`): its trace from the mzML, or the band `uv:auto` proposes. Every point: the cap `thin` comes after `--rt`.
+fn uv_answer(s: &mut Sample, id: &str, thin: Cap, win: Option<(f64, f64)>) -> Result<Answer> {
     // Only matrix reads use the original file. TWC and analog offsets address the shell.
     use mzlab_core::channels_uv::{read_id, Reading};
     let m = match read_id(id) {
@@ -84,7 +84,7 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
     if id == "uv:auto" {
         let text = match win {
             Some((a, b)) => mzlab_core::channels_uv::spettro(m, id, a, b)?,
-            None => mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?,
+            None => mzlab_core::channels_uv::trace(m, &s.chroms, id, 0)?,
         };
         return Ok(Answer {
             text,
@@ -93,7 +93,7 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
             schema: "uvband/1",
         });
     }
-    let text = mzlab_core::channels_uv::trace(m, &s.chroms, id, n)?;
+    let text = mzlab_core::channels_uv::trace(m, &s.chroms, id, 0)?;
     // the analog route names its unit (bar, psi, ...); a UV trace is in mAU
     let y_unit = mzlab_core::json::parse(text.as_bytes())
         .ok()
@@ -105,14 +105,14 @@ fn uv_answer(s: &mut Sample, id: &str, n: i64, win: Option<(f64, f64)>) -> Resul
                 "mAU".into()
             }
         });
+    let cap = thin
+        .n()
+        .map(|n| format!(",\"max_points_per_extreme\":{n}"))
+        .unwrap_or_default();
     Ok(Answer {
         text,
         y_unit,
-        evidence: family_ev(
-            "mzml:uv-analog",
-            id,
-            &format!(",\"max_points_per_extreme\":{n}"),
-        ),
+        evidence: family_ev("mzml:uv-analog", id, &cap),
         schema: "trace/1",
     })
 }
@@ -150,12 +150,12 @@ fn base_peak_mz(a: &Answer) -> Result<Vec<String>> {
 fn chrom_answer(
     s: &mut Sample,
     id: &str,
-    n: i64,
+    thin: Cap,
     win: Option<(f64, f64)>,
     with_mz: bool,
 ) -> Result<Answer> {
     if mzlab_core::channels_uv::read_id(id).is_some() {
-        return uv_answer(s, id, n, win);
+        return uv_answer(s, id, thin, win);
     }
     let channels = s.routes.canali();
     let unknown = || channels.unknown(id);
@@ -310,7 +310,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            let a = chrom_answer(&mut s, &id, thin.analog(), win, with_mz)?;
+            let a = chrom_answer(&mut s, &id, thin, win, with_mz)?;
             // the m/z array of the route, read before the background rewrites the trace (same length as `y`)
             let mz = if with_mz {
                 base_peak_mz(&a)?
@@ -347,6 +347,7 @@ pub(crate) fn xic_answer(
     smooth: Option<usize>,
 ) -> Result<Answer> {
     s.routes.pol = pol;
+    let kind = s.routes.xic_type(mz, tol, level)?;
     let text = match smooth {
         None => s.routes.xic(mz, tol, level)?,
         // the same route the site asks (`/api/xic` with `smooth`), so the bytes are the site's
@@ -362,7 +363,35 @@ pub(crate) fn xic_answer(
                 .ok_or_else(|| Error::new("error.badIndex"))?
         }
     };
-    Ok(xic_wrap(s, text, mz, tol, level, pol, smooth))
+    let mut a = xic_wrap(s, text, mz, tol, level, pol, smooth);
+    a.evidence += &kind.map_or(String::new(), |k| format!(",\"scan_type\":\"{k}\""));
+    Ok(a)
+}
+
+/// The XIC inside the scans of channel `id` (`/api/xic?channel=`, the call of the page when a channel is chosen).
+pub(crate) fn xic_of_channel(
+    s: &mut Sample,
+    id: &str,
+    mz: f64,
+    tol: f64,
+    smooth: Option<usize>,
+) -> Result<Answer> {
+    let channels = s.routes.canali();
+    let c = channels.v[channels.find(id).ok_or_else(|| channels.unknown(id))?].clone();
+    let mut q = vec![
+        ("channel".into(), id.into()),
+        ("mz".into(), mz.to_string()),
+        ("tol".into(), tol.to_string()),
+    ];
+    q.extend(smooth.map(|k| ("smooth".into(), k.to_string())));
+    let text = (s.routes.handle("/api/xic", &Query(q))?).ok_or_else(|| channels.unknown(id))?;
+    let mut a = xic_wrap(s, text, mz, tol, c.livello, None, smooth);
+    a.evidence += &format!(
+        ",\"channel\":{},\"scans_in_channel\":{}",
+        extract::jstr(id),
+        c.n
+    );
+    Ok(a)
 }
 
 /// The answers of several ions at once (one pass over the peaks, `Routes::sweep_traces`): each is the text `xic_answer` gives for that ion alone.
@@ -376,15 +405,20 @@ pub(crate) fn xic_answers(
 ) -> Result<Vec<Answer>> {
     s.routes.pol = pol;
     let texts = s.routes.sweep_traces(mzs, tols, level, smooth)?;
-    Ok(texts
+    texts
         .into_iter()
         .zip(mzs.iter().zip(tols))
-        .map(|(t, (&m, &tol))| xic_wrap(s, t, m, tol, level, pol, smooth))
-        .collect())
+        .map(|(t, (&m, &tol))| {
+            let mut a = xic_wrap(s, t, m, tol, level, pol, smooth);
+            let kind = s.routes.xic_type(m, tol, level)?;
+            a.evidence += &kind.map_or(String::new(), |k| format!(",\"scan_type\":\"{k}\""));
+            Ok(a)
+        })
+        .collect()
 }
 
 fn xic_wrap(
-    s: &Sample,
+    s: &mut Sample,
     text: String,
     mz: f64,
     tol: f64,
@@ -392,11 +426,7 @@ fn xic_wrap(
     pol: Option<i8>,
     smooth: Option<usize>,
 ) -> Answer {
-    let used = s
-        .routes
-        .idx
-        .section_of(level, pol)
-        .map_or(0, |si| s.routes.idx.sections[si].n_scans);
+    let used = s.routes.idx.trace_scans(level, pol);
     let ev = format!(
         "\"route\":\"/api/xic\",\"mz\":{},\"tolerance_da\":{},\"ms_level\":{level},\"polarity\":{},\"scans_in_section\":{used}",
         extract::jnum(mz),
@@ -406,7 +436,7 @@ fn xic_wrap(
     let ev = match smooth {
         Some(k) => format!("{ev},\"smooth\":{k}"),
         None => ev,
-    };
+    } + &s.routes.idx.trace_adds(level, pol);
     Answer {
         text,
         y_unit: "counts".into(),

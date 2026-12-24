@@ -86,3 +86,18 @@ fn literal_filename_and_injection_collision_is_not_a_standard() {
         );
     }
 }
+
+#[test]
+fn a_dilution_factor_of_the_sample_table_reaches_the_line() {
+    use super::Cell;
+    let mut s = doc();
+    let at = |s: &[super::Sample], n: &str| s.iter().position(|x| x.file.starts_with(n)).unwrap();
+    let (u, q) = (at(&s, "u1"), at(&s, "qc1"));
+    s[u].set_extra("Dilution factor", Cell::Number(10.0));
+    s[q].set_extra("dilution", Cell::Text("2.5".into()));
+    let got = standards_csv(&s, &names(&["std1", "qc1", "u1"])).unwrap();
+    assert_eq!(
+        got,
+        "sample,concentration,unit,role,dilution\nstd1,1,ng/mL,standard,\nqc1,8,ng/mL,qc,2.5\nu1,,,sample,10\n"
+    );
+}

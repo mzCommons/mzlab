@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the plan model of the canvas. The base chain, add-on analyses, templates, the nodes shown in Simple and Advanced, friendly texts for the
+// Flow (administrator mode): the plan model of the canvas. The base chain, add-on analyses, templates, the cards of the canvas and their columns, friendly texts for the
 // problems of a node and the one-click fixes that go with them. No DOM here.
 (() => {
   "use strict";
@@ -69,7 +69,7 @@
     // the settings a template starts with, by step id: {"table.filter": {blank_ratio: 3}}
     for (const [stepId, values] of Object.entries(tpl.params || {})) {
       const inst = F.findStep(S.plan, stepId), step = inst && reg.byId.get(stepId);
-      if (inst && step) for (const [name, v] of Object.entries(values)) F.setParam(inst, step, name, v);
+      if (inst && step) for (const [name, v] of Object.entries(values)) F.setParam(inst, step, name, v, false);
     }
     return S.plan;
   };
@@ -82,7 +82,7 @@
     for (const cand of S.reg.steps) {
       if (cand.id === "meta.compare") continue;
       for (const port of F.ports(cand.in)) {
-        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok");
+        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok" && F.feeds(step.id, p, cand.id, port));
         if (o && !port.optional) { res.push({ step: cand, port, out: o }); break; }
       }
     }
@@ -101,28 +101,40 @@
     if (p.key === "err.flow.port.missing" && step) {
       const port = F.ports(step.in).find((/** @type {FlowPort} */ x) => x.name === p.port);
       if (port) {
-        const what = F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), prod = F.INPUT_TYPES.includes(port.type) ? null : producerOf(S, port);
-        return { text: prod ? `Needs ${what}: it comes from “${F.nameOf(prod.id)[0]}”, which this plan does not have yet.` : `Needs ${what}.`, fix: fixFor(S, inst, port) };
+        const need = F.NEEDS[F.needKey(step.id, port)], what = need ? need.words : F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), fix = fixFor(S, inst, port), prod = F.INPUT_TYPES.includes(port.type) || (fix && fix.label.startsWith("Connect")) ? null : producerOf(S, port, step.id);
+        return { text: prod ? `Needs ${what}: it comes from “${F.nameOf(prod.id)[0]}”, which this plan does not have yet.` : `Needs ${what}.`, fix };
       }
     }
     return { text: F.message(p), fix: null };
   };
-  /** the first step the plan lacks that makes what the port reads @param {any} S @param {FlowPort} port */
-  const producerOf = (S, port) => S.reg.steps.find((/** @type {any} */ s) => s.id !== "meta.compare" && !F.findStep(S.plan, s.id) && F.ports(s.out).some((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok"));
+  /** the output of `step` the page may wire to the port by itself @param {any} S @param {any} step @param {FlowPort} port @param {string} to the step of the port */
+  const outputFor = (S, step, port, to) => F.ports(step.out).find((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok" && F.feeds(step.id, o, to, port));
+  /** the first step the plan lacks that makes what the port reads @param {any} S @param {FlowPort} port @param {string} to the step of the port */
+  const producerOf = (S, port, to) => F.makersOf(S, port, to).find((/** @type {any} */ s) => !F.findStep(S.plan, s.id));
+  /** the steps that make what a port reads, the one to propose first in front: F.SOURCES, then the analyses, then the others @param {any} S @param {FlowPort} port @param {string} to the step of the port @returns {any[]} */
+  F.makersOf = (S, port, to) => {
+    const first = [...(F.SOURCES[F.needKey(to, port)] || []), ...F.ADDONS.flatMap((/** @type {any} */ a) => a.steps)], rank = (/** @type {any} */ s) => { const k = first.indexOf(s.id); return k < 0 ? first.length : k; };
+    return S.reg.steps.filter((/** @type {any} */ s) => s.id !== "meta.compare" && s.id !== to && !!outputFor(S, s, port, to)).sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b));
+  };
   /** @param {any} S @param {any} inst @param {FlowPort} port */
   const fixFor = (S, inst, port) => {
+    const to = inst.step.split("@")[0];
     if (F.INPUT_TYPES.includes(port.type)) {
       // a sample list is filled from the files open in Data in the same click when there are any
       const data = port.type === "samples" && F.samplesFromData ? F.samplesFromData() : null;
-      return { label: data ? "Add sample list from Data" : `Add ${F.INPUT_NAMES[port.type].toLowerCase()}`, run() {
+      return { label: data ? "Add sample list from Data" : `Add ${((F.NEEDS[F.needKey(to, port)] || {}).title || F.INPUT_NAMES[port.type]).toLowerCase()}`, run() {
         const input = F.addInput(S.plan, port.type); F.setPort(inst, port, ["file:" + input.name]);
         if (data) void F.samplesSet(S, input, data).then(() => { if (S.redraw) S.redraw(); });
       } };
     }
-    const prod = producerOf(S, port);
+    // the plan may have it already (a step added after this one)
+    const have = F.candidates(S.plan, S.reg, inst.id, port).filter((/** @type {any} */ c) => c.fit === "ok" && c.sure && !(c.many && !port.many)).pop();
+    if (have) return { label: `Connect “${F.nameOf((F.instanceOf(S.plan, have.ref.split(".")[0]) || { step: "" }).step.split("@")[0])[0]}”`, run() { F.setPort(inst, port, [have.ref]); } };
+    const prod = producerOf(S, port, to);
     if (!prod) return null;
     return { label: `Add “${F.nameOf(prod.id)[0]}”`, run() {
-      const made = F.addStep(S.plan, S.reg, prod.id), o = F.ports(prod.out).find((/** @type {FlowPort} */ x) => F.fit(S.reg, x.type, port) === "ok");
+      // what reads from this step (a network made from the link) cannot feed the step added for it: that would be a circle
+      const made = F.addStep(S.plan, S.reg, prod.id, inst.id), o = /** @type {FlowPort} */ (outputFor(S, prod, port, to));
       F.setPort(inst, port, [`${made.id}.${o.name}`]);
     } };
   };
@@ -155,70 +167,61 @@
 
   Object.assign(F, { profileNames, addCentroid, profileIssues });
 
-  /** the nodes of the canvas. Simple folds the base into two nodes and hides the raw-file inputs; Advanced shows every step and every input
-   * @param {any} S state {plan, reg, problems} @param {boolean} simple @returns {{nodes: any[], edges: [string, string][]}} */
-  F.canvasModel = (S, simple) => {
+  const scans = (/** @type {any} */ f) => f.type === "raw" || f.type === "mzml";
+  /** the nodes of the canvas, each with its column (F.COLUMNS): one card for the data files, one for every other input and one for every step
+   * @param {any} S state {plan, reg, problems} @returns {{nodes: any[], edges: [string, string][]}} */
+  F.canvasModel = S => {
     const plan = S.plan, nodes = /** @type {any[]} */ ([]), owner = /** @type {Map<string, string>} */ (new Map()), edges = /** @type {Set<string>} */ (new Set());
-    const baseSteps = new Set(F.BASE.flatMap((/** @type {any} */ g) => g.steps));
-    // the base group of a step the plan lacks (the MSn template has no feature table) is not drawn; without the import group the raw files stay visible
-    const present = (/** @type {any} */ g) => g.steps.some((/** @type {string} */ s) => F.findStep(plan, s));
-    const lone = (/** @type {any} */ f) => !(simple && (f.type === "raw" || f.type === "mzml") && present(F.BASE[0]));
-    for (const f of plan.inputs.filter(lone)) { nodes.push({ key: "file:" + f.name, kind: "input", title: F.importedList(plan, f.name) && F.biotTitle ? F.biotTitle() : F.INPUT_NAMES[f.type] || f.type, why: "Your data files.", cat: "input", ids: [], file: f }); owner.set("file:" + f.name, "file:" + f.name); }
-    const groups = simple ? [...F.BASE, ...F.GROUPS] : [];
-    for (const g of groups) {
-      const insts = g.steps.map((/** @type {string} */ s) => F.findStep(plan, s)).filter(Boolean);
-      if (!insts.length) continue;
-      const base = F.BASE.includes(g);
-      nodes.push({ key: g.key, kind: "group", title: g.title, why: g.why, cat: g.cat || (g.key === "import" ? "input" : "process"), ids: insts.map((/** @type {any} */ i) => i.id), locked: base });
-      for (const i of insts) owner.set(i.id, g.key);
+    const baseSteps = new Set(F.BASE.flatMap((/** @type {any} */ g) => g.steps)), files = plan.inputs.filter(scans);
+    if (files.length) nodes.push({ key: "import", kind: "files", col: "files", title: "Data files", why: "The files open in Data.", cat: "input", ids: [], files, locked: true });
+    for (const f of files) owner.set("file:" + f.name, "import");
+    // the card says what the steps take the file for: a library input can be a spectral library or a list of suspects
+    const titleOf = (/** @type {any} */ f) => [...F.usesOf(plan, S.reg, f.name), (S.fileUses || {})[f.name]].map((/** @type {string} */ k) => (F.NEEDS[k] || {}).title).find(Boolean) || F.INPUT_NAMES[f.type] || f.type;
+    for (const f of plan.inputs) {
+      const key = "file:" + f.name;
+      if (owner.has(key)) continue;
+      nodes.push({ key, kind: "input", col: "files", title: F.importedList(plan, f.name) && F.biotTitle ? F.biotTitle() : titleOf(f), why: "Your data files.", cat: "input", ids: [], file: f });
+      owner.set(key, key);
     }
     for (const inst of plan.steps) {
-      if (owner.has(inst.id)) continue;
       const id = inst.step.split("@")[0], [name, cat, why] = F.nameOf(id);
-      nodes.push({ key: inst.id, kind: "step", title: name, why, cat, ids: [inst.id], locked: baseSteps.has(id) });
+      nodes.push({ key: inst.id, kind: "step", col: F.stageOf(id), title: name, why, cat, ids: [inst.id], locked: baseSteps.has(id) });
       owner.set(inst.id, inst.id);
     }
-    if (simple && present(F.BASE[0])) for (const f of plan.inputs.filter((/** @type {any} */ x) => x.type === "raw" || x.type === "mzml")) owner.set("file:" + f.name, "import");
-    for (const inst of plan.steps) for (const [, v] of Object.entries(inst.in || {})) for (const r of [].concat(/** @type {any} */ (v))) {
-      const src = r.startsWith("file:") ? owner.get(r) : owner.get(r.split(".")[0]), dst = owner.get(inst.id);
-      if (src && dst && src !== dst) edges.add(src + "\u0000" + dst);
-    }
-    // a step that reads the infusion open in Data has no `file:` in the plan: the raw files still lead to it
-    for (const inst of plan.steps) if (F.INFUSION_STEPS.includes(inst.step.split("@")[0]) && !(inst.in && inst.in.source)) for (const f of plan.inputs.filter((/** @type {any} */ x) => x.type === "raw" || x.type === "mzml")) {
-      const src = owner.get("file:" + f.name), dst = owner.get(inst.id);
-      if (src && dst && src !== dst) edges.add(src + "\u0000" + dst);
-    }
-    // the view cards: beside a step that has a view, joined to it
+    const join = (/** @type {string | undefined} */ src, /** @type {string | undefined} */ dst) => { if (src && dst && src !== dst) edges.add(src + "\u0000" + dst); };
+    for (const inst of plan.steps) for (const v of Object.values(inst.in || {})) for (const r of [].concat(/** @type {any} */ (v))) join(owner.get(/** @type {string} */ (r).startsWith("file:") ? r : /** @type {string} */ (r).split(".")[0]), inst.id);
+    // a step that reads the infusion open in Data has no `file:` in the plan: the data files still lead to it
+    for (const inst of plan.steps) if (files.length && F.INFUSION_STEPS.includes(inst.step.split("@")[0]) && !(inst.in && inst.in.source)) join("import", inst.id);
+    // the view cards: under a step that has a view, joined to it
     for (const inst of plan.steps) {
-      const view = F.STEP_VIEWS[inst.step.split("@")[0]], from = owner.get(inst.id);
-      if (!view || !from) continue;
-      const key = "view:" + inst.id;
-      nodes.push({ key, kind: "view", title: view.title, why: view.why, cat: "output", ids: [], of: inst.id, result: view.result, locked: true });
-      edges.add(from + "\u0000" + key);
+      const view = F.STEP_VIEWS[inst.step.split("@")[0]];
+      if (!view) continue;
+      nodes.push({ key: "view:" + inst.id, kind: "view", col: "export", title: view.title, why: view.why, cat: "output", ids: [], of: inst.id, result: view.result, locked: true });
+      join(inst.id, "view:" + inst.id);
     }
-    const keys = new Set(nodes.map(n => n.key));
-    return { nodes, edges: [...edges].map(e => /** @type {[string, string]} */ (e.split("\u0000"))).filter(([a, b]) => keys.has(a) && keys.has(b)) };
+    return { nodes, edges: [...edges].map(e => /** @type {[string, string]} */ (e.split("\u0000"))) };
   };
-  /** left-to-right layout: the column is the longest path from the left, the row the order inside the column @param {any[]} nodes @param {[string, string][]} edges */
-  F.layout = (nodes, edges) => {
-    // few cards: a tighter grid
-    const small = nodes.length <= 5, depth = new Map(nodes.map(n => [n.key, 0])), W = small ? 250 : 280, H = small ? 88 : 96;
+  /** the place of every card: the columns of the page share the width, and in a column a step stands under the ones it reads @param {any[]} nodes @param {[string, string][]} edges @param {number} [width] */
+  F.layout = (nodes, edges, width = 0) => {
+    const W = Math.max(156, Math.floor(width / F.COLUMNS.length)), H = 104, TOP = 56, depth = new Map(nodes.map(n => [n.key, 0]));
     for (let k = 0; k < nodes.length; k++) for (const [a, b] of edges) depth.set(b, Math.max(/** @type {number} */ (depth.get(b)), /** @type {number} */ (depth.get(a)) + 1));
-    const rows = new Map();
-    for (const n of nodes) { const d = /** @type {number} */ (depth.get(n.key)), r = rows.get(d) || 0; rows.set(d, r + 1); n.x = 40 + d * W; n.y = 40 + r * H; }
-    return { width: 80 + (Math.max(0, ...nodes.map(n => /** @type {number} */ (depth.get(n.key)))) + 1) * W, height: 80 + Math.max(1, ...rows.values()) * H };
+    const columns = F.COLUMNS.map((/** @type {string[]} */ [key, label], /** @type {number} */ i) => ({ key, label, x: i * W, w: W, n: 0 }));
+    for (const n of [...nodes].sort((a, b) => /** @type {number} */ (depth.get(a.key)) - /** @type {number} */ (depth.get(b.key)))) {
+      const c = columns.find((/** @type {any} */ x) => x.key === n.col);
+      n.x = c.x + 10; n.w = W - 20; n.row = c.n; n.y = TOP + c.n++ * H;
+    }
+    return { width: W * columns.length, height: TOP + (Math.max(...columns.map((/** @type {any} */ c) => c.n)) + 1) * H, columns, foot: (/** @type {any} */ c) => TOP + c.n * H };
   };
-  /** the names of the files open in the Data tab @returns {string[]} */
+  /** the names of the files open in the Data tab; `_pre`: shown while its index is still built (tic-provvisorio.js), the engine cannot answer about it yet @returns {string[]} */
   F.dataFiles = () => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     return [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
   };
   /** the state of a card: «warn» with the reason when data or settings are missing, «ok» when it can run from the start @param {any} S @param {any} node @returns {{ok: boolean, word: string}} */
   F.nodeState = (S, node) => {
     if (F.nodeProblems(S, node).length) return { ok: false, word: "Needs input" };
     if (node.key === "import" && !F.dataFiles().length) return { ok: false, word: "No data" };
-    if (node.kind === "input" && node.file.type !== "samples" && !F.dataFiles().length) return { ok: false, word: "Add a file" };
-    return { ok: true, word: "Runs" };
+    return { ok: true, word: "" };
   };
   /** the first problem of a node, plain @param {any} S @param {any} node */
   F.nodeProblems = (S, node) => S.problems.filter((/** @type {any} */ p) => node.ids.includes(p.instance)).map((/** @type {any} */ p) => F.friendly(S, p));

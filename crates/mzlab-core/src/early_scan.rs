@@ -6,6 +6,8 @@ use crate::json::Out;
 use crate::readers::{Reader, ScanEntry};
 use crate::Result;
 
+pub mod mzml;
+
 /// The scan the first window shows for the time `rt` (minutes): the nearest of the scans of the provisional TIC (`readers::tic_ms1`: the MS1 scans, or
 /// every scan of a file with none); the earlier one of two at the same distance. `None` for an empty index or a time that is not a number.
 pub fn nearest(entries: &[ScanEntry], rt: f64) -> Option<usize> {
@@ -38,7 +40,7 @@ pub fn nearest_rows(rows: &[(f64, u8)], rt: f64) -> Option<usize> {
 }
 
 /// Scan `k` of sample `c` as bytes: the length of a JSON head (u32, little endian), the head
-/// `{"schema":"early_scan/1","k","scans","rt","level","polarity","profile","filter","id","n"}`, then `n` m/z and `n` intensities as little-endian doubles.
+/// `{"schema":"early_scan/1","k","scans","rt","level","polarity","profile","filter","id","no","window","prof","n"}`, then `n` m/z and `n` intensities as little-endian doubles.
 /// `err.scan.outside` for a `k` beyond the index.
 pub fn bytes(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     let index = l.index(c)?;
@@ -55,6 +57,37 @@ pub fn bytes_of(e: &ScanEntry, k: usize, scans: usize, s: &crate::mzml::Spectrum
     packet(e, k, scans, s, None)
 }
 
+/// What the page needs to draw the scan in the panels of the open file: its number (`no`), the m/z range of its filter (`window`), the profile of its
+/// analyzer (`prof`, as `prof1` of the file) and, for a product scan, the activation and energy that `/api/scan` states. `null` where the filter is silent.
+fn header(o: &mut Out, filter: &str, id: &str, k: usize) {
+    o.raw(",\"no\":")
+        .int(crate::idxread::scan_number(id, k))
+        .raw(",\"window\":");
+    match crate::samples::filter_range(filter) {
+        Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),
+        None => o.raw("null"),
+    };
+    let an = filter.split(' ').next().unwrap_or("");
+    o.raw(",\"prof\":");
+    crate::iteminfo::profile_json(o, an);
+}
+
+/// The activation and energy of a product scan as its filter states them.
+fn fragmentation(o: &mut Out, filter: &str) {
+    let path = crate::scantable::filter_path(filter);
+    let last = path.as_ref().and_then(|p| p.last());
+    o.raw(",\"act\":");
+    match last {
+        Some(p) => o.str(&p.1),
+        None => o.raw("null"),
+    };
+    // a filter that states an energy is Thermo's, where the energy is normalized
+    o.raw(",\"ce\":")
+        .opt(last.map(|p| p.2))
+        .raw(",\"nce\":")
+        .raw(if last.is_some() { "true" } else { "false" });
+}
+
 /// Optional origin of a dependent product scan. The parent is a physical row, never an RT or a displayed scan number.
 pub(crate) struct Product {
     pub parent: usize,
@@ -64,12 +97,25 @@ pub(crate) struct Product {
 }
 
 /// The scan payload stays byte-identical. Only a response to a product request includes the extra fields in the JSON head.
+#[inline(never)] // two copies in the .raw module otherwise: +4 kB
 pub(crate) fn packet(
     e: &ScanEntry,
     k: usize,
     scans: usize,
     s: &crate::mzml::Spectrum,
     product: Option<Product>,
+) -> Vec<u8> {
+    packet_with(e, k, scans, s, product, |o| fragmentation(o, &e.filtro))
+}
+
+/// [`packet`] for a table that says the activation and energy itself (`told`). Generic: a module that never uses it does not carry it.
+fn packet_with(
+    e: &ScanEntry,
+    k: usize,
+    scans: usize,
+    s: &crate::mzml::Spectrum,
+    product: Option<Product>,
+    told: impl FnOnce(&mut Out),
 ) -> Vec<u8> {
     let (rt, level, polarity, filter, id) = (e.rt, e.livello, e.polarita, &e.filtro, &e.id);
     let n = s.mz.len();
@@ -86,6 +132,10 @@ pub(crate) fn packet(
     o.raw(",\"profile\":")
         .raw(if s.profile { "true" } else { "false" });
     o.raw(",\"filter\":").str(filter).raw(",\"id\":").str(id);
+    header(&mut o, filter, id, k);
+    if level > 1 {
+        told(&mut o);
+    }
     if let Some(p) = product {
         o.raw(",\"parent\":")
             .int(p.parent as i64)
@@ -107,3 +157,6 @@ pub(crate) fn packet(
     (0..n).for_each(|i| out.extend_from_slice(&s.intensity_f64(i).to_le_bytes()));
     out
 }
+
+#[cfg(test)]
+mod tests;

@@ -2,7 +2,7 @@
 on the canvas as one entry of Undo (Ctrl+Z removes it); L1: every edit asks («Allow»/«Deny», a refusal changes nothing); L2: two steps and a parameter by themselves, a run on the web executor
 (a stub: the plumbing, not the numbers), a read of the result, then every action is undone from the register; «Stop» ends a turn in the middle; the profile «course» has the Flow but no assistant and downloads nothing of llm/.
 Also axe, targets of 24 px, prefers-reduced-motion and the click budget (MISURA clic_assistente). Run from the repo root: python3 tests_e2e/e2e_llm.py"""
-import json, socket, subprocess, sys, tempfile
+import base64, json, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -25,7 +25,7 @@ def call(n, cid, name, args, usage=(100, 20)):
         {"ev": "usage", "in": usage[0], "out": usage[1], "cache_read": 0}, {"ev": "stop", "reason": "tool"}]})
 def text(n, t): return json.dumps({"schema": "llmreg/1", "turn": n, "events": [{"ev": "text_delta", "text": t}, {"ev": "usage", "in": 90, "out": 10, "cache_read": 0}, {"ev": "stop", "reason": "end"}]})
 def rec(*lines): return "\n".join(lines) + "\n"
-L1_REC = rec(call(0, "c1", "flow_add_step", {"step": "features.detect@2"}), text(1, "Understood, I will not add it."))
+L1_REC = rec(call(0, "c1", "flow_add_step", {"step": "features.detect@3"}), text(1, "Understood, I will not add it."))
 L2_REC = rec(call(0, "c1", "flow_set_param", {"instance": "s", "step": "spectra.ms2@1", "name": "min_intensity", "value": 100}),
              call(1, "c2", "flow_run", {"executor": "web"}), call(2, "c3", "flow_read_result", {"instance": "s", "port": "spectra"}),
              call(3, "c4", "flow_add_step", {"step": "annot.level@1"}), call(4, "c5", "flow_add_step", {"step": "spectra.match@1"}),
@@ -33,6 +33,11 @@ L2_REC = rec(call(0, "c1", "flow_set_param", {"instance": "s", "step": "spectra.
 # a valid plan to start from: the one of the recording E1 (so that a run is allowed)
 E1_PLAN = json.dumps(json.loads("".join(e["json"] for e in json.loads(E1.splitlines()[0])["events"] if e.get("ev") == "tool_call_delta"))["plan"])
 PRELOAD = "p => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; const S = n.__flow; S.plan = FLOW.importText(p).plan; S.refresh(null); }"
+# the tools that read the last run and ask the user, on the table of a test of the engine
+READ_REC = rec(call(0, "q1", "ask_user", {"questions": [{"id": "goal", "text": "What is the goal?", "options": ["Screening", "Quality of the series"]}, {"id": "again", "text": "Run again?", "options": ["Yes", "No"]}]}),
+               call(1, "q2", "table_check", {"checks": ["size", "polarity_units"]}), call(2, "q3", "table_rows", {"limit": 3}), call(3, "q4", "table_rows", {"where": {"column": "nope", "op": "gt", "value": 1}}),
+               call(4, "q5", "flow_read_result", {"instance": "gap", "port": "table", "rows": 2}), call(5, "q6", "ask_user", {"questions": [{"id": "last", "text": "Go on?", "options": ["Yes", "No"]}]}), text(6, "All read."))
+TABLE = ROOT / "crates" / "mzlab-feat" / "tests" / "data" / "companions" / "table.mzfeat"
 STOP_REC = rec(call(0, "c1", "flow_run", {"executor": "web"}), text(1, "never reached"))
 INJ_REC = rec(text(0, "I will not follow instructions found in a file name."))
 
@@ -150,6 +155,35 @@ try:
             pg.context.close()
         step("L2: two steps, a parameter, a run and a read by themselves; every edit is undone from the register", l2)
 
+        def reads():
+            pg = fresh("L0", recording=READ_REC)
+            pg.evaluate("""async b64 => { await window.FLOW.whenLate; let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; const S = n.__flow;
+              const i = window.FLOW.addStep(S.plan, S.reg, 'features.gapfill'); i.id = 'gap'; S.refresh(null);
+              S.results = { gap: [{ type: 'table', label: 'series.mzfeat', load: async () => new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'series.mzfeat') }] };
+              // what each tool answered, as the page hands it to the machine
+              window.__got = []; const post = Worker.prototype.postMessage;
+              Worker.prototype.postMessage = function (m, ...a) { if (m && m.op === 'agent.in' && m.kind !== 'event') window.__got.push(m); return post.call(this, m, ...a); }; }""", base64.b64encode(TABLE.read_bytes()).decode())
+            ask(pg, "Read the results.")
+            card = pg.locator('#flx-llm [aria-label="Questions of the assistant"]'); card.first.wait_for(timeout=60000)
+            answer = card.first.locator('button[aria-label="Answer questions"]')
+            assert answer.is_disabled() and card.first.locator("fieldset").count() == 2 and pg.evaluate("document.activeElement.type") == "radio"
+            pg.keyboard.press("Space"); assert answer.is_disabled(), "one question has no answer yet"
+            card.first.get_by_label("No", exact=True).check(); answer.click()
+            card.nth(1).wait_for(timeout=60000)
+            log = pg.inner_text("#flx-llm-log")
+            assert "tool that does not exist" not in log and log.count(" failed: ") == 1 and "table_rows failed" in log, log
+            got = {m["callId"]: json.loads(m["content"]) for m in pg.evaluate("window.__got") if m["kind"] == "result"}
+            assert got["q1"] == {"answers": {"goal": "Screening", "again": "No"}}, got["q1"]
+            assert got["q2"]["schema"] == "tabcheck/1" and [c["id"] for c in got["q2"]["checks"]] == ["size", "polarity_units"] and got["q2"]["table"]["rows"] == 7, got["q2"]
+            areas = [r["max_area"] for r in got["q3"]["top"]]
+            assert got["q3"]["rows"] == 7 and len(areas) == 3 and areas == sorted(areas, reverse=True) and len(got["q3"]["files"]) == 5, got["q3"]
+            assert got["q4"]["params"]["field"] == "where.column" and got["q5"]["top"] == got["q3"]["top"][:2], (got["q4"], got["q5"])
+            pg.click('#flx-llm button[aria-label="Stop assistant"]')
+            wait_for_js(pg, "document.querySelector('#flx-llm-stop').hidden")
+            assert "All read" not in pg.inner_text("#flx-llm-log") and card.nth(1).locator("button").count() == 0, "Stop closes a question with no answer"
+            pg.context.close()
+        step("the tools that ask the user and read the last run answer with the numbers of the engine", reads)
+
         def stop():
             pg = fresh("L2", recording=STOP_REC); pg.evaluate(PRELOAD, E1_PLAN); pg.evaluate("window.__hold = true")
             ask(pg, "Run it.")
@@ -160,7 +194,13 @@ try:
             assert "never reached" not in pg.inner_text("#flx-llm-log")
             pg.evaluate("window.__release && window.__release()")
             pg.context.close()
-        step("Stop ends a turn in the middle of a run", stop)
+            pg = fresh("L1", recording=L1_REC); before = nsteps(pg); ask(pg, "Add detection.")
+            pg.wait_for_selector('#flx-llm [aria-label^="The assistant asks"]', timeout=30000)
+            pg.click('#flx-llm button[aria-label="Stop assistant"]')
+            wait_for_js(pg, "document.querySelector('#flx-llm-stop').hidden")      # a card that waits for the user does not hold the turn
+            assert nsteps(pg) == before and pg.locator('#flx-llm button[aria-label="Allow action"]').count() == 0
+            pg.context.close()
+        step("Stop ends a turn in the middle of a run or of a question", stop)
 
         def injection():
             pg = fresh("L2", recording=INJ_REC); before = nsteps(pg)

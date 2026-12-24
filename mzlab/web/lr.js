@@ -6,7 +6,7 @@
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
 const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
-const ACCEPT = /\.(mzml|dam)$/i;
+const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
 // the developer text that Python's UserError carries for the errors of /api/formula (the page translates the key)
 const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => ({
@@ -19,10 +19,10 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
   "err.iso.adductTooMany": "the adduct removes more atoms than there are",
 }[k] || k);
 
-import { originRoute } from "./lr-origin.js";
+import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { inOrder, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -31,8 +31,8 @@ import { retryLost } from "./engine-recupera.js";
 /** @type {Map<string, any>} */
 const earlyTics = new Map();
 async function readEarlyScan(/** @type {(m: any) => Promise<any>} */ rpc, /** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) {
-  const apex = earlyTics.get(name)?.apex;
-  if (apex) return q.k == null && q.parent == null && q.rt === apex.rt ? apex.buf : null;
+  const apex = earlyTics.get(name)?.apex;      // read with the TIC: its scan and, from the table of an mzML (`k`), the first MS2 of it
+  if (apex && q.k == null && (q.parent == null ? q.rt === apex.rt : q.parent === apex.k)) return (q.parent == null ? apex.buf : apex.child) || null;
   return rpc({ op: "natscan", name, ...q }).then(r => r.buf || null, () => null);
 }
 
@@ -69,10 +69,36 @@ const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @
 };
 /** an mzML's whole-file fraction from its stage (mzmlFrac, progresso.js: each stage weighs its measured cost); a stage it does not know (a queued notice) counts as nothing */
 const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type {number} */ local) => { const f = /** @type {any} */ (globalThis).mzmlFrac; return f ? f(size, phase, local) : 0; };
-/** The app's data folder could not be read, written or was damaged (`err.store.*` in the engine error `raw`): the user reads it in the message area, never only a failed request. */
+/** The app's data folder could not be read, written or was damaged (`err.store.*` in the engine error `raw`), or a module did not download: the user reads it in the message area, never only a failed request. */
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
-  try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
+  try { const j = JSON.parse(raw); if (/^(err\.store\.|errori\.load$)/.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
+/** Why the conversion of a vendor file lost something (`losses.cause` of its read report): the index of the converted mzML, which is whole, cannot say it. */
+function convertedCause(/** @type {string} */ name) {
+  try { return JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses?.cause || ""; } catch (_) { return ""; }
+}
+/** The causes that count although every scan was read: an archive with a member missing or damaged. */
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing"]);
+/** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
+const NOTE_KEYS = {
+  "warn.raw.eventsRefused": "conv.row.noEvent",
+  "warn.raw.damaged": "conv.row.damaged",
+  "warn.file.damaged": "conv.row.damaged",
+  "warn.file.damagedTrace": "conv.row.damagedTrace",
+  "warn.file.arrayWidth": "conv.row.arrayWidth",
+  "warn.wiff.noMasses": "conv.row.noMasses",
+  "warn.wiff.directory": "conv.row.wiffParts",
+  "warn.raw.headerRebuilt": "conv.row.headerRebuilt",
+  "warn.raw.detectorLost": "conv.row.detectorLost",
+  "warn.file.memberMissing": "conv.row.memberMissing",
+  "warn.file.checksum": "conv.row.checksum",
+  "warn.agilent.damaged": "conv.row.leftOut",
+  "warn.agilent.noPeaks": "conv.row.noPeaks",
+  "warn.agilent.noProfile": "conv.row.noProfile",
+  "warn.bruker.noCalibration": "conv.row.noCalibration",
+  "warn.shimadzu.profile": "conv.row.profileUnread",
+  "warn.bruker.recalibration": "conv.row.recalibration",
+};
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
 const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
   async load() {
@@ -82,17 +108,41 @@ const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<s
     } catch (_) { /* no record: the files open as they are */ }
   },
   async save() {
-    const v = JSON.stringify(Object.fromEntries([...missing].filter(([, miss]) => miss).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
+    const v = JSON.stringify(Object.fromEntries([...missing].filter(([n, miss]) => miss || BROKEN.has(causes.get(n) || "")).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
     try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
   },
 });
+const base = (/** @type {any} */ n) => String(n || "").split(/[\\/]/).pop() || "";
+/** App.safe_name: the name of a file we accept, or null. */
+const safeName = (/** @type {any} */ name) => {
+  const n = base(name).trim();
+  if (!n || n.startsWith(".") || !ACCEPT.test(n)) return null;
+  return n.replace(/[\x00-\x1f<>:"|?*]/g, "_");
+};
+/** The file each converted sample was made from (a .mzXML, a maker's file a module wrote as mzML), kept with the session's files: list name -> name of the file or folder opened. A sample read as it is has it in its entry (`source`, rust-worker.js `lr_entry`). */
+const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
+  /** @type {Record<string, string>} */ let from = {};
+  const save = async () => { try { await rpc({ op: "lr_kv_set", key: "sources", value: JSON.stringify(from) }); } catch (_) { /* a full disk: known until the reload */ } };
+  return {
+    of: (/** @type {string} */ n) => from[n] || "",
+    async load() { try { from = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "sources" })).info).value || "{}"); } catch (_) { from = {}; } },
+    /** `src`: how the module wrote `n` (conversione.js `CONV.sources`), nothing for a file opened as it is */
+    async note(/** @type {string} */ n, /** @type {any} */ src) {
+      const name = src ? String(src.mem?.[0]?.name || "").split("/")[0] : "";
+      if (name === (from[n] || "")) return;
+      if (name) from[n] = name; else delete from[n];
+      await save();
+    },
+  };
+};
 export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
   let items = null;                      // Item.info() of every item (objects), null = no session
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
-  const api = { files, missing, causes, noteKey: (/** @type {string} */ n) => ({ "warn.raw.eventsRefused": "conv.row.noEvent", "warn.raw.damaged": "conv.row.damaged", "warn.file.damaged": "conv.row.damaged", "warn.file.damagedTrace": "conv.row.damagedTrace", "warn.file.arrayWidth": "conv.row.arrayWidth", "warn.raw.headerRebuilt": "conv.row.headerRebuilt", "warn.agilent.damaged": "conv.row.leftOut", "warn.bruker.noCalibration": "conv.row.noCalibration" })[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
+  const origins = madeFrom(m => rpc(m));
+  const api = { files, sourceOf: (/** @type {string} */ n) => { const f = base(n).split("#")[0]; return files.get(f)?.source || origins.of(f); }, missing, causes, broken: (/** @type {string} */ n) => BROKEN.has(causes.get(n) || ""), noteKey: (/** @type {string} */ n) => NOTE_KEYS[causes.get(n) || ""] || "", earlyTics, earlyScan: (/** @type {string} */ name, /** @type {{ k?: number, rt?: number, parent?: number }} */ q) => readEarlyScan(m => rpc(m), name, q), earlyTic: (/** @type {string} */ name) => earlyTics.get(name) };
   const rpc = async (msg, onp) => {
     const tr = /** @type {any} */ (window).MZLAB_TRACE, t0 = tr ? performance.now() : 0;      // tests: where the time goes
     const r = await rb.rpc(msg, onp);
@@ -105,23 +155,18 @@ export function createLr({ rb, notify = () => {} }) {
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
   const session = () => ({ session: items, app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION, commit: "dev" });
-  const base = n => String(n || "").split(/[\\/]/).pop() || "";
-  // App.safe_name: the name of a file we accept, or null
-  const safeName = name => {
-    const n = base(name).trim();
-    if (!n || n.startsWith(".") || !ACCEPT.test(n)) return null;
-    return n.replace(/[\x00-\x1f<>:"|?*]/g, "_");
-  };
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
   api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
 
+  const methodsAgain = () => mr.refresh().catch((/** @type {any} */ e) => told(notify, e.raw));      // their module may not download (no connection): files and notebook open all the same, the next request tries again
+
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
     const list = JSON.parse(r.info);
-    for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) await losses.load();
+    for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) { await losses.load(); await origins.load(); }
     for (const f of list) {
-      if (/\.dam$/i.test(f.name)) continue;                                           // a method: read on demand
+      if (METHOD.test(f.name)) continue;                                           // a method: read on demand
       if (!/\.mzml$/i.test(f.name)) continue;
       try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
         if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
@@ -129,7 +174,7 @@ export function createLr({ rb, notify = () => {} }) {
         files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
       } catch (_) { /* unreadable: it is left out of the list */ }
     }
-    await mr.refresh();
+    await methodsAgain();
     if (fresh) return;
     try {
       const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
@@ -147,13 +192,13 @@ export function createLr({ rb, notify = () => {} }) {
       const hit = nat || gz || !/\.mzml$/i.test(n) ? null : await warmClaim(rpc, n, blob), put = hit || await rpc({ op: "lr_put", name: n, blob, nat, gz, copies: copiesOf(), rank: typeof CONVROWS !== "undefined" ? CONVROWS.rank(name) : -1 }, nat ? p => tellIndex(n, W.copy * p.frac, "read", p) : p => tellIndex(n, mzF(blob.size, "load", p.frac), "load", p));
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
-      if (/\.dam$/i.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
+      if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the worker reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
-        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); causes.set(n, ix.cause || ""); if (had || missing.get(n)) await losses.save(); }
+        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || convertedCause(n)); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
-      if (key === "err.load.cancelled") { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel»: no half file stays to be indexed at the next start
+      if (key === "err.load.cancelled" || key === "err.file.gone" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», no room, or a file that changed while it was read: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
     return json({ files: sorted(), methods: mr.list() });
@@ -166,14 +211,14 @@ export function createLr({ rb, notify = () => {} }) {
       const n = safeName(s.file);
       if (!n) return fail("err.file.notAccepted", { name: s.file }, `file type not accepted: ${s.file}`);
       if (!files.has(n)) return fail("err.session.fileNotFound", { name: n }, `file not found: ${n}`);
-      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null });
+      rows.push({ file: n, label: s.label ?? null, type: s.type ?? "sample", time: num(s.time), conc: num(s.conc), cunit: s.cunit ?? null, rep: s.rep ?? null, sha256: s.sha256 || "" });
     }
     if (!rows.length) return fail("err.session.noFiles", {}, "add at least one file");
     if (Array.isArray(body.all) && body.all.length > rows.length && !body.append && await mixesResolutions(rpc, body.all.map(safeName), n => n && files.has(n), n => files.get(n))) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     const add = [], appended = !!(body.append && items);
     let h = appended ? hr : false, l = appended ? lr : false;
     for (const r of rows) {
-      const out = JSON.parse((await rpc({ op: "lr_items", name: r.file, sample: { label: r.label, type: r.type, time: r.time, conc: r.conc, cunit: r.cunit, rep: r.rep } })).info);
+      const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
@@ -206,12 +251,13 @@ export function createLr({ rb, notify = () => {} }) {
     const n = safeName(body.name);
     if (!n) return fail("err.file.notAccepted", { name: body.name }, `file type not accepted: ${body.name}`);
     await rpc({ op: "lr_remove", name: n });
-    files.delete(n); earlyTics.delete(n); await mr.refresh();
+    files.delete(n); earlyTics.delete(n); await methodsAgain();
     if (items) {
       items = items.filter(it => base(it.file.split("#")[0]) !== n);      // a mixed file's items are named `file#tag`
       if (!items.length) { items = null; hr = lr = false; }
     }
-    rb.noteRemove(n); rb.noteExplore(items ? { samples: items.map(it => ({ file: it.file })) } : null);      // the files left open again at their new indexes (the page follows by name: reindexAfterFree)
+    // the files left are opened again at their new indexes (the page follows by name: reindexAfterFree) at the next request: «Remove all files» is a run of removals, and each one opened again files about to go
+    rb.noteRemove(n); if (items) rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); else rb.noteExplore(null);
     return json({ files: sorted(), methods: mr.list() });
   }
 
@@ -246,7 +292,7 @@ export function createLr({ rb, notify = () => {} }) {
         if (path === "/api/origin") return await originRoute(u.searchParams, { rb, rpc, json, items });
         { const r = await engineRoute(path, u.searchParams, { rb, rpc, items }); if (r !== undefined) return r; }          // maps, composition, sub-formulas: the Rust engine from the indexes (null = unavailable)
         if (path === "/api/notebook") { const v = JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value; return { status: 200, text: v || "{}" }; }
-        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };
+        if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space" })).info };  if (path === "/api/functions") return await functionsGet(rpc, safeName(u.searchParams.get("name") || ""));
         if (path === "/api/mzml_valida") {          // «Validate mzML»: the report of `mzlab-cli file validate --json` (the `valida` module in the browser, the native engine in the app)
           const n = safeName(u.searchParams.get("name") || ""), r = n ? await validaMzml(n, rpc) : null;
           return r === null ? fail("err.file.unknown", { detail: u.searchParams.get("name") || "" }) : { status: 200, text: r };
@@ -264,7 +310,7 @@ export function createLr({ rb, notify = () => {} }) {
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
-      if (path === "/api/meta") return meta(body);
+      if (path === "/api/meta") return meta(body);  if (path === "/api/functions") return await functionsSet(safeName(body.name), String(body.set || ""), { rpc, files, items: () => items, take: next => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } });
       if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;

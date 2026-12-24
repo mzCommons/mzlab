@@ -40,6 +40,8 @@ pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
             iso_half: None,
             range: None,
             window_s: None,
+            acquired: Vec::new(),
+            fill: None,
             polarity: d
                 .get(HEADER_POLARITY..HEADER_POLARITY + 4)
                 .and_then(|b| <[u8; 4]>::try_from(b).ok())
@@ -84,12 +86,16 @@ pub(super) fn activation(experiments: &mut [Experiment], method: &Option<Method>
             (_, true) => e.iso_half = Some(UNIT_HALF_WIDTH),
             _ => {}
         }
-        let Some(methodinfo::Kind::Scan {
+        let Some(x) = m.experiments.iter().find(|x| x.index == i) else {
+            continue;
+        };
+        let methodinfo::Kind::Scan {
             range, ce, ces, dp, ..
-        }) = m.experiments.iter().find(|x| x.index == i).map(|x| &x.kind)
+        } = &x.kind
         else {
             continue;
         };
+        e.fill = x.fill;
         e.range = *range;
         e.dp = one(dp);
         if e.level >= 2 {
@@ -109,6 +115,7 @@ mod tests {
             index,
             kind,
             damaged: Vec::new(),
+            fill: None,
         };
         let scan = methodinfo::Kind::Scan {
             range: Some([110.0, 640.5]),

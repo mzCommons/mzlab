@@ -108,3 +108,42 @@ fn preview_gives_the_bytes_of_the_engine_route_and_needs_a_source() {
     assert_eq!(run(&["sample", "preview"]).0, 2);
     assert_eq!(run(&["sample", "preview", "a", "--candidates"]).0, 2);
 }
+
+/// A batch in one container, its blank injected twice: one row per sample, under the names `peak table` gives them, and both blanks are blanks.
+#[test]
+fn a_wiff_with_several_samples_gives_a_row_for_each() {
+    let dir = std::env::temp_dir().join(format!("mzlab_table_wiff_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let made = std::process::Command::new("python3")
+        .arg(tools.join("wiff_grande.py"))
+        .arg(&dir)
+        .args(["--name", "Batch5", "--names", "MQ,Std_A,MQ"])
+        .args(["--samples", "3", "--scans", "4", "--points", "20"])
+        .output()
+        .expect("python3 is needed by this test");
+    assert!(
+        made.status.success(),
+        "{}",
+        String::from_utf8_lossy(&made.stderr)
+    );
+    let wiff = dir.join("Batch5.wiff");
+    let (code, out, err) = run(&["sample", "table", wiff.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let doc: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    let rows: Vec<(&str, &str)> = doc["samples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| (s["file"].as_str().unwrap(), s["kind"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("MQ (Batch5 _1).mzML", "blank"),
+            ("Std_A.mzML", "std"),
+            ("MQ (Batch5 _3).mzML", "blank")
+        ]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

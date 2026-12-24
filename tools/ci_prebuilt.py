@@ -57,20 +57,21 @@ LANES = {
         ],
     ],
     "wasm-a": [
-        # the engine and the small route modules (one mzlab-core), the libraries (mzlab-core without features), the MSn figure
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm", "mzlab-rawxic-wasm", "mzlab-rawscan-wasm", "mzlab-rawms2-wasm", "mzlab-rawiso-wasm", "mzlab-rawchecks-wasm",
-              "mzlab-rawprofile-wasm", "mzlab-rawcomp-wasm", "mzlab-specpeak-wasm", "mzlab-filemethod-wasm", "mzlab-sequence-wasm", "mzlab-ionfacts-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm", "mzlab-rolewords-wasm", "mzlab-samplepair-wasm", "mzlab-textread-wasm", "mzlab-zip-wasm", "mzlab-search-wasm", "mzlab-cmdfuzzy-wasm", "mzlab-calc-wasm", "mzlab-ion-wasm", "mzlab-cascadefig-wasm", "mzlab-specdeconv-wasm",
-              "mzlab-manions-wasm", "mzlab-methodview-wasm", "mzlab-lib-wasm", "mzlab-pack-wasm", "mzlab-msnfigura-wasm"),
+        # the engine and the small route modules (one mzlab-core)
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-mobility-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm",
+              "mzlab-filemethod-wasm", "mzlab-figure-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm",
+              "mzlab-search-wasm", "mzlab-specdeconv-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
-              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_package", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
-        # the modules on mzlab-core with every isotope, then the MSn graph
-        _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm"),
-        # Attributio and the regulatory lists
-        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
+              "mzlab-feat-import-wasm", *_finder("interp", "flow_tab", "finder")),
+        # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
+        _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-cascadefig-wasm", "mzlab-lib-wasm"),
+        # Attributio and the regulatory lists, then the package module (a variant no other lane has)
+        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula"),
+              "mzlab-zip-wasm"),
     ],
-    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters, Shimadzu and ANDI), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "andi", "wiffwrite"), ("sciex", "sciex-cold", "sciexmetodo", "thermo", "thermo-cold", "mzpeak"))],
+    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "wiffwrite"), ("sciex", "thermo"))],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {
@@ -168,6 +169,9 @@ def build(group: str, out: Path) -> int:
     """Runs the lanes of the group side by side and stores every file under OUT with one manifest; non-zero if any build fails."""
     lanes = range(len(LANES[group]))
     out.mkdir(parents=True, exist_ok=True)
+    # The lanes start together and each cargo creates the directories of its own CARGO_TARGET_DIR: made here, because two of them creating `target/fam`
+    # at the same moment end with «failed to create directory target/fam: File exists» (a cold cache, where the restore has not made it already).
+    lane_dir(group, 0).parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
         done = list(pool.map(lambda i: build_lane(group, i, out), lanes))
     mapa = {k: v for m, _ in done for k, v in m.items()}

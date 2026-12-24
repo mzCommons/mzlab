@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "functions/1",
+  "title": "functions/1: how each function of a Waters file is read",
+  "description": "One entry per function that can be a lock mass (the reference scans) or scans of the sample: those of MS2 scans, and those of MS1 scans beside the main survey. The automatic reading stays beside the one in use. Empty when the file has none.",
+  "type": "object",
+  "required": ["schema", "functions"],
+  "properties": {
+    "schema": { "const": "functions/1" },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["function", "scans", "level", "auto", "read", "by_user"],
+        "properties": {
+          "function": { "type": "string", "description": "The number of the function in the file (`function=N` of the scan ids)." },
+          "scans": { "type": "integer", "minimum": 1 },
+          "level": { "enum": [1, 2], "description": "MS level of its scans." },
+          "auto": { "enum": ["lock", "ms1", "ms2"], "description": "The reading of mzLab." },
+          "read": { "enum": ["lock", "ms1", "ms2"], "description": "The reading in use." },
+          "by_user": { "type": "boolean", "description": "True when the user chose a reading that is not the automatic one." }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

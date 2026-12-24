@@ -24,7 +24,7 @@ I18N.add("en", {
   "tr.dec.accepted": "Accepted",
   "tr.dec.uncertain": "Uncertain",
   "tr.dec.rejected": "Rejected",
-  "tr.keys": "Up and Down arrows move, B changes the blank, L opens the library mirror of the MS2. A accepts, U marks uncertain, R rejects; the same key again takes the call back, Backspace clears it, Ctrl+Z undoes. A decision is not an identification level. Saved on this device only.",
+  "tr.keys": "Up and Down arrows move, B changes the blank, L opens the library mirror of the MS2. A accepts, U marks uncertain, R rejects; the same key again takes the call back, Backspace clears it, Ctrl+Z undoes. Saved on this device only.",
   "tr.undo": "Undo",
   "tr.export": "Export CSV",
   "tr.close": "Close",

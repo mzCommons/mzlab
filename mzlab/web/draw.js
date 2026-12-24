@@ -2,20 +2,21 @@
 // @ts-noany
 // "Disegno": Ketcher (structures, fragments, arrows, text). Bundled in web/vendor: no internet needed.
 // The page only draws and labels: the student does the chemistry (no formula/adduct/fragment tables here, on purpose).
-// OpenChemLib (also bundled) only turns what is drawn into SMILES and estimates properties of it (logP ...).
+// OpenChemLib (also bundled) turns what is drawn into SMILES and estimates its solubility (logS); logP, TPSA and donors/acceptors come from the engine.
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
-import { mountSummary } from "./disegno-riepilogo.js";
+import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
+import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
-import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
+import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
-import { labelMenu, copyRows } from "./disegno-copia.js";
+import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
-const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js"));
+const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
 const Q = (/** @type {string} */ s) => document.querySelector(s);
 let AP = /** @type {any} */ (null);                       // clipboard and molecule selection for a finger (disegno-appunti.js), set when the editor is mounted
@@ -23,7 +24,7 @@ let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | 
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
 let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
-new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden || !fitOnShow) return; fitOnShow = false; if (K) setTimeout(() => { try { if (kFit) kFit(); fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden) return; const zoom = fitOnShow; fitOnShow = false; if (K) setTimeout(() => { try { kFit(); if (zoom) fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;
@@ -32,15 +33,15 @@ function start() {
   const p = starting = new Promise((resolve, reject) => {
     let done = false, unwatch = () => {};
     const end = () => { done = true; removeEventListener("message", on); fr.removeEventListener("load", loaded); unwatch(); if (me === attempt) clearTimeout(startTimeout); };
-    const ready = () => { end(); K = fr.contentWindow.ketcher; resolve(K); };
+    const ready = () => { end(); K = oneAtATime(fr.contentWindow.ketcher); resolve(K); };
     const on = (/** @type {MessageEvent} */ e) => { if (!done && e.source === fr.contentWindow && e.data && e.data.type === "ketcher-ready") ready(); };
     addEventListener("message", on);
-    const fail = () => { if (done) return; end(); reject(new Error(I18N.t("draw.error.ketcherNotStarted"))); };
+    const fail = () => { if (done) return; end(); reject(new Error(I18N.t(navigator.onLine === false ? "draw.error.ketcherOffline" : "draw.error.ketcherNotStarted"))); };
     const watch = (/** @type {boolean} */ renew = false) => { unwatch(); unwatch = watchLoad(fr, fail, renew); };
     const early = () => { try { mountTablet(/** @type {Document} */ (fr.contentDocument)); } catch (_) { /* not ready */ } }, loaded = () => { watch(); early(); };
     if (Q("#v-draw").hidden) fitOnShow = true;
     Q("#v-draw").classList.add("kpre");                    // while the page is hidden it is laid out off screen at full size (app.css): Ketcher fits its bars to a real size
-    Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote("");
+    Q("#kload").hidden = false; Q("#kfail").hidden = true; dnote(""); const km = Q("#kfail span"); if (km) km.textContent = I18N.t("draw.error.ketcherNotStarted");
     const dots = Q("#kld-dots");
     if (dots) {
       kldN = 0; [...dots.children].forEach(d => { d.style.visibility = "hidden"; });
@@ -53,7 +54,7 @@ function start() {
     // first-paint.js already started the frame on a direct #/draw address (and may have seen the ready message before this listener existed)
     if (reload) { reload = false; restored = false; /** @type {any} */ (window).MZLAB_KETCHER_READY = false; guardStorage(); fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; watch(true); }   // «Try again»: the frame is loaded anew
     else if (!fr.getAttribute("src")) { fr.removeAttribute("loading"); fr.src = "static/vendor/ketcher/index.html"; watch(true); }
-    else queueMicrotask(watch);                            // started by first-paint.js: it may have failed already (looked at once `starting` holds this attempt)
+    else queueMicrotask(watch); if (navigator.onLine === false && !(/** @type {any} */ (window).MZLAB_KETCHER_READY)) fetch("static/vendor/ketcher/index.html").then(r => { if (!r.ok) fail(); }, fail); // started by first-paint.js; probe when offline since watchLoad skips about:blank
     early(); fr.addEventListener("load", loaded, { once: true });   // before Ketcher focuses its clipboard textarea
     // a slow first download must not break the editor for good: after the wait the attempt is dropped and the next call (Quick draw, export, the tab) starts it again
     clearTimeout(startTimeout);
@@ -68,10 +69,10 @@ function start() {
     hideMacro(fr); applyFont(k); fitZoom(k, fr); changed(); drawLabels(); frameExtras(fr); mountCut(fr); mountNew(/** @type {Document} */ (fr.contentDocument), k); dnote("");
     [150, 700].forEach(ms => setTimeout(drawLabels, ms));                 // Ketcher redraws its canvas after the first fit: the labels (formula, mass) of the saved options are put back on
     const doc = fr.contentDocument;
-    if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
+    if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, told: window.sayLoading, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
     onReady(); return k; });
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
-  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
+  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; const km = Q("#kfail span"); if (km) km.textContent = I18N.t(navigator.onLine === false ? "draw.error.ketcherOffline" : "draw.error.ketcherNotStarted"); Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
   whole.then(() => FRAME.next(() => FRAME.next(() => fr.classList.remove("kwait"))), () => {});
   whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) { Q("#kload").hidden = true; Q("#v-draw").classList.remove("kpre"); } }))).catch(() => {});
   return whole;
@@ -322,16 +323,14 @@ async function changed() {
   drawLabels();                                                          // the labels drawn right at a change can miss the structure Ketcher is still adding (Quick draw, paste): this one runs when it has settled
   try { if (!NB.ket && K.editor.struct().isBlank()) return; } catch (_) { /* no isBlank: save as before */ }       // nothing drawn and nothing saved: no empty notebook entry
   NB.ket = ket; nbSave();
-  Pulito.check();
+  Pulito.check(ket);
   showInfo();
 }
 // small warning line under the SMILES field (invalid SMILES, Ketcher not started); empty = hidden
 const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textContent = msg || ""; w.hidden = !msg; };
 
 // ------------------------------------------------------------------ SMILES of the selection and property estimates
-// Pieces = connected parts of the drawing (or of the selected atoms only). Each piece is written as a molfile from Ketcher's structure; Ketcher's own
-// engine (Indigo, same as the SMILES of the whole canvas) turns it into SMILES and OpenChemLib reads that for MoleculeProperties.
-// Open valences of a cut piece are closed with H (implicit H).
+// Indigo converts each connected piece to SMILES for OpenChemLib. Implicit H closes cut valences.
 /** @param {Set<number> | null} [only] */ function pieces(only) {
   const st = K.editor.struct(), ids = [...st.atoms.keys()].filter(i => !only || only.has(i)), up = new Map(ids.map(i => [i, i]));
   const root = (/** @type {number} */ i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
@@ -415,7 +414,7 @@ let infoRun = 0;
 // only marks "again" and the run repeats once with the final selection.
 let infoBusy = false, infoAgain = false;
 async function showInfo() {
-  analysis(); summary.refresh(); preview();
+  summary.refresh(); analysis(); preview();
   if (infoBusy) { infoAgain = true; return; }
   infoBusy = true;
   try { do { infoAgain = false; await showInfo1(); } while (infoAgain); }
@@ -426,6 +425,7 @@ async function showInfo() {
 }
 async function showInfo1() {
   const pc = Q("#prop-card"); if (!K || !pc) return;
+  if (shownPiece()) { pc.hidden = true; return; }
   await loadOCL(); if (!K.editor) return;
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
@@ -436,15 +436,15 @@ async function showInfo1() {
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
     p.mol = null; if (p.vb) continue;
     p.smi = await pieceSmiles(p.ids);
-    if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi); } catch (_) { /* no properties */ } }
+    if (p.smi) { try { p.mol = OCL.Molecule.fromSmiles(p.smi, NO_XY); } catch (_) { /* no properties */ } }
     p.counter = !!p.c && p.c.q !== 0 && p.ids.length === 1;                     // Cl-, Na+ ... counter-ion: not a molecule of its own
     p.nmol = null;
     if (neutOn && p.c && p.c.q !== 0 && !p.counter) {                          // neutral form (charge excluded)
       const plan = neutralPlan(p.ids, p.c.q), nsmi = plan ? await pieceSmiles(p.ids, plan) : null;
-      if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi); } catch (_) { /* permanent */ } }
+      if (nsmi) { try { p.nmol = OCL.Molecule.fromSmiles(nsmi, NO_XY); } catch (_) { /* permanent */ } }
     }
   }
-  if (run !== infoRun) return;                                                 // the selection changed meanwhile: a newer call wins
+  if (run !== infoRun || infoAgain) return;                                                 // the selection changed meanwhile: a newer call wins
   // property estimates: the selected pieces, or every structure of the drawing
   const charged = all.some(p => p.c && p.c.q !== 0);
   const rows = []; let usedNeutral = false, perm = false, vbOff = false;
@@ -454,11 +454,11 @@ async function showInfo1() {
     if (neutOn && p.counter) continue;                                          // counter-ions are dropped
     const ion = p.c.q !== 0, m = ion ? (neutOn ? p.nmol : null) : p.mol;       // an ion: its neutral form, or nothing when the charge is kept
     if (ion && neutOn && !m) perm = true;
-    const pr = m ? new OCL.MoleculeProperties(m) : null, v = (/** @type {number} */ x, /** @type {number} */ d) => m ? x.toFixed(d) : "&ndash;";
-    if (m && ion) usedNeutral = true;
+    const dsc = m ? await descriptorsOf(m) : null, sol = m ? new OCL.MoleculeProperties(m).logS : 0; if (run !== infoRun || infoAgain) return;   // logS is still OpenChemLib (the engine has no estimate of it); the selection can change while the engine answers
+    const v = (/** @type {number} */ x, /** @type {number} */ d) => m ? x.toFixed(d) : "&ndash;"; if (m && ion) usedNeutral = true;
     const fo = m ? m.getMolecularFormula().formula : p.c.formula;       // a cut piece is closed with H: the formula is that of the SMILES shown
     const sign = ion && !m ? (p.c.q > 0 ? "<sup>+</sup>" : "<sup>&minus;</sup>") : "";
-    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(m && pr.logP, 2)}</b></td><td class="num">${v(m && pr.logS, 2)}</td><td class="num">${v(m && pr.polarSurfaceArea, 0)}</td><td class="num">${m ? pr.donorCount + "/" + pr.acceptorCount : "&ndash;"}</td></tr>`);
+    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(dsc && dsc.logp, 2)}</b></td>${m && logSImpossible(sol, dsc && dsc.logp) ? `<td class="num muted" title="${EH(I18N.t("common.logs.impossible"))}">&ndash;</td>` : `<td class="num">${v(sol, 2)}</td>`}<td class="num">${v(dsc && dsc.tpsa, 0)}</td><td class="num">${dsc ? dsc.hbd + "/" + dsc.hba : "&ndash;"}</td></tr>`);
   }
   pc.hidden = !rows.length && !charged;
   if (!pc.hidden) Q("#prop-body").innerHTML = (rows.length ? `<table class="sm"><tr><th>${EH(I18N.t(set.size ? "draw.props.selection" : "draw.props.structure"))}</th><th class="num">logP</th><th class="num">logS</th><th class="num">TPSA</th><th class="num" title="${EH(I18N.t("draw.props.da.title"))}">D/A</th></tr>${rows.join("")}</table>` : "")
@@ -589,6 +589,7 @@ function ketWithLabels(/** @type {string} */ ket) {
 mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
 const preview = fragmentPreview(() => K, fragHelpers, doCut);
 const summary = mountSummary(() => K, pieces, pieceMolfile, precision, convertOf);
+mountMolecule(convertOf, loadOCL);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));
@@ -623,14 +624,12 @@ function exportOffset(/** @type {string} */ svgText, /** @type {Record<string, a
     if (dx >= 0 && dy >= 0 && dx < SPAN && dy < SPAN) votes.set(k, (votes.get(k) || 0) + 1);
   }
   // symmetric molecules (rings) match well at several shifts: keep only shifts that leave every atom inside the picture
-  // (Ketcher crops the picture tightly around the drawing), then take the best supported one
   const vb = (doc.documentElement.getAttribute("viewBox") || "0 0 0 0").split(/[\s,]+/).map(Number);
   const inside = (/** @type {number} */ ox, /** @type {number} */ oy) => atoms.every(([ax, ay]) => ax + ox >= vb[0] - 3 && ax + ox <= vb[0] + vb[2] + 3 && ay + oy >= vb[1] - 3 && ay + oy <= vb[1] + vb[3] + 3);
   const ranked = [...votes].sort((p, q) => q[1] - p[1]).slice(0, 40), need = Math.max(2, Math.min(atoms.length, 3));
   const pick = ranked.find(([k, c]) => c >= need && inside(...shift(k)));
   if (!pick) return null;
   const [bx, by] = shift(pick[0]);
-  // refine with the matching pairs
   let sx = 0, sy = 0, m = 0;
   for (const [ax, ay] of atoms) for (const [ex, ey] of ends) if (Math.abs(ex - ax - bx) <= 1.5 && Math.abs(ey - ay - by) <= 1.5) { sx += ex - ax; sy += ey - ay; m++; }
   return { ox: sx / m, oy: sy / m };
@@ -656,7 +655,7 @@ function svgLabel(/** @type {Document} */ doc, /** @type {DrawLine} */ parts, /*
   return t;
 }
 function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string, any>} */ ket) {
-  const off = exportOffset(svgText, ket); if (!off) return null;
+  const off = exportOffset(svgText, ket), mols = structures(), nodes = ket.root?.nodes;
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml"), root = doc.documentElement;
   const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   if (vb.length !== 4 || vb.some(isNaN)) return null;
@@ -668,9 +667,11 @@ function addExportLabels(/** @type {string} */ svgText, /** @type {Record<string
     const w = textWidth(parts, size);
     x0 = Math.min(x0, x - w / 2 - 8); x1 = Math.max(x1, x + w / 2 + 8); y0 = Math.min(y0, yy - size - 4); y1 = Math.max(y1, yy + size * 0.6 + 4);
   });
-  for (const d of structures()) put(labelParts(d), off.ox + d.cx * EXPORT_SCALE, off.oy + (d.y + 0.6) * EXPORT_SCALE + 14, 16, "#3b3b3b");
-  for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
-  // grow the picture to hold the labels (background rectangle included)
+  // Labelled atoms can shorten bonds. Only a lone molecule can use the tight crop as its centre.
+  if (!off && (mols.length !== 1 || nodes?.length !== 1 || !/^mol\d+$/.test(nodes[0].$ref) || !(vb[2] > 0 && vb[3] > 0))) return null;
+  for (const d of mols) put(labelParts(d), off ? off.ox + d.cx * EXPORT_SCALE : vb[0] + vb[2] / 2,
+    off ? off.oy + (d.y + 0.6) * EXPORT_SCALE + 14 : vb[1] + vb[3] + 24, 16, "#3b3b3b");
+  if (off) for (const a of arrowDeltas()) put([a.parts], off.ox + a.x * EXPORT_SCALE, off.oy + (a.y - 0.75) * EXPORT_SCALE + 12, 14, "#2b5c8a");
   const bg = [...doc.querySelectorAll("rect")].find(r => !r.closest("defs"));
   root.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
   const sx = (x1 - x0) / vb[2], sy = (y1 - y0) / vb[3];
@@ -752,7 +753,7 @@ function syncFmt() {
 }
 Q("#ex-fmt").addEventListener("change", syncFmt); syncFmt(); Q("#ex-cancel").onclick = () => Q("#ex-dlg").close();
 Q("#ex-open").onclick = () => { freshName(); syncFmt(); Q("#ex-dlg").showModal(); Q("#ex-save").focus(); };
-Q("#ex-form").addEventListener("submit", (/** @type {Event} */ e) => { e.preventDefault(); Q("#ex-dlg").close(); doExport(Q("#ex-fmt").value); });
+Q("#ex-form").addEventListener("submit", (/** @type {Event} */ e) => { e.preventDefault(); Q("#ex-dlg").close(); const job = doExport(Q("#ex-fmt").value); if (K) window.sayLoading(job); });      // before the editor is in, its own notice shows
 Q("#ex-ion").addEventListener("change", () => { NB.drawIon = Q("#ex-ion").value === "none" ? "" : Q("#ex-ion").value; nbSave(); });
 Q("#kfail-retry").onclick = () => { retried = true; start().then(() => { retried = false; Q("#kframe").focus(); }, () => {}); };   // the button goes away with the notice: the focus moves to the editor, or back to the button of a new failure
 let quickBusy = false, quickAgain = false;          // one «Draw» at a time: a double click would add the structure twice; a suggestion picked meanwhile is drawn next
@@ -770,7 +771,7 @@ async function quickDraw() { let record = Q("#ex-load").dataset.record || ""; co
   return typed; }
 
 // Tabui's «Draw»: `when()` resolves when the editor is ready; `load(smiles)` shows a structure in it (undo restores the previous drawing)
-window.TPDraw = { menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
+window.TPDraw = { files: async (/** @type {File[]} */ list) => { await start(); await addFiles(list); }, menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
 document.addEventListener("tpview", e => { if (/** @type {any} */ (e).detail.view === "draw") { start(); initCerca((k, p) => I18N.t(k, p), dnote); } });
 try { if (S.view === "draw") { start(); initCerca((k, p) => I18N.t(k, p), dnote); } } catch (_) { /* S not there yet: the first tpview starts it */ }   // a direct address (#/draw, Cmd+Shift+R): the editor starts without waiting for the engine
 document.addEventListener("nbloaded", () => { if (K) { restored = false; restore(); } });
@@ -797,12 +798,11 @@ function labelHit(/** @type {MouseEvent} */ ev) {
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
   if (!auto) sideAuto.byPerson(hidden);
-  Q("#v-draw").classList.toggle("noside", hidden);
+  sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
   const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
-  setTimeout(() => { if (kFit) kFit(); if (K) { try { fitZoom(K, Q("#kframe")); } catch (_) { /* not critical */ } } }, 60);
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
 const sideAuto = sideAutoHide(() => Q("#v-draw").classList.contains("noside"), sideApply);

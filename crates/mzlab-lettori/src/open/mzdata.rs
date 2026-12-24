@@ -10,13 +10,15 @@ use mzlab_core::method::{self, obj, sha1_hex, text, Source, SrcFile, V};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
+    losses_if_cut, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position,
+    Reader, ReaderEntry, Sample, ScanEntry, CONTRATTO,
 };
 
+use super::cut_end::unclosed;
 use super::mzdata_head::{cabin, Cabin};
 use super::mzdata_pass::{pass, Row};
 use super::mzdata_scan::{self as sc, Desc};
+use super::mzml_extra::{by_id, has_scan};
 use super::mzxml_scan::{attr, name, tags};
 
 const HEAD: usize = 4096;
@@ -60,9 +62,12 @@ pub struct MzdataReader {
     bpi: Vec<f64>,
     summed: bool,
     dropped: usize,
+    /// The file ends before its root element closes.
+    cut: bool,
     declared: usize,
     cabin: Cabin,
-    ids: std::collections::HashSet<String>,
+    /// The positions of `indice` sorted by id.
+    by_id: Vec<u32>,
     sha1: Option<Option<String>>,
     last: RefCell<Option<(usize, SpectrumExtra)>>,
 }
@@ -160,8 +165,9 @@ impl MzdataReader {
                         .map(|(a, n)| vec![(a.to_string(), n.to_string())])
                         .unwrap_or_default(),
                     energy: p.energy.map(|e| ("MS:1000045".to_string(), e)),
-                    spectrum_ref: (!p.spectrum_ref.is_empty() && self.ids.contains(&r))
-                        .then_some(r),
+                    spectrum_ref: (!p.spectrum_ref.is_empty()
+                        && has_scan(&self.indice, &self.by_id, &r))
+                    .then_some(r),
                     ..Precursore::default()
                 })
             })
@@ -237,6 +243,10 @@ impl Reader for MzdataReader {
             .max(self.dropped)
     }
 
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        losses_if_cut(self.cut, self, c)
+    }
+
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
         self.sums()?;
@@ -249,6 +259,9 @@ impl Reader for MzdataReader {
         let byte = self.byte(k)?;
         let t = String::from_utf8_lossy(&byte);
         let d = sc::desc(&t)?;
+        if let Some(why) = d.broken {
+            return Err(Error::new("err.file.xml").with("detail", why));
+        }
         *self.last.borrow_mut() = Some((k, self.extra(&d)));
         let v = self
             .indice
@@ -326,6 +339,16 @@ impl Reader for MzdataReader {
         } else {
             one
         };
+        // a spectrum whose time is no time takes the one before it, as its row does behind the readers' guard
+        let mut last = 0.0;
+        let time = k
+            .iter()
+            .map(|&i| {
+                let rt = self.indice[i].rt;
+                last = if rt.is_finite() { rt } else { last };
+                last
+            })
+            .collect();
         Ok(Chromatogram {
             index,
             id: id.to_string(),
@@ -333,7 +356,7 @@ impl Reader for MzdataReader {
             q1: None,
             q3: None,
             unit: UNITS.to_string(),
-            time: k.iter().map(|&i| self.indice[i].rt).collect(),
+            time,
             intensity: k
                 .iter()
                 .map(|&i| if tic { self.indice[i].tic } else { self.bpi[i] })
@@ -377,7 +400,7 @@ impl Reader for MzdataReader {
         h.extra_software = c
             .software
             .iter()
-            .map(|(n, v)| ("MS:1000531".to_string(), n.clone(), v.clone()))
+            .map(|(n, v)| ("MS:1000799".to_string(), n.clone(), v.clone()))
             .collect();
         h.run_params.push((method::USERPARAM.to_string(), doc));
         Ok(Some(h))
@@ -391,13 +414,9 @@ impl Reader for MzdataReader {
     }
 }
 
-/// The index entries of the spectra, from the description at the start of each (the arrays are not read), and the ids the file has.
-fn build_index(
-    data: &mut Box<dyn ReadAt>,
-    rows: &[Row],
-) -> Result<(Vec<ScanEntry>, std::collections::HashSet<String>)> {
+/// The index entries of the spectra, from the description at the start of each (the arrays are not read).
+fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry>> {
     let mut index = Vec::with_capacity(rows.len());
-    let mut ids = std::collections::HashSet::new();
     for (k, r) in rows.iter().enumerate() {
         let mut n = 16384u64.min(r.end - r.start);
         let d = loop {
@@ -407,19 +426,21 @@ fn build_index(
                 let d = sc::desc(&t)?;
                 break (
                     native(&d, k),
-                    d.level,
+                    // a level that cannot be read: a precursor still says that it is not an MS1
+                    d.level
+                        .or((d.broken.is_some() && !d.precursors.is_empty()).then_some(2)),
                     d.rt,
                     d.polarity,
                     filter(&d),
                     d.precursors.iter().rev().find_map(|p| p.mz),
+                    d.broken.is_some(),
                 );
             }
             n = (n * 4).min(r.end - r.start);
         };
-        ids.insert(d.0.clone());
         index.push(ScanEntry {
             id: d.0,
-            rt: d.2.unwrap_or(0.0),
+            rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
             livello: d.1.unwrap_or(1).max(1),
             polarita: d.3,
             tic: 0.0,
@@ -433,7 +454,7 @@ fn build_index(
             }),
         });
     }
-    Ok((index, ids))
+    Ok(index)
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -447,7 +468,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .unwrap_or("x.xml")
         .to_string();
     let dim = m.dim;
+    let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    let cut = unclosed(&mut *data, dim, "mzData")?;
     let (rows, dropped) = pass(&mut data, dim, limits)?;
     if rows.is_empty() {
         return Err(Error::new("err.file.xml").with("detail", "no spectra"));
@@ -462,7 +485,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         true
     });
     // `<spectrumList count>` sits before the first spectrum, in the head read above
-    let (index, ids) = build_index(&mut data, &rows)?;
+    let index = build_index(&mut data, &rows)?;
     let bpi = vec![0.0; index.len()];
     let stem = name
         .rsplit_once('.')
@@ -480,14 +503,15 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             size: None,
         }],
         rows,
+        by_id: by_id(&index),
         indice: index,
         bpi,
         summed: false,
         dropped,
+        cut,
         declared,
         cabin: cabin(&head),
-        ids,
-        sha1: None,
+        sha1,
         last: RefCell::new(None),
     }))
 }

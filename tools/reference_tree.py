@@ -21,7 +21,7 @@ import external_reference as er  # noqa: E402
 
 INPUTS, REFS = "dati/formati", "dati/riferimenti_msconvert/formati"
 # The checks on what was measured; the others compare what the header of a spectrum or of a trace says about it.
-DATA = ("count", "level", "rt", "points", "mz", "intensity", "chrom_count", "chrom_paired")
+DATA = ("count", "level", "rt", "points", "mz", "intensity", "chrom_count", "chrom_paired", "chrom_length", "chrom_intensity")
 SRM_ONLY = "msconvert writes the scans of an SRM or SIM run as chromatograms only; here they are spectra too"
 
 
@@ -31,13 +31,18 @@ def _norm(s: str) -> str:
 
 def sample_of(tail: str, names: list) -> int | None:
     """The 1-based sample whose reference ends in `tail`: msconvert writes `name`, then `name (2)`, `name (3)` for the
-    samples that repeat a name; a file of one sample has no tail."""
-    seen, by = {}, {}
-    for i, nm in enumerate(names, 1):
+    samples that repeat a name; a file of one sample has no tail. The exact label wins; else the label with the
+    characters a file name cannot hold removed, and only if one sample fits: two that collide are never guessed."""
+    seen, labels = {}, []
+    for nm in names:
         seen[nm] = seen.get(nm, 0) + 1
-        by.setdefault(_norm(nm if seen[nm] == 1 else f"{nm} ({seen[nm]})"), i)
-    if _norm(tail) in by:
-        return by[_norm(tail)]
+        labels.append(nm if seen[nm] == 1 else f"{nm} ({seen[nm]})")
+    for same in (lambda x: x, _norm):
+        hit = [i for i, lab in enumerate(labels, 1) if same(lab) == same(tail)]
+        if len(hit) == 1:
+            return hit[0]
+        if hit:
+            return None
     return 1 if len(names) == 1 and not tail else None
 
 
@@ -67,6 +72,7 @@ def jobs(cli: Path, base: Path, refs: Path) -> list:
                 out.append({**d, "name": rel, "reference": f"{REFS}/{ref.relative_to(refs).as_posix()}", **more})
             continue
         names = sample_names(cli, src)
+        taken = set()
         for k, ref in enumerate(mine, 1):
             one = {**d, "name": f"{rel} #{k}", "reference": f"{REFS}/{ref.relative_to(refs).as_posix()}", "nonzero_points": True}
             n = sample_of(ref.stem[len(src.stem):].lstrip("-"), names) if names is not None else None
@@ -74,8 +80,12 @@ def jobs(cli: Path, base: Path, refs: Path) -> list:
                 one["skip"] = "refused"
             elif n is None:
                 one["skip"] = "no sample of that name"
+            elif n in taken:
+                one["skip"] = "sample already compared"
             elif len(names) > 1:
                 one["sample"] = str(n)
+            if n is not None and "skip" not in one:
+                taken.add(n)
             out.append(one)
     return out
 

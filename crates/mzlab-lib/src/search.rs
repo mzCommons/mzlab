@@ -35,6 +35,8 @@ pub struct Query {
     pub prec: f64,
     pub pol: i8,
     pub spec: Spec,
+    /// A search over a window of precursors: the peaks as read (m/z and intensity, by m/z), cleaned again for each candidate (`part`).
+    pub wide: Option<Spec>,
 }
 
 impl Query {
@@ -53,7 +55,76 @@ impl Query {
                 it: i.iter().map(|v| v / mx).collect(),
                 prec,
             },
+            wide: None,
         })
+    }
+
+    /// The query of a search over `prec` ± `w` Da. In a window wider than the precursor region a candidate has fragments above the centre, and a peak
+    /// above a candidate must not hide its weak ones: every peak that `part` keeps for some precursor of the window stays.
+    pub fn within(prec: f64, w: f64, pol: i8, mz: &[f64], it: &[f64]) -> Option<Query> {
+        let o = CleanOpts::default();
+        if w <= o.precursor_removal_da {
+            return Query::new(prec, pol, mz, it);
+        }
+        let all = CleanOpts {
+            noise: 0.0,
+            centroid_da: 0.0,
+            max_peaks: usize::MAX,
+            ..o
+        };
+        let (mz, it) = clean(prec + w, mz, it, &all);
+        let low = mz.partition_point(|&m| m < prec - w - o.precursor_removal_da);
+        let mut top = it[..low].iter().copied().fold(0.0, f64::max);
+        let (m, i): (Vec<f64>, Vec<f64>) = mz
+            .iter()
+            .zip(&it)
+            .filter(|p| {
+                top = top.max(*p.1);
+                *p.1 >= o.noise * top
+            })
+            .unzip();
+        let seen = CleanOpts {
+            centroid_da: o.centroid_da,
+            ..all
+        };
+        let (m, i) = clean(0.0, &m, &i, &seen);
+        let mx = i.iter().copied().fold(0.0, f64::max);
+        (mx > 0.0).then(|| Query {
+            prec,
+            pol,
+            spec: Spec {
+                mz: m,
+                it: i.iter().map(|v| v / mx).collect(),
+                prec,
+            },
+            wide: Some(Spec { mz, it, prec }),
+        })
+    }
+
+    /// The number of peaks below the precursor region of a candidate: the same number, the same `part`.
+    fn below(&self, prec: f64) -> usize {
+        let end = prec - CleanOpts::default().precursor_removal_da;
+        self.wide
+            .as_ref()
+            .map_or(0, |w| w.mz.partition_point(|&m| m < end))
+    }
+
+    /// In a wide search, the peaks a candidate of precursor `prec` is compared with: cleaned as `new` cleans them for that precursor.
+    pub fn part(&self, prec: f64) -> Option<Spec> {
+        let w = self.wide.as_ref()?;
+        let (mz, it) = clean(prec, &w.mz, &w.it, &CleanOpts::default());
+        Some(Spec { mz, it, prec })
+    }
+
+    /// The peak of `spec` nearest to `mz`.
+    fn nearest(&self, mz: f64) -> usize {
+        let m = &self.spec.mz;
+        let k = m.partition_point(|&v| v < mz);
+        if k > 0 && (k == m.len() || mz - m[k - 1] < m[k] - mz) {
+            k - 1
+        } else {
+            k
+        }
     }
 }
 
@@ -109,6 +180,7 @@ pub fn identity_with<S: Source>(
     let top = o.top.max(1);
     // Scores only: spectra and pairs are loaded for the winners, so a wide window over a big library stays small.
     let mut scorer = Scorer::new(&q.spec);
+    let mut part: Option<(usize, Spec)> = None; // wide search: the peaks for the candidates with this many below them
     let mut light: Vec<Hit> = Vec::new();
     let mut s = Spec::default();
     let order = |a: &Hit, b: &Hit| {
@@ -122,7 +194,12 @@ pub fn identity_with<S: Source>(
             let rec = lib.rec(i)?;
             lib.peaks_into(i, &mut s.mz, &mut s.it)?;
             s.prec = rec.prec;
-            let sc = scorer.score(&q.spec, &s, frag);
+            let n = q.below(rec.prec);
+            if q.wide.is_some() && part.as_ref().is_none_or(|p| p.0 != n) {
+                part = q.part(rec.prec).map(|p| (n, p));
+                scorer = Scorer::new(part.as_ref().map_or(&q.spec, |p| &p.1));
+            }
+            let sc = scorer.score(part.as_ref().map_or(&q.spec, |p| &p.1), &s, frag);
             // observed (query) - theoretical (library), over the library value (study item A3)
             let d = q.prec - rec.prec;
             light.push(Hit {
@@ -158,9 +235,17 @@ pub fn identity_with<S: Source>(
     let mut scratch = MatchScratch::default();
     for h in light.iter_mut() {
         h.spec = spec_of(lib, h.index, h.prec)?;
-        h.pairs = pair_scores(&q.spec, &h.spec, frag).pairs;
-        h.entropy_denoised = entropy_denoised(&q.spec.it, &h.spec.it, &h.pairs);
-        h.nl_shared = common_losses_with(&q.spec, &h.spec, frag.at(q.prec), &mut scratch);
+        // a wide search has no precursor of its own: the losses are counted from the candidate's
+        let part = q.part(h.prec);
+        let spec = part.as_ref().unwrap_or(&q.spec);
+        h.pairs = pair_scores(spec, &h.spec, frag).pairs;
+        h.entropy_denoised = entropy_denoised(&spec.it, &h.spec.it, &h.pairs);
+        h.nl_shared = common_losses_with(spec, &h.spec, frag.at(spec.prec), &mut scratch);
+        if part.is_some() {
+            h.pairs
+                .iter_mut()
+                .for_each(|p| p.0 = q.nearest(spec.mz[p.0]));
+        }
     }
     Ok(light)
 }
@@ -220,25 +305,43 @@ pub fn analogs_with<S: Source>(
     o: &AnalogOpts,
     acc: &mut FlashAcc,
 ) -> Result<Vec<AnalogHit>> {
+    analogs_kept(lib, q, o, acc, None)
+}
+
+/// `analogs_with` over the spectra `keep` admits: the `candidates` scored are taken among them, so a filter that few spectra pass never loses an analogue to
+/// the ones it excludes. `keep` reads the metadata: it is asked of the first cut only, and of the whole list just when that cut was full and lost some.
+pub fn analogs_kept<S: Source>(
+    lib: &Library<S>,
+    q: &Query,
+    o: &AnalogOpts,
+    acc: &mut FlashAcc,
+    keep: Option<&dyn Fn(u32) -> bool>,
+) -> Result<Vec<AnalogHit>> {
     let pol = if o.pol != 0 { o.pol } else { q.pol };
     let ranges = lib.ranges(pol, q.prec - o.max_delta, q.prec + o.max_delta)?;
     let light = lib.light()?;
     let frag = FragTol::from_params(o.frag_da, o.frag_ppm);
     let pq = q.prec;
-    let sc = flash_top(
-        lib,
-        q,
-        FlashMode::Hybrid,
-        frag,
-        &ranges,
-        acc,
-        Some(o.candidates),
-        |s| {
+    let mut best = |cut: Option<usize>| {
+        flash_top(lib, q, FlashMode::Hybrid, frag, &ranges, acc, cut, |s| {
             s.pairs >= o.min_hybrid_pairs
                 && (light.recs[s.index as usize].precq as f64 / crate::clean::MZ_SCALE - pq).abs()
                     >= o.min_delta
-        },
-    )?;
+        })
+    };
+    let mut sc = best(Some(o.candidates))?;
+    if let Some(keep) = keep {
+        let n = sc.len();
+        sc.retain(|s| keep(s.index));
+        if n >= o.candidates && sc.len() < n {
+            sc = best(None)?;
+            sc = sc
+                .into_iter()
+                .filter(|s| keep(s.index))
+                .take(o.candidates)
+                .collect();
+        }
+    }
     let mut out = Vec::new();
     for s in sc {
         let rec = lib.rec(s.index)?;

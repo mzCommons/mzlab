@@ -5,15 +5,8 @@
 set -eu
 out=${1:-site/static}/wasm-lettori
 mkdir -p "$out"
-. tools/wasm_paralleli.sh   # the wasm-bindgen + wasm-opt of a family run in the background while cargo builds the next one
-for n in $(python3 tools/moduli.py --list lettori); do
-  IFS='|' read -r uscita pacchetto flags tetto opt <<<"$(python3 tools/moduli.py --row "$n")"
-  # shellcheck disable=SC2086
-  MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p "$pacchetto" $flags </dev/null   # the cdylib alone, so LTO runs (tools/cargo_wasm.sh)
-  # cargo writes the same file for every family: wasm_pack copies it at once
-  wasm_pack "${1:-site/static}/$uscita" target/wasm32-unknown-unknown/release/mzlab_lettori_wasm.wasm "$tetto" "lettori ${n#lettori-}" "$opt"
-done
-wasm_wait
+. tools/wasm_paralleli.sh   # the families are built in lanes side by side (tools/wasm_lanes.py)
+wasm_lanes lettori "${1:-site/static}"
 python3 - "$out" <<'P'
 import hashlib, json, os, sys
 o = sys.argv[1]

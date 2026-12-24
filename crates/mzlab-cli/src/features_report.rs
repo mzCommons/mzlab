@@ -18,7 +18,7 @@ use crate::convert::Notice;
 /// One member of the series: how it is called, what the index says and whether its profile scans are centroided.
 struct Member {
     name: String,
-    /// The column of the table (`sample_label`), only for a sample chosen with `--sample`.
+    /// The column of the table, only where it is not the file name: a sample chosen with `--sample` (`sample_label`), a file with a twin (`told_apart`).
     column: Option<String>,
     note: Note,
     centroid: bool,
@@ -48,6 +48,10 @@ fn members(
                     ),
                     Some(c.to_string()),
                 ),
+                // a file whose name another one has: its label is the whole name of the column
+                Some((c, None)) if !c.is_empty() => {
+                    (files[k].display().to_string(), Some(c.to_string()))
+                }
                 _ => (files[k].display().to_string(), None),
             };
             let signature = if measure {
@@ -93,6 +97,10 @@ fn label_of(x: &Member) -> Option<LabelCheck> {
 fn centroid_why(x: &Member) -> String {
     match label_of(x) {
         Some(c) => format!("{}: {}", x.name, label_reason(&c)),
+        None if x.note.notices.iter().any(|n| n.key == lr_note::BINS_JOINED) => format!(
+            "{}: the MS1 scans keep one point per bin of the detector, so the points of one peak are joined",
+            x.name
+        ),
         None => format!(
             "{}: {} of {} MS1 scans in profile mode",
             x.name, x.note.profile, x.note.scans
@@ -239,7 +247,7 @@ pub(crate) fn plan_text(
     Ok(o.0)
 }
 
-/// `,"column":"..."` of a member chosen with `--sample`: the label its column has in the table (a run without `--sample` keeps its bytes).
+/// `,"column":"..."` of a member whose column is not its file name: the label the column has in the table.
 fn column(o: &mut Out, x: &Member) {
     if let Some(c) = &x.column {
         o.raw(",\"column\":").str(c);
@@ -326,6 +334,15 @@ fn near_json(o: &mut Out, log: &Log) {
     }
 }
 
+/// A noise level in whole counts, or to six figures when it is under 100.
+fn shown(v: f64) -> f64 {
+    if v < 100.0 {
+        mzlab_core::smallint::rounded_one(v)
+    } else {
+        v.round()
+    }
+}
+
 /// The levels measured on the file, with their proof (a value written in the params has no basis and is the user's).
 fn measured_levels(
     o: &mut Out,
@@ -335,14 +352,16 @@ fn measured_levels(
     let d = &recipe.detect;
     if let Some((mode, sigma, sigmas)) = recipe.floor_basis {
         let why = format!(
-            "measured on the noise lump of the intensities (mode {mode:.0}, width {sigma:.3} decades): the mode plus {sigmas} sigma; every file is measured on its own; set floor in --params to choose"
+            "measured on the noise lump of the intensities (mode {}, width {sigma:.3} decades): the mode plus {sigmas} sigma; every file is measured on its own; set floor in --params to choose",
+            shown(mode)
         );
         choice(o, "floor", &d.floor.to_string(), &why);
     }
     if let Some((mode, _)) = recipe.min_height_basis {
         let why = format!(
-            "measured: {} times the mode of the noise lump ({mode:.0}), to two figures, never below {}; set min_height in --params to choose",
-            mzlab_feat::params_height::MIN_HEIGHT_FACTOR,
+            "measured: {} times the mode of the noise lump ({}), to two figures, never below {} (a four-hundredth of the highest intensity when that is less); set min_height in --params to choose",
+            mzlab_feat::params_height::UNIT_HEIGHT_FACTOR,
+            shown(mode),
             mzlab_feat::recipe_lr::LR_MIN_HEIGHT
         );
         choice(o, "min_height", &d.min_height.to_string(), &why);
@@ -408,8 +427,9 @@ fn choices_json(o: &mut Out, recipe: &Recipe, m: &[Member], log: &Log) {
             );
         }
     }
-    // a high-resolution file enters only when it is mostly profile, so the report of a centroid file keeps its bytes
-    let screened = |x: &&Member| x.note.unit || is_profile(x.note.profile, x.note.scans);
+    // a high-resolution file enters only when it is mostly profile or was centroided, so the report of a peak list keeps its bytes
+    let screened =
+        |x: &&Member| x.note.unit || is_profile(x.note.profile, x.note.scans) || x.centroid;
     for x in m.iter().filter(screened) {
         let why = centroid_why(x);
         choice(o, "centroid", if x.centroid { "on" } else { "off" }, &why);

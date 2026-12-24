@@ -30,7 +30,7 @@ def plan():
     inputs = [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"},
                                                                        {"name": "out.csv", "type": "structure"}, {"name": "mine.csv", "type": "structure"}]
     steps = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
-             {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
+             {"id": "det", "step": "features.detect@3", "in": {"index": ["idx.index"]}},
              {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
              {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
              {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json", "imported": ["file:out.csv", "file:mine.csv"]}},
@@ -49,7 +49,8 @@ def pkg(tmp_path_factory):
     return d
 
 
-def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
+def bytes_of_both(pkg, tmp_path, parent):
+    """The plan run by the CLI and by the calls of the page for `parent`; the folder of the page, whose files have the bytes of the CLI ones."""
     subprocess.run([sys.executable, str(ROOT / "tools" / "feat_synthetic.py"), str(tmp_path / "s"), "--only", "identita"], check=True, cwd=ROOT, capture_output=True)
     d = tmp_path / "run"
     (d / "work").mkdir(parents=True)
@@ -58,7 +59,7 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
     # no sample for the dark control (its name proposes the role) and one for a file the series lacks (left out): the pairing output has both notes
     rows = [sample(n, i) for i, n in enumerate(NAMES) if not n.endswith("dark")] + [{**sample("SIN_t05min", len(NAMES)), "file": "SIN_gone.mzML"}]
     (d / "samples.json").write_text(json.dumps({"samples": rows, "schema": "samples/1"}), encoding="utf-8")
-    (d / "parent.json").write_text(json.dumps({"formula": "C22H31N3O4S", "rt": 1.0}), encoding="utf-8")
+    (d / "parent.json").write_text(json.dumps(parent), encoding="utf-8")
     shutil.copy(ROOT / "tests" / "dati" / "biotransformer_output.csv", d / "out.csv")
     (d / "mine.csv").write_text(MINE, encoding="utf-8")
     (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
@@ -69,7 +70,18 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
     run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(RULES), str(d), str(site), recipe, *NAMES)
     for name in ["gen.json", "lnk.mzfeat", "lnk.pairing.json", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
+    return site
+
+
+def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
+    site = bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "rt": 1.0})
     notes = json.loads((site / "lnk.pairing.json").read_text(encoding="utf-8"))
     assert notes["schema"] == "tp-pairing/1"
     assert [(n["action"], n["file"], n["role"]) for n in notes["pairing"]] == [("left_out", "SIN_gone.mzML", "sample"), ("proposed", "SIN_dark.mzML", "dark")]
     assert b"BioTransformer; reaction=Oxidative deamination" in (site / "lnk.mzfeat").read_bytes()
+
+
+def test_a_parent_inside_the_row_of_another_ion_gives_the_same_bytes(pkg, tmp_path):
+    """No time in the parent file and no row with its ion as reference (crates/mzlab-cli/src/flow_link_member_tests.rs): the link finds it among the members."""
+    site = bytes_of_both(pkg, tmp_path, {"formula": "C21H29N3O3S"})
+    assert b'"parent_mz":404.2' in (site / "lnk.mzfeat").read_bytes()

@@ -94,13 +94,17 @@
                 "type": "integer",
                 "description": "Number of MS2 scans."
               },
+              "no_times": {
+                "const": true,
+                "description": "Only when no scan of the file states a retention time (mzML does not require one): every time is then null."
+              },
               "rt_min": {
-                "type": "number",
-                "description": "First retention time, minutes."
+                "type": ["number", "null"],
+                "description": "First retention time, minutes; null when the file states no time."
               },
               "rt_max": {
-                "type": "number",
-                "description": "Last retention time, minutes."
+                "type": ["number", "null"],
+                "description": "Last retention time, minutes; null when the file states no time."
               },
               "mz_min": {
                 "type": [
@@ -128,6 +132,18 @@
               },
               "polarity": {
                 "type": "string"
+              },
+              "polarity_scans": {
+                "type": "object",
+                "properties": {
+                  "positive": {
+                    "type": "integer"
+                  },
+                  "negative": {
+                    "type": "integer"
+                  }
+                },
+                "description": "Only for an item with scans of both polarities: how many of each. Flow plans such an item once for each polarity."
               },
               "precursors": {
                 "type": "array",
@@ -192,6 +208,10 @@
               },
               "chromatograms": {
                 "type": "integer"
+              },
+              "ei": {
+                "const": true,
+                "description": "Only for an electron ionization (GC-MS) file, as its source or its scan filters say. Flow reads such a file as positive when no scan declares a polarity."
               },
               "kind": {
                 "type": "string"

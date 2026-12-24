@@ -18,5 +18,5 @@ description: How an mzLab DEV chat starts and finishes one task, from reading AG
 1. `python3 tools/pre_pr.py` (`--full` forces the browser tests). Changed e2e only: `python3 tools/verifica.py --changed`.
 2. Record why a refresh is needed. Use `python3 tools/fondi_main.py` for a verified conflict. Otherwise refresh only if the coordinator confirms GitHub requires an updated branch. Never rebase or force-push.
 3. Add one `Queue IDs: TASK-A, TASK-B` line for the assigned work and link its GitHub issue. Use `Refs #NUMBER` for every group and partial delivery. List remaining checks. Use `Closes #NUMBER` only for a fully delivered single-task issue. Send follow-ups to the coordinator for issue reconciliation.
-4. Push `claude/<topic>`, open the PR ready for review (not draft) via `gh api` (`POST repos/mzCommons/mzlab/pulls`), filling `.github/pull_request_template.md`. Never merge it yourself; after opening it follow the `steward` skill.
+4. Push `claude/<topic>`, open the PR ready for review (not draft) via `gh api` (`POST repos/mzCommons/mzlab/pulls`), filling `.github/pull_request_template.md`. Subscribe to it at once (`subscribe_pr_activity`). Never merge it yourself; after opening it follow the `steward` skill.
 5. Report in one line: PR number, head SHA, CI status, what remains.

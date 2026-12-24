@@ -2,8 +2,8 @@
 read the landing stays until the first file is read (no card, the drop area does not move); that file opens by itself (OPENNOW.showFirst: only it is shown, with its starting layout) and
 the others wait in the list; at the end nothing of the loading is left («Loading finished», spinner, card); «Sample table» of the side panel shows the table and a click on a file goes back to the panels; a proposal of roles and times
 that lands after the files opened still reaches the open files; a high-resolution file dropped on a low-resolution session is set aside with «Switch»; a folder of more than
-50 data files asks «Open all / Choose» and «Choose» leaves them unticked; from the drop on there is no full-page veil and no «Full reset», also when the first
-file is of another tab (MRM, MS2). Synthetic files."""
+50 data files asks «Open all / Choose» and «Choose» leaves them unticked; from the drop on there is no full-page veil and no «Delete everything», also when the first
+file is of another tab (MRM, MS2); a blank opened alone is shown. Synthetic files."""
 # covers: mzlab/web/open-now.js, mzlab/web/upload-rows.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -30,7 +30,7 @@ HOLD = """(() => { const f = window.fetch; window.fetch = function (u, o) { if (
   const initial = tops();
   document.querySelector('#pick').addEventListener('change', () => { window.__pick = performance.now(); }, true);
   // while the files are read and before the first one opens: the drop area never moves; no card shows
-  // from the drop on: no full-page veil and no «Full reset» (a stuck start) either, also when the first file opens
+  // from the drop on: no full-page veil and no «Delete everything» (a stuck start) either, also when the first file opens
   const look = () => { const vis = (q) => [...document.querySelectorAll(q)].some(e => e.getClientRects().length);
     if (window.__pick != null) { if (vis('#loading')) window.__early.push('veil'); if (vis('#ldreset, #avvio-fase-reset')) window.__early.push('reset'); }
     if (!(UPBUSY > 0 || OPENNOW.busy() > 0) || document.querySelector('#dpanels .pnl')) return;
@@ -61,7 +61,8 @@ try:
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "panels", "the first file opened by itself"
             assert pg.evaluate("E.files.filter(f => f.vis && !f.gone).length") == 1 and pg.evaluate("E.files.find(f => f.vis && !f.gone).k") == pg.evaluate("firstOpenK(S.sess)"), "only the first file is shown"
             assert not pg.is_visible("#drop") and not pg.is_visible("#wtable"), "the landing is gone"
-            assert pg.locator(".convprog, .cp-spin, #fl-up .fl").count() == 0, "nothing of the loading is left"
+            # the last repaint of the side rows waits its turn (RUOLI.coalesce: 8 times what the one before cost), a few frames on a slow machine
+            wait_for_js(pg, "!document.querySelector('.convprog, .cp-spin, #fl-up .fl')", 2000)
             txt = pg.inner_text("body")
             assert "Loading finished" not in txt and "Loading the files" not in txt, "no end-of-loading text"
         step("the first file opens by itself, the others wait in the list", landing_then_click)
@@ -92,6 +93,15 @@ try:
             assert pg.evaluate("document.activeElement.closest('#wtable') !== null"), "Enter on the button puts the focus on the table"
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "landing"
         step("«Sample table» sits below the list and works after the X", table_button_after_close)
+        def role_and_time():
+            name = pg.evaluate("ST.files.find(f => f.time === 30).name")
+            both = f"[ST.files.find(f => f.name === '{name}'), E.files.find(f => f.file === '{name}')].map(f => f.type + ' ' + f.time).join()"
+            role = pg.locator("#flist tr", has=pg.locator(f".ldname[title='{name}']")).locator("select[data-k=type]")
+            role.select_option("blank"); wait_for_js(pg, both + " === 'blank null,blank null'", 10000)
+            role.select_option("sample"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'std' }}])"); wait_for_js(pg, both + " === 'standard null,standard null'", 10000)      # the same from the list of the files
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'sample' }}])"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+        step("a sample that becomes a blank or a standard and then a sample again has the time it had", role_and_time)
         def hr_aside():
             pg.set_input_files("#pick", [str(HR)])
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 4 && !document.querySelector('#hrmix').hidden", 60000)
@@ -121,7 +131,21 @@ try:
             assert q.evaluate("E.tab") != "full", "the first file is of another tab"
             assert q.evaluate("window.__early") == [], f"shown while opening: {q.evaluate('[...new Set(window.__early)]')}"
             q.close()
-        step("a first file of another tab opens with no full-page veil and no «Full reset»", other_kind)
+        step("a first file of another tab opens with no full-page veil and no «Delete everything»", other_kind)
+        def only_blanks():
+            # a blank alone is drawn as any first file; dropped before a sample it leaves it the place
+            blank = tmp / "Blank_01.mzML"; shutil.copy(LR[0], blank)
+            for files, first in (([blank], "Blank_01"), ([blank, LR[1]], "S_t010min")):
+                q = r.b.new_page(viewport={"width": 1500, "height": 1400}, reduced_motion="reduce")
+                q.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+                q.goto(f"http://127.0.0.1:{r.port}/"); q.wait_for_selector("#drop"); wait_for_js(q, "window.qqReady === true", 60000)
+                q.set_input_files("#pick", [str(f) for f in files])
+                wait_for_js(q, f"UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === {len(files)}", 60000)
+                q.wait_for_selector("#dpanels .pnl.chrom canvas", timeout=20000)
+                shown = q.evaluate("E.files.filter(f => f.vis && !f.gone).map(f => f.file)")
+                assert len(shown) == 1 and shown[0].startswith(first), f"shown: {shown}"
+                q.close()
+        step("a blank opened alone is shown; before a sample it is not", only_blanks)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

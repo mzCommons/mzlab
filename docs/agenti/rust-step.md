@@ -2,14 +2,14 @@
 
 Each core step of the flagship chain describes itself as Rust data next to the code that runs it; the contract is `docs/studies/workflow/contract.schema.json`; the external tests of the chain are below. A descriptor changes no result (its titles are English data). Ten steps, all `package: core`, `id@1`: `import.raw`, `convert.mzml`, `index.mzidx` (owned by `mzlab-core`), `features.estimate`, `features.detect`, `features.align`, `features.gapfill`, `table.filter`, `features.ms2_link`, `export.table_csv` (owned by `mzlab-feat`).
 
-Ten more, `package: attributio`, all requiring `hr` (principle 1: no formula, match or level at unit resolution): `spectra.chimeric`, `formula.ms1`, `formula.ms2`, `spectra.match`, `spectra.insilico`, `rt.predict`, `annot.level`, `screen.suspects`, `annot.regulatory`, `annot.hazard` (`steps/ident*.rs`). Their defaults are those of `ReviewSettings`, `AnnotationSettings`, `InSilicoOpts`, `SearchOpts` and `formula_id::Opts`; constants of the code appear only in the text. CANOPUS stays Level 4 as in `levels.md`.
+Nine more, `package: attributio`, all requiring `hr` (principle 1: no formula, match or level at unit resolution): `spectra.chimeric`, `formula.ms1`, `formula.ms2`, `spectra.match`, `spectra.insilico`, `rt.predict`, `annot.level`, `screen.suspects`, `annot.regulatory` (`steps/ident*.rs`). Their defaults are those of `ReviewSettings`, `AnnotationSettings`, `InSilicoOpts`, `SearchOpts` and `formula_id::Opts`; constants of the code appear only in the text. CANOPUS stays Level 4 as in `levels.md`.
 
 `tp.filter` and `tp.link` are at version 2 (`tp.filter`: ports `tp hypotheses`, output `filtri/1`, `interp::refilter`; `tp.link`: ports `table samples parent index hypotheses`, thresholds in `interp::ms2link::LinkParams`).
 Eight more, `package: tabui`: `tp.generate` (`hypo::generate`, `hypotheses/3`; its defaults are read from `HypoParams::default()`), `tp.filter` (F1-F5 and the decoys of `interp::filters`), `tp.link` (`interp::ms2link`, `modifica`; algorithms `pooled_ms2`, `isomer_traces`), `tp.position` (`interp::site`; algorithms `msn_tree`, `cleavage_likelihood`), `tp.network` (`rete`, `rete/1`: ports `tp`, `table`, optional `samples`; output `network` of type `transform`; parameters `ppm` and `min_fragments` read from `NetworkParams::default()`; algorithm `rule_arcs`; `docs/agenti/network.md`)
 `structure.render` (`interp::drawing`, the one form of the drawing) and `structure.draw` (Ketcher, page only: no `.wasm`, `deterministic: false`) and `structure.reactivity` (`mzlab-chem`, defaults read from `Opts::parse("")`; algorithms `gfn2_xtb`, `extended_huckel` as the engine fallback).
 They run in the `.wasm` `hr`, `interp` and `chem` with their ceilings written as data.
 
-`table.stats`, `table.pca`, `table.kmd`, `table.compare` and `table.plausible` (`steps/stats.rs`, engine `stat/`, `statcmp`) are in the same registry: the first three run natively and in the `.wasm` `flowstat`, `table.compare` in `flowcompare`, `table.kinetic_class` in `flowkinclass`, `table.plausible` in `flowtab`; `stat.md`.
+`table.stats`, `table.pca`, `table.kmd`, `table.compare` and `table.plausible` (`steps/stats.rs`, engine `stat/`, `statcmp`) are in the same registry: they run natively and in the `.wasm` `flowtab`, as `table.kinetic_class` does; `stat.md`.
 
 ## Functions
 - `step::Step`, `Port`, `Param`, `Algorithm`, `Preset`, `Reference`, `Applicability`, `Facets`, `RunsIn`, `DataType`: plain structs of `step/1` (`mzlab-core/src/step/mod.rs`); no serde, the JSON is written with `json::Out`.
@@ -63,7 +63,7 @@ They run in the `.wasm` `hr`, `interp` and `chem` with their ceilings written as
 - `tests/test_step_tabui.py`: the nine descriptors validate against `$defs/step`, DOI and `citation_key` have the shape of the study and agree with the identification chain, every error key is a string of the code.
 
 ## Traps
-- The parameter names are those of the engine structs (`rt_gap`, `rt_tol`, `tol_ppm`), not the keys of the Pipeline panel (`apply_params` in `mzlab-feat-wasm/src/run.rs`, where `rt_tol` sets two fields); the mapping belongs to the plan reader.
+- The parameter names are those of the engine structs (`rt_gap`, `rt_tol`, `tol_ppm`), not the keys of the Pipeline panel (`apply_params` in `mzlab-ops/src/run/feat/run.rs`, where `rt_tol` sets two fields); the mapping belongs to the plan reader.
 - `ppm` fields read a negative value as Da at unit resolution (rule 4 of the study forbids it in the contract); the descriptors say so and the `lr` preset of `features.detect` carries only the detection part of `Recipe::lr`.
 - `features.align` and `features.gapfill` run inside one call of `series::align_and_fill`; the MS2 pass inside `pipeline::analyse` keeps `default_half_window`, `weak`, `margin_s` of `features.ms2_link`, whose own executor (`ms2links`, `rt_window`: `recipe_map::EXECUTOR_ONLY`) links the MS2 of DDA and dedicated MS2 files to a table.
 - `features.detect` polarity default is 1 (`Recipe::default`); `recipe_on` reads an absent key as all MS1 scans.

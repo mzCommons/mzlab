@@ -285,7 +285,8 @@ pub(crate) fn push_group(
         rt.add(rt_of(files, adj, &(k as u32, b as u32)), f.area[b]);
     }
     out.mz.push(mz.mean());
-    out.rt.push(rt.mean());
+    // the drift correction may move a peak of the dead volume before the injection: a table never holds a negative time
+    out.rt.push(rt.mean().max(0.0));
 }
 
 /// The m/z or the RT of a row: the mean of its features weighted by their areas, summed in the order of the files. `massacc::correct` recomputes a row with it.

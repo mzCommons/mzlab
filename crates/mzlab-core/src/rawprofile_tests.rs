@@ -6,7 +6,17 @@ use super::*;
 
 fn class(y: &[f64]) -> Class {
     let peak: Vec<bool> = y.iter().map(|v| *v > 0.0).collect();
-    classify(y, &peak, &Shape::default())
+    classify(
+        &single(y, &peak),
+        peak.iter().all(|p| *p),
+        &Shape::default(),
+    )
+}
+
+/// A point for each value.
+fn single(y: &[f64], peak: &[bool]) -> Levels {
+    let xs: Vec<f64> = (0..y.len()).map(|i| i as f64).collect();
+    levels(&xs, y, peak, true)
 }
 
 #[test]
@@ -36,7 +46,7 @@ fn the_rule_names_the_values_and_thresholds() {
         ..Shape::default()
     };
     let y = [100.0, 130.0, 110.0, 120.0];
-    let c = classify(&y, &[true; 4], &s);
+    let c = classify(&single(&y, &[true; 4]), true, &s);
     assert_ne!(c.shape, "flat");
     assert!(c.rule.contains("max/min 1.3"), "{}", c.rule);
     // two consecutive peaks are never sporadic
@@ -145,6 +155,102 @@ fn the_route_orders_by_time_and_keeps_washes_apart() {
         .is_null());
 }
 
+/// The document of `(file, sha256, time)` samples of series B and the profile of `(file, sha256, area)` answers.
+fn timed(samples: &[(&str, &str, f64)], files: &[(&str, &str, f64)]) -> Value {
+    let cs: Vec<Sample> = samples
+        .iter()
+        .enumerate()
+        .map(|(i, (f, h, t))| {
+            let mut c = Sample::new(f, h, i as u32 + 1);
+            c.series = "B".into();
+            c.set_time(Some(*t), "min");
+            c
+        })
+        .collect();
+    let a: Vec<String> = files
+        .iter()
+        .map(|(f, h, x)| {
+            let sha = if h.is_empty() {
+                String::new()
+            } else {
+                format!(r#""sha256":"{h}","#)
+            };
+            format!(r#"{{"file":"{f}",{sha}"answer":{}}}"#, answer("peak", *x))
+        })
+        .collect();
+    let doc = route_json(
+        &format!("[{}]", a.join(",")),
+        &crate::samples::to_json(&cs),
+        "",
+    );
+    parse(doc.unwrap().as_bytes()).unwrap()
+}
+
+/// Two replicates at each time: the fold is that from one time to the next, not from one replicate to the other (0.99 before).
+#[test]
+fn replicates_of_one_time_are_one_point() {
+    let y = [
+        ("a", 0.0, 1010.0),
+        ("b", 0.0, 990.0),
+        ("c", 10.0, 490.0),
+        ("d", 10.0, 510.0),
+        ("e", 20.0, 252.0),
+        ("f", 20.0, 248.0),
+    ];
+    let v = timed(
+        &y.map(|(f, t, _)| (f, "", t)),
+        &y.map(|(f, _, a)| (f, "", a)),
+    );
+    let s = &v.get("series").unwrap().arr()[0];
+    let n = |k: &str| s.get(k).unwrap().f64();
+    assert_eq!(s.get("shape").unwrap().str(), Some("decay"));
+    assert_eq!(n("fold_per_step"), Some(2.0));
+    assert_eq!(n("rho"), Some(-1.0));
+    assert_eq!((n("max"), n("max_at")), (Some(1000.0), Some(0.0)));
+    assert_eq!(n("last_frac"), Some(0.25));
+    assert_eq!((n("n"), n("n_peak")), (Some(6.0), Some(6.0)));
+    assert_eq!(s.get("x_values").unwrap().arr().len(), 6);
+    let rule = s.get("shape_rule").unwrap().str().unwrap();
+    assert!(rule.starts_with("peak at 3 of 3 points"), "{rule}");
+}
+
+fn times(v: &Value) -> Vec<(Option<f64>, Option<f64>)> {
+    v.get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|r| (r.get("time").unwrap().f64(), r.get("value").unwrap().f64()))
+        .collect()
+}
+
+/// Two files of one name in different folders: each has its own time by SHA-256; without one, neither gets the time of the other.
+#[test]
+fn two_files_of_one_name_never_share_a_time() {
+    let samples = [("B.mzML", "aa", 0.0), ("B.mzML", "bb", 60.0)];
+    let v = timed(&samples, &[("B.mzML", "bb", 50.0), ("B.mzML", "aa", 500.0)]);
+    assert_eq!(
+        times(&v),
+        [(Some(0.0), Some(500.0)), (Some(60.0), Some(50.0))]
+    );
+    let v = timed(&samples, &[("B.mzML", "", 50.0), ("B.mzML", "", 500.0)]);
+    assert_eq!(times(&v), []);
+    let w = v.get("warnings").unwrap().arr();
+    assert_eq!(w.len(), 2);
+    assert_eq!(
+        w[0].get("key").unwrap().str(),
+        Some("warn.raw.profile.sameName")
+    );
+    // one sample, two files of its name: the one with its bytes has it, the other is not in the document
+    let v = timed(
+        &samples[..1],
+        &[("B.mzML", "bb", 50.0), ("B.mzML", "aa", 500.0)],
+    );
+    assert_eq!(times(&v), [(Some(0.0), Some(500.0))]);
+    // a file written again since (other bytes) is still found by its name
+    let v = timed(&samples[..1], &[("d/B.mzML", "cc", 7.0)]);
+    assert_eq!(times(&v), [(Some(0.0), Some(7.0))]);
+}
+
 #[test]
 fn the_route_refuses_bad_values_and_several_masses() {
     for q in [
@@ -167,4 +273,22 @@ fn the_route_refuses_bad_values_and_several_masses() {
         "err.raw.profile.oneMass"
     );
     assert!(route_json("[]", "{}", "").is_err());
+}
+
+#[test]
+fn the_sigma_of_scans_filled_for_different_times_follows_the_area_of_their_ions() {
+    let sigma = |net: &str| {
+        let a = answer("peak", 500.0)
+            .replace(r#""cps":200"#, r#""cps":200,"fill_ref_ms":20"#)
+            .replace(
+                r#""counts_sigma""#,
+                &format!(r#""counts_net":{net},"counts_sigma""#),
+            );
+        let q = format!(r#"[{{"file":"A1.mzML","answer":{a}}}]"#);
+        let v = parse(route_json(&q, &samples_doc(), "").unwrap().as_bytes()).unwrap();
+        v.get("rows").unwrap().arr()[0].get("sigma").unwrap().f64()
+    };
+    // 500 of area in 10 ions: 50 each
+    assert_eq!(sigma("10"), Some(125.0));
+    assert_eq!(sigma("0"), None);
 }

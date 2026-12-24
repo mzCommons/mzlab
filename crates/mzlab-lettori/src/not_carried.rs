@@ -1,6 +1,6 @@
 //! What the readers of this crate leave out of the mzML (`Lettore::not_carried`), with the reason; written in `conversion/1` (docs/agenti/extending.md).
 
-use mzlab_core::conv::{NOT_DECODED, OUT_OF_MODEL, WITHOUT_TERM};
+use mzlab_core::conv::{IDENTITY, NOT_DECODED, OUT_OF_MODEL, WITHOUT_TERM};
 
 /// Gaps of the numpress reader.
 pub const NUMPRESS: &[(&str, &str)] = &[
@@ -14,8 +14,70 @@ pub const NUMPRESS: &[(&str, &str)] = &[
     ),
 ];
 
-/// Gaps of the bruker reader.
+/// Gaps of the reader of `analysis.baf`.
+pub const BRUKER_BAF: &[(&str, &str)] = &[
+    (
+        "lines of a spectrum that has a profile, and the third array of the lines",
+        OUT_OF_MODEL,
+    ),
+    (
+        "variables of each spectrum beyond isolation, energy, charge and scan range",
+        OUT_OF_MODEL,
+    ),
+    (
+        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// Gaps of the reader of the flex series.
+pub const BRUKER_FLEX: &[(&str, &str)] = &[
+    (
+        "parameters of each spectrum beyond spot, laser shots, precursor and polarity",
+        OUT_OF_MODEL,
+    ),
+    (
+        "processed spectra and peak lists of the maker (pdata: 1r, peaklist.xml)",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.UIMF` files (docs/agenti/uimf.md).
+pub const UIMF: &[(&str, &str)] = &[
+    ("spectrum and drift time of each single scan", OUT_OF_MODEL),
+    (
+        "parameters of each frame beyond number, type and start (pressures, voltages, temperatures)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "residual mass error coefficients a2 to f2, and the tables of the binary logs",
+        NOT_DECODED,
+    ),
+];
+
+/// Gaps of the reader of the ion traps.
+pub const BRUKER_YEP: &[(&str, &str)] = &[
+    ("line spectra beside the profiles", OUT_OF_MODEL),
+    (
+        "electron transfer: the spectra of a run with the reagent source on name no dissociation",
+        NOT_DECODED,
+    ),
+];
+
+/// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
+    (
+        "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "chromatography-data.sqlite, .mcf and .baf next to the data",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// Gaps of a timsTOF run with frames whose `TimsCalibration` gives no 1/K0.
+pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
     ("inverse mobility 1/K0 of each point", NOT_DECODED),
     (
         "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",
@@ -25,4 +87,25 @@ pub const BRUKER: &[(&str, &str)] = &[
         "chromatography-data.sqlite, .mcf and .baf next to the data",
         OUT_OF_MODEL,
     ),
+];
+
+/// Gaps of the reader of an LCMS-IT-TOF `.lcd`.
+pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
+    (
+        "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
+        NOT_DECODED,
+    ),
+    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
+    ("operator, computer, paths and file names", IDENTITY),
+];
+
+/// Gaps of the reader of a Q-TOF `.lcd`.
+pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
+    ("centroids of a scan that has a profile", OUT_OF_MODEL),
+    (
+        "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
+        NOT_DECODED,
+    ),
+    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
+    ("operator, computer, paths and file names", IDENTITY),
 ];

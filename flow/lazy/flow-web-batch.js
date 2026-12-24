@@ -3,12 +3,15 @@
 // `FlowBatch` of the `flowplan` .wasm (mzlab_core::flow::batch, the code of the CLI); the steps of a group run in the live session (flow-live.js), so the budget, the slabs and the
 // cache of OPFS are the ones of a run of the Flow page. No DOM and no text for the user. Docs: docs/agenti/flow-batch.md.
 //   F.batch.fromData(names?)     the files open in Data as { files, unreadable }
+//   F.batch.roles(files)         gives them the roles set in the sample table; true when one changed
 //   F.batch.preflight(request)   before Start: { doc, json, groups: [{ group, files, input_mb, budget_mb, workers, align, detect, high_mb }] }, nothing is run or written
-//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files }] }; o = { onEvent, askMore }
+//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
+//   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
 //   F.batch.running()
-// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"] }
+// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
+// `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
@@ -19,7 +22,7 @@
   const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   /** the request of the last start, the session of the group that runs and whether Cancel was asked */
   /** @type {any} */ let last = null;
-  /** @type {{ S: any, cancelled: boolean } | null} */ let now = null;
+  /** @type {{ S: any, group?: string, cancelled: boolean } | null} */ let now = null;
 
   /** @type {Promise<any> | null} */ let regP = null;
   /** the registry of the steps the Flow page uses */
@@ -29,27 +32,84 @@
   /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} name */
   const indexOf = (list, name) => list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
 
+  /** the items of a file open in Data @param {string} name */
+  const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
+  /** the role of an item of Data, as the engine calls it; "" when it has none @param {any} i */
+  const roleOf = i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i);
+  /** the role and the minutes the name of each file says by itself, asked once. Without the other names: the files that are left can be too few to show a series */
+  const NAMED = /** @type {Map<string, { role: string, time: number | null }>} */ (new Map());
+  /** @param {string[]} names */
+  const nameThem = async names => {
+    const todo = names.filter(n => !NAMED.has(n));
+    if (!todo.length) return;
+    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ alone: true, files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
+    for (const s of doc?.samples || []) NAMED.set(s.file, { role: roleOf({ ...s, role: s.kind, time: s.time_min }), time: s.time_min ?? null });
+  };
+  /** the time of the table for a sample, when it is not the one of its name: minutes, null for none, undefined when there is nothing to say @param {any[]} items @param {number | null} named */
+  const timeOf = (items, named) => {
+    const all = [...new Set(items.filter(i => roleOf(i) === "sample").map(i => i.time ?? null))];
+    return all.length !== 1 || all[0] === named || (all[0] !== null && named !== null && Math.abs(all[0] - named) < 1e-6) ? undefined : all[0];
+  };
+  /** Gives each file the role and the time set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
+   * When the table says what the name says, has no role or has two that disagree, the engine reads the name, and tells when it is in doubt. @param {any[]} files @returns {boolean} whether one changed */
+  const roles = files => {
+    let changed = false;
+    for (const f of files) {
+      const items = itemsOf(f.name), all = [...new Set(items.map(roleOf))], set = all.filter(r => r && r !== "sample"), named = NAMED.get(f.name);
+      const said = set.length === 1 ? set[0] : all.filter(Boolean).length === 1 ? all.filter(Boolean)[0] : "", role = said === named?.role ? "" : said;
+      const time = said === "sample" ? timeOf(items, named?.time ?? null) : undefined;
+      if ((f.role || "") === role && f.time_min === time) continue;
+      changed = true;
+      if (role) f.role = role; else delete f.role;
+      if (time === undefined) delete f.time_min; else f.time_min = time;
+    }
+    return changed;
+  };
   /** the files open in Data with the facts `flow auto` groups them by: what the engine says of each (every item of a file, as `file info` lists them) @param {string[]} [names] */
   const fromData = async names => {
-    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
-    const list = await kit().listIdx(), files = [], unreadable = [], seen = new Set();
-    for (const f of items) {
-      const name = String(f && f.file || "").split("#")[0];
-      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
-      seen.add(name);
+    const items = typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files).filter(f => !f?._pre) : [], rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    const list = await kit().listIdx(), files = /** @type {any[]} */ ([]), unreadable = [], seen = new Set(), work = /** @type {Promise<void>[]} */ ([]);
+    /** @param {string} name @param {any} f @param {number} at its place in the list */
+    const read = async (name, f, at) => {
       const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
-      const mine = items.filter(i => i && !i.gone && String(i.file || "").split("#")[0] === name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
+      const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
       const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
-      files.push(await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc }));
+      files[at] = await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
+    };
+    for (const f of items) {
+      const name = String(f && f.file || "").split("#")[0];
+      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
+      work.push(read(name, f, seen.size));
+      seen.add(name);
     }
+    await Promise.all(work);
+    await nameThem(files.map(f => f.name));
+    roles(files);
     for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
     return { files, unreadable };
   };
 
+  /** the polarity a step of the plan writes @param {any} plan @param {string} step */
+  const side = (plan, step) => plan.steps.find((/** @type {any} */ s) => s.step.startsWith(step + "@"))?.params?.polarity;
+  /** Files of both polarities are in two groups, and only their plans write the polarity of the estimate (`write_polarity` of flow/auto_plan.rs): there a plan of the user must read the same one.
+   * @param {any} mine the plan of the user @param {any} plan the one of the group */
+  const sameSide = (mine, plan) => { const p = side(plan, "features.estimate"); return p === undefined || p === (side(mine, "features.estimate") ?? side(mine, "features.detect")); };
+  /** the plan of the user for a group: the one that reads one of its files @param {any} q @param {{ files: string[], plan: any }} g */
+  const ownOf = (q, g) => (q.plans || []).find((/** @type {any} */ o) => o.plan.inputs.some((/** @type {any} */ i) => g.files.includes(i.name)) && sameSide(o.plan, g.plan));
+  /** @param {any} plan @param {string} type */
+  const inputOf = (plan, type) => (plan.inputs.find((/** @type {any} */ i) => i.type === type) || {}).name;
+  /** gives the groups of `b` the plans of the user @param {any} b @param {any} q */
+  const own = (b, q) => {
+    for (let k = 0; q.plans && k < b.groups(); k++) {
+      const o = ownOf(q, JSON.parse(b.group(k)));
+      if (o) b.use_plan(k, JSON.stringify(o.plan), o.texts[inputOf(o.plan, "samples")]);
+    }
+    return b;
+  };
   /** the batch of a request: the groups of the engine @param {any} q */
-  const make = async q => F.planWasm.batch(q.files, { preset: q.preset, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) });
+  const make = async q => own(await F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes, kind: l.kind })) }), q);
   /** @param {any} b @param {string[]} written */
   const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
 
@@ -62,11 +122,11 @@
         const g = JSON.parse(b.group(k)), det = g.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
         /** @type {any} */ let most = null;
         const recipe = det ? await kit().recipeOf(g.plan, reg.steps, det) : "";
-        for (const file of det ? g.files : []) {
-          const idx = indexOf(list, file);
-          const est = idx ? await kit().ask({ op: "detect", paths: [(idx.cen || idx).path], recipe, budgetMb: a.doc.groups[k].preflight.budget_mb }).catch(() => null) : null;
-          if (est && (!most || est.mb > most.mb)) most = { file, mb: est.mb, via: est.via };
-        }
+        await Promise.all((det ? g.files : []).map(async (/** @type {string} */ file, /** @type {number} */ at) => {
+          const idx = indexOf(list, file), est = idx ? await kit().stimaDetect(idx.cen || idx, recipe, a.doc.groups[k].preflight.budget_mb).catch(() => null) : null;
+          if (est && (!most || est.mb > most.mb || (est.mb === most.mb && at < most.at))) most = { file, mb: est.mb, via: est.via, at };      // the first of two equal ones, whichever answers first
+        }));
+        if (most) delete most.at;
         groups.push({ group: g.id, state: a.doc.groups[k].state, ...a.doc.groups[k].preflight, detect: most, high_mb: kit().highMb() });
       }
       return { ...a, groups };
@@ -78,7 +138,7 @@
     const al = x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), up = al ? x.upstream(al) : [];
     if (!up.length || !x.items.length) return null;
     const first = x.source(x.items[0]).path;
-    const m = await kit().ask({ op: "meta", budgetMb: (await room()).mb, paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
+    const m = x.facts?.get(al.id) || await kit().ask({ op: "meta", budgetMb: (await room()).mb, paths: [first, first, ...up.map((/** @type {any} */ u) => u.path)], stored: up.map((/** @type {any} */ u) => F.liveJobs.DIR + u.key + ".mzfeatf"), plan: JSON.stringify(F.exportPlan(x.plan)), registry: JSON.stringify(x.registry), instance: al.id });
     return m.mem || null;
   };
 
@@ -90,47 +150,89 @@
     const named = (/** @type {any} */ j) => { const f = j.params && j.params.file; return x.S.only.includes(f) ? f : null; };
     const waits = (/** @type {string} */ k) => x.waitingInput.has(k) || x.waitingSource.has(k) || x.waitingProfile.has(k);
     for (const j of jobs) {
-      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
+      if ((j.state === "error" || j.state === "refused") && j.error_key !== "err.flow.cancelled") errors.push({ instance: j.instance, file: j.item || named(j), error_key: j.error_key === "error.featMemory" ? "error.memoryBudget" : j.error_key, params: F.liveJobs.strings(j.params) });      // the pool renames the refusal of the engine: the document keeps the name of the CLI
       if (j.state !== "blocked") continue;
       const key = waits(x.jk(j)) ? "err.flow.input.missing" : "err.flow.unavailable";
       if (j.item) errors.push({ instance: j.instance, file: j.item, error_key: key }); else undone.push({ instance: j.instance, error_key: key });
     }
     const stopped = !!(now && now.cancelled);
     if (err && !errors.length && !stopped) errors.push({ instance: "", file: null, error_key: err.key || "error.featWorker" });
-    const ready = !stopped && !errors.length;
+    // the memory of the alignment is said when it ran, as the CLI does: a step after it can fail (the search of a molecule that is absent)
+    const al = x && x.plan.steps.find((/** @type {any} */ i) => base(i) === "features.align"), ready = !stopped && !!al && jobs.some((/** @type {any} */ j) => j.instance === al.id && (j.state === "done" || j.state === "reused"));
     return { errors, undone, stopped, align: ready ? await alignMem(x).catch(() => null) : null };
   };
 
-  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch @param {any} x @param {string} id */
-  const save = async (x, id) => {
+  /** empties the folder `at` of OPFS (under the one of the batches, which "" is): what an earlier run left there is not of this one @param {string} at */
+  const empty = async at => {
+    const parts = (OUT + at).split("/").filter(Boolean), name = String(parts.pop());
+    try {
+      let d = await navigator.storage.getDirectory();
+      for (const s of parts) d = await d.getDirectoryHandle(s);
+      await d.removeEntry(name, { recursive: true });
+    } catch (e) { if (!e || /** @type {any} */ (e).name !== "NotFoundError") throw e; }
+  };
+
+  /** the files of the group's run folder in OPFS, as `flow run` names them: the table and the texts of the steps; their paths under the folder of the batch. `kept`: the names the record has written already
+   * @param {any} x @param {string} id @param {Set<string>} kept */
+  const save = async (x, id, kept) => {
     const p = await kit().getPool(), dir = id + "/run/", out = [];
     const files = [...x.files.values()].filter(f => typeof f.text === "string");
     for (const inst of x.plan.steps) {
-      const key = x.tableKey(inst), from = key ? F.liveJobs.DIR + key + ".mzfeat" : "";
+      const link = base(inst) === "tp.link" && x.keys.get(x.jk({ instance: inst.id, item: null }));      // the same rows with what the TP search says of each
+      const key = link || x.tableKey(inst), from = key ? F.liveJobs.DIR + key + (link ? ".tp.mzfeat" : ".mzfeat") : "";
       if (!key || !await F.liveJobs.has(p, from)) continue;
-      await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
+      if (!kept.has(inst.id + ".mzfeat")) await p.fs.write(OUT + dir + inst.id + ".mzfeat", (await p.fs.read(from)).slice());
       out.push(dir + inst.id + ".mzfeat");
     }
-    for (const f of files) { await p.fs.write(OUT + dir + f.name, enc(f.text)); out.push(dir + f.name); }
+    for (const f of files) {
+      if (!kept.has(f.name)) await p.fs.write(OUT + dir + f.name, enc(f.text));
+      out.push(dir + f.name);
+    }
     return { paths: out, files };
+  };
+
+  /** what makes the folder of the group a saved run, where `flow batch` writes it: the record beside the files of the steps, the samples and the molecule one folder up. A stopped run, or one
+   * with a step the record does not cover, has no record @param {string} id @param {any} g @param {any} record */
+  const saveRecord = async (id, g, record) => {
+    const { fs } = await kit().getPool(), run = OUT + id + "/run/";
+    const put = async (/** @type {string} */ path, /** @type {string | null} */ text) => { if (text) await fs.write(path, enc(text)); };
+    await put(OUT + id + "/samples.json", g.samples);
+    await put(OUT + id + "/parent.json", g.parent || null);
+    await put(run + "plan.json", record && record.plan);
+    await put(run + "report.json", record && record.run_report);
+    await put(run + "prov.json", record && record.prov);
   };
 
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
-    if (!b.begin(k)) return done;
+    if (!b.begin(k)) return { ...done, record: null, samples: null };
     for (;;) {
       const g = JSON.parse(b.group(k));
       const texts = Object.fromEntries((q.libraries || []).map((/** @type {any} */ l) => [l.name, l.text]));
-      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples }, problems: [], redraw: () => {} };
-      me.S = S;
+      const parents = g.parent ? { "parent.json": g.parent } : {}, mine = ownOf(q, g);      // the TP steps read the molecule from `parents`, as the parent card writes it
+      if (mine) {
+        Object.assign(texts, mine.texts, { [inputOf(mine.plan, "samples")]: g.samples });
+        for (const i of mine.plan.inputs) if (i.type === "structure" && mine.texts[i.name]) parents[i.name] = g.parent = mine.texts[i.name];
+      }
+      const kept = /** @type {Set<string>} */ (new Set()), fs = (await kit().getPool()).fs;
+      // every output the record names is written as it is hashed: the folder holds the bytes the record tells of
+      const keep = async (/** @type {string} */ name, /** @type {{ text?: string, path?: string }} */ from) => {
+        await fs.write(OUT + g.id + "/run/" + name, from.path ? (await fs.read(from.path)).slice() : enc(from.text || ""));
+        kept.add(name);
+      };
+      const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
+      me.S = S; me.group = g.id;
+      await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
       const s = F.live.state(), x = s && s.S === S ? s : null;
       try {
         const again = b.report(k, JSON.stringify(await passOf(x, err)));
         if (again) continue;
-        return x && !me.cancelled ? await save(x, g.id) : done;
+        const over = x && !me.cancelled, record = over && x.record || null, saved = over ? await save(x, g.id, kept) : done;
+        await saveRecord(g.id, g, record);
+        return { ...saved, record, samples: g.samples };
       } finally { F.live.close(S); }
     }
   };
@@ -145,12 +247,13 @@
       if (!F.live) await F.whenLate;
       return await F.liveJobs.guard(async () => {
         b = await make(q);
+        await empty("");      // with batch.json: while the run goes on, and if the page closes, nothing tells of groups that are no longer there
         const written = [], groups = [], p = await kit().getPool();
         for (let k = 0; k < b.groups(); k++) {
           if (me.cancelled) { b.unreached(k); continue; }
           const id = JSON.parse(b.group(k)).id, made = await runGroup(b, k, q, o);
           written.push(...made.paths);
-          groups.push({ group: id, files: made.files });
+          groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));
@@ -162,5 +265,38 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
-  F.batch = { fromData, preflight, start, retry, cancel, running: () => !!now, DIR: OUT };
+  /** the strongest signals (`signals/1`, `most` at most) of files of the group that runs, null for a file not read yet @param {string} group @param {string[]} files @param {number} most */
+  const signals = async (group, files, most) => {
+    const x = F.live && F.live.state(), det = now && x && x.S === now.S && now.group === group && x.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
+    if (!det) return [];
+    const p = await kit().getPool();
+    return Promise.all(files.map(async item => {
+      const key = x.keys.get(x.jk({ instance: det.id, item })), path = F.liveJobs.DIR + key + ".mzfeatf";
+      return key && await F.liveJobs.has(p, path) ? kit().ask({ op: "signals", paths: [], stored: [path], most }) : null;
+    }));
+  };
+
+  /** the bytes of an output of the last batch @param {string} path under its folder */
+  const read = async path => (await kit().getPool()).fs.read(OUT + path);
+  /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
+  const keep = async (path, text) => { const { fs } = await kit().getPool(); await (text ? fs.write(OUT + path, enc(text)) : fs.remove(OUT + path)); };
+  /** what reads a table together with the scans: the pool, and the indexes of the open files `[{ name, path }]` */
+  const tables = async () => ({ pool: await kit().getPool(), files: await kit().listIdx() });
+
+  /** The spectra a search of a saved run read, made again from the indexes of the open files (`flow report --lib` does the same with those of the run folder); "" when a table, the samples or
+   * an index with the bytes of the record is not there. `search` is one of `flow_library_needs`. @param {any} search @param {Map<string, Uint8Array>} files the members of its package */
+  const libraryRows = async (search, files) => {
+    const { rows } = search, table = files.get(rows.table), samples = files.get(rows.samples), p = await kit().getPool(), list = await kit().listIdx(), paths = [];
+    if (!table || !samples) return "";
+    for (const { name, sha256 } of rows.indexes) {
+      const idx = indexOf(list, name);
+      let found = "";
+      for (const f of idx ? [idx, idx.cen] : []) if (!found && f && (await kit().ask({ op: "sha", paths: [f.path] })).sha256 === sha256) found = f.path;
+      if (!found) return "";
+      paths.push(found);
+    }
+    return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
+  };
+
+  F.batch = { signals, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

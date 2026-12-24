@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// The one place that talks to the browser's frame clock: FRAME.next(fn) = requestAnimationFrame, FRAME.cancel(id), FRAME.ro(el, fn) = one shared ResizeObserver
+// The one place that talks to the browser's frame clock: FRAME.next(fn) = requestAnimationFrame, FRAME.cancel(id), FRAME.ro(el, fn) = one ResizeObserver for each element
 // (returns the function that stops watching); FRAME.calm() / FRAME.behavior() = the one reduced-motion check and the scroll behavior it picks. tools/controlla.py refuses new direct calls to requestAnimationFrame / ResizeObserver outside this file. Classic script, loaded in the head of index.html (before tour.js and avvio.js, which also use it).
 const FRAME = (() => {
   // A list drawn again under a finger or a mouse button loses the click (the pressed node is gone) and the keyboard its place.
@@ -16,8 +16,9 @@ const FRAME = (() => {
     const at = [...e.attributes].filter(a => /^data-(?!tip)/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(""), one = e.localName + at;
     return at || e.parentElement === host || e === host ? one : path(e.parentElement, host) + " " + one + (e.classList[0] ? "." + CSS.escape(e.classList[0]) : "");
   };
-  const subs = new Map();                                            // element -> callbacks
-  const ro = new ResizeObserver(es => { for (const e of es) for (const f of [...(subs.get(e.target) || [])]) f(e); });
+  // element -> its callbacks and its observer. Nothing here holds the element: one taken off the page while hidden gets no last resize event, so its watcher never
+  // stops itself. One observer for each element: Firefox keeps every target of an observer for as long as the observer lives
+  const subs = new WeakMap();
   return {
     /** True while a control of `el` is pressed: the redraw `fn` runs after the click instead (the last one asked for each `el`). */
     held(el, fn) { if (!press || !el || !el.contains(press)) return false; wait.set(el, fn); return true; },
@@ -35,9 +36,10 @@ const FRAME = (() => {
     cancel: id => { if (id) cancelAnimationFrame(id); },
     ro(el, fn) {
       if (!el) return () => {};
-      let s = subs.get(el); if (!s) { s = new Set(); subs.set(el, s); ro.observe(el); }
-      s.add(fn);
-      return () => { s.delete(fn); if (!s.size) { subs.delete(el); ro.unobserve(el); } };
+      let s = subs.get(el);
+      if (!s) { const fs = new Set(); s = { fs, ro: new ResizeObserver(es => { for (const e of es) for (const f of [...fs]) f(e); }) }; subs.set(el, s); s.ro.observe(el); }
+      s.fs.add(fn);
+      return () => { s.fs.delete(fn); if (!s.fs.size && subs.get(el) === s) { subs.delete(el); s.ro.disconnect(); } };
     }
   };
 })();

@@ -15,6 +15,7 @@ pub mod mol3d_record;
 pub use mzlab_feat::chem::protomer;
 pub mod react;
 pub mod step;
+pub mod view;
 pub mod xtb;
 
 pub use embed::{embed, Conf, DEFAULT_CONFORMERS};

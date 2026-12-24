@@ -115,6 +115,35 @@ fn an_agent_never_overwrites_the_user_and_an_agent_row_is_marked() {
 }
 
 #[test]
+fn two_neighbours_within_the_tolerances_keep_their_own_decisions() {
+    let dir = campaign("neighbours");
+    let csv = dir.join("02 Data/Data Synth/1 - mzMine/DDA_POS/merged/merged_pos.csv");
+    let text = std::fs::read_to_string(&csv).unwrap();
+    let row = text.lines().find(|l| l.starts_with("15,")).unwrap();
+    let near = row.replacen("15,152.0706,3.1,", "915,152.0706,3.15,", 1);
+    assert_ne!(near, row);
+    std::fs::write(&csv, format!("{}\n{near}\n", text.trim_end())).unwrap();
+    assert_eq!(decide(&dir, DECISION, &[]).code, 0);
+    let other = DECISION.replace("\"id\":15", "\"id\":915");
+    let v = json(&decide(&dir, &other, &[]));
+    assert_eq!(
+        (v["added"].as_i64(), v["replaced"].as_i64()),
+        (Some(1), Some(0))
+    );
+    let saved = std::fs::read_to_string(dir.join(v["path"].as_str().unwrap())).unwrap();
+    for id in ["POS;15;", "POS;915;"] {
+        assert_eq!(saved.matches(id).count(), 1, "{id}: {saved}");
+    }
+    // the user's decision still stops an agent on the same feature
+    let agent = other.replace(r#""level":"2b""#, r#""level":"3","actor":"agent""#);
+    assert_eq!(
+        key(&decide(&dir, &agent, &[])),
+        "err.flow.review.user_decision"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn dry_run_writes_nothing() {
     let dir = campaign("dry");
     let o = decide(&dir, DECISION, &["--dry-run"]);

@@ -1,6 +1,6 @@
 //! What `tp.generate` does, shared by the native executor (`mzlab-cli`, `flow_generate.rs`) and the browser (the export `tp_generate` below): the parent file, the
 //! parameters of the hypotheses and the registry `hypotheses/3`. The structure graph of a SMILES comes in as text (the CLI makes it with `chem`, the page with the
-//! `grafo` .wasm), so this module needs no chemistry. The same goes for `tp.link@2` up to the proofs (`link_evidence`, export `tp_link_evidence`): the interpretation of
+//! `molkit` .wasm), so this module needs no chemistry. The same goes for `tp.link@2` up to the proofs (`link_evidence`, export `tp_link_evidence`): the interpretation of
 //! the rows comes after, from the `LinkRun` this gives (`interp.rs`).
 
 use super::run::{self, RowSources};
@@ -9,6 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
+use mzlab_feat::evid::parent_at::{places, t0_files};
 use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
     biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
@@ -24,12 +25,14 @@ use std::collections::BTreeSet;
 #[path = "run_dig.rs"]
 pub mod dig;
 
-/// The parent file as written: a JSON `{"formula"|"neutral", "smiles", "rt"}`, or one line with a formula (written as `elements::fmt` writes it) or a SMILES.
+/// The parent file as written: a JSON `{"formula"|"neutral", "smiles", "rt", "profile"}`, or one line with a formula (written as `elements::fmt` writes it) or a SMILES.
 /// `formula` is empty when the file gives only a SMILES.
 pub struct ParentFile {
     pub formula: String,
     pub smiles: String,
     pub rt: Option<f64>,
+    /// The set of reactions to use (`profiles` of the rule file), empty for the one the rules call their own.
+    pub profile: String,
     /// The adduct of the parent ion when the file says a valid one, else `[M+H]+` (its sign is the polarity of the products).
     pub adduct: String,
 }
@@ -62,6 +65,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula,
             smiles: s("smiles"),
             rt,
+            profile: s("profile"),
             adduct,
         };
     }
@@ -73,6 +77,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula: line,
             smiles: String::new(),
             rt: None,
+            profile: String::new(),
             adduct: "[M+H]+".into(),
         }
     } else {
@@ -80,6 +85,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula: String::new(),
             smiles: line,
             rt: None,
+            profile: String::new(),
             adduct: "[M+H]+".into(),
         }
     }
@@ -128,6 +134,7 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
         m2_obs: None,
         max_per_generation: num("max_per_generation").map_or(d.max_per_generation, |v| v as usize),
         generation_log: flag("generation_log", d.generation_log),
+        rule_network: flag("rule_network", d.rule_network),
     }
 }
 
@@ -137,6 +144,7 @@ pub fn generate_text(
     rules: &[u8],
     formula: &str,
     structure: &str,
+    profile: Option<&str>,
     hp: &HypoParams,
     lists: &[biot::Parsed],
     isotopes: &[&[u8]],
@@ -150,7 +158,12 @@ pub fn generate_text(
     } else {
         biot::log_json(lists)
     };
-    Ok(registry_of(rules, formula, structure, &hp, &imported)?.to_json_with(&log))
+    Ok(registry_of(rules, formula, structure, profile, &hp, &imported)?.to_json_with(&log))
+}
+
+/// The set of reactions of a link parent, `None` when it asks for none.
+fn set<'a>(p: &'a LinkParent) -> Option<&'a str> {
+    Some(p.profile).filter(|x| !x.is_empty())
 }
 
 /// The registry of a parent under the rules and the imported compounds.
@@ -158,6 +171,7 @@ fn registry_of(
     rules: &[u8],
     formula: &str,
     structure: &str,
+    profile: Option<&str>,
     hp: &HypoParams,
     imported: &[Imported],
 ) -> Result<Registry> {
@@ -171,7 +185,8 @@ fn registry_of(
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
+    // the profile the parent file asks for wins: the structure text of a SMILES carries none
+    let rules = Rules::parse_profile(rules, profile.or(st.profile.as_deref()))?;
     generate(&rules, &inp, &st.ion_params(hp)?)
 }
 
@@ -181,6 +196,8 @@ pub struct LinkParent<'a> {
     pub smiles: &'a str,
     pub structure: &'a str,
     pub rt: Option<f64>,
+    /// The set of reactions of the rule file the parent file asks for, "" for the one the rules call their own.
+    pub profile: &'a str,
 }
 
 /// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
@@ -231,23 +248,25 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
     Ok(parent.mz)
 }
 
-/// The retention time of the parent when the file does not say it: the strongest row of the table within 5 ppm of its ion (on a unit-resolution
-/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da).
-fn parent_rt(table: &[u8], mz: f64) -> Result<f64> {
+/// The retention time of the parent when the file does not say it: the strongest row of the table with its ion within 5 ppm (on a unit-resolution
+/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da) among the best places (`parent_at::places`: in the files `t0`
+/// first, and as a member of the row of its own fragment when no row has it as reference ion).
+fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
     let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
     let unit = meta
         .get("recipe")
         .and_then(Value::str)
         .is_some_and(mzlab_feat::recipe::is_unit_text);
     let tol = if unit { OFFSET_MAX } else { mz * 5e-6 };
-    let near = (0..t.len()).filter(|&r| (t.mz[r] - mz).abs() <= tol);
     let total = |r: usize| {
         t.area[r * t.n_files..(r + 1) * t.n_files]
             .iter()
             .sum::<f64>()
     };
-    let best = near.max_by(|&a, &b| total(a).total_cmp(&total(b)));
-    best.map(|r| t.rt[r])
+    let best = places(&t, mz, tol, None, t0)
+        .into_iter()
+        .max_by(|a, b| total(a.row).total_cmp(&total(b.row)));
+    best.map(|p| p.rt)
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
@@ -286,6 +305,10 @@ fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
     if let Some(g) = v.get("generations") {
         hp.generation_log = true;
         hp.max_per_generation = g.get("max_per_generation")?.f64()? as usize;
+        hp.rule_network = g
+            .get("rule_network")
+            .and_then(|v| v.bool())
+            .unwrap_or(false);
     }
     if let Some(f) = v.get("filter") {
         hp.formula_filter = true;
@@ -321,12 +344,12 @@ fn registry_params(
     let log = imported_block(text);
     let v = log.and_then(|_| parse(text.as_bytes()).ok());
     let same = |hp: &HypoParams| -> Option<Vec<Imported>> {
-        let own = registry_of(rules, p.formula, p.structure, hp, &[]).ok()?;
+        let own = registry_of(rules, p.formula, p.structure, set(p), hp, &[]).ok()?;
         let (Some(v), Some(log)) = (&v, log) else {
             return (own.to_json() == text).then(Vec::new);
         };
         let imported = imported_of(v, &ways(&own));
-        let with = registry_of(rules, p.formula, p.structure, hp, &imported).ok()?;
+        let with = registry_of(rules, p.formula, p.structure, set(p), hp, &imported).ok()?;
         (with.to_json_with(log) == text).then_some(imported)
     };
     [2u8, 3, 1, 4].into_iter().find_map(|max_steps| {
@@ -389,6 +412,7 @@ fn imported_of(v: &Value, rule_ways: &BTreeSet<String>) -> Vec<Imported> {
                     .and_then(Value::f64)
                     .filter(|_| formula.is_empty()),
                 provenance: s("provenance"),
+                smiles: s("smiles"),
             });
         }
     }
@@ -396,7 +420,7 @@ fn imported_of(v: &Value, rule_ways: &BTreeSet<String>) -> Vec<Imported> {
 }
 
 /// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/3` of `tp.generate` for this
-/// parent in this polarity, with the bundled rules and the steps, cap, log, filter or imported compounds its own text records (`recorded_params`, `imported_of`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
+/// parent in this polarity, with the bundled rules and the steps, cap, log, filter or imported compounds its own text records (`recorded_params`, `imported_of`). `min_score` is the lowest score of a product (`tp::score`; None: `tp::SCORE_MIN`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
 #[allow(clippy::too_many_arguments)]
 pub fn link_evidence<I: ReadAt>(
     rules: &[u8],
@@ -405,11 +429,12 @@ pub fn link_evidence<I: ReadAt>(
     table: &[u8],
     roles: &TpRoles,
     recipe: &mut Recipe,
-    given: Option<f64>,
+    (given, min_score): (Option<f64>, Option<f64>),
     series_of: Series<I>,
     budget: &MemBudget,
     lap: &mut dyn FnMut(&str),
 ) -> Result<LinkRun> {
+    roles.check()?;
     // a plan that does not write the polarity over a detection that took both: the files decide (`mzlab_feat::nature`, as `flow run`)
     let open = mzlab_feat::nature::open_polarity(
         recipe.detect.polarity,
@@ -423,7 +448,8 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let rt = p.rt.map_or_else(|| parent_rt(table, mz), Ok)?;
+    let rt =
+        p.rt.map_or_else(|| parent_rt(table, mz, &t0_files(&roles.minutes)), Ok)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
@@ -435,6 +461,11 @@ pub fn link_evidence<I: ReadAt>(
         &imported,
     )?;
     lap("hypotheses");
+    // every run ranks the products: a plan that writes no `min_score` gets the value of the engine, the same in the site, the app and the CLI
+    let ranking = run::Ranking {
+        pieces: Structure::parse(p.structure)?.pieces,
+        min_score: min_score.unwrap_or(mzlab_feat::tp::SCORE_MIN),
+    };
     let mut with_tp = Vec::new();
     run::evidence_sources_to(
         &mut Slice(table),
@@ -448,6 +479,7 @@ pub fn link_evidence<I: ReadAt>(
         Some(RowSources {
             stored: series_of.peaks_again,
             open: series_of.open,
+            ranking: Some(&ranking),
         }),
         &mut with_tp,
     )?;

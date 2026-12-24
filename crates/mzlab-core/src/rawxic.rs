@@ -1,10 +1,11 @@
 //! `raw xic` (`/api/rawxic`, `docs/agenti/raw-access.md`): at this mass and time, is there a peak? Per m/z the trace of the window goes through the
 //! `quant targets` integrator (`tallest`: the same area, height, S/N, shape), then through the ion counts of the file (`ionstat::quantum`, Currie
 //! levels, the one-ion floor) to a verdict `peak`, `trace`, `nothing` or `no_data` that carries its rule. The verdict never changes a number.
-//! The CLI, the app (`Routes::raw_xic_route`) and the site (the lazy `.wasm` `rawxic`) answer through here, so the bytes are one.
+//! The CLI, the app (`Routes::raw_xic_route`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::ionfill::Fills;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
@@ -12,8 +13,13 @@ use crate::peakq::{half_width, quality};
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
+use crate::scanturn::Turn;
+use crate::smallint::{rounded, rounded_one};
 
-use crate::rawxic_judge::step_seconds;
+use crate::rawxic_judge::{judge_filled, step_seconds};
+
+#[path = "rawxic_window.rs"]
+mod window;
 
 /// `raw xic` with no index (native: one reader per thread).
 #[cfg(not(target_arch = "wasm32"))]
@@ -106,8 +112,8 @@ pub fn hit_of(rt: &[f64], y: &[f64], pk: &LrAutoPeak, noise: f64) -> Hit {
     let q = quality(rt, y, pk.lo, pk.hi, noise);
     let (half_pts, fwhm) = half_width(rt, y, pk.lo, pk.hi);
     Hit {
-        area: round(pk.area * SECONDS, 1),
-        height: round(pk.height, 1),
+        area: rounded_one(pk.area * SECONDS),
+        height: rounded_one(pk.height),
         sn: round(pk.sn, 2),
         rt: rt[pk.apex],
         points: pk.hi - pk.lo + 1,
@@ -190,6 +196,10 @@ pub(crate) fn ions_of(
 pub struct Ask {
     pub mz: Vec<f64>,
     pub da: f64,
+    /// No `da` in the question: how far the digits of each mass leave it open (429.2: 0.05), one per mass. Empty when `da` is given.
+    pub open: Vec<f64>,
+    /// The high-resolution analyzer that chose the window of a question with no `da` (`for_analyzer`).
+    pub analyzer: Option<String>,
     pub rt: (f64, f64),
     pub level: u8,
     pub offset: Option<Spec>,
@@ -260,7 +270,9 @@ impl Ask {
         }
         Ok(Ask {
             mz,
-            da: range("da", num("da")?, 0.5, 0.001, 5.0)?,
+            open: window::open_of(q),
+            analyzer: None,
+            da: range("da", num("da")?, 0.5, 1e-4, 5.0)?,
             rt,
             level: count("ms_level", num("ms_level")?, 1, 10.0)? as u8,
             offset: q.some("mz_offset").map(Spec::parse).transpose()?,
@@ -307,15 +319,49 @@ impl<R: ReadAt> Routes<R> {
 
     /// The rows of `ask` on this sample (its polarity `pol`), one per mass in the order given, and the members that say how they were made.
     pub fn raw_xic(&mut self, ask: &Ask) -> Result<XicOut> {
+        let ask = &ask.for_analyzer(self.level_analyzer(ask.level)?);
         let keep = self.mz_off;
-        let r = self.raw_xic_at(ask);
+        let r = match self.turns(ask.level) {
+            Ok(Some(_)) => self.raw_xic_by_type(ask),
+            Ok(None) => self.raw_xic_at(ask),
+            Err(e) => Err(e),
+        };
         self.mz_off = keep;
         r
     }
 
+    /// `raw_xic_at` in a run that takes turns: each mass in the scans of the type that answers for it (`scan_type` of its row), as in a run of that type
+    /// alone. The members are those of the full scans when a mass reads them.
+    fn raw_xic_by_type(&mut self, ask: &Ask) -> Result<XicOut> {
+        self.shift(ask)?;
+        let of: Vec<Turn> = (ask.mz.iter().enumerate())
+            .map(|(i, &m)| self.type_at(m, ask.half(i), ask.level))
+            .collect::<Result<_>>()?;
+        let mut rows = vec![String::new(); ask.mz.len()];
+        let mut members = None;
+        for keep in [Turn::Full, Turn::Sim] {
+            let mine: Vec<usize> = (0..of.len()).filter(|&i| of[i] == keep).collect();
+            // no mass at all: the members of the full scans
+            if mine.is_empty() && !(of.is_empty() && keep == Turn::Full) {
+                continue;
+            }
+            let part = ask.part(&mine);
+            let out = self.in_type(ask.level, keep, |r| r.raw_xic_at(&part))?;
+            for (i, mut row) in mine.into_iter().zip(out.rows) {
+                row.pop();
+                rows[i] = format!("{row},\"scan_type\":\"{}\"}}", keep.name());
+            }
+            members.get_or_insert(out.members);
+        }
+        Ok(XicOut {
+            members: members.unwrap_or_default(),
+            rows,
+        })
+    }
+
     /// The scan type of the scans of `level` in this sample (`ScanKind::of`).
-    fn scan_kind(&mut self, level: u8) -> ScanKind {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+    pub(crate) fn scan_kind(&mut self, level: u8) -> ScanKind {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return ScanKind::Other;
         };
         let Ok(ids) = self.idx.arrays(si).map(|a| a.scan_ids.clone()) else {
@@ -334,20 +380,36 @@ impl<R: ReadAt> Routes<R> {
         &mut self,
         ask: &Ask,
         q: Option<f64>,
-    ) -> Option<(Option<ionscale::Factor>, ScanKind, bool)> {
-        Some(self.ion_scale_of(ask.ions.as_ref()?, ask.level, q))
+    ) -> Result<Option<(Option<ionscale::Factor>, ScanKind, bool)>> {
+        let Some(ions) = ask.ions.as_ref() else {
+            return Ok(None);
+        };
+        self.ion_scale_of(ions, ask.level, q).map(Some)
     }
 
-    /// The factor of the opt-in `ions` of a question at `level` (`q`: the accepted ion quantum), the scan type used and whether it was named.
+    /// The factor of the opt-in `ions` of a question at `level` (`q`: the accepted ion quantum), the scan type used and whether it was named. Trap scans filled for
+    /// different times have the factor of one of them (`Factor::fill_ref_ms`): the caller weighs each scan (`fill_weights`) or gives no ions.
     pub(crate) fn ion_scale_of(
         &mut self,
         ions: &(Option<ScanKind>, Facts),
         level: u8,
         q: Option<f64>,
-    ) -> (Option<ionscale::Factor>, ScanKind, bool) {
+    ) -> Result<(Option<ionscale::Factor>, ScanKind, bool)> {
         let (named, facts) = ions;
         let kind = named.unwrap_or_else(|| self.scan_kind(level));
-        (ionscale::factor(kind, facts, q), kind, named.is_some())
+        let fills = if kind.trap() {
+            self.fills(level)?
+        } else {
+            Fills::One
+        };
+        let f = match fills {
+            Fills::One => ionscale::factor(kind, facts, q),
+            Fills::PerScan(t) => self
+                .quantum_at(level, t, PROBE)?
+                .map(|q| ionscale::Factor::per_scan(kind, q.q, t)),
+            Fills::Partial => None,
+        };
+        Ok((f, kind, named.is_some()))
     }
 
     /// The factor of `ions` for the scans of `level` as `trace xic --ions` works it out (the accepted ion quantum of the level probe behind it), the scan
@@ -359,7 +421,7 @@ impl<R: ReadAt> Routes<R> {
     ) -> Result<(Option<ionscale::Factor>, ScanKind, bool)> {
         let probe = self.probe(level, PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe)).filter(|q| q.accepted);
-        Ok(self.ion_scale_of(ions, level, quant.map(|q| q.q)))
+        self.ion_scale_of(ions, level, quant.map(|q| q.q))
     }
 
     /// Whether the sample has scans at `level` (a file of SIM / MRM chromatograms alone has none).
@@ -367,7 +429,8 @@ impl<R: ReadAt> Routes<R> {
         self.idx.section_of(level, self.pol).is_some()
     }
 
-    fn raw_xic_at(&mut self, ask: &Ask) -> Result<XicOut> {
+    /// The m/z offset the question asks for, set on this sample.
+    fn shift(&mut self, ask: &Ask) -> Result<Option<crate::mzcal::Offset>> {
         let off = ask
             .offset
             .as_ref()
@@ -376,12 +439,22 @@ impl<R: ReadAt> Routes<R> {
         if let Some(o) = &off {
             self.mz_off = o.da;
         }
+        Ok(off)
+    }
+
+    fn raw_xic_at(&mut self, ask: &Ask) -> Result<XicOut> {
+        let off = self.shift(ask)?;
         let applied = off.as_ref().is_some_and(|o| o.da != 0.0);
         let probe = self.probe(ask.level, PROBE)?;
         let quant = crate::rawinfo::quantum_of(Some(&probe));
         let q = quant.filter(|q| q.accepted).map(|q| q.q);
-        let scale = self.ion_scale(ask, q);
-        let seconds = scale.as_ref().and_then(|s| s.0.as_ref()).map(|f| f.seconds);
+        let scale = self.ion_scale(ask, q)?;
+        // trap scans filled for different times count with a quantum and a weight of their own
+        let counting = self.counting(&probe, PROBE)?;
+        let q = counting.q;
+        let factor = scale.as_ref().and_then(|s| s.0.as_ref());
+        let seconds = factor.map(|f| f.seconds);
+        let weights = self.weights_of(ask.level, factor)?;
         let n = self.xic_len(ask.level);
         let g = &ask.t.gates;
         let mut rows: Vec<Option<String>> = vec![None; ask.mz.len()];
@@ -398,7 +471,8 @@ impl<R: ReadAt> Routes<R> {
             let m = if n == 0 {
                 None
             } else {
-                Some(self.sweep_matrix(&centres, &vec![ask.da; centres.len()], ask.level, None)?)
+                let halves: Vec<f64> = chunk.iter().map(|&i| ask.half(i)).collect();
+                Some(self.sweep_matrix(&centres, &halves, ask.level, None)?)
             };
             let rt: Vec<f64> = m
                 .as_ref()
@@ -407,19 +481,18 @@ impl<R: ReadAt> Routes<R> {
                 dt_s = step_seconds(&rt);
             }
             for (c, &i) in chunk.iter().enumerate() {
-                let y: Vec<f64> = m.as_ref().map_or(Vec::new(), |m| {
-                    m.y[c].iter().map(|&v| round(v, 1)).collect()
-                });
+                let y = m.as_ref().map_or(Vec::new(), |m| rounded(&m.y[c]));
                 let j = if rt.is_empty() {
                     no_level(ask.level)
                 } else {
-                    judge(&rt, &y, ask.rt, q, &ask.t)
+                    judge_filled(&rt, &y, ask.rt, counting.by(), &ask.t)
                 };
-                let mut row = row_json(ask.mz[i], ask.da, ask.rt, &j, (dt_s, q), applied, g);
+                let mut row = row_json(ask.mz[i], ask.half(i), ask.rt, &j, (dt_s, q), applied, g);
                 if let (Some(sec), false) = (seconds, rt.is_empty()) {
                     // the same judge on the ion scale of the method: only the ions_* keys are added, nothing above changes
                     row.pop();
-                    row += &ions_row_json(&judge(&rt, &y, ask.rt, Some(1.0 / sec), &ask.t), sec);
+                    let by = (Some(1.0 / sec), weights.as_deref());
+                    row += &ions_row_json(&judge_filled(&rt, &y, ask.rt, by, &ask.t), sec);
                 }
                 rows[i] = Some(row);
             }
@@ -431,9 +504,10 @@ impl<R: ReadAt> Routes<R> {
                 ask,
                 n,
                 dt_s,
-                &probe,
+                &counting.json,
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
+                &self.idx.trace_adds(ask.level, self.pol),
             ),
             rows: rows.into_iter().flatten().collect(),
         })

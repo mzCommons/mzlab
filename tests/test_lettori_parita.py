@@ -1,5 +1,5 @@
 """Parity of the readers: the mzML that a readers module (.wasm, `to_mzml`, what the site writes in OPFS) gives for a dataset is byte for byte the one `mzlab-cli file convert` writes
-(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for aperti, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
+(what the desktop app writes). One synthetic dataset per family (no laboratory data): Python generators for mzxml, agilent, waters, shimadzu, sciex; the Rust example `synthetic`
 (crates/mzlab-lettori/examples, the writers of the reader tests) for thermo, bruker, andi. The modules run in Node (wasm-bindgen --target nodejs). Needs the wasm32 target and wasm-bindgen-cli (the version of Cargo.lock); without them the test is skipped,
 with MZLAB_GOLDEN_STRICT=1 it fails."""
 import base64
@@ -80,11 +80,15 @@ def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+# the open formats are one module of the page, the Bruker runs and UIMF another
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf"), "bruker")}
+
+
 def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:
     piano = tools["tmp"] / f"piano_{fam}.json"
     out = tools["tmp"] / f"wasm_{fam}.mzML"
     piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out)}))
-    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, fam + "-cold" if fam in ("thermo", "sciex") else fam)), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
+    r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, MODULE.get(fam, fam))), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
     assert r.returncode == 0, r.stderr[-2000:]
     return out.read_bytes()
 
@@ -129,7 +133,7 @@ def mzxml(path: Path, n=40):
 
 def create(fam: str, d: Path) -> Path:
     d.mkdir(parents=True, exist_ok=True)
-    if fam == "aperti":
+    if fam == "mzxml":
         return mzxml(d / "campione.mzXML")
     if fam == "agilent":
         import agilent_sintetico
@@ -152,7 +156,7 @@ def create(fam: str, d: Path) -> Path:
     raise AssertionError(fam)
 
 
-SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "andi": "andi/synt.cdf"}
+SYNTHETIC_RUST = {"thermo": "thermo/synt.raw", "thermo_damaged": "thermo_damaged/damaged.raw", "bruker": "bruker/synt.d", "bruker_tagliato": "bruker_tagliato/tagliato.d", "bruker_damaged": "bruker_damaged/damaged.d", "bruker_mobility": "bruker_mobility/ramp.d", "andi": "andi/synt.cdf"}
 
 
 def synthetic(base: Path):
@@ -162,7 +166,7 @@ def synthetic(base: Path):
         assert r.returncode == 0, r.stderr[-2000:]
 
 
-@pytest.mark.parametrize("fam", ["aperti", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
+@pytest.mark.parametrize("fam", ["mzxml", "agilent", "waters", "shimadzu", "sciex", "thermo", "bruker", "andi"])
 def test_module_mzml_equals_the_cli_one(tools, fam):
     ds = create(fam, tools["tmp"] / f"in_{fam}")
     cli = da_cli(tools, fam, ds)
@@ -172,7 +176,7 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
 
 @pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb", "synth_zstd.mzMLb", "synth.mz5", "synth_plain.mz5"])
 def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
-    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `hdf5`
+    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `aperti`
     module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
     cli = da_cli(tools, f"hdf5_{ds.stem}_{ds.suffix[1:]}", ds)
@@ -181,15 +185,24 @@ def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
 
 
-@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak", "synth_grid.mzpeak"])
+@pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak", "synth_grid.mzpeak", "synth_mobility.mzpeak", "synth_aux.mzpeak"])
 def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
     """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the
-    same mzML from the `mzpeak` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak" / name
     cli = da_cli(tools, f"mzpeak_{ds.stem}", ds)
     wasm = da_wasm(tools, "mzpeak", ds, zstd=name == "synth_zstd.mzpeak")
     assert cli.count(b"<spectrum ") == 4
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_the_uv_spectra_of_an_mzpeak_are_the_same_in_the_module_and_the_cli(tools):
+    """MZPEAK-UV: the optical spectra (`wavelength_spectra_*`) follow the scans in the mzML of the page, which always asks for them, and in the one of `--set conv.dad=true`, byte for byte."""
+    ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_uv.mzpeak"
+    cli = da_cli(tools, "mzpeak_uv", ds, "--set", "conv.dad=true")
+    wasm = da_wasm(tools, "mzpeak", ds)
+    assert (cli.count(b"<spectrum "), cli.count(b"MS:1000617")) == (9, 5)
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
 METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration (min)","values":[30],"unit":"min"},{"id":"use_lock_masses","label":"Use Lock Masses","value":"Off"},{"id":"stepped_energies","label":"Stepped Energies","values":[20,35,60]}],"periods":[{"experiments":[{"index":1,"type":"MasterScan","ms_level":1,"mz":[150,800],"resolution":60000,"polarity":"Positive","parameters":[{"id":"MSn Level","value":1},{"id":"Orbitrap Resolution","value":60000},{"id":"Maximum Injection Time","value":100,"unit":"ms"}]},{"index":2,"type":"ddMSnScan","ms_level":2,"resolution":22500,"isolation_mz":1.5,"nce":[20,35,60],"parameters":[{"id":"MSn Level","value":2},{"id":"Isolation Window","value":1.5,"unit":"m/z"},{"id":"Orbitrap Resolution","value":22500}]}]}]}'''
@@ -229,6 +242,17 @@ def test_waters_index_marks_equal_the_cli(tools):
     cli = da_cli(tools, "waters_flags", ds)
     wasm = da_wasm(tools, "waters", ds)
     assert cli.count(b"<spectrum ") == 40
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_waters_uv_function_is_not_mass_spectra_in_both_faces(tools):
+    """An MSe folder with a diode array: the 12 mass scans only, every UV scan left out of the spectra, and the total UV trace among the chromatograms, byte for byte."""
+    import waters_sintetico
+    ds = waters_sintetico.write_uv(tools["tmp"] / "in_waters_uv")
+    cli = da_cli(tools, "waters_uv", ds)
+    wasm = da_wasm(tools, "waters", ds)
+    assert cli.count(b"<spectrum ") == 12
+    assert b'id="DAD TWC"' in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
@@ -297,25 +321,24 @@ def test_waters_damaged_part_equals_the_cli(tools, part):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_bruker_with_one_frame_without_calibration_equals_cli(tools):
-    """A `.d` of three frames whose middle one names an absent m/z calibration: both faces write the two whole frames, byte for byte, and the conversion/1 of both
-    names `warn.bruker.noCalibration` as the cause of the partial read."""
-    ds = create("bruker_damaged", tools["tmp"] / "in_bruker_damaged")
-    cli = da_cli(tools, "bruker_damaged", ds, code=3)
+@pytest.mark.parametrize("name, spectra, cause", [("bruker_damaged", 2, b"warn.bruker.noCalibration"), ("bruker_tagliato", 3, b"warn.file.brukerCutBin")])
+def test_a_partial_bruker_folder_equals_cli(tools, name, spectra, cause):
+    """A `.d` of three frames whose middle one names an absent m/z calibration, and one whose `analysis.tdf_bin` ends inside the fourth of five frames: both faces
+    write the whole frames, byte for byte, and the conversion/1 of both names the cause of the partial read."""
+    ds = create(name, tools["tmp"] / f"in_{name}")
+    cli = da_cli(tools, name, ds, code=3)
     wasm = da_wasm(tools, "bruker", ds)
-    assert cli.count(b"<spectrum ") == 2
-    assert b"warn.bruker.noCalibration" in cli
+    assert cli.count(b"<spectrum ") == spectra
+    assert cause in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_bruker_with_truncated_tdf_bin_equals_cli(tools):
-    """A `.d` whose `analysis.tdf_bin` ends inside the fourth of five frames: both faces write the three whole frames, byte for byte, and the conversion/1 of both
-    names the cut `_bin` as the cause of the partial read."""
-    ds = create("bruker_tagliato", tools["tmp"] / "in_bruker_tagliato")
-    cli = da_cli(tools, "bruker_tagliato", ds, code=3)
+def test_bruker_with_ion_mobility_equals_cli(tools):
+    """A PASEF `.d` with the constants of its mobility ramp: the mzML of both faces holds the 1/K0 of every point, byte for byte."""
+    ds = create("bruker_mobility", tools["tmp"] / "in_bruker_mobility")
+    cli = da_cli(tools, "bruker_mobility", ds)
     wasm = da_wasm(tools, "bruker", ds)
-    assert cli.count(b"<spectrum ") == 3
-    assert b"warn.file.brukerCutBin" in cli
+    assert cli.count(b'"MS:1003008"') == cli.count(b"<spectrum ") > 1
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 

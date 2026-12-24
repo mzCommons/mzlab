@@ -110,7 +110,7 @@ def _pda(rng, total, rt_end=22.0):
     return t, y
 
 
-def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str = False, dad: bool = False) -> None:
+def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str = False, dad: bool = False, scale: float = 1.0) -> None:
     k = 0.035
     P = 2.0e7 * _exp(-k * t)
     comps = [  # (m/z observed, RT, sigma, amplitude)
@@ -132,7 +132,7 @@ def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str
             v = a * _g(rt, c, s) * rng.normal(1, 0.03)
             if v > 200:
                 mz.append(m + rng.normal(0, 0.03)); it.append(v)
-        o = np.argsort(mz); mz = np.array(mz)[o]; it = np.array(it)[o]
+        o = np.argsort(mz); mz = np.array(mz)[o]; it = np.array(it)[o] * scale
         specs.append(_spec(i, rt, mz, it, neg=neg)); tic.append(it.sum()); bpc.append(it.max())
     tp, yp = _pda(rng, _exp(-k * t))
     _write(path, specs, [_chrom(0, "TIC", rts, tic), _chrom(1, "BPC", rts, bpc), _chrom(2, "TWC", tp, yp)] + ([_pressure_chrom(3, "" if pressure in (True, "two") else pressure)] if pressure else []) + ([_pressure_chrom(4, "", "Column Pressure 2")] if pressure == "two" else []))
@@ -297,11 +297,11 @@ def _hr_head(kind: str, broken: bool, stem: str) -> str:
             f'<run id="{stem}" defaultInstrumentConfigurationRef="IC1">')
 
 
-def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profile: bool = False) -> dict:
+def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profile: bool | str = False) -> dict:
     """Thermo-like Orbitrap DDA file (all numbers invented). kind = "exploris" (HCD NCE 30, MS2 in the Orbitrap, isolation +-0.75, 4 decimals)
     or "fusion" (CID 35 in the ion trap, MS2 with 2 decimals and no resolution, isolation +-1.5, +3 ppm systematic error on the MS1);
     broken=True removes everything an HR reader might rely on (spectrumRef, isolation window, resolution, known model, normal filter string).
-    profile=True writes the survey scans as PROFILE (every centroid becomes a Gaussian of nine points 0.004 Da apart; the MS2 stay centroids).
+    profile=True writes the survey scans as PROFILE (every centroid becomes a Gaussian of nine points 0.004 Da apart; the MS2 stay centroids), profile="all" the MS2 too.
 
     Cycle every 0.03 min: one Full Scan (centroids, ~150 noise peaks) + the top-3 ions above 5e4 with 0.3 min dynamic exclusion.
     Ground truth (masses are invented, m/z of the parent from its formula):
@@ -340,7 +340,7 @@ def hr_dda(path: Path, rng, kind: str = "exploris", broken: bool = False, profil
     specs, tic, rts_ms1, i, n_ms2 = [], [], [], 0, 0
 
     def build(idx, rt, level_, mz, it, extra_scan="", extra_prec=""):
-        prof = profile and level_ == 1
+        prof = profile == "all" or (profile and level_ == 1)
         if prof:
             mz = np.asarray(mz, float); it = np.asarray(it, float)
             off = np.arange(-4, 5) * 0.004

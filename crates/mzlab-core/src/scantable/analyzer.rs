@@ -1,7 +1,8 @@
 //! The names of the analyzers of an instrument configuration as the text of the header gives them (`Head::parse`): what `Head::da_testata` reads
 //! from the `Header` without writing it.
 
-/// The `name` of every `cvParam` and the `value` of every `userParam` of the `<analyzer>` elements of an instrument configuration.
+/// The `name` of every `cvParam` and the `value` of every `userParam` of the `<analyzer>` elements of an instrument configuration, and
+/// the image-current detector when it has one.
 pub(super) fn analyzer_names(block: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut a = 0;
@@ -31,6 +32,9 @@ pub(super) fn analyzer_names(block: &str) -> Vec<String> {
             }
         }
         a = st + e;
+    }
+    if block.contains(super::IMAGE_CURRENT) {
+        names.push(super::IMAGE_CURRENT.to_string());
     }
     names
 }

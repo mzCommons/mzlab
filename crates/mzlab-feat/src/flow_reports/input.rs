@@ -12,9 +12,12 @@ pub(super) struct Prepared {
     pub json: String,
     pub source: String,
     pub limits: String,
+    pub sources: Vec<(&'static str, String)>,
     pub available: Vec<&'static str>,
     pub usable: bool,
     pub incomplete: bool,
+    /// What every extra table of the request offers too, and whether one of them is incomplete.
+    pub tables: Option<(Vec<&'static str>, bool)>,
 }
 
 struct File<'a> {
@@ -100,7 +103,57 @@ fn join<'a>(a: &'a Value, s: &'a [Sample]) -> Result<Vec<File<'a>>> {
     Ok(out)
 }
 
-fn metadata(o: &mut Out, p: &mut Prepared, files: &[File], map: &Value) {
+// Retain the old, shared projection for its hash. Only the files section
+// needs a second representation. The row matrix is built and hashed once.
+#[derive(Default)]
+struct Extra {
+    prefix: Out,
+    copied: usize,
+    keys: [Out; 3],
+}
+
+const FIELDS: [&str; 3] = ["method", "instrument", "qc_kind"];
+
+impl Extra {
+    fn append(&mut self, o: &Out, f: &File, map: &Value) {
+        let s = f.sample;
+        let data = s.file_data.as_ref();
+        for (i, k) in FIELDS.iter().enumerate() {
+            let from_file = match *k {
+                "method" => data.map(|d| d.method.as_str()),
+                "instrument" => data.map(|d| d.instrument.as_str()),
+                _ => None,
+            };
+            let v = from_file
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| column(s, map, k));
+            if !v.is_empty() {
+                self.prefix
+                    .raw(&o.0[self.copied..])
+                    .raw(",")
+                    .str(k)
+                    .raw(":")
+                    .str(v);
+                self.copied = o.0.len();
+                self.keys[i].str(f.uid).raw(":").str(v).raw(",");
+            }
+        }
+    }
+
+    fn finish(self, o: &mut Out, p: &mut Prepared) {
+        if self.copied > 0 {
+            o.0.replace_range(..self.copied, &self.prefix.0);
+        }
+        for (k, bytes) in FIELDS.into_iter().zip(self.keys) {
+            if !bytes.0.is_empty() {
+                p.sources.push((k, sha256_hex(bytes.0.as_bytes())));
+            }
+        }
+    }
+}
+
+fn metadata(o: &mut Out, p: &mut Prepared, files: &[File], map: &Value) -> Extra {
+    let mut extra = Extra::default();
     let mut order = Vec::new();
     o.raw(r#","files":["#);
     for (i, f) in files.iter().enumerate() {
@@ -148,6 +201,7 @@ fn metadata(o: &mut Out, p: &mut Prepared, files: &[File], map: &Value) {
         for k in ["aliquot", "pair", "campaign"] {
             o.raw(",").str(k).raw(":").str(column(s, map, k));
         }
+        extra.append(o, f, map);
         o.raw("}");
         order.push((&s.batch, s.order));
     }
@@ -174,6 +228,7 @@ fn metadata(o: &mut Out, p: &mut Prepared, files: &[File], map: &Value) {
             p.available.push(k);
         }
     }
+    extra
 }
 
 fn id(v: &Value) -> Result<u32> {
@@ -248,16 +303,34 @@ fn quantity(v: &Value) -> Result<bool> {
     Ok(validity == "valid")
 }
 
-fn rows(o: &mut Out, p: &mut Prepared, a: &Value, files: &[File], q: &Value) -> Result<()> {
+fn checked_rows<'a>(a: &'a Value, bg: &Value) -> Result<Vec<(&'a str, &'a Value)>> {
     let mut rows = array(a, "rows")?
         .iter()
         .map(|r| Ok((key(r, "row_uid")?, r)))
         .collect::<Result<Vec<_>>>()?;
+    sortc::slice_by(&mut rows, |a, b| a.0.cmp(b.0));
+    for (uid, tag) in bg.entries() {
+        if rows.binary_search_by_key(&uid.as_str(), |r| r.0).is_err() || key(tag, "source").is_err()
+        {
+            return Err(bad());
+        }
+    }
+    Ok(rows)
+}
+
+fn rows(
+    o: &mut Out,
+    p: &mut Prepared,
+    a: &Value,
+    files: &[File],
+    q: &Value,
+    bg: &Value,
+) -> Result<()> {
+    let rows = checked_rows(a, bg)?;
     let mut measures = array(a, "measures")?
         .iter()
         .map(|m| Ok((id(m)?, array(m, "cells")?)))
         .collect::<Result<Vec<_>>>()?;
-    sortc::slice_by(&mut rows, |a, b| a.0.cmp(b.0));
     sortc::slice_by(&mut measures, |a, b| a.0.cmp(&b.0));
     if rows.len() != measures.len()
         || rows.windows(2).any(|w| w[0].0 == w[1].0)
@@ -327,12 +400,10 @@ fn rows(o: &mut Out, p: &mut Prepared, a: &Value, files: &[File], q: &Value) -> 
     Ok(())
 }
 
-pub(super) fn prepare(req: &Value) -> Result<Prepared> {
+/// One attribution table with its own samples: the request itself, or an entry of its `tables`.
+pub(super) fn project(req: &Value, prov: &str) -> Result<Prepared> {
     let a = field(req, "attrib")?;
-    let prov = field(req, "provenance")?;
-    if key(a, "schema")? != attrib::SCHEMA
-        || !matches!(key(prov, "schema")?, "prov/1" | "run-report/2")
-    {
+    if key(a, "schema")? != attrib::SCHEMA {
         return Err(bad());
     }
     let samples = samples::from_value(field(req, "samples")?)?;
@@ -355,16 +426,48 @@ pub(super) fn prepare(req: &Value) -> Result<Prepared> {
     o.raw(r#"{"schema":"#)
         .str(VERSION)
         .raw(r#","provenance":"#)
-        .str(&sha256_hex(value_text(prov).as_bytes()))
+        .str(prov)
         .raw(r#","columns":"#)
         .raw(&value_text(map));
-    metadata(&mut o, &mut p, &files, map);
-    rows(&mut o, &mut p, a, &files, q)?;
+    let bg = req.get("known_background").unwrap_or(&empty);
+    if !matches!(bg, Value::Obj(_)) {
+        return Err(bad());
+    }
+    let extra = metadata(&mut o, &mut p, &files, map);
+    rows(&mut o, &mut p, a, &files, q, bg)?;
     // Hash only the selected metadata. Free notes and unused columns do not invalidate a node.
     p.source = sha256_hex(o.0.as_bytes());
+    extra.finish(&mut o, &mut p);
+    if !bg.entries().is_empty() {
+        let evidence = value_text(bg);
+        p.sources
+            .push(("known_background", sha256_hex(evidence.as_bytes())));
+        o.raw(r#","known_background":"#).raw(&evidence);
+    }
     let quantities = value_text(q);
     p.limits = sha256_hex(quantities.as_bytes());
     o.raw(r#","quantities":"#).raw(&quantities).raw("}");
     p.json = o.0;
     Ok(p)
+}
+
+pub(super) fn prepare(req: &Value) -> Result<Prepared> {
+    let prov = field(req, "provenance")?;
+    if !matches!(key(prov, "schema")?, "prov/1" | "run-report/2") {
+        return Err(bad());
+    }
+    let prov = sha256_hex(value_text(prov).as_bytes());
+    let mut p = project(req, &prov)?;
+    super::tables::add(&mut p, req, &prov)?;
+    Ok(p)
+}
+
+/// The rows of the inputs by `row_uid`, the last one for a repeated id. Rows go in one by one: collecting a map sorts them first, and each
+/// report that did so carried a sort of its own in the `.wasm` (5 KB each).
+pub(super) fn rows_by_uid(inputs: &Value) -> Result<std::collections::BTreeMap<&str, &Value>> {
+    let mut out = std::collections::BTreeMap::new();
+    for r in array(inputs, "rows")? {
+        out.insert(key(r, "row_uid")?, r);
+    }
+    Ok(out)
 }

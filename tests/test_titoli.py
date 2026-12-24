@@ -33,6 +33,10 @@ CASES = {
     "ms2_spec": ({"type": "spec", "tab": "ms2", "level": 2, "prec": 414.1, "title": "@product:414.1"}, {}),
     "ms1_chrom": ({"type": "chrom", "tab": "full", "kind": "tic", "title": "@chrom"}, {}),
     "ms1_spec": ({"type": "spec", "tab": "full", "level": 1, "title": "@spec"}, {}),
+    "linked_survey": ({"type": "spec", "level": 1, "duo": 3, "title": "@spec"}, {}),
+    "linked_empty": ({"type": "spec", "level": 2, "dda": 2, "title": "MS2"}, {}),
+    "linked_product": ({"type": "spec", "level": 2, "dda": 2, "title": "MS2 of 301.1200"}, {}),
+    "linked_custom": ({"type": "spec", "level": 2, "dda": 2, "title": "Control 1"}, {}),
     "tic_and_bpc": ({"type": "chrom", "tab": "full", "kind": "tic", "channels": ["tic", "bpc"], "title": "@chrom"}, {}),
     "bpc_without_tic": ({"type": "chrom", "tab": "full", "kind": "tic", "channels": ["bpc", "ms|1||||EMS|+"], "title": "@chrom"}, {}),
     "mrm_all": ({"type": "mrm", "tab": "mrm", "tr": "", "title": "@mrm"}, {}),
@@ -48,11 +52,15 @@ CASES = {
     "ms3_several_all": ({"type": "chrom", "tab": "ms2", "kind": "tic", "prec": None, "title": "@ms2tic"}, {"nPrec": 2, "lv": 3}),
     "ms3_several_one": ({"type": "chrom", "tab": "ms2", "kind": "tic", "prec": 194.1, "title": "@ms2prec:194.1"}, {"nPrec": 2, "lv": 3}),
     "ms3_spec": ({"type": "spec", "tab": "ms2", "level": 3, "prec": 194.1, "title": "@product:194.1"}, {}),
+    "precursor_scan_chrom": ({"type": "chrom", "tab": "ms2", "kind": "tic", "prec": 150, "title": "@ms2prec:150"}, {"nPrec": 2, "fixed": True}),
+    "precursor_scan_spec": ({"type": "spec", "tab": "ms2", "level": 2, "prec": 150, "title": "@product:150"}, {"fixed": True}),
+    "neutral_loss_chrom": ({"type": "chrom", "tab": "ms2", "kind": "tic", "prec": None, "title": "@ms2tic"}, {"nPrec": 0}),
 }
 EXPECT = {
-    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "Spectrum", "TIC", "Base Peak", "MRM", "MRM · 414.1>195.0",
+    "en": ["TIC · MS²", "TIC · MS² (all precursors)", "TIC · MS² · precursor 414.1", "MS² of 414.1", "TIC", "Spectrum", "MS¹", "MS²", "MS² of 301.1200", "Control 1", "TIC", "Base Peak", "MRM", "MRM · 414.1>195.0",
            "DAD TWC", "XWC 254 nm", "XWC 250–260 nm", "UV spectrum", "My trace", "SIM · ion 1", "SIM · 305.1",
-           "TIC · MS³", "TIC · MS³ (all precursors)", "TIC · MS³ · precursor 194.1", "MS³ of 194.1"],
+           "TIC · MS³", "TIC · MS³ (all precursors)", "TIC · MS³ · precursor 194.1", "MS³ of 194.1",
+           "TIC · precursors of 150", "Precursors of 150", "TIC · MS²"],
 }
 
 

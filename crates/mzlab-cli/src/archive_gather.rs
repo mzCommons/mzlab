@@ -118,12 +118,7 @@ impl Gather<'_> {
         };
         let mut hits: Vec<PathBuf> = Vec::new();
         for p in places {
-            let hit = if p.is_dir() {
-                crate::fence::below(&p, name).filter(|q| q.exists())
-            } else {
-                Some(p).filter(|q| q.file_name().is_some_and(|n| n.to_string_lossy() == name))
-            };
-            if let Some(h) = hit.filter(|h| !hits.contains(h)) {
+            if let Some(h) = crate::flow_set::given(&p, name).filter(|h| !hits.contains(h)) {
                 hits.push(h);
             }
         }
@@ -166,7 +161,7 @@ impl Gather<'_> {
             };
             let want = field("sha256");
             match crate::flow_set::digest_for(p, false) {
-                Ok((_, sha)) if want.is_empty() || sha == want => {}
+                Ok((_, sha)) if crate::flow_set::is_named(p, &want, &sha) => {}
                 Ok((_, sha)) => {
                     self.leave(
                         path,

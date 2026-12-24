@@ -1,7 +1,7 @@
 // @ts-strict
 // The panel of the selected ion of the «Fragmentation graph»: its candidate formulas (error, evidences, «Use»), the isolation window, the peaks of its spectra
 // the graph could not explain, the warnings of the node and a drawing box (the fragment the user draws, kept next to the node: a hypothesis, not a result).
-import { G, TXT, ionText, useCandidate, fetchStrutture } from "./infusione-grafo-stato.js";
+import { G, TXT, rootText, useCandidate, fetchStrutture } from "./infusione-grafo-stato.js";
 import { rulesPanel } from "./infusione-grafo-regole.js";
 import { breaksPanel } from "./infusione-grafo-rotture.js";
 import { formulaHtml, prettyFormula, splitCharge } from "./msngrafo-vista.js";
@@ -13,7 +13,7 @@ const fHtml = (/** @type {string} */ f) => raw(formulaHtml(...(/** @type {[strin
 const ST = "mzlab.infg.frag";
 /** @returns {Record<string, { smiles: string, svg: string }>} */
 const frags = () => { try { return JSON.parse(localStorage.getItem(ST) || "{}"); } catch (_) { return {}; } };
-const fragKey = (/** @type {any} */ n) => `${(G.j.source && G.j.source.sha256_idx) || ""}|${ionText()}|${n.mz.toFixed(3)}`;
+const fragKey = (/** @type {any} */ n) => `${(G.j.source && G.j.source.sha256_idx) || ""}|${rootText()} ${G.adduct}|${n.mz.toFixed(3)}`;
 
 /** The saved drawing of a node, or null. */
 export const savedFrag = (/** @type {any} */ n) => frags()[fragKey(n)] || null;
@@ -58,7 +58,7 @@ function lossLine(/** @type {any} */ n) {
   if (!arcs.length) return "";
   const rows = arcs.map((/** @type {any} */ a) => {
     const p = a.loss, name = p.name || (p.formula ? prettyFormula(p.formula) : "") || I18N.t("msngrafo.int.unnamed");
-    const alt = p.alternative.length ? " · " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
+    const alt = p.alternative.length ? ", " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
     return h`<li>${I18N.t("msngrafo.int.line", { name, f: p.formula ? prettyFormula(p.formula) : "–", mass: p.mass.toFixed(4), ppm: ppmTxt(p.error_ppm), conf: I18N.t(/** @type {any} */ (TXT.conf)[p.confidence]), act: a.activations.map((/** @type {string} */ x) => x.toUpperCase()).join("/") })}${alt}</li>`;
   });
   return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul><p class="muted sm">${I18N.t("msngrafo.int.hyp")}</p></div>`;

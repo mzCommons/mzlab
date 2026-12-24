@@ -71,12 +71,29 @@ try:
             assert ">Ion formula</th>" in html and ">Prev. N</th>" in html
         step("the section Transformation products has the products and the formed-not-explained list", section)
 
+        def paper_fit():
+            q = b.new_page(viewport={"width": 718, "height": 1000})      # the text width of an A4 sheet
+            q.set_content(html.replace("a, b, c, d, e.", "a_long_file_name_with_no_space_" * 6 + ".").replace("a.mzML", "a_long_file_name_with_no_space_" * 6 + ".mzML")); q.emulate_media(media="print")
+            assert "no_space_a_long" in q.inner_text("body") and q.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a long file name pushes the page wider than the paper"
+            split = q.evaluate("""() => [...document.querySelectorAll('td:not(:first-child)')].filter(e => { if (!/^[\\w.+]+$/.test(e.textContent) || e.querySelector('code')) return false;
+              const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects().length > 1; }).map(e => e.textContent)""")
+            assert not split, f"a number or a word is split over two lines: {split[:5]}"
+            q.close()
+        step("a long file name stays inside the printed page", paper_fit)
+
         def conditional_columns():
             html_bare = pg.evaluate(BUILD_NO_PRED_ION, [TPTAB, TIMES])
             assert "Ion formula" not in html_bare and "Prev. N" not in html_bare
             assert ">Neutral formula</th>" in html_bare and "<td>C10H12N2O2</td>" in html_bare
             assert not re.search(r"(?<![A-Za-z] )(?<!Neutral )(?<!Ion )(?<!\[M\+H\]\+ )\bformula\b", re.sub(r"<[^>]*>", " ", html_bare).replace("Neutral formula", "")), "bare formula in html_bare"
         step("columns Ion formula and Prev. N appear only when provided", conditional_columns)
+
+        def half_lives():
+            tp = json.loads(json.dumps(TPTAB)); tp["rows"][1]["tmax_over_half_life"] = {"series": [], "n": 2, "n_still_rising": 1, "median": 1.8, "min": 0.9, "max": 2.7, "at_least": ["median", "max"]}
+            got = pg.evaluate(BUILD, [tp, TIMES])
+            assert ">Maximum (parent half-lives)</th>" in got and "<td>≥ 1.8 (0.9 to ≥ 2.7, n = 2)</td>" in got
+            assert "parent half-lives" not in html
+        step("the time of the maximum over the half-life of the parent has a column only when it is known", half_lives)
 
         def numbers():
             for r in TPTAB["rows"][1:4]:
@@ -90,6 +107,8 @@ try:
             svgs = len(re.findall(r"<svg\b", html)); assert svgs == 2, svgs
             assert len(re.findall(r"</svg><table>", html)) == svgs, "every svg is followed by its table"
             assert "1.00e+5" in html and "Time (min)" in html
+            # product 3 has no value at the second time: its line starts again at the third (the lone first point is a dot)
+            lines = re.findall(r'<polyline points="([^"]+)"', html); assert [len(x.split()) for x in lines] == [5, 3], lines
         step("each chart is an SVG followed by its data table", charts)
 
         def prov():

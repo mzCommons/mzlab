@@ -18,6 +18,9 @@
 #tools>#g-add.adaptive{flex:1 1 36rem;min-width:calc(var(--target) + 12px);flex-wrap:nowrap;--target:34px}
 #tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
+#tools #hrbar button:not(:disabled){border-color:transparent}#tools:not(.nolab) #hrbar [data-hb]:not([data-hb=add])>svg{display:none}   /* the bench at high resolution: words only, as the row above (#g-add) */
+/* folded, the group is one button: the room of its labels goes back to the file name (toolbar-groups.js takes the class off to measure) */
+#tools>#g-add.adaptive.slim{flex-basis:0}
 #tools>#g-add .pl{position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
 /* first paint, before toolbar-groups.js measures the labels: fold them into the + menu where they do not fit (the width the script folds at, English labels) */
@@ -51,7 +54,7 @@
 #flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall){appearance:none;-webkit-appearance:none;position:relative;width:24px;height:24px;margin:0;flex:none;border:0;background:none;cursor:pointer}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall)::before{content:"";position:absolute;inset:5px;box-sizing:border-box;border:2.5px solid var(--fc,var(--muted));border-radius:3px;background:var(--panel)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::before{background:var(--fc,var(--accent));border-color:var(--fc,var(--accent))}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):checked::after{content:"";position:absolute;inset:calc(50% - 7px)!important;width:auto!important;height:auto!important;background:var(--fc-on,var(--on-accent));clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled{cursor:default}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):disabled::before{opacity:var(--off)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):not(:disabled):hover::before{border-color:var(--ink)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::before{background:var(--accent);border-color:var(--accent)}#flst :is(.fl,.fgh)>input[type=checkbox]:is([data-k],[data-pr],.gall):indeterminate::after{content:"";position:absolute;left:7px;top:11px;width:10px;height:2px;background:var(--on-accent)}
 /* narrow screens: tighter tab padding so the tabs plus the tools still fit two header rows; #nav keeps one fixed width (min width 178 px) */
 @media (max-width:600px){html:not(.phone) #nav button{padding:6px 7px}html:not(.phone) #nav{min-width:calc(178px*var(--z,1));order:1}html:not(.phone) header .hq{order:2}html:not(.phone) header #fs-btn{order:3}html:not(.phone) header #sb-toggle{order:1}html:not(.phone) header #np-set{order:5}html:not(.phone) #stbar{flex-basis:80px;min-width:140px}html:not(.phone) #g-tools button{min-height:24px}}
-.tp-pop{display:flex;flex-direction:column;gap:6px;padding:8px 10px;max-width:min(520px,calc(100% - 12px));z-index:40;overflow:hidden}.tp-pop>*{flex:none}.tp-pop>.tp-sc{flex:0 1 auto;min-height:48px}.tp-facts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:calc(12px*var(--tz,1))}.tp-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.tp-ctl label{display:inline-flex;gap:4px;align-items:center}.tp-ctl input[type=number],.tp-ctl input[data-num]{width:5em;min-height:24px}.tp-ctl select{min-height:24px}.tp-chk input{min-width:24px;min-height:24px}@media (pointer:coarse){.tp-pop .tp-chk input{width:24px;height:24px;min-width:24px;min-height:24px}}   /* as the other pop-ups: a 40 px box would sit far from its label */.tp-sc{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px}.tp-sc table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1))}.tp-sc th,.tp-sc td{padding:2px 8px;text-align:right;white-space:nowrap}.tp-sc th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line)}.tp-ft{display:flex;gap:8px;align-items:center}.it-pop{max-width:min(640px,calc(100% - 12px))}.it-body{display:flex;flex-direction:column;gap:6px}.it-pop .tp-sc tbody th{text-align:left;font-weight:600}.it-pop tr[data-mz]{cursor:pointer}.it-pop tr[data-mz]:hover,.it-pop tr[data-mz]:focus-visible{background:var(--hover,var(--line));outline:none}.tp-ft .bt,.tpb{min-height:24px;min-width:24px}.tp-sc:focus-visible,.tpb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.tpb,.tp-ft .bt,.tp-ctl input,.tp-ctl select{min-height:40px;min-width:40px}}
+.tp-pop{display:flex;flex-direction:column;gap:6px;padding:8px 10px;max-width:min(520px,calc(100% - 12px));z-index:40;overflow:hidden}.tp-pop.tp-wide{width:min(700px,calc(100% - 12px));max-width:none}.tp-wide .tp-sc th{white-space:normal}.tp-pop>*{flex:none}.tp-pop>.tp-sc{flex:0 1 auto;min-height:48px}.tp-facts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:calc(12px*var(--tz,1))}.tp-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.tp-ctl label{display:inline-flex;gap:4px;align-items:center}.tp-ctl input[type=number],.tp-ctl input[data-num]{width:5em;min-height:24px}.tp-ctl select{min-height:24px}.tp-chk input{min-width:24px;min-height:24px}@media (pointer:coarse){.tp-pop .tp-chk input{width:24px;height:24px;min-width:24px;min-height:24px}}   /* as the other pop-ups: a 40 px box would sit far from its label */.tp-sc{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px}.tp-sc table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1))}.tp-sc th,.tp-sc td{padding:2px 8px;text-align:right;white-space:nowrap}.tp-sc th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line)}.tp-ft{display:flex;gap:8px;align-items:center}.it-pop{max-width:min(640px,calc(100% - 12px))}.it-body{display:flex;flex-direction:column;gap:6px}.it-pop .tp-sc tbody th{text-align:left;font-weight:600}.it-pop tr[data-mz]{cursor:pointer}.it-pop tr[data-mz]:hover,.it-pop tr[data-mz]:focus-visible{background:var(--hover,var(--line));outline:none}.tp-ft .bt,.tpb{min-height:24px;min-width:24px}.tp-sc:focus-visible,.tpb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.tpb,.tp-ft .bt,.tp-ctl input,.tp-ctl select{min-height:40px;min-width:40px}}
 .areacopied{position:fixed;transform:translateX(-50%);pointer-events:none;z-index:60;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:4px;font-size:calc(12px*var(--tz,1));opacity:0;transition:opacity .15s}.areacopied.show{opacity:1}.areacopied.bad{background:var(--bad);color:var(--on-accent)}@media (prefers-reduced-motion:reduce){.areacopied{transition:none}}
 /* Draw: touch targets of at least 24 px (WCAG 2.5.8), a header that keeps its right-hand buttons, a canvas that scrolls to just below the sticky header */
 #v-draw input[type=radio]{width:24px;height:24px;margin:0 4px 0 0;vertical-align:middle}
@@ -63,13 +66,11 @@
 #v-draw summary{min-height:24px;display:list-item}
 header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #kframe{scroll-margin-top:var(--hh,48px)}
-/* the provisional TIC of a first loading (tic-provvisorio.js), below the drop area */
-.pnl.pre .tbs{opacity:.5}
-/* Keep the inert controls out of sight until indexing replaces the status with the live toolbar. */
-.pnl.pre .ctl{visibility:hidden}
+/* the panels of a file still being indexed (tic-provvisorio.js): the tools keep their place and light up with the index */
+.pnl.pre .hd>:is(.ttl,.ctl){opacity:1}.pnl.pre .hd>.ctl[inert]>*{opacity:.5}
 .dw-pop{max-height:260px;overflow:auto;gap:0;padding:4px}.dw-pop [role=option]{padding:3px 8px;min-height:24px;display:flex;align-items:center;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}.dw-pop [role=option][aria-selected=true]{background:var(--sel);outline:1px solid var(--accent)}.dw-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.pnl .ddaw[aria-disabled=true]{opacity:var(--off);cursor:default}@media (pointer:coarse){.dw-pop [role=option]{min-height:40px}}
 .pnl .ddanav{display:inline-flex;align-items:center;gap:2px;margin-right:4px}.pnl .ddanb{min-width:24px;min-height:24px;padding:0 6px}.pnl .ddanb[aria-disabled=true]{opacity:var(--off)}.pnl .ddann{font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--muted);min-width:2.6em;text-align:center}
-#cut-layer,#mech-layer{position:absolute;z-index:5;cursor:crosshair;touch-action:none}#cut-layer line,#mech-layer line{stroke:var(--accent)}#cut-layer .cut-hit line{stroke-width:9;stroke-linecap:round;stroke-dasharray:none;opacity:.35}#cut-line[aria-pressed=true],#mech-card [aria-pressed=true]{background:var(--tint);color:var(--accent)}
+#cut-layer,#mech-layer{position:absolute;z-index:5;cursor:crosshair;touch-action:none}.tp-menu :is(#cut-layer,#mech-layer){pointer-events:none}#cut-layer line,#mech-layer line{stroke:var(--accent)}#cut-layer .cut-hit line{stroke-width:9;stroke-linecap:round;stroke-dasharray:none;opacity:.35}#cut-line[aria-pressed=true],#mech-card [aria-pressed=true]{background:var(--tint);color:var(--accent)}
 .tb-pop input{width:100%;min-height:24px;box-sizing:border-box}.tb-pop select{min-height:24px}.tb-pop .tb-rt{display:flex;gap:6px}.tb-pop [hidden]{display:none}.tb-pop [data-t=table]{align-self:flex-start}
 
 
@@ -85,8 +86,8 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #an-grp:not(:has(#chk-card):has(#cip-card)){min-height:116px}
 @media (pointer:coarse){#v-draw #an-grp:not(:has(#chk-card):has(#cip-card)){min-height:164px}}
 /* Drawing inspector */
-#v-draw:not(.noside) aside{display:flex;flex-direction:column;padding:14px 13px 0}
-#v-draw:not(.noside) aside>*{flex:none}
+#v-draw aside{display:flex;flex-direction:column;padding:14px 13px 0}
+#v-draw aside>*{flex:none}
 #v-draw #quick-card{margin:0 0 12px;padding:0;border:0}
 #v-draw #quick-card-b{margin:0}
 #quick-card .bar{position:relative;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 4px;gap:4px}
@@ -110,7 +111,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw aside [role=tabpanel]>.card{padding:0;border:0}
 #v-draw aside [role=tabpanel] .rq-b{padding:0 6px 10px}
 #v-draw #draw-sections{margin-bottom:10px}
-#v-draw #draw-sections button{min-height:36px;font-size:13px}
+#v-draw #draw-sections button{min-height:36px;font-size:13px;padding-inline:4px}
 #v-draw :is(#ds-copy,#ds-status,#ds-adducts,#draw-editor,#sub-open,[data-draw-tool="electrons"]){color:var(--accent);background:none;border:0;display:inline-flex;align-items:center;gap:6px;padding:4px;min-height:32px;flex-shrink:0}
 #v-draw #ds-status{min-width:24px}
 #v-draw #ds-status[data-state=check]{display:none}   /* «not checked yet» says nothing: the icon appears with the result of a check */
@@ -154,7 +155,7 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 @media(min-width:960px) and (max-width:1250px){
  #v-draw:not(.noside){grid-template-columns:284px minmax(0,1fr)}
  #v-draw:not(.noside) aside{position:sticky;top:var(--hh,48px);height:calc(100svh - var(--hh,48px));order:-1;border-right:1px solid var(--line)}
- #v-draw #draw-sections button{padding-inline:3px;font-size:12px}
+ #v-draw #draw-sections{gap:0}#v-draw #draw-sections button{padding-inline:1px;font-size:12px}
  #v-draw #draw-footer :is(#draw-editor,#ex-open){padding-inline:3px}
 }
 @media(min-width:1251px) and (pointer:coarse){

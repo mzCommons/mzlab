@@ -1,6 +1,7 @@
 //! The targets table of `quant.targets`: a CSV (`,`, `;` or tab, header first, `#` and empty lines skipped) or JSON (an array of objects, or
 //! `{"targets": [...]}`) with `id`, `mz`, `rt_min`, `rt_max` and optional `polarity` (+, -, empty = every scan) and `role` (`target`, `standard`,
-//! `parent`: the last two are where `offset = auto` measures the m/z offset). A wrong row refuses the table with its source line (the line of
+//! `parent`: the last two are where `offset = auto` measures the m/z offset; `quantifier` and `qualifier` are the ions of one `compound`, the
+//! optional column that names it, for the ion ratios of `ratio.rs`). A wrong row refuses the table with its source line (the line of
 //! the CSV file, header included, or the 1-based item of the JSON list) and the reason.
 
 use mzlab_core::error::{Error, Result};
@@ -16,6 +17,13 @@ pub enum Role {
     Reference,
 }
 
+/// The part of a row in the ion ratio of its compound (`ratio.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ion {
+    Quantifier,
+    Qualifier,
+}
+
 /// One target: m/z and RT window in minutes; `polarity` none = the scans of every polarity.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Target {
@@ -25,11 +33,14 @@ pub struct Target {
     pub rt_max: f64,
     pub polarity: Option<i8>,
     pub role: Role,
+    /// The compound the ion belongs to (empty: not said) and its part in the ion ratio.
+    pub compound: String,
+    pub ion: Option<Ion>,
     /// Where the row is in the table: its line in the CSV file (1 = the first line), or its 1-based item in the JSON list.
     pub line: usize,
 }
 
-fn bad(line: usize, detail: &str) -> Error {
+pub(super) fn bad(line: usize, detail: &str) -> Error {
     Error::new("err.quant.targets.table")
         .with("row", line.to_string())
         .with("detail", detail.to_string())
@@ -44,18 +55,20 @@ fn polarity(t: &str, line: usize) -> Result<Option<i8>> {
     }
 }
 
-fn role(t: &str, line: usize) -> Result<Role> {
+fn role(t: &str, line: usize) -> Result<(Role, Option<Ion>)> {
     match t.trim().to_lowercase().as_str() {
-        "" | "target" => Ok(Role::Target),
-        "standard" | "std" | "parent" | "reference" => Ok(Role::Reference),
+        "" | "target" => Ok((Role::Target, None)),
+        "quantifier" => Ok((Role::Target, Some(Ion::Quantifier))),
+        "qualifier" => Ok((Role::Target, Some(Ion::Qualifier))),
+        "standard" | "std" | "parent" | "reference" => Ok((Role::Reference, None)),
         _ => Err(bad(line, "bad_role")),
     }
 }
 
 /// One row from its cells (text), checked: a name without control characters (a line break would split a row of the table), a positive
 /// m/z, 0 <= rt_min < rt_max.
-fn row(cells: [&str; 6], line: usize) -> Result<Target> {
-    let [id, mz, lo, hi, pol, r] = cells;
+fn row(cells: [&str; 7], line: usize) -> Result<Target> {
+    let [id, mz, lo, hi, pol, r, compound] = cells;
     let id = id.trim();
     if id.is_empty() {
         return Err(bad(line, "no_id"));
@@ -72,22 +85,22 @@ fn row(cells: [&str; 6], line: usize) -> Result<Target> {
         (Some(a), Some(b)) if a >= 0.0 && b <= a => return Err(bad(line, "rt_order")),
         _ => return Err(bad(line, "bad_rt")),
     };
+    let (role, ion) = role(r, line)?;
     Ok(Target {
         id: id.to_string(),
         mz,
         rt_min: lo,
         rt_max: hi,
         polarity: polarity(pol, line)?,
-        role: role(r, line)?,
+        role,
+        compound: compound.trim().to_string(),
+        ion,
         line,
     })
 }
 
 fn csv(text: &str) -> Result<Vec<Target>> {
-    let mut lines = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut lines = mzlab_core::csv_safe::records(text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(Error::new("err.quant.targets.empty"));
@@ -106,12 +119,14 @@ fn csv(text: &str) -> Result<Vec<Target>> {
         Some(need(&["rt_max"])?),
         col(&["polarity"]),
         col(&["role"]),
+        col(&["compound"]),
     ];
     let mut out = Vec::new();
     for (line, l) in lines {
         let cells = split(l, d);
         let get = |k: usize| at[k].and_then(|i| cells.get(i)).map_or("", |s| s.as_str());
-        out.push(row([get(0), get(1), get(2), get(3), get(4), get(5)], line)?);
+        let cells = [get(0), get(1), get(2), get(3), get(4), get(5), get(6)];
+        out.push(row(cells, line)?);
     }
     Ok(out)
 }
@@ -143,6 +158,7 @@ fn json(text: &str) -> Result<Vec<Target>> {
                 &c("rt_max"),
                 &c("polarity"),
                 &c("role"),
+                &c("compound"),
             ],
             k + 1,
         )?);

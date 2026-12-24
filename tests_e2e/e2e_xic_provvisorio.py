@@ -2,7 +2,7 @@
 # the provisional TIC panel (xic-provvisorio.js) opens an XIC panel read straight from the scans of the maker's file (worker op natxic); the index is HELD BACK by the test
 # (the page's lr_index rpc waits for a gate), so the trace must appear, fill and be whole with no index at all. When the gate opens and the file opens, the same panel
 # (same object, same canvas) becomes a plain XIC panel of the file and the trace the index gives (api/xicbin, same window) equals the one read from the scans number by number.
-# Several ions (m/z, formula) typed with «;» are one panel read in one pass; a click on a peak of the early spectrum (#scanprov) adds its ion.
+# Several ions (m/z, formula) typed with «;» are one panel read in one pass; a click on a peak of the early spectrum adds its ion.
 # Synthetic Thermo .raw (crates/mzlab-lettori/examples/thermo_synthetic), no laboratory data. Needs the site with the .wasm and the readers modules (python3 tools/prepara_sito.py).
 import os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -34,8 +34,8 @@ def fills_then_same():
             wait_for_js(pg, "!!window.__whole", 120000)
             w = pg.evaluate("window.__whole"); fr = pg.evaluate("window.__fr")
             assert not pg.evaluate("window.__bad"), "the typed m/z was refused"
-            assert not pg.evaluate("!!S.sess") and pg.evaluate("E.files.filter(f => !f.gone).length") == 0, "the file opened although its index was held back"
-            assert w["pre"] == ["chrom", "xic"], f"the XIC panel must stand under the provisional TIC: {w['pre']}"
+            assert not pg.evaluate("!!S.sess") and pg.evaluate("E.files.filter(f => !f._pre).length") == 0, "the file opened although its index was held back"
+            assert w["pre"] == ["chrom", "spec", "xic"], f"the XIC panel must stand under the provisional TIC and spectrum: {w['pre']}"
             assert len(w["rt"]) == 1500 and len(w["y"]) == 1500 and max(w["y"]) > 0, f"the whole trace has every survey scan and a signal: {len(w['rt'])} {max(w['y'] or [0])}"
             assert all(a < b for a, b in zip(w["rt"], w["rt"][1:])), "the times of the trace do not rise"
             ns = [x["n"] for x in fr]
@@ -48,22 +48,19 @@ def fills_then_same():
             pg.fill(".pre-xic input", "250.1234"); pg.press(".pre-xic input", "Enter")
             wait_for_js(pg, "!!window.__whole && window.__whole.mz === 250.1234", 120000)
             w = pg.evaluate("window.__whole")
-            assert w["pre"] == ["chrom", "xic"] and len(w["rt"]) == 1500 and 0 < w["w"] < 0.02, f"the second ion takes the place of the first, on a ppm window: {w['pre']} {len(w['rt'])} {w['w']}"
+            assert w["pre"] == ["chrom", "spec", "xic"] and len(w["rt"]) == 1500 and 0 < w["w"] < 0.02, f"the second ion takes the place of the first, on a ppm window: {w['pre']} {len(w['rt'])} {w['w']}"
             assert not pg.evaluate("!!S.sess"), "the file opened although its index was held back"
             # several ions in one question, an m/z, a precise m/z and a formula: one panel, one trace each, all read in one pass
             pg.evaluate("() => { window.__whole = null; window.__fr = []; }")
             pg.fill(".pre-xic input", "100.5; 250.1234; C6H12O6"); pg.press(".pre-xic input", "Enter")
             wait_for_js(pg, "!!window.__whole && window.__whole.tr.length === 3 && window.__whole.all.length === 3", 120000)
             w = pg.evaluate("window.__whole")
-            assert w["pre"] == ["chrom", "xic"] and all(len(t["rt"]) == 1500 for t in w["all"]), f"three whole traces in one provisional panel: {w['pre']} {[len(t['rt']) for t in w['all']]}"
+            assert w["pre"] == ["chrom", "spec", "xic"] and all(len(t["rt"]) == 1500 for t in w["all"]), f"three whole traces in one provisional panel: {w['pre']} {[len(t['rt']) for t in w['all']]}"
             assert abs(w["tr"][2][0] - 181.07066) < 1e-4 and "C6H12O6" in w["labels"][2], f"the formula is taken at its [M+H]+ m/z: {w['tr'][2]} {w['labels'][2]}"
-            # a click on the tallest peak of the early spectrum adds its ion to the question (the drawing of drawScan: the shared margins `M`, 2 % padding)
-            wait_for_js(pg, "!!document.querySelector('#scanprov canvas') && !!TICPROV.scan()", 60000)
-            # the tallest stick of the drawing: the topmost painted pixel inside the plot area, past the axis line (the shared margins `M` of the plots)
-            pk = pg.evaluate("""() => { const cv = document.querySelector('#scanprov canvas'), R = cv.width / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-              const x0 = Math.ceil((M.l + 3) * R), x1 = Math.floor(cv.width - M.r * R), y1 = Math.floor(cv.height - (M.b + 1) * R);
-              for (let y = 0; y < y1; y++) for (let x = x0; x < x1; x++) if (d[(y * cv.width + x) * 4 + 3] > 0) { const r = cv.getBoundingClientRect(); return { x: r.left + x / R, y: r.top + r.height / 2 }; }
-              return null; }""")
+            # a click on the tallest peak of the early spectrum adds its ion to the question
+            wait_for_js(pg, "!!TICPROV.scan() && !!TICPROV.panels()[1]._a?.data?.[0]?.d.mz.length", 60000)
+            pk = pg.evaluate("""() => { const p = TICPROV.panels()[1], d = p._a.data[0].d, i = d.y.indexOf(Math.max(...d.y)); p.cv.scrollIntoView({ block: 'center' });
+              const r = p.cv.getBoundingClientRect(); return { x: r.left + p._a.X(d.mz[i]), y: r.top + r.height / 2 }; }""")
             assert pk, "no peak drawn on the early spectrum"
             pg.evaluate("() => { window.__whole = null; window.__fr = []; }")
             pg.mouse.click(pk["x"], pk["y"])

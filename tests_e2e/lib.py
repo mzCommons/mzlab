@@ -1,6 +1,6 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
+from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; import lib_flow_page   # noqa: F401 (the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):
@@ -129,7 +129,7 @@ _real_click = _Page.click
 def _click(self, selector, *a, **k):
     # «Load data» is gone: the files are open already, the click is the first click on a file
     if isinstance(selector, str) and (selector == "#opbtn" or "Load data" in selector): return open_first(self)
-    return _real_click(self, selector, *a, **k)
+    return lib_flow_page.click(_real_click, self, selector, *a, **k)
 _Page.click = _click
 _real_wfs = _Page.wait_for_selector
 def _wfs(self, selector, *a, **k):
@@ -270,11 +270,11 @@ def ctrl_wheel(pg, dx, dy):
     """Ctrl/⌘ + wheel (the pinch of the trackpad): the zoom of the charts; the wheel alone scrolls the page."""
     pg.keyboard.down("Control"); pg.mouse.wheel(dx, dy); pg.keyboard.up("Control")
 def ready(pg, timeout=90000, settle=400):
-    """Wait until the page is quiet: no loading screen, no request to the server in flight, nothing started or ended for `settle` ms."""
+    """Wait until the page is quiet: no loading screen, no file shown before its index, no request to the server in flight, nothing started or ended for `settle` ms."""
     import time as _t
     t0 = _t.time()
     while True:
-        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0) ? Date.now() - (window.__qqT || 0) : -1; }")
+        q = pg.evaluate("() => { const l = document.querySelector('#loading'); return (!l || l.hidden) && (window.__qqF || 0) === 0 && (typeof E === 'undefined' || !E.pending || E.pending.length === 0 && !E.files[0]?._pre) ? Date.now() - (window.__qqT || 0) : -1; }")
         if q >= settle:
             bad = pg.evaluate("() => (typeof STATO === 'undefined' ? [] : STATO.verifica())")
             if bad: raise AssertionError("page state invariants broken: " + "; ".join(bad))
@@ -426,7 +426,7 @@ class Run:
             h.bind(("127.0.0.1", 0)); h.listen(256); port = h.getsockname()[1]; wd = f"{wd}_{port}"
             if os.name == "nt": h.close()          # Windows cannot hand a socket to a child (no pass_fds): the port is released at once, as before the socket was kept
             else: s._hold = h
-        s.port, s.wd, s.errs, s.sw = port, wd, [], []
+        s.port, s.wd, s.errs, s.sw, s.navs = port, wd, [], [], []
         if fresh: shutil.rmtree(wd, ignore_errors=True)
         s._log = tempfile.TemporaryFile(mode="w+", encoding="utf-8")       # the built site with the Rust engine (tools/prepara_sito.py): what the students get; a log file, not a pipe: nobody drains a pipe and the server blocks on its own request log when it fills
         s.srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(ROOT / "site")] + ([f"--fd={s._hold.fileno()}"] if s._hold else []), cwd=str(ROOT),
@@ -447,11 +447,11 @@ class Run:
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         else:          # the tour tests want the invitation of the tour, but not the hint of the side-by-side panels: it shows up after a few seconds (later under load) over the spectrum and takes the clicks of the test
             pg.add_init_script("try{localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
-        if qaqc:       # QA/QC is dormant: only this switch (as ?qaqc=1) makes it visible
+        if qaqc:       # QA/QC is hidden for now: only this switch (as ?qaqc=1) shows it
             pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','1');}catch(_){}")
         pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else s.errs.append(("pageerror", str(e) + " @ " + " | ".join((getattr(e, "stack", "") or "").split("\n")[1:5]))))          # diagnostics: the first stack frames say which script threw. WebKit alone reports the ResizeObserver notice as an error; errori.js drops it too
         pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text else None)       # not page errors: software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
-        pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure)))
+        pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure))); pg.on("framenavigated", lambda f: s.navs.append(time.strftime("%H:%M:%S ") + f.url) if f == pg.main_frame else None)       # printed by report(): a page that started again under the test explains missing panels
         pg.on("response", lambda r: s.errs.append(("http%d" % r.status, r.url)) if r.status >= 400 else None)
         pg.goto(f"http://127.0.0.1:{s.port}/")
         pg.wait_for_timeout(800)
@@ -469,7 +469,7 @@ class Run:
     def report(s):
         print("--- SERVER LOG (tail)\n", s.log[-1500:])
         print("--- BROWSER ERRORS", len(s.errs))
-        print(*s.errs, *(["--- SERVICE WORKER", *s.sw[-20:]] if s.sw else []), sep="\n")
+        print(*s.errs, *(["--- SERVICE WORKER", *s.sw[-20:]] if s.sw else []), "--- PAGE LOADS", *s.navs[-20:], sep="\n")
 
 # ---- .xlsx reading without libraries (zip + XML), plus openpyxl as a second opinion when it is installed
 def xlsx_rows(path, n=1):

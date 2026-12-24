@@ -2,7 +2,7 @@
 "use strict";
 // The folder pointed at and remembered (docs/agenti/data-folder.md). The user points at a folder of the computer ONCE (showDirectoryPicker); the handle is kept in
 // IndexedDB "qqq_lab" (store `kv`, key `cartella.puntata`) and found again at the next visit. The compatible files it holds appear GREY («not loaded») and a click
-// loads one: nothing is copied before that, the file is read through the handle. Four kinds (kindOf): data (mzML, raw, wiff), method (.dam), library, table; data are listed
+// loads one: nothing is copied before that, the file is read through the handle. Four kinds (kindOf): data (reader families), method (.dam, .exp, .lcm), library, table; data are listed
 // under «Data», the others under «Others». The list follows the folder: FileSystemObserver where it exists, otherwise a light rescan when the tab is shown again and every 20 s.
 // Pure parts (kindOf, collect, pairScan, visible) have no DOM and are tested in node (tests/test_cartella_puntata.py). Desktop app: cartella-puntata-desktop.js.
 
@@ -12,17 +12,38 @@ const riscaldaDi = () => /** @type {any} */ (window).RISCALDA;
 const CartPP = (() => {
   const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
+  // Same registry as folder_cmd.rs. The page inflates mzXML.gz before handing it to the reader.
+  /** @type {Record<string, {ext: string[]}>} */
+  const families = typeof window !== "undefined" && window.LETTORI_FAM || {};
+  const runs = new Set([".mzml", ".wiff", ".raw", ".mzxml.gz"]);
+  for (const { ext } of Object.values(families)) for (const e of ext) {
+    if (![".d", ".meth", ".wiff.scan"].includes(e)) runs.add(e);
+  }
   /** @type {[string, RegExp][]} */
-  const TIPI = [["data", /\.(mzml|raw|wiff)$/i], ["method", /\.dam$/i], ["library", /\.(msp|msl|mgf|mzlib|jsonl|ndjson)$/i], ["table", /\.(csv|tsv)$/i]];
-  const kindOf = name => { for (const [t, re] of TIPI) if (re.test(name)) return t; return null; };
-  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing), a *.raw folder that holds _FUNC001.DAT (Waters)
-  async function bundleOf(name, h) {
-    if (/\.d$/i.test(name) && name.length > 2) return "d";
-    if (/\.raw$/i.test(name) && name.length > 4) { for await (const [n] of h.entries()) if (/^_func001\.dat$/i.test(n)) return "waters-raw"; }
+  const TIPI = [["method", /\.(dam|exp|lcm)$/i], ["library", /\.(msp|msl|mgf|mzlib|jsonl|ndjson)$/i], ["table", /\.(csv|tsv)$/i]];
+  const kindOf = name => {
+    const lower = name.toLowerCase();
+    for (const suffix of runs) if (lower.endsWith(suffix)) return "data";
+    for (const [t, re] of TIPI) if (re.test(name)) return t;
+    return null;
+  };
+  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing), a *.raw folder that holds _FUNC001.DAT (Waters),
+  // a Bruker flex sample (a folder of spots such as `0_B1`, or one spot: `mzlab_lettori::folder::has_spots`)
+  const subs = async h => { const out = []; for await (const [n, e] of h.entries()) out.push({ n, e, dir: e.kind === "directory" }); return out; };
+  const hasFid = async (h, depth) => { const l = await subs(h); if (l.some(x => !x.dir && x.n === "fid")) return true; for (const x of l) if (x.dir && depth && await hasFid(x.e, depth - 1)) return true; return false; };
+  const isSpot = async (name, h) => { if (/^\d+_[A-Z][A-Z\d]*\d$/.test(name)) for (const x of await subs(h)) if (x.dir && /^\d+$/.test(x.n) && await hasFid(x.e, 2)) return true; return false; };
+  async function flexOf(name, h) {
+    if (await isSpot(name, h)) return "bruker-flex";
+    for (const x of await subs(h)) if (x.dir && await isSpot(x.n, x.e)) return "bruker-flex";
     return null;
   }
+  async function bundleOf(name, h) {
+    if (/\.d$/i.test(name) && name.length > 2) return "d";
+    if (/\.raw$/i.test(name) && name.length > 4) { for await (const [n] of h.entries()) if (/^_func001\.dat$/i.test(n)) return "waters-raw"; return null; }
+    return flexOf(name, h);
+  }
   // the name a loaded run has in the list (x.D -> x.mzML as AgilentD.mzmlName / WatersRaw.mzmlName)
-  const listName = x => (x.bundle ? x.name.replace(/\.(d|raw)$/i, "").replace(/#/g, "_") + ".mzML" : x.name).toLowerCase();
+  const listName = x => (x.bundle ? plainName(x.name.replace(/\.(d|raw)$/i, "")) + ".mzML" : plainName(x.name)).toLowerCase();
   // files, bytes and latest date inside a folder dataset (capped), like the `members`, `size` and `mtime` of `folder/1`
   async function bundleStat(h, acc = { size: 0, mtime: 0, n: 0 }) {
     for await (const [name, e] of h.entries()) {
@@ -70,7 +91,7 @@ const CartPP = (() => {
 // the list in the page: rows, groups, messages (the buttons call CartPunt when they are pressed)
 const CartPuntVista = (() => {
   const { visible, listName, S, supported } = CartPP;
-  const loadedNames = () => new Set((/** @type {any} */ (window).ST && ST.files || []).map(f => f.name.toLowerCase()));
+  const loadedNames = () => new Set((typeof ST !== "undefined" && ST.files || []).map(f => f.name.toLowerCase()));
   // a file counts as loaded by its name only when no other file of the folder has that name (pos/qc.mzML and neg/qc.mzML are told apart by path)
   const sameNames = () => { const m = new Map(); for (const x of S.items) { const k = listName(x); m.set(k, (m.get(k) || 0) + 1); } return m; };
   const loadedTest = () => { const names = loadedNames(), same = sameNames(); return x => S.opened.has(x.path) || (names.has(listName(x)) && same.get(listName(x)) === 1); };
@@ -135,7 +156,7 @@ const CartPuntApri = (() => {
     for (const x of items) {
       try {
         if (riscaldaDi()) await riscaldaDi().claim(x.path);       // a warm-up of this very file under way finishes first; one waiting for its turn is dropped
-        if (x.bundle && !S.native) { await CartCarica.fromHandle(x.h, x.dir); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gets it as a stub like a dropped one
+        if (x.bundle) { await (S.native ? CartCarica.give(await S.native.filesOf(x), "data") : CartCarica.fromHandle(x.h, x.dir)); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gives the stubs of its files
         else {
           batch.push(CartCarica.setDir(await fileOf(x), x.dir));
           const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;
@@ -235,7 +256,8 @@ const CartPunt = (() => {
     if (S.native === null && window.MZLAB_DESKTOP) await loadScript("cartella-puntata-desktop.js");   // the desktop side is not in the start-up list
     if (S.native === null) S.native = (typeof CartPuntDesk !== "undefined" && CartPuntDesk.available()) ? CartPuntDesk : false;
     if (S.native) { await S.native.start(S, render); render(); return CartPuntApri.warm(); }
-    if (supported()) { S.handle = await saved(); if (S.handle) { S.name = S.handle.name; await rescan(); follow(); } }
+    // the read can end after the user has chosen a folder (a slow start): the choice stays
+    if (supported() && !S.gen) { const h = await saved(); if (h && !S.gen) { S.handle = h; S.name = h.name; await rescan(); follow(); } }
     render();
   }
   async function choose() {

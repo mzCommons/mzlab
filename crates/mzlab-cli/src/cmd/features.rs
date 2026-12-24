@@ -14,12 +14,22 @@ mod table_attrib_cmd;
 mod table_diff_cmd;
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
+#[path = "../table_long_cmd.rs"]
+mod table_long_cmd;
+#[path = "../table_mobility_cmd.rs"]
+mod table_mobility_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
+#[path = "../table_products_cmd.rs"]
+mod table_products_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
+pub(crate) use table_products_cmd::answer as products_answer;
+pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
+#[path = "../table_spectra_cmd.rs"]
+mod table_spectra_cmd;
 #[path = "../table_tag_cmd.rs"]
 mod table_tag_cmd;
 #[path = "../table_uv_cmd.rs"]
@@ -129,15 +139,53 @@ fn expand(a: &Args) -> mzlab_core::error::Result<(Vec<PathBuf>, Vec<String>, Str
                 crate::sample_select::members::first_sample_note(f, "note.features.firstSample")
             })
             .collect();
-        return Ok((a.files.clone(), vec![String::new(); a.files.len()], notes));
+        return Ok(twins(
+            a.files.clone(),
+            vec![String::new(); a.files.len()],
+            notes,
+        ));
     };
     let m = crate::sample_select::members::expand(&a.files, want)?;
     let notes = crate::sample_select::members::notes(&m);
-    Ok((
+    Ok(twins(
         m.iter().map(|x| x.path.clone()).collect(),
         m.into_iter().map(|x| x.label).collect(),
         notes,
     ))
+}
+
+/// Files of one name in different folders: every later one gets a label with its folder (`members::told_apart`) and a note, so no two columns share a name.
+fn twins(
+    files: Vec<PathBuf>,
+    mut labels: Vec<String>,
+    mut notes: String,
+) -> (Vec<PathBuf>, Vec<String>, String) {
+    let named: Vec<String> = files
+        .iter()
+        .zip(&labels)
+        .map(|(f, l)| match crate::flow_set::split_sample(l) {
+            (column, Some(_)) => column.to_string(),
+            _ => f
+                .file_name()
+                .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+        })
+        .collect();
+    let apart = crate::sample_select::members::told_apart(&files, named.clone());
+    for (k, (new, old)) in apart.into_iter().zip(named).enumerate() {
+        if new == old || !labels[k].is_empty() {
+            continue;
+        }
+        let said = crate::convert::Notice {
+            key: "note.features.columnTwin",
+            params: vec![
+                ("column", new.clone()),
+                ("file", files[k].display().to_string()),
+            ],
+        };
+        notes += &format!("note: {}\n", crate::error_text::warning(&said));
+        labels[k] = new;
+    }
+    (files, labels, notes)
 }
 
 /// `params` (the JSON text of the recipe, empty for the defaults) with the string key `key` set to `mode` (`--centroid`, `--mz-offset`).
@@ -170,7 +218,7 @@ fn notes_target(a: &Args) -> Option<PathBuf> {
 
 /// The notes of the series (`features-notes/1`, kept in `tmp` next to the first index) are copied to `--notes` or beside `--out`; with neither they
 /// stay on stderr.
-fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String> {
+fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), Outcome> {
     let Some(to) = notes_target(a) else {
         return Ok(());
     };
@@ -178,7 +226,7 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
     match std::fs::read(tmp.join("0.notes.json")).and_then(|b| crate::emit::write_whole(&to, &b)) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("{}: {e}", to.display())),
+        Err(e) => Err(out_failure(&to, &e)),
     }
 }
 
@@ -234,8 +282,8 @@ fn run(args: Vec<String>) -> Outcome {
         plan.stderr += &said;
         return plan;
     }
-    if let Err(e) = notes {
-        return Outcome::fail(&e);
+    if let Err(o) = notes {
+        return o;
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
     if csv.lines().nth(1).is_none() {
@@ -282,11 +330,11 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table, CSV",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table",
     run,
 ), Entry::new(
     "table compare",
-    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference, blank",
+    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference",
     crate::table_compare_cmd::run,
 )
 .schema("compare/1")
@@ -300,24 +348,26 @@ Entry::new(
 .exits(&[0, 1, 2, 4, 6]),
 Entry::new(
     "table row",
-    "mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, XICs, MS1, MS2",
+    "mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions by mass, XICs, MS1, MS2",
     table_row_cmd::run,
 )
 .schema("row/2")
 .exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links F] [--pillars F] [--out PATH]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
 .exits(&[0, 2, 3, 4, 5, 6]),
 table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
-table_attrib_cmd::ENTRY,
+table_mobility_cmd::ENTRY,
+table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
+table_long_cmd::ENTRY, table_products_cmd::ENTRY,
 Entry::new(
     "table kinetics",
-    "mzlab-cli table kinetics TABLE.mzfeat --id N [--samples FILE.json] [--out PATH]   a feature over time",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",
     table_kinetics_cmd::run,
 )
 .schema("kin-series/1")
@@ -335,21 +385,21 @@ Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--se
 Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
-    "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file",
+    "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file",
     crate::quant_targets_cmd::run,
 )
 .schema("quant-targets/1")
 .exits(&[0, 2, 4, 6]),
 Entry::new(
     "quant union",
-    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as targets",
+    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series tables as targets",
     crate::quant_union_cmd::run,
 )
 .schema("union/1")
 .exits(&[0, 2, 3, 4, 6]),
 Entry::new(
     "estimate",
-    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   parameters from data",
+    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data",
     crate::estimate_cmd::run,
 )
 .schema("estimate/1")

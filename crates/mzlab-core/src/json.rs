@@ -245,7 +245,7 @@ pub fn parse(b: &[u8]) -> Result<Value> {
     }
 }
 
-pub use crate::json_members::{count_elements, each_element, parse_members};
+pub use crate::json_members::{count_elements, count_rows, each_element, each_row, parse_members};
 
 /// JSON text builder: the routes write their answers straight into it.
 #[derive(Default)]
@@ -315,6 +315,38 @@ impl Out {
         self.0.push(']');
         self
     }
+
+    /// The intensities of one trace or spectrum: one decimal, more when all are small (`smallint::decimals`).
+    pub fn levels(&mut self, a: &[f64]) -> &mut Self {
+        self.rounded(a, crate::smallint::decimals(a))
+    }
+
+    /// The values of a detector trace: three decimals, six under 10 (the volts of an external detector change by less than a thousandth).
+    pub(crate) fn signal(&mut self, a: &[f64]) -> &mut Self {
+        self.0.push('[');
+        for (i, &v) in a.iter().enumerate() {
+            if i > 0 {
+                self.0.push(',');
+            }
+            self.num(round(v, if v.abs() < 10.0 { 6 } else { 3 }));
+        }
+        self.0.push(']');
+        self
+    }
+
+    /// The intensities of a mean spectrum: one decimal, four under 10 (an ion of a few counts averaged over many scans is far below 1), or six figures when all are small.
+    pub(crate) fn means(&mut self, a: &[f64]) -> &mut Self {
+        let least = crate::smallint::shown_decimals(a);
+        self.0.push('[');
+        for (i, &v) in a.iter().enumerate() {
+            if i > 0 {
+                self.0.push(',');
+            }
+            self.num(round(v, if v.abs() < 10.0 { 4.max(least) } else { least }));
+        }
+        self.0.push(']');
+        self
+    }
 }
 
 pub use crate::jsonround::round;
@@ -363,6 +395,23 @@ pub fn fmt_g(x: f64) -> String {
         s.trim_end_matches('0').trim_end_matches('.').to_string()
     } else {
         s
+    }
+}
+
+/// Appends the values as little-endian `f32`, base64, to `out`: in pieces of a multiple of 3 bytes, so no padding falls inside and no copy of the
+/// whole array is made.
+pub(crate) fn encode_f32(vals: &[f32], out: &mut String) {
+    use base64::Engine;
+    // 3 values = 12 bytes, a multiple of 3
+    const PIECE: usize = 3 * 1024;
+    let mut bytes = Vec::with_capacity(PIECE * 4);
+    out.reserve(vals.len().saturating_mul(4).div_ceil(3) * 4);
+    for piece in vals.chunks(PIECE) {
+        bytes.clear();
+        for &val in piece {
+            bytes.extend_from_slice(&val.to_le_bytes());
+        }
+        base64::engine::general_purpose::STANDARD.encode_string(&bytes, out);
     }
 }
 

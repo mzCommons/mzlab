@@ -5,14 +5,14 @@ const path = require("path");
 const [root, answer, warnings, open] = process.argv.slice(2);
 const realPool = require("./real_pool.js");
 const log = { asked: [], calls: [], written: [], held: null, freed: 0, converted: [], dropped: [] };
-const flowstat = {
+const flowtab = {
   flow_mrm: (params, manifest, read, budgetMb) => {
     log.asked.push({ params: JSON.parse(params), manifest: JSON.parse(manifest), blobs: read.map(b => b.size), budgetMb });
     if (answer.startsWith("ERR")) throw answer.slice(3);
     return { take_bytes: () => new Uint8Array(answer.split(",").map(Number)), warnings: () => warnings, free: () => { log.freed++; } };
   },
 };
-const pool = realPool(root, null, null, flowstat);   // the real `ident` and the real op of feat-worker.js over a mock of the .wasm
+const pool = realPool(root, flowtab);   // the real `ident` and the real op of feat-worker.js over a mock of the .wasm
 const opfs = new Map(), kept = new Map();
 pool.fs = { write: async (k, b) => { opfs.set(k, b); log.written.push({ path: k, bytes: Array.from(b) }); } };
 // a name of the list that starts with "*" is a sample of a vendor file: its mzML is written on request (7 bytes more, in `conv/NAME`), "!" refuses to be written

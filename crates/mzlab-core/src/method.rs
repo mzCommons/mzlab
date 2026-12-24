@@ -217,6 +217,16 @@ pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
                 ("ce_eV", ce),
                 ("ces_eV", ces),
                 ("dp_V", dp),
+                (
+                    "fill_time_ms",
+                    num(e.fill.filter(|f| !f.dynamic).map(|f| f.ms)),
+                ),
+                (
+                    "fill_time_mode",
+                    e.fill
+                        .map(|f| V::s(if f.dynamic { "dynamic" } else { "fixed" })),
+                ),
+                ("scan_rate_Da_s", num(e.fill.map(|f| f.rate))),
                 // damaged streams of the experiment (counted here, never dropped silently)
                 (
                     "damaged",

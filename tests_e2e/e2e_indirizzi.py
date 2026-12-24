@@ -1,6 +1,6 @@
-"""Separate addresses: #/data and #/draw open the right view from cold (title per view, Back/Forward walk the views); the retired Teoria addresses
+"""Separate addresses: #/data, #/flow and #/draw open the right view from cold (title per view, Back/Forward walk the views); the retired Teoria addresses
 (#/theory, #/practice, #/teoria) open the start view."""
-# covers: mzlab/web/telefono-scheda.js
+# covers: mzlab/web/telefono-scheda.js, mzlab/web/stato.js, mzlab/web/tpmine-loader.js
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -43,6 +43,25 @@ try:
             assert q.title().startswith("Drawing") and q.is_hidden("#v-data"), q.title()
             shut(c, q)
         step("cold #/draw: drawing view at once, title", drawing_view)
+
+        def flow_view():
+            c, q = fresh(); q.goto(U + "#/flow"); q.wait_for_selector("#flow-page h1", timeout=60000)
+            assert q.locator("#nav button.on").get_attribute("data-v") == "flow"
+            q.wait_for_function("window.qqReady===true", timeout=60000)
+            assert q.title().startswith("Flow") and q.url.endswith("#/flow"), (q.title(), q.url)
+            assert q.is_visible("#flow-page h1") and q.is_hidden("#v-workspace") and q.is_hidden("#v-draw")
+            assert q.evaluate("history.length") == 2, "the address itself adds no step to the history (about:blank, #/flow)"
+            shut(c, q)
+        step("cold #/flow: Flow page, title, no extra history entry", flow_view)
+
+        def flow_history():
+            c, q = fresh(); q.goto(U + "#/draw"); q.wait_for_function("window.qqReady===true", timeout=60000)
+            q.click("#flow-start"); assert q.url.endswith("#/flow") and q.title().startswith("Flow"), (q.url, q.title())
+            q.go_back(); q.wait_for_function("S.view === 'draw'", timeout=10000); assert q.title().startswith("Drawing") and q.is_hidden("#v-flow")
+            q.go_forward(); q.wait_for_function("S.view === 'flow'", timeout=10000); assert q.is_visible("#flow-page h1") and q.title().startswith("Flow")
+            assert q.locator("#nav button.on").get_attribute("data-v") == "flow"
+            shut(c, q)
+        step("Drawing, Flow, Back, Forward: address, title and tab follow", flow_history)
 
         def history():
             c, q = fresh(); q.goto(U); q.wait_for_function("window.qqReady===true", timeout=60000)

@@ -2,7 +2,8 @@
 //! `agent` or `auto` row supersede the user's), `write_feature_decisions` gives its text. Split from `feature_decisions` (the reader).
 
 use super::feature_decisions::{
-    actor_of, with_extra, DecisionTable, DECISION_FIELDS, PROVENANCE_COLUMNS,
+    actor_of, find_feature, with_extra, DecisionTable, FeatureKey, DECISION_FIELDS,
+    PROVENANCE_COLUMNS,
 };
 use super::standards::{DECISION_MZ_PPM, DECISION_RT_MIN};
 use crate::attributio::frame::{to_csv, to_num};
@@ -29,6 +30,17 @@ pub fn same_feature(a: &DecisionTable, ra: usize, b: &DecisionTable, rb: usize) 
     near && (same_id || (amz.is_some() && art.is_some()))
 }
 
+/// The feature of `table` that each row of `d` decides (`find_feature`), `None` when it cannot be told. Two rows of one table can lie within the decision tolerances
+/// (close isomers): a decision that names one of them is never taken for a decision on the other.
+pub fn owners(table: &[FeatureKey], d: &DecisionTable) -> Vec<Option<i64>> {
+    (0..d.len()).map(|r| find_feature(table, d, r)).collect()
+}
+
+/// False when the table says that the two decisions belong to different features.
+pub fn may_be_one(a: Option<i64>, b: Option<i64>) -> bool {
+    a.is_none() || b.is_none() || a == b
+}
+
 /// What `merge_decisions` did with the new rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct MergeStats {
@@ -42,10 +54,11 @@ pub struct MergeStats {
 /// `existing` with the rows of `new` (the review app's decisions). The older decisions are never overwritten. For each new row: `unchanged` when the last row
 /// of its feature already says the same thing (nothing is written); `replaced` when that last row has the same `decided_on` and `decided_by` (the chemist
 /// revises the decision of the day: the row is replaced); `refused` when the new row is not the user's and that last row is (only the user changes a user
-/// decision); `added` otherwise (appended after the older ones, which it supersedes).
+/// decision); `added` otherwise (appended after the older ones, which it supersedes). `table` holds the features of the campaign, to tell neighbours apart.
 pub fn merge_decisions(
     existing: &DecisionTable,
     new: &DecisionTable,
+    table: &[FeatureKey],
 ) -> (DecisionTable, MergeStats) {
     let cols = with_extra(&existing.columns);
     let mut ex = DecisionTable {
@@ -69,6 +82,7 @@ pub fn merge_decisions(
         }
     }
     let mut stats = MergeStats::default();
+    let mut owner = owners(table, &ex);
     for n in 0..new.len() {
         let row: Vec<String> = ex
             .columns
@@ -79,9 +93,10 @@ pub fn merge_decisions(
             columns: ex.columns.clone(),
             rows: vec![row.clone()],
         };
+        let own = find_feature(table, &incoming, 0);
         let last = (0..ex.len())
             .rev()
-            .find(|&i| same_feature(&ex, i, &incoming, 0));
+            .find(|&i| may_be_one(owner[i], own) && same_feature(&ex, i, &incoming, 0));
         match last {
             Some(i) if actor_of(&ex, i) == "user" && actor_of(&incoming, 0) != "user" => {
                 stats.refused += 1
@@ -99,10 +114,12 @@ pub fn merge_decisions(
                     && actor_of(&ex, i) == actor_of(&incoming, 0) =>
             {
                 ex.rows[i] = row;
+                owner[i] = own;
                 stats.replaced += 1;
             }
             _ => {
                 ex.rows.push(row);
+                owner.push(own);
                 stats.added += 1;
             }
         }

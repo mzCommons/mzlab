@@ -10,6 +10,33 @@ fn a_name_never_overwrites() {
     assert_eq!(free_name(".hid", taken), ".hid (2)");
 }
 
+/// A sample name can be longer than a file name may be: the export still gets a name the disk takes, with its extension.
+#[test]
+fn a_name_too_long_for_the_disk_is_cut_before_its_extension() {
+    let long = format!("{}.png", "è".repeat(200));
+    let n = free_name(&long, |_| false);
+    assert!(n.len() <= NAME_MAX && n.ends_with("è.png"), "{n}");
+    let second = free_name(&long, |x| x == n);
+    assert!(
+        second.len() < 255 && second.ends_with("è (2).png"),
+        "{second}"
+    );
+}
+
+/// Two exports in a row with one name: the first has not written its file yet.
+#[test]
+fn a_name_promised_to_a_running_download_is_taken() {
+    let d = tempfile::tempdir().unwrap();
+    let first = destination(d.path(), "two.png");
+    begin("blob:two-1", &first);
+    assert_eq!(
+        destination(d.path(), "two.png"),
+        d.path().join("two (2).png")
+    );
+    take("blob:two-1", None);
+    assert_eq!(destination(d.path(), "two.png"), first);
+}
+
 #[test]
 fn suggested_names_are_made_safe() {
     assert_eq!(clean_name("../../etc/passwd"), "passwd");
@@ -61,4 +88,17 @@ fn each_notice_reveals_its_own_file() {
     assert_eq!(path_of(a), Some(PathBuf::from("/d/a.png")));
     assert_eq!(path_of(b), Some(PathBuf::from("/d/b.png")));
     assert_eq!(path_of(0), None);
+}
+
+#[test]
+fn without_a_named_downloads_folder_the_home_folder_is_used() {
+    let t = tempfile::tempdir().unwrap();
+    let home = t.path().to_path_buf();
+    let named = home.join("Scaricati");
+    assert_eq!(folder(Some(named.clone()), Some(home.clone())), Some(named));
+    assert_eq!(folder(None, Some(home.clone())), Some(home.clone()));
+    let downloads = home.join("Downloads");
+    std::fs::create_dir(&downloads).unwrap();
+    assert_eq!(folder(None, Some(home)), Some(downloads));
+    assert_eq!(folder(None, None), None);
 }

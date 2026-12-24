@@ -137,8 +137,14 @@ fn base(p: &Peaks) -> f64 {
 }
 
 fn lead(res: &MatchResult) -> Option<Item> {
-    let (a, b) = (res.compounds.first()?, res.compounds.get(1)?);
-    let (x, y) = (a.spectra.first()?, b.spectra.first()?);
+    let mut eligible = res.compounds.iter().filter_map(|c| {
+        c.spectra
+            .iter()
+            .find(|s| s.charge.status() != "mismatch")
+            .map(|s| (c, s))
+    });
+    let (_, x) = eligible.next()?;
+    let (b, y) = eligible.next()?;
     // an entropy and a modified cosine have no gap between them
     if x.score_kind != y.score_kind {
         return None;
@@ -152,10 +158,35 @@ fn lead(res: &MatchResult) -> Option<Item> {
     })
 }
 
-/// The adduct the observed precursor is: the library's when the table has it, else the polarity's default.
+/// The adduct the observed precursor is: the library's, also written `M+Na` or `[M+Na]1+`, else (the library names none) the polarity's default. `None` when no polarity is stated either, and for an
+/// adduct the table does not hold (`[M-H2O+H]+`): its neutral mass is not known, and taking it for the default one would name ions of another mass.
 fn adduct_of(name: &str, pol: i8) -> Option<usize> {
-    let by = |n: &str| ADDUCTS.iter().position(|a| a.0 == n);
-    by(name).or_else(|| by(if pol < 0 { "[M-H]-" } else { "[M+H]+" }))
+    let default = match pol {
+        0 => "",
+        p if p < 0 => "[M-H]-",
+        _ => "[M+H]+",
+    };
+    let name = if name.trim().is_empty() {
+        default
+    } else {
+        name.trim()
+    };
+    let body = |n: &str| -> String {
+        let n = n.trim_start_matches('[');
+        let n = n.split(']').next().unwrap_or(n);
+        match n {
+            "M+FA-H" | "M+HCOOH-H" => "M+HCOO".into(),
+            "M+Hac-H" | "M+HAc-H" | "M+CH3COOH-H" => "M+CH3COO".into(),
+            _ => n.into(),
+        }
+    };
+    // two or more charges: another mass
+    let tail = name.split(']').nth(1).unwrap_or("");
+    if !matches!(tail, "" | "+" | "-" | "1+" | "1-") {
+        return None;
+    }
+    let want = body(name);
+    ADDUCTS.iter().position(|a| body(a.0) == want)
 }
 
 /// The other adducts of the neutral mass that `ion` (an m/z read as `name`) stands for; the peak of the observed precursor `prec` is not one of them.
@@ -237,8 +268,11 @@ pub fn tag(res: &mut MatchResult, req: &Req, (prec, moved): (f64, Option<f64>), 
         let name = best.spectra.first().map_or("", |s| s.adduct.as_str());
         items.extend(in_source(ms1, prec, tol));
         let (name, ion) = moved.map_or((name, prec), |m| ("", m));
-        items.extend(adducts(ms1, name, (ion, prec), pol, tol));
-        checked.extend(["in_source", "adduct"]);
+        checked.push("in_source");
+        if adduct_of(name, pol).is_some() {
+            items.extend(adducts(ms1, name, (ion, prec), pol, tol));
+            checked.push("adduct");
+        }
     }
     if let Some(b) = &req.blank {
         items.extend(blank(b, req.ms1.as_ref(), prec, tol));

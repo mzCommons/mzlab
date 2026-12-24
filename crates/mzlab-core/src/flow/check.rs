@@ -1,12 +1,12 @@
 //! Check of a whole plan against the step descriptors, before anything starts: unknown steps and versions, steps or algorithms that cannot run here,
 //! parameters out of range, ports (types, conversions, cardinality, facets) and cycles. It returns every problem, not the first.
 
-use super::canon::{canonical, declared, effective};
+use super::canon::{canonical, effective};
 use super::check_format::{file_format, format_fit};
+use super::check_params::param_problems;
 use super::order::{cyclic, plan_order};
 use super::{Instance, Observed, Plan, Ref};
-use crate::json::Value;
-use crate::step::{find, DataType, Kind, Param, Port, Status, Step, WrittenIf};
+use crate::step::{find, DataType, Port, Status, Step, WrittenIf};
 
 #[path = "check_names.rs"]
 mod names;
@@ -87,32 +87,6 @@ fn misses<T, H>(want: &[T], have: &[H], has: impl Fn(&T, &[H]) -> bool) -> bool 
     !have.is_empty() && !want.iter().all(|w| has(w, have))
 }
 
-fn param_error(p: &Param, v: &Value) -> Option<&'static str> {
-    let num = |x: &Value| x.f64().filter(|n| n.is_finite());
-    let out_of = |n: f64| p.min.is_some_and(|m| n < m) || p.max.is_some_and(|m| n > m);
-    match &p.kind {
-        Kind::Number => match num(v) {
-            None => Some("err.flow.param.type"),
-            Some(n) if out_of(n) => Some("err.flow.param.range"),
-            Some(_) => None,
-        },
-        Kind::Integer => match num(v) {
-            Some(n) if n.fract() != 0.0 => Some("err.flow.param.type"),
-            None => Some("err.flow.param.type"),
-            Some(n) if out_of(n) => Some("err.flow.param.range"),
-            Some(_) => None,
-        },
-        Kind::Bool => v.bool().is_none().then_some("err.flow.param.type"),
-        Kind::Text => v.str().is_none().then_some("err.flow.param.type"),
-        Kind::Pair(min) => match (v.at(0).and_then(num), v.at(1).and_then(num), v.arr().len()) {
-            (Some(a), Some(b), 2) if a >= *min && b >= a => None,
-            (Some(_), Some(_), 2) => Some("err.flow.param.range"),
-            _ => Some("err.flow.param.type"),
-        },
-        Kind::Choice(all) => (!all.contains(v)).then_some("err.flow.param.range"),
-    }
-}
-
 pub(super) fn add(
     c: &mut Ctx,
     i: &Instance,
@@ -187,15 +161,9 @@ fn step_level(c: &mut Ctx, i: &Instance) -> Option<Step> {
 }
 
 fn params(c: &mut Ctx, i: &Instance, step: &Step) {
-    let algorithm = effective(i, step).ok().and_then(|(a, _)| a);
-    let known: Vec<&Param> = declared(step, algorithm).collect();
-    for (name, v) in &i.params {
-        let Some(p) = known.iter().find(|p| p.name == name) else {
-            add(c, i, "", "err.flow.param.unknown", &[("param", name)]);
-            continue;
-        };
-        if let Some(key) = param_error(p, v) {
-            add(c, i, "", key, &[("param", name)]);
+    for p in param_problems(i, step) {
+        if !c.problems.contains(&p) {
+            c.problems.push(p);
         }
     }
 }

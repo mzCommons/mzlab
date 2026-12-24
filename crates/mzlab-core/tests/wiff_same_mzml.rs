@@ -15,40 +15,46 @@ mod conv_help;
 /// (and the app, which links the readers with `estesi`) adds the DAD header fields to its `method/1` (`method_wiff/extended.rs`), the engine does not.
 const SAME: &[(&str, usize, bool, &str)] = &[
     (
+        "fill_time",
+        0,
+        false,
+        "75f93c193bbf3a8c2f124caf0881b03b4dc6a1effbf1e85f33f4dff27ff70da9",
+    ),
+    (
         "one",
         0,
         false,
-        "fb6f6639d3968b364b5bcb40575d6fa430aa9469d95f427c4c58864a9bd0a5c7",
+        "a7d53433b94f9201bc45738305e0c6bf38a0bfaad8dee328e1c11569593d8426",
     ),
     (
         "ida",
         0,
         false,
-        "92138c0a3581f7bd9902a614fedfe6a9de19aa45a1be5586ebd02f7fbf9f7624",
+        "af8ff1b6f2a5edba7c07a4f9cb8c6d7d7ef47bdae0ddd2c4fc04b38e559cafed",
     ),
     (
         "energia",
         0,
         false,
-        "a2229be6318ebfd9e912b2e733fbf9ac8fcb537ba44e8cb171f911881b9725a0",
+        "e1ed2b200d2f8b969e5b5477e1c64e6c9c30ddac60f4e42960109cc618ed9d45",
     ),
     (
         "serie",
         0,
         false,
-        "a966372e444d26e4637986a46ce1f81899c99ffe1a78180e214454f933d9b767",
+        "85fb0369e81e9c8d03e74e5e5b7c0a8853e08d89a32a7c2a994ca4b307dc533d",
     ),
     (
         "two",
         1,
         false,
-        "5c935f56504c038cdc6e3acf4ab795bc376aee6a0ae5fb8ea6f757d6856c681e",
+        "f19ab9bbeb173cf13d3a009c69a0a60be9fefcd0adf1405956ed2b71a5f78aff",
     ),
     (
         "two",
         0,
         true,
-        "83c5f3d5e4c86687c864fab88d814c63426814adc98e01113db9a624f6d9e567",
+        "befcc4b39400623f3331d2282ee62fd3ce1c9a8d37fe5f2879f4c31dbd4f6656",
     ),
 ];
 

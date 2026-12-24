@@ -269,15 +269,16 @@ fn each_sample_of_a_wiff_has_the_channels_of_its_mzml() {
     let s = |p: PathBuf| p.to_string_lossy().into_owned();
     let wiff = s(dir.join("in/two.wiff"));
     let conv = fch("convert", &[&wiff, "--out", &s(dir.join("out"))]);
-    assert_eq!(conv.code, 0, "{}", conv.stderr);
-    for k in ["1", "2"] {
+    // sample 2 has no method: the masses of its transitions are not known, and that is said
+    let told = "3 transitions without masses (warn.wiff.noMasses)";
+    assert_eq!(conv.code, 3, "{}", conv.stderr);
+    assert!(conv.stderr.contains(told), "{}", conv.stderr);
+    let lost = "warning: warn.wiff.noMasses: two.wiff: 0 of 0 spectra read, transitions without masses: 3\n";
+    for (k, code, said) in [("1", 0, ""), ("2", 3, lost)] {
         let o = fch("channels", &[&wiff, "--sample", k]);
         let want = fch("channels", &[&s(dir.join(format!("out/two-{k}.mzML")))]);
-        assert_eq!(
-            (o.code, &o.stdout, o.stderr.as_str()),
-            (0, &want.stdout, ""),
-            "sample {k}"
-        );
+        assert_eq!(o.stdout, want.stdout, "sample {k}");
+        assert_eq!((o.code, o.stderr.as_str()), (code, said), "sample {k}");
     }
     let mrm = String::from_utf8(fch("channels", &[&wiff, "--sample", "2"]).stdout).unwrap();
     assert!(
@@ -351,5 +352,38 @@ fn the_device_traces_of_a_wiff_are_the_analog_channels_of_its_mzml() {
         one.contains("\"y_unit\":\"bar\"") && one.contains(",137.895]"),
         "2000 psi in bar: {one}"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A `.raw` cut after its scans loses the diode array: the list says so with exit 3 and the count on stderr, the whole file with neither (#7074).
+#[test]
+fn a_raw_cut_before_its_detector_says_the_detector_is_lost() {
+    let whole = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/data/thermo_uv/uv_field.raw"
+    ))
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("mzlab_ch_cut_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("uv.raw");
+    let read = |percent: usize| {
+        std::fs::write(&f, &whole[..whole.len() * percent / 100]).unwrap();
+        fch("channels", &[&f.to_string_lossy()])
+    };
+    let good = read(100);
+    assert_eq!((good.code, good.stderr.as_str()), (0, ""));
+    assert!(ids(&parse(&good.stdout).unwrap()).contains(&"uv:twc".to_string()));
+    for percent in [75, 90, 92, 95, 99] {
+        let o = read(percent);
+        assert_eq!(o.code, 3, "{percent}: {}", o.stderr);
+        assert!(
+            o.stderr.contains("warn.raw.detectorLost")
+                && o.stderr
+                    .contains("20 of 20 spectra read, detectors not read: 1"),
+            "{percent}: {}",
+            o.stderr
+        );
+        assert!(!ids(&parse(&o.stdout).unwrap()).contains(&"uv:twc".to_string()));
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

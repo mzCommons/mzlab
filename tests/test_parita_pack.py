@@ -165,7 +165,8 @@ def test_the_page_code_over_a_stand_in_for_opfs_does_what_the_app_does(pkg, tmp_
     got = json.loads(r.stdout)
     want = {
         "same_bytes_as_the_app": True, "document": "pack-run/1", "exists_refused": "err.pack.exists", "exists_changed_nothing": True,
-        "failure_key": "err.pack.growing", "failure_kept_the_old_pack": True, "force_replaced": True,
+        "failure_key": "err.pack.growing", "failure_kept_the_old_pack": True, "move_failure_key": "error.quota", "move_failure_kept_the_old_pack": True, "force_replaced": True,
+        "write_faults": {m: ["storage full", True, "storage full", 0] for m in ("zero", "large", "fraction", "size")},
         "dry_run_case": "err.pack.duplicate", "dry_run_case_real": "err.pack.duplicate", "dry_run_case_empty": True,
         "dry_run_folder": "err.pack.duplicate", "dry_run_folder_real": "err.pack.duplicate", "dry_run_folder_empty": True,
         "dry_run_colon": "err.pack.path", "dry_run_colon_real": "err.pack.path", "dry_run_colon_empty": True,

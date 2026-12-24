@@ -4,8 +4,13 @@
 // Interface only; loaded with mappa-dad.js. Classic globals by name: E, I18N, getSpec, getChrom, getXic.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 const f2 = (/** @type {number} */ v) => (+v).toFixed(2);
-/** The EIC window the strip asks the engine for: ± m/z and MS level; shown in the strip title and logged, not a hidden constant. */
-const XIC_TOL = 0.5, XIC_LEVEL = 1;
+/** The EIC window the strip asks the engine for: ± m/z and MS level; shown in the strip title and logged, not a hidden constant. High resolution: the ppm of the file. */
+const XIC_LEVEL = 1;
+/** @param {any} f @param {number} mz */
+function eic(f, mz) {
+  const q = HR.prof(E.files[f.k] || f, XIC_LEVEL);
+  return q.hr ? { tol: mz * q.tol * 1e-6, mz: mz.toFixed(q.dec), txt: `${q.tol} ppm` } : { tol: 0.5, mz: mz.toFixed(2), txt: "0.5" };
+}
 /** A failed read: the strip shows the reason (a lang key) instead of waiting for ever. */
 const fail = (/** @type {string} */ err) => ({ err });
 
@@ -34,10 +39,10 @@ const sgn = (/** @type {number} */ v) => (v < 0 ? "−" : "+") + " " + f2(Math.a
 export function ms(p, pt, K) {
   const s = K.st(p), a = p._a, f = file(p), o = offset(p), rt = pt.rt + o.v;
   const shown = s.shown = { pt, uv: null, ms: { k: f.k, rt, off: o.v } };
-  const tr = p.msTrace || "tic", mz = tr === "xic" ? +p.msMz : NaN;
-  const trace = tr === "xic" ? (isFinite(mz) && mz > 0 ? getXic(f.k, mz, XIC_TOL, XIC_LEVEL) : Promise.resolve(fail("mappa.ms.noMz"))) : getChrom(f.k, tr, 1);
-  if (tr === "xic" && isFinite(mz) && mz > 0 && p._xicLog !== mz) { p._xicLog = mz; (p._msLog || (p._msLog = [])).push(T("ctl.map.ms.xic.log", { mz: mz.toFixed(2), tol: XIC_TOL, lv: XIC_LEVEL })); }
-  const key = tr === "xic" ? `${f.k}xic|${mz}|${XIC_TOL}|${XIC_LEVEL}` : f.k + tr;
+  const tr = p.msTrace || "tic", mz = tr === "xic" ? +p.msMz : NaN, w = eic(f, mz);
+  const trace = tr === "xic" ? (isFinite(mz) && mz > 0 ? getXic(f.k, mz, w.tol, XIC_LEVEL) : Promise.resolve(fail("mappa.ms.noMz"))) : getChrom(f.k, tr, 1);
+  if (tr === "xic" && isFinite(mz) && mz > 0 && p._xicLog !== mz) { p._xicLog = mz; (p._msLog || (p._msLog = [])).push(T("ctl.map.ms.xic.log", { mz: w.mz, tol: w.txt, lv: XIC_LEVEL })); }
+  const key = tr === "xic" ? `${f.k}xic|${mz}|${w.tol}|${XIC_LEVEL}` : f.k + tr;
   if (s.msCh?.key !== key) s.msCh = null;
   Promise.all([scan(K, f, rt).catch(() => fail("mappa.ms.fail")), trace.catch(() => fail("mappa.ms.fail"))]).then(([sp, ch]) => {
     // Even at the same RT, another ion, trace or UV strip may have replaced this request.
@@ -92,7 +97,8 @@ function bottom(/** @type {any} */ p, /** @type {any} */ pt, /** @type {any} */ 
   for (let i = 0; i < t.length; i++) { const x = X(t[i]); if (x < ml - 1 || x > mr + 1) continue; g.lineTo(x, Y(d.y[i])); if (i === 0) g.moveTo(x, Y(d.y[i])); }
   g.stroke();
   const x = Math.round(X(pt.rt)) + .5; g.save(); K.MAPCURSORE.line(g, K.ecss, s, "rt"); g.beginPath(); g.moveTo(x, mt); g.lineTo(x, H - mb); g.stroke(); g.restore();
-  g.fillStyle = ink; g.textAlign = "left"; g.fillText(T("mappa.ms.bot", { kind: tr === "xic" ? `${T("ctl.map.ms.xic")} ${(+p.msMz).toFixed(2)} ± ${XIC_TOL}` : T(tr === "bpc" ? "ctl.map.ms.bpc" : "ctl.map.ms.tic"), file: fname(f), off: f2(o.v) }), ml + 4, mt + 8);
+  const w = eic(f, +p.msMz);
+  g.fillStyle = ink; g.textAlign = "left"; g.fillText(T("mappa.ms.bot", { kind: tr === "xic" ? `${T("ctl.map.ms.xic")} ${w.mz} ± ${w.txt}` : T(tr === "bpc" ? "ctl.map.ms.bpc" : "ctl.map.ms.tic"), file: fname(f), off: f2(o.v) }), ml + 4, mt + 8);
 }
 
 /** The options of the popover of a DAD map: what the strips show, the signed DAD→MS offset with its source and the evidence of the estimate. */

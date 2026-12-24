@@ -1,0 +1,108 @@
+"""The packs of the offline copy: tools/site_packs.py writes them, tools/build_site.py seals them, mzlab/web/sw-packs.js fills an empty cache from them (docs/agenti/service-worker.md)."""
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_lettori_parita import ROOT, package, tools  # noqa: E402,F401  (`tools` is the fixture)
+
+sys.path.insert(0, str(ROOT / "tools"))
+import build_site  # noqa: E402
+import site_packs  # noqa: E402
+
+NODE = ["node", str(ROOT / "tests" / "sw_packs_node.mjs")]
+FILES = {"index.html": b"<html></html>", "static/a.js": b"var a;", "static/b.json": b"{}", "static/c.png": b"png", "static/lang/en.js": b"var L;", "static/lang/en/x.json": b"{}", "static/lang/contesto/x.json": b"{}",
+         "static/startup-pack-0123456789abcdef.js": b"[]", site_packs.ENGINE: b"\0asm engine", "static/wasm-feat/m/m_bg.wasm": b"\0asm m" * 50, "static/esempi/x.json": b"{}"}
+
+
+def site(tmp_path):
+    for rel, body in FILES.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(body)
+    (tmp_path / "sw.js").write_text('const APPV = "__APP__";', encoding="utf-8")
+    return tmp_path
+
+
+def read(out, name):
+    return json.loads((out / "static" / name).read_text(encoding="utf-8"))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_an_empty_cache_is_filled_from_the_packs_or_file_by_file():
+    r = subprocess.run(NODE, capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+def test_the_worker_calls_the_real_decoder(tools):  # noqa: F811
+    """sw.js calls the module `zstd` without its glue: a wasm-bindgen that changes how the arguments travel must fail here."""
+    r = subprocess.run([*NODE, str(package(tools, "zstd") / "mzlab_lettori_wasm_bg.wasm")], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+def test_groups_keep_a_pack_small_and_leave_out_what_the_page_already_has():
+    big = {f"static/m{i}.wasm": site_packs.MAX_RAW // 2 for i in range(5)}
+    out = site_packs.groups({**big, "static/b.js": 1, "static/a.css": 1, "static/c.png": 1, site_packs.ENGINE: 9, site_packs.STARTUP + "x.js": 1})
+    assert [len(g) for g in out] == [2, 2, 1, 2] and out[-1] == ["static/a.css", "static/b.js"]
+
+
+def test_the_worker_can_name_every_type_of_a_pack():
+    sw = (ROOT / "mzlab" / "web" / "sw-packs.js").read_text(encoding="utf-8")
+    mime = re.search(r"const MIME = \{(.*?)\};", sw).group(1)
+    assert set(re.findall(r"(\w+): \"", mime)) == {t[1:] for t in (*site_packs.TEXT, ".wasm")}
+
+
+@pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
+def test_seal_writes_packs_that_hold_the_files_of_the_manifest(tmp_path):
+    out = site(tmp_path)
+    build_site.seal_sw(out, packs=True)
+    man, index = read(out, "sw-manifest.json"), json.loads((out / site_packs.DIR / "index.json").read_text(encoding="utf-8"))
+    assert man["packs"] is True and not [p for p in man["files"] if p.startswith(site_packs.DIR)]
+    names = [p for pk in index for p, _ in pk["files"]]
+    assert sorted(names) == ["index.html", "static/a.js", "static/b.json", "static/lang/en.js", "static/wasm-feat/m/m_bg.wasm"]
+    for pk in index:
+        packed = (out / pk["file"]).read_bytes()
+        assert hashlib.sha256(packed).hexdigest() == pk["sha256"]
+        raw, at = subprocess.run(["zstd", "-dc"], input=packed, capture_output=True, check=True).stdout, 0
+        for p, n in pk["files"]:
+            assert hashlib.sha256(raw[at:at + n]).hexdigest() == man["files"][p]
+            at += n
+        assert at == len(raw)
+    build_site.write_manifest(out, "x")
+    assert not [p for p in read(out, "manifest.json")["files"] if p.startswith(site_packs.DIR)], "the desktop app never downloads them"
+
+
+@pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
+def test_the_drawing_editor_has_its_own_packs_with_the_hashes_of_its_files(tmp_path):
+    out, files = site(tmp_path), {"index.html": b"<k>", "assets/a.js": b"k()", "assets/w.wasm": b"\0asm w", "LICENSE.txt": b"text"}
+    for rel, body in files.items():
+        (out / site_packs.DRAW / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / site_packs.DRAW / rel).write_bytes(body)
+    build_site.seal_sw(out, packs=True)
+    draw = json.loads((out / site_packs.DIR / "draw.json").read_text(encoding="utf-8"))
+    assert [[p.removeprefix(site_packs.DRAW) for p, _ in pk["files"]] for pk in draw["packs"]] == [["index.html", "assets/a.js"], ["assets/w.wasm"]], "text first"
+    assert draw["sums"] == {site_packs.DRAW + p: hashlib.sha256(b).hexdigest() for p, b in files.items() if p != "LICENSE.txt"}
+    raw = [subprocess.run(["zstd", "-dc"], input=(out / pk["file"]).read_bytes(), capture_output=True, check=True).stdout for pk in draw["packs"]]
+    assert raw == [b"<k>k()", b"\0asm w"]
+    index = json.loads((out / site_packs.DIR / "index.json").read_text(encoding="utf-8"))
+    assert not [p for pk in index for p, _ in pk["files"] if p.startswith(site_packs.DRAW)], "not in the copy of the program"
+
+
+def test_the_sources_of_the_texts_stay_out_of_the_offline_copy_and_a_site_without_packs_says_nothing(tmp_path, monkeypatch):
+    out = site(tmp_path)
+    monkeypatch.setattr(site_packs.shutil, "which", lambda _: None)
+    build_site.seal_sw(out, packs=True)
+    man = read(out, "sw-manifest.json")
+    assert "packs" not in man and not (out / site_packs.DIR).exists()
+    assert man["nofill"] == ["static/esempi/x.json", "static/lang/contesto/x.json", "static/lang/en/x.json"] and "static/lang/en.js" not in man["nofill"]
+
+
+def test_only_the_published_site_has_packs():
+    """The desktop app and the site zip of the release have no service worker: packs there would be weight for nothing."""
+    flows = {f.name for f in (ROOT / ".github" / "workflows").glob("*.yml") if re.search(r"build_site\.py --build-json[^\n]*--packs", f.read_text(encoding="utf-8"))}
+    assert flows == {"pages.yml"}

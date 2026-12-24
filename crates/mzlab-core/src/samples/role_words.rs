@@ -1,6 +1,6 @@
 //! The role words of a lab: a user list `role -> words` (`--role dark=dc,dk`, `"roles":{"dark":["dc","dk"]}`) whose whole tokens of a file name give
 //! that role, ahead of the built-in words. Each use is logged with the word and its place in the name, as the built-in words are. The `model` op
-//! with a `roles` key (`model_route`) is served by the app, the CLI and the lazy `.wasm` `rolewords`, never by `route_all` (the `rotte` module is full).
+//! with a `roles` key (`model_route`) is served by the app, the CLI and the lazy `.wasm` `search`, never by `route_all` (the `rotte` module is full).
 
 use super::json::role_alias;
 use super::{apply_model, table_from_value, table_to_json, Sample, Table};
@@ -34,6 +34,11 @@ fn bad_role(role: &str) -> Error {
     Error::new("error.badRole").with("role", role)
 }
 
+/// The name of a role the user wrote (`control` is `dark`, `standard` is `std`); `error.badRole` for a role the model does not know.
+pub fn known_role(role: &str) -> Result<&'static str> {
+    role_alias(&role.trim().to_lowercase()).ok_or_else(|| bad_role(role))
+}
+
 impl RoleWords {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
@@ -42,7 +47,7 @@ impl RoleWords {
     /// Adds the words of one role (a synonym such as `control` or `standard` is read as its role); a role the model does not know is
     /// `error.badRole`, a word that is not letters and digits `error.badRoleWord`.
     pub fn add(&mut self, role: &str, words: &[&str]) -> Result<()> {
-        let r = role_alias(&role.trim().to_lowercase()).ok_or_else(|| bad_role(role))?;
+        let r = known_role(role)?;
         let mut ws = Vec::with_capacity(words.len());
         for w in words {
             let w = w.trim().to_lowercase();

@@ -12,6 +12,11 @@ For whoever launches the work from the shell or from a Flow plan; the graph desi
 ## 2. Flow steps
 Plan `mzflow/2` with the `.raw` (or mzML) input and, in order:
 - `spectra.msn_graph@2`: has the port `source` (the infusion), output `graph` (`msn-graph/1`). The compound is given with `formula` + `adduct`, or with `molecule` (name) and the port `molecules` (CSV list of molecules); the other parameters have the names of the `msn graph` flags (`ppm_formula`, `activation`, `isotopes`, `pick`, `smiles`, …); a plan saved at `@1` with the Italian names opens and runs the same.
+  Root ion (`msngraph::with_adduct`, the same rule on the site, in the app, in the CLI and in MCP; cases in `tests/data/msn_root/`): a neutral formula takes `adduct` (default `[M+H]+`), an ion such as `C8H11N4O2+` or `C8H10N4O2 [M+H]+` keeps its own.
+  With an empty `adduct` the formula is read as the ion; an adduct the graph does not know gives the warning `warn.msngrafo.badFormula`.
+  In the page `graphQuery` (`flow/lazy/flow-web-msn.js`) sends every parameter but `molecule`; `tests/test_flow_msn_params.py` fails for one left out.
+  The table and the library ask for the graph their port `graph` names (`sourceQuery`): the table keeps `interpret` and `breaks` (columns), the library drops the optional keys.
+  Bytes of a whole plan, page against CLI: cases in `tests/data/msn_root/options.json`, run by `tests/test_msngrafo_wasm.py`.
 - `msn.library_export@1` (`graph` → library): `format` msp|massbank, `levels` all|ms2, `clean`, `annotate`, `id` (record name).
 - `msn.table_export@1` (`graph` → CSV table): `view` modifications|nodes|peaks, `clean`.
 The neutral losses are in the `modifications` table, the sub-formulas in `nodes`, the peaks in `peaks`; the run's "MSn graph" view shows them without opening the CSV. Each parameter has its own `--set INSTANCE.NAME=VALUE` in `mzlab-cli flow run`.
@@ -49,14 +54,14 @@ Code: `iteminfo.rs` (`msn_level`), `axisroutes.rs` (`ms2_transitions(level)`), `
 
 ## 6. Figure and HTML of the MSn graph (`msn-graph/1` without opening the app)
 
-- **Code**: `crates/mzlab-feat/src/msnfigure/` (feature `figura`; CLI and `.wasm` `msnfigura`): `mod.rs` (static SVG: same tree/radial `view` layout as the page, `completa` if missing, same text rule as `msngrafo-vista.js`: m/z at 4 decimals, % relative to 1, levels, up to 4 candidates (1 in the radial), loss as formula or "Δ x.xxx Da" with "(compatible with …)", rule "ids (weak), +n"; Okabe-Ito colors written in the SVG, no external CSS).
+- **Code**: `crates/mzlab-feat/src/msnfigure/` (feature `figura`; CLI and `.wasm` `msngrafo`): `mod.rs` (static SVG: same tree/radial `view` layout as the page, `completa` if missing, same text rule as `msngrafo-vista.js`: m/z at 4 decimals, % relative to 1, levels, up to 4 candidates (1 in the radial), loss as formula or "Δ x.xxx Da" with "(compatible with …)", rule "ids (weak), +n"; Okabe-Ito colors written in the SVG, no external CSS).
 - **Other files**: `html.rs` + `html.html` + `page.js` (standalone HTML), `figure_text` (svg or html of the step); in `crates/mzlab-cli/src/`: `msn_png.rs` (PNG), `msn_outputs.rs` (formats, writing, command `figure`), `flow_msnfigure.rs` (step).
 - **Root**: if the graph has a molfile with 2D coordinates the root box draws the molecule (`molecule`, from `mzlab-mol`); with SMILES or molfile but without coordinates it writes "no 2D coordinates"; without a structure, nothing.
 - **HTML**: a single file, no external resources, no network requests (CSP in the meta); it contains the JSON, the drawer `msngrafo-vista.js` (without `export`), the Rust SVGs of the two views for the downloads, the data table with "Copy data", Tree/Radial view, zoom, keyboard (Tab on the ions, Enter for the candidates), axe 0 violations; 80 ions ≈ 390 KB (limit 2 MB).
 - **PNG**: cargo feature `png` (not default, never in the `.wasm`; `resvg`, MPL-2.0, allowed by `deny.toml`) at scale 2 with the system fonts, so the PNG depends on the installed fonts; without the feature the error is `err.msnfigura.png` with `build=cargo build -p mzlab-cli --features png`. In the browser the PNG is made from the SVG with a canvas (`msngrafo-immagine.js`; the HTML also has "Download PNG").
 - **Command line**: `mzlab-cli msn graph FILE --out STEM --figure svg,html[,png] [--view tree|radial]` (not with `--summary`, `--export`, `--structures`) writes `STEM.svg|html|png` next to the JSON; `msn graph figure IN.json [--figure …] [--view …] [--out STEM]` starts from an already made graph (default svg,html).
 - **Flow**: step `msn.figure@1` (`graph` report → `figure` report; parameters `format` svg|html|png, `view` tree|radial), SEPARATE from `spectra.msn_graph` because a run gives a single artifact and each format is its own run; the same bytes as the command (test in `msn_figure_tests.rs`); each parameter has its own `--set`; descriptor in `docs/schemi/steps-cli-1.json`.
-- **Flow in the browser**: svg and html from the `.wasm` `msnfigura` (`figure_text`, `flow-web-struct.js`), same bytes as `flow run` (`e2e_flow_web_struct.py`); the PNG stays on the computer.
+- **Flow in the browser**: svg and html from the `.wasm` `msngrafo` (`figure_text`, `flow-web-struct.js`), same bytes as `flow run` (`e2e_flow_web_struct.py`); the PNG stays on the computer.
 - **Tests**: `msn_figure_tests.rs` (golden files in `tests/msn_figura/`, rewritten with `MZLAB_UPDATE_FIGURE=1`), `tests/msn_figura_parita.js` (the Rust texts = those of the drawer, also on the 80-ion graph of `msngrafo_80.json`), `tests_e2e/e2e_msn_figura.py` (file://, network, keyboard, download, axe).
 
 ## 7. Tests of the fragmentation rules (`mzlab-cli msn rules`)

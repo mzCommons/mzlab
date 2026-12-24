@@ -1,6 +1,6 @@
 I18N.add("en", {
   "bn.idn.at.head": "Atoms behind the matched peaks",
-  "bn.idn.at.tip": "Pieces from one cut bond: hypotheses, they do not change the level",
+  "bn.idn.at.tip": "Pieces from one cut bond",
   "bn.idn.at.count": "{n} of {of} explained",
   "bn.idn.at.more": "{n} weaker peaks not shown",
   "bn.idn.at.pkTip": "Library m/z {lib}: {n} possible pieces. Select to mark the atoms",
@@ -11,8 +11,8 @@ I18N.add("en", {
   "bn.idn.at.regNo": "The matched peaks do not narrow down where the change sits",
   "bn.idn.at.regSay": "The change may sit on the {n} marked atoms; {m} atoms undecided.",
   "bn.idn.at.conflict": "Some peaks contradict each other.",
-  "bn.idn.at.piece": "{f} · {n} atoms · {ppm} ppm",
-  "bn.idn.at.whole": "Uncut molecule, {f} · {n} atoms · {ppm} ppm",
+  "bn.idn.at.piece": "{f}, {n} atoms, {ppm} ppm",
+  "bn.idn.at.whole": "Uncut molecule, {f}, {n} atoms, {ppm} ppm",
   "bn.idn.at.next": "{i} of {n} ›",
   "bn.idn.at.nextTip": "Show the next possible piece",
   "bn.idn.at.lr": "Atoms behind the peaks: high resolution only.",

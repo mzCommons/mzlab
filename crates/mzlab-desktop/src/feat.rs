@@ -276,8 +276,8 @@ impl State {
                     |k| self.open_idx(ns.get(k).map_or("", |n| n.as_str())),
                 )?
             }
-            "row" | "slots" | "tags" | "attrib" | "kinetics" | "uv_query" | "card"
-            | "card_docs" => super::feat_row::text(kind, &mut at, size, p)?,
+            "row" | "find_mass" | "slots" | "tags" | "mobility" | "attrib" | "kinetics"
+            | "uv_query" | "card" | "card_docs" => super::feat_row::text(kind, &mut at, size, p)?,
             "row_traces" | "row_traces_set" | "row_iso_spectra" => {
                 let ns = names(p);
                 super::feat_row::traces(kind, &mut at, size, p, |k| {
@@ -416,6 +416,7 @@ impl State {
             "feat/table" => self.feat_table(p),
             "feat/interp/build" => self.feat_interp_build(p),
             "feat/interp/row" => self.feat_interp_row(p),
+            "feat/interp/fukui_sites" => crate::feat_fukui_sites::route(p),
             "feat/polpair" => self.feat_polpair(p),
             "feat/version" => text(format!("\"{}\"", mzlab_feat::CRATE_VERSION)),
             "feat/preview" => self.feat_preview(p),

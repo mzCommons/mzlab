@@ -28,12 +28,17 @@ try:
             assert pg.locator("#hri-a").count() == 0 and pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.inner_text("#idn-add").startswith("Libraries")
             pg.click("#idn-add"); t = body(); assert "Open file" in t and "Open folder" in t and "Download" in t, t; pg.click("#idn-add")
         step("no introductory texts, no «identify all» button", texts)
+        def empty_action():
+            pg.get_by_role("button", name="Get a library", exact=True).click(timeout=5000)
+            pg.wait_for_selector("#libdlg[open]", timeout=10000)
+            pg.click("#lib-x")
+        step("the empty panel opens Spectral libraries directly", empty_action)
         def autoselect():
             for n, m in (("Pos", "Positive"), ("Neg", "Negative")):
                 pg.evaluate("(async t => { await LIB.call('add', {file: new File([t[0]], t[1])}) })(%s)" % __import__("json").dumps([msp("Entry " + n, m), n.lower() + ".msp"]))
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % __import__("json").dumps(PEAKS))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
-            assert "MS² · RT 5.25 min · m/z 300.1000 · +" in " ".join(body().split()), body()
+            assert "MS², RT 5.25 min, m/z 300.1000, +" in " ".join(body().split()), body()
             ck = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].map(c => [c.getAttribute('aria-label'), c.checked, c.closest('tr').title])")
             d = {n: (c, t) for n, c, t in ck}; assert d["pos"][0] and not d["neg"][0], ck
             assert d["neg"][1].startswith("neg: 1 spectra · off, other polarity than the spectrum · msp") and d["pos"][1].startswith("pos: 1 spectra · searched for this spectrum · msp"), ck
@@ -83,6 +88,54 @@ try:
             pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
             pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
         step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy SVG, copy row, enlarge", mirror_tools)
+        def panel_sizes():
+            # Keep the synthetic search and supply the presentation field of an installed package.
+            pg.evaluate("""() => {
+              const call = LIB.call, paint = CanvasRenderingContext2D.prototype.fillText;
+              window.__restorePanel = () => { LIB.call = call; CanvasRenderingContext2D.prototype.fillText = paint; };
+              LIB.call = async (...args) => {
+                const reply = await call(...args);
+                if (args[0] === "list") for (const lib of reply.libs)
+                  if (lib.name === "pos") lib.catalogName = "Synthetic ESI+ library";
+                return reply;
+              };
+              CanvasRenderingContext2D.prototype.fillText = function(text,x,y,...rest) {
+                if (this.canvas.id === "idn-mir") {
+                  const w = this.measureText(text).width;
+                  if (text === "experimental") this.canvas.__experimental = [x+w,y];
+                  if (text.includes("shared peak")) this.canvas.__shared = [x-w,y];
+                }
+                return paint.call(this,text,x,y,...rest);
+              };
+            }""")
+            try:
+                for width, height in [(1440,900),(1280,800),(1180,820),(820,1180)]:
+                    pg.set_viewport_size({"width":width, "height":height})
+                    pg.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))")
+                    pg.evaluate("BARRA.setTab('idn')")
+                    pg.wait_for_selector("#idn-go", timeout=5000)
+                    pg.evaluate("""async () => {
+                      await IDP.render(document.querySelector('#hri-body'), {level:2}, () => false);
+                    }""")
+                    # A resize can replace the panel after the mirror paints. Read one live render.
+                    state = pg.wait_for_function("""() => {
+                      const box = document.querySelector('#idn-res .idn-sc'), cell = box?.querySelector('tbody td:last-child');
+                      const cv = document.querySelector('#idn-mir'), sub = box?.querySelector('.sub');
+                      const header = document.querySelector('#idn-mirh');
+                      if (!cell || !sub || !header || !cv?.__experimental || !cv.__shared) return false;
+                      return [box.clientWidth, box.scrollWidth, cell.innerText, cell.getBoundingClientRect().right,
+                        box.getBoundingClientRect().right, cv.__experimental, cv.__shared, sub.innerText, header.innerText, sub.title];
+                    }""", timeout=5000)
+                    client, total, count, right, edge, exp, shared, label, heading, title = state
+                    assert client > 0 and total <= client + 1 and right <= edge + 1 and count == "4/4", state
+                    assert abs(exp[1]-shared[1]) >= 14 or exp[0] < shared[0], state
+                    for text in (label, heading):
+                        assert "Synthetic ESI+ library" in text, state
+                    assert "pos.msp" in title, state
+            finally:
+                pg.evaluate("window.__restorePanel()")
+                pg.set_viewport_size({"width":1500, "height":1500})
+        step("the peak count, mirror captions and catalog title fit desktop and tablet panels", panel_sizes)
         def label_room():
             # Ten matched peaks at the same x: the strongest labels keep a free row each, the rest are left out instead of overprinting.
             got = pg.evaluate("""async () => {
@@ -111,10 +164,32 @@ try:
             pg.evaluate("(async t => { await LIB.call('add', {file: new File([t], 'grp2.msp')}) })(%s)" % __import__("json").dumps(other))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
             pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (!c.checked && ['grp', 'grp2'].includes(c.getAttribute('aria-label'))) c.click(); })")
-            pg.click("#idn-go"); pg.wait_for_selector("#idn-res .nsp", timeout=20000)
+            ready = "#idn-res[aria-busy=false] .nsp:enabled"
+            pg.click("#idn-go"); pg.wait_for_selector(ready, timeout=20000)
+            # Keep the current rows on screen while the next real search waits for its reply.
+            pg.evaluate("""() => {
+                const call = LIB.call, wait = new Promise(resolve => { window.finishGroup = resolve; });
+                LIB.call = async function (...args) {
+                    if (args[0] === "match") await wait;
+                    return call.apply(this, args);
+                };
+                window.resumeGroup = () => { LIB.call = call; window.finishGroup(); };
+                document.querySelector("#idn-go").click();
+            }""")
+            try:
+                assert pg.locator("#idn-res[aria-busy=true] .nsp").is_disabled(timeout=5000)
+                pg.evaluate("document.querySelector('#idn-res .nsp').click()")
+                assert pg.locator("#idn-res tr.alt").count() == 0
+            finally:
+                pg.evaluate("window.resumeGroup()")
+            pg.wait_for_selector(ready, timeout=20000)
             heads = pg.locator("#idn-res tbody tr:not(.alt) th").all_inner_texts(); assert sum(h.strip().lower().startswith("entry g") for h in heads) == 1, heads
             assert pg.inner_text("#idn-res .nsp") == "×3" and "2 libraries" in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody")
             assert "[M+H]+" not in pg.locator("#idn-res tbody tr:not(.alt) th").first.inner_text().split("\n")[0], "the adduct is not part of the name"
+            pg.locator(ready).press("Enter")
+            assert pg.locator("#idn-res tr.alt").count() == 2
+            pg.locator(ready).press("Space")
+            assert pg.locator("#idn-res tr.alt").count() == 0
             pg.click("#idn-res .nsp"); pg.wait_for_selector("#idn-res tr.alt", timeout=5000); assert "CE" in pg.inner_text("#idn-res tbody") and pg.locator("#idn-res tr.alt").count() == 2
             pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].find(tr => tr.innerText.includes('CE 40')).querySelector('td').click()"); links = pg.evaluate("[...document.querySelectorAll('#idn-mirh a')].map(a => [a.rel, a.target, a.href.includes(%s)])" % __import__("json").dumps(ik))
             assert len(links) == 2 and all(r == "noopener noreferrer" and t == "_blank" and k for r, t, k in links), links
@@ -162,8 +237,13 @@ try:
             ids = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => c.dataset.id)")
             assert len(ids) == 2 and ids[0] != ids[1], ids
             pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (c.checked !== (c.getAttribute('aria-label') === 'twin')) c.click(); })")
-            pg.fill("#idn-chrom", "c18 TWIN 18 min"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
-            pg.click("#idn-go"); pg.wait_for_function("document.querySelectorAll('#idn-res tbody tr').length >= 1 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            # Changing chromatography already starts a search. Commit on the same input before the panel can redraw.
+            pg.evaluate("""() => {
+                const ch = document.querySelector('#idn-chrom');
+                ch.value = 'c18 TWIN 18 min';
+                ch.dispatchEvent(new Event('change'));
+            }""")
+            pg.wait_for_function("document.querySelector('#idn-res[aria-busy=false] tbody')?.innerText.includes('Entry T')", timeout=20000)
             if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
             pg.wait_for_selector("#hri-body input[data-id]", timeout=5000)
             tips = lambda: {c[0]: c[1] for c in pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => [c.dataset.id, c.title])")}
@@ -226,7 +306,12 @@ try:
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
-            pg.focus("#cat-b")      # the redraw replaced the focused button
+            pg.focus("#cat-b"); redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            pg.evaluate(redraw); assert pg.evaluate("document.activeElement.id") == "cat-b", "a redraw took the focus from the button"      # else Escape goes to the page and the list stays open
+            pg.fill("#idn-chrom", "typed, not confirmed"); pg.evaluate(redraw)
+            assert pg.evaluate("[document.activeElement.id, document.activeElement.value]") == ["idn-chrom", "typed, not confirmed"], "a redraw lost the text the user was typing"
+            pg.focus("#cat-b"); pg.wait_for_function("document.querySelector('#idn-chrom').defaultValue === 'typed, not confirmed'", timeout=15000)      # leaving the field confirms it
+            pg.wait_for_function("document.activeElement.id === 'cat-b'", timeout=15000)
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
         step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))

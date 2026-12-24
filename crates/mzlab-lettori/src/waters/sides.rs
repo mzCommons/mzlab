@@ -7,6 +7,8 @@ use mzlab_core::readers::Limits;
 
 const PREAMBLE: usize = 32;
 const DESCR: usize = 48;
+/// No Waters quadrupole or TOF goes past this collision energy (eV): a value beyond it is a damaged byte.
+const ENERGY_MAX: f64 = 300.0;
 
 #[derive(Debug, Clone)]
 pub(super) struct Channel {
@@ -65,11 +67,6 @@ impl Table {
         })
     }
 
-    /// Whole records of the table.
-    pub(super) fn records(&self) -> usize {
-        self.data.len() / self.rec
-    }
-
     fn value_of(&self, c: &Channel, k: usize) -> Option<f64> {
         let r = self.data.get(k * self.rec..(k + 1) * self.rec)?;
         Some(match c.kind {
@@ -84,6 +81,12 @@ impl Table {
     pub(super) fn value(&self, name: &str, k: usize) -> Option<f64> {
         let c = self.channels.iter().find(|c| c.name == name)?;
         self.value_of(c, k)
+    }
+
+    /// The collision energy of record `k` (a channel of an `EE` table, a scan of an `STS` one); `None` when the table has no such column or holds a value no instrument sets.
+    pub(super) fn energy(&self, k: usize) -> Option<f64> {
+        self.value("Collision Energy", k)
+            .filter(|v| v.abs() <= ENERGY_MAX)
     }
 
     /// Every channel of record `k` as (name, value): what `campi` keeps of a scan.

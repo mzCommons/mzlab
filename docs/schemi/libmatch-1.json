@@ -8,6 +8,16 @@
  "required": ["schema", "hr", "mask", "top_compounds", "libraries", "skipped", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
+  "isolation": {
+   "type": "object", "additionalProperties": false,
+   "required": ["acquisition", "lo", "hi", "source", "search_mz"],
+   "properties": {
+    "acquisition": {"enum": ["DDA", "DIA"]},
+    "lo": {"type": "number"}, "hi": {"type": "number"},
+    "source": {"enum": ["file", "ms1_peak", "window_center"]},
+    "search_mz": {"type": "number"}
+   }
+  },
   "query": {
    "type": "object",
    "additionalProperties": false,
@@ -150,10 +160,13 @@
         "of": {"type": "integer", "minimum": 0},
         "direct": {"type": "integer", "minimum": 0},
         "shifted": {"type": "integer", "minimum": 0},
-        "delta_ppm": {"type": "number"},
-        "delta_mz": {"type": "number"},
+        "delta_ppm": {"type": ["number", "null"], "description": "null when the whole isolation window was searched: its centre is no precursor."},
+        "delta_mz": {"type": ["number", "null"]},
         "delta_formula": {"type": "string", "description": "The precursor shift of an analogue named as a formula difference (+O, -CH2, +C6H8O6) within 5 mDa; empty for an identity hit or a shift no rule names."},
         "adduct": {"type": "string"},
+        "query_charge": {"type": ["integer", "null"]},
+        "library_charge": {"type": ["integer", "null"]},
+        "charge_check": {"enum": ["same", "mismatch", "unknown"]},
         "ce": {"type": "string"},
         "instrument": {"type": "string"},
         "licence": {"type": "string"},
@@ -166,7 +179,7 @@
         "drt": {"type": ["number", "null"], "description": "Query retention time minus the library spectrum's, in minutes; only when rt_hint of its library is comparable and the spectrum has a retention time. Never used to filter or order."},
         "ri": {
          "type": "object",
-         "description": "Only in an EI search: the retention index behind the score. The score is spectrum_score times a Gaussian factor of delta (sigma 10); an entry with no index keeps spectrum_score.",
+         "description": "Only in an EI search: the retention index behind the score. With an index in the query the score is spectrum_score times 0.5 + 0.5 exp(-(delta / ri_sigma)^2 / 2), ri_sigma 100 by default; an entry with no index gets 0.75.",
          "additionalProperties": false,
          "required": ["library", "delta", "spectrum_score"],
          "properties": {

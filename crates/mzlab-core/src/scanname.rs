@@ -21,6 +21,7 @@ const ANALYST: [&str; KINDS.len()] = [
     "EMS",
     "Q1 MS",
     "MS3",
+    "Lock mass",
 ];
 
 /// A Thermo stage word after the scan type: `ms`, `ms2`.., `msx`, `pr`, `cnl`, `cng` (Thermo writes them lower case).
@@ -50,10 +51,13 @@ pub fn from_filter(f: &str) -> Option<String> {
     let scan = |t: &str| if t == "SIM" { "SIM" } else { "Scan" };
     let mut out = String::new();
     match w.as_slice() {
-        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`
-        ["TOF", k, ..] => {
-            if *k == "MS" || *k == "MS2" {
-                out.push_str("TOF ");
+        // Bruker (`bruker::spectra`): `TOF MS`, `TOF MS2 ..`, `TOF PASEF MS2 ..`, `TOF diaPASEF MS2 ..`, `TOF PRM MS2 ..`; `brukerbaf`: `TOF bbCID MS2 ..`, `FTICR MS`; `brukeryep`: `ITMS MS`, `ITMS MS2 ..`
+        [a @ ("TOF" | "FTICR"), k, ..] | [a @ "ITMS", k, ..]
+            if *a != "ITMS" || k.starts_with("MS") =>
+        {
+            if k.starts_with("MS") {
+                out.push_str(a);
+                out.push(' ');
             }
             out.push_str(k);
         }
@@ -95,16 +99,27 @@ pub fn of_scan(s: &Scan) -> Option<String> {
     from_filter(&s.filter).or(analyst)
 }
 
-/// The distinct maker's names of `scans`, in the order they first appear, at most `MAX`; scans with the filter and tag of the one
+/// The number of the Waters MS1 function of a scan (`function 3 MS`): `waters::scans` and `scantable::undeclared` write it.
+pub fn ms1_function(s: &Scan) -> Option<&str> {
+    let n = s.filter.strip_prefix("function ")?.strip_suffix(" MS")?;
+    (s.level <= 1 && n.bytes().all(|b| b.is_ascii_digit())).then_some(n)
+}
+
+/// The distinct maker's names of `scans`, in the order they first appear, at most `MAX`; more than one Waters MS1 function is said with the numbers
+/// (`MS (functions 1, 3)`), because one trace of them all mixes the acquisitions. Scans with the filter and tag of the one
 /// before are not read again (a run repeats a handful of them).
 pub fn names<'a>(scans: impl IntoIterator<Item = &'a Scan>) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     let mut last: Option<(&str, u8)> = None;
+    let mut functions: Vec<&str> = vec![];
     for s in scans {
         if last == Some((s.filter.as_str(), s.kind)) {
             continue;
         }
         last = Some((s.filter.as_str(), s.kind));
+        if let Some(n) = ms1_function(s).filter(|n| s.kind == 0 && !functions.contains(n)) {
+            functions.push(n);
+        }
         if let Some(n) = of_scan(s)
             && !out.contains(&n)
         {
@@ -113,6 +128,11 @@ pub fn names<'a>(scans: impl IntoIterator<Item = &'a Scan>) -> Vec<String> {
                 break;
             }
         }
+    }
+    if functions.len() > 1
+        && let Some(ms) = out.iter_mut().find(|n| *n == "MS")
+    {
+        *ms = format!("MS (functions {})", functions.join(", "));
     }
     out
 }

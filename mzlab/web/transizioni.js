@@ -26,29 +26,41 @@ let pressed = false, suppress = false;
 ["pointerdown", "mousedown"].forEach(t => addEventListener(t, () => { pressed = true; }, true));
 ["pointerup", "pointercancel", "mouseup", "dragend", "blur"].forEach(t => addEventListener(t, () => { pressed = false; }, true));
 
-const rect = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+// place in the page, also for an element inside a frame (the structure editor)
+const rect = el => { const r = el.getBoundingClientRect(), f = el.ownerDocument.defaultView?.frameElement, o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; return { x: r.left + o.left, y: r.top + o.top, w: r.width, h: r.height }; };
+// CSS zoom on the element or around it multiplies the pixels of its transform too
+const zoomOf = el => { let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).getPropertyValue("zoom")) || 1; return z; };
 // a = where it was, b = where it is: slide (and stretch) back to b
 function play(el, a, b, keepSize) {
-  const dx = a.x - b.x, dy = a.y - b.y, sx = !keepSize && b.w && Math.abs(a.w - b.w) > 1 ? a.w / b.w : 1, sy = !keepSize && b.h && Math.abs(a.h - b.h) > 1 ? a.h / b.h : 1;
+  let dx = a.x - b.x, dy = a.y - b.y; const sx = !keepSize && b.w && Math.abs(a.w - b.w) > 1 ? a.w / b.w : 1, sy = !keepSize && b.h && Math.abs(a.h - b.h) > 1 ? a.h / b.h : 1;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && sx === 1 && sy === 1) return;
+  if (keepSize) { const z = zoomOf(el); dx /= z; dy /= z; }
   el.animate([{ transformOrigin: "0 0", transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transformOrigin: "0 0", transform: "none" }], { duration: ms(), easing: ease() });
 }
 const cancelAll = el => el.getAnimations().forEach(x => x.cancel());
+const land = aside => { aside.classList.remove("sb-leaving"); ["left", "top", "width", "height"].forEach(k => aside.style.removeProperty(k)); };      // the side panel stops leaving
 const bands = () => ["#tools", "#pbar"].map(Q1).filter(b => b && b.offsetWidth > 0);      // the toolbar and the panel bar above the cards
 const panels = () => [...document.querySelectorAll("#dpanels>.pnl")].filter(p => p.offsetWidth > 0 && !p.classList.contains("max"));
 
-// opts: { aside, was, shown, moved } ; run() applies the final layout and does the single refit
+const middle = (el, r) => el.localName === "svg" ? { ...r, x: r.x + r.w / 2, y: r.y + r.h / 2 } : r;      // a drawing keeps its middle, a bar its left edge
+// opts: { aside, was, shown, moved, parts } ; run() applies the final layout and does the single refit; parts = what slides (never stretched) where there are no panels
 function layout(opts, run) {
   const { aside, was, shown, moved } = opts;
   if (still()) { run(); return; }
-  const ps = panels(), first = ps.map(rect), aFirst = aside && was ? rect(aside) : null;
-  const bars = bands(), bFirst = bars.map(rect);
+  const ps = opts.parts ? [] : panels(), first = ps.map(rect), aFirst = aside && was ? rect(aside) : null;
+  const bars = opts.parts || bands(), bFirst = bars.map(b => middle(b, rect(b)));
+  const leaving = was && !shown && aFirst;
+  if (aside) { cancelAll(aside); land(aside); }       // a second click in the middle of the first slide
+  if (leaving) {                                      // fixed before run() hides it, so that its scroll position stays
+    aside.classList.add("sb-leaving");
+    Object.assign(aside.style, { left: aFirst.x + "px", top: aFirst.y + "px", width: aFirst.w + "px", height: aFirst.h + "px" });
+  }
   suppress = true;
   run();
   queueMicrotask(() => { suppress = false; });
   ps.forEach(cancelAll);
   ps.forEach((p, i) => play(p, first[i], rect(p)));
-  bars.forEach((b, i) => { cancelAll(b); play(b, bFirst[i], rect(b), true); });      // the toolbars slide with the cards (no stretch: text bars), or they jump over the fading panel
+  bars.forEach((b, i) => { cancelAll(b); play(b, bFirst[i], middle(b, rect(b)), true); });      // the toolbars slide with the cards (no stretch: text bars), or they jump over the fading panel
   const ws = Q1("#v-workspace"), an = bars.flatMap(b => b.getAnimations());
   if (ws && an.length && !shown) {                    // closing: the bars start with their new width at the old place, their tail must not widen the page (a scroll bar for 0.2 s)
     ws.classList.add("tr-clip");
@@ -58,12 +70,8 @@ function layout(opts, run) {
   const dir = aside.closest(".sb-right") ? 1 : -1;
   if (shown && !was) aside.animate([{ opacity: 0, transform: `translateX(${dir * 14}px)` }, { opacity: 1, transform: "none" }], { duration: ms(), easing: ease() });
   else if (shown && was && moved && aFirst) { cancelAll(aside); play(aside, aFirst, rect(aside), true); }
-  else if (!shown && was && aFirst) {                   // keep the side panel on screen while it fades out
-    aside.classList.add("sb-leaving");
-    Object.assign(aside.style, { left: aFirst.x + "px", top: aFirst.y + "px", width: aFirst.w + "px", height: aFirst.h + "px" });
-    const done = () => { aside.classList.remove("sb-leaving"); ["left", "top", "width", "height"].forEach(k => aside.style.removeProperty(k)); };
-    const an = aside.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${dir * -14}px)` }], { duration: ms(), easing: ease() });
-    an.onfinish = an.oncancel = done;
+  else if (leaving) {                                 // keep the side panel on screen while it fades out
+    aside.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${dir * -14}px)` }], { duration: ms(), easing: ease() }).onfinish = () => land(aside);
   }
 }
 

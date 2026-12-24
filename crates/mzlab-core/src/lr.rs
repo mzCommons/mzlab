@@ -3,10 +3,12 @@
 
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt};
-use crate::iteminfo::{file_parts, item_info, Meta};
-use crate::json::{self, Out, Value};
+use crate::iteminfo::{file_parts, item_of, Meta, Whole};
+use crate::json::{Out, Value};
 use crate::mzmlhead::Mzml;
-use crate::project::{guess_conc, guess_sample};
+use crate::project::{guess_conc, guess_type};
+use crate::readers::label::without_tie;
+use crate::samples::standards::guess_sample;
 use crate::sniff::sniff;
 
 fn base_name(name: &str) -> &str {
@@ -22,7 +24,7 @@ pub fn file_entry<R: ReadAt, M: ReadAt>(
 ) -> Result<String> {
     let (_, t, typ) = guess_sample(name);
     let c = if typ == "standard" {
-        guess_conc(name)
+        guess_conc(&without_tie(name))
     } else {
         None
     };
@@ -89,7 +91,8 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
     name: &str,
     s: &Sample,
 ) -> Result<Vec<OpenItem>> {
-    let (label0, t0, typ0) = guess_sample(base_name(name));
+    let label0 = guess_type(base_name(name)).0;
+    let (_, t0, typ0) = guess_sample(base_name(name));
     let label = s.label.clone().filter(|l| !l.is_empty()).unwrap_or(label0);
     let time = s.time.or(t0);
     let typ = s
@@ -110,14 +113,15 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
         .and_then(Value::str)
         .unwrap_or("")
         .to_string();
-    let parts = file_parts(&idx.scans, facts.srm > 0);
+    let whole = Whole::of(&idx.scans, &facts, name);
+    let mut parts = file_parts(&idx.scans, facts.srm > 0);
     let one = |idx: &mut Index<R>,
                file: String,
                part: Option<&crate::iteminfo::Part>|
      -> Result<OpenItem> {
         let shown = match part {
             Some(p) => {
-                let n = crate::iteminfo::part_label(p, &idx.scans);
+                let n = crate::iteminfo::label_of(p, whole.dda);
                 let old = format!(" \u{b7} {}", p.tag);
                 let base = label.strip_suffix(old.as_str()).unwrap_or(&label);
                 if base.ends_with(&n) {
@@ -138,20 +142,18 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
             cunit: s.cunit.clone().filter(|u| !u.is_empty()),
             rep: s.rep.clone().filter(|r| !r.is_empty()),
         };
-        let info = item_info(idx, &facts, &meta, part)?;
-        let v = json::parse(info.as_bytes())?;
-        let hr = ["prof1", "prof2"].iter().any(|k| {
-            v.get(k)
-                .and_then(|p| p.get("hr"))
-                .and_then(Value::bool)
-                .unwrap_or(false)
-        });
-        Ok(OpenItem { info, hr })
+        let info = item_of(idx, &facts, &meta, part, &whole)?;
+        Ok(OpenItem {
+            info,
+            hr: whole.hr(),
+        })
     };
     // a mixed file whose whole is an MSn infusion stays one item
-    let whole = one(idx, name.to_string(), None)?;
-    if parts.is_empty() || whole.info.contains("\"kind\":\"infusion\"") {
-        return Ok(vec![whole]);
+    if whole.infusion() {
+        parts.clear();
+    }
+    if parts.is_empty() {
+        return Ok(vec![one(idx, name.to_string(), None)?]);
     }
     parts
         .iter()

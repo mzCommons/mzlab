@@ -1,15 +1,16 @@
 //! `raw companions` (`/api/rawcomp`, `docs/agenti/raw-access.md`): which other whole masses rise and fall with M? The trace of every bin of a range is
 //! correlated with the trace of M over M's peak region (pointwise Pearson), its apex compared with M's, its net counts tested against the Currie L_D,
 //! and each kept bin named by every relation of the mass-difference table that fits (`massdiff`, shared with `features.companions`). Nothing is merged
-//! or removed. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `rawcomp`) answer through here, so the bytes are one.
+//! or removed. The CLI, the app (`rawinfo::handle`) and the site (the lazy `.wasm` `raw`) answer through here, so the bytes are one.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::json::round;
-use crate::massdiff::{self, Rel};
+use crate::massdiff::{self, Ions, Rel};
 use crate::mzcal::{Offset, Spec};
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
+use crate::scanturn::Turn;
 
 /// Defaults (`--set`): the least r of a companion and of a weak row, the most apex shift in scans, the least r of an isotope (`spillrule`).
 pub const MIN_R: f64 = 0.8;
@@ -119,7 +120,7 @@ fn params_of(q: &Query) -> Result<Params> {
 pub struct Ask {
     pub mz: f64,
     pub rt: (f64, f64),
-    /// The whole masses searched, `lo..=hi` (default M - 100 to 2M + 50, never under 1).
+    /// The whole masses searched, `lo..=hi` (default M - 100 to 2M + 50, never under 1 nor more than `MAX_BINS`).
     pub lo: i64,
     pub hi: i64,
     /// Whether the range is the default one (logged as a choice).
@@ -144,7 +145,10 @@ impl Ask {
         let rt = pair(q, "rt")?.ok_or_else(|| bad("rt", ""))?;
         let m = mz.round();
         let given = pair(q, "mz_range")?;
-        let (lo, hi) = given.unwrap_or(((m - 100.0).max(1.0), 2.0 * m + 50.0));
+        let low = (m - 100.0).max(1.0);
+        // the default question is never refused: a heavy ion is asked over as many masses as there may be
+        let high = (2.0 * m + 50.0).min(low + MAX_BINS as f64 - 1.0);
+        let (lo, hi) = given.unwrap_or((low, high));
         let (lo, hi) = (lo.round().max(1.0) as i64, hi.round() as i64);
         if hi < lo || (hi - lo + 1) as usize > MAX_BINS {
             return Err(Error::new("err.raw.companions.range")
@@ -171,18 +175,23 @@ impl Ask {
         })
     }
 
-    /// The relations in force for the polarity `neg`: isotopes and dimers, then the user list or the default adducts and losses.
-    pub fn relations(&self, neg: bool) -> Vec<(Rel, &'static str)> {
+    /// Whether the masses searched reach the dimers of M.
+    pub fn dimers(&self) -> bool {
+        self.hi as f64 >= 2.0 * self.mz.round()
+    }
+
+    /// The relations in force for `ions`: isotopes and dimers, then the user list or the default adducts and losses.
+    pub fn relations(&self, ions: Ions) -> Vec<(Rel, &'static str)> {
         let shifts = self.rel.clone().map_or_else(
             || {
-                massdiff::shifts(neg)
+                massdiff::shifts(ions)
                     .into_iter()
                     .map(|r| (r, "default"))
                     .collect::<Vec<_>>()
             },
             |v| v.into_iter().map(|r| (r, "list")).collect(),
         );
-        massdiff::fixed(neg)
+        massdiff::fixed(ions)
             .into_iter()
             .map(|r| (r, "fixed"))
             .chain(shifts)
@@ -207,9 +216,23 @@ impl<R: ReadAt> Routes<R> {
     /// The answer of `ask` on this sample (its polarity `pol`).
     pub fn raw_companions(&mut self, ask: &Ask) -> Result<CompOut> {
         let keep = self.mz_off;
-        let r = self.raw_companions_at(ask);
+        // the full scans of a run that takes turns: the ions of one scan type are the ones that can be companions
+        let r = self.in_type(ask.level, Turn::Full, |r| r.raw_companions_at(ask));
         self.mz_off = keep;
         r
+    }
+
+    /// The ions of the scans of `level`: electron ionization when a filter names it, else the polarity asked, else negative when no scan is positive.
+    fn ions_of(&self, level: u8) -> Ions {
+        let scans = || self.idx.scans.iter().filter(|s| s.level == level);
+        let has = |p: i8| scans().any(|s| s.polarity == p);
+        if scans().any(|s| crate::ei::in_filter(&s.filter)) {
+            Ions::Ei
+        } else if self.pol == Some(-1) || (self.pol.is_none() && has(-1) && !has(1)) {
+            Ions::Neg
+        } else {
+            Ions::Pos
+        }
     }
 
     fn raw_companions_at(&mut self, ask: &Ask) -> Result<CompOut> {
@@ -222,9 +245,7 @@ impl<R: ReadAt> Routes<R> {
             self.mz_off = o.da;
         }
         let probe = self.probe(ask.level, PROBE)?;
-        let q = crate::rawinfo::quantum_of(Some(&probe))
-            .filter(|q| q.accepted)
-            .map(|q| q.q);
+        let counting = self.counting(&probe, PROBE)?;
         let centres: Vec<f64> = (ask.lo..=ask.hi).map(|b| b as f64).collect();
         let n = self.xic_len(ask.level);
         self.forget_sweep();
@@ -234,23 +255,20 @@ impl<R: ReadAt> Routes<R> {
             let m = self.sweep_matrix(&centres, &vec![0.5; centres.len()], ask.level, None)?;
             (
                 m.rt.iter().map(|&x| round(x, 4)).collect(),
-                m.y.iter()
-                    .map(|c| c.iter().map(|&v| round(v, 1)).collect())
-                    .collect(),
+                m.y.iter().map(|c| crate::smallint::rounded(c)).collect(),
             )
         };
         self.forget_sweep();
-        let neg = self.pol == Some(-1);
-        let rels = ask.relations(neg);
-        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, q);
+        let ions = self.ions_of(ask.level);
+        let rels = ask.relations(ions);
+        let found = crate::rawcomp_found::found_of(ask, &rt, &y, &rels, counting.by());
         Ok(CompOut {
             members: crate::rawcomp_json::members_json(
                 ask,
                 n,
-                &probe,
+                &counting,
                 off.as_ref(),
-                q.is_some(),
-                neg,
+                ions,
                 &rels,
             ),
             result: crate::rawcomp_json::result_json(ask, &found),

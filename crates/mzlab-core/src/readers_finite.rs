@@ -189,13 +189,28 @@ impl Reader for Finished {
             _ => self.inner.index_without_tic(c),
         }
     }
+    // the rows change: the check of the old ones is worth nothing
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        let joined = self.inner.join_moving_windows(c)?;
+        if joined.is_some() {
+            self.seen.clear();
+            self.fixed.clear();
+            self.bad_rows.clear();
+            self.damaged.clear();
+        }
+        Ok(joined)
+    }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
     }
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        if self.row_error(c, k).is_some() {
+            return None; // the caller's reader refuses it and counts it
+        }
         let s = self.inner.worker_scan(c, k, limit)?;
         spectrum(Ok(s), k, self.open_arrays()).ok()
     }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.inner.decoded_elsewhere(c, k, s) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         if let Some(e) = self.row_error(c, k) {
             return Err(e);
@@ -252,7 +267,7 @@ impl Reader for Finished {
     fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
         self.inner.dad_propose(c, rt0, rt1)
     }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.inner.dad_data(c)
     }

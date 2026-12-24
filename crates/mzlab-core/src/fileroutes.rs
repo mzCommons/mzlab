@@ -4,7 +4,7 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::{round, Out};
-use crate::mzmlhead::{Chrom, Mzml};
+use crate::mzmlhead::{chromid, Chrom, Mzml};
 use crate::routes::Routes;
 
 fn strs(o: &mut Out, v: &[String]) {
@@ -15,7 +15,7 @@ fn strs(o: &mut Out, v: &[String]) {
     o.raw("]");
 }
 
-/// The SRM transitions of one file: `[{id, q1, q3, ce, name, dwell, intensity_unit?, rt, y}]` (rt rounded to 4 decimals, intensity to 1).
+/// The SRM transitions of one file: `[{id, q1, q3, ce, name, dwell, polarity?, intensity_unit?, rt, y}]` (rt rounded to 4 decimals, intensity to 1).
 pub fn mrm_transitions<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
     let mut o = Out::default();
     o.raw("[");
@@ -35,13 +35,17 @@ pub fn mrm_transitions<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<S
             .str(&c.name)
             .raw(",\"dwell\":")
             .opt(c.dwell);
+        if let Some(p) = chromid::id_polarity(&c.id) {
+            o.raw(",\"polarity\":")
+                .str(if p < 0 { "negative" } else { "positive" });
+        }
         if !unit.is_empty() {
             o.raw(",\"intensity_unit\":").str(unit);
         }
         o.raw(",\"rt\":")
             .rounded(&t, 4)
             .raw(",\"y\":")
-            .rounded(&y, 1)
+            .levels(&y)
             .raw("}");
         first = false;
     })?;
@@ -124,8 +128,8 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
         }
     };
     let (rmin, rmax) = (
-        round(rt(f64::min, f64::INFINITY), 3),
-        round(rt(f64::max, f64::NEG_INFINITY), 3),
+        round(routes.idx.stated(rt(f64::min, f64::INFINITY)), 3),
+        round(routes.idx.stated(rt(f64::max, f64::NEG_INFINITY)), 3),
     );
     let mut levels: Vec<(u8, usize)> = vec![];
     for s in scans.iter() {

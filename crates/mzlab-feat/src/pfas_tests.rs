@@ -13,13 +13,32 @@ fn formulas_are_read_by_symbol() {
         (8, 15, 0)
     );
     assert_eq!(atoms("CF3", "C"), 1);
-    let r = vec![
-        ("C24HN2O4S".to_string(), -0.1),
-        ("C8F15O2".to_string(), 0.3),
-        ("C10HF8N2O7".to_string(), -0.6),
-    ];
-    assert_eq!(pick_formula(&r, 3), Some(("C8F15O2".to_string(), 0.3, 2)));
-    assert_eq!(pick_formula(&r[..1], 3), None);
+}
+
+fn cand(formula: &str, ppm: f64, rdb: f64) -> Candidate {
+    Candidate {
+        formula: formula.to_string(),
+        ppm,
+        rdb,
+    }
+}
+
+#[test]
+fn the_formula_needs_fluorine_a_small_error_and_few_double_bonds() {
+    let picked = |r: &[Candidate], tol| pick_formula(r, 3, tol).map(|(c, n)| (c.formula, n));
+    // no fluorine: never a candidate, whatever its error
+    let r = [cand("C24HN2O4S", -0.1, 25.5), cand("C8F15O2", 0.3, 1.5)];
+    assert_eq!(picked(&r, 3.0), Some(("C8F15O2".to_string(), 1)));
+    assert_eq!(picked(&r[..1], 3.0), None);
+    // the saturated chain wins over a more exact mass that needs seven double bonds
+    let r = [cand("C13F13O4S", -0.4, 7.5), cand("C8F17O3S", 1.4, 0.5)];
+    assert_eq!(picked(&r, 3.0), Some(("C8F17O3S".to_string(), 2)));
+    // an aromatic ring keeps its formula when the saturated one is too far
+    let r = [cand("C7H4F3O", 0.2, 4.5), cand("C4H5F4O2", 2.8, 0.5)];
+    assert_eq!(picked(&r, 3.0), Some(("C7H4F3O".to_string(), 2)));
+    // the same cost: the first; without a tolerance nothing divides by zero
+    let r = [cand("C5F9O2", 0.5, 1.5), cand("C5F9O3", -0.5, 1.5)];
+    assert_eq!(picked(&r, 0.0), Some(("C5F9O2".to_string(), 2)));
 }
 
 #[test]

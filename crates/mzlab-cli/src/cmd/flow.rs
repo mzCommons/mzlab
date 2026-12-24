@@ -1,6 +1,6 @@
 //! The `flow` commands and the list of Flow steps.
 
-use super::Entry;
+use super::{features, Entry};
 
 // `flow recipe` and `flow archive` (the crate root is at its line limit)
 #[cfg(not(target_family = "wasm"))]
@@ -16,9 +16,15 @@ mod archive_cmd {
 #[path = "../flow_auto.rs"]
 mod flow_auto;
 #[path = "../flow_batch.rs"]
-mod flow_batch;
+pub(crate) mod flow_batch;
 #[path = "../flow_facts.rs"]
 mod flow_facts;
+#[path = "../flow_package_cmd.rs"]
+mod flow_package_cmd;
+#[path = "../flow_report_libraries.rs"]
+mod flow_report_libraries;
+#[path = "../flow_signals_cmd.rs"]
+mod flow_signals_cmd;
 #[path = "../flow_tp_args.rs"]
 mod flow_tp_args;
 #[path = "../recipe_cmd.rs"]
@@ -54,6 +60,12 @@ fn command(args: Vec<String>) -> Outcome {
 }
 
 fn report(args: Vec<String>) -> Outcome {
+    if args
+        .iter()
+        .any(|a| matches!(a.as_str(), "--lib" | "--help" | "-h"))
+    {
+        return flow_report_libraries::run(args);
+    }
     crate::flow_report::run(args)
 }
 
@@ -62,13 +74,17 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow auto", "mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan", flow_auto::run).schema("flowauto/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow batch", "mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans", flow_batch::run).schema("flowbatch/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("flow check", "mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity", crate::flow_json::check).schema("flowcheck/1"),
-    Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps", crate::steps_cmd::run),
+    Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),
-    Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   step parameters", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
-    Entry::new("flow report", "mzlab-cli flow report RUNDIR [--out FILE]   run report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
-    Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   run record", crate::flow_mzrun::record).schema("mzrun/2"),
+    Entry::new("flow signals", flow_signals_cmd::USAGE, flow_signals_cmd::run).schema("signals/1").exits(&[0, 2, 4, 6]),
+    Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   parameters", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
+    Entry::new("flow report", "mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
+    Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record", crate::flow_mzrun::record).schema("mzrun/2"),
     Entry::new("flow bp4nta", "mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA", crate::flow_mzrun::bp4nta::run).schema("bp4nta/1"),
-    Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   run ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
+    Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
+    flow_package_cmd::SAVE,
+    flow_package_cmd::OPEN,
+    flow_package_cmd::IMPORT,
     Entry::new("flow verify", "mzlab-cli flow verify RECORD [OTHER]   check hashes", crate::flow_mzrun::check).schema("verify/1"),
     Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
     Entry::new("flow command", "mzlab-cli flow command PLAN.json [--json]   rerun script", command).schema("flowcommand/1").exits(&[0, 2, 3, 4]),

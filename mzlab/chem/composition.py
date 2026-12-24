@@ -26,20 +26,23 @@ ISOTOPES = {
     "34S": (33.96786701, "S"), "37Cl": (36.96590260, "Cl"), "81Br": (80.9162897, "Br"),
 }
 # contribution of an atom to the ring and double bond equivalents: (valence - 2) / 2 (S can be changed: valence 4 or 6)
-DBEQ = {"C": 1.0, "H": -0.5, "N": 0.5, "O": 0.0, "S": 0.0, "P": 0.5, "F": -0.5, "Cl": -0.5, "Br": -0.5, "I": -0.5, "Si": 1.0, "Na": -0.5, "K": -0.5}
-VALENCE = {"C": 4, "H": 1, "N": 3, "O": 2, "S": 2, "P": 3, "F": 1, "Cl": 1, "Br": 1, "I": 1, "Si": 4, "Na": 1, "K": 1}
+DBEQ = {"C": 1.0, "H": -0.5, "N": 0.5, "O": 0.0, "S": 0.0, "P": 0.5, "F": -0.5, "Cl": -0.5, "Br": -0.5, "I": -0.5, "Si": 1.0, "Na": -0.5, "K": -0.5,
+        "Se": 0.0, "Zn": 0.0, "Mn": 0.0}
+VALENCE = {"C": 4, "H": 1, "N": 3, "O": 2, "S": 2, "P": 3, "F": 1, "Cl": 1, "Br": 1, "I": 1, "Si": 4, "Na": 1, "K": 1,
+           "Se": 2, "Zn": 2, "Mn": 2}
 DEFAULT_ELEMENTS = {"C": (0, 100), "H": (0, 200), "N": (0, 10), "O": (0, 15), "S": (0, 3), "P": (0, 3), "F": (0, 6), "Cl": (0, 3), "Br": (0, 2)}
 # adducts: name -> (atoms added to the neutral M, charge). "ion as it is": the formula IS the ion (M+•, an even-electron cation, an anion)
 ADDUCT_ATOMS = {
     "[M+H]+": ({"H": 1}, 1), "[M+NH4]+": ({"N": 1, "H": 4}, 1), "[M+Na]+": ({"Na": 1}, 1), "[M+K]+": ({"K": 1}, 1),
     "[M-H]-": ({"H": -1}, -1), "[M+Cl]-": ({"Cl": 1}, -1), "[M+HCOO]-": ({"C": 1, "H": 1, "O": 2}, -1),
+    "[M+CH3COO]-": ({"C": 2, "H": 3, "O": 2}, -1), "[M+H-H2O]+": ({"H": -1, "O": -1}, 1),
     "M+.": ({}, 1), "M-.": ({}, -1), "[M]+": ({}, 1), "[M]-": ({}, -1),
 }
 # Kind & Fiehn 2007: limits of the element ratios to C (the "Seven Golden Rules"), H/C 0.2-3.1 included
 RATIO_RULES = {"HC": ("H", 0.2, 3.1), "NC": ("N", 0.0, 1.3), "OC": ("O", 0.0, 1.2), "PC": ("P", 0.0, 0.3), "SC": ("S", 0.0, 0.8),
                "FC": ("F", 0.0, 1.5), "ClC": ("Cl", 0.0, 0.8), "BrC": ("Br", 0.0, 0.8)}
 RULES = list(RATIO_RULES) + ["LEWIS", "SENIOR"]
-ATOMIC_NUMBER = {"H": 1, "C": 6, "N": 7, "O": 8, "F": 9, "Na": 11, "Si": 14, "P": 15, "S": 16, "Cl": 17, "K": 19, "Br": 35, "I": 53, "Se": 34}
+ATOMIC_NUMBER = {"H": 1, "C": 6, "N": 7, "O": 8, "F": 9, "Na": 11, "Si": 14, "P": 15, "S": 16, "Cl": 17, "K": 19, "Br": 35, "I": 53, "Se": 34, "Zn": 30, "Mn": 25}
 FRAG_POOL = 40                                      # candidates (best by mass and isotopes) that get the fragment constraint
 MAX_GRID = 3_000_000                                # combinations of the elements other than C and H
 
@@ -81,11 +84,11 @@ def _clip_to_mass(els: dict, limit: float) -> None:
 
 
 def _base(sym: str) -> str:
-    return ISOTOPES[sym][1] if sym in ISOTOPES else sym
+    return ISOTOPES[sym][1] if sym in ISOTOPES else "H" if sym == "D" else sym
 
 
 def format_formula(counts: dict[str, int]) -> str:
-    """Hill order (C, H, then alphabetical); isotopes written as 13C2 after the element they replace."""
+    """Hill order (C, H, then alphabetical); isotopes last and in brackets ("[13C]2"), so that the text reads back."""
     items = {k: v for k, v in counts.items() if v}
     order = []
     if "C" in items:
@@ -95,7 +98,7 @@ def format_formula(counts: dict[str, int]) -> str:
     plain = sorted(k for k in items if k not in ("C", "H") and k not in ISOTOPES)
     iso = sorted(k for k in items if k in ISOTOPES)
     order += plain + iso
-    return "".join(k + (str(items[k]) if items[k] != 1 else "") for k in order)
+    return "".join((f"[{k}]" if k in ISOTOPES else k) + (str(items[k]) if items[k] != 1 else "") for k in order)
 
 
 def ion_mass(counts: dict[str, int], z: int = 1) -> float:
@@ -104,13 +107,19 @@ def ion_mass(counts: dict[str, int], z: int = 1) -> float:
 
 
 def isotope_ratios(counts: dict[str, int]) -> tuple[float, float]:
-    """(M+1 / M, M+2 / M) of an ion formula at the natural abundances (the isotopologues of the heaviest nominal mass are summed)."""
+    """(M+1 / M, M+2 / M) of an ion formula at the natural abundances (the isotopologues of the heaviest nominal mass are summed).
+    M is the ion of the most abundant isotopes (80Se, 64Zn): `main` nominal units above the lightest one."""
     from ..ionfamily import _ISO
-    pat = np.array([1.0])
+    from .isoscore import ISO
+    pat, main = np.array([1.0]), 0
+    keep = 5 + sum(k * round(MASS[e] - ISO[e][0][0]) for e, k in counts.items() if k > 0 and e not in _ISO and e not in ISOTOPES and e in ISO)
     for el, k in counts.items():
         if k <= 0 or el in ISOTOPES:
             continue
         iso = _ISO.get(el)
+        if iso is None and el in ISO:
+            iso = [(round(m - ISO[el][0][0]), p) for m, p in ISO[el]]
+            main += k * round(MASS[el] - ISO[el][0][0])
         if iso is None:
             continue
         single = np.zeros(max(s for s, _ in iso) + 1)
@@ -120,12 +129,12 @@ def isotope_ratios(counts: dict[str, int]) -> tuple[float, float]:
         acc, base, e = np.array([1.0]), single, int(k)
         while e:
             if e & 1:
-                acc = np.convolve(acc, base)[:5]
-            base = np.convolve(base, base)[:5]
+                acc = np.convolve(acc, base)[:keep]
+            base = np.convolve(base, base)[:keep]
             e >>= 1
-        pat = np.convolve(pat, acc)[:5]
+        pat = np.convolve(pat, acc)[:keep]
     pat = np.concatenate([pat, np.zeros(5)])
-    return float(pat[1] / pat[0]), float(pat[2] / pat[0])
+    return float(pat[main + 1] / pat[main]), float(pat[main + 2] / pat[main])
 
 
 def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, ion: str = "[M+H]+", z: int | None = None,
@@ -166,11 +175,12 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
         raise UserError("err.comp.charge", text="the charge does not agree with the ion type")
     if unit not in ("ppm", "mda"):
         raise UserError("err.comp.unit", text="the unit of the tolerance is ppm or mDa")
+    add_atoms = {s: n * abs(z) for s, n in add_atoms.items()}      # [M+H]+ at z 2 is [M+2H]2+
     db = {**DBEQ, **(dbeq or {})}
     els = {**{k: v for k, v in DEFAULT_ELEMENTS.items()}} if not elements else dict(elements)
     for sym, n in add_atoms.items():                               # the atoms of the adduct are in the ion (Na, K, Cl, ...: at least that many)
-        if n > 0:
-            lo, hi = els.get(sym, (0, 0)); els[sym] = (max(lo, n), max(hi, n))
+        if n > 0 or (sym != "H" and sym not in els):               # an atom the ion lost gets a range too, or the neutral would miss it
+            lo, hi = els.get(sym, (0, 0)); els[sym] = (max(lo, n, 0), max(hi, n, 0))
     par = parse_formula(parent) if isinstance(parent, str) and parent else (dict(parent) if parent else None)
     T = mz * abs(z) + z * ELECTRON                                 # mass of the atoms of the ion
     tol_da = (mz * tol * 1e-6 if unit == "ppm" else tol / 1000.0) * abs(z)
@@ -224,7 +234,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
     bases = sorted(set(base))
     B = np.column_stack([X[:, [i for i, b in enumerate(base) if b == bb]].sum(axis=1) for bb in bases])      # counts by element (isotopes folded in)
     if par:                                                          # sub-formula of the precursor: every element, isotopes counted with their element
-        pv = np.array([par.get(b, 0) for b in bases])
+        pv = np.array([sum(n for s, n in par.items() if _base(s) == b) for b in bases])
         sel &= (B <= pv[None, :]).all(axis=1)
     A = np.array([add_atoms.get(k, 0) for k in syms], dtype=np.int64)
     Nn = X - A[None, :]                                              # the neutral (the ion itself for the "as it is" types)

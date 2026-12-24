@@ -2,12 +2,13 @@
 // @ts-check
 // Mouse and keyboard on the charts, acquisition method, toolbar, formula calculator (tooltips: tooltip.js). Split from explore.js: classic script, loaded after picchi.js.
 // every peak of the traces shown, low resolution too (integra-tutti.js, read on first use): the ▾ of the toolbar and the menu of a trace
-const intAll = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p), () => nearMsg(I18N.t("int.autoOff")));
+const intRun = (/** @type {"run" | "runFiles"} */ fn, /** @type {any[]} */ ...a) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI[fn](...a), () => nearMsg(I18N.t("int.autoOff")));
+const intAll = (/** @type {Bag} */ p) => intRun("run", p);   // the menu of a trace too (picchi.js)
 // the ▾ next to the automatic tool: every peak shown, or the settings (stopPropagation: else the click reaches the document and closes the menu at once)
-const intFiles = (/** @type {Bag} */ p) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.runFiles(p), () => nearMsg(I18N.t("int.autoOff")));
-const intScope = (/** @type {Bag} */ p, /** @type {"run" | "method"} */ scope) => loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, undefined, scope), () => nearMsg(I18N.t("int.autoOff")));
-const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(p.sel && p.sel[1] > p.sel[0] ? [{ label: I18N.t("int.menu.sel"), icon: IC_AUTO, fn: () => { const r = [...p.sel]; loadScript("m:integra-tutti.js").then(() => /** @type {any} */ (window).INTTUTTI.run(p, r), () => nearMsg(I18N.t("int.autoOff"))); } }] : []), ...(p.zoom ? [{ label: I18N.t("int.menu.run"), icon: IC_AUTO, fn: () => intScope(p, "run") }] : []), { label: I18N.t("int.menu.method"), icon: IC_AUTO, fn: () => intScope(p, "method") }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intFiles(p) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
+const intMenu = (/** @type {Bag} */ p, /** @type {MouseEvent} */ e) => { e.stopPropagation(); menu(e, [{ label: I18N.t("int.menu.all"), icon: IC_AUTO, fn: () => intAll(p) }, ...(p.sel && p.sel[1] > p.sel[0] ? [{ label: I18N.t("int.menu.sel"), icon: IC_AUTO, fn: () => intRun("run", p, [...p.sel]) }] : []), ...(p.zoom ? [{ label: I18N.t("int.menu.run"), icon: IC_AUTO, fn: () => intRun("run", p, undefined, "run") }] : []), { label: I18N.t("int.menu.method"), icon: IC_AUTO, fn: () => intRun("run", p, undefined, "method") }, ...(ESP.mrm(p) ? [{ label: I18N.t("int.menu.files"), icon: IC_AUTO, fn: () => intRun("runFiles", p) }] : []), ...(p.ints?.length ? [{ label: I18N.t("panel.iclr"), icon: IC_DEL_INT, fn: () => delInts(p, [...p.ints]) }] : []), { label: I18N.t("int.menu.params"), icon: AZIONI_ICONE.svg("sliders"), fn: peakParams }]); };
 // ------------------------------------------------------------------ mouse
+// a key pressed on a button makes a click without a pointer (detail 0): the menu it opens takes the focus (menu() reads `kbd`)
+document.addEventListener("click", e => { if (!e.detail) /** @type {any} */ (e).kbd = true; }, true);
 // Tab ends the "focused by a click" mark of every graph (attach below), so a canvas reached with Tab shows its ring; a press anywhere else ends it
 // too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
 document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
@@ -70,7 +71,7 @@ function attach(p) {
       p.zoom = clampView(drag.z[0] - dx, drag.z[1] - dx, a.full[0], a.full[1]);
       if (a.map && drag.zy) { const sy = drag.zy[1] - drag.zy[0], dy = c.dy / (a.H - M.t - M.b) * sy; p.zoomY = clampView(drag.zy[0] + dy, drag.zy[1] + dy, a.fullY[0], a.fullY[1]); }
       draw(p);
-    } else if (drag && drag.cursor) moveCur(x);                // dragging the vertical line: the linked spectrum follows
+    } else if (drag && drag.cursor) { drag.x = px; moveCur(x); }                // dragging the vertical line: the linked spectrum follows
     else if (drag && (drag.edge || drag.fw)) { if (drag.fw) { if (x != null) FONDOP.put(p, drag.fw.t0 + x - drag.fw.x0); } else edgeMove(drag.edge, x); draw(p); }
     else if (drag && drag.ya) {                               // line along the y axis: only the intensity axis is zoomed
       drag.y = Math.max(M.t, Math.min(a.H - M.b, py)); zl.hidden = false; zl.className = "zl v";
@@ -91,7 +92,7 @@ function attach(p) {
     if (!drag) cv.style.cursor = e.shiftKey ? "grab" : yAxisZone(px, py) ? "ns-resize" : xAxisZone(px, py) ? "ew-resize" : edgeAt(px) ? "col-resize" : onCur(px) ? "ew-resize" : p.imode === "zoom" ? "zoom-in" : p.imode === "idel" ? "pointer" : p.imode ? "cell" : "crosshair";
     const lh = !drag && ((window.DDAMARK && DDAMARK.flagAt(p, px, py)) || (a.lbls || []).find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) || (window.ETPK && ETPK.hit(p, px, py)));
     if (lh) { cv.style.cursor = "pointer"; lb.hidden = false; lb.style.left = cv.offsetLeft + lh.x + "px"; lb.style.top = cv.offsetTop + lh.y + "px"; lb.style.width = lh.w + "px"; lb.style.height = lh.h + "px"; } else lb.hidden = true;
-    if (p.rd) p.rd.textContent = p.type === "spec" ? (drag && p.rul && window.SPECLOSS && SPECLOSS.live(p, drag.x0, px)) || "m/z " + x.toFixed(a.hrp ? a.dec : 1) : (a.map ? "RT " : "") + x.toFixed(2) + " min" + (a.map ? " · m/z " + a.mzAt(py).toFixed(mzd(a, a.level)) + ASSE.tag(drag) : "");   // pass-over text: it goes away when the mouse leaves (see onmouseleave)
+    if (p.rd) p.rd.textContent = p.type === "spec" ? (drag && p.rul && window.SPECLOSS && SPECLOSS.live(p, drag.x0, px)) || "m/z " + x.toFixed(a.hrp ? a.dec : 1) : (a.map ? "RT " : "") + x.toFixed(2) + " min" + (a.map ? (a.pda ? " · λ " + a.mzAt(py).toFixed(1) + " nm" : " · m/z " + a.mzAt(py).toFixed(mzd(a, a.level))) + ASSE.tag(drag) : "");   // pass-over text: it goes away when the mouse leaves (see onmouseleave)
     if (p.type === "spec" && window.PEAKINFO) PEAKINFO.hover(p, px, py, () => !!drag); else showHover(p, px, py);
     if (drag) p.tip.hidden = true; if (p.type === "spec" && window.XICLENS) XICLENS.move(p, px, py, !!drag);
     if (p.type === "map" && window.MAPPA) MAPPA.move(p, px, py, e);
@@ -126,7 +127,7 @@ function attach(p) {
     if (p.type === "map" && window.MAPPA && MAPPA.down(p, e, px, py)) return;          // mappa.js: dragging a marked point
     if (yAxisZone(px, py)) { drag = { ya: true, y0: Math.max(M.t, Math.min(a.H - M.b, py)), y: py }; e.preventDefault(); return; }
     if (xAxisZone(px, py)) { drag = { xa: true, x0: px, x: px }; e.preventDefault(); return; }
-    const fw = p.type !== "spec" && p.type !== "map" && FONDOP.gripAt(p, px, py), ed = edgeAt(px); if (fw) e.preventDefault(); drag = fw ? { fw: FONDOP.begin(p, xd(px)) } : ed ? { edge: ed } : onCur(px) && !p.imode ? { cursor: true } : { x0: px, x: px, y0: py, y: py, alt: e.altKey };
+    const fw = p.type !== "spec" && p.type !== "map" && FONDOP.gripAt(p, px, py), ed = edgeAt(px); if (fw) e.preventDefault(); drag = fw ? { fw: FONDOP.begin(p, xd(px)) } : ed ? { edge: ed } : onCur(px) && !p.imode ? { cursor: true, x0: px, x: px, y0: py } : { x0: px, x: px, y0: py, y: py, alt: e.altKey };
   };
   p._up = e => {
     if (!drag) return; const d = drag; drag = null; zr.hidden = true; if (d.ax !== undefined && window.MAPPA) MAPPA.guide(p, null);
@@ -138,7 +139,7 @@ function attach(p) {
       uiSave(); return;
     }
     if (d.edge) { p._intCur = d.edge.it.id; p._intT = Date.now(); if (intSnap(p) !== d.edge.snap) pushIh(p, d.edge.snap); uiSave(); return; }
-    if (d.cursor || d.fw) { uiSave(); return; }
+    if (d.cursor || d.fw) { const s = p.isel; if (d.x0 != null && Math.abs(d.x - d.x0) <= 4) p.isel = intAt(p, d.x0, d.y0)?.id ?? null; if (p.isel !== s) draw(p); uiSave(); return; }      // the line often stands on an apex: a click there chooses the peak
     const a = p._a;
     if (a && (d.ya || d.xa) && Math.abs((d.ya ? d.y - d.y0 : d.x - d.x0)) > 4) pushZh(p);
     if (d.ya) { if (a && Math.abs(d.y - d.y0) > 4) zoomYTo(p, a.yinv(Math.max(d.y, d.y0)), a.yinv(Math.min(d.y, d.y0))); return; }
@@ -178,11 +179,11 @@ function attach(p) {
       if (p.type === "spec" && p._ampPick && window.AMPLI) AMPLI.picked(p, Math.min(x0, x1), Math.max(x0, x1));      // a factor of «Amplify region…» waits: the drag is its stretch
       else if (p.type === "spec") { pushZh(p); if (Math.abs(d.y - d.y0) > 4) zoomYTo(p, a.yinv(Math.max(d.y, d.y0)), a.yinv(Math.min(d.y, d.y0)), true); p.zoom = [Math.min(x0, x1), Math.max(x0, x1)]; draw(p); }
       else { p.sel = [Math.min(x0, x1), Math.max(x0, x1)]; draw(p); pushLinked(p, p.sel[0], p.sel[1], nearestFile(p, (x0 + x1) / 2), false, { average: true }); }
-    } else if (p.type === "spec") { if (window.DDA && DDA.click(p, d.x0, d.y0)) return; specClick(p, d.x0, d.y0); }
+    } else if (p.type === "spec") { if (p._pre) return void /** @type {any} */ (window).TICPROV.peak(p, d.x0); if (window.DDA && DDA.click(p, d.x0, d.y0)) return; specClick(p, d.x0, d.y0); }
     else if (p.type !== "spec") {
       const tt = p.ms2tri && p._a.tri && d.y0 < M.t + 14 ? p._a.tri.reduce((b, q) => (Math.abs(q.px - d.x0) < 12 && (!b || Math.abs(q.px - d.x0) < Math.abs(b.px - d.x0)) ? q : b), null) : null;
       if (tt) { if (window.DDA && DDA.onTri(p, tt)) return; goMs2(tt); return; }          // a triangle: that MS2 scan (in the DDA trio, or in the MS2 tab)
-      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); const dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else if (pk) pushLinked(p, xs - dt / 2, xs + dt / 2, nearestFile(p, xs)); else { const k0 = nearestFile(p, xs); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs).then(n => { if (n && p.cur === xs && !p.sel) { p.cur = n.rt; draw(p); pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0); } }); }
+      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); const dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else { const k0 = nearestFile(p, xs); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs, p).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own && !pk) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
     }
   };
   addEventListener("mouseup", p._up, { signal: p._ac.signal });
@@ -231,10 +232,12 @@ function attach(p) {
   cv.oncontextmenu = e => { if (p.type === "map" && window.MAPPA && MAPPA.ctx(p, e, rect(e), recty(e))) return; if (p.type === "spec" && p._a && measCtx(p, rect(e), recty(e))) { e.preventDefault(); hideHover(p); return; } hideHover(p); const pk = window.ETPK && ETPK.hit(p, rect(e), recty(e)); if (pk) ctxFor(p, e, pk.rt, pk.ax, pk.ay); else ctxFor(p, e, xd(rect(e)), rect(e), recty(e)); };   // map: right click locks (mappa.js)
   if (p.type === "map" && window.MAPPA) MAPPA.init(p);
 }
-// high resolution only: the scan of the file (survey or product ions) closest in time to x, found by the server; null for any other file (the window around x is used)
-async function nearScan(k, x) {
+// high resolution only: the scan of the file (survey or product ions) closest in time to x, found by the server; null for any other file (the window around x is used). With p, an XIC, its ion goes too: with several FAIMS voltages it may not pass in the nearest scan
+async function nearScan(k, x, p = /** @type {any} */ (null)) {
   const f = E.files[k]; if (!f || !window.HR || !HR.isHr(f, f.lv)) return null;
-  try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
+  const at = /** @param {any} s */ s => s.ys[nearIdx(s.x, x)], own = p?.type === "xic" ? (p._a?.sr || []).filter(/** @param {any} s */ s => s.k === k && s.mz > 0) : [];
+  const mz = own.length ? own.reduce(/** @param {any} a @param {any} b */ (a, b) => (at(b) > at(a) ? b : a)).mz : 0;
+  try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}${mz ? `&mz=${mz}&tol=${mz * 1e-5}` : ""}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
 }
 const NEAR = 1e-4;                                      // half width (min) of the window around the RT of one exact scan
 const scanStep = () => { const f = scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
@@ -251,8 +254,8 @@ function nearestFile(p, x) {
 function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
   if (fsPanel()) return;                                      // full screen: the panels underneath stay exactly as they were
   if (!o.step) { p._msg = null; p._sk = null; }              // a click or a drag starts a new walk: the axes of the spectrum are free again
-  E.panels.filter(s => s.type === "spec" && s.link === p.id).forEach(s => {
-    const sh = s.uv && window.DISP ? DISP.pdaShift(p) : 0; s.r0 = r0 - sh; s.r1 = r1 - sh; if (!(s.kSet && E.files[s.k]?.vis && !E.files[s.k].gone) && (!s.uv || E.files[k]?.pda)) { s.k = k; s.kSet = false; } s.si = o.i ?? null; if (o.dir) s._dir = o.dir;
+  E.panels.filter(s => s.type === "spec" && s.link === p.id && !(o.ms && s.uv)).forEach(s => {
+    const sh = s.uv && window.DISP ? DISP.pdaShift(p) : 0; const mid = s.uv && !o.average ? (r0 + r1) / 2 : null; s._dly = sh; s.r0 = (mid ?? r0) - sh; s.r1 = (mid ?? r1) - sh; if (!(s.kSet && E.files[s.k]?.vis && !E.files[s.k].gone) && (!s.uv || E.files[k]?.pda)) { s.k = k; s.kSet = false; } s.si = o.i ?? null; if (o.dir) s._dir = o.dir;
     s.averageWindow = o.average && !s.uv ? [r0, r1] : undefined;
     if (!keepZoom) s.zoom = null;
     if (!o.step) { s.lock = null; ctl(s); }                  // no rebuilding of the controls while scrolling
@@ -262,7 +265,7 @@ function pushLinked(p, r0, r1, k, keepZoom, o = {}) {
 }
 /** The UV spectrum module (uv-spettro.js), loaded on first use; also the way in for mzFinder's UV-Vis slot (`openSlot`). */
 async function uvMod() {
-  if (!window.UVSPEC) window.UVSPEC = await import("./uv-spettro.js");
+  if (!window.UVSPEC) window.UVSPEC = await window.sayLoading(import("./uv-spettro.js"));
   return window.UVSPEC;
 }
 /** A UV spectrum of the DAD under panel `from`. @param {any} from @param {number} k @param {number} r0 @param {number} r1 @param {string} [via] */
@@ -281,7 +284,7 @@ const xwc = async () => window.XWC ||= await import("./xwc.js");
 /** An XWC (DAD trace at nm0..nm1) under panel `from`; no band: the engine's. @param {any} from @param {number} [nm0] @param {number} [nm1] @param {number} [k] */
 async function wlOpen(from, nm0, nm1, k) {
   if (nm0 == null) return (await xwc()).press(from, false);
-  if (!window.UVSPEC) window.UVSPEC = await import("./uv-spettro.js");
+  if (!window.UVSPEC) window.UVSPEC = await window.sayLoading(import("./uv-spettro.js"));
   return window.UVSPEC.openWl(from, nm0, nm1, k);
 }
 // A new spectrum from a chromatogram (double click, right click) is the "live" one: it sits right under the chromatogram (the older ones slide down),
@@ -353,12 +356,10 @@ async function extractMs2(p, e) {
   c.cur = sn.rt; Object.assign(sp, { k: sn.k, level: lvN(sn.k), r0: sn.rt - sn.g / 2, r1: sn.rt + sn.g / 2, zoom: null });
   ctl(sp); draw(c); draw(sp); uiSave();
 }
-// the right-click menu opened from the keyboard: at the cursor of a chromatogram, at the tallest peak in view of a spectrum, otherwise in the middle of the graph
+// the right-click menu opened from the keyboard: where the letters of the chart act too (chartContext, azioni.js)
 function kbdMenu(p) {
   const a = p._a; if (!a || !a.X) return;
-  let x = p.cur != null && p.cur >= a.x0 && p.cur <= a.x1 ? p.cur : (a.x0 + a.x1) / 2;
-  if (p.type === "spec" && a.data && a.data[0]) { const d = a.data[0].d; let best = -1; for (let i = 0; i < d.mz.length; i++) if (d.mz[i] >= a.x0 && d.mz[i] <= a.x1 && (best < 0 || d.y[i] > d.y[best])) best = i; if (best >= 0) x = d.mz[best]; }
-  const r = p.cv.getBoundingClientRect(), px = a.X(x), py = r.height / 2;
+  const r = p.cv.getBoundingClientRect(), { x, px, py } = AZIONI.chartContext(p, null);
   hideHover(p); ctxFor(p, { preventDefault() {}, clientX: r.left + px, clientY: r.top + py, kbd: true }, x, px, py);
 }
 function ctxFor(p, e, x, px, py) {
@@ -408,7 +409,7 @@ function ctxFor(p, e, x, px, py) {
       const { p, x, k } = c, dt = scanStep(), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;
       if (sn) { r0 = sn.rt - sn.g / 2; r1 = sn.rt + sn.g / 2; kk = sn.k; at = sn.rt; }
-      else { const n = await nearScan(kk, x); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; at = n.rt; } }
+      else { const n = await nearScan(kk, x, p); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; at = n.rt; } }
       if (c.dbl) p.sel = null;
       p.cur = at; newSpec(p, r0, r1, kk);          // every new spectrum is LIVE right under the chromatogram; the previous ones freeze
       if (c.dbl) draw(p);
@@ -456,105 +457,17 @@ async function editAnn(p, ann) {
     name: /** @param {any} c */ c => T("ctx.ann.delete", { text: c.near ? c.near.text : "…" }), run: /** @param {any} c */ c => { COMMANDS.run("spec.annotation", c.p, () => { c.p.anns = c.p.anns.filter(/** @param {any} a */ a => a !== c.near); }); draw(c.p); } });
 })();
 
-// ------------------------------------------------------------------ acquisition method (read from the mzML)
-async function showMethod(sel) {
-  const f = E.files[E.cur], held = METODO_M.any();      // the Agilent *.m method folders loaded outside any run (metodo-m.js) show here too
-  if (!f) return held ? showHeldMethods("") : info(I18N.t("method.none"));
-  // the window opens at once with a placeholder; the contents (several reads of the file) replace it when ready
-  const dlg = Q("#bigdlg");
-  if (!dlg.open) big(I18N.t("method.dialog.title"), `<div class="muted sm" role="status" data-mfile="loading">${EH(I18N.t("method.loading"))}</div>`);
-  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
-  const row = (a, b) => b == null || b === "" ? "" : `<tr><td class="muted">${EH(a)}</td><td>${EH(String(b))}</td></tr>`;   // values come from the file: always escaped here
-  const pol = ["positive", "negative", "mixed", "unknown"].includes(m.polarity) ? I18N.t(`method.pol.${m.polarity}`) : m.polarity;
-  const labs = m.lab || [], li = labs.length ? Math.min(Math.max(sel ?? m.lab_pick ?? 0, 0), labs.length - 1) : -1, lab = labs[li];
-  const sp = m.scan_params && !m.scan_params.error ? m.scan_params : null;       // high resolution / DDA file: the parameters stored in the scans themselves
-  let h = "";
-  const sec = (title, body, extra = "") => `<section class="msec"><h4>${title}${extra}</h4>${body}</section>`;
-
-  const N = (/** @type {any} */ v) => METODO_DOC.shown(v);       // every number of this window: two decimals (the rule of crates/mzlab-core/src/methodview.rs)
-  const scanLike = m.kind === "full" || m.kind === "ms2";
-  const expTbl = `<table>${row(I18N.t("method.row.polarity"), pol)}${scanLike ? row(I18N.t("method.row.massRange"), m.scan_window ? `m/z ${N(m.scan_window[0])}-${N(m.scan_window[1])}` : "") : ""}${row(I18N.t("method.row.duration"), m.rt_max > 0 ? `${N(m.rt_min)}-${N(m.rt_max)} min` : "")}${scanLike ? row(I18N.t("method.row.scans"), m.scans || "") + row(I18N.t("method.row.cycle"), m.cycle_s ? N(m.cycle_s) + " s" : "") : ""}${m.kind === "ms2" ? row(I18N.t("method.row.precursors"), m.precursors.map(N).join(", ")) + row(I18N.t("method.row.ce"), m.ce.length ? m.ce.map(N).join(", ") + " eV" : "") : ""}</table>`;
-  const labName = x => x.sample ? I18N.t("method.name", { n: x.sample }) : x.name;       // «Metodo 1»: the .dam holds several methods, one per sample
-  const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
-  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`} <button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div><div class="mgrid">`;
-  h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
-  if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
-    const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
-    if (fi && !fi.error) { await loadScript("m:banco-file.js"); h += sec(I18N.t("cmd.fil.name"), `<div class="hri-body">${BFIL.fileHtml(fi)}</div>`); }
-  }
-  if (sp && !lab) {
-    const n1 = sp.ms1, n2 = sp.ms2, nf = (v, d = 0) => v == null ? "" : (+v).toFixed(d), join = a => a.join(", ");
-    const t1 = `<table>${row(I18N.t("method.row.analyzer"), n1.an)}${row(I18N.t("method.row.massRange"), n1.window ? `m/z ${N(n1.window[0])}-${N(n1.window[1])}` : "")}${row(I18N.t("method.row.resolution"), n1.res ? nf(n1.res) : "")}${row(I18N.t("method.row.inject"), n1.inject != null ? N(n1.inject) + " ms" : "")}${row(I18N.t("method.row.scansN"), nf(n1.n))}</table>`;
-    const t2 = n2 ? `<table>${row(I18N.t("method.row.activation"), join(n2.act))}${row(I18N.t(n2.nce ? "method.row.ceNce" : "method.row.ce"), n2.ce.length ? n2.ce.map(N).join(", ") + (n2.nce ? "" : " eV") : "")}${row(I18N.t("method.row.isolation"), n2.iso.length ? "±" + n2.iso.map(N).join(", ") + " m/z" : "")}${row(I18N.t("method.row.analyzer"), n2.an)}${row(I18N.t("method.row.resolution"), n2.res ? nf(n2.res) : "")}${row(I18N.t("method.row.inject"), n2.inject != null ? N(n2.inject) + " ms" : "")}${row("MS2", I18N.t("method.row.ms2n", { n: nf(n2.n), per: n2.per_cycle }))}</table>` : "";
-    h += sec(I18N.t("method.sec.scanParams"), `<div class="sm hw"><b>Full Scan (MS1)</b></div>${t1}${n2 ? `<div class="sm hw" style="margin-top:8px"><b>MS2</b></div>${t2}` : ""}`);
-  }
-  if (lab && lab.check && lab.check.length) {
-    const ic = { ok: `<span style="color:var(--ok)">${I18N.t("method.check.ok")}</span>`, diff: `<span style="color:var(--bad)">${I18N.t("method.check.diff")}</span>`, na: `<span class="muted">${I18N.t("method.check.na")}</span>` }, mtx = x => x && x.key ? I18N.t(x.key, x.params) : String(x ?? "");
-    const bad = lab.check.filter(r => r.status === "diff").length;
-    h += sec(I18N.t("method.check.title"), `<table><tr><th>${I18N.t("method.check.what")}</th><th>${I18N.t("method.check.method")}</th><th>${I18N.t("method.check.file")}</th><th></th></tr>${lab.check.map(r => `<tr><td>${EH(mtx(r.what))}</td><td>${EH(mtx(r.method))}</td><td>${EH(mtx(r.data))}</td><td>${ic[r.status] || ""}</td></tr>`).join("")}</table>
-      ${bad ? `<div class="sm" style="margin-top:4px;color:var(--bad)">${I18N.t("method.check.bad", { n: bad, another: labs.length > 1 ? I18N.t("method.check.another") : "" })}</div>` : ""}`);
-  }
-  if (lab) {
-    const pr = a => a.map(s => `<tr><td class="muted">${EH(s.label)}</td><td>${s.id === "ihe" ? I18N.t(s.value ? "method.source.on" : "method.source.off") : s.value + " " + s.unit}</td></tr>`).join("");
-    const pick = labs.length > 1 ? `<div class="sm" style="margin:2px 0 6px">${I18N.t("method.source.pick", { select: `<select id="m-sel">${labs.map((x, i) => `<option value="${i}" ${i === li ? "selected" : ""}>${EH(labName(x))}</option>`).join("")}</select>` })}</div>` : `<div class="muted sm" style="margin:2px 0 6px">${I18N.t("method.source.from", { name: EH(labName(lab)) })}</div>`;
-    h += sec(I18N.t("method.source.title"), pick + (lab.error ? `<div class="fail">${EH(lab.error_key ? I18N.t(lab.error_key, lab.params) : lab.error)}</div>` : lab.source.length || lab.compound.length ? `<table>${pr(lab.source)}${pr(lab.compound)}</table>` : ""));
-  }
-  h += "</div>";
-  // one fetch of file_method/1 (lazy): the LC program and the diode array come from the .dam when it has a gradient, else from the file's own method; both say where each value comes from
-  const fm = await loadScript("m:metodo-file.js").then(async () => { const d = await METODO_FILE.load(f); return METODO_FILE.parts(d, lab && lab.lc ? lab.lc.view : null); }, () => ({ seg: "", lc: "", dad: "" }));
-  h += fm.lc + fm.dad;
-  if (held) h += await METODO_M.html(await J("api/metodo?k=" + f.k).then(r => (r || {}).method, () => null));       // the run's own method/1: the folders are checked against it
-  h += await METODO_DOC.html(f, fm.seg);       // what the file itself says (method/1)
-  h = h.replace(/m\/z/g, "<i>m/z</i>");   // m/z is always in italics
-  if (!dlg.open) return;                             // closed meanwhile (Esc): the result is dropped
-  Q("#bigtt").textContent = I18N.t("method.dialog.title"); Q("#bigbody").innerHTML = h;
-  {
-    const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);
-    const ld = Q("#m-load"); if (ld) ld.onclick = loadMethod;
-    METODO_M.bind(showMethod);
-    METODO_DOC.bind(f);
-  }
-}
-// only the Agilent *.m method folders (no data file selected, or the method of the file could not be read): `note` is already escaped HTML
-async function showHeldMethods(note) {
-  const d = Q("#bigdlg"); if (d.open) d.close();
-  big(I18N.t("method.dialog.title"), `<div class="msub"><button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div>` + (note ? `<div class="sm">${note}</div>` : "") + (await METODO_M.html()).replace(/m\/z/g, "<i>m/z</i>"));
-  METODO_M.bind(showMethod);
-}
-// a method can also be loaded here, without going back to the start screen; the picker takes the formats the program reads (METHOD_FORMATS, shell.js) and a Thermo .meth, which a drop on the page opens as data
-function loadMethod() {
-  const inp = document.createElement("input"); inp.type = "file";
-  inp.accept = [...(typeof METHOD_FORMATS !== "undefined" ? METHOD_FORMATS.map(x => x.ext) : [".dam"]), ".meth"].flatMap(x => [x, x.toUpperCase()]).join(",");
-  inp.onchange = async () => {
-    const fl = /** @type {FileList} */ (inp.files)[0]; if (!fl) return;
-    try {
-      const j = await (await fetch("api/upload?as=method&name=" + encodeURIComponent(fl.name), { method: "POST", body: fl })).json();
-      if (j.error) throw I18N.err(j);
-      if (typeof ST !== "undefined") { ST.methods = j.methods || ST.methods; renderMethods(); }
-      await methodWarn(await methodMismatch(fl.name)); showMethod();
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); info(I18N.t("method.error", { message: EH(e.message) })); }
-  };
-  inp.click();
-}
-// the method just loaded against the open sample: the engine's check rows (instrument, type, mass range, transitions...) that differ, as the text of a notice (methodWarn shows it); the load is never blocked
-async function methodMismatch(/** @type {string} */ name) {
-  const f = E.files[E.cur]; if (!f) return null;
-  try {
-    const m = await J("api/method?k=" + f.k), labs = m.lab || [], lab = labs.findLast((/** @type {any} */ x) => x.name === name) || labs[m.lab_pick ?? 0];       // the method just uploaded, not the one preselected for the file
-    const mtx = (/** @type {any} */ x) => x && x.key ? I18N.t(x.key, x.params) : String(x ?? "");
-    const diffs = lab && lab.check ? lab.check.filter((/** @type {any} */ r) => r.status === "diff") : [];
-    if (!diffs.length) return null;
-    const what = [...new Set(diffs.map((/** @type {any} */ r) => mtx(r.what)))].slice(0, 4).join(", ") + (diffs.length > 4 ? "…" : "");
-    return { method: lab.name, note: I18N.t("method.load.mismatch", { method: EH(lab.name), file: EH(f.label), what: EH(what) }), typeOnly: diffs.every((/** @type {any} */ r) => r.what && r.what.key === "chk.type") };
-  } catch (_) { return null; /* no method answer: the Method window says why */ }
-}
+// ------------------------------------------------------------------ acquisition method: the window is metodo-finestra.js, read at the first use (or when the pointer reaches the button, below)
+const methodWindow = () => Promise.all([loadScript("metodo-m.js"), loadScript("metodo-incl.js").then(() => loadScript("metodo-doc.js")), loadScript("m:metodo-finestra.js")]);
+/** @param {number} [sel] the method to show, of a file that carries several */
+const showMethod = sel => methodWindow().then(() => /** @type {any} */ (window).METHODWIN.show(sel)).catch(e => info(I18N.t("method.error", { message: EH(e.message) })));
 Q("#np-method").onclick = () => showMethod();
 // the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way
 let methodAhead = "";
 Q("#np-method").onpointerenter = Q("#np-method").onfocus = () => {
   const f = E.files[E.cur], key = f ? `${f.k}:${f.label}` : "";
   if (!f || key === methodAhead) return;      // once per item: a pointer that comes back finds the answers kept
-  methodAhead = key;
+  methodAhead = key; methodWindow().catch(() => { methodAhead = ""; });
   for (const u of ["api/method?k=", "api/metodo?k=", "api/filemethod?k="]) J(u + f.k).catch(() => { methodAhead = ""; });
 };
 
@@ -573,8 +486,7 @@ Q("#np-spec").onclick = () => {
 Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }))); };
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
-if (closeAllBtn) closeAllBtn.onclick = closeAllPanels;
-Q("#addf").onclick = async () => { if (!S.sess) { Q("#drop").click(); return; } STATO.aggiunta(true, "add-files"); try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ } applyView(); if (S.sess && /** @type {any} */ (window).tableToView) /** @type {any} */ (window).tableToView(); };
+if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 

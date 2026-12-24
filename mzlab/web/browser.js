@@ -11,16 +11,22 @@
   // set by a reset (reset.js): this page follows a wipe, so a guard left in sessionStorage by the page before it must not count (read now, the engine start removes it from the address)
   const RESET_NONCE = new URLSearchParams(location.search).get("ripn") || "";
   const modern = !!(window.Worker && window.WebAssembly && window.indexedDB && window.Promise && window.Response && navigator.storage && navigator.storage.getDirectory);
-  try { if ("serviceWorker" in navigator && !window.QQ_RESETTING) navigator.serviceWorker.register(new URL("../sw.js", SRC)).then(isolateOnce).catch(() => {}); } catch (_) { /* offline copy is optional */ }
+  // the app is already on the disk and has no service worker (desktop-shim.js unregisters one an older version left): its Windows window serves the page on
+  // http://mzlab.localhost/, a trustworthy origin, so without this the registration would succeed there and cache the program a second time (#7648)
+  try { if ("serviceWorker" in navigator && !window.QQ_RESETTING && !window.MZLAB_DESKTOP) navigator.serviceWorker.register(new URL("../sw.js", SRC)).then(isolateOnce).catch(() => {}); } catch (_) { /* offline copy is optional */ }
   // ?nav=cache (sw.js): a newer version is complete in its cache and comes with the next load; the line that says so is lazy (sw-avviso.js)
-  try { navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.op === "sw-nuova") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra()); }); } catch (_) { /* no worker */ }
+  try { const sws = navigator.serviceWorker, op = (/** @type {any} */ e) => e.data && e.data.op;
+    sws.addEventListener("message", e => { if (op(e) === "sw-nuova" || op(e) === "sw-old") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra(op(e) === "sw-old" ? "update.siteOld" : undefined)); });
+    // a page loaded without the worker says its version, so the worker never gives it the files of a later one
+    const say = () => { if (!window.MZLAB_DESKTOP) sws.ready.then(r => r?.active?.postMessage({ op: "sw-page", commit: window.MZLAB_COMMIT })); };
+    say(); sws.addEventListener("controllerchange", say); } catch (_) { /* no worker */ }
   // the first visit starts not isolated (everything works as before); once the service worker (which adds COOP/COEP) is active the page reloads ONCE,
   // at the first moment with no work going on (no open file). The session guard prevents loops; ?cap-off=isolamento turns it off.
   // After a reset the guard of the earlier page can come back (Chrome restores the sessionStorage of a page whose worker was unregistered, even after clear()):
   // such a page uses the reset's nonce as its own guard, so the stale "1" does not stop the one reload that isolates it.
   // WebKit is never isolated (NOMI.ISOLATES): there only the reload after a reset is left. It gives the page its worker, and with it the files of the
   // version on the server: the browser's own HTTP cache can still hand the page without a worker a file of the version before.
-  function isolateOnce() {
+  function isolateOnce(/** @type {ServiceWorkerRegistration} */ reg) {
     try {
       // the desktop app has a native engine and gains nothing: there the reload lost the files of a double click that the page had just taken
       if (window.MZLAB_DESKTOP || window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
@@ -31,8 +37,8 @@
         && !(typeof PROGRESSO !== "undefined" && PROGRESSO.busy())
         && !(typeof CONVROWS !== "undefined" && CONVROWS.rows.some((/** @type {any} */ r) => !["done", "fail", "cancel"].includes(r.state)));
       const go = () => { if (window.crossOriginIsolated) return; if (!idle()) { setTimeout(go, 1000); return; } try { sessionStorage.setItem("mzlab.coiReload", RESET_NONCE || "1"); } catch (_) { return; } location.reload(); };
-      // after a reset the new page can reuse the registration the reset just unregistered: its worker is active but never claims this page, so no controllerchange comes; the one reload gives the page its worker
-      navigator.serviceWorker.ready.then(() => { if (navigator.serviceWorker.controller || RESET_NONCE) go(); else navigator.serviceWorker.addEventListener("controllerchange", go, { once: true }); });
+      // after a reset the new page can reuse the registration the reset just unregistered: its worker is active but never claims this page, so no controllerchange comes, and in Chromium `ready` may never settle either; the one reload gives the page its worker
+      (RESET_NONCE && reg.active ? Promise.resolve() : navigator.serviceWorker.ready).then(() => { if (navigator.serviceWorker.controller || RESET_NONCE) go(); else navigator.serviceWorker.addEventListener("controllerchange", go, { once: true }); });
     } catch (_) { /* stays not isolated */ }
   }
   // while the engine loads the page shows the same loading screen as everywhere else (#loading, funny phrases);
@@ -43,7 +49,7 @@
   const perfMark = t => { if (window.PERF) PERF.mark(t); else if (/[?&]perf\b/.test(location.search)) (window.PERF_EARLY = window.PERF_EARLY || []).push([performance.now(), t]); };
   const step = t => { window.qqStep = t; console.debug("[mzLab]", t); perfMark(t); };
   const phase = m => { window.qqPhaseCur = m ? { key: m.key, pct: m.pct, params: m.params } : null; if (m) step(m.key); if (window.ldRefresh && window.I18N) ldRefresh(); if (typeof AVVIO !== "undefined" && AVVIO.renderFase) AVVIO.renderFase(); };
-  // the ONE clean slate («New session», «Start from scratch», the start banner and the 10-second button): the same wipe as the dialog's «Full reset» (reset.js),
+  // the ONE clean slate («New session», «Start from scratch», the start banner and the 10-second button): the same wipe as the dialog's «Delete everything» (reset.js),
   // which removes everything by name and reloads with ?riparti=1. A second call while it runs is ignored. Without reset.js the page just reloads.
   window.qqHardReset = () => {
     if (window.QQ_RESETTING) return Promise.resolve();
@@ -51,7 +57,7 @@
     return window.QQRESET.run("all");
   };
   window.mzlabHardReset = window.qqHardReset;
-  // the failure goes to the banner of AVVIO (avvio-progressivo.js: fixed, role=alert, «Copy details», «Full reset»); the page stays visible. If AVVIO is not loaded yet it picks window.qqFailInfo up
+  // the failure goes to the banner of AVVIO (avvio-progressivo.js: fixed, role=alert, «Copy details», «Delete everything»); the page stays visible. If AVVIO is not loaded yet it picks window.qqFailInfo up
   const fail = (key, params) => { window.qqFailed = key; window.qqPhaseCur = null; window.qqFailInfo = { key, params }; if (typeof AVVIO !== "undefined") AVVIO.segnaFallito(window.qqFailInfo); };
   document.addEventListener("DOMContentLoaded", () => { step(window.qqStep); if (window.qqPhaseCur) ldRefresh(); });
 
@@ -65,6 +71,7 @@
     };
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   };
+  window.MZLAB_NOTE = notice;      // for the modules of the page (quota-lotto.js)
   // The Rust engine (rust-bridge.js: the supervisor of rust-worker.js). A phone does not start it (telefono.js), an old browser cannot run it.
   // The engine starts when the page has been parsed, not while the head is still being read: the module graph and the .wasm would compete with
   // the scripts and styles of the first paint. Opening files waits for it anyway (AVVIO.pronto), so the shell is drawn first and the engine follows.
@@ -74,7 +81,7 @@
   // only a hint: if it cannot be added, the engine still starts and fetches the .wasm itself
   const wasmEarly = () => { try { const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch"; l.crossOrigin = "anonymous"; l.href = new URL("wasm/mzlab_wasm_bg.wasm", SRC).href; document.head.appendChild(l); } catch (_) { /* no preload */ } };
   const rustReady = modern && !window.MZLAB_PHONE && !window.QQ_RESETTING
-    ? parsed().then(() => { wasmEarly(); return import(new URL("rust-bridge.js", SRC).href); }).then(m => { const b = m.createBridge({ workerUrl: new URL("rust-worker.js", SRC), notify: notice, onBlocked: () => phase({ key: "load.blocked", pct: null }) }); b.start(); window.MZLAB_RUST = b; return b; })
+    ? parsed().then(() => { if (!window.MZLAB_DESKTOP) wasmEarly(); return import(new URL("rust-bridge.js", SRC).href); }).then(m => { const b = m.createBridge({ workerUrl: new URL("rust-worker.js", SRC), notify: notice, onBlocked: () => phase({ key: "load.blocked", pct: null }) }); b.start(); window.MZLAB_RUST = b; return b; })
         .catch(e => { window.MZLAB_RUST_ERR = String(e && e.message || e); console.debug("[mzLab] Rust engine not available", e); return null; })
     : Promise.resolve(null);
   // for a diagnosis: which version of the site this page is
@@ -134,7 +141,7 @@
   };
   const ready = lrInit();
   ready.catch(() => {});
-  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|mdf|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
+  const RUST_ROUTES = /^(\.\/)?api\/(chrom|xic|xicbin|spectra|spectrum|dda|dda_window|mobility|mrm|filters|scanlist|nearest_scan|scaninfo|scan|scanavg|scanbin|scan_axis|manint|mantraces|mansummary|manvalley|manfollow|manauto|ms2tr|fileinfo|msntree|msn_tree|scan_stats|rawms2|rawxic|rawchecks|specions|mdf|channels|masscal|msn_grafo|msnlib\/add|msnlib\/search)\b/;
 
   const realFetch = window.fetch.bind(window);
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });

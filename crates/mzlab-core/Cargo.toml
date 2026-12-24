@@ -7,12 +7,12 @@ license.workspace = true
 
 [features]
 # the Thermo `.raw` reader (`raw`, `rawlettore`, `rawfilter`, `metodo_raw`, the `opentfraw` dependency): the engine (mzlab-wasm) leaves it off and reaches it through the `thermo` readers module
-default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "statcmp", "cascade-figure"]
+default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
 # the transformation-product chain of `flow auto --tp` (`flow/auto_tp.rs`): the CLI and the app have it; the plan module of the page (`flowplan`, under a size limit) leaves it off until the page offers the option
 flow-tp = []
 thermo = ["dep:opentfraw"]
 # the Agilent `.D` reader in the registry (`readers::LETTORI`): the engine (mzlab-wasm) leaves it off and reaches it through the `agilent` readers module (`native_external`), as the Thermo reader
-agilent-d = []
+agilent-d = ["precursori"]
 # the SCIEX `.wiff` reader in the registry (`readers::LETTORI`, `readers_finite::wiff_sample`): the engine (mzlab-wasm) leaves it off and reaches every `.wiff` pair through the `sciex` readers module (`native_external`)
 wiff-reader = []
 # the text of the method document of a `.wiff` (`method_wiff::from_wiff`, `from_wiff_noted`, `WiffReader::method`): the CLI, the app and the tests have it; the `sciex` readers module (under a size limit: the text is 38 kB of it) leaves it off and the page asks the `sciexmetodo` module for it at the first request (`WiffReader::method` then answers `{"defer": ...}`)
@@ -23,6 +23,8 @@ statcmp = []
 cascade-figure = []
 # the precursor chain, activation and energy of `<precursorList>` in the mzML writer (`mzmlwrite/spectrum.rs`): the readers that fill `SpectrumExtra::precursors` turn it on; the engine and the other readers modules (under a size limit) leave it off
 precursori = []
+# the points with their ion mobility (`mzmlwrite/frame.rs`) in the mzML writer and between a readers module and the engine: the readers that fill `SpectrumExtra::frame` (bruker) and the engine turn it on; the other readers modules (under a size limit) leave it off
+mobility = []
 # variants of the readers served only by the readers module (crates/mzlab-lettori), never by the engine (mzlab-wasm leaves it off)
 estesi = []
 # the 2D map of the optical detector of a `.wiff` (`wiff/dad_map.rs`, `dad_map` of the `Lettore` trait): the engine and the desktop app serve it, the readers module (`sciex`, under a size limit) only converts and leaves it off
@@ -31,8 +33,14 @@ mappa-dad = []
 dad-analisi = ["mappa-dad"]
 # the mzML validator (`mzmlvalida`) in a `.wasm`: the `aperti` readers module turns it on (native builds always have it)
 valida = []
-# what only the SCIEX readers module needs beyond `estesi` and the other families must not carry (their .wasm is under a size limit): the `variante` method of the `Lettore` trait and the `cv:` parameters of the mzML writer
-sciex = ["estesi", "wiff-reader"]
+# what only the SCIEX readers module needs beyond `estesi` and the other families must not carry (their .wasm is under a size limit): the `variante` method of the `Lettore` trait
+sciex = ["estesi", "wiff-reader", "uv-out", "dad-delay", "cv-extra"]
+# the `cv:` parameters of `SpectrumExtra::params` in the header text of a scan (the type of a precursor-ion or neutral-loss scan of a `.wiff`): the SCIEX module, which writes the mzML, and the engine, which reads the rows of its index from that text
+cv-extra = []
+# the optical matrix in the mzML that a readers module writes (`readers_mzml`): the families that hold UV spectra turn it on
+uv-out = []
+# the UV detector delay of a conversion (`dad_delay.rs`): the modules that write a `.wiff` or a `.raw`
+dad-delay = []
 # the read-only `.wiff` inventory and verify (`wiff/inventory.rs`, `ole/inventory.rs`) of `mzlab-cli file inventory` and of the `wiffwrite` readers module; the engine and the other readers modules leave it off
 wiffwrite = ["estesi"]
 # the indexed mzML (offsets and SHA-1 checksum) in the `.wasm` build too: the readers modules and the engine (mzlab-wasm, «Download .mzML» of `native_to_mzml`) turn it on, to write the same mzML as `mzlab-cli file convert`

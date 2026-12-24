@@ -12,12 +12,12 @@ for (const by of ["plan.problem", undefined]) { const v = V.look({ state: "block
 assert.strictEqual(w({ state: "running", frac: 0.42, di: 6, parte: 3 }), "3 of 6 files · 42 %");
 assert.strictEqual(w({ state: "running" }), "working");
 assert.strictEqual(w({ state: "done", ms: 12000 }), "done in 12 s");
-assert.strictEqual(w({ state: "reused" }), "Up to date (nothing changed)");
+assert.strictEqual(w({ state: "reused" }), "Up to date"); assert.strictEqual(V.look({ state: "reused" }).title, "Up to date (nothing changed)");
 // a card line is one short sentence (at most 28 characters: the card does not wrap); `title` is the whole sentence
 assert.strictEqual(w({ state: "stale" }), "Settings changed: press Run");
 assert.strictEqual(t({ state: "stale" }), "Settings changed: runs again on Run");
 assert.strictEqual(w({ state: "blocked", blocked_by: "platform.computer" }), "Needs the desktop app");
-assert.strictEqual(t({ state: "blocked", blocked_by: "platform.computer" }), "This step needs the desktop app (high-resolution profile mzML, or centroid parameters set by hand). Use the app.");
+assert.strictEqual(t({ state: "blocked", blocked_by: "platform.computer" }), "This step needs the desktop app (centroid parameters set by hand, or an input that the browser does not hold). Use the app.");
 assert.strictEqual(w({ state: "blocked", blocked_by: "permission.memory" }), "Allow more memory: Run now");
 assert.strictEqual(t({ state: "blocked", blocked_by: "permission.memory" }), "Large files: allow more memory with Run now");
 assert.strictEqual(w({ state: "blocked" }), "Fix the plan first");

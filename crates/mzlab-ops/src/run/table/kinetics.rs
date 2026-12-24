@@ -1,7 +1,9 @@
 //! The text of `quant.kinetics@1`: the areas of a time series (fixed RT windows, from `quant.targets`) joined to the times of `samples/1`, divided by the
 //! UV area of a reference peak per file when a UV table is wired (the injection check), and a first-order decay `y = A exp(-k t)` fitted per ion and
 //! series with its bootstrap interval (`mzlab_core::kinetics::fit_decay`). Every choice is logged; nothing is left out silently. Bytes in, text out:
-//! `flow run` (`mzlab-cli`) and the browser module `flowkin` both call it, so they write the same bytes.
+//! `flow run` (`mzlab-cli`) and the browser module `flowcal` both call it, so they write the same bytes.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
@@ -168,8 +170,13 @@ pub(super) struct Pt {
     pub(super) out: Option<&'static str>,
 }
 
+/// The points of every ion and series, ion by ion: each ion has the same number of them.
 fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set: &Set) -> Vec<Pt> {
     let mut out = Vec::new();
+    let by_key: BTreeMap<(&str, &str), &Area> = areas
+        .iter()
+        .map(|a| ((a.id.as_str(), a.stem.as_str()), a))
+        .collect();
     for id in ids {
         for sr in series {
             for (k, f) in files.iter().enumerate().filter(|(_, f)| {
@@ -178,7 +185,7 @@ fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set
                 if f.kind != "sample" && f.kind != "t0" {
                     continue;
                 }
-                let a = areas.iter().find(|a| a.stem == f.stem && a.id == *id);
+                let a = by_key.get(&(id.as_str(), f.stem.as_str()));
                 let area = a.and_then(|a| a.area);
                 let scale = if set.normalise {
                     f.factor.unwrap_or(1.0)
@@ -288,9 +295,17 @@ fn fit_json(
         .put("r2", r2_of(&y, sse))
         .n("spearman_time", rho)
         .b("reliable", reliable)
-        .put("note", text(note))
-        .done();
-    let flags = [(k <= 0.0, "noDecay"), (!reliable, "fewPoints")];
+        .put("note", text(note));
+    let zero = f.get("t_zero").and_then(Value::f64);
+    let o = match zero {
+        Some(z) => o.n("t_zero", z).done(),
+        None => o.done(),
+    };
+    let flags = [
+        (k <= 0.0, "noDecay"),
+        (!reliable, "fewPoints"),
+        (zero.is_some(), "lateStart"),
+    ];
     (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
 }
 
@@ -311,9 +326,10 @@ fn series_of(files: &[File]) -> Vec<String> {
 /// The ions to fit: the `ids` parameter, or every id of the areas, in the order of the table.
 fn ids_of(areas: &[Area], set: &Set) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
     let extra = needed(set);
     for a in areas {
-        if !ids.contains(&a.id)
+        if seen.insert(&a.id)
             && (set.ids.is_empty() || set.ids.contains(&a.id) || extra.contains(&a.id))
         {
             ids.push(a.id.clone());
@@ -346,15 +362,16 @@ pub fn kinetics_text(
     let uv_ref = uv_factors(&mut files, &uvp, &set, &mut log);
     let ids = ids_of(&areas, &set);
     let pts = points(&files, &areas, &ids, &series, &set);
+    let per_ion = pts.len() / ids.len().max(1);
     let mut flags: Vec<&str> = Vec::new();
     let mut fits = vec![Value::Null; ids.len() * series.len()];
     for pass in [false, true] {
         for (i, id) in ids.iter().enumerate() {
             let product = set.products.contains(id);
             for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
-                let own: Vec<&Pt> = pts
+                let own: Vec<&Pt> = pts[i * per_ion..(i + 1) * per_ion]
                     .iter()
-                    .filter(|p| p.id == *id && p.series == *sr)
+                    .filter(|p| p.series == *sr)
                     .collect();
                 let (v, flag) = if product {
                     formation_json(id, sr, &own, &files, &set, &fits, &mut log)
@@ -435,6 +452,7 @@ fn warn_keys(
         ("warn.flow.kinetics.fewPoints", flags.contains(&"fewPoints")),
         ("warn.flow.kinetics.notFitted", flags.contains(&"notFitted")),
         ("warn.flow.kinetics.noDecay", flags.contains(&"noDecay")),
+        ("warn.flow.kinetics.lateStart", flags.contains(&"lateStart")),
         ("warn.flow.kinetics.unmatched", unmatched),
         (
             "warn.flow.kinetics.uvMissing",

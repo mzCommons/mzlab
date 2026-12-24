@@ -42,13 +42,13 @@ const PLACEHOLDER = /custom unreleased software tool/i;
 /** The body of the tab. @param {any} j answer of /api/fileinfo @param {any} [origin] `origin` of method/1: adds the original location */
 export function fileHtml(j, origin = null) {
   const t = I18N.t, lv = Object.keys(j.levels || {}).sort((a, b) => +a - +b);
-  const range = (/** @type {number[]} */ r) => `${fix(r[0], 2)} – ${fix(r[1], 2)}`;
+  const range = (/** @type {number[]} */ r) => (r && r[0] != null ? `${fix(r[0], 2)} – ${fix(r[1], 2)}` : "");
   const mz = lv.filter(l => j.mz_range && j.mz_range[l]).map(l => `<span class="fi-nw">${msLv(l)}: ${range(j.mz_range[l])}</span>`).join(" · ");
   const scans = lv.length ? `${esc(j.scans)} (${lv.map(l => `<span class="fi-nw">${msLv(l)}: ${esc(j.levels[l])}</span>`).join(", ")})` : esc(j.scans);
   const sw = list(j.software, s => (PLACEHOLDER.test(s) ? `<span class="fi-ph" title="${esc(t("bn.f.placeholder"))}">${esc(s)}</span>` : esc(s)));
   const types = (j.filters || []).map((/** @type {any} */ g) => `<li><span class="fi-tn">${String(g.key).split(/\s+/).map(w => `<span class="fi-w">${esc(w)}</span>`).join(" ")}</span><span class="fi-c">${esc(g.n)}</span>`
-    + `<span class="fi-rt">${esc(t("bn.f.rtType", { a: fix(g.rt0, 2), b: fix(g.rt1, 2) }))}</span></li>`).join("");
-  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...(origin ? METODO_ORIGIN.items(origin, "path") : []), [t("bn.f.rtRange"), range(j.rt)], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
+    + `<span class="fi-rt">${g.rt0 == null ? "" : esc(t("bn.f.rtType", { a: fix(g.rt0, 2), b: fix(g.rt1, 2) }))}</span></li>`).join("");
+  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...(origin ? METODO_ORIGIN.items(origin, "path") : []), [t("bn.f.rtRange"), range(j.rt) || (j.scans ? esc(t("warn.file.noTimes")) : "")], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
     + section(t("bn.f.instrument"), [[t("bn.f.model"), esc(cap(j.instrument || ""))], [t("bn.f.serial"), esc(j.serial || "")], [t("bn.f.analyzers"), list(j.analyzers, s => esc(cap(s)))], [t("bn.f.components"), list(j.components, s => esc(cap(s)))]])
     + section(t("bn.f.software"), [["Software", sw], [t("bn.f.source"), list(j.source_files, esc)], [t("bn.f.conversion"), list(j.conversion, esc)]])
     + (types ? `<h2>${esc(t("bn.f.byType"))}</h2><ul class="fi-types">${types}</ul>` : "");
@@ -99,5 +99,19 @@ export function paramsHtml(pairs) {
   }).join("")}</dl>`;
 }
 
+// ---- the «Header» tab: the main values of the scan, then all its parameters
+/** @param {number | null | undefined} v @param {number} [d] */
+const num = (v, d = 4) => (v == null || !Number.isFinite(+v) ? "" : String(+(+v).toFixed(d)));
+// a value is text, or {h} for HTML built here (MS levels with their superscript)
+/** @param {any[][]} rows */
+const kv = rows => `<table>${rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td class="v">${b && b.h != null ? b.h : esc(b)}</td></tr>`).join("")}</table>`;
+/** The body of the header tab. @param {any} h answer of /api/scaninfo */
+export function headHtml(h) {
+  const top = [[I18N.t("bn.h.scan"), h.no], ["RT (min)", num(h.rt)], [I18N.t("bn.h.level"), { h: msLv(h.level) }], [I18N.t("lib.col.polarity"), h.polarity === "positive" || h.polarity === "negative" ? I18N.t(`bn.h.pol.${h.polarity}`) : h.polarity], [I18N.t("bn.h.filter"), h.filter], [I18N.t("bn.add.kind"), h.key], [I18N.t("bn.h.prec"), num(h.prec, 5)],
+    [I18N.t("bn.h.isoWin"), h.iso ? `${num(h.iso[0])} – ${num(h.iso[1])}` : ""], [I18N.t("bn.h.act"), [h.act, h.ce != null ? I18N.t("bn.h.energy") + " " + num(h.ce, 2) : ""].filter(Boolean).join(" ")], [I18N.t("bn.h.res"), h.res ? Math.round(h.res) : ""],
+    [I18N.t("bn.h.analyzer"), h.analyzer || ""], [I18N.t("bn.h.spectrum"), h.profile ? I18N.t("hr.mode.profile") : I18N.t("hr.mode.centroid")], ["TIC", h.tic != null ? (+h.tic).toExponential(3) : ""]].filter(x => x[1] !== "" && x[1] != null);
+  return `<div class="row"><span class="muted">${I18N.t("bn.h.nParams", { n: h.pairs.length })}</span></div>` + kv(top) + `<h2>${I18N.t("bn.h.all")}</h2>` + paramsHtml(h.pairs);
+}
+
 if (!document.getElementById("fi-css")) { const st = document.createElement("style"); st.id = "fi-css"; st.textContent = CSS; document.head.appendChild(st); }
-window.BFIL = { fileHtml, msLv, paramsHtml };
+window.BFIL = { fileHtml, headHtml, msLv, paramsHtml };

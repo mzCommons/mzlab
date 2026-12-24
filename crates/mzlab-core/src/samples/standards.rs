@@ -3,7 +3,9 @@
 //! The rows are the sample names of the peak table, paired with the files of the document (exact name first, then without the extension).
 
 use super::injections::{ambiguous_shortcut, match_injections};
-use super::Sample;
+/// The role and the time a name says, for the file list (`lr`): the standards of a line are recognised by the same rule.
+pub(crate) use super::names::guess_sample;
+use super::{Cell, Sample};
 use crate::error::Result;
 
 /// Keep ambiguous labels unknown without losing the indices of unambiguous files.
@@ -27,6 +29,23 @@ fn match_files(samples: &[Sample], files: &[String]) -> Vec<Option<usize>> {
 
 /// The header of the table (`curve_read::parse_standards` reads it).
 pub const HEAD: &str = "sample,concentration,unit,role\n";
+/// The same with the dilution factors, when the sample table has one.
+const HEAD_DILUTED: &str = "sample,concentration,unit,role,dilution\n";
+
+/// The free columns of the sample table that hold the dilution factor.
+const DILUTION: [&str; 3] = ["dilution", "dilution_factor", "dilution factor"];
+
+/// The dilution factor typed for a sample, as the text of the standards table (its reader refuses one that is no positive number).
+fn dilution(s: &Sample) -> Option<String> {
+    let of = |(k, v): &(String, Cell)| {
+        let known = DILUTION.iter().any(|d| k.trim().eq_ignore_ascii_case(d));
+        known.then(|| match v {
+            Cell::Number(x) => format!("{x}"),
+            Cell::Text(x) => x.trim().to_string(),
+        })
+    };
+    s.extra.iter().find_map(of).filter(|v| !v.is_empty())
+}
 
 /// The curve role of a sample-table role: `std` and `calibration` are the standards, `qc` and `blank` keep theirs, every other role is a sample.
 /// A standard without a concentration cannot be a point of the line, so it is a sample (the curve says so in its log, `missing_concentration`).
@@ -65,7 +84,8 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
             matched[i] = Some(sample);
         }
     }
-    let mut out = String::from(HEAD);
+    let diluted = matched.iter().flatten().any(|s| dilution(s).is_some());
+    let mut out = String::from(if diluted { HEAD_DILUTED } else { HEAD });
     for (n, sample) in names.iter().zip(matched) {
         let Some(s) = sample else { continue };
         if matches!(s.kind.as_str(), "std" | "calibration") && s.conc.is_none() {
@@ -73,7 +93,12 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
         }
         let conc = s.conc.map(|c| format!("{c}")).unwrap_or_default();
         let unit = s.unit.as_deref().unwrap_or("");
-        out.push_str(&format!("{},{conc},{},{}\n", cell(n), cell(unit), role(s)));
+        out.push_str(&format!("{},{conc},{},{}", cell(n), cell(unit), role(s)));
+        if diluted {
+            out.push(',');
+            out.push_str(&cell(&dilution(s).unwrap_or_default()));
+        }
+        out.push('\n');
     }
     (out, missing)
 }

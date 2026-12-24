@@ -2,6 +2,7 @@
 //! `.D`/`.d`/`.raw` folder (the `FileSet` of a reader of the registry), their SHA-256, and the sample a plan input names (`NAME@ID`).
 
 use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
@@ -15,15 +16,37 @@ use mzlab_core::Result;
 
 use crate::flow::io;
 
-fn lower(p: &Path) -> String {
-    p.file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().to_lowercase())
+/// Is the folder `p` one dataset of a maker (`.D` of Agilent, `.d` of Bruker, `.raw` of Waters, a sample of the Bruker flex series) and not a folder to look through?
+pub(crate) fn is_set_folder(p: &Path) -> bool {
+    mzlab_lettori::folder::is_run(p)
 }
 
-/// Is the folder `p` one dataset of a maker (`.D` of Agilent, `.d` of Bruker, `.raw` of Waters) and not a folder to look through?
-pub(crate) fn is_set_folder(p: &Path) -> bool {
-    let n = lower(p);
-    p.is_dir() && [".d", ".raw"].iter().any(|e| n.ends_with(e))
+/// The input `name` at the `--in` path `place`: `place` itself (a file, or the folder of a maker) when it has that name, else what a folder holds under it.
+pub(crate) fn given(place: &Path, name: &str) -> Option<PathBuf> {
+    let named = place
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy() == name);
+    if named && (place.is_file() || is_set_folder(place)) {
+        Some(place.to_path_buf())
+    } else if place.is_dir() {
+        crate::fence::below(place, name).filter(|p| p.exists())
+    } else {
+        None
+    }
+}
+
+/// The input `NAME (FOLDER).EXT` at the `--in` path `place`, a file `flow auto` told apart from another `NAME.EXT` (`members::told_apart`): the file `NAME.EXT` in a
+/// folder called FOLDER, given as itself, by its folder or by the folder above.
+pub(crate) fn given_apart(place: &Path, name: &str) -> Option<PathBuf> {
+    let (stem, ext) = name.rsplit_once(").")?;
+    let (stem, folder) = stem.rsplit_once(" (")?;
+    let (plain, whole) = (format!("{stem}.{ext}"), std::path::absolute(place).ok()?);
+    let is = |p: &Path| p.file_name().is_some_and(|n| n.to_string_lossy() == folder);
+    if whole.parent().is_some_and(is) || is(&whole) {
+        given(place, &plain)
+    } else {
+        given(&crate::fence::below(place, folder)?, &plain)
+    }
 }
 
 fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
@@ -47,8 +70,22 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
     Ok(())
 }
 
-/// The members of the dataset at `path` as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
+/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
+    use mzlab_lettori::folder;
+    let mut out = originals(path)?;
+    if path.is_dir() {
+        out.retain(|(n, _)| !mzlab_core::readers::is_mac_companion(n));
+    }
+    if folder::is_flex(path) {
+        folder::allow_open_files();
+        out.retain(|(n, _)| folder::flex_takes(n));
+    }
+    Ok(out)
+}
+
+/// Every file of the dataset at `path`, also those no reader takes.
+pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     let name = path
         .file_name()
         .unwrap_or_default()
@@ -292,7 +329,11 @@ pub(crate) fn wants_sha1(plan: &Plan) -> bool {
 
 /// Bytes and SHA-256 of the dataset at `path`: a lone file hashes as its own bytes, a dataset of several members as the list of their names and hashes.
 /// With `sha1` each member's SHA-1 is taken in the same read; without it a reader that needs it reads the file again (the same bytes, later).
+/// A library package as it is downloaded, without its index, answers for the complete file: the site and the app keep that one, so their plans name it.
 pub(crate) fn digest_for(path: &Path, sha1: bool) -> Result<(u64, String)> {
+    if let Some(full) = complete_library(path) {
+        return Ok(full);
+    }
     let list = members(path)?;
     if !path.is_dir() && list.len() == 1 {
         let before = stamp(path);
@@ -307,6 +348,29 @@ pub(crate) fn digest_for(path: &Path, sha1: bool) -> Result<(u64, String)> {
         text += &format!("{name}\0{hex}\n");
     }
     Ok((bytes, sha256_hex(text.as_bytes())))
+}
+
+/// Bytes and SHA-256 of the complete file of a slim `.mzlib`; None for every other file, and for a package that cannot be completed (the step says why).
+fn complete_library(path: &Path) -> Option<(u64, String)> {
+    use mzlab_lib::format::{MAGIC, SLIM_VERSION};
+    if !path.extension()?.eq_ignore_ascii_case("mzlib") {
+        return None;
+    }
+    let mut head = [0; 6];
+    File::open(path).ok()?.read_exact(&mut head).ok()?;
+    if head[..4] != MAGIC || head[4..] != SLIM_VERSION.to_le_bytes() {
+        return None;
+    }
+    let full = mzlab_lib::build::complete_bytes(std::fs::read(path).ok()?).ok()?;
+    Some((full.len() as u64, sha256_hex(&full)))
+}
+
+/// Is `named`, the SHA-256 a plan gives, the one of `path`? `sha` is what `digest_for` answered; a plan made before 1.3 names a slim library by its own bytes.
+pub(crate) fn is_named(path: &Path, named: &str, sha: &str) -> bool {
+    named.is_empty()
+        || named == sha
+        || (complete_library(path).is_some()
+            && hash_file(path, false).is_ok_and(|(_, own)| own == named))
 }
 
 /// The sample a plan input names: `NAME@ID` is the sample `ID` of the dataset `NAME`, a name without that ending is the first sample.
@@ -333,3 +397,7 @@ pub(crate) fn sample_index(label: &str, ids: &[u32]) -> Result<usize> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "flow_set_tests.rs"]
+mod tests;

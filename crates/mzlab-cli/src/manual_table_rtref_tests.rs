@@ -60,7 +60,7 @@ fn the_late_sample_window_moves_by_its_reference_shift() {
     // the late sample: apex 3.3 inside its moved window 3.1..3.5
     assert_eq!(
         (rows[2][4], rows[2][6], rows[2][7]),
-        ("3.300", "3.100", "3.500")
+        ("3.300", "3.1", "3.5")
     );
     assert_eq!(rows[2].last(), Some(&"0.3"));
     assert!(
@@ -74,7 +74,7 @@ fn the_late_sample_window_moves_by_its_reference_shift() {
     let plain = String::from_utf8(plain.stdout).unwrap();
     assert!(!plain.contains("rt_shift_min"));
     // without the reference the late sample's window stays where it was written, and the rows are the same columns minus the last one
-    assert!(plain.lines().nth(2).unwrap().contains(",2.800,3.200,"));
+    assert!(plain.lines().nth(2).unwrap().contains(",2.8,3.2,"));
     assert_eq!(
         plain.lines().nth(1),
         csv.lines().nth(1).map(|l| l.rsplit_once(',').unwrap().0)
@@ -118,7 +118,7 @@ fn a_reference_that_is_no_channel_moves_nothing_and_names_where_it_must_be() {
     let csv = String::from_utf8(o.stdout).unwrap();
     let late = csv.lines().nth(2).unwrap();
     assert!(
-        late.contains(",2.800,3.200,") && late.ends_with(",b.mzML,,0"),
+        late.contains(",2.8,3.2,") && late.ends_with(",b.mzML,,0"),
         "{late}"
     );
 }
@@ -216,8 +216,8 @@ fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
     let late: Vec<&str> = csv.lines().nth(2).unwrap().split(',').collect();
     // start, end, origin, shift_min, shape, rt_shift_min: the reference explains the whole drift, the apex search adds nothing, the peak is the same
     assert_eq!(
-        (late[6], late[7], late[13], late[16], late[17], late[19]),
-        ("3.100", "3.500", "applied", "0.000", "1.000", "0.3")
+        (late[6], late[7], late[13], late[16], late[18], late[20]),
+        ("3.1", "3.5", "applied", "0.000", "1.000", "0.3")
     );
     let s = run(&[&args[..], &["--rt-ref", "300.2@5", "--shifts"]].concat());
     let s = String::from_utf8(s.stdout).unwrap();
@@ -231,6 +231,6 @@ fn a_follow_window_starts_from_each_sample_reference_and_shifts_agrees() {
     let app = mzlab_core::manint_rtref::table_any(&files, doc, false, "", "300.2@5").unwrap();
     assert_eq!(app, csv);
     let plain = String::from_utf8(run(&args).stdout).unwrap();
-    assert!(plain.lines().nth(2).unwrap().contains(",2.800,3.200,"));
+    assert!(plain.lines().nth(2).unwrap().contains(",2.8,3.2,"));
     assert!(plain.contains(",too_far,"), "{plain}");
 }

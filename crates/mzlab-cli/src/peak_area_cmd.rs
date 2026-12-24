@@ -1,5 +1,5 @@
 //! `mzlab-cli peak area TRACE.csv --from MIN --to MIN [--baseline zero|edges|line]`: the area of the Data view between two boundaries measured from
-//! zero (the default), from the line between the boundaries or from a line the user sets, from `mzlab_core::baseline::peak_area_json` and
+//! the line between the boundaries (the default), from zero or from a line the user sets, from `mzlab_core::baseline::peak_area_json` and
 //! `manint::edges_json`, the text the page gets from `QUALITA.peakArea` (the same bytes).
 
 use mzlab_core::baseline::{peak_area_json, Baseline};
@@ -8,16 +8,16 @@ use mzlab_core::manint::edges_json;
 use crate::peaks_edges_cmd::trace;
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli peak area: the area of a peak between two boundaries, from zero or from a line you set, as JSON.
+pub const HELP: &str = "mzlab-cli peak area: the area of a peak between two boundaries, above the line between them, from zero or from a line you set, as JSON.
 
 usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
+               (rows out of time order are sorted, with a line on stderr)
   --from/--to  the boundaries (each taken to the nearest point of the trace)
-  --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
-               held at or above 0) or line
-               a window dragged on the page starts from edges: give --baseline edges to get its area
-  --blank      a procedural blank, repeated: the same bounds and baseline (zero or line), the ratio to each, no subtraction:
+  --baseline   edges (the default, as on the page: the line between the boundaries, so the background under the peak is left out), zero (y = 0:
+               any background under the peak is part of the area) or line
+  --blank      a procedural blank, repeated: the same bounds and baseline (edges: each trace between its own), the ratio to each, no subtraction:
                {\"schema\":\"blank-ratio/1\",\"sample\",\"blanks\":[{\"name\",\"area\",\"ratio\"|\"reason\"}]}; a missing or zero blank has no ratio
   --set        numbers of a line: base_y0 (counts), base_t0, base_y1, base_t1 (min, counts;
                base_y1 absent = base_y0, a level)

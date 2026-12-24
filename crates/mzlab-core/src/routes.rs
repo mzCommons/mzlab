@@ -3,11 +3,13 @@
 //! (MRM files, parts of mixed files, unknown parameters): never a wrong answer.
 
 use crate::error::{Error, Result};
+use crate::idxcycle::join_points;
 use crate::idxread::{Index, ReadAt};
 use crate::json::Out;
 
 pub(crate) mod chrom;
 mod exact_scan;
+mod nearest_scan;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default)]
@@ -85,6 +87,12 @@ pub struct Routes<R: ReadAt> {
     pub mz_off: f64,
     /// The MSn trees already built and the options of the request being answered (`msnroute::Msn`).
     pub(crate) msn: crate::msnroute::Msn,
+    /// The scans read from the file for the request being answered (`scan_window`).
+    pub(crate) direct: crate::scan_window::Direct,
+    /// The full and SIM scans that take turns, by section (`scanturn`).
+    pub(crate) turned: crate::scanturn::Memo,
+    /// The view of a section with one type of its scans, for each asked so far.
+    pub(crate) typed: Vec<(usize, crate::scanturn::Turn, usize)>,
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -99,6 +107,9 @@ impl<R: ReadAt> Routes<R> {
             pol: None,
             mz_off: 0.0,
             msn: Default::default(),
+            direct: Default::default(),
+            turned: Vec::new(),
+            typed: Vec::new(),
         }
     }
 
@@ -150,7 +161,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// `/api/scaninfo` for scan `sid`, reading the header of that scan from the mzML.
     pub fn scaninfo<M: ReadAt>(&self, sid: usize, mzml: &mut M) -> Result<String> {
-        crate::scaninfo::scaninfo(&self.idx.scans, sid, mzml)
+        crate::scaninfo::scaninfo(&self.idx.scans, !self.idx.no_times(), sid, mzml)
     }
 
     /// The trace of one file: `{"rt":[...],"y":[...]}` (the multi-file wrapper of `api/xic` is the page's job).
@@ -159,22 +170,30 @@ impl<R: ReadAt> Routes<R> {
         Ok(trace(&rt, &y))
     }
 
-    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these.
+    /// The XIC of one level as the arrays Python works on (not rounded): the reference difference subtracts these. One type of scan (`scanturn`), one
+    /// point for each cycle of FAIMS voltages (`idxcycle`).
     pub fn xic_raw(&mut self, mz: f64, tol: f64, level: u8) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok((Vec::new(), Vec::new()));
-        };
-        let (lo, hi) = (mz + self.mz_off - tol, mz + self.mz_off + tol);
-        let a = self.idx.search(si, lo, false)?;
-        let b = self.idx.search(si, hi, true)?;
-        let n = self.idx.sections[si].n_scans;
-        let y = if b <= a {
-            vec![0.0; n]
-        } else {
-            self.idx.sum_window(si, a, b)?
-        };
-        let rt = self.idx.arrays(si)?.rt.clone();
-        Ok((rt, y))
+        let (rt, y) = self.xic_own(mz, tol, level)?;
+        if let Some(c) = self.idx.trace_joins(level, self.pol) {
+            return Ok((join_points(&c, &rt, true), join_points(&c, &y, false)));
+        }
+        let turns = self.turns(level)?;
+        Ok(crate::scanturn::one_type(
+            turns.as_deref().map(|t| &t[..]),
+            rt,
+            y,
+        ))
+    }
+
+    /// `xic_raw` with a point for every scan of the level.
+    pub(crate) fn xic_whole(
+        &mut self,
+        mz: f64,
+        tol: f64,
+        level: u8,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
+        let si = self.idx.section_of(level, self.pol);
+        self.xic_in(si, mz, tol)
     }
 
     pub fn filters(&mut self) -> Result<String> {
@@ -189,6 +208,9 @@ impl<R: ReadAt> Routes<R> {
         let mut g: Vec<G> = Vec::new();
         let mut by: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for s in self.idx.scans.iter() {
+            if !crate::iteminfo::matches(s, self.idx.part.as_deref()) {
+                continue;
+            }
             let k = s.key();
             match by.get(&k) {
                 Some(&i) => {
@@ -228,9 +250,9 @@ impl<R: ReadAt> Routes<R> {
                 .raw(",\"n\":")
                 .int(x.n as i64);
             o.raw(",\"rt0\":")
-                .num(crate::json::round(x.rt0, 4))
+                .num(crate::json::round(self.idx.stated(x.rt0), 4))
                 .raw(",\"rt1\":")
-                .num(crate::json::round(x.rt1, 4));
+                .num(crate::json::round(self.idx.stated(x.rt1), 4));
             o.raw(",\"pol\":").int(x.pol as i64).raw("}");
         }
         o.raw("]}");
@@ -247,6 +269,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(Some(o.0));
         };
         let fl = self.filtro(filt)?;
+        let untimed = self.idx.no_times();
         let (ar, scans) = self.idx.arrays_scans(si)?;
         let sel: Vec<usize> = (0..ar.scan_ids.len())
             .filter(|&j| {
@@ -270,7 +293,8 @@ impl<R: ReadAt> Routes<R> {
                 .int(sc(j).number(ar.scan_ids[j] as usize));
         }
         o.raw("],\"rt\":");
-        o.rounded(&sel.iter().map(|&j| sc(j).rt).collect::<Vec<_>>(), 4);
+        let rt = |j: usize| if untimed { f64::NAN } else { sc(j).rt };
+        o.rounded(&sel.iter().map(|&j| rt(j)).collect::<Vec<_>>(), 4);
         o.raw(",\"tic\":");
         // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
         o.floats(
@@ -297,52 +321,8 @@ impl<R: ReadAt> Routes<R> {
         o.raw("],\"bpmz\":");
         o.rounded(&sel.iter().map(|&j| ar.bp_mz[j]).collect::<Vec<_>>(), 5);
         o.raw(",\"bpint\":");
-        o.rounded(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>(), 1);
+        o.levels(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>());
         o.raw("}");
-        Ok(Some(o.0))
-    }
-
-    fn nearest_scan(&mut self, q: &Query) -> Result<Option<String>> {
-        // an exact lookup by identity never falls back to the nearest scan
-        if q.some("exact").is_some() {
-            return self.exact_scan(q);
-        }
-        let Some(rt) = q.num("rt")? else {
-            return Ok(None);
-        };
-        let level = q.level();
-        let filter = q.get("filter");
-        let precursor = q.num("precursor")?;
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok(None);
-        };
-        let fl = self.filtro(filter)?;
-        let (ar, scans) = self.idx.arrays_scans(si)?;
-        let mut best: Option<(f64, usize)> = None;
-        for &id in &ar.scan_ids {
-            let s = &scans[id as usize];
-            let ok = match (&fl, precursor) {
-                (Some(f), _) => f.passes(id as usize, s),
-                (None, Some(p)) => (s.prec(-100.0) - p).abs() <= 0.6,
-                (None, None) => true,
-            };
-            if ok {
-                let d = (s.rt - rt).abs();
-                if best.is_none_or(|(b, _)| d < b) {
-                    best = Some((d, id as usize));
-                }
-            }
-        }
-        let Some((_, id)) = best else { return Ok(None) };
-        let s = &self.idx.scans[id];
-        let mut o = Out::default();
-        o.raw("{\"rt\":")
-            .num(s.rt)
-            .raw(",\"sid\":")
-            .int(id as i64)
-            .raw(",\"filter\":")
-            .str(&s.filter)
-            .raw("}");
         Ok(Some(o.0))
     }
 }
@@ -352,7 +332,7 @@ pub(crate) fn trace(rt: &[f64], y: &[f64]) -> String {
     o.raw("{\"rt\":")
         .rounded(rt, 4)
         .raw(",\"y\":")
-        .rounded(y, 1)
+        .levels(y)
         .raw("}");
     o.0
 }

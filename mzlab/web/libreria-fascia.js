@@ -13,7 +13,7 @@ export const lossCands = (/** @type {number} */ d) => {
       const j = await J(`api/composition?mz=${d - 0.000548579909}&ion=${encodeURIComponent("M+.")}&tol=3&unit=mda&max=30&elements=${encodeURIComponent("C:0-12,H:0-24,N:0-4,O:0-6,S:0-2")}`);
       const atoms = (/** @type {string} */ f) => [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].reduce((n, m) => n + (+m[2] || 1), 0);
       const top = j.results.slice().sort((/** @type {any} */ a, /** @type {any} */ b) => atoms(a.formula) - atoms(b.formula)).slice(0, 3);
-      return top.length ? top.map((/** @type {any} */ r) => `${sub(r.formula)} (${r.delta_mda >= 0 ? "+" : "−"}${Math.abs(r.delta_mda).toFixed(1)} mDa)`).join(" · ") : null;
+      return top.length ? top.map((/** @type {any} */ r) => `${sub(r.formula)} (${r.delta_mda >= 0 ? "+" : "−"}${Math.abs(r.delta_mda).toFixed(1)} mDa)`).join(", ") : null;
     } catch (_) { return null; }
   })());
   return /** @type {Promise<string | null>} */ (candCache.get(k));

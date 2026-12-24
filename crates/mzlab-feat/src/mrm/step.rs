@@ -1,10 +1,10 @@
 //! The table of the step `features.mrm@1`: the MRM files of a series (mzML, or the chromatograms a reader took out of a vendor file) to one `.mzfeat`, with no list of transitions asked: the
-//! transitions are the ones the files hold. `flow run` and the browser module `flowstat` both call `mrm_table`, so they write the same bytes.
+//! transitions are the ones the files hold. `flow run` and the browser module `flowtab` both call `mrm_table`, so they write the same bytes.
 //!
 //! Transitions are matched by Q1 and Q3 (`key`). A method can acquire the same Q1 > Q3 twice (two collision energies, two time segments, both
 //! polarities): each acquisition is a layer of its own (`layers`), aligned and filled apart, so its peaks are never merged into the row of another.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mzlab_core::budget::sha256_hex_at;
 use mzlab_core::error::{Error, Result};
@@ -69,10 +69,12 @@ type LayerId = (i8, usize);
 /// the series holds in both, so a file that does not write it still meets the others.
 fn layers(files: Vec<Vec<Channel>>) -> BTreeMap<LayerId, Vec<Vec<Srm>>> {
     let n = files.len();
-    let mut signs: BTreeMap<(i64, i64), BTreeSet<i8>> = BTreeMap::new();
+    // the first polarity of a transition, and whether it has another one
+    let mut signs: BTreeMap<(i64, i64), (i8, bool)> = BTreeMap::new();
     for c in files.iter().flatten() {
         if let (Some(q3), Some(p)) = (c.q3, c.polarity) {
-            signs.entry((key(c.q1), key(q3))).or_default().insert(p);
+            let sign = signs.entry((key(c.q1), key(q3))).or_insert((p, false));
+            sign.1 |= sign.0 != p;
         }
     }
     let mut out: BTreeMap<LayerId, Vec<Vec<Srm>>> = BTreeMap::new();
@@ -83,7 +85,7 @@ fn layers(files: Vec<Vec<Channel>>) -> BTreeMap<LayerId, Vec<Vec<Srm>>> {
                 continue;
             };
             let id = (key(c.q1), key(q3));
-            let both = signs.get(&id).is_some_and(|s| s.len() > 1);
+            let both = signs.get(&id).is_some_and(|s| s.1);
             let sign = if both { c.polarity.unwrap_or(1) } else { 0 };
             let times = seen.entry((id.0, id.1, sign)).or_insert(0);
             let layer = out
@@ -115,8 +117,11 @@ fn layer_table(files: &[Vec<Srm>], cut: &[bool], p: &MrmParams) -> Aligned {
         }
     }
     for k in (0..files.len()).filter(|&k| cut[k]) {
-        let has: BTreeSet<_> = files[k].iter().map(|s| (key(s.q1), key(s.q3))).collect();
-        for r in (0..t.len()).filter(|&r| !has.contains(&(key(t.mz[r]), key(t.q3[r])))) {
+        let mut has: Vec<_> = files[k].iter().map(|s| (key(s.q1), key(s.q3))).collect();
+        has.sortc();
+        let known = |r: usize| has.binary_search(&(key(t.mz[r]), key(t.q3[r]))).is_ok();
+        let missing: Vec<usize> = (0..t.len()).filter(|&r| !known(r)).collect();
+        for r in missing {
             let cell = t.cell(r, k);
             t.area[cell] = f64::NAN;
             t.state[cell] = CELL_NA;

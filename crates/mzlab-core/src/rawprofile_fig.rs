@@ -8,6 +8,7 @@ use crate::json::{parse, Value};
 use crate::rawiso_fig_draw::{
     block, decimals, el, esc, fx, seg, text, tx, GRID, INK, MAYBE, MUTED, TRACE,
 };
+use crate::rawprofile::levels;
 
 const W: &str = "960";
 const LEFT: f64 = 110.0;
@@ -77,7 +78,12 @@ fn x_axis(
             .map(|i| span.0 + (span.1 - span.0) * f64::from(i) / 4.0)
             .collect()
     };
-    let d = decimals((span.1 - span.0).max(1e-9) / 4.0).min(3);
+    // the number of a point is its own time (`fx` drops the zeros at the end); a rounded one would name another time
+    let d = if xs.len() <= 12 {
+        3
+    } else {
+        decimals((span.1 - span.0).max(1e-9) / 4.0).min(3)
+    };
     let mut last = f64::NEG_INFINITY;
     for t in ticks {
         let x = x_of(t);
@@ -180,25 +186,19 @@ fn x_span(xs: &[f64]) -> (f64, f64, f64) {
     (lo, hi, pad)
 }
 
-/// The dashed line of the values the class was decided on and one mark per row.
+/// The dashed line of the values the class was decided on (one per time: `line`) and one mark per row.
 fn draw_marks(
     o: &mut String,
     xs: &[f64],
     marks: &[Mark],
+    line: &[(f64, f64)],
     x_of: &dyn Fn(f64) -> f64,
     y_of: &dyn Fn(f64) -> f64,
     y1: f64,
 ) {
-    let line: Vec<String> = xs
+    let line: Vec<String> = line
         .iter()
-        .zip(marks)
-        .map(|(x, k)| {
-            let v = match k {
-                Mark::Value(v, _, true) => *v,
-                _ => 0.0,
-            };
-            [fx(x_of(*x), 1), fx(y_of(v), 1)].join(",")
-        })
+        .map(|(x, v)| [fx(x_of(*x), 1), fx(y_of(*v), 1)].join(","))
         .collect();
     if line.len() > 1 {
         let points = line.join(" ");
@@ -257,6 +257,25 @@ fn draw_marks(
     }
 }
 
+/// The points the class was decided on: a peak's value, 0 for any other file, the mean of the files of one time.
+fn used(xs: &[f64], marks: &[Mark], timed: bool) -> Vec<(f64, f64)> {
+    let y: Vec<f64> = marks
+        .iter()
+        .map(|k| match k {
+            Mark::Value(v, _, true) => *v,
+            _ => 0.0,
+        })
+        .collect();
+    let l = levels(xs, &y, &vec![true; y.len()], timed);
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (x, k) in xs.iter().zip(&l.of) {
+        if *k == out.len() {
+            out.push((*x, l.means[*k]));
+        }
+    }
+    out
+}
+
 /// One series: its title (`series`, role, shape), the wrapped rule, the plot of its rows; returns the height it took.
 fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -> f64 {
     let n = heading(o, top, s) as f64;
@@ -282,9 +301,9 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
         &[("stroke", GRID)],
     );
     y_axis(o, top_v, (y0, y1));
-    // the values the class was decided on: a peak's value, 0 for any other point
-    draw_marks(o, &xs, &marks, &x_of, &y_of, y1);
-    let axis = if word(s, "x") == "time_min" {
+    let timed = word(s, "x") == "time_min";
+    draw_marks(o, &xs, &marks, &used(&xs, &marks, timed), &x_of, &y_of, y1);
+    let axis = if timed {
         tx("note.rawprofile.fig.axis.time", &[])
     } else {
         tx("note.rawprofile.fig.axis.order", &[])
@@ -306,7 +325,7 @@ fn panel(o: &mut String, top: f64, s: &Value, rows: &[&Value], quantity: &str) -
 }
 
 /// The SVG of a `raw-profile/1` text (the CLI's document or the route's): the one drawing of the CLI (`--figure`), the app (`figure=1`) and the
-/// site (`raw_profile_figure` of the `.wasm` `rawiso`, which already holds the drawing primitives). A text that is not JSON is `err.raw.profile.param`.
+/// site (`raw_profile_figure` of the lazy `.wasm` `raw`). A text that is not JSON is `err.raw.profile.param`.
 pub fn figure_text(doc: &str) -> Result<String> {
     let v = parse(doc.as_bytes()).map_err(|_| {
         Error::new("err.raw.profile.param")

@@ -41,6 +41,8 @@ pub struct Transition {
     pub ep: Option<f64>,
     pub cep: Option<f64>,
     pub cxp: Option<f64>,
+    /// Detection window (s) of a scheduled `.wiff` transition; `dwell` is then its target RT (min).
+    pub window_s: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -65,6 +67,8 @@ pub struct Experiment {
     pub kind: Kind,
     /// The streams of the experiment that are damaged and so were not read (`DAMAGED_*`): counted and reported in `method/1`, never dropped silently.
     pub damaged: Vec<&'static str>,
+    /// How the linear ion trap is filled, for a scan of the trap (EMS, EPI) whose method says it.
+    pub fill: Option<fill::Fill>,
 }
 
 pub const DAMAGED_HEADER: &str = "experiment_header";
@@ -203,13 +207,14 @@ fn transition_from_hit(d: &[u8], h: &MrmHit, end: usize) -> Transition {
     Transition {
         q1: mass(h.q1),
         q3: mass(h.q3),
-        dwell: round(h.dwell, 1),
+        dwell: h.dwell,
         name: ascii(&h.name),
         ce: p(&[4, 0, b'C', 0, b'E', 0]),
         dp: p(&[4, 0, b'D', 0, b'P', 0]),
         ep: p(&[4, 0, b'E', 0, b'P', 0]),
         cep: p(&[6, 0, b'C', 0, b'E', 0, b'P', 0]),
         cxp: p(&[6, 0, b'C', 0, b'X', 0, b'P', 0]),
+        window_s: None,
     }
 }
 
@@ -272,9 +277,17 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
                     Kind::Mrm(Vec::new())
                 }
                 Some(k) => k,
+                // the table of this experiment only is lost: it is said, and the ones after it are read
+                None if mass_range::table_after(ole, base, i) => {
+                    damaged.push(DAMAGED_RANGE);
+                    mass_range::no_table(is_mrm)
+                }
                 None => break,
             },
         };
+        if let Kind::Mrm(rows) = &mut kind {
+            mass_range::settle_dwell(ole, base, i, rows);
+        }
         if header_cut(ole, base, i) {
             damaged.push(DAMAGED_HEADER);
         }
@@ -299,6 +312,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             index: i,
             kind,
             damaged,
+            fill: fill::read(ole, base, i, scan_code(ole, base, i)),
         });
     }
     older::drop_placeholders(ole, base, &mut out);
@@ -369,6 +383,9 @@ fn guessed(d: &[u8], is_mrm: bool) -> Kind {
 
 #[path = "methodinfo/mass_range.rs"]
 pub mod mass_range;
+
+#[path = "methodinfo/fill.rs"]
+pub mod fill;
 
 #[path = "methodinfo/older.rs"]
 mod older;

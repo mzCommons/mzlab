@@ -19,10 +19,15 @@ use crate::update::{sha256_hex, Source};
 
 pub mod auto;
 mod index;
+mod pieces;
+mod progress;
+mod record;
 mod transport;
 pub use transport::Transport;
 mod zip_source;
 pub use index::Full;
+use progress::Prepare;
+pub use progress::Progress;
 pub use zip_source::{install_zip, ZipSource};
 
 /// The highest `.mzlib` version this app reads (`mzlab_lib::format::VERSION`; a test keeps them equal).
@@ -202,18 +207,6 @@ pub fn fetch_catalog_raw(src: &dyn Source) -> Result<(Catalog, serde_json::Value
     Ok((cat, raw))
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Progress {
-    pub id: String,
-    pub piece: usize,
-    pub pieces: usize,
-    pub bytes: u64,
-    pub total: u64,
-    /// `"index"` while the Flash index of a slim package is being built, after the last piece.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub phase: Option<&'static str>,
-}
-
 fn piece_rel(id: &str, i: usize) -> String {
     format!("{META}/{id}.{i:03}.piece")
 }
@@ -253,29 +246,41 @@ pub fn download_package(
         pkg
     };
     let n = pkg.pieces.len();
-    let mut done = 0u64;
-    for (i, p) in pkg.pieces.iter().enumerate() {
-        check_cancel(cancel)?;
-        let rel = piece_rel(&pkg.id, i);
-        transport::fetch(folder, src, &rel, p, cancel)?;
-        done += p.size;
-        progress(Progress {
-            id: pkg.id.clone(),
-            piece: i + 1,
-            pieces: n,
-            bytes: done,
-            total: pkg.size,
-            phase: None,
-        });
+    let rel = |i| piece_rel(&pkg.id, i);
+    pieces::fetch_all(
+        folder,
+        src,
+        &pkg.pieces,
+        &rel,
+        cancel,
+        &mut |piece, bytes, waiting| {
+            progress(Progress {
+                id: pkg.id.clone(),
+                piece,
+                pieces: n,
+                bytes,
+                total: pkg.size,
+                waiting,
+                ..Default::default()
+            });
+        },
+    )?;
+    let mut prepare = Prepare::new(pkg, progress);
+    if pkg.index.is_some() {
+        prepare.say("unpack", 0.0);
     }
-    check_cancel(cancel)?;
     // assemble, check as a whole
     let new_rel = format!("{META}/{}.new", pkg.id);
     let new_path = folder.resolve(&new_rel).map_err(|e| DlError::io(e.key))?;
     if let Some(parent) = new_path.parent() {
         fs::create_dir_all(parent).map_err(DlError::io)?;
     }
-    let mut out = fs::File::create(&new_path).map_err(DlError::io)?;
+    // a disk that fills up keeps the verified pieces, not the partial file
+    let full = |e: std::io::Error| {
+        let _ = fs::remove_file(&new_path);
+        DlError::io(e)
+    };
+    let mut out = fs::File::create(&new_path).map_err(full)?;
     let mut h = Sha256::new();
     let mut size = 0u64;
     let mut head = Vec::new();
@@ -288,8 +293,9 @@ pub fn download_package(
         }
         h.update(&b);
         size += b.len() as u64;
-        out.write_all(&b).map_err(DlError::io)?;
+        out.write_all(&b).map_err(full)?;
     }
+    out.sync_all().map_err(full)?;
     drop(out);
     let bad = |what: &str| {
         let _ = fs::remove_file(&new_path);
@@ -308,7 +314,10 @@ pub fn download_package(
         return Err(bad("total"));
     }
     if pkg.size != original.size {
-        head = transport::restore(&new_path, original, cancel).inspect_err(|_| {
+        head = transport::restore(&new_path, original, cancel, &mut |done| {
+            prepare.say("unpack", 0.45 * done as f64 / original.size as f64)
+        })
+        .inspect_err(|_| {
             let _ = fs::remove_file(&new_path);
         })?;
     }
@@ -319,31 +328,8 @@ pub fn download_package(
         let _ = fs::remove_file(&new_path);
         return Err(DlError::new("lib.dl.err.version", pkg.id.clone()));
     }
-    let installed = index::add(folder, pkg, &new_path, cancel, progress)?;
-    // swap: the old file stays until here
-    let file = format!("{}.mzlib", pkg.id);
-    folder
-        .rename(&new_rel, &file)
-        .map_err(|e| DlError::io(e.key))?;
-    let st = folder.stat(&file).map_err(|e| DlError::io(e.key))?;
-    let (pos, neg) = match pkg.polarity {
-        1 => (pkg.spectra, 0),
-        -1 => (0, pkg.spectra),
-        _ => (0, 0),
-    };
-    let side = serde_json::json!({
-        "id": pkg.id, "version": pkg.version, "sha256": installed, "size": st.size, "mtime": st.mtime,
-        "info": {"n": pkg.spectra, "pos": pos, "neg": neg, "dropped": 0, "peaks": pkg.peaks, "date": st.mtime}
-    })
-    .to_string();
-    folder
-        .put(
-            &format!("{META}/{file}.pkg.json"),
-            0,
-            side.len() as u64,
-            side.as_bytes(),
-        )
-        .map_err(|e| DlError::io(e.key))?;
+    let installed = index::add(folder, pkg, original.size, &new_path, cancel, &mut prepare)?;
+    record::swap(folder, pkg, &new_rel, &installed)?;
     for i in 0..n {
         let _ = folder.remove(&piece_rel(&pkg.id, i));
     }
@@ -447,8 +433,8 @@ pub fn download_external(
     }
     let mut out = fs::File::create(&part).map_err(DlError::io)?;
     let mut rd = resp.into_reader();
-    let (mut h, mut got, mut buf) = (Sha256::new(), 0u64, vec![0u8; 1 << 20]);
-    let mut last = 0u64;
+    let (mut h, mut got, mut buf) = (Sha256::new(), 0u64, vec![0u8; 64 << 10]);
+    let mut last = std::time::Instant::now();
     loop {
         if cancel.load(Ordering::Relaxed) {
             drop(out);
@@ -464,15 +450,15 @@ pub fn download_external(
         h.update(&buf[..n]);
         out.write_all(&buf[..n]).map_err(DlError::io)?;
         got += n as u64;
-        if got - last >= 4 << 20 {
-            last = got;
+        if last.elapsed() >= Duration::from_millis(150) {
+            last = std::time::Instant::now();
             progress(Progress {
                 id: ext.id.clone(),
                 piece: 0,
                 pieces: 0,
                 bytes: got,
                 total,
-                phase: None,
+                ..Default::default()
             });
         }
     }
@@ -492,7 +478,7 @@ pub fn download_external(
         pieces: 0,
         bytes: got,
         total: got,
-        phase: None,
+        ..Default::default()
     });
     folder
         .rename(&part_rel, &name)

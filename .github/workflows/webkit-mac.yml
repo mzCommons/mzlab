@@ -1,17 +1,68 @@
 # Diagnosis of the Rust engine that does not start on WebKit of the macOS runner (nightly `browser (macos-latest, webkit)`): by hand only
 # (Actions > webkit-mac > Run workflow). `probe` = WebAssembly.Memory shapes in page and workers; the `site` variants build the site with the
 # link flags of the variant (RUSTFLAGS here, NOT committed: .cargo/config.toml is untouched) and look whether the engine starts.
+# With `only` (names of e2e, comma separated) it repeats those tests `times` times instead, to catch a page that crashes once in many runs, and prints
+# the crash reports and the system log of those minutes (tools/ci_stampa_falliti.py). A round takes about 1 minute after a first build of 25.
 # Output: the PROBE / SITE lines of tests_e2e/webkit_sonda.py in the log, the crash reports and the system log of WebContent as artifact.
 name: webkit-mac
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Repeat only these e2e on WebKit, comma separated (e.g. e2e8): no probe"
+        default: ""
+      times:
+        description: "How many times (with `only`)"
+        default: "20"
 
 permissions:
   contents: read
 
 jobs:
+  repeat:
+    if: inputs.only != ''
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Toolchain (rust-toolchain.toml)
+        run: python tools/ci_toolchain.py
+      # the cache of the nightly browser job (notte.yml): read only
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.exe
+            target
+          key: sito-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          restore-keys: sito-e2e-${{ runner.os }}-
+      - run: python tools/ci_cargo_mtime.py restore
+      - run: |
+          python -m pip install -e ".[test]" playwright axe-playwright-python==0.1.9 pillow
+          python -m playwright install --with-deps webkit
+      - name: Repeat
+        env:
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times }}
+        run: |
+          red=0; ready=""
+          for i in $(seq "$TIMES"); do
+            echo "=== round $i"
+            # a round that fails prints its logs at once: the next one writes over them
+            python tools/verifica.py --browser webkit --smoke --only "$ONLY" $ready > round.txt 2>&1 || { red=$((red + 1)); tail -n 5 round.txt; sleep 20; python tools/ci_stampa_falliti.py; }
+            ready="--site-ready"
+          done
+          echo "=== $red red of $TIMES rounds"
+          [ "$red" -eq 0 ]
+
   probe:
+    if: inputs.only == ''
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -47,6 +98,7 @@ jobs:
           if-no-files-found: ignore
 
   site:
+    if: inputs.only == ''
     name: site (${{ matrix.variant }})
     runs-on: macos-latest
     timeout-minutes: 45

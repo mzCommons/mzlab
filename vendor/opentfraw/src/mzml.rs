@@ -19,7 +19,7 @@ use crate::error::Result;
 use crate::extra::{scan_extras_with, ExtraFields};
 use crate::scan_event::ScanEvent;
 use crate::types::{Activation, MsPower, Polarity, ScanType};
-use crate::RawFileReader;
+use crate::{DeviceFamily, RawFileReader};
 
 // -- Structured spectrum record (vendor-neutral, no mzML) --
 
@@ -198,9 +198,10 @@ pub fn scan_metadata_with(
     let event = event.as_ref();
 
     let (is_srm, level) = scan_level(raw.flat_peaks, raw.srm_run(), event);
-    // an SRM run without scan events (older TSQ layouts) does not say its polarity: unknown, not positive
+    // an SRM run without scan events says its polarity in the transition table (v66) or not at all: unknown then, not positive
     let polarity = event
         .and_then(|e| e.preamble.polarity())
+        .or_else(|| raw.srm_polarity_by_event.get(&entry.scan_event).copied())
         .or(raw.method_scan.as_ref().map(|m| m.polarity));
     let scan_mode = if is_srm {
         Some(crate::ScanMode::Centroid)
@@ -214,7 +215,8 @@ pub fn scan_metadata_with(
             .or_else(|| raw.method_scan_filter(entry)),
     };
     let is_ms1 = !is_srm && level == Some(1);
-    let is_dia = event.is_some_and(|e| e.preamble.is_dia());
+    // a transition is not an acquisition window, though the event of an older TSQ is not marked dependent
+    let is_dia = !is_srm && event.is_some_and(|e| e.preamble.is_dia());
     let is_wideband = event.is_some_and(|e| e.preamble.is_wideband());
     // the reaction of the final step: the last one with a precursor (an MS3 names its MS2 precursor first)
     let final_reaction =
@@ -244,7 +246,10 @@ pub fn scan_metadata_with(
                 collision_energy: srm_ce,
                 ce_is_nce: false,
                 master_scan_number: None,
-                activation: event.and_then(|e| e.activation()),
+                // the reactions of a run without scan events are those of a triple quadrupole, whose cell only does CID
+                activation: event
+                    .and_then(|e| e.activation())
+                    .or(srm_from_table.then_some(Activation::CID)),
                 analyzer: event.and_then(|e| e.preamble.analyzer()),
                 reactions: Vec::new(),
                 sps_mz: Vec::new(),
@@ -290,7 +295,12 @@ pub fn scan_metadata_with(
                     .as_ref()
                     .map(|p| p.activation_energy_is_nce())
                     .unwrap_or(false);
-            let own_energy = reaction.map(|r| r.energy).filter(|&e| e > 0.0);
+            // the number of an ETD or proton transfer reaction is a time, not an energy
+            let timed = |a: Option<Activation>| a.is_some_and(Activation::energy_is_time);
+            let own_energy = reaction
+                .filter(|r| !timed(r.activation()))
+                .map(|r| r.energy)
+                .filter(|&e| e > 0.0);
             // with several steps each keeps its own energy; the trailer's one value only for a step without one
             let hcd = event.and_then(|e| e.activation()) == Some(Activation::HCD);
             let (ae, ae_is_nce) =
@@ -317,34 +327,34 @@ pub fn scan_metadata_with(
                     },
                 )
             });
-            // an MSn chain (two or more steps, not simultaneous): the trailer's monoisotopic m/z and charge are its first step's, not the final one's
+            let activation = event.and_then(|e| e.activation());
+            // what is left of the energy of such a scan is the supplemental collision's (EThcD), or nothing
+            let ae = ae.filter(|_| {
+                !timed(activation) || reactions.last().is_some_and(|r| r.supplemental.is_some())
+            });
+            // an MSn chain (two or more steps, not simultaneous): the trailer's charge is the final step's (in MS3 runs it differs from the charge the
+            // MS2 of the first step has), unless its monoisotopic m/z fits only the first step
             let msn_chain = reactions.len() >= 2 && !reactions.iter().any(|r| r.multiple);
+            // of several steps or several precursors, the width of the last one's own window
+            let of_last = reactions.len() >= 2;
             // the selected ion is the trailer's monoisotopic m/z when it lies where the window could have taken it from, else the target
-            let sm = if msn_chain {
-                tm
+            let width = if of_last {
+                reactions.last().and_then(|r| r.isolation_width)
             } else {
-                let kept = mono.filter(|&m| plausible_selected_ion(m, tm, iw, ch));
-                selected_ion_rejected = mono.is_some() && kept.is_none();
-                kept.or(tm)
+                iw
             };
-            let final_charge = if msn_chain { None } else { ch };
-            if msn_chain {
-                if let Some(first) = reactions.first_mut() {
-                    first.selected_mz = mono
-                        .filter(|&m| plausible_selected_ion(m, Some(first.precursor_mz), None, ch));
-                    selected_ion_rejected = mono.is_some() && first.selected_mz.is_none();
-                    first.charge = ch;
-                }
-            }
+            let (sm, final_charge, rejected) =
+                place_ion(&mut reactions, msn_chain, mono, ch, tm, width);
+            selected_ion_rejected = rejected;
             PrecursorInfo {
                 target_mz: tm,
                 selected_mz: sm,
-                isolation_width: iw_shown,
+                isolation_width: if of_last { width } else { iw_shown },
                 charge: final_charge,
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,
                 master_scan_number: master,
-                activation: event.and_then(|e| e.activation()),
+                activation,
                 analyzer: event.and_then(|e| e.preamble.analyzer()),
                 reactions,
                 sps_mz: params.as_ref().map_or_else(Vec::new, sps_masses),
@@ -453,6 +463,32 @@ pub fn plausible_selected_ion(
     let isotopes = 3.0 * 1.003_355 / f64::from(z.unwrap_or(1).max(1));
     let d = mono - t;
     d.abs() <= half + 0.01 || (d < 0.0 && -d <= half + isotopes + 0.01)
+}
+
+/// Gives the trailer's monoisotopic m/z `mono` and charge `ch` to the step of `steps` they belong to: the final one, or the first of a `chain` when the
+/// m/z fits only that. Returns the selected ion and the charge of the final step, and whether `mono` fits no step.
+fn place_ion(
+    steps: &mut [crate::reaction::ReactionInfo],
+    chain: bool,
+    mono: Option<f64>,
+    ch: Option<i32>,
+    target: Option<f64>,
+    width: Option<f64>,
+) -> (Option<f64>, Option<i32>, bool) {
+    let kept = mono.filter(|&m| plausible_selected_ion(m, target, width, ch));
+    let rejected = mono.is_some() && kept.is_none();
+    if let (true, [first, .., last]) = (chain, steps) {
+        let (t, w) = (Some(first.precursor_mz), first.isolation_width);
+        let fits = |&m: &f64| plausible_selected_ion(m, t, w, ch);
+        if let Some(m) = mono.filter(|_| rejected).filter(fits) {
+            first.selected_mz = Some(m);
+            first.charge = ch;
+            return (target, None, false);
+        }
+        last.selected_mz = kept;
+        last.charge = ch;
+    }
+    (kept.or(target), ch, rejected)
 }
 
 /// Extract a single spectrum's record from `raw` at scan-index `idx`
@@ -779,6 +815,29 @@ const MODEL_TERMS: &[(&str, &str, &str)] = &[
     ("Q Exactive GC", "MS:1003395", "Q Exactive GC Orbitrap"),
     ("Q Exactive Focus", "MS:1002993", "Q Exactive Focus"),
     ("Q Exactive", "MS:1001911", "Q Exactive"),
+    ("Exactive Plus", "MS:1002526", "Exactive Plus"),
+    ("Exactive", "MS:1000649", "Exactive"),
+    ("LXQ", "MS:1000450", "LXQ"),
+    ("Velos Plus", "MS:1001909", "Velos Plus"),
+    ("Velos Pro", "MS:1003495", "Velos Pro"),
+    ("TSQ Quantum XLS", "MS:1003502", "TSQ Quantum XLS"),
+    ("TSQ Certis", "MS:1003800", "TSQ Certis"),
+    (
+        "Orbitrap Excedion Pro",
+        "MS:1002994",
+        "Orbitrap Excedion Pro",
+    ),
+    ("Orbitrap Excedion", "MS:1003990", "Orbitrap Excedion"),
+    (
+        "Orbitrap Tribrid Apex",
+        "MS:1003987",
+        "Orbitrap Tribrid Apex",
+    ),
+    (
+        "Orbitrap Exploris GC-MS",
+        "MS:1002992",
+        "Orbitrap Exploris GC-MS",
+    ),
     ("LTQ Orbitrap Velos Pro", "MS:1003096", "Orbitrap Velos Pro"),
     (
         "LTQ Orbitrap Velos ETD",
@@ -1213,7 +1272,7 @@ impl<'a, R: Read + Seek> OpenTfRawSource<'a, R> {
     }
 }
 
-/// Distinct analyzers across the file's scan events, in first-seen order.
+/// Distinct analyzers across the file's scan events, in first-seen order; when none names one (TSQ, ISQ and LCQ files), the one of the family.
 fn run_analyzer_kinds(raw: &RawFileReader) -> Vec<crate::Analyzer> {
     let mut out = Vec::new();
     for event in raw.scan_events.iter() {
@@ -1222,6 +1281,14 @@ fn run_analyzer_kinds(raw: &RawFileReader) -> Vec<crate::Analyzer> {
                 out.push(a);
             }
         }
+    }
+    if out.is_empty() {
+        out.extend(match raw.device_family {
+            DeviceFamily::TripleQuad => Some(crate::Analyzer::TQMS),
+            DeviceFamily::SingleQuad => Some(crate::Analyzer::SQMS),
+            DeviceFamily::LcqIonTrap => Some(crate::Analyzer::ITMS),
+            _ => None,
+        });
     }
     out
 }
@@ -1322,6 +1389,8 @@ pub struct RunTerms {
     pub start_timestamp: Option<String>,
     /// (accession, name) of each analyzer the scan events use, in first-seen order.
     pub analyzers: Vec<(&'static str, &'static str)>,
+    /// How many analyzers of its one kind the instrument has in a row: 3 for a triple quadrupole, else 1.
+    pub stages: usize,
     /// The `opentfraw.*` values of the run.
     pub extra: Vec<(String, String)>,
 }
@@ -1332,9 +1401,17 @@ pub fn run_terms(raw: &RawFileReader) -> RunTerms {
     let mut analyzers: Vec<(&'static str, &'static str)> = Vec::new();
     for a in run_analyzer_kinds(raw) {
         let t = match a {
+            // the LCQ is the three-dimensional trap; the others are linear, named by the general term
+            crate::Analyzer::ITMS if raw.device_family == DeviceFamily::LcqIonTrap => {
+                ("MS:1000082", "quadrupole ion trap")
+            }
             crate::Analyzer::ITMS => ("MS:1000264", "ion trap"),
             crate::Analyzer::TQMS | crate::Analyzer::SQMS => ("MS:1000081", "quadrupole"),
             crate::Analyzer::TOFMS => ("MS:1000084", "time-of-flight"),
+            // the FT of an LTQ FT is an ion cyclotron resonance cell, not an Orbitrap
+            crate::Analyzer::FTMS if raw.device_family == DeviceFamily::LtqFt => {
+                ("MS:1000079", "fourier transform ion cyclotron resonance")
+            }
             crate::Analyzer::FTMS => ("MS:1000484", "orbitrap"),
             crate::Analyzer::Sector => ("MS:1000080", "magnetic sector"),
             crate::Analyzer::ASTMS => (
@@ -1350,6 +1427,11 @@ pub fn run_terms(raw: &RawFileReader) -> RunTerms {
     RunTerms {
         instrument: (cv.accession.to_string(), cv.name),
         start_timestamp: start_timestamp(raw),
+        stages: if raw.device_family == DeviceFamily::TripleQuad {
+            3
+        } else {
+            1
+        },
         analyzers,
         extra: run_extra(raw).into_iter().collect(),
     }
@@ -1471,9 +1553,56 @@ mod tests {
     use std::collections::HashMap;
 
     #[test]
+    fn the_trailer_charge_goes_to_the_final_step_unless_its_ion_is_the_first() {
+        let steps = |isolation_width| {
+            [800.0, 500.0].map(|precursor_mz| crate::reaction::ReactionInfo {
+                precursor_mz,
+                isolation_width,
+                ..Default::default()
+            })
+        };
+        let place_in = |width, mono| {
+            let mut s = steps(width);
+            let got = place_ion(&mut s, true, mono, Some(2), Some(500.0), Some(2.0));
+            (got, s.map(|r| (r.selected_mz, r.charge)))
+        };
+        let place = |mono| place_in(Some(2.0), mono);
+        let last = Some(2);
+        assert_eq!(
+            place(None),
+            ((Some(500.0), last, false), [(None, None), (None, last)])
+        );
+        assert_eq!(
+            place(Some(499.5)),
+            (
+                (Some(499.5), last, false),
+                [(None, None), (Some(499.5), last)]
+            )
+        );
+        assert_eq!(
+            place(Some(799.5)),
+            (
+                (Some(500.0), None, false),
+                [(Some(799.5), last), (None, None)]
+            )
+        );
+        // above the target of the first step: only its own width says that the ion is inside its window
+        assert_eq!(
+            place(Some(800.5)),
+            (
+                (Some(500.0), None, false),
+                [(Some(800.5), last), (None, None)]
+            )
+        );
+        assert!(place_in(None, Some(800.5)).0 .2);
+        // an ion of neither step is dropped and said
+        assert!(place(Some(650.0)).0 .2);
+    }
+
+    #[test]
     fn every_registry_model_has_its_own_term_or_is_a_listed_family_name() {
         // Models the vocabulary has no term for: they keep the generic Thermo term.
-        const NO_TERM: [&str; 7] = [
+        const NO_TERM: [&str; 11] = [
             "Stellar",
             "Orbitrap Exploris MX",
             "Orbitrap Exploris",
@@ -1481,6 +1610,10 @@ mod tests {
             "LCQ DUO",
             "LCQ",
             "TSQ Quantum Discovery",
+            "Exactive Plus EMR",
+            "TSQ Fortis",
+            "TSQ Fortis Plus",
+            "TSQ 9610",
         ];
         for model in crate::device::registry_models() {
             assert_eq!(

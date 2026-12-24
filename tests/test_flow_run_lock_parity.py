@@ -28,5 +28,5 @@ def test_every_job_and_every_run_takes_the_lock():
 
 
 def test_outputs_are_written_whole_in_the_worker():
-    w = read("TP_Mine/files/feat-worker.js")
-    assert 'name + ".part"' in w and ".move(dir, name)" in w
+    w = read("TP_Mine/files/feat-write.js")
+    assert 'name + ".part"' in w and ".move(dir, name)" in w and "await writeWhole(" in read("TP_Mine/files/feat-worker.js")

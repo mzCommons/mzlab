@@ -1,7 +1,9 @@
 //! The SCIEX `.wiff` + `.wiff.scan` pair as a `Lettore` (`readers.rs`): the container (`.wiff`) is read whole when the pair is opened, bounded by `Limiti`;
 //! the `.wiff.scan` never, a scan reads only its own block. One `Campione` per injection; the index lists the scans (the MRM blocks are chromatograms).
 
-use super::reader_extra::extra_of;
+#[cfg(feature = "sciex")]
+use super::probe::{self, Step};
+use super::reader_extra::{dad_chrom, extra_of};
 use super::window::Window;
 use super::{losses::isolate, samples, scan, Record, Wiff, SAMPLES};
 use crate::error::{Error, Result};
@@ -55,12 +57,16 @@ pub(super) struct Part {
     /// once all of them were seen, so that listing the chromatograms never decodes a scan.
     pub(super) bpc: Vec<f64>,
     pub(super) bpc_seen: usize,
+    /// Fill time (ms) of each scan of the trap as `scan` read it from the head of its block (NaN: not read, or not known); empty when no experiment is one.
+    pub(super) fills: Vec<f64>,
     /// A scan with points has a block version the engine's reader does not decode (it would list the sample with no scans), or an MRM block is sparse
     /// (the engine reads MRM dense only): the module reads it.
     #[cfg(feature = "sciex")]
     other_version: bool,
     /// The highest scan block version no real file verified that was read with the nearest layout (0: none): told in `method/1.warnings`.
     pub(super) guessed: usize,
+    /// What `losses` told: fixed once the blocks were read, asked again after every scan a worker decodes (`mzidx_par`).
+    pub(super) lost: Option<crate::readers::Losses>,
     /// `scans` and `indice` are built (`open_solo` builds only the injection it is asked for; the others on their first use).
     ready: bool,
 }
@@ -78,9 +84,11 @@ impl Part {
             cycles: Default::default(),
             bpc: Vec::new(),
             bpc_seen: 0,
+            fills: Vec::new(),
             guessed: 0,
             #[cfg(feature = "sciex")]
             other_version: false,
+            lost: None,
             ready: false,
         }
     }
@@ -98,6 +106,8 @@ pub struct WiffReader {
     pub(super) parts: Vec<Part>,
     /// SHA-1 of the `.wiff.scan` for the header, read once (the whole member).
     scan_sha1: Option<Option<String>>,
+    /// The spectra are inside the `.wiff` (`embedded.rs`): there is no `.wiff.scan`.
+    pub(super) embedded: bool,
 }
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -189,21 +199,7 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
     Ok((p, r))
 }
 
-fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram> {
-    let dad = dad?;
-    if id == "DAD TWC" || id.eq_ignore_ascii_case("pda") {
-        return Some(dad.twc_chromatogram(0));
-    }
-    let nm: f64 = id
-        .strip_prefix("DAD ")?
-        .strip_suffix(" nm")?
-        .trim()
-        .parse()
-        .ok()?;
-    dad.wavelength_chromatogram(nm, None, 0)
-}
-
-#[rustfmt::skip] impl Reader for WiffReader { #[cfg(feature = "sciex")] fn variant(&mut self, c: usize) -> bool { variant_of(&self.parts, c) } fn extra_mzml(&self, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { extra_of(self, s) } fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { self.losses_of(c) } fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { self.watch(c, k, s); extra_of(self, s) } #[cfg(feature = "mappa-dad")] fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { Ok(self.dad_part(c)?.w.dad.as_ref().and_then(|d| super::dad_uv::dad_propose_json(d, rt0, rt1))) }
+#[rustfmt::skip] impl Reader for WiffReader { #[cfg(feature = "sciex")] fn variant(&mut self, c: usize) -> bool { variant_of(&self.parts, c) } fn extra_mzml(&self, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { extra_of(self, s) } fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { self.losses_kept(c) } fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { self.watch(c, k, s); extra_of(self, s) } #[cfg(feature = "mappa-dad")] fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { Ok(self.dad_part(c)?.w.dad.as_ref().and_then(|d| super::dad_uv::dad_propose_json(d, rt0, rt1))) }
     fn format(&self) -> Format { Format::SciexWiff }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use crate::conv::{IDENTITY, NOT_DECODED};
@@ -221,8 +217,16 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         let scan::Block::Scan(pts) = scan::read_block(&mut self.scan, self.scan_len, r, None)? else {
             return Err(Error::new("err.file.wiff").with("detail", "not a scan"));
         };
-        Ok(p.w.spectrum_of(k, r, pts))
+        let (fill, s) = (p.w.fill_of(r, &pts), p.w.spectrum_of(k, r, pts));
+        self.note_fill(c, k, fill);
+        Ok(s)
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_cache_bytes(&self) -> usize { self.held_bytes() }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.watch(c, k, s); Ok(()) }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.points_within(c, k, limit).then(|| Reader::scan(self, c, k).ok())? }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.ready(c)?;
         let (p, r) = row(&self.parts, c, k)?;
@@ -242,7 +246,7 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         }
         dad_chrom(self.dad_part(c)?.w.dad.as_ref(), id).ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
     }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<super::dad::DadData>> {
         Ok(self.dad_part(c)?.w.dad.clone())
     }
@@ -264,11 +268,7 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
         let guessed = self.ready(c).map_or(0, |p| p.guessed);
         let w = &self.part(c)?.w;
         let sample = w.sample;
-        #[cfg(feature = "wiff-method")]
-        return Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &super::reader_method::source(self, sample), guessed));
-        // no text of the document in this build (the `sciex` readers module): what the `sciexmetodo` module needs to write it, for the page to ask it
-        #[cfg(not(feature = "wiff-method"))]
-        Ok(super::reader_method::defer_json(&self.name, w.inferred_from.unwrap_or(sample), self.scan_len, guessed))
+        Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &super::reader_method::source(self, sample), guessed))
     }
 }
 
@@ -312,6 +312,9 @@ fn file_header(l: &mut WiffReader, c: usize) -> Result<Header> {
     let mut h = w.header_estesi(&l.name, sha);
     #[cfg(not(feature = "estesi"))]
     let mut h = w.header(&l.name, sha, false);
+    if l.embedded {
+        h.sources.truncate(1);
+    }
     // a section the index does not list: the run says that its name, method and times were inferred from an indexed sample
     if let Some(d) = w.inferred_from {
         h.run_params.push((
@@ -332,8 +335,16 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_only(fs, limits, None)
 }
 
+#[cfg(feature = "sciex")]
+pub use super::open_modes::open_probe;
 use super::open_modes::Pick;
 pub use super::open_modes::{open_listing, open_only, open_only_id};
+
+/// The name of the sample `s` in its own data, if any.
+fn stated_name(ole: &Ole, s: u32) -> Option<String> {
+    let b = ole.read(&format!("{SAMPLES}Sample{s}/SampleDABE/DATA"))?;
+    crate::method_wiff::counted_strings(&b).into_iter().next()
+}
 
 pub(super) fn open_with(
     mut fs: FileSet,
@@ -344,16 +355,19 @@ pub(super) fn open_with(
     let (name, ole, si) = super::listing::container_of(&mut fs, limits)?;
     let sm = member(&mut fs, si)?;
     let scan_len = sm.dim;
+    let embedded = sm.name.is_empty();
     // the SHA-1 of the `.wiff.scan` when the fingerprints were already taken (`upload::impronte`, `known_fingerprints`): the header does not read the whole file again
     let scan_sha1 = sm.sha1.take().filter(|s| !s.is_empty()).map(Some);
+    // spectra inside the `.wiff` have no file of their own to name in the mzML
+    let scan_sha1 = if embedded { Some(None) } else { scan_sha1 };
     let mut scan = std::mem::replace(&mut sm.data, Box::new(Vec::<u8>::new()));
-    let membro = u16::try_from(si).unwrap_or(0);
+    let membro = u16::try_from(if embedded { 0 } else { si }).unwrap_or(0);
     let (mut parti, mut campioni, mut total) = (Vec::new(), Vec::new(), 0u64);
     let mut raw_names = Vec::new();
     let ids = samples(&ole);
     let only = match pick {
         Pick::Pos(p) => p,
-        Pick::Id(None) => Some(0),
+        Pick::Id(None) | Pick::Probe => Some(0),
         Pick::Id(Some(id)) => ids.iter().position(|&s| s == id),
     };
     for (i, s) in ids.into_iter().enumerate() {
@@ -363,14 +377,14 @@ pub(super) fn open_with(
         let mut part = Part::new(w);
         // a sample the engine cannot read is left unbuilt: `pronta` refuses it when it is asked for, the others open
         if !listing && only.is_none_or(|c| c == i) && part.w.readable().is_ok() {
-            build(&mut part, &mut scan, scan_len, membro)?;
+            let whole = !matches!(pick, Pick::Probe);
+            isolate(
+                blocks(&mut part, &mut scan, scan_len, membro, whole),
+                &mut part.w.failure,
+            )?;
         }
         let (scans, size) = super::listing::counts_of(listing, &part);
-        raw_names.push((
-            s,
-            ole.read(&format!("{SAMPLES}Sample{s}/SampleDABE/DATA"))
-                .and_then(|b| crate::method_wiff::counted_strings(&b).into_iter().next()),
-        ));
+        raw_names.push((s, stated_name(&ole, s)));
         campioni.push(Sample {
             id: s,
             name: String::new(),
@@ -394,12 +408,8 @@ pub(super) fn open_with(
     if !listing {
         Wiff::all_refused(parti.iter().map(|p| &p.w))?;
     }
-    for (c, n) in campioni
-        .iter_mut()
-        .zip(super::names::display_names(&name, &raw_names))
-    {
-        c.name = n;
-    }
+    let names = super::names::display_names(&name, &raw_names);
+    campioni.iter_mut().zip(names).for_each(|(c, n)| c.name = n);
     Ok(Box::new(WiffReader {
         ole,
         name,
@@ -410,6 +420,7 @@ pub(super) fn open_with(
         unindexed,
         parts: parti,
         scan_sha1,
+        embedded,
     }))
 }
 
@@ -421,10 +432,17 @@ pub(super) fn build(
     scan_len: u64,
     member: u16,
 ) -> Result<()> {
-    isolate(blocks(p, scan, scan_len, member), &mut p.w.failure)
+    isolate(blocks(p, scan, scan_len, member, true), &mut p.w.failure)
 }
 
-fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) -> Result<()> {
+/// Not `whole`: only what `variant` needs is read (`probe::step`), and the index stops there.
+fn blocks(
+    p: &mut Part,
+    scan: &mut Box<dyn ReadAt>,
+    scan_len: u64,
+    member: u16,
+    #[cfg_attr(not(feature = "sciex"), allow(unused_variables))] whole: bool,
+) -> Result<()> {
     let w = &p.w;
     // each block is read whole, its points checked against its bytes: the window stops where the last block's own length ends (the last block of the file
     // runs to its end, a window there would read 1 MB per injection)
@@ -435,6 +453,14 @@ fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) 
     #[cfg(feature = "sciex")]
     let (mut other, mut mrm_seen) = (false, vec![false; w.experiments.len().max(1)]);
     for (i, r) in w.records.iter().enumerate() {
+        #[cfg(feature = "sciex")]
+        if !whole && !r.cut(scan_len) {
+            match probe::step(w, (&mut win, scan_len), r, (&tally, other), &mrm_seen)? {
+                Step::Read => {}
+                Step::Skip => continue,
+                Step::Stop => break,
+            }
+        }
         // a block cut by the end of the file is counted by `missing`, never read short
         let points = if r.cut(scan_len) {
             None

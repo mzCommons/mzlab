@@ -164,7 +164,7 @@ pub(super) fn detect() -> Step {
     params.extend(isotope_params());
     Step {
         // 2: `max_gap` counts the missed scans (1 counted the scan distance); `flow::migrate` converts a saved @1
-        version: 2,
+        version: 3,
         cv: Some("MS:1000035"),
         ins: vec![Port::new("index", DataType::Mzidx, "Scan index")
             .many()
@@ -263,8 +263,13 @@ fn trace_choices() -> Vec<Param> {
     vec![
         Param::choice("area_from", "Area from", &["channel", "window", "xic"])
             .default_str("xic")
-            .doc("Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; window (the former default) sums every point of the quality window over the row's scans.")
+            .doc("Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; an area from the foot is always this one; window (the former default) sums every point of the quality window over the row's scans.")
             .tip("Xic integrates the quality trace by trapezoid on the real retention times; window sums it over the row.")
+            .advanced(),
+        Param::choice("area_base", "Area base", &["foot", "zero"])
+            .default_str("foot")
+            .doc("Foot measures each peak above the line between its two feet: the median of the 10 scans beyond each side, with the limits drawn in to where the signal meets it. Zero counts everything down to zero, background included, with the area of area_from.")
+            .tip("Foot takes the background under each peak out of its area; zero counts everything down to zero.")
             .advanced(),
         Param::choice("stitch", "Stitch", &["strict", "wide"])
             .default_str("wide")
@@ -287,6 +292,12 @@ fn noise_gates() -> Vec<Param> {
             .default_num(0.0)
             .doc("A feature whose apex is below this many times the noise of its flanks is dropped; 0 = off")
             .tip("Drops features below this S/N (apex over the flank median, divided by 1.4826 MAD of the raw flanks).")
+            .advanced(),
+        Param::number("min_sigma", "Minimum significance")
+            .min(0.0)
+            .estimate()
+            .doc("A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off; left empty, 5 where the levels of a unit-resolution file are measured, else 0")
+            .tip("Drops features that random noise can make; left empty, 5 on unit-resolution data and 0 at high resolution.")
             .advanced(),
         grid_touch_param(),
     ]

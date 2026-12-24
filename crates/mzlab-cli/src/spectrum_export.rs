@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use mzlab_core::ei;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
@@ -12,19 +13,23 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as MGF, MSP, a MassBank record or a SIRIUS .ms (spectrum-export/1).
 
-usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
+usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
        mzlab-cli spectrum export --spectrum SPECTRUM.json --format FORMAT [...]
        mzlab-cli spectrum export [FILE] --options [--out PATH]
 
   --format FORMAT   the file to write (mgf, msp, massbank, sirius, amdis: the NIST MSP library AMDIS imports, nominal masses, base peak 999, RT in minutes; use --ms-level 1 for an EI scan)
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
-  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ...} or {spectra: [...]};
+  --rt A,B      the mean spectrum of the scans from A to B (as `spectrum get --rt A,B`): a direct infusion, or the width of a peak. The record names the scans
+                (first-last) and the energy and activation they share. Scans of several precursors: exit 5, give --precursor MZ
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, charge, ce, nce, act, ei, ...} or {spectra: [...]};
                 for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export
   --options     the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest
   --adduct A    the adduct of the precursor ([M+H]+, [M+Na]+, [M+NH4]+, [M+K]+, [M-H2O+H]+, [M-H]-, [M+Cl]-, [M+HCOO]-, [M+CH3COO]-); without it
                 MSP and SIRIUS take the polarity's [M+H]+ or [M-H]- and say so (warning on stderr, `warnings` and `adduct.source` in the document)
+                (not the MSP of a scan with no precursor or of a GC-MS file with an electron ionization source: that one says IONIZATION: EI)
   --set N=V     lr=true (no names in the file), name, formula, smiles, inchikey, inchi, cls, contributor, id, authors, license, instrument, itype,
-                comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas
+                comment, date (YYYY.MM.DD, default today, UTC); repeat the option, a value may hold commas. A MassBank record uses them all,
+                MSP name, formula, inchikey and smiles, AMDIS and SIRIUS name and formula, MGF none of them
   --json        the spectrum-export/1 document on stdout instead of the file text
   --out PATH    write the file text (or the document) there
 
@@ -81,7 +86,9 @@ fn params(p: &Parsed) -> std::result::Result<String, String> {
 /// The spectrum document of the scan asked for: the route's peaks and what the scan record says about the precursor, time, energy and activation.
 pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result<String> {
     let a = asked(s, at, Some(level), None)?;
-    let i = a.sid.ok_or_else(|| s.routes.unanswered(level))?;
+    let Some(i) = a.sid else {
+        return super::window::document(s, a.level, a.window, &a.pairs);
+    };
     // a high-resolution file is read by `/api/scan` (its own centroids and precursor); the index alone answers the low-resolution routes
     let q = super::query(&a.pairs);
     let (text, hr) = match s.routes.handle("/api/spectrum", &q)? {
@@ -107,12 +114,13 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
     let mut o = Out::default();
     o.raw("{\"mz\":").floats(&mz).raw(",\"it\":").floats(&y);
     let prec = if hr {
-        v.get("prec").and_then(Value::f64)
+        // `ion`: the isolated ion, when the file's selected ion is a wrong guess
+        v.get("ion").or_else(|| v.get("prec")).and_then(Value::f64)
     } else {
         sc.precursor
     };
     o.raw(",\"prec\":").opt(prec);
-    o.raw(",\"rt\":").num(sc.rt);
+    o.raw(",\"rt\":").num(s.routes.idx.stated(sc.rt));
     o.raw(",\"sid\":").int(sc.number(i));
     o.raw(",\"file\":").str(&s.name);
     o.raw(",\"polarity\":").int(i64::from(sc.polarity));
@@ -120,12 +128,45 @@ pub(super) fn spectrum_of(s: &mut extract::Sample, at: &At, level: u8) -> Result
     if let Some(z) = sc.charge {
         o.raw(",\"charge\":").int(z);
     }
+    if let (2, Some((lo, hi))) = (sc.level, sc.iso) {
+        let (survey, fragments): (Vec<_>, Vec<_>) = s
+            .routes
+            .idx
+            .scans
+            .iter()
+            .filter(|scan| scan.level > 0)
+            .partition(|scan| scan.level == 1);
+        if let (Some((kind @ ("DIA" | "DDA"), _)), _) =
+            mzlab_core::acquisition::of_file(&survey, &fragments)
+        {
+            o.raw(",\"acquisition\":")
+                .str(kind)
+                .raw(",\"window_lo\":")
+                .num(lo)
+                .raw(",\"window_hi\":")
+                .num(hi);
+        }
+    }
     o.raw(",\"ce\":").opt(sc.collision_energy);
     if s.routes.nce() {
         o.raw(",\"nce\":true"); // a normalized energy (%), not eV
     }
     o.raw(",\"act\":").str(sc.act.as_deref().unwrap_or(""));
+    o.raw(ei_member(s));
     Ok(o.raw("}").0.clone())
+}
+
+/// The member of a spectrum document of an electron ionisation file: its export assumes no protonated molecule.
+pub(super) fn ei_member(s: &mut extract::Sample) -> &'static str {
+    let ei = s.routes.idx.scans.iter().any(|x| ei::in_filter(&x.filter))
+        || s.mzml
+            .metadata()
+            .is_ok_and(|m| ei::in_components(&m.components));
+    if ei {
+        ",\"ei\":true"
+    } else {
+        ""
+    }
 }
 
 /// The stderr lines of the warnings and errors of a document, as the catalogue says them.
@@ -146,7 +187,18 @@ fn notes(doc: &Value) -> String {
     s
 }
 
-/// Where the scan is: `--rt MIN` (nearest) or `--scan NO`; a usage error is the outcome to return.
+/// `--precursor MZ`, which only a window takes; a usage error is the outcome to return.
+pub(super) fn precursor_of(p: &Parsed, at: &At) -> std::result::Result<Option<f64>, Outcome> {
+    let v = p.num("--precursor").map_err(|e| Outcome::fail(&e))?;
+    if v.is_some() && !matches!(at, At::Window(..)) {
+        return Err(Outcome::fail(
+            "--precursor picks the scans of a window: give --rt A,B",
+        ));
+    }
+    Ok(v)
+}
+
+/// Where the scan is: `--rt MIN` (nearest), `--rt A,B` (the mean of the window) or `--scan NO`; a usage error is the outcome to return.
 pub(super) fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
     match (p.get("--rt"), p.get("--scan")) {
         (Some(_), Some(_)) => Err(Outcome::fail("give --rt or --scan, not both")),
@@ -155,9 +207,10 @@ pub(super) fn scan_at(p: &Parsed) -> std::result::Result<At, Outcome> {
             .parse()
             .map(At::Scan)
             .map_err(|_| Outcome::fail("--scan needs a scan number")),
-        (Some(r), None) => match r.parse::<f64>() {
-            Ok(v) if v.is_finite() => Ok(At::Nearest(v)),
-            _ => Err(Outcome::fail("--rt needs minutes")),
+        (Some(r), None) => match p.window() {
+            Ok(Some((a, b))) if r.contains(',') => Ok(At::Window(a, b)),
+            Ok(Some((a, _))) => Ok(At::Nearest(a)),
+            _ => Err(Outcome::fail("--rt needs minutes: A or A,B")),
         },
     }
 }
@@ -169,6 +222,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
             .map_err(|e| Error::new("err.export.read").with("path", format!("{f}: {e}"))),
         (None, [file]) => {
             let at = scan_at(p)?;
+            let precursor = precursor_of(p, &at)?;
             let level = match p.get("--ms-level") {
                 None => 2,
                 Some(_) => p.level().map_err(|e| Outcome::fail(&e))?,
@@ -179,6 +233,7 @@ fn spectrum_doc(p: &Parsed) -> std::result::Result<Result<String>, Outcome> {
                 .map_err(|e| Outcome::fail(&e))?;
             extract::with_tmp("spectrum-export", |tmp| {
                 let mut s = extract::open_sample(&file, sample, tmp)?;
+                s.precursor = precursor;
                 spectrum_of(&mut s, &at, level)
             })
         }
@@ -221,6 +276,7 @@ pub fn export(args: Vec<String>) -> Outcome {
         "--rt",
         "--scan",
         "--ms-level",
+        "--precursor",
         "--sample",
         "--adduct",
         "--set",

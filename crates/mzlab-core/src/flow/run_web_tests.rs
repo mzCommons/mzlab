@@ -270,3 +270,65 @@ fn the_lost_of_an_index_is_recorded_as_its_warning_and_the_note_of_its_file() {
     assert_eq!(page, said);
     assert_ne!(page, with("\"x\":1"), "a report without lost says nothing");
 }
+
+#[test]
+fn the_plan_of_the_route_has_the_hash_the_record_names() {
+    let r = Reporting {
+        reports: Mutex::new(Vec::new()),
+        tab_fails: false,
+        rich: false,
+    };
+    execute(&parse(text().as_bytes()).unwrap(), &registry(), &r, 1).unwrap();
+    let jobs = format!("[{}]", r.reports.into_inner().unwrap().join(","));
+    let (_, want) = record_jobs(text().as_bytes(), &registry(), &jobs).unwrap();
+    // the text of the page is not the one `flow run` writes: the route gives the written one
+    let body = format!("{{\"plan\":{}}}", Out::default().str(&text()).0);
+    let got = route("plan", &body, &agent()).unwrap();
+    assert_eq!(got, want);
+    assert_ne!(got, text());
+}
+
+#[test]
+fn a_link_without_t0_says_so() {
+    let ask = |first: &str, time: Option<f64>| {
+        let mut rows = vec![
+            crate::samples::Sample::new("a.mzML", "", 1),
+            crate::samples::Sample::new("b.mzML", "", 2),
+        ];
+        rows[0].kind = first.into();
+        rows[1].set_time(time, "min");
+        let samples = crate::samples::to_json(&rows);
+        let mut body = Out::default();
+        body.raw("{\"samples\":").str(&samples);
+        body.raw(",\"names\":[\"a.mzML\",\"b.mzML\"]}");
+        route("link_warnings", &body.0, &agent()).unwrap()
+    };
+    assert_eq!(ask("t0", Some(10.0)), "[]");
+    assert_eq!(ask("blank", Some(10.0)), "[\"warn.flow.link.noT0\"]");
+    let both = "[\"warn.flow.link.noT0\",\"warn.flow.link.noTimes\"]";
+    assert_eq!(ask("blank", None), both);
+}
+
+#[test]
+fn the_papers_of_a_step_are_in_the_record_of_a_registry_read_from_json() {
+    let mut steps = registry();
+    steps[1].references = vec![crate::step::Reference {
+        doi: "10.1000/x",
+        citation_key: "rossi2020made",
+        note: "invented",
+    }];
+    let r = Reporting {
+        reports: Mutex::new(Vec::new()),
+        tab_fails: false,
+        rich: false,
+    };
+    let native = execute(&parse(text().as_bytes()).unwrap(), &steps, &r, 1).unwrap();
+    let reg = crate::step::json::registry_json(&steps);
+    let jobs = format!("[{}]", r.reports.into_inner().unwrap().join(","));
+    let plan = Out::default().str(&text()).0.clone();
+    let body = format!("{{\"plan\":{plan},\"registry\":{reg},\"jobs\":{jobs}}}");
+    let web = route("prov", &body, &agent()).unwrap();
+    assert!(web.contains("\"references\":[\"rossi2020made\"]"), "{web}");
+    let keys = |p: &str| p[p.find("\"references\"").unwrap()..].to_string();
+    assert_eq!(keys(&web), keys(&prov_json(&agent(), None, &native)));
+}

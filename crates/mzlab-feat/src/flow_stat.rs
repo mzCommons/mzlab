@@ -1,9 +1,9 @@
 //! The texts of `table.stats@1` (`stat/1`: Welch, ANOVA, BH), `table.pca@1` (the answer of the PCA engine `api/stat/pca`) and `table.kmd@1` (Kendrick mass defect
 //! and series). Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call them, so they write the same bytes.
-//! Columns are matched to the samples file by name, else by SHA-256 (`samples::columns`).
+//! Columns are matched to the samples file by SHA-256, else by name (`samples::columns`).
 
 use crate::aligned::{Aligned, CELL_NA};
-use crate::samples::{columns, samples_of, Sample};
+use crate::samples::{columns, inputs_in, samples_of, taken_by_name, with_by_name, Sample};
 use crate::stat::{
     compare, comparisons_from_design, fold_reinjections, kmd_json, layout_with, leave_unscaled,
     mixed_times, pca_json, reinjection_bases, sample_injections, write_stats, StatsOpts, Warning,
@@ -65,11 +65,11 @@ pub fn stats_text(
     design: &[u8],
 ) -> Result<String> {
     let (t, meta) = read_table(table)?;
-    let inputs = origin_from_meta(&meta).inputs;
+    let inputs = inputs_in(origin_from_meta(&meta), samples);
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }
-    let cols = columns(&inputs, &samples_of(samples)?);
+    let cols = columns(&inputs, &samples_of(samples)?)?;
     let design = design::from_json(design)?;
     let mean = reinjections_mean(params)?;
     let mut lay = layout_with(&cols, &design, mean);
@@ -112,7 +112,8 @@ pub fn stats_text(
         });
     }
     out.warnings.extend(mixed_times(&cols, &lay));
-    Ok(write_stats(&out, &lay))
+    let text = write_stats(&out, &lay);
+    Ok(with_by_name(text, &taken_by_name(&inputs, &cols)))
 }
 
 /// The `warn.*` keys a `stat/1` text earns: `warn.stats.nothingCompared` when it holds no comparison (a design with one unnamed group, no factor column set),
@@ -228,11 +229,11 @@ fn name_unscaled(mut text: String, unscaled: &[bool], features: i64) -> String {
 /// some of the others is not used; both are named (`unscaled`, `unscaled_features`) when there are any.
 pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Result<String> {
     let (t, meta) = read_table(table)?;
-    let inputs = origin_from_meta(&meta).inputs;
+    let inputs = inputs_in(origin_from_meta(&meta), samples);
     if inputs.len() != t.n_files {
         return Err(Error::new("error.badStatInput"));
     }
-    let cols = columns(&inputs, &samples_of(samples)?);
+    let cols = columns(&inputs, &samples_of(samples)?)?;
     let mean = reinjections_mean(params)?;
     let bases = reinjection_bases(&cols);
     // a re-injection is no sample of its own: left out, or folded into its first injection (`mean`)
@@ -285,7 +286,8 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     }
     o.raw("}");
     let text = pca_json(o.0.as_bytes()).map_err(|e| engine_error(&e))?;
-    Ok(name_unscaled(text, &unscaled, partial))
+    let text = name_unscaled(text, &unscaled, partial);
+    Ok(with_by_name(text, &taken_by_name(&inputs, &cols)))
 }
 
 /// The `kmd` text of the rows of `table` under the parameters of the job (`unit`, `tol_mda`, `min_members`).

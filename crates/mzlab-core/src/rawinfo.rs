@@ -65,7 +65,7 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
         return r.raw_companions_route(q);
     }
     if path == "/api/specsum" {
-        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `rawxic`
+        // a channel: the engine resolves it to scan ranges first, as the site's worker asks the engine before the lazy `raw`
         if q.some("channel").is_none() {
             return r.spec_sum_route(q);
         }
@@ -81,6 +81,9 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
     }
     if path == "/api/specpeak" {
         return r.spec_peak_route(q);
+    }
+    if path == "/api/specions" {
+        return r.spec_ions_route(q);
     }
     r.handle(path, q)
 }
@@ -147,7 +150,7 @@ impl<R: ReadAt> Routes<R> {
             Some(a.map_or((s.1, s.1), |(lo, hi)| (lo.min(s.1), hi.max(s.1))))
         });
         o.raw("],\"rt\":");
-        match rt {
+        match rt.filter(|_| !self.idx.no_times()) {
             Some((a, b)) => o.rounded(&[a, b], 4),
             None => o.raw("null"),
         };
@@ -183,7 +186,10 @@ impl<R: ReadAt> Routes<R> {
         };
         o.raw(",\"probe\":").raw(&probe_json(p.as_ref(), probe));
         o.raw(",\"grid\":").raw(&grid_json(p.as_ref()));
-        o.raw(",\"ion_quantum\":").raw(&quantum_json(p.as_ref()));
+        o.raw(",\"ion_quantum\":").raw(&match &p {
+            Some(p) => self.counting(p, probe)?.json,
+            None => quantum_json(None),
+        });
         o.raw(",\"mass_offset\":");
         match offset {
             None => o.raw("{\"status\":\"not_measured\",\"how\":\"--offset-ion MZ[@RT]\"}"),
@@ -229,8 +235,11 @@ impl<R: ReadAt> Routes<R> {
                 _ => "both",
             });
             o.raw(",\"n_scans\":").int(i64::from(ch.n));
-            o.raw(",\"rt_min\":").num(round(ch.rt.0, 4));
-            o.raw(",\"rt_max\":").num(round(ch.rt.1, 4)).raw("}");
+            o.raw(",\"rt_min\":")
+                .num(round(self.idx.stated(ch.rt.0), 4));
+            o.raw(",\"rt_max\":")
+                .num(round(self.idx.stated(ch.rt.1), 4))
+                .raw("}");
         }
         o.raw("]");
         o.0
@@ -294,7 +303,7 @@ pub fn probe_index<R: ReadAt>(
         scans: Vec::new(),
         inten: Vec::new(),
     };
-    let Some(si) = idx.section_of(level, pol) else {
+    let Some(si) = idx.trace_section(level, pol) else {
         return Ok(p);
     };
     let n_scans = idx.sections[si].n_scans;
@@ -413,8 +422,13 @@ pub fn quantum_of(p: Option<&Probe>) -> Option<Quantum> {
 
 /// `ion_quantum`: cps per ion when the quantum is accepted (else `null`, with the candidate and its evidence).
 pub fn quantum_json(p: Option<&Probe>) -> String {
+    quantum_text(quantum_of(p))
+}
+
+/// `quantum_json` of a quantum already looked for.
+pub(crate) fn quantum_text(q: Option<Quantum>) -> String {
     let mut o = Out::default();
-    let Some(q) = quantum_of(p) else {
+    let Some(q) = q else {
         return "{\"cps\":null,\"candidate\":null,\"support\":null,\"n_positive\":0,\"median_ions\":null,\"method\":\"min_positive_or_step\",\"status\":\"none\"}".into();
     };
     o.raw("{\"cps\":");

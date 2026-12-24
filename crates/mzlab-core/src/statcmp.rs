@@ -234,6 +234,22 @@ struct BlankCourse {
     times: Vec<f64>,
 }
 
+fn blank_summary(a: &[f64], p: &Plan, bc: &BlankCourse) -> (Option<f64>, Option<f64>) {
+    let blank = p
+        .blank
+        .iter()
+        .map(|&i| a[i])
+        .filter(|v| v.is_finite())
+        .reduce(f64::max);
+    let (bt, by): (Vec<_>, Vec<_>) = bc
+        .times
+        .iter()
+        .zip(&bc.cols)
+        .filter_map(|(&t, &i)| a[i].is_finite().then_some((t, a[i])))
+        .unzip();
+    (blank, spearman(&bt, &by))
+}
+
 /// The row of feature `f` and its class, from the line `d` that `statref` gave.
 fn feature_row(
     inp: &CmpIn,
@@ -243,36 +259,39 @@ fn feature_row(
     f: usize,
     pc: f64,
 ) -> (Value, &'static str) {
-    let get = |k: &str| d.get(k).and_then(Value::f64).unwrap_or(0.0);
+    let get = |k: &str| d.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
     let (ref_level, max_treated) = (get("ref_level"), get("treated_max"));
     let a = &inp.matrix[f];
-    let blank_max = p.blank.iter().fold(0.0f64, |m, &i| m.max(a[i]));
-    let by: Vec<f64> = bc.cols.iter().map(|&i| a[i]).collect();
-    let blank_rho = if bc.times.len() >= 3 {
-        spearman(&bc.times, &by)
-    } else {
-        None
-    };
+    let (blank, blank_rho) = blank_summary(a, p, bc);
+    let blank_max = blank.unwrap_or(0.0);
     let r_ref = ratio(max_treated, ref_level, pc);
     // without blank columns there is no blank ratio and the blank rules are skipped
-    let r_blank = (!p.blank.is_empty()).then(|| ratio(max_treated, blank_max, pc));
+    let r_blank = blank.map(|v| ratio(max_treated, v, pc));
     let absent = d
         .get("absent_in_reference")
         .and_then(Value::bool)
         .unwrap_or(false);
     let shape = d.get("shape").and_then(Value::str);
-    let (class, why) = classify(
-        max_treated,
-        pc,
-        r_ref,
-        r_blank,
-        absent,
-        shape,
-        blank_max,
-        blank_rho,
-        p.factor,
-        p.rho_min,
-    );
+    let (class, why) = if !ref_level.is_finite() {
+        ("unavailable", vec!["missing_reference"])
+    } else if !max_treated.is_finite() {
+        ("unavailable", vec!["missing_treated"])
+    } else if !p.blank.is_empty() && blank.is_none() {
+        ("unavailable", vec!["missing_blank"])
+    } else {
+        classify(
+            max_treated,
+            pc,
+            r_ref,
+            r_blank,
+            absent,
+            shape,
+            blank_max,
+            blank_rho,
+            p.factor,
+            p.rho_min,
+        )
+    };
     let file = d
         .get("max_file")
         .and_then(Value::f64)
@@ -293,7 +312,10 @@ fn feature_row(
         .put("ratio_blank", opt(r_blank))
         .n("log2fc_ref", libm::log2(r_ref))
         .put("log2fc_blank", opt(r_blank.map(libm::log2)))
-        .b("absent_in_reference", absent)
+        .put(
+            "absent_in_reference",
+            d.get("absent_in_reference").cloned().unwrap_or(Value::Null),
+        )
         .put("shape", shape.map_or(Value::Null, text))
         .put("rho", d.get("rho").cloned().unwrap_or(Value::Null))
         .put("blank_rho", opt(blank_rho))
@@ -354,7 +376,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .map(|&i| p.cols[i].time.unwrap_or(0.0))
         .collect();
     let bc = BlankCourse { cols, times };
-    let mut counts = [0i64; 5];
+    let mut counts = [0i64; 6];
     let mut rows = Vec::with_capacity(inp.matrix.len());
     for (f, d) in diff
         .get("rows")
@@ -364,7 +386,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .enumerate()
     {
         let (row, class) = feature_row(inp, &p, &bc, d, f, row_pc.as_ref().map_or(pc, |v| v[f]));
-        counts[CLASSES.iter().position(|c| *c == class).unwrap_or(3)] += 1;
+        counts[CLASSES.iter().position(|c| *c == class).unwrap_or(5)] += 1;
         rows.push(row);
     }
     let used = row_pc.as_ref().map(|v| {
@@ -387,6 +409,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
     choices.push(choice("file_response", ev.value, &ev.reason));
     let cnt = CLASSES
         .iter()
+        .chain((counts[5] > 0).then_some(&"unavailable"))
         .zip(counts)
         .fold(Obj::new(), |o, (c, k)| o.put(c, int(k)))
         .done();

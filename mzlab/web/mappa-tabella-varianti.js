@@ -30,7 +30,7 @@ function trialPlan(z, files, t, preset) {
   plan.inputs = files.map(name => ({ name, sha256: "", type: "mzml" }));
   const src = F.findStep(plan, "spectra.centroid"); if (src) src.in.source = files.map(n => "file:" + n);
   F.setPreset(F.findStep(plan, "features.detect"), preset);
-  const set = (/** @type {string} */ id, /** @type {Record<string, any>} */ v) => { const inst = F.findStep(plan, id), step = S.reg.byId.get(id); for (const [k, x] of Object.entries(v)) F.setParam(inst, step, k, x); };
+  const set = (/** @type {string} */ id, /** @type {Record<string, any>} */ v) => { const inst = F.findStep(plan, id), step = S.reg.byId.get(id); for (const [k, x] of Object.entries(v)) F.setParam(inst, step, k, x, false); };
   set("features.detect", { floor: t.floor, min_height: t.min_height, min_points: t.min_points });
   if (t.ppm != null) set("features.align", { ppm: t.ppm });
   return { ...S, plan, history: [], future: [], problems: [] };

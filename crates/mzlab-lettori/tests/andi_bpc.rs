@@ -79,6 +79,11 @@ fn one_pass(points: fn(usize) -> Vec<(f64, f64)>, n: usize) -> u64 {
     read_items.get()
 }
 
+/// A file that names no analyzer has 12 scans looked at for its resolution (`scantable::resolution`), whatever its length.
+fn look(pass: u64, n: usize) -> u64 {
+    12 * pass / n as u64
+}
+
 fn bits(v: &[f64]) -> Vec<u64> {
     v.iter().map(|x| x.to_bits()).collect()
 }
@@ -91,7 +96,8 @@ fn index_and_bpc_decode_each_scan_once() {
     let (mut l, read_items) = counted(points, n, true);
     let (read_one, _) = index_and_bpc(&mut *l, &read_items);
     assert_eq!(
-        read_one, pass,
+        read_one,
+        pass + look(pass, n),
         "bytes of points read: {read_one}, one pass: {pass}"
     );
     // asked again: still nothing read
@@ -107,7 +113,7 @@ fn without_total_intensity_the_index_tic_also_leaves_the_bpc() {
     let (mut l, read_items) = counted(points, n, false);
     let (read_one, _) = index_and_bpc(&mut *l, &read_items);
     // one pass sums the TIC of the index, one builds the rows; the BPC reads nothing more
-    assert_eq!(read_one, 2 * passata);
+    assert_eq!(read_one, 2 * passata + look(passata, n));
 }
 
 /// Ties, all-zero, empty, negative and NaN points; m/z out of order every fifth scan.
@@ -194,5 +200,37 @@ fn a_nan_intensity_gives_in_the_bpc_what_it_gave_before() {
         let bpc = l.chromatogram(0, "BPC").unwrap().intensity;
         assert_eq!(bits(&bpc), bits(&bpc0));
         assert_eq!(bpc[5], 2.0);
+    }
+}
+
+#[test]
+fn an_interleaved_click_reads_each_point_once_even_across_windows() {
+    fn run(k: usize) -> Vec<(f64, f64)> {
+        let n = if k == 1 { 32771 } else { 17 };
+        (0..n)
+            .map(|i| (50. + i as f64 / 128., (i % 41 + k) as f64))
+            .collect()
+    }
+    for declared in [true, false] {
+        let (mut reader, bytes) = counted(run, 3, declared);
+        bytes.set(0);
+        let trace = reader.index(0).unwrap().to_vec();
+        let cold = bytes.replace(0);
+        assert_eq!(trace, reader.index(0).unwrap());
+        assert_eq!(bytes.get(), 0);
+        let mut clicks = 0;
+        for k in [2, 1, 0, 1] {
+            let spectrum = reader.scan(0, k).unwrap();
+            let expected = run(k);
+            assert_eq!(trace[k].tic, expected.iter().map(|p| p.1).sum::<f64>());
+            assert_eq!(spectrum.mz.len(), expected.len());
+            for (i, (x, y)) in expected.iter().enumerate() {
+                assert_eq!((spectrum.mz[i], spectrum.intensity_f64(i)), (*x, *y));
+            }
+            clicks += bytes.replace(0);
+        }
+        eprintln!("declared={declared} cold={cold} clicks={clicks}");
+        assert_eq!(clicks, 8 * (2 * 32771 + 2 * 17));
+        assert_eq!(cold, if declared { 0 } else { 8 * (32771 + 2 * 17) });
     }
 }

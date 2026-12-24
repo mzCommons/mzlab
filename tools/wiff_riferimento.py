@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cfb_write  # noqa: E402
 import wiff_dispersione  # noqa: E402
+import wiff_fill_time  # noqa: E402
 import wiff_dispositivi  # noqa: E402
 
 MARKER = b"\xfe\xff\xff\xff\x02\x00\x00\x00"
@@ -60,9 +61,9 @@ RANGES = {1: [HEAD[:4]], 2: [HEAD[:4], HEAD[4:]], 3: [HEAD[:4], HEAD[4:], [320.0
           4: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0], [450.02, 800.0, 0.06, 150000.0]]}  # 4: a version no real file verified (one more range)  # the ranges of the block versions (the 3200 writes 2)
 
 
-def scan_block(points, version=2) -> bytes:
-    data = encode(points)
-    block = MARKER[:4] + struct.pack("<I", version) + b"".join(struct.pack("<4d", *r) for r in RANGES.get(version, RANGES[2])) + struct.pack("<I", len(points)) + data
+def scan_block(points, version=2) -> bytes:  # `version`: a block version, or the ranges themselves
+    data, ranges = encode(points), version if isinstance(version, list) else RANGES.get(version, RANGES[2])
+    block = MARKER[:4] + struct.pack("<I", len(ranges) if ranges is version else version) + b"".join(struct.pack("<4d", *r) for r in ranges) + struct.pack("<I", len(points)) + data
     return block if points else block + bytes(4)
 
 
@@ -226,6 +227,7 @@ def main():
     energia = energy(out)
     dispersione = wiff_dispersione.spread(out, Writer, header, ion_spray, FULL, PRODUCT)
     wiff_dispersione.damaged(out, Writer, header, FULL, PRODUCT)
+    wiff_fill_time.fill_time(out, Writer, header)
     unindexed(out)
     transizioni = transitions(out)
     programmati = scheduled(out)
@@ -369,6 +371,7 @@ def scheduled(out: Path):
     w = Writer()
     w.sample(1, blocks, method)
     w.save(out, "programmati")
+    from wiff_scheduled_windows import own_windows; own_windows(out, Writer, mrm_method, blocks, method)  # noqa: E402,E702
     return {"targets": [t[2] for t in sched], "window_s": 60}
 
 
@@ -405,16 +408,16 @@ def variants(out: Path):
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(15, 30.0), "Period1/Experiment0/ExperimentHeader": header(15, 30.0)}, log="QTRAP 6500+")
     w.save(out, "periods")
     refusals["periods"] = "periods=2"
-    w = Writer()  # one pair, three samples: read, acquired nothing (no Idx), refused (an enhanced-resolution experiment, a scan type no reader reads): the listing tells the refused one from the empty one
+    w = Writer()  # one pair, three samples: read, acquired nothing (no Idx), refused (an enhanced multi-charge experiment, a scan type no reader reads): the listing tells the refused one from the empty one
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(15, 30.0)})
     w.sample(2, [])
     del w.streams["SampleSubtree/Sample2/Idx"]
-    w.sample(3, one, {"Experiment0/ExperimentHeader": header(12, 0.0)})
+    w.sample(3, one, {"Experiment0/ExperimentHeader": header(16, 0.0)})
     w.save(out, "rifiutato")
-    w = Writer()  # an enhanced-resolution experiment (scan type 12: named in the table, never seen in a file)
-    w.sample(1, one, {"Experiment0/ExperimentHeader": header(12, 0.0)}, log="QTRAP 5500")
-    w.save(out, "er")
-    refusals["er"] = "scan type code 12 (experiment 1)"
+    w = Writer()  # an enhanced multi-charge experiment (scan type 16: named in the table, never seen in a file)
+    w.sample(1, one, {"Experiment0/ExperimentHeader": header(16, 0.0)}, log="QTRAP 5500")
+    w.save(out, "emc")
+    refusals["emc"] = "scan type code 16 (experiment 1)"
     w = Writer()  # an unknown code
     w.sample(1, one, {"Experiment0/ExperimentHeader": header(21, 0.0)}, log="QTRAP 5500")
     w.save(out, "code")

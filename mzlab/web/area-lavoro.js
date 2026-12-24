@@ -11,8 +11,10 @@ const SHEETLBL = {
   paint(/** @type {HTMLElement} */ tg, /** @type {HTMLElement} */ tl, /** @type {boolean} */ narrow) {
     tg.dataset.lbl = "1";      // from now on .tl holds the label (app.css shows .tln before)
     tg.style.minInlineSize = narrow ? "10em" : "";      // «Files (N)» (Data) and «Hide/Show panels» (Drawing) differ in width: the button, and the tabs after it, stay put between the two views
-    if (!narrow || S.view !== "data") { delete tg.dataset.sheet; return false; }
-    const txt = I18N.t("cmd.panel.files", { n: ST.files.length });
+    if (!narrow || S.view === "draw") { delete tg.dataset.sheet; return false; }
+    // the list is closed at this width: the button tells how far the first files have got
+    const busy = !S.sess && typeof PROGRESSO !== "undefined" && PROGRESSO.busy();
+    const txt = busy ? I18N.t("cmd.panel.filesBusy", { pc: PROGRESSO.state().pc }) : I18N.t("cmd.panel.files", { n: ST.files.length });
     delete tl.dataset.i18n; tl.textContent = txt; tg.dataset.sheet = "1";
     return true;
   },
@@ -20,6 +22,7 @@ const SHEETLBL = {
 };
 // a turn of the tablet or a resize across 900 px: the label (and the minimum width) of the toggle follow at once, not at the next view change
 if (typeof matchMedia === "function") matchMedia("(max-width:899.98px)").addEventListener("change", () => SHEETLBL.refresh());
+if (typeof PROGRESSO !== "undefined") PROGRESSO.subscribe(() => { if (!S.sess) SHEETLBL.refresh(); });
 const workQ = (/** @type {string} */ s) => /** @type {HTMLElement & { disabled: boolean }} */ (document.querySelector(s));
 // every panel was closed with the X of the toolbar: the files stay ticked but the landing shows until a panel or a file is opened again
 let closedAll = false;
@@ -38,7 +41,7 @@ function workState() {
 // rows of the sample table that are not removed files (a removed file keeps its row unticked until its notice closes: all removed = the landing)
 function workRows(/** @type {FileAperto[]} */ fs) {
   const src = (/** @type {FileAperto} */ f) => String(f.file).split("#")[0];
-  const gone = new Set(fs.filter(f => f.gone).map(src)), open = new Set(fs.filter(f => !f.gone).map(src));
+  const gone = new Set(fs.filter(f => f.gone).map(src)), open = new Set(fs.filter(f => !f.gone && !f._pre).map(src));
   return ST.files.some((/** @type {FileRiga} */ r) => open.has(r.name) || !gone.has(r.name));
 }
 
@@ -60,7 +63,7 @@ let openedData = NOMI.get("opening.imported") === "1";
 function syncWork(/** @type {boolean} */ force = false) {
   SHEETLBL.refresh();
   const w = workState(), ws = workQ("#v-workspace"), up = UPBUSY > 0 || OPENNOW.busy() > 0;
-  const none = typeof E === "undefined" || !E.files.some((/** @type {FileAperto} */ f) => !f.gone), tab = up || !none, sig = [w, none, up, !!S.sess, tab, workRows(typeof E !== "undefined" ? E.files : [])].join();
+  const none = typeof E === "undefined" || !E.files.some((/** @type {FileAperto} */ f) => !f.gone && !f._pre), tab = up || !none, sig = [w, none, up, !!S.sess, tab, workRows(typeof E !== "undefined" ? E.files : [])].join();
   // the card of the manual integrations follows the state written here (integrazioni-manuali.js); the provisional TIC of a first loading too (tic-provvisorio.js)
   const simtab = () => { /** @type {any} */ (window).MANINT?.sync(); /** @type {any} */ (window).TICPROV?.sync(); };
   if (sig === _workSig && !force) { simtab(); syncLeaf(none && !up); return; }
@@ -127,7 +130,8 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
 }, true);
 // «Sample table» of the side panel: the drop area and the table are one page. From the panels the button opens that page (the scroll of the panels is kept for «Back to work!»);
 // on the page it only scrolls the table under the header (smooth, instant with reduced motion) and puts the focus on its heading: nothing is re-rendered or switched.
-function tableToView() {
+// `opened`: «+» has just opened the page from the panels (its state is already "add", so it cannot be read here).
+function tableToView(opened = false) {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
   if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
   // from the panels the page is new: it is drawn already at the table (instant), a smooth scroll there would move the whole page up just after it appears
@@ -135,18 +139,22 @@ function tableToView() {
     t.hidden = false;
     if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   }
-  const fresh = S.sess && workState() === "panels";
-  if (fresh) {
-    STATO.aggiunta(true, "sample-table");
-    applyView(); window.scrollTo(0, 0);
-  }
+  const fresh = opened || (S.sess && workState() === "panels");
+  if (fresh && !opened) { STATO.aggiunta(true, "sample-table"); applyView(); }
+  if (fresh) window.scrollTo(0, 0);
   h.tabIndex = -1;
   t.scrollIntoView({ behavior: fresh ? "auto" : FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
-workQ("#samptab").onclick = tableToView;
-// «+» opens the same page the same way (eventi.js): one path, so both land at the same height
-/** @type {any} */ (window).tableToView = tableToView;
+workQ("#samptab").onclick = () => { if (S.view === "flow") setView("data"); tableToView(); };
+// «+» opens the same page the same way: one path, so both land at the same height, in the same turn as the click; the list of the methods comes after
+workQ("#addf").onclick = async () => {
+  if (S.view === "flow") setView("data");      // the page that adds files is in Data
+  if (!S.sess) { workQ("#drop").click(); return; }
+  const fresh = workState() === "panels";
+  STATO.aggiunta(true, "add-files"); applyView(); tableToView(fresh);
+  try { const d = await J("api/state"); if (d.methods) { ST.methods = d.methods; renderMethods(); } } catch (_) { /* the list stays as it was */ }
+};
 // a click on a file (side list or name in the table) leaves the one page for the panels: the file's own handler shows it, the state follows
 const leavePage = (/** @type {MouseEvent} */ e) => {
   if (!S.adding || !S.sess || !/** @type {HTMLElement} */ (e.target).closest(".fl:not(.up):not(.pr), [data-open]")) return;

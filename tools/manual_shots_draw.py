@@ -1,7 +1,7 @@
-"""Pictures of the Draw cards of the user documentation (docs/manual/tools/draw-check.md, draw-pieces.md and draw-search.md).
+"""Pictures of the Draw cards of the user documentation (docs/manual/tools/draw-check.md, draw-pieces.md, draw-search.md and draw-reactivity.md).
 
-Run through tools/manual_shots.py (names: draw-check, draw-cip, draw-search, draw-evidence, draw-cut, draw-mech). Every structure is a synthetic one written here or the
-invented fixture of tests/dati/hilite_disegno.json; no file is loaded. The cards live in the column on the left of the Drawing view: each picture is the whole window
+Run through tools/manual_shots.py (names: draw-check, draw-cip, draw-search, draw-evidence, draw-cut, draw-mech, draw-reactivity). Every structure is a synthetic one written here or the
+invented fixture of tests/dati/hilite_disegno.json; no file is loaded. The cards live in the panel on the left of the Drawing view: each picture is the whole window
 with the card of the topic open and scrolled into view.
 """
 from __future__ import annotations
@@ -135,8 +135,8 @@ def shot_cut(pg) -> None:
     pg.select_option("#lb-dec", "4")
     pg.keyboard.press("Escape")                                 # closes the Editor menu
     _draw(pg, "CC(C)N(C(=O)COc1nnc(s1)C(F)(F)F)c1ccc(F)cc1")
-    pg.frame_locator("#kframe").get_by_role("button", name="Bond cuts", exact=True).click()   # the tool of Ketcher's toolbar opens the card
-    pg.wait_for_selector("#cut-line", state="visible", timeout=15000)
+    pg.frame_locator("#kframe").locator('[data-palette="draw.cut.heading"]').click()            # the tool of the palette turns the cut line on
+    wait_for_js(pg, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'", 15000)
     x, y, dx, dy = _bond_point(pg, "C", "N")
     n = (dx * dx + dy * dy) ** 0.5
     ux, uy = -dy / n * 30, dx / n * 30                           # a line across the bond, perpendicular, 60 px long
@@ -155,15 +155,16 @@ def shot_mech(pg) -> None:
     """A half-head arrow from the radical of an ionised acetone to the C-C bond it breaks."""
     _open_draw(pg)
     wait_for_js(pg, "!!document.getElementById('mech-layer')", 60000)
-    pg.click("#draw-scheme")
     atoms = [("C", 0, 0), ("C", 1, 0), ("O", 1, 1), ("C", 2, 0)]
     mol = ("\n  test\n\n  4  3  0  0  0  0  0  0  0  0999 V2000\n"
            + "".join(f"{x:10.4f}{y:10.4f}    0.0000 {e:<3} 0  0  0  0  0  0  0  0  0  0  0  0\n" for e, x, y in atoms)
            + "  1  2  1  0\n  2  3  2  0\n  2  4  1  0\nM  CHG  1   3   1\nM  RAD  1   3   2\nM  END\n")
     pg.evaluate(f"m => {KJ}.setMolecule(m)", mol)
     wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 4", 30000)
-    pg.check("input[name=mech-kind][value=single]")
-    pg.click("#mech-arrow")
+    tool = pg.frame_locator("#kframe")
+    tool.locator('[data-palette="draw.mech.heading"]').press("Alt+ArrowDown")
+    tool.get_by_role("menuitem", name="Fishhook arrow").click()                 # the menu of the tool: one electron, with the arrow on
+    wait_for_js(pg, "document.querySelector('#mech-arrow').getAttribute('aria-pressed') === 'true'", 15000)
     a, b = pg.evaluate(f"{PX}([2])"), pg.evaluate(f"{PX}([0, 1])")
     pg.mouse.move(*a)
     pg.mouse.down()
@@ -175,4 +176,13 @@ def shot_mech(pg) -> None:
     _shot(pg, "draw-mech.png", "#mech-grp")
 
 
-SHOTS = {"draw-check": shot_check, "draw-cip": shot_cip, "draw-search": shot_search, "draw-evidence": shot_evidence, "draw-cut": shot_cut, "draw-mech": shot_mech}
+def shot_reactivity(pg) -> None:
+    """The Reactivity tab with the density of phenol: needs `chem` and `molkit` in site/static/wasm-feat."""
+    _open_draw(pg)
+    _draw(pg, "Oc1ccccc1")
+    pg.click("#draw-reactivity")
+    wait_for_js(pg, "!document.querySelector('#fk-out').hidden", 60000)
+    _shot(pg, "draw-reactivity.png", "#fk-grp")
+
+
+SHOTS = {"draw-check": shot_check, "draw-cip": shot_cip, "draw-search": shot_search, "draw-evidence": shot_evidence, "draw-cut": shot_cut, "draw-mech": shot_mech, "draw-reactivity": shot_reactivity}

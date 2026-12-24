@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowpkg-info/1",
+  "title": "flowpkg-info/1: what a saved Flow result holds",
+  "description": "The answer of `mzlab-cli flow save --json` and `flow open --json`, of `info` of the `flowtab` .wasm and of the app route `flow/package`: the members of a `flowpkg/1` package, the number of decisions, and the inputs of the run with whether each is at hand. Code: crates/mzlab-ops/src/flowpkg.rs, docs/agenti/flow-package.md.",
+  "type": "object",
+  "required": ["schema", "files", "decisions", "inputs", "traces", "shown", "problem"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "flowpkg-info/1"},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "role", "bytes", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string", "description": "path in the package"},
+          "role": {"enum": ["plan", "prov", "report", "samples", "table", "attrib", "tags", "hits", "tp", "output"]},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string"}
+        }
+      }
+    },
+    "decisions": {"type": "integer", "minimum": 0, "description": "decisions in every attribution table"},
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "bytes", "sha256", "scan", "linked"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "bytes": {"type": ["integer", "null"]},
+          "sha256": {"type": "string"},
+          "scan": {"type": "boolean", "description": "holds scans: the traces need it"},
+          "linked": {"type": "boolean", "description": "a file at hand has this SHA-256"}
+        }
+      }
+    },
+    "traces": {"enum": ["all", "some", "none"], "description": "how many of the scan files are at hand"},
+    "shown": {"type": ["string", "null"], "description": "path of the attribution table of the final table, the one to open first"},
+    "problem": {"type": ["object", "null"], "description": "the first step of the run that failed", "required": ["instance", "error_key"], "additionalProperties": false, "properties": {"instance": {"type": "string"}, "error_key": {"type": "string"}}}
+  }
+}

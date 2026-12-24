@@ -140,6 +140,26 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
 
 
+def test_the_mobility_of_the_rows_is_the_same_bytes_in_the_wasm_and_the_app_function(built):
+    """IMS-CCS-FEATURE: `table_mobility` of the .wasm and the native example (the app's `feat/table` `mobility`, the function of `mzlab-cli table mobility`) ask the same ions of the
+    files and make the same `row-mobility/1` of the answers; the bridge of `api/mobility` itself is in `parity_mobility.rs`."""
+    root, _, table = built
+    (root / "run_mob.js").write_text(NODE_TAGS.replace("table_tags", "table_mobility"), encoding="utf-8")
+    tpkg = root / "pkg_table"
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tpkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
+
+    def both(req):
+        (root / "req.json").write_text(json.dumps(req))
+        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "mobility", str(root / "req.json")).stdout
+        got = json.loads(subprocess.run(["node", str(root / "run_mob.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+        assert got["s"] == nat
+        return json.loads(nat)
+    files = both({"op": "ask", "z": 1})["files"]
+    answers = [{"file": f["file"], "answer": json.dumps({"schema": "mobility-rows/1", "unit": "k0", "ppm": 20, "gas": 28.0134, "temp": 305, "rows": [[i[0], 1.0625, None, 210.123] for i in f["ions"]]})} for f in files]
+    doc = both({"op": "join", "z": 1, "answers": answers})
+    assert doc["schema"] == "row-mobility/1" and not doc["missing"] and len(doc["rows"]) == sum(len(f["ions"]) for f in files)
+
+
 def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):
     """FEATURE-UV: the table's side of the UV-Vis slot (`table_uv_query`) gives the bytes of the native example (the app's `feat/table` `uv_query`); `item_pda_uv`, `lr_pda_uv` and
     `mzlab-cli table uv` run the one `uvfeat` function on it (tests `parity_dad_uv.rs`, `table_uv_cmd_tests.rs`)."""
@@ -182,7 +202,7 @@ def cli_build(monkeypatch):
 
 
 NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
-const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
+const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msngrafo_wasm.js'), fs = require('fs');
 // the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
 const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
@@ -202,14 +222,14 @@ def without_uv(page):
 
 
 def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built):
-    """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msnfigura with the row_traces/2 the pool reads),
+    """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msngrafo with the row_traces/2 the pool reads),
     the app function (example `slots ... card`) and `mzlab-cli table card` (`--index` reads the same traces) are the same HTML page, with and without traces;
     the table's side is the same document in the .wasm and natively; an id the table does not have is the same error. With the feature-uv/1 of Show
     (FEATURE-CARD-UV) the .wasm, the app and `mzlab-cli table card --uv` give the same page (CARD-UV-CLI)."""
     root, pkg, table = built
     s, ser = str(root / "samples.json"), str(root / "ser")
     fig = root / "fig"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msngrafo-wasm")))
     (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
     row = cli("table", "row", str(table), "--id", "3", "--samples", s, "--traces", "--index", ser).stdout
     traces = root / "traces.json"
@@ -330,11 +350,11 @@ ACCEPTED = '"accepted":{"smiles":"Oc1cc(Cl)ccc1O","name":"a chlorocatechol","by"
 
 def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(built):
     """FEATURE-CARD-DECISIONS: the user's feature-decisions/1 (level, note, the drawing of interp/1, the accepted structure) drawn by `card_decisions` of the .wasm molkit and put on the page by
-    `card_page` of the .wasm msnfigura gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
+    `card_page` of the .wasm msngrafo gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
     root, pkg, table = built
     s = str(root / "samples.json")
     fig, mol = root / "fig2", root / "mol"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msngrafo-wasm")))
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(mol), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm")))
     (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
     dec = root / "dec.json"
@@ -353,7 +373,7 @@ def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(bui
     both = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
     assert node(acc)["s"] == both and "accepted" not in page.lower()
     line = "<p>Accepted structure: <b>a chlorocatechol</b> · <code>Oc1cc(Cl)ccc1O</code> · accepted by the user · origin <code>assistant</code></p>"
-    assert line in both and "C6H5ClO2 · monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
+    assert line in both and "C6H5ClO2, monoisotopic mass 143.9978" in both and both.replace(line, "").startswith(page[:page.index("</header>")])
     assert both.count("<svg ") == page.count("<svg ") + 1
     acc.write_text('{"schema":"feature-decisions/1","id":3,' + ACCEPTED + "}", encoding="utf-8")
     alone = cli("table", "card", str(table), "--id", "3", "--samples", s, "--decisions", str(acc)).stdout
@@ -388,3 +408,11 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_and_the_app_functio
     (root / "req.json").write_text(json.dumps({"op": "decide", "id": 99999999, "level": "L2"}))
     w = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
     assert json.loads(w["e"])["error_key"] == "error.rowNotFound"
+    # FLOW-RETURN: a SIRIUS and a GNPS2 table (invented) read back as `candidates/1`, the same bytes in the .wasm and the app function
+    sirius = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tAlpha ref\t0.8\t5\n99999999\tNobody\t0.9\t3\n"
+    gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n1\tMoNA:Alpha ref_CE10\t0.9\t6\t0.0001\t150.0\n"
+    (root / "req.json").write_text(json.dumps({"op": "return", "files": [sirius, gnps]}))
+    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+    got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
+    assert got["s"] == nat and json.loads(nat)["format"] == "candidates/1"
+    assert json.loads(nat)["report"][0]["unknown"] == 1

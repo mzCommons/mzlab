@@ -1,7 +1,7 @@
 //! The rows of the scan table, one spectrum header at a time: from the headers of an mzML (`read`) or the headers `mzmlwrite` would write
 //! for the scans of a `Lettore` (`mzidx_lettore`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::analyzer::analyzer_names;
@@ -100,6 +100,12 @@ impl Head {
         for (a, _, _) in &h.extra_software {
             accs.push(a);
         }
+        // a source with no terms of its own is written with those of its name: an mzXML that comes from a Thermo .raw has relative energies too
+        if h.source_cv.is_empty() {
+            for a in crate::mzmlwrite::terms_by_name(&h.sources) {
+                accs.push(a);
+            }
+        }
         if accs.iter().chain(&free).any(|t| bad(t)) {
             return None;
         }
@@ -112,6 +118,11 @@ impl Head {
             declared: 0,
             groups: Groups::new(),
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn nce(&self) -> bool {
+        self.nce
     }
 
     pub(super) fn analyzer(&self, filt: &str, icref: Option<&str>) -> &'static str {
@@ -131,29 +142,56 @@ impl Head {
 pub(crate) struct Rows {
     head: Head,
     rows: Vec<Row>,
-    refs: HashMap<usize, Arc<str>>,
+    /// The text of the reference of a row to its parent, in the order of the rows (a list, not a map: less code in the `.wasm` modules).
+    refs: Vec<(usize, Arc<str>)>,
     level_of: HashMap<Arc<str>, u8>,
-    /// The texts that many rows repeat (filter strings, activation names): one allocation each.
-    pool: HashSet<Arc<str>>,
+    /// The texts that many rows repeat (filter strings, activation names): one allocation each. A map of the type of `level_of` (the value
+    /// is not used), so the `.wasm` modules hold the code of one.
+    pool: HashMap<Arc<str>, u8>,
     window: super::DeclaredWindow,
-    /// Optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
-    optical: usize,
+    /// Start and end of the optical (DAD/PDA, `MS:1000804`) spectra of the list: counted by `<spectrumList count>` but not scans.
+    optical: Vec<(u64, u64)>,
     /// Rows whose header states a value that is no number (`spechead::Head::odd`), beside the ones `finished` finds by their NaN.
-    pub(super) odd: usize,
+    odd: usize,
+    /// Rows whose header states a retention time, and rows that lack one (their `rt` is NaN until `finish`) and are odd too.
+    timed: usize,
+    odd_untimed: usize,
 }
 
 impl Rows {
     pub(super) fn with(head: Head) -> Rows {
         Rows {
             window: Default::default(),
-            optical: 0,
+            optical: Vec::new(),
             odd: 0,
+            timed: 0,
+            odd_untimed: 0,
             head,
             rows: Vec::new(),
-            refs: HashMap::new(),
+            refs: Vec::new(),
             level_of: HashMap::new(),
-            pool: HashSet::new(),
+            pool: HashMap::new(),
         }
+    }
+
+    /// Whether no scan states a retention time (mzML does not require one): the file has none, so no row is damaged for it. A time missing only in
+    /// some scans is a gap, and their NaN counts them as damaged (`finished`).
+    pub(super) fn no_times(&self) -> bool {
+        !self.rows.is_empty() && self.timed == 0
+    }
+
+    /// `no_times`, with the times of such a file set to a 0 that stands for "not stated": `Table::no_times` tells it from a measured 0.
+    fn settle_times(&mut self) -> bool {
+        let none = self.no_times();
+        if none {
+            self.rows.iter_mut().for_each(|r| r.rt = 0.0);
+        }
+        none
+    }
+
+    /// The rows with a header value that is no number, which their NaN does not count.
+    pub(super) fn odd_rows(&self) -> usize {
+        self.odd + if self.no_times() { self.odd_untimed } else { 0 }
     }
 
     /// The rows kept so far.
@@ -168,10 +206,10 @@ impl Rows {
 
     /// The shared allocation of a text that rows repeat.
     fn intern(&mut self, t: &str) -> Arc<str> {
-        let known = self.pool.get(t).cloned();
+        let known = self.pool.get_key_value(t).map(|(k, _)| k.clone());
         known.unwrap_or_else(|| {
             let a: Arc<str> = Arc::from(t);
-            self.pool.insert(a.clone());
+            self.pool.insert(a.clone(), 0);
             a
         })
     }
@@ -200,21 +238,32 @@ impl Rows {
         self.rows.last().is_some_and(|r| super::is_hr(&[r]))
     }
 
-    /// Level, polarity, time, analyzer, resolving power and profile label of the row added last: what an XIC read straight from the scans needs (`readerxic`).
+    /// The facts of the row added last: what an XIC read straight from the scans needs (`readerxic`).
     pub(crate) fn last_facts(&self) -> Option<crate::readerxic::Facts> {
         let r = self.rows.last()?;
-        Some((r.level, r.polarity, r.rt, r.an, r.res, r.profile))
+        Some(crate::readerxic::Facts {
+            level: r.level,
+            pol: r.polarity,
+            rt: r.rt,
+            an: r.an,
+            res: r.res,
+            profile: r.profile,
+            lock: r.kind == Some(crate::idxread::LOCK),
+            sim: crate::ionscale::has_sim(&r.filter) || r.kind == Some("ER"),
+            filter: r.filter.to_string(),
+        })
     }
 }
 
 impl Rows {
-    /// Links every MSn row to its parent (`_link_parents`) and closes the table.
+    /// Links every MSn row to its parent (`profile.py::link_parents`) and closes the table.
     /// `chromatograms`: the list of an mzML (`None` only for a vendor file, whose index carries none); `n_chromatograms` is its length for an mzML.
     pub(crate) fn finish(
-        self,
+        mut self,
         n_chromatograms: usize,
         chromatograms: Option<Vec<crate::mzmlhead::Chrom>>,
     ) -> Table {
+        let no_times = self.settle_times();
         let Rows {
             head,
             mut rows,
@@ -223,7 +272,7 @@ impl Rows {
             pool,
             window,
             optical,
-            odd: _,
+            ..
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
         drop((level_of, pool));
@@ -233,17 +282,30 @@ impl Rows {
             .map(|(i, r)| (&*r.native, i))
             .collect();
         let mut parents: Vec<Option<usize>> = vec![None; rows.len()];
-        let mut last: HashMap<i8, usize> = HashMap::new();
+        let named = |i: usize| {
+            let k = refs.binary_search_by_key(&i, |r| r.0).ok()?;
+            by_native.get(&*refs[k].1).copied()
+        };
+        // the last MS1 row of each polarity (-1, 0, 1)
+        let mut last: [Option<usize>; 3] = [None; 3];
+        let sign = |p: i8| (p.signum() + 1) as usize;
+        let aside = surveys::beside_the_survey(&rows);
+        let is_aside = |s: &Row| {
+            crate::functions::of_native(&s.native).is_some_and(|f| aside.contains(&(f, s.polarity)))
+        };
         let mut last_path: HashMap<PathKey, usize> = HashMap::new();
         for (i, s) in rows.iter().enumerate() {
             if s.level == 1 {
-                last.insert(s.polarity, i);
+                if !aside.is_empty() && is_aside(s) {
+                    continue;
+                }
+                last[sign(s.polarity)] = Some(i);
                 continue;
             }
             if s.level == 2 {
-                let mut p = refs.get(&i).and_then(|r| by_native.get(&**r).copied());
+                let mut p = named(i);
                 if p.is_none() {
-                    p = last.get(&s.polarity).or_else(|| last.get(&0)).copied();
+                    p = last[sign(s.polarity)].or(last[1]);
                 }
                 parents[i] = p;
             } else if let Some(pa) = &s.d().path {
@@ -251,7 +313,7 @@ impl Rows {
                     .get(&(s.level - 1, path_key(&pa[..pa.len() - 1])))
                     .copied();
             } else {
-                let j = refs.get(&i).and_then(|r| by_native.get(&**r).copied());
+                let j = named(i);
                 parents[i] = j.filter(|&j| rows[j].level == s.level - 1);
             }
             if let Some(pa) = &s.d().path {
@@ -271,20 +333,23 @@ impl Rows {
             chromatograms,
             window: window.span,
             // the list counts the optical spectra too: they are not scans, so a file that holds them all is not cut
-            declared: head.declared.saturating_sub(optical),
+            declared: head.declared.saturating_sub(optical.len()),
+            optical,
+            no_times,
         }
     }
 }
 
 impl Rows {
-    /// An optical spectrum of the list: not a scan, but part of its `count`.
-    pub(crate) fn optical_spectrum(&mut self) {
-        self.optical += 1;
-    }
-
     /// One spectrum: `a`, `b` are its bytes in the mzML, `h` its header text (read by `spechead`, the reader every mzML path shares).
     pub(crate) fn spectrum(&mut self, a: u64, b: u64, h: &str) {
         let sh = spechead::parse(h, &self.head.groups).unwrap_or_default();
+        // a spectrum of the optical detector is not a scan (`mzml_dad` takes it): its term is in the header, damaged or not, or in a param group
+        let named = |t: &&str| super::find(h.as_bytes(), t.as_bytes()).is_some();
+        if super::OPTICAL.iter().any(|t| named(t) || sh.terms.has(t)) {
+            self.optical.push((a, b));
+            return;
+        }
         self.parsed(a, b, &sh);
     }
 
@@ -294,8 +359,10 @@ impl Rows {
         let level = sh.level();
         self.window
             .note_span(t.float("MS:1000501").zip(t.float("MS:1000500")), level);
-        let with_cv = faims_filter(sh.filter(), t.get("MS:1001581").map(|c| c.value.as_str()));
-        let filt = with_cv.as_str();
+        let sim = level <= 1 && t.has("MS:1000582");
+        let cv = t.get("MS:1001581").map(|c| c.value.as_str());
+        let text = table_filter(sh.filter(), cv, sim);
+        let filt = text.as_str();
         let mut m = if level > 1 {
             self.msn(sh, level, filt)
         } else {
@@ -333,17 +400,18 @@ impl Rows {
             end: b,
             at: None,
             level,
-            rt: sh.rt_minutes(),
+            rt: if sh.lacks_time() {
+                f64::NAN
+            } else {
+                sh.rt_minutes()
+            },
             polarity: sh.polarity(),
             tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
-            kind: (level > 1)
-                .then(|| super::kind_of(|acc| t.has(acc), filt))
-                .flatten()
-                .or_else(|| {
-                    t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
-                        .and_then(crate::wiff::modes::scan_type_named)
-                }),
+            kind: direct::kind_at(level, |acc| t.has(acc), filt).or_else(|| {
+                t.user(crate::wiff::modes::SCAN_TYPE_PARAM)
+                    .and_then(crate::wiff::modes::scan_type_named)
+            }),
             mob: super::mobility_of_terms(t),
             fill: super::fill_of_terms(t),
             rt_end: sh.rt_end_minutes().filter(|_| sh.combination().is_some()),
@@ -354,7 +422,10 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
-        self.odd += usize::from(sh.odd() && row.rt.is_finite() && row.tic.is_finite());
+        let odd = sh.odd() && row.tic.is_finite();
+        self.odd += usize::from(odd && row.rt.is_finite());
+        self.odd_untimed += usize::from(odd && sh.lacks_time());
+        self.timed += usize::from(sh.states_time());
         self.rows.push(row);
     }
 }
@@ -439,7 +510,7 @@ impl Rows {
             };
         }
         if let Some(r) = parent_ref(&m.precs, immediate_ref, level) {
-            self.refs.insert(self.rows.len(), r);
+            self.refs.push((self.rows.len(), r));
         }
         m
     }
@@ -472,23 +543,7 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
-
-/// The filter of a scan that states a FAIMS compensation voltage (MS:1001581) without naming it in the filter text: the voltage joins the text, before the
-/// scan range, so the scan key (and so the channel) tells the voltages apart. Only the table sees it; the mzML a scan is written to keeps its own header.
-pub(super) fn faims_filter(filter: &str, cv: Option<&str>) -> String {
-    // one text per voltage: `-45` and `-45.0` are the same channel
-    let v = cv
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite())
-        .map(|v| v.to_string());
-    let Some(v) = v.as_deref().filter(|_| !filter.contains("cv=")) else {
-        return filter.to_string();
-    };
-    let t = filter.trim_end();
-    match t.rfind('[').filter(|_| t.ends_with(']')) {
-        Some(p) => format!("{} cv={v} {}", t[..p].trim_end(), &t[p..])
-            .trim_start()
-            .to_string(),
-        None => format!("{t} cv={v}").trim_start().to_string(),
-    }
-}
+pub(super) use direct::table_filter;
+mod surveys;
+#[cfg(test)]
+mod tests_surveys;

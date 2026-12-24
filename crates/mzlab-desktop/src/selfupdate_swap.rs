@@ -62,6 +62,12 @@ impl Staging {
             "no scratch folder on the volume of the app",
         ))
     }
+    /// A scratch folder inside `parent`.
+    fn in_folder(parent: &Path) -> io::Result<Staging> {
+        let dir = parent.join(format!(".mzlab-update-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        Ok(Staging(dir))
+    }
     pub fn path(&self) -> &Path {
         &self.0
     }
@@ -69,11 +75,35 @@ impl Staging {
 
 impl Drop for Staging {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        // An unsuccessful rollback may have left the only usable copy here.
+        if matches!(self.0.join(OLD).try_exists(), Ok(false)) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 }
 
-/// Unpacks `Mac.app.tar.gz` into `dest`, dropping the top folder (`mzLab.app/`), so `dest` is the bundle root. Entries that leave `dest` are refused.
+/// The archive holds an entry an update never has: it is not installed by any route (the updater plugin would unpack it with no such check).
+#[derive(Debug)]
+struct Refused(String);
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "update archive refused: {}", self.0)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+fn refuse(why: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, Refused(why))
+}
+
+fn refused(e: &io::Error) -> bool {
+    e.get_ref().is_some_and(|x| x.is::<Refused>())
+}
+
+/// Unpacks `Mac.app.tar.gz` into `dest`, dropping the top folder (`mzLab.app/`), so `dest` is the bundle root. Only folders and plain files whose path stays in
+/// `dest` are taken: the bundle holds nothing else, and a link would send the entries after it elsewhere on the disk.
 pub fn unpack(bytes: &[u8], dest: &Path) -> io::Result<()> {
     let gz = flate2::read::GzDecoder::new(bytes);
     let mut ar = tar::Archive::new(gz);
@@ -85,12 +115,20 @@ pub fn unpack(bytes: &[u8], dest: &Path) -> io::Result<()> {
             match c {
                 Component::Normal(n) => rel.push(n),
                 _ => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "unsafe path in the archive",
-                    ))
+                    return Err(refuse(format!(
+                        "the path {} leaves the app",
+                        path.display()
+                    )))
                 }
             }
+        }
+        let kind = entry.header().entry_type();
+        // a file with holes is a plain file too: the archiver may store it in the sparse form
+        if !(kind.is_file() || kind.is_gnu_sparse() || kind.is_dir()) {
+            return Err(refuse(format!(
+                "{} is neither a file nor a folder ({kind:?})",
+                path.display()
+            )));
         }
         if rel.as_os_str().is_empty() {
             continue;
@@ -149,19 +187,38 @@ fn exchange(a: &Path, b: &Path) -> io::Result<()> {
 /// Puts `staged/Contents` in place of `unit/Contents`; the old contents end up in `staged` (`Contents`, or `Contents.old` after the fallback).
 /// Atomic where the volume can exchange; else two renames, the first undone if the second fails. The `.app` folder itself is never touched.
 fn swap_contents(unit: &Path, staged: &Path) -> io::Result<()> {
-    swap_with(unit, staged, exchange)
+    swap_with(unit, staged, exchange)?;
+    let _ = fs::remove_dir_all(staged.join(OLD));
+    Ok(())
 }
 
 fn swap_with(unit: &Path, staged: &Path, ex: fn(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    swap_using(unit, staged, ex, |a, b| fs::rename(a, b))
+}
+
+fn swap_using(
+    unit: &Path,
+    staged: &Path,
+    ex: fn(&Path, &Path) -> io::Result<()>,
+    rename: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
     let (cur, new) = (unit.join(CONTENTS), staged.join(CONTENTS));
     match ex(&cur, &new) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
         Err(_) => {
             let old = staged.join(OLD);
-            fs::rename(&cur, &old)?;
-            if let Err(e) = fs::rename(&new, &cur) {
-                let _ = fs::rename(&old, &cur);
+            rename(&cur, &old)?;
+            if let Err(e) = rename(&new, &cur) {
+                if let Err(undo) = rename(&old, &cur) {
+                    return Err(io::Error::new(
+                        e.kind(),
+                        format!(
+                            "Install failed ({e}), rollback failed ({undo}). Recover from {}",
+                            old.display()
+                        ),
+                    ));
+                }
                 return Err(e);
             }
         }
@@ -174,7 +231,7 @@ fn swap_with(unit: &Path, staged: &Path, ex: fn(&Path, &Path) -> io::Result<()>)
 }
 
 /// Installs the `Mac.app.tar.gz` of an update into the `.app` at `unit`, keeping that folder. `note` receives one line per fact (for the
-/// update log). Any `Err` happens before the old contents are touched, or after an undone move: the caller falls back to the plugin's install.
+/// update log). A failed rollback reports the retained backup path.
 pub fn install(unit: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Result<()> {
     let stage = Staging::new(unit)?;
     unpack(bytes, stage.path())?;
@@ -206,26 +263,52 @@ pub fn install(unit: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Res
     Ok(())
 }
 
-/// `install` with its notes and failure written to the update log in `dir`; `false` = nothing was swapped, the plugin's install follows.
-pub fn try_install(dir: &Path, unit: &Path, bytes: &[u8]) -> bool {
+/// Puts the app of `Mac.app.tar.gz` where there is none yet (`dest`, in the Applications folder); over an app already there it is `install`.
+pub fn install_new(dest: &Path, bytes: &[u8], note: &mut dyn FnMut(&str)) -> io::Result<()> {
+    if is_bundle(dest) {
+        return install(dest, bytes, note);
+    }
+    let parent = dest
+        .parent()
+        .ok_or_else(|| io::Error::other("no folder for the app"))?;
+    fs::create_dir_all(parent)?;
+    let stage = Staging::in_folder(parent)?;
+    let app = stage.path().join("app");
+    fs::create_dir(&app)?;
+    unpack(bytes, &app)?;
+    if bundle_identifier(&app).is_none() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "the archive holds no app",
+        ));
+    }
+    fs::rename(&app, dest)?;
+    note(&format!("new app in {}", parent.display()));
+    Ok(())
+}
+
+/// `install` with its notes and failure written to the update log in `dir`; `Ok(false)` = nothing was swapped, the plugin's install follows. `Err` = the archive
+/// was refused: nothing was swapped and nothing may install it.
+pub fn try_install(dir: &Path, unit: &Path, bytes: &[u8]) -> Result<bool, String> {
     if !is_bundle(unit) {
-        return false;
+        return Ok(false);
     }
     match install(unit, bytes, &mut |l| {
         crate::selfupdate::log(dir, &format!("mac install: {l}"))
     }) {
-        Ok(()) => true,
+        Ok(()) => Ok(true),
+        Err(e) if refused(&e) => Err(e.to_string()),
         Err(e) => {
             crate::selfupdate::log(
                 dir,
                 &format!("mac install in place failed ({e}): the updater plugin installs"),
             );
-            false
+            Ok(false)
         }
     }
 }
 
-/// Puts the copy `backup` (a whole `.app`) back inside `unit` by exchanging `Contents/` as `install` does; `Err` leaves `unit` untouched.
+/// Puts the copy `backup` (a whole `.app`) back inside `unit` by exchanging `Contents/` as `install` does; failed rollback retains the previous contents.
 pub fn restore(unit: &Path, backup: &Path) -> io::Result<()> {
     let stage = Staging::new(unit)?;
     crate::selfupdate::copy_all(&backup.join(CONTENTS), &stage.path().join(CONTENTS))?;

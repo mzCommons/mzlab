@@ -1,0 +1,130 @@
+//! The optional row filter of `flow auto` (`when: set` in the presets): two switches of the user, "drop what the blank shows" (`flt.blank_ratio`) and "keep the
+//! rows that repeat in the QC files" (`flt.qc_cv_max`), and the other rules of `table.filter`. A rule a group cannot judge (no blank, too few QC files)
+//! is left out of that group and said in a note: the step would stop and take the table export with it. Also what a step of a preset reads and when it is there.
+
+use super::auto::{Facts, Library, Options};
+use super::{Plan, Ref};
+use crate::json::Value;
+use crate::samples::Sample;
+
+/// The instance of the filter in the presets.
+pub(super) const ID: &str = "flt";
+/// The same filter on the table of the products (`also_products`).
+const PRODUCTS: &str = "tpv";
+/// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
+const QC_MIN: f64 = 3.0;
+
+/// Do the edits name this step?
+pub(super) fn asked(sets: &[String], id: &str) -> bool {
+    sets.iter()
+        .any(|s| s.split_once('.').is_some_and(|(i, _)| i == id))
+}
+
+/// A reference of the preset: `@files`, `@samples`, `@libraries`, `@suspects`, `inst.port`, or `flt.table|inst.port` (the filter when the edits ask for it).
+pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
+    let names = |l: &[Library]| l.iter().map(|l| format!("file:{}", l.name)).collect();
+    match r {
+        "@files" => members.iter().map(|f| format!("file:{}", f.name)).collect(),
+        "@samples" => vec!["file:samples.json".into()],
+        "@libraries" => names(&opts.libraries),
+        "@suspects" => names(&opts.suspects),
+        other => match other.split_once('|') {
+            Some((first, _)) if asked(&opts.sets, ID) => vec![first.into()],
+            Some((_, plain)) => vec![plain.into()],
+            None => vec![other.into()],
+        },
+    }
+}
+
+/// The reference of an input the step can do without (`?inst.port`): none when the plan did not make that step.
+pub(super) fn given<'a>(r: &'a str, made: &[&str]) -> Option<&'a str> {
+    match r.strip_prefix('?') {
+        Some(r) => made.contains(&r.split('.').next()?).then_some(r),
+        None => Some(r),
+    }
+}
+
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `suspects` = a list was given, `identified` = a library, a list
+/// or the formulas say something of the rows, `set` = an edit names it)?
+pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -> bool {
+    let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
+    let (library, suspects) = (ms2 && !opts.libraries.is_empty(), !opts.suspects.is_empty());
+    match when {
+        None => true,
+        Some("ms2") => ms2,
+        Some("ms2+library") => library,
+        Some("suspects") => suspects,
+        Some("identified") => library || suspects || asked(&opts.sets, "frm"),
+        Some("set") => set,
+        Some(_) => false,
+    }
+}
+
+/// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why. The rules left also go to the table of the products.
+pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
+    let Some(at) = plan.steps.iter().position(|s| s.id == ID) else {
+        return Vec::new();
+    };
+    let count = |kind: &str| list.iter().filter(|s| s.kind == kind).count();
+    let params = &mut plan.steps[at].params;
+    let number = |params: &[(String, Value)], name: &str| {
+        params
+            .iter()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.f64())
+    };
+    let mut notes = Vec::new();
+    if number(params, "blank_ratio").is_some() && count("blank") == 0 {
+        notes.push("the blank rule is left out: no file of this group is a blank".to_string());
+        params.retain(|(k, _)| !k.starts_with("blank_"));
+    }
+    let need = number(params, "qc_min_files").unwrap_or(QC_MIN).max(2.0);
+    if number(params, "qc_cv_max").is_some() && (count("qc") as f64) < need {
+        notes.push(format!(
+            "the QC rule is left out: this group has {} QC files and the rule needs {need}",
+            count("qc")
+        ));
+        params.retain(|(k, _)| !k.starts_with("qc_"));
+    }
+    if !params.is_empty() {
+        also_products(plan);
+        return notes;
+    }
+    let table = plan
+        .steps
+        .remove(at)
+        .ins
+        .into_iter()
+        .find(|(p, _)| p == "table");
+    let table = table.and_then(|(_, r)| r.into_iter().next());
+    let refs = plan.steps.iter_mut().flat_map(|s| &mut s.ins);
+    for r in refs.flat_map(|(_, r)| r) {
+        if let (Ref::Out { instance, .. }, Some(t)) = (&*r, &table)
+            && instance == ID
+        {
+            *r = t.clone();
+        }
+    }
+    notes
+}
+
+/// The same rules on the table of `tp.link` (`tpv`): it has more rows than the one `flt` reads and numbers them again, so the view of `flt` does not fit it.
+fn also_products(plan: &mut Plan) {
+    let find = |id: &str| plan.steps.iter().position(|s| s.id == id);
+    let (Some(rules), Some(at)) = (find(ID), find("tpc")) else {
+        return;
+    };
+    let mut view = plan.steps[rules].clone();
+    view.id = PRODUCTS.into();
+    // the filter reads what the export read, the export reads the filter
+    let mut from = vec![Ref::Out {
+        instance: PRODUCTS.into(),
+        port: "table".into(),
+    }];
+    for s in [&mut plan.steps[at], &mut view] {
+        for (_, r) in s.ins.iter_mut().filter(|(p, _)| p == "table") {
+            std::mem::swap(r, &mut from);
+        }
+    }
+    plan.steps.insert(at, view);
+}

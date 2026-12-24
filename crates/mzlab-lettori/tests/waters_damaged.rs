@@ -237,3 +237,181 @@ fn an_analog_trace_shorter_than_its_header_is_left_out_without_a_panic() {
         r.chroms
     );
 }
+
+/// The points of trace `id` in the folder `f`, and its method text.
+fn trace_of(f: Files, id: &str) -> (Vec<f64>, Vec<f64>, String) {
+    let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+    l.chromatograms(0).unwrap();
+    let c = l.chromatogram(0, id).unwrap();
+    (c.time.clone(), c.intensity.clone(), l.method(0).unwrap())
+}
+
+#[test]
+fn whole_analog_traces_say_nothing() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    let (time, _, method) = trace_of(f, "Pressure B");
+    assert_eq!(time, [0.0, 0.5, 1.0, 1.5, 2.0]);
+    assert!(!method.contains("analog trace"), "{method}");
+}
+
+/// A pressure in psi is in pascal, as from the other makers: the mzML has a term for that unit only.
+#[test]
+fn a_pressure_is_in_pascal() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A"]);
+    let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+    let c = l.chromatogram(0, "Pressure A").unwrap();
+    assert_eq!(c.unit, "pascal");
+    assert!(
+        (c.intensity[0] - 689_475.729).abs() < 0.01,
+        "{}",
+        c.intensity[0]
+    );
+}
+
+#[test]
+fn a_missing_analog_trace_is_named() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    f.retain(|m| m.0 != "_CHRO001.DAT");
+    let (time, _, method) = trace_of(f, "Pressure B");
+    assert_eq!(time.len(), 5);
+    assert!(
+        method.contains("analog trace 1 (Pressure A): _CHRO001.DAT missing"),
+        "{method}"
+    );
+}
+
+#[test]
+fn a_cut_analog_trace_says_where_it_ends() {
+    // 100 points a trace, a point every 0.5 min; the second is cut at a whole point, then inside one
+    for (len, want) in [
+        (128 + 8 * 40, "ends at 19.50 min, the longest at 49.50 min"),
+        (128 + 8 * 99 + 3, "cut inside a point after 49.00 min"),
+    ] {
+        let mut f = flags_folder(0x4C);
+        with_traces(&mut f, &["Pressure A", "Pressure B"]);
+        for k in 1..=2 {
+            let d = bytes(&mut f, &format!("_CHRO00{k}.DAT"));
+            d.truncate(128);
+            for i in 0..100 {
+                d.extend((i as f32 * 0.5).to_le_bytes());
+                d.extend(100.0f32.to_le_bytes());
+            }
+        }
+        bytes(&mut f, "_CHRO002.DAT").truncate(len);
+        let (time, _, method) = trace_of(f, "Pressure B");
+        assert_eq!(time.len(), (len - 128) / 8);
+        assert!(
+            method.contains(&format!("analog trace 2 (Pressure B): {want}")),
+            "{method}"
+        );
+        assert!(!method.contains("analog trace 1"), "{method}");
+    }
+}
+
+#[test]
+fn a_damaged_time_leaves_out_its_own_point_only() {
+    for (at, bad, time, kept) in [
+        (
+            2,
+            9.0e9f32,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            2,
+            -7.0,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            2,
+            f32::NAN,
+            vec![0.0, 0.5, 1.5, 2.0],
+            vec![100.0, 101.0, 103.0, 104.0],
+        ),
+        (
+            4,
+            9.0e9,
+            vec![0.0, 0.5, 1.0, 1.5],
+            vec![100.0, 101.0, 102.0, 103.0],
+        ),
+    ] {
+        let mut f = flags_folder(0x4C);
+        with_traces(&mut f, &["Pressure A", "Pressure B"]);
+        let o = 128 + 8 * at;
+        bytes(&mut f, "_CHRO002.DAT")[o..o + 4].copy_from_slice(&bad.to_le_bytes());
+        let (t, v, method) = trace_of(f, "Pressure B");
+        // the file is in psi, the trace in pascal
+        let kept: Vec<f64> = kept.iter().map(|y| y * 6_894.757_293_168).collect();
+        assert_eq!((t, v), (time, kept), "point {at} at {bad}");
+        assert!(
+            method.contains("analog trace 2 (Pressure B): 1 damaged points left out"),
+            "{method}"
+        );
+    }
+}
+
+#[test]
+fn a_list_shorter_than_the_traces_is_told() {
+    let mut f = flags_folder(0x4C);
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    bytes(&mut f, "_CHROMS.INF").truncate(128 + 85);
+    let (_, _, method) = trace_of(f.clone(), "Pressure A");
+    assert!(
+        method.contains("_CHROMS.INF lists 1 analog traces, left out: _CHRO002.DAT"),
+        "{method}"
+    );
+    f.retain(|m| m.0 != "_CHROMS.INF");
+    assert!(read(f.clone())
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO001.DAT, _CHRO002.DAT"));
+    // a gap in the numbers does not hide the traces after it
+    f.retain(|m| m.0 != "_CHRO001.DAT");
+    assert!(read(f)
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO002.DAT"));
+}
+
+#[test]
+fn a_header_cut_before_cal_function_leaves_out_the_uncalibrated_function() {
+    let mut all_scan = flags_folder(0x4C);
+    // Cut mid-line on the first header line, before any `$$ Cal Function` line appears.
+    *bytes(&mut all_scan, "_HEADER.TXT") = b"$$ Acquired Name: FL".to_vec();
+    let e = mzlab_lettori::open_bare(file_set(all_scan), &Limits::sito())
+        .err()
+        .expect("refused when no scanning function has a whole calibration line");
+    assert_eq!(e.key, "err.file.headerCut");
+
+    // With an MRM function alongside the scanning one, the MRM channels still load cleanly.
+    let mut mixed = folder_file();
+    *bytes(&mut mixed, "_HEADER.TXT") = b"$$ Acquired Name: SY".to_vec();
+    let r = read(mixed);
+    assert_eq!(r.losses, Losses::of(3, 0, WATERS_DAMAGED));
+    assert!(
+        r.chroms.iter().any(|c| c.contains("200.1")),
+        "{:?}",
+        r.chroms
+    );
+    assert!(
+        r.method.contains("no whole Cal Function line"),
+        "{}",
+        r.method
+    );
+}
+
+#[test]
+fn a_subnormal_channel_mz_in_functns_inf_is_reported() {
+    let mut f = folder_file();
+    // Function 2 is the second 416-byte record; slot 0 Q1 sits at offset 0xA0.
+    let at = 416 + 0xA0;
+    bytes(&mut f, "_FUNCTNS.INF")[at..at + 4].copy_from_slice(&6.0e-34f32.to_le_bytes());
+    let r = read(f);
+    assert!(
+        r.method.contains("invalid m/z in _FUNCTNS.INF"),
+        "{}",
+        r.method
+    );
+}

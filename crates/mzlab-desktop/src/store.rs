@@ -9,6 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use crate::path_text::real;
 use mzlab_core::Error;
 use serde_json::{json, Value};
 
@@ -57,7 +58,7 @@ impl Store {
             Err(e) => (self.files_blocked = Some(e), Default::default()).1, // unreadable for now: a save would replace what is there, so none is made
         };
         for (name, e) in { let mut v: Vec<_> = m.into_iter().collect(); v.sort_by_key(|(_, e)| e["seq"].as_u64().unwrap_or(0)); v } { // registration order survives a restart
-            let path = PathBuf::from(e["path"].as_str().unwrap_or(""));
+            let path = real(PathBuf::from(e["path"].as_str().unwrap_or("")));
             if path.as_os_str().is_empty() {
                 continue;
             }
@@ -112,27 +113,16 @@ impl Store {
 
     /// The files whose path still exists, with the size and date they have now. The third value is true when the file changed since it was
     /// registered or last `restamp`ed (its index, if any, no longer belongs to it). The stored stamp is kept, so the flag stays until the owner of
-    /// the index restamps: a listing for another purpose (space, methods) cannot hide a change from the next boot.
+    /// the index restamps: a listing for another purpose (space, methods) cannot hide a change from the next boot. A file whose path does not answer now is
+    /// left out but stays registered: its stick or network disk may come back, and the file with it.
     pub fn list(&mut self) -> Result<Vec<(String, Entry, bool)>> {
         self.load();
-        let mut gone = Vec::new();
-        let mut out = Vec::new();
-        for (name, e) in &self.files {
-            match e.stamp() {
-                None => gone.push(name.clone()),
-                Some((size, mtime)) => {
-                    let changed = size != e.size || mtime != e.mtime;
-                    out.push((name.clone(), Entry { size, mtime, ..e.clone() }, changed));
-                }
-            }
-        }
-        if !gone.is_empty() {
-            for n in &gone {
-                self.files.remove(n);
-            }
-            self.save_files()?;
-        }
-        Ok(out)
+        let now = |(name, e): (&String, &Entry)| {
+            let (size, mtime) = e.stamp()?;
+            let changed = size != e.size || mtime != e.mtime;
+            Some((name.clone(), Entry { size, mtime, ..e.clone() }, changed))
+        };
+        Ok(self.files.iter().filter_map(now).collect())
     }
 
     /// Every registered entry as it is, the ones whose file is gone too (nothing is pruned): the last session names a file that vanished before quit.
@@ -164,27 +154,32 @@ impl Store {
         self.files.get(name).cloned()
     }
 
+    /// The place of the next file in the list: `turn` when the page sent several files together and numbered them, else after all the others.
+    fn place(&mut self, turn: Option<u64>) -> u64 {
+        let seq = turn.unwrap_or(self.seq + 1);
+        self.seq = self.seq.max(seq);
+        seq
+    }
+
     /// Registers (or replaces) the file `name` that lives at `path`.
-    pub fn put(&mut self, name: &str, path: PathBuf) -> Result<Entry> {
+    pub fn put(&mut self, name: &str, path: PathBuf, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?; // a damaged files.json was set aside: tell the user once, write nothing
         let name = clean(name)?;
         let (size, mtime) = stamp(&path).ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
-        self.seq += 1;
-        let e = Entry { path, size, mtime, seq: self.seq, nat: None };
+        let e = Entry { path, size, mtime, seq: self.place(turn), nat: None };
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
         Ok(e)
     }
 
     /// Registers (or replaces) the sample `name` of a maker's file: the members stay where they are.
-    pub fn put_nat(&mut self, name: &str, nat: Nat) -> Result<Entry> {
+    pub fn put_nat(&mut self, name: &str, nat: Nat, turn: Option<u64>) -> Result<Entry> {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?;
         let name = clean(name)?;
         let path = nat.members.first().map(|m| m.1.clone()).ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
-        self.seq += 1;
-        let mut e = Entry { path, size: 0, mtime: 0, seq: self.seq, nat: Some(nat) };
+        let mut e = Entry { path, size: 0, mtime: 0, seq: self.place(turn), nat: Some(nat) };
         (e.size, e.mtime) = e.stamp().ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
@@ -324,7 +319,8 @@ pub fn clean(name: &str) -> Result<&str> {
 
 pub(crate) fn stamp(path: &Path) -> Option<(u64, u64)> {
     let m = std::fs::metadata(path).ok()?;
-    let t = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
+    // a date before 1970 (a network disk that gives none, an instrument with a wrong clock) is 0, not a missing file
+    let t = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
     Some((m.len(), t))
 }
 
@@ -346,7 +342,7 @@ impl Nat {
     }
 
     fn from_json(v: &Value) -> Option<Nat> {
-        let members: Vec<(String, PathBuf)> = v["members"].as_array()?.iter().filter_map(|m| Some((m[0].as_str()?.to_string(), PathBuf::from(m[1].as_str()?)))).collect();
+        let members: Vec<(String, PathBuf)> = v["members"].as_array()?.iter().filter_map(|m| Some((m[0].as_str()?.to_string(), real(PathBuf::from(m[1].as_str()?))))).collect();
         (!members.is_empty()).then(|| Nat {
             ds: v["ds"].as_str().unwrap_or("").to_string(),
             c: v["c"].as_u64().unwrap_or(0) as usize,
@@ -458,7 +454,7 @@ mod tests {
         std::fs::write(&f, b"<mzML/>").unwrap();
         let mut s = Store::default();
         s.set_dir(d.path().join("data"));
-        s.put("a.mzML", f.clone()).unwrap();
+        s.put("a.mzML", f.clone(), None).unwrap();
         s.kv_set("notebook", "{\"session\":[]}").unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));
@@ -473,7 +469,9 @@ mod tests {
         t.restamp("a.mzML", now).unwrap();
         assert!(!t.list().unwrap()[0].2, "restamped: the index belongs to the file again");
         std::fs::remove_file(&f).unwrap();
-        assert!(t.list().unwrap().is_empty(), "a file that is gone is forgotten");
+        assert!(t.list().unwrap().is_empty(), "a file that is gone is not listed");
+        std::fs::write(&f, b"<mzML>x</mzML>").unwrap();
+        assert_eq!(t.list().unwrap().len(), 1, "a disk that comes back brings its file back");
     }
 
     #[test]

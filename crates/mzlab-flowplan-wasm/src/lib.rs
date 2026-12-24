@@ -48,10 +48,22 @@ pub fn flow_facts(
         }
         o.int(i64::from(*p));
     }
-    o.raw("],\"lc\":").str(&f.lc);
+    o.raw("]");
+    if !f.polarity_from.is_empty() {
+        o.raw(",\"polarity_from\":").str(&f.polarity_from);
+    }
+    o.raw(",\"lc\":").str(&f.lc);
     o.raw(",\"windows_ok\":")
         .raw(if f.windows_ok { "true" } else { "false" });
-    o.raw(",\"samples\":").int(i64::from(f.samples)).raw("}");
+    if f.mixed {
+        o.raw(",\"mixed\":true");
+    }
+    o.raw(",\"samples\":").int(i64::from(f.samples));
+    // only when the user corrected a reading: the facts of any other file keep their bytes
+    if !f.functions.is_empty() {
+        o.raw(",\"functions\":").str(&f.functions);
+    }
+    o.raw("}");
     Ok(o.0)
 }
 

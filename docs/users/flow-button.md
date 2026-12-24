@@ -1,16 +1,71 @@
-# Run Flow from Data
+# Run Flow
 
-Open files in Data. Check the files to include in the Data table. A hidden trace stays in the batch if its file is checked.
-The number beside Flow counts each open file once. Canvas opens the step editor.
+Open files in Data or on the Flow page. With no file open, **Try example files** on the Flow page opens the list of the examples. A hidden trace stays in the batch if its file is checked.
 
-1. Select Flow next to Drawing. Check the files. Clear a box to leave a file out.
-2. Keep Automatic or choose a preset. Check the groups, roles and excluded files.
-3. To supply a local library, select an MSP or MGF file. A plan can omit the match step for incompatible data.
-4. Select Save plan for a group to keep its plan. Keep its inputs separately.
-5. Select Start. Cancel stops the run. A partial group can have results for only some files.
-6. Check the group status. Save the batch report and the available outputs before you close the results.
-   Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
+The page shows the run as five steps: Files, Find signals, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
 
-The batch engine cannot search for transformation products (TP). The TP box stays off. The TP filter shows only signals already marked as products in the table.
+1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
+2. Keep Automatic or choose a preset. Check the groups and the role of each file. The role is the one of the **Sample table**; if you did not set one there, Flow reads it in the name of the file. You can change the table with this page open. A file that cannot run is named with the reason. Start is off while no file can run. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
+3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
+   In **Align** you can leave out the signals that the blank also shows, and the ones that do not repeat in the QC files. The first rule needs a file with the role blank, the second one three QC files. After the run the page says how many signals are left out, and **Show them too** brings them back in the table. The CSV has only the signals that stay.
+   An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
+4. Open **Identify** to choose the libraries. Without a library the signals get no name: the page says so, before and after the run, and **Choose a library** opens this step. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.
+   **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
+   To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
+   With accurate-mass files you can also check **Possible formulas**, **Known contaminants** and **Chlorine and bromine**, or **Select all**. The number is the largest distance in ppm from the measured mass. Contaminants and isotope patterns have a tab of their own in the results. After the run, the page of a compound lists the best five, each with its mass error and its share of the score. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
+   **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit, and the page of a compound lists its suspects.
+   To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
+   Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
+5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
+6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
+   After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
+   You can work in Data during the run. A message tells you when Flow has finished and opens the results.
+7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
+   Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. The numbers in the first column of the CSV are the signal numbers of the page; with a molecule, its column `tp_status` says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
+   The signals found in two or more files come first, the strongest on top.
+   **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
+   After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
+   **With a name** shows only the signals that Flow could name.
+   Show more adds up to 100 rows.
 
-An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+## The page of a compound
+
+Select a name to open its page. **Results** or Escape goes back, the arrows go to the next one. The page shows only what the data have:
+
+- the m/z, the retention time and, for a product, its difference from the molecule and the reaction;
+- **Chromatogram**: the signal in every sample on one scale, with the integrated peak shaded;
+- **MS²**: the spectrum against the one of the molecule, or against the library, with the shared peaks in colour;
+- **Where it changed**: the part of the molecule that the MS² points at (high resolution only);
+- **Area over time**, **Areas** and **Isotopes** of the formula, measured and expected;
+- other formulas, other ions, retention time and known molecules, closed until you select them.
+
+The small buttons copy a value, the table or a figure. **Copy** takes the facts of the compound. **Open in Data** shows the XIC of every file.
+
+The drawings come from the indexes of your files. If they are missing, the page names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
+
+Before you start, each file says whether it has MS2 spectra. A library search needs them.
+
+## Every step and setting
+
+Select Advanced to open the canvas. It fills the window and shows the plan of the page. Add steps, change every setting and save the plan there. If the files make more than one group, choose the group next to **Back to Flow**.
+
+Select **Open…** at the top of the page to use a saved plan again. If its files are open, Flow runs that plan. If other files are open, Flow takes its settings for them and names the steps it could not use.
+The canvas has the five columns of the page. Select a card to see and change its settings on the right. Use Add step under a column to tick the steps you want, or Select all, and add them together. A grey step says what it needs. With a molecule, the step **Transformation scheme** draws how the products come from it: Export then has the figure and the table (CSV). Templates, the list of steps and the command for the terminal are under More. Undo gives back what the canvas had before.
+Select **Back to Flow** to return. A changed value becomes a setting of the page. A larger change, such as a new step or another sample list, makes a **custom plan** for that group: Start runs it as you built it, and the settings of the page do not change it. **Use the automatic plan** drops it.
+Files are chosen on the page. A file that the custom plan does not read is left out and named. With some added steps, a run in the browser has no complete record and cannot be saved as one file. Its single outputs can.
+
+## Limits
+
+The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. For unit-resolution files the proposed products are saved in a separate file. Different compounds can have the same m/z there: confirm a product with its MS2 spectrum or a standard.
+
+The table shows the largest area of each signal among the files. An area is the peak alone: the background beside it is taken out, in measured and in filled values. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+
+## Optional reports
+
+Flow opens the attribution table by default. Open **Export** and expand **Optional reports** in settings to select reports for each group. You can also select them after the run. Choose **Run selected reports** to apply a changed selection. Cancel stops the optional work and keeps the previous evidence visible.
+
+Each report lists missing inputs. Expand an input to see what to supply. **Add report inputs (JSON)** selects a local supplement for this group. Run the reports again to use it. The supplement can contain the samples, columns, quantities, known background and report settings described in the [report input format](../agenti/flow-reports.md). Only selected reports run. The table and run record always come from the group. If a run has no record, rerun it with complete inputs.
+
+Older offline builds may show only input checks. **Inputs ready** describes the available data. A method may still have too few observations to produce a result. Expand **Results and methods** where available to inspect the engine's counts, denominators and method. A partial or failed report does not remove other results.
+
+In **Source evidence**, filter by signal name or row key. The count shows matching rows out of all rows. Open a row for injection states, measured areas and exclusions. Select a linked injection to open its file in Data. Return to Flow to see the same results without repeating the analysis. Export filtered evidence to keep the current order, filter and source keys across all matching pages. Full report JSON and the run manifest are separate downloads. **Open a saved report (JSON)** shows a downloaded report again without a new run. Its **XIC**, **Spectrum** and **QC trace** buttons work when the files are open in Data.

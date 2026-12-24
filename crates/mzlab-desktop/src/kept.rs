@@ -16,6 +16,12 @@ use crate::rpc::{map_file, text, Answer};
 /// Most bytes the kept indexes may hold after a cold start: the least recently used go first.
 pub const KEPT_CAP: u64 = 4 << 30;
 
+/// The index used last may be longer than the cap, up to this: one file of several GB takes minutes to index, and its index can be twice as long as the file.
+pub const KEPT_ONE: u64 = 16 << 30;
+
+/// An index over the cap stays only while the disk has this many times its length free.
+const FREE_TIMES: u64 = 2;
+
 /// What a kept index belongs to: an mzML (checked against the file itself) or a maker's sample (the fingerprint of its dataset).
 enum Source {
     File(PathBuf),
@@ -90,13 +96,13 @@ fn kept_list(dir: &Path) -> Vec<(PathBuf, u64, SystemTime)> {
         .collect()
 }
 
-/// Removes the least recently used indexes of `dir` until at most `cap` bytes are left; answers the bytes left.
-pub(crate) fn trim(dir: &Path, cap: u64) -> u64 {
+/// Removes the least recently used indexes of `dir` until at most `cap` bytes are left; the last one used may alone be longer, up to `one`. Answers the bytes left.
+pub(crate) fn trim(dir: &Path, cap: u64, one: u64) -> u64 {
     let mut all = kept_list(dir);
     all.sort_by_key(|x| std::cmp::Reverse(x.2));
     let mut held = 0u64;
-    for (p, size, _) in all {
-        if held + size > cap {
+    for (i, (p, size, _)) in all.into_iter().enumerate() {
+        if held + size > cap && (i > 0 || size > one) {
             drop_pair(&p);
         } else {
             held += size;
@@ -252,7 +258,9 @@ impl State {
                     names.push(name);
                 }
             }
-            trim(&dir, KEPT_CAP);
+            let longest = kept_list(&dir).iter().map(|x| x.1).max().unwrap_or(0);
+            let room = mzlab_lettori::open::room(&dir, longest.saturating_mul(FREE_TIMES)).is_ok();
+            trim(&dir, KEPT_CAP, if room { KEPT_ONE } else { KEPT_CAP });
         }
         // a note without its index (the index was replaced, removed or not kept) is of no use
         if let Ok(rd) = std::fs::read_dir(&dir) {
@@ -311,7 +319,7 @@ mod tests {
             let f = std::fs::File::options().write(true).open(&p).unwrap();
             f.set_modified(at(age)).unwrap();
         }
-        assert_eq!(trim(dir.path(), 25), 20);
+        assert_eq!(trim(dir.path(), 25, 25), 20);
         let mut left: Vec<String> = std::fs::read_dir(dir.path())
             .unwrap()
             .flatten()
@@ -319,6 +327,9 @@ mod tests {
             .collect();
         left.sort();
         assert_eq!(left, ["mid.keep", "mid.mzidx", "new.keep", "new.mzidx"]);
-        assert_eq!(trim(dir.path(), 5), 0);
+        // the last one used may be longer than the cap, not longer than its own limit; the others go
+        assert_eq!(trim(dir.path(), 5, 10), 10);
+        assert!(dir.path().join("new.mzidx").exists() && !dir.path().join("mid.keep").exists());
+        assert_eq!(trim(dir.path(), 5, 9), 0);
     }
 }

@@ -28,9 +28,9 @@ def plain(text: str) -> str:
 
 
 # The generated command pages (cli/ref-*.md) are most of the index; their entries keep the heading and the first words of the text.
-GENERATED_BODY = 400
-# What every command page repeats (table headings, exit codes): it matches every query the same way, so it stays out of the index.
-REPEATED = re.compile(r"Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
+GENERATED_BODY = 150
+# What every command page repeats (table headings, exit codes, the line on --json): it matches every query the same way, so it stays out of the index.
+REPEATED = re.compile(r"Every command also has --json and --help; the overview lists the families\.\s*|Argument Kind Required |Flag Type Meaning |--out path output file |Exit codes: \d+ \([^)]*\)(?:, \d+ \([^)]*\))*\.\s*")
 
 
 def clip(text: str, page: str) -> str:
@@ -66,5 +66,22 @@ def sections(page: str, source: str) -> list[list[str]]:
     return [[u, i, t, h, clip(plain("\n".join(body)), page)] for u, i, t, h, body in out if h or body]
 
 
+HEAD = "window.MZ_DOCS="
+
+
 def data_js(entries: list[list[str]]) -> str:
-    return "window.MZ_DOCS=" + json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    """The script. A page has many entries: only its first one carries the URL and the title, the others leave them empty."""
+    rows, page = [], None
+    for url, *rest in entries:
+        rows.append(["", rest[0], "", *rest[2:]] if url == page else [url, *rest])
+        page = url
+    return HEAD + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+
+def read_js(data: str) -> list[list[str]]:
+    """The entries of a script written by data_js, whole again (docs/manual/search.js does the same in the browser)."""
+    rows = json.loads(data.removeprefix(HEAD).rstrip(";\n"))
+    for prev, row in zip(rows, rows[1:]):
+        if not row[0]:
+            row[0], row[2] = prev[0], prev[2]
+    return rows

@@ -6,7 +6,7 @@ const MEAS = ["area", "height", "rt"];                       // the numbers draw
 const KEYS = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits"];
 const G = window;
 const T = (k, v = {}) => I18N.t(k, v);
-const unit = p => (p.kind === "pda" ? "mAU·s" : "counts x s");
+const unit = p => CANALI.areaUnitOf(p);
 const src = it => E.files[it.k]?.sha256 || "";
 const live = (p, it) => {
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key); if (!s) return null;
@@ -24,14 +24,16 @@ export function begin(p, it, snap) {
   }
   const prior = {}; for (const k of KEYS) if (it[k] !== undefined) prior[k] = JSON.parse(JSON.stringify(it[k]));
   const s = p._a && p._a.sr && p._a.sr.find(q => q.key === it.key), q = { ...it };
-  const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
+  const line = s && typeof INTBASE !== "undefined" ? s.x.map((x, j) => [x, j]).filter(([x]) => x >= Math.min(it.a, it.b) && x <= Math.max(it.a, it.b)).map(([x]) => [x, INTBASE.lineAt(q, x, s)]) : [];   // the engine's baseline as drawn now: a copy would lose its cache
   const meas = {}; for (const k of MEAS) if (it[k] !== undefined) meas[k] = it[k];
   p._cmp = { id: it.id, ref: it, prior, meas, snap, line, area: Number.isFinite(it.area) ? it.area : null, hist: it.peakHistory };
   return true;
 }
 
 const find = p => p._cmp && p.ints.find(i => i === p._cmp.ref);   // Undo or Restore replacing the record ends the comparison
-function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; p.el.querySelector(".icmp")?.remove(); draw(p); }
+/** The bar goes; a focus inside it goes to the chart, not to the page. */
+function drop(p, bar) { const had = bar?.contains(document.activeElement); bar?.remove(); if (had) p.cv.focus({ preventScroll: true }); }
+function close(p) { p._cmpEpoch = (p._cmpEpoch || 0) + 1; p._cmp = null; drop(p, p.el.querySelector(".icmp")); draw(p); }
 
 /** The integrations as they stand without the open edit: its record shows the prior window and baseline. Used by undo snapshots, so a draft never enters one before Apply. */
 export function committed(p) {
@@ -77,7 +79,7 @@ function paint(p, g, X, Y, U, s, it) {
 /** Keep the bar in step with every drawing (called from integra-estremi.js sync). */
 export function sync(p) {
   const c = p._cmp, it = find(p); let bar = p.el.querySelector(".icmp");
-  if (!c || !it) { bar?.remove(); if (c) { p._cmp = null; p._cmpEpoch = (p._cmpEpoch || 0) + 1; } return; }   // Undo ended it: late moves are dropped
+  if (!c || !it) { drop(p, bar); if (c) { p._cmp = null; p._cmpEpoch = (p._cmpEpoch || 0) + 1; } return; }   // Undo ended it: late moves are dropped
   if (!bar) {
     bar = document.createElement("div"); bar.className = "icmp"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", T("int.cmp.name"));
     bar.innerHTML = '<span class="icmp-t" role="status" aria-live="polite"></span><button type="button" class="icmp-ok"></button><button type="button" class="icmp-no"></button>';

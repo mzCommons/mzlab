@@ -6,7 +6,7 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
+use crate::export_write::{collect, columns, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
 use crate::view::View;
@@ -75,7 +75,7 @@ pub(crate) fn area_text(a: Option<f64>) -> String {
 }
 
 /// File name without its extension, the name of the sample in the columns.
-fn stem(name: &str) -> &str {
+pub(crate) fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(a, _)| a)
 }
 
@@ -158,15 +158,15 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
+    for f in columns(c.samples) {
         for col in ["area", "height", "feature_state"] {
-            head.push(format!("datafile:{}:{col}", stem(&s.file)));
+            head.push(format!("datafile:{f}:{col}"));
         }
     }
     // the table kept the S/N of its cells (`cell_snr` of `features.align`): one more column per file, after the others; empty cells: no detected peak
     if !c.table.snr.is_empty() {
-        for s in c.samples {
-            head.push(format!("datafile:{}:snr", stem(&s.file)));
+        for f in columns(c.samples) {
+            head.push(format!("datafile:{f}:snr"));
         }
     }
     if blank_fold {
@@ -174,6 +174,10 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     }
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
+    }
+    head.extend((!c.table.tp.is_empty()).then(|| "tp_status".to_string()));
+    if let Some(m) = mobility(c) {
+        head.extend(m.head());
     }
     if tagged(c) {
         head.push("tags".into());
@@ -197,6 +201,25 @@ fn write_snr(out: &mut String, t: &crate::table::Aligned, r: usize) {
 /// The view carries user tags: the export gets a last `tags` column (words joined by `;`); a table without tags keeps its old bytes.
 fn tagged(c: &Ctx) -> bool {
     c.view.is_some_and(|v| !v.tags.is_empty())
+}
+
+/// The mobility of the rows when the view carries it: three columns before the tags; a table without it keeps its old bytes.
+fn mobility<'a>(c: &Ctx<'a>) -> Option<&'a crate::row_mobility::Mobility> {
+    c.view.map(|v| &v.mobility).filter(|m| !m.is_empty())
+}
+
+/// The last columns of a row: the mobility and the CCS, then the tags.
+fn write_last(out: &mut String, c: &Ctx, id: u32) {
+    for v in mobility(c).into_iter().flat_map(|m| m.cells(id)) {
+        out.push(',');
+        if let Some(v) = v {
+            write_sig8(out, v);
+        }
+    }
+    if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+        out.push(',');
+        write_quoted(out, &text_cell(&v.tags.of(id).join(";")), ',');
+    }
 }
 
 /// `na_state` is the opt-in of the step: off, every cell without a peak is `UNKNOWN` (the bytes before the parameter). `blank_fold` is the opt-in of the
@@ -270,11 +293,12 @@ fn csv_rows(
                 }
             }
         }
-        if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
+        // the table of `tp.link`: what the row is; a table without products keeps its old bytes
+        if let Some(&s) = t.tp.status.get(r) {
             out.push(',');
-            let tags = v.tags.of(t.id(r)).join(";");
-            write_quoted(&mut out, &text_cell(&tags), ',');
+            out.push_str(crate::tp_block::status_word(s));
         }
+        write_last(&mut out, c, t.id(r));
         out.push('\n');
         flush(&mut out, emit);
     }
@@ -357,12 +381,15 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
-        head.push(format!("{} area", stem(&s.file)));
-        head.push(format!("{} state", stem(&s.file)));
+    for f in columns(c.samples) {
+        head.push(format!("{f} area"));
+        head.push(format!("{f} state"));
     }
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
+    }
+    if let Some(m) = mobility(c) {
+        head.extend(m.head());
     }
     if tagged(c) {
         head.push("tags".into());
@@ -401,6 +428,9 @@ fn sheet_row(c: &Ctx, r: usize, row: &mut Vec<Option<Cell>>, qc: Option<&[usize]
                 .into_iter()
                 .map(|v| v.map(Cell::Num)),
         );
+    }
+    if let Some(m) = mobility(c) {
+        row.extend(m.cells(t.id(r)).map(|v| v.map(Cell::Num)));
     }
     if let Some(v) = c.view.filter(|v| !v.tags.is_empty()) {
         row.push(Some(Cell::Owned(v.tags.of(t.id(r)).join(";"))));

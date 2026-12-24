@@ -36,6 +36,35 @@ def test_quality_posts_the_module_first_and_does_not_compile_again(out):
     assert q["answered"]
 
 
+WEBKIT = """
+const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) %s Safari/605.1.15";
+Object.defineProperty(globalThis, "navigator", { value: { userAgent: ua }, configurable: true });
+let compiles = 0; const sent = [];
+globalThis.fetch = async () => ({ arrayBuffer: async () => new ArrayBuffer(8) });
+globalThis.WebAssembly = { compileStreaming: async () => { compiles++; return { fake: 1 }; }, compile: async () => { compiles++; return { fake: 1 }; } };
+const { compileOnce } = await import("%s/rust-supervisor.js"), { createPool } = await import("%s/idxpool.js");
+const engine = await compileOnce(new URL("file:///site/e.wasm"))();
+class W { constructor() { setTimeout(() => this.onmessage({ data: { op: "ready" } }), 1); } terminate() {}
+  postMessage(m) { if (m.op === "module") sent.push(m.module && m.module.fake); else setTimeout(() => this.onmessage({ data: { op: "done", stats: {} } }), 2); } }
+for (const module of [null, { fake: 2 }]) await createPool({ workerUrl: "w", size: 1, WorkerClass: W, moduleUrl: "file:///site/i.wasm", module }).build({ name: "a", blob: "a" });
+console.log(JSON.stringify({ engine: engine && engine.fake, sent, compiles })); process.exit(0);
+"""
+
+
+@pytest.mark.parametrize("browser, want", [
+    ("Version/26.2", {"engine": None, "sent": [None, None], "compiles": 0}),
+    ("CriOS/143.0", {"engine": None, "sent": [None, None], "compiles": 0}),
+    ("Chrome/143.0", {"engine": 1, "sent": [1, 2], "compiles": 2}),
+])
+def test_on_webkit_every_worker_compiles_its_own_module(browser, want):
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    web = (ROOT / "mzlab" / "web").as_uri()
+    r = subprocess.run(["node", "--input-type=module", "-e", WEBKIT % (browser, web, web)], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert json.loads(r.stdout) == want
+
+
 def test_workers_parse():
     if shutil.which("node") is None:
         pytest.skip("node is not installed")

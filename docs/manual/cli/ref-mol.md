@@ -86,7 +86,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol fukui`
 
-Fukui indices of a molfile.
+Fukui indices.
 
 ```
 mzlab-cli mol fukui REQUEST.json|-
@@ -103,6 +103,27 @@ mzlab-cli mol fukui REQUEST.json|-
 Output: JSON, schema `fukui-fixed/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `mol sites`
+
+Changed sites vs reactivity.
+
+```
+mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `SITES.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--reactivity` | path | reatt/1 of the parent |
+| `--out` | path | output file |
+
+Output: Text, schema `fukui-sites/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 ## `mol measure`
 
@@ -153,7 +174,7 @@ See also: [`mol draw`](#mol-draw), `ion mz`, [`mol measure`](#mol-measure).
 
 ## `mol parent-ms2`
 
-Card MS2 scan check.
+Card MS2 check.
 
 ```
 mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
@@ -218,7 +239,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol biot`
 
-BioTransformer hypotheses.
+BioTransformer list.
 
 ```
 mzlab-cli mol biot SPEC|OUT.csv
@@ -226,7 +247,7 @@ mzlab-cli mol biot SPEC|OUT.csv
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SPEC|OUT.csv` | path | yes |
+| `SPEC\|OUT.csv` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -257,31 +278,6 @@ mzlab-cli mol sel REQUEST.json|-
 Output: JSON, schema `selection/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-## `mol ecosar`
-
-ECOSAR input, results.
-
-```
-mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
-```
-
-| Argument | Kind | Required |
-|---|---|---|
-| `STRUCTURES.csv` | path | yes |
-
-| Flag | Type | Meaning |
-|---|---|---|
-| `--read` | string | result file |
-| `--table` | string | feature table |
-| `--out` | path | output file |
-| `--id` | string | step or channel id |
-
-Output: Text. With `--json`: JSON.
-
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-See also: [`mol parent`](#mol-parent), `table row`, [`mol biot`](#mol-biot).
 
 ## `mol link`
 
@@ -317,7 +313,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=V
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | see usage line |
+| `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
@@ -329,7 +325,7 @@ See also: `structure.render`, `tp.network`, [`mol export`](#mol-export).
 
 ## `mol export`
 
-Drawing as .mol or .sdf.
+.mol or .sdf file.
 
 ```
 mzlab-cli mol export MOLFILE|-
@@ -412,7 +408,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol find`
 
-Compound by name, formula, mass.
+Find a compound.
 
 ```
 mzlab-cli mol find QUERY [--db FILE]
@@ -437,7 +433,7 @@ See also: [`mol search`](#mol-search), `ion mz`, [`mol label`](#mol-label).
 
 ## `mol search`
 
-Substructure search.
+Substructures.
 
 ```
 mzlab-cli mol search --sub QUERY TARGET...
@@ -449,7 +445,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sub` | string | substructure query |
+| `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--db` | list | catalog CSV |

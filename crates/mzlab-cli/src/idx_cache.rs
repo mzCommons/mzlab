@@ -11,6 +11,9 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::Head;
 
+#[path = "idx_sum.rs"]
+mod sum;
+
 /// The cache of the running command and the stderr lines it has to report (the outcome carries them: `index reused` is evidence, not a log).
 #[derive(Clone)]
 pub(crate) struct Ctx {
@@ -35,14 +38,38 @@ pub(crate) fn dir() -> Option<PathBuf> {
     ctx().map(|c| c.dir)
 }
 
+thread_local! {
+    static JOINING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `job` with every index it builds made on the joined windows of a file whose isolation window moves at every mobility scan
+/// (`Reader::join_moving_windows`): for a caller that asks what a file holds and not its scans. Never with a cache, which keeps the scans of the file.
+pub(crate) fn joining<R>(job: impl FnOnce() -> R) -> R {
+    struct Back(bool);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            JOINING.set(self.0);
+        }
+    }
+    let _back = Back(JOINING.replace(dir().is_none()));
+    job()
+}
+
+/// Whether an index is built on the joined windows (`joining`).
+pub(crate) fn joins() -> bool {
+    JOINING.get()
+}
+
 /// `f` for a thread of a pool: it runs there with the cache of the thread that called `carry`.
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let (c, l) = (ctx(), crate::flow_out::limit::current());
+    let asked = crate::functions_opt::current();
     let ear = crate::said::ear();
     move || {
         set(c);
         crate::said::set(ear);
         crate::flow_out::limit::set(l);
+        crate::functions_opt::set(asked);
         f()
     }
 }
@@ -60,13 +87,15 @@ pub(crate) fn through(path: &Path, label: &str, idx: &Path, budget: usize) -> Re
     match dir() {
         Some(d) => make(&d, path, label, idx, false, build).map(|_| ()),
         None => crate::flow_out::limit::guard().and_then(|_| build()),
-    }
+    }?;
+    // the entry of the cache keeps the automatic reading: the correction goes into this call's copy
+    crate::functions_opt::apply(path, idx)
 }
 
 fn note(line: String) {
     match ctx() {
         Some(c) => c.notes.lock().unwrap_or_else(|e| e.into_inner()).push(line),
-        None => eprintln!("{line}"),
+        None => crate::said::say(&line),
     }
 }
 
@@ -118,7 +147,7 @@ pub(crate) fn hoist(args: &[String]) -> Vec<String> {
     while i < args.len() {
         match args[i].as_str() {
             "--json" => i += 1,
-            "--cache" | "--max-runtime"
+            "--cache" | "--max-runtime" | "--function"
                 if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) =>
             {
                 i += 2
@@ -201,7 +230,7 @@ fn sweep(dir: &Path) {
     }
 }
 
-/// The checksum file of an entry: the SHA-256 of the entry's bytes, so a body damaged without changing its length is found before use.
+/// The checksum file of an entry: a hash of the entry's bytes (`idx_sum.rs`), so a body damaged without changing its length is found before use.
 pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
@@ -211,7 +240,7 @@ pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> 
     sweep(dir);
     let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
     let made = std::fs::copy(idx, &tmp)
-        .and_then(|_| mzlab_core::budget::sha256_hex_read(File::open(&tmp)?))
+        .and_then(|_| sum::sum(File::open(&tmp)?))
         .and_then(|sum| std::fs::write(&tmp_sum, sum))
         .and_then(|_| std::fs::rename(&tmp_sum, sum_of(entry)))
         .and_then(|_| std::fs::rename(&tmp, entry));
@@ -238,9 +267,8 @@ fn sound_as(entry: &Path, file: &Path) -> bool {
     let Ok(size) = f.metadata().map(|m| m.len()) else {
         return false;
     };
-    let whole = (f.try_clone())
-        .and_then(|g| mzlab_core::budget::sha256_hex_read(crate::idx_wait::checked(g, file)));
-    whole.is_ok_and(|got| got == want.trim()) && Head::read(&mut f, size).is_ok()
+    let whole = (f.try_clone()).and_then(|g| sum::holds(crate::idx_wait::checked(g, file), &want));
+    whole.unwrap_or(false) && Head::read(&mut f, size).is_ok()
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version.
@@ -269,7 +297,10 @@ fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
         return false;
     };
     let _ = std::fs::remove_file(idx);
-    std::fs::copy(from, idx).is_ok() && keep(dir, idx, entry).is_ok()
+    // a correction made in the app stays in the app: an entry holds the automatic reading
+    std::fs::copy(from, idx).is_ok()
+        && crate::functions_opt::write(idx, &[]).is_ok()
+        && keep(dir, idx, entry).is_ok()
 }
 
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`

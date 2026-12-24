@@ -6,7 +6,6 @@
 mod agilent_synth;
 mod robustness;
 
-#[cfg(feature = "estesi")]
 use agilent_synth::lc;
 use agilent_synth::{encode, sample};
 use mzlab_core::readers::{self, FileSet, Limits, Member};
@@ -113,29 +112,20 @@ fn folders_that_are_not_what_they_say() {
 }
 
 /// A folder of LC/MS files: (member name, bytes, declared size).
-#[cfg(feature = "estesi")]
 type Members<'a> = Vec<(&'a str, Vec<u8>, Option<u64>)>;
 
-#[cfg(feature = "estesi")]
 const LC_SCAN: &str = "x.D/AcqData/MSScan.bin";
-#[cfg(feature = "estesi")]
 const LC_PROFILE: &str = "x.D/AcqData/MSProfile.bin";
-#[cfg(feature = "estesi")]
 const LC_PEAK: &str = "x.D/AcqData/MSPeak.bin";
-#[cfg(feature = "estesi")]
 const LC_XSD: &str = "x.D/AcqData/MSScan.xsd";
-#[cfg(feature = "estesi")]
 const LC_CAL: &str = "x.D/AcqData/DefaultMassCal.xml";
-#[cfg(feature = "estesi")]
 const LC_METHOD: &str = "x.D/AcqData/AcqMethod.xml";
 
-#[cfg(feature = "estesi")]
 fn lc_cal() -> Vec<u8> {
     b"<DefaultMassCal><DefaultCalibration DefaultCalibrationID=\"1\"><Step StepNumber=\"1\"><CalibrationFormula>Traditional</CalibrationFormula><Value Number=\"1\">0.1</Value><Value Number=\"2\">0</Value></Step></DefaultCalibration></DefaultMassCal>".to_vec()
 }
 
 /// One record (scan type, format, offset, bytes, points, uncompressed size), the data member and the xsd and calibration of a Q-TOF run.
-#[cfg(feature = "estesi")]
 fn lc_run(
     kind: i32,
     f: (i32, i64, i32, i32, i32),
@@ -151,12 +141,11 @@ fn lc_run(
 }
 
 /// Profile blocks and record numbers that lie: a cut LZF stream, a run-length start index past the end, absurd counts and offsets.
-#[cfg(feature = "estesi")]
 fn lc_profile_cases() -> Vec<(&'static str, Members<'static>)> {
     let mut rl = Vec::new();
     rl.extend_from_slice(&170.0f64.to_le_bytes());
     rl.extend_from_slice(&0.05f64.to_le_bytes());
-    rl.extend_from_slice(&[0x00, 0xff, 0x02, 0x90]);
+    rl.extend_from_slice(&[10, 0, 0, 0x90]);
     rl.extend_from_slice(&(-1_000_000i32).to_le_bytes());
     rl.extend_from_slice(&[5, 0, 0, 0, 6, 0, 0, 0]);
     let mut v = vec![
@@ -191,7 +180,6 @@ fn lc_profile_cases() -> Vec<(&'static str, Members<'static>)> {
 }
 
 /// Layouts and methods that lie: an unknown nested type, no calibration, a method of 16 EB, with 50 000 open sections or cut, detector files of 16 EB and 4 GB.
-#[cfg(feature = "estesi")]
 fn lc_file_cases() -> Vec<(&'static str, Members<'static>)> {
     let r = lc::record(1, 1, 3, 0, 12, 1, 0);
     let base = || -> Members<'static> {
@@ -244,7 +232,6 @@ fn lc_file_cases() -> Vec<(&'static str, Members<'static>)> {
 }
 
 /// LC/MS folders with every number of the file hostile: the reader answers with an error or with what is there, never with a panic or an allocation sized by the file.
-#[cfg(feature = "estesi")]
 #[test]
 fn lc_ms_folders_that_are_not_what_they_say() {
     let cases: Vec<_> = lc_profile_cases()

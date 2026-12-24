@@ -8,7 +8,7 @@ Libraries of MS² spectra in MSP, MGF, JSON or MassBank record format live in on
 
 ## Reading the results
 
-Each candidate has its scores (entropy and cosine) and the count of matched peaks; a click draws it as a mirror plot under your spectrum. Analog search also matches peaks after the shift of the precursor, for compounds close to a library entry. These are candidates by spectral similarity, not identifications: the decision is yours.
+Each candidate has its scores (entropy and cosine) and the count of matched peaks; a click draws it as a mirror plot under your spectrum. Analog search also matches peaks after the shift of the precursor, for compounds close to a library entry. Isomers can have almost the same spectrum: compare the retention time with a standard.
 
 To put two measured spectra of a unit-resolution file side by side, see [Compare two MS2 spectra](ms2.md#compare-two-ms2-spectra).
 
@@ -16,7 +16,7 @@ From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compar
 
 ## GC-MS (EI) spectra
 
-An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab · GC-EI" or open your own library.
+An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower, down to half. Candidates with no measured index lose a quarter. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab GC-EI" or open your own library.
 
 ## Where the mzLab libraries come from
 

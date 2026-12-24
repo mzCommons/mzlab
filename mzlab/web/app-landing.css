@@ -36,7 +36,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 
 /* landing: a big central drop zone; the empty side list says a plain sentence; the toolbar buttons that wait for data are plainly grey */
 #start{max-width:none}#backwork{margin-bottom:12px}#start #drop{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:baseline;gap:6px .35em;box-sizing:border-box}#start #drop b{font-size:calc(1.25em + 2px)}#start #drop .fmts{flex:0 0 100%;margin-top:14px}
-#fl-hint{position:relative;margin:4px 12px 14px;padding-top:104px;min-height:4.5em;width:0;min-width:calc(100% - 24px);box-sizing:border-box;text-align:center;line-height:1.5}#fl-hint[hidden]{display:none}
+#fl-hint{position:relative;margin:-4px -6px 14px;padding-top:112px;min-height:4.5em;width:0;min-width:calc(100% + 12px);box-sizing:border-box;text-align:center;line-height:1.5}#fl-hint[hidden]{display:none}
 #tools :is(button,select):disabled,#g-add [data-why]{color:var(--muted);background:var(--soft);border-color:var(--line);cursor:default;opacity:1;box-shadow:none}#tools :is(button,select):disabled:hover,#g-add [data-why]:hover{border-color:var(--line);background:var(--soft)}
 /* landing: the progress box floats over the gap above the drop zone, so the zone never moves or resizes when it appears */
 #v-workspace[data-work=landing] #wdata{position:relative}#v-workspace[data-work=landing] #up{position:absolute;left:14px;right:14px;top:0;z-index:2}
@@ -51,14 +51,14 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #drop .drop-tx{display:contents}#drop .drop-ic{flex:0 0 100%;margin:0 auto 10px;color:var(--muted)}
 /* empty side panel: a still drawing above the text, no motion */
 .empty-leaf .leaf{display:block;margin:72px auto 6px;color:var(--muted)}.empty-leaf .leaf .lf{fill:var(--accent);fill-opacity:.1}.empty-leaf{text-align:center;overflow:hidden}
-#fl-hint .leaf{margin:0 auto 8px;transform-style:preserve-3d}#fl-hint .leaf-sh{position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:0;pointer-events:none;filter:blur(1.5px)}
+#fl-hint .leaf{margin:0 auto 8px;transform-style:preserve-3d}#fl-hint .leaf-sh{position:absolute;left:50%;top:156px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:0;pointer-events:none;filter:blur(1.5px)}
 /* shared empty-state leaf (file list, lists, losses, adducts): drawn horizontal, it rests flat; with motion allowed it falls once, swaying, fading in at the top and staying visible where it lands (a box re-rendered with the same line rests at once, class rest); transform and opacity only (no layout shift); +-30px fits the 280px minimum panel; paused while its panel is hidden */
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) .empty-leaf:not(.rest) .leaf{animation:leaf-fall 9s ease-in-out 1 forwards}}
 @media (prefers-reduced-motion:no-preference){:root:not([data-a11y-reduce]) #fl-hint:not(.rest):not([data-leaf-live]) .leaf{opacity:0;animation:none}:root:not([data-a11y-reduce]) #fl-hint[data-leaf-live] .leaf{animation:none}}
 [hidden] .empty-leaf .leaf,.empty-leaf[hidden] .leaf{animation-play-state:paused}
 /* still page: the leaf of index.html rests with its shadow (leaf-wind.js draws the same shadow once it takes over), so the first drawing does not change */
-@media (prefers-reduced-motion:reduce){#fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}}
-:root[data-a11y-reduce] #fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:148px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}
+@media (prefers-reduced-motion:reduce){#fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:156px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}}
+:root[data-a11y-reduce] #fl-hint:not([data-leaf-live])::before{content:"";position:absolute;left:50%;top:156px;width:44px;height:6px;margin-left:-22px;border-radius:50%;background:var(--muted);opacity:.12;transform:translate3d(0,0,0) scale(1.1,1);pointer-events:none;filter:blur(1.5px)}
 @keyframes leaf-fall{0%{opacity:0;transform:translate(-30px,-72px) rotate(18deg)}12%{opacity:1}28%{transform:translate(30px,-50px) rotate(-20deg)}52%{transform:translate(-26px,-28px) rotate(16deg)}74%{opacity:1;transform:translate(20px,-10px) rotate(-11deg)}100%{opacity:1;transform:translate(0,0) rotate(0deg)}}
 
 /* × of a file row: shown on hover and focus, always on touch; the row keeps its height */

@@ -26,7 +26,17 @@
     "err.llm.limit.calls": () => "The assistant reached the maximum number of actions for one request.",
     "err.llm.plan.tries": () => "The assistant could not produce a valid plan after several tries.",
     "err.llm.profile.course": () => "The assistant is not available in this profile.",
+    "err.llm.tool.args": q => `The assistant asked for something that is not there${q.field ? ` (${q.field})` : ""}.`,
+    "err.llm.tool.failed": () => "The action did not work.",
+    "err.llm.tool.unavailable": () => "The part of the program that reads the results is not loaded. Reload the page.",
+    "err.llm.limit.edits": q => `The assistant reached the limit of changes for one request${q.max ? ` (${q.max})` : ""}.`,
     "err.llm.level.denied": () => "This action is not allowed at the chosen level.",
+    "err.llm.result.none": () => "There is no result to read yet: run the plan first.",
+    "err.llm.show.files": () => "No file is open in Data: there is nothing to show.",
+    "err.llm.show.scans": () => "The open files hold transitions only, so they have no XIC of an m/z and no spectrum.",
+    "err.llm.show.chrom": () => "No chromatogram is open in Data: the spectrum has no place to appear.",
+    "err.llm.show.rt": q => `The chromatogram goes from ${q.from} to ${q.to} min.`,
+    "err.llm.show.row": q => `The table of ${q.table} has no row ${q.row}.`,
     "err.llm.context.budget": () => "The data to send do not fit in the context limit.",
   };
   const prev = F.message;

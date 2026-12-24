@@ -198,10 +198,10 @@ def test_downloads_of_a_view_come_from_the_registry_not_from_the_menu():
 
 # the tool buttons of every kind (azioni-barra.js): all of them live in the shared panel bar; the header keeps expand, the overflow and close
 TOOLS = {
-    "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xwcl ticbg dl more max close",
-    "xic": "ms2tri izoom fit tlink iauto iall iman idel intf iclr smooth log xic xblk dl more max close",
-    "mrm": "izoom fit tlink iauto iall iman idel intf iclr smooth log dl more max close",
-    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp more max close",
+    "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf smooth log xic xwcl ticbg dl more max close",
+    "xic": "ms2tri izoom fit tlink iauto iall iman idel intf smooth log xic xblk dl more max close",
+    "mrm": "izoom fit tlink iauto iall iman idel intf smooth log dl more max close",
+    "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp imob more max close",
     "map": "fit xic dl more max close",
 }
 # the actions drawn only by the shared panel bar (AZIONI.bar with groups): the zoom and gestures buttons of the map
@@ -264,7 +264,7 @@ def test_button_state_comes_from_the_panel():
     assert 'aria-pressed="false"' in tag(r["html"], "tlink") and 'class="bt tgs on"' in tag(r["html"], "smooth")
     r = bar("chrom", fn=PB)
     assert "log" in shown(r["html"]) and 'aria-pressed="true"' in tag(r["html"], "tlink")
-    assert "intf" in hidden(r["html"]) and "iclr" in hidden(r["html"]), "the integration target and the clear button need integrations"
+    assert "intf" in hidden(r["html"]) and "iclr" not in r["html"], "the integration target needs integrations; Clear integrations is in the integration menu, so the bar keeps its places"
     assert "intf" in shown(bar("chrom", "p.intfOn=true;", fn=PB)["html"])
     assert 'aria-expanded="true"' in tag(bar("spec", "p._dws=true;p._xo={ddaw:true};", fn=PB)["html"], "ddaw"), "aria-expanded is read from p._xo"
 
@@ -283,7 +283,7 @@ def test_shared_bar_draws_groups_with_the_bar_only_buttons():
     assert [i for i in ids(m, "v") if i not in hidden(m)] == ["fit", "mapzin", "mapzout", "maphelp", "xic"] and ids(m, "o") == ["dl", "max"] and not group(m, "a"), "the map zoom buttons go through the same renderer; no empty group"
     assert 'data-a="close"' not in m and 'data-a="more"' not in m, "close and the overflow stay in the header"
     c = bar("chrom", fn=PB)["html"]
-    assert ids(c, "a") == ["iauto", "iall", "iman", "idel", "intf", "iclr"] and ids(c, "o") == ["dl", "max"]
+    assert ids(c, "a") == ["iauto", "iall", "iman", "idel", "intf"] and ids(c, "o") == ["dl", "max"]
 
 
 def test_shared_bar_hides_what_is_unavailable():

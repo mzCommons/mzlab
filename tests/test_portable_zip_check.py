@@ -1,9 +1,12 @@
 """The portable zip check (tools/portable_zip_check.py) and its place in desktop.yml: what it can prove without Windows."""
+import hashlib
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -41,3 +44,33 @@ def test_workflow_runs_check_after_zip_on_windows_only():
 def test_locked_files_in_the_temp_folder_do_not_fail_the_check():
     # 20 Dec: WebView2 helpers still held data/webview files when the folder was removed; the check had passed and still went red
     assert 'ignore_cleanup_errors=True' in (ROOT / "tools" / "portable_zip_check.py").read_text(encoding="utf-8")
+
+
+def package(path, files):
+    with zipfile.ZipFile(path, "w") as f:
+        for name, data in files.items():
+            f.writestr(name, data)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_own_webview_is_unpacked_only_when_its_hash_is_right(tmp_path):
+    p = tmp_path / "w.nupkg"
+    sha = package(p, {pz.IN_PACKAGE + "msedgewebview2.exe": b"x", pz.IN_PACKAGE + "Locales/en-US.pak": b"y", "LICENSE.txt": b"z"})
+    assert pz.unpack(p, sha, tmp_path / "out") == 2
+    assert sorted(f.name for f in (tmp_path / "out").rglob("*") if f.is_file()) == ["en-US.pak", "msedgewebview2.exe"]
+    with pytest.raises(SystemExit, match="SHA-256"):
+        pz.unpack(p, "0" * 64, tmp_path / "no")
+    assert not (tmp_path / "no").exists()
+
+
+def test_used_version_is_the_one_of_the_profile(tmp_path):
+    assert pz.used_version(tmp_path) == ""
+    f = tmp_path / "webview" / "EBWebView" / "Last Version"
+    f.parent.mkdir(parents=True)
+    f.write_text("157.0.4341.60")
+    assert pz.used_version(tmp_path) == pz.OWN_VERSION
+
+
+def test_own_webview_runs_at_night_and_never_in_a_release():
+    step = WF[WF.index("- name: Portable zip with its own web view"):].split("- name:")[1]
+    assert "schedule" in step and "!inputs.published" in step and "--own-webview" in step

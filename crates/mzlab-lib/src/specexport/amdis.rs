@@ -1,7 +1,7 @@
 //! The `amdis` format of `spectrum-export/1`: the NIST MSP text AMDIS imports as a library, one record per EI spectrum (a detected GC-MS peak). AMDIS matches nominal masses,
 //! so the m/z are rounded to whole numbers (peaks on one mass are summed) and the intensities scaled to a base peak of 999. The retention time is in minutes.
 
-use super::text::{done, one};
+use super::text::{done, given, one};
 use super::{Note, Spec, Written};
 use mzlab_core::json::Value;
 use mzlab_core::specwrite::fixed;
@@ -21,7 +21,7 @@ fn nominal(s: &Spec) -> Vec<(i64, i64)> {
         .collect()
 }
 
-pub(crate) fn amdis(_p: &Value, spectra: &[Spec]) -> Written {
+pub(crate) fn amdis(p: &Value, spectra: &[Spec]) -> Written {
     let (mut blocks, mut skipped) = (Vec::new(), 0);
     for s in spectra {
         let peaks = nominal(s);
@@ -30,16 +30,22 @@ pub(crate) fn amdis(_p: &Value, spectra: &[Spec]) -> Written {
             continue;
         }
         let name = match one(&s.name).as_str() {
-            "" => format!("{}_scan_{}", s.file, s.sid),
+            "" => given(p, "name").unwrap_or_else(|| format!("{}_scan_{}", s.file, s.sid)),
             n => n.to_string(),
         };
-        let rt = fixed(s.rt.unwrap_or(0.0), 4);
-        let mut l = vec![
-            format!("Name: {name}"),
-            format!("RT: {rt}"),
-            format!("Comments: RT={rt} min; EI; nominal mass; base peak 999"),
-            format!("Num Peaks: {}", peaks.len()),
-        ];
+        let mut l = vec![format!("Name: {name}")];
+        if let Some(f) = given(p, "formula") {
+            l.push(format!("Formula: {f}"));
+        }
+        // an unknown time is left out: written as 0 it would be read as a real one
+        let mut at = String::new();
+        if let Some(rt) = s.rt {
+            let rt = fixed(rt, 4);
+            l.push(format!("RT: {rt}"));
+            at = format!("RT={rt} min; ");
+        }
+        l.push(format!("Comments: {at}EI; nominal mass; base peak 999"));
+        l.push(format!("Num Peaks: {}", peaks.len()));
         for row in peaks.chunks(5) {
             let cells: Vec<String> = row.iter().map(|(m, y)| format!("{m} {y};")).collect();
             l.push(cells.join(" "));

@@ -2,13 +2,18 @@
 //! index's TIC; a sample the head cannot serve gets it from the opened reader. Synthetic `.raw` of the readers tests (invented numbers).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use super::early_then_open;
+use super::{early_then_open, StopAt, PIECE};
 use crate::idx_progress::Board;
+use crate::natives::warm::WARM;
+use crate::natives_tests::agilent_synth;
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{tic_ms1, FileSet, Limits, Member};
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
+pub(crate) mod thermo;
 
 fn set(bytes: &[u8]) -> FileSet {
     FileSet {
@@ -97,15 +102,20 @@ fn indexed(dir: &std::path::Path, path: &std::path::Path) -> (crate::State, bool
     .unwrap();
     st.rpc("lr_index", &serde_json::json!({"name": "w.raw"}), &[])
         .unwrap();
+    let members = [("w.raw".to_string(), path.to_path_buf())];
     let ready = (0..2000).any(|_| {
         std::thread::sleep(std::time::Duration::from_millis(10));
-        crate::natives::warm::ready()
+        WARM.ready(&members).is_some()
     });
     (st, ready)
 }
 
+/// The warm source is one for the whole process: the tests that look at it go one at a time.
+static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn the_warm_source_is_the_one_the_route_opens() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let d = tempfile::tempdir().unwrap();
     let path = d.path().join("w.raw");
     std::fs::write(&path, thermo::Raw::tsq(63, 40).bytes()).unwrap();
@@ -114,7 +124,7 @@ fn the_warm_source_is_the_one_the_route_opens() {
     // the guscio made during the build, against one made now from a reader opened now
     let (_st, ready) = indexed(&d.path().join("a"), &path);
     assert!(ready, "the build left no warm source");
-    let (c, g) = crate::natives::warm::take(&members, false).unwrap();
+    let (c, g, _) = WARM.take(&members, false).unwrap();
     let mut l = crate::natives::open(&members, false).unwrap();
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
 
@@ -126,17 +136,123 @@ fn the_warm_source_is_the_one_the_route_opens() {
             .unwrap(),
     );
     assert!(
-        !crate::natives::warm::ready(),
+        WARM.ready(&members).is_none(),
         "lr_entry did not take the warm source"
     );
     let (st, ready) = indexed(&d.path().join("c"), &path);
     assert!(ready);
-    assert!(crate::natives::warm::take(&members, false).is_some());
+    assert!(WARM.take(&members, false).is_some());
     let cold = text(
         st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
             .unwrap(),
     );
     let v: Value = serde_json::from_str(&cold).unwrap();
     assert!(v.is_object());
+    assert_eq!(v["source"], "w.raw"); // the file the user opened, for the integration table (`source` of manint.rs)
     assert_eq!(warm, cold);
+}
+
+/// The reader kept for the entry is closed with its file: the file can be written again, on Windows too.
+#[test]
+fn a_file_that_leaves_the_list_is_closed() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("w.raw");
+    let bytes = thermo::Raw::tsq(63, 40).bytes();
+    std::fs::write(&path, &bytes).unwrap();
+    let members = vec![("w.raw".to_string(), path.clone())];
+    let (st, ready) = indexed(&d.path().join("a"), &path);
+    assert!(ready);
+    st.rpc("lr_remove", &serde_json::json!({"name": "w.raw"}), &[])
+        .unwrap();
+    assert_ne!(WARM.ready(&members), Some(true));
+    std::fs::write(&path, &bytes).unwrap();
+}
+
+/// Bytes of a member that count the reads and raise the stop flag at read `at`, as «Cancel» does while a reader opens.
+struct Raises {
+    bytes: Vec<u8>,
+    reads: Arc<AtomicUsize>,
+    at: usize,
+    stop: Arc<AtomicBool>,
+}
+
+impl ReadAt for Raises {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), mzlab_core::Error> {
+        if self.reads.fetch_add(1, Ordering::Relaxed) + 1 == self.at {
+            self.stop.store(true, Ordering::Relaxed);
+        }
+        self.bytes.read_at(off, buf)
+    }
+}
+
+fn raising(
+    bytes: Vec<u8>,
+    at: usize,
+    reads: &Arc<AtomicUsize>,
+    stop: &Arc<AtomicBool>,
+) -> StopAt<Raises> {
+    let inner = Raises {
+        bytes,
+        reads: reads.clone(),
+        at,
+        stop: stop.clone(),
+    };
+    StopAt {
+        inner,
+        stop: stop.clone(),
+    }
+}
+
+#[test]
+fn a_cancel_while_the_reader_opens_stops_it_at_its_next_read() {
+    // an Agilent folder: its reader makes several reads, of more than one member, before it gives the index
+    let open = |at: usize| {
+        let (scan, peak) = agilent_synth::encode(&agilent_synth::sample());
+        let (reads, stop) = (
+            Arc::new(AtomicUsize::new(0)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let members = [("MSScan.bin", scan), ("MSPeak.bin", peak)]
+            .into_iter()
+            .map(|(name, bytes)| Member {
+                name: format!("s.D/AcqData/{name}"),
+                dim: bytes.len() as u64,
+                data: Box::new(raising(bytes, at, &reads, &stop)),
+                sha1: None,
+            })
+            .collect();
+        let r = mzlab_lettori::open_sample(FileSet { members }, &Limits::desktop(), None);
+        (r.map(|_| ()), reads.load(Ordering::Relaxed))
+    };
+    let (whole, all) = open(usize::MAX);
+    whole.unwrap();
+    assert!(all > 2, "the open makes more than two reads");
+    for at in 1..all {
+        // whatever the reader makes of the failed read (it may leave an optional member out), the file is not touched again: `write` gives the cancel
+        assert_eq!(open(at).1, at, "no read after the cancel");
+    }
+}
+
+#[test]
+fn a_read_of_a_whole_file_stops_between_two_pieces_and_gives_the_same_bytes() {
+    let bytes: Vec<u8> = (0..PIECE * 2 + 5).map(|i| (i % 251) as u8).collect();
+    let read = |at: usize| {
+        let (reads, stop) = (
+            Arc::new(AtomicUsize::new(0)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let mut buf = vec![0u8; bytes.len() - 3];
+        let r = raising(bytes.clone(), at, &reads, &stop).read_at(3, &mut buf);
+        (r.map(|()| buf), reads.load(Ordering::Relaxed))
+    };
+    let (whole, reads) = read(usize::MAX);
+    assert!(
+        whole.unwrap() == bytes[3..],
+        "the pieces join into the bytes asked"
+    );
+    assert_eq!(reads, 3);
+    let (stopped, reads) = read(2);
+    assert_eq!(stopped.unwrap_err().key, "err.load.cancelled");
+    assert_eq!(reads, 2);
 }

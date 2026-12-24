@@ -17,6 +17,9 @@ pub(super) struct Row {
 /// The block of the pass over the file.
 const BLOCK: usize = 1 << 20;
 
+const COMMENT: &[u8] = b"<!--";
+const CDATA: &[u8] = b"<![CDATA[";
+
 /// What the pass over the file finds.
 pub(super) struct Pass {
     /// The intact scans.
@@ -36,6 +39,22 @@ fn read(data: &mut dyn ReadAt, da: u64, n: u64) -> Result<Vec<u8>> {
     let mut b = vec![0u8; usize::try_from(n).map_err(|_| Error::memory_budget())?];
     data.read_at(da, &mut b)?;
     Ok(b)
+}
+
+/// The first `<` or NUL of `b`, eight bytes at a time: almost all the file is base64, which has neither.
+fn mark(b: &[u8]) -> Option<usize> {
+    const ONES: u64 = u64::MAX / 255;
+    let nul = |x: u64| x.wrapping_sub(ONES) & !x & (ONES << 7);
+    let mut i = 0;
+    for c in b.chunks_exact(8) {
+        let x = <[u8; 8]>::try_from(c).map_or(0, u64::from_ne_bytes);
+        if nul(x) | nul(x ^ (ONES * u64::from(b'<'))) != 0 {
+            break;
+        }
+        i += 8;
+    }
+    let p = b[i..].iter().position(|&c| c == b'<' || c == 0)?;
+    Some(i + p)
 }
 
 /// The tag that starts at `b[0]` (`b[0] == b'<'`): 1 a `<scan `, 2 a `</scan>`, 3 a `</msRun>`, 4 a `</peaks>`, 0 anything else.
@@ -74,13 +93,32 @@ fn intact_rows(starts: &[u64], nul: &[u64], fine: u64, dim: u64, closed: u64) ->
     starts.iter().enumerate().map(row).filter(intact).collect()
 }
 
+/// What ends the comment or the CDATA section that opens at the start of `b`, whose tags are not tags, and the length of its opening.
+fn section(b: &[u8]) -> Option<(&'static [u8], usize)> {
+    if b.starts_with(COMMENT) {
+        Some((b"-->", COMMENT.len()))
+    } else {
+        b.starts_with(CDATA).then_some((b"]]>", CDATA.len()))
+    }
+}
+
+/// Keeps the NUL at `at`: one per scan is enough to leave the scan out.
+fn note_nul(nul: &mut Vec<u64>, starts: &[u64], at: u64) {
+    if nul
+        .last()
+        .is_none_or(|&u| starts.last().is_some_and(|&s| u < s))
+    {
+        nul.push(at);
+    }
+}
+
 /// One pass over the file in blocks of 1 MB: the starts of the scans, the nesting depth against the limit, the end of the run, and what is damaged.
 fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
     let (mut starts, mut fine_run): (Vec<u64>, Option<u64>) = (Vec::new(), None);
     let (mut pos, mut depth, mut closed) = (0u64, 0usize, 0u64);
     let (mut remainder, mut nul): (Vec<u8>, Vec<u64>) = (Vec::new(), Vec::new());
-    // inside a comment, whose tags are not tags
-    let mut comment = false;
+    // inside a `section`: what ends it
+    let mut until: Option<&[u8]> = None;
     'file: while pos < dim || !remainder.is_empty() {
         let n = (dim - pos).min(BLOCK as u64);
         let mut buf = std::mem::take(&mut remainder);
@@ -90,33 +128,31 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
         let last_one = pos >= dim;
         let mut i = 0;
         loop {
-            if comment {
-                let Some(p) = buf[i..].windows(3).position(|w| w == b"-->") else {
+            if let Some(end) = until {
+                let Some(p) = buf[i..].windows(3).position(|w| w == end) else {
                     if !last_one {
                         remainder = buf[buf.len().saturating_sub(2).max(i)..].to_vec();
                     }
                     continue 'file;
                 };
-                (comment, i) = (false, i + p + 3);
+                (until, i) = (None, i + p + 3);
             }
-            let Some(p) = buf[i..].iter().position(|&c| c == b'<' || c == 0) else {
+            let Some(p) = mark(&buf[i..]) else {
                 break;
             };
             let at = i + p;
             if buf[at] == 0 {
-                // one NUL per scan is enough to leave it out
-                if nul
-                    .last()
-                    .is_none_or(|&u| starts.last().is_some_and(|&s| u < s))
-                {
-                    nul.push(base + at as u64);
-                }
+                note_nul(&mut nul, &starts, base + at as u64);
                 i = at + 1;
                 continue;
             }
-            if !last_one && buf.len() - at < 8 {
+            if !last_one && buf.len() - at < CDATA.len() {
                 remainder = buf[at..].to_vec();
                 continue 'file;
+            }
+            if let Some((end, long)) = section(&buf[at..]) {
+                (until, i) = (Some(end), at + long);
+                continue;
             }
             match tag(&buf[at..]) {
                 1 => {
@@ -134,9 +170,9 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
                     break 'file;
                 }
                 4 => closed = base + at as u64,
-                _ => comment = buf[at..].starts_with(b"<!--"),
+                _ => {}
             }
-            i = at + if comment { 4 } else { 1 };
+            i = at + 1;
         }
         if last_one {
             break;
@@ -154,4 +190,19 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
         rows: righe,
         indexed: indicizzate,
     })
+}
+
+#[test]
+fn a_mark_is_the_first_tag_or_nul_wherever_it_lies() {
+    // `;` and `=` differ from `<` by one, 0x01 and 0x80 are the bytes a borrow could confuse
+    let mut b: Vec<u8> = b";=\x01\x80\xbcA/+".repeat(5);
+    assert_eq!(mark(&b), None);
+    for k in 0..b.len() {
+        for c in [b'<', 0] {
+            let was = std::mem::replace(&mut b[k], c);
+            assert_eq!(mark(&b), Some(k));
+            assert_eq!(mark(&b[..k]), None);
+            b[k] = was;
+        }
+    }
 }

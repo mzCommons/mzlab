@@ -1,117 +1,145 @@
-"""The experimental Fukui window of Draw (mzlab/web/disegno-fukui.js) on the real `molkit` and `chem` modules: the 3D file of a water molecule gives the atom table with every
-hydrogen, the method line and the CSV; a flat record shows the refusal text and no table; changing the phase clears the numbers; Escape closes the dialog.
-Run from the repo root: python3 tests_e2e/e2e_disegno_fukui.py"""
-# covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js
-import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, time
+"""The Reactivity tab of Draw (mzlab/web/disegno-fukui.js) in the built site, with the real modules `molkit` and `chem`: a drawn molecule gives its picture, the scale and the
+highest atoms; index and view change without a new run; PNG, SVG, CSV and copy hold what the page shows; water, the user's 3D file, a flat file, cancel, an ion, a large molecule
+and an empty canvas; the tab fits the side panel at desktop and tablet widths. Run from the repo root: python3 tests_e2e/e2e_disegno_fukui.py"""
+# covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js, mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-riquadri.js
+import os, struct, sys, tempfile
 from pathlib import Path
-from playwright.sync_api import sync_playwright
-HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
-sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from flock_util import lock_exclusive  # noqa: E402
+from lib import ROOT, Run, free_port, sync_playwright, wait_for_js
 
+if not (ROOT / "site" / "static" / "wasm-feat" / "chem").is_dir():
+    print("SKIP the built site with wasm-feat/chem is needed"); sys.exit(0)
 WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"
 FLAT = WATER.replace("0.1193", "0.0000").replace("-0.4770", " 0.0000")
-MODS = {"molkit": ("mzlab-mol-wasm", "mzlab_mol_wasm"), "chem": ("mzlab-chem-wasm", "mzlab_chem_wasm")}
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
-tmp = Path(tempfile.mkdtemp(prefix="reactivity_worker_"))
-feat = tmp / "wasm-feat"; feat.mkdir()
-built = ROOT / "site" / "static" / "wasm-feat"
-if all((built / k / f"{s}_bg.wasm").exists() for k, (_, s) in MODS.items()):
-    for k in MODS: shutil.copytree(built / k, feat / k)
-elif not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
-    print("SKIP cargo and wasm-bindgen are needed to build the modules"); sys.exit(0)
-else:
-    with open(os.path.join(tempfile.gettempdir(), "mzlab-build-feat.lock"), "w") as lk:   # shares cargo's target/ with lib.build_feat
-        lock_exclusive(lk)
-        for k, (crate, stem) in MODS.items():
-            subprocess.run(["tools/cargo_wasm.sh", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", crate], cwd=ROOT, check=True, capture_output=True, env=dict(os.environ, MZLAB_WASM_CDYLIB="1"))
-            subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(feat / k), f"target/wasm32-unknown-unknown/release/{stem}.wasm"], cwd=ROOT, check=True)
+DONE = "!document.querySelector('#fk-out').hidden"
+tmp = Path(tempfile.mkdtemp(prefix="fukui_tab_"))
+(tmp / "w.sdf").write_text(WATER, encoding="utf-8"); (tmp / "flat.sdf").write_text(FLAT, encoding="utf-8")
 
-def manifest(wrong=None):
-    m = {}
-    for k, (_, s) in MODS.items():
-        sha = hashlib.sha256((feat / k / f"{s}_bg.wasm").read_bytes()).hexdigest()
-        m[k] = {"js": f"{k}/{s}.js", "wasm": f"{k}/{s}_bg.wasm", "sha256": ("0" * 64) if k == wrong else sha}
-    return json.dumps(m)
-(feat / "manifest.json").write_text(manifest(), encoding="utf-8")
-for f in ("reactivity.js", "reactivity-worker.js", "feat-manifesto.js", "disegno-fukui.js", "disegno-fukui-map.js"): shutil.copy(ROOT / "mzlab" / "web" / f, tmp / f)
-shutil.copy(ROOT / "mzlab" / "web" / "app-draw.css", tmp / "app-draw.css")
-for f in ("draw-fukui.js", "errors-a-m.js"): shutil.copy(ROOT / "mzlab" / "web" / "lang" / "en" / f, tmp / f)
-(tmp / "index.html").write_text('<!doctype html><meta charset=utf-8><title>fukui</title><link rel=stylesheet href=app-draw.css><script>const D={};window.I18N={add:(l,o)=>Object.assign(D,o),t:(k,p)=>(D[k]||k).replace(/\\{(\\w+)\\}/g,(m,n)=>p&&n in p?p[n]:m)};</script><script src=draw-fukui.js></script><script src=errors-a-m.js></script><script type=module>import {openFukui} from "./disegno-fukui.js"; window.openFukui = openFukui; window.ready = true;</script>', encoding="utf-8")
 
-PORT = lib.free_port()
-srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(tmp)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-errs = []
-end = time.time() + 30
-while True:
+def open_draw(pg):
+    pg.click("#nav [data-v=draw]")
+    wait_for_js(pg, "window.TPDraw?.ready() && document.querySelector('#chk-card .rq-tg')", 60000)
+    if pg.viewport_size["width"] <= 1024: wait_for_js(pg, "document.querySelector('#v-draw').classList.contains('noside')")
+    if pg.evaluate("document.querySelector('#v-draw').classList.contains('noside')"): pg.click("#sb-toggle")
+
+
+def draw(pg, smiles, formula):
+    pg.evaluate("s => { TPDraw.load(s); }", smiles)
+    wait_for_js(pg, f"document.querySelector('#ds-formula').textContent === '{formula}'", 60000)
+
+
+def top_atoms(pg): return pg.locator("#fk-high tr").all_inner_texts()
+def download(pg, kind):
+    with pg.expect_download() as d: pg.click(f"[data-fk={kind}]")
+    return d.value.suggested_filename, Path(d.value.path()).read_bytes()
+
+
+with sync_playwright() as pw:
+    run = Run(port=free_port(), wd=str(tmp / "wd"))
     try:
-        socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
-    except OSError:
-        if time.time() > end: raise
-try:
-    with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1024, "height": 768})
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("window.ready === true")
-        (tmp / "w.sdf").write_text(WATER, encoding="utf-8"); (tmp / "flat.sdf").write_text(FLAT, encoding="utf-8")
-        pg.evaluate("openFukui()")
-        def opens():
-            assert pg.locator("#fkdlg[open]").count() == 1 and pg.locator("#fk-run").is_disabled()
-            assert pg.locator("#fk-out table").count() == 0, "nothing is computed before the user asks"
-            assert "experimental" in pg.inner_text("#fk-h").lower()
-        step("the window opens empty and Calculate waits for a file", opens)
-        def table():
-            pg.set_input_files("#fk-file", str(tmp / "w.sdf")); pg.click("#fk-run")
-            pg.wait_for_selector("#fk-out table", timeout=120000)
-            rows = pg.locator("#fk-out tbody tr").all_inner_texts()
-            assert len(rows) == 3 and rows[0].startswith("O1") and rows[1].startswith("H2"), rows
-            assert "gas phase" in pg.inner_text("#fk-meta") and "GFN2-xTB" in pg.inner_text("#fk-meta")
-            assert "3 atoms" in pg.inner_text("#fk-status")
-            assert pg.locator("#fk-csv").is_visible()
-        step("a 3D water file gives the atom table with every hydrogen and the method line", table)
-        def themap():
-            assert pg.locator("#fk-map svg .fk-at").count() == 3 and pg.locator("#fk-map .fk-legend").is_visible()
-            before = pg.locator("#fk-map circle").evaluate_all("c => c.map(x => x.getAttribute('fill'))")
-            pg.check("#fk-map input[value=f_minus]")
-            after = pg.locator("#fk-map circle").evaluate_all("c => c.map(x => x.getAttribute('fill'))")
-            assert before != after and pg.locator("#fk-map circle").count() == 3, (before, after)
-            pg.focus("#fk-map .fk-at >> nth=0"); assert pg.evaluate("document.activeElement.classList.contains('fk-at')")
-        if os.environ.get("FUKUI_SHOT"): pg.locator("#fkdlg").screenshot(path=os.environ["FUKUI_SHOT"])
-        step("the map draws every atom, the legend, and f+/f0/f- switch without a new run", themap)
-        def csv():
-            with pg.expect_download() as d: pg.click("#fk-csv")
-            t = Path(d.value.path()).read_text(encoding="utf-8").splitlines()
-            assert t[0].startswith("# mzLab fukui-fixed/1; GFN2-xTB") and t[1] == "atom,element,f_plus,f_zero,f_minus" and len(t) == 5, t
-            assert abs(sum(float(l.split(",")[4]) for l in t[2:]) - 1) < 1e-3, t
-        step("the CSV holds the header, the columns and f- adding to 1", csv)
-        def stale():
-            pg.check("#fk-water")
-            assert pg.locator("#fk-out table").count() == 0 and not pg.locator("#fk-csv").is_visible(), "a changed phase must clear the numbers"
-        step("changing the phase clears the shown numbers", stale)
-        def fits():
-            pg.uncheck("#fk-water"); pg.set_input_files("#fk-file", str(tmp / "w.sdf")); pg.click("#fk-run"); pg.wait_for_selector("#fk-out table", timeout=120000)
-            for w, h in ((1440, 900), (1180, 820), (820, 1180)):
-                pg.set_viewport_size({"width": w, "height": h})
-                assert pg.evaluate("(() => { const d = document.querySelector('#fkdlg'); return d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= innerWidth; })()"), f"overflow at {w}"
-                assert pg.locator("#fk-run").bounding_box()["height"] >= 36
-        step("the window fits desktop and tablet widths with the table shown", fits)
-        def flat():
-            pg.uncheck("#fk-water"); pg.set_input_files("#fk-file", str(tmp / "flat.sdf")); pg.click("#fk-run")
-            pg.wait_for_function("document.querySelector('#fk-status').textContent.includes('3D')", timeout=60000)
-            assert pg.locator("#fk-out table").count() == 0, "no table for a refused record"
-        step("a flat record shows the refusal and no table", flat)
-        def keys():
-            pg.keyboard.press("Escape")
-            assert pg.locator("#fkdlg[open]").count() == 0
-        step("Escape closes the dialog", keys)
-        b.close()
-finally:
-    srv.terminate()
-    shutil.rmtree(tmp, ignore_errors=True)
+        pg = run.page(pw, draw_cards=True, viewport={"width": 1440, "height": 900})
+        open_draw(pg)
+        def empty():
+            pg.click("#draw-reactivity")
+            assert pg.is_visible("#fk-grp") and "Draw one molecule" in pg.inner_text("#fk-state") and not pg.is_visible("#fk-out")
+        step("an empty canvas asks for a molecule", empty)
+        def drawn():
+            draw(pg, "Oc1ccccc1", "C6H6O"); wait_for_js(pg, DONE, 120000)
+            assert pg.locator("#fk-pic image").count() == 1 and pg.is_checked("input[name=fk-mode][value=density]"), "the density is the first view"
+            assert len(top_atoms(pg)) == 3 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
+            assert "GFN2-xTB, gas phase" in pg.inner_text("#fk-meta") and "3D shape made by mzLab" in pg.inner_text("#fk-meta")
+            assert pg.inner_text("#fk-top").endswith("e/\u00C5\u00B2") and pg.inner_text("#fk-low").startswith("\u2212")
+            if os.environ.get("FUKUI_SHOT"): pg.screenshot(path=os.environ["FUKUI_SHOT"])
+        step("a molecule drawn while the tab is open is computed by itself: picture, scale, highest atoms, method", drawn)
+        def switch():
+            pg.evaluate("window.__w = 0; const P = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...a) { if (m && m.source) window.__w++; return P.call(this, m, ...a); }; 0")
+            image, atoms, name = pg.locator("#fk-pic image").get_attribute("href"), top_atoms(pg), pg.inner_text("#fk-name")
+            pg.check("input[name=fk-index][value=f_plus]", force=True)
+            assert pg.locator("#fk-pic image").get_attribute("href") != image and top_atoms(pg) != atoms and pg.inner_text("#fk-name") != name
+            pg.check("input[name=fk-mode][value=atoms]", force=True)
+            assert pg.locator("#fk-pic image").count() == 0 and pg.locator("#fk-pic circle").count() == 7, "one disc for each heavy atom"
+            assert pg.evaluate("window.__w") == 0, "a switch asks the engine nothing"
+            pg.focus("input[name=fk-index][value=f_plus]"); pg.keyboard.press("ArrowLeft")
+            assert pg.is_checked("input[name=fk-index][value=f_minus]") and top_atoms(pg) == atoms
+        step("index and view change at once, with the keyboard too, without a new run", switch)
+        def files():
+            name, svg = download(pg, "svg"); svg = svg.decode()
+            assert name == "fukui-f-minus-atoms.svg" and "<svg" in svg and "GFN2-xTB" in svg and "Atom values" in svg, (name, svg[:300])
+            pg.check("input[name=fk-mode][value=density]", force=True)
+            name, png = download(pg, "png")
+            assert name == "fukui-f-minus-density.png" and png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">I", png[16:20])[0] >= 1900, (name, len(png))
+            if os.environ.get("FUKUI_PNG"): Path(os.environ["FUKUI_PNG"]).write_bytes(png)
+            colours = pg.evaluate("""async b64 => { const i = new Image(); i.src = "data:image/png;base64," + b64; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height;
+                const g = c.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height * .8).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] - d[k + 2] > 60) n++; return n; }""", __import__("base64").b64encode(png).decode())
+            assert colours > 2000, f"the density is missing in the exported picture ({colours} coloured pixels)"
+            name, csv = download(pg, "csv"); lines = csv.decode().splitlines()
+            assert name == "fukui-indices.csv" and lines[0].startswith("# mzLab fukui-view/1; GFN2-xTB") and lines[1].startswith("atom,element,f_minus,f_plus,f_zero"), lines[:2]
+            rows = [r.split(",") for r in lines[2:]]
+            assert len(rows) == 13, "every atom, hydrogens included"
+            for k in (2, 3, 4): assert abs(sum(float(r[k]) for r in rows) - 1) < 1e-3, k
+        step("PNG, SVG and CSV hold the picture, the method and every atom", files)
+        def copy():
+            pg.evaluate("window.__c = null; navigator.clipboard.write = async items => { const b = await items[0].getType('image/png'); window.__c = [b.type, b.size]; }; 0")
+            pg.click("#fk-copy"); wait_for_js(pg, "window.__c", 20000)
+            kind, size = pg.evaluate("window.__c"); assert kind == "image/png" and size > 5000, (kind, size)
+        step("Copy image puts a PNG on the clipboard", copy)
+        def water():
+            before = top_atoms(pg)
+            pg.click("#fk-water"); wait_for_js(pg, DONE + " && document.querySelector('#fk-meta').textContent.includes('implicit water')", 120000)
+            assert top_atoms(pg) != before and pg.inner_text("#fk-water") == "Use gas phase"
+            pg.click("#fk-water"); wait_for_js(pg, DONE, 20000); assert top_atoms(pg) == before
+        step("water changes the numbers, back to gas gives the first ones", water)
+        def own():
+            pg.set_input_files("#fk-file", str(tmp / "w.sdf")); wait_for_js(pg, DONE + " && document.querySelector('#fk-meta').textContent.includes('w.sdf')", 120000)
+            assert len(top_atoms(pg)) == 1 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
+            assert "not stable" not in pg.inner_text("#fk-meta")
+            pg.check("input[name=fk-index][value=f_plus]", force=True); assert "not stable" in pg.inner_text("#fk-meta"), "water does not hold one more electron"
+            pg.check("input[name=fk-index][value=f_minus]", force=True)
+            pg.set_input_files("#fk-file", str(tmp / "flat.sdf")); wait_for_js(pg, "document.querySelector('#fk-state').classList.contains('bad')", 60000)
+            assert "3D" in pg.inner_text("#fk-state") and not pg.is_visible("#fk-out"), "a refused file leaves no number"
+            pg.click("#fk-own"); wait_for_js(pg, DONE, 60000); assert top_atoms(pg)[0].startswith("O1") and len(top_atoms(pg)) == 3
+        step("the 3D file of the user takes the place of the drawing, a flat one is refused, and back", own)
+        def ion():
+            draw(pg, "CC(=O)[O-]", "C2H3O2\u2212"); wait_for_js(pg, "document.querySelector('#fk-state').classList.contains('bad')", 60000)
+            assert not pg.is_visible("#fk-out") and "error." not in pg.inner_text("#fk-state"), pg.inner_text("#fk-state")
+        step("an ion is refused in words", ion)
+        def large():
+            draw(pg, "C" * 50, "C50H102"); wait_for_js(pg, "!document.querySelector('#fk-run').hidden", 20000)
+            assert "large" in pg.inner_text("#fk-state")
+            pg.click("#fk-run"); pg.wait_for_selector("#fk-cancel", state="visible"); pg.click("#fk-cancel")
+            assert pg.is_visible("#fk-run") and not pg.is_visible("#fk-cancel") and not pg.is_visible("#fk-out"), pg.inner_text("#fk-state")
+        step("a large molecule waits for Calculate, and Cancel stops it", large)
+        def leave():
+            draw(pg, "CCO", "C2H6O"); wait_for_js(pg, DONE, 120000); first = top_atoms(pg)
+            pg.click("#draw-structure"); draw(pg, "CCN", "C2H7N")
+            assert not pg.is_visible("#fk-grp")
+            pg.click("#draw-reactivity"); wait_for_js(pg, DONE + " && document.querySelector('#fk-high').textContent.startsWith('N3')", 120000)
+            assert top_atoms(pg) != first and len(top_atoms(pg)) == 3, top_atoms(pg)
+        step("the tab follows the molecule that was drawn while it was closed", leave)
+        assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
+    finally:
+        run.close()
+    for w, hgt in ((1280, 800), (1024, 768), (768, 1024)):
+        run = Run(port=free_port(), wd=str(tmp / f"wd{w}"))
+        try:
+            touch = w <= 1024
+            pg = run.page(pw, draw_cards=True, touch=touch, viewport={"width": w, "height": hgt})
+            def fits():
+                open_draw(pg); draw(pg, "Oc1ccccc1", "C6H6O")
+                (pg.tap if touch else pg.click)("#draw-reactivity"); wait_for_js(pg, DONE, 120000)
+                assert pg.evaluate("['#draw-sections', '#fk-grp', '#v-draw aside'].every(s => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth + 1; })"), "something is cut or scrolls sideways"
+                box = pg.locator("#fk-pic svg").bounding_box(); assert box["width"] >= 230, box
+                low = 42 if touch and pg.evaluate("matchMedia('(pointer:coarse)').matches") else 32
+                for s in ("#fk-copy", "[data-fk=csv]", ".fk-seg label"): assert pg.locator(s).first.bounding_box()["height"] >= low, s
+                parts = pg.locator(".fk-seg").first.locator("span").evaluate_all("s => s.map(x => Math.round(x.getBoundingClientRect().width))")
+                assert max(parts) - min(parts) <= 2 and min(parts) > 60, parts
+            step(f"the tab fits the side panel at {w} x {hgt}", fits)
+            assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
+        finally:
+            run.close()
 for s in steps: print(s)
-print("page errors:", errs)
-sys.exit(1 if any(s[1] != "ok" for s in steps) or errs else 0)
+sys.exit(1 if any(s[1] != "ok" for s in steps) else 0)

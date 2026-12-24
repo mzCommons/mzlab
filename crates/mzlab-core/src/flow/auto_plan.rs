@@ -1,9 +1,11 @@
 //! The plan of one group of `flow auto`: the steps of the preset with the placeholders filled, the edits of the user applied, the check against the
 //! descriptors, and the list of values with their origin.
 
-use super::auto::{roles, Decision, Facts, Group, Options, PresetDef};
+use super::auto::{Decision, Facts, Group, Options, PresetDef};
+use super::auto_roles::roles;
+use super::auto_rows::{self, refs, wanted};
 use super::auto_tp::{self, Parent};
-use super::{apply_sets, check, parse, Plan, Platform};
+use super::{apply_sets, check, parse, Plan, Platform, Ref};
 use crate::budget::sha256_hex;
 use crate::error::Result;
 use crate::json::{Out, Value};
@@ -14,7 +16,7 @@ fn text(v: &Value) -> String {
     super::value_text(v)
 }
 
-/// The inputs of the plan: the files, the sample list and the libraries, as `mzflow/2` writes them.
+/// The inputs of the plan: the files, the sample list, the libraries and the suspect lists, as `mzflow/2` writes them.
 fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra: &str) -> String {
     let mut o = Out::default();
     o.raw("[");
@@ -45,7 +47,7 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra:
     o.raw(",{\"name\":\"samples.json\",\"type\":\"samples\",\"sha256\":")
         .str(samples_sha)
         .raw("}");
-    for l in &opts.libraries {
+    for l in opts.libraries.iter().chain(&opts.suspects) {
         o.raw(",{\"name\":").str(&l.name);
         if !l.sha256.is_empty() {
             o.raw(",\"sha256\":").str(&l.sha256);
@@ -56,29 +58,19 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra:
     o.0
 }
 
-/// A reference of the preset: `@files`, `@samples`, `@libraries` or `inst.port`.
-fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
-    match r {
-        "@files" => members.iter().map(|f| format!("file:{}", f.name)).collect(),
-        "@samples" => vec!["file:samples.json".into()],
-        "@libraries" => opts
-            .libraries
-            .iter()
-            .map(|l| format!("file:{}", l.name))
-            .collect(),
-        other => vec![other.into()],
+/// The readings of Waters functions the user set in these files: said once when every file has the same, else each with the name of its file.
+fn functions_of(members: &[&Facts]) -> String {
+    let first = members.first().map_or("", |f| f.functions.as_str());
+    if members.iter().all(|f| f.functions == first) {
+        return first.to_string();
     }
-}
-
-/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`)?
-fn wanted(when: Option<&str>, acq: &str, has_library: bool) -> bool {
-    let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
-    match when {
-        None => true,
-        Some("ms2") => ms2,
-        Some("ms2+library") => ms2 && has_library,
-        Some(_) => false,
-    }
+    let one = |f: &&Facts| {
+        let mut list = crate::functions::parse(&f.functions).unwrap_or_default();
+        list.iter_mut().for_each(|c| c.file = Some(f.name.clone()));
+        crate::functions::text(&list)
+    };
+    let all: Vec<String> = members.iter().map(one).filter(|t| !t.is_empty()).collect();
+    all.join(",")
 }
 
 /// The `mzflow/2` text of the preset for these files.
@@ -95,19 +87,19 @@ fn plan_text(
     o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
         .raw(&inputs(members, samples_sha, opts, pol, &tp.input))
         .raw(",\"steps\":[");
-    let mut first = true;
+    let mut made: Vec<&str> = Vec::new();
     for s in &def.steps {
         let when = s.get("when").and_then(|v| v.str());
-        if !wanted(when, acq, !opts.libraries.is_empty()) {
+        let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
+        if !wanted(when, acq, opts, auto_rows::asked(&opts.sets, g("id"))) {
             continue;
         }
-        let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
-        o.raw(if first { "" } else { "," })
+        o.raw(if made.is_empty() { "" } else { "," })
             .raw("{\"id\":")
             .str(g("id"))
             .raw(",\"step\":")
             .str(g("step"));
-        first = false;
+        made.push(g("id"));
         if !g("preset").is_empty() {
             o.raw(",\"preset\":").str(g("preset"));
         }
@@ -116,8 +108,11 @@ fn plan_text(
             Some(Value::Obj(m)) => m.as_slice(),
             _ => &[],
         };
-        for (k, (port, r)) in ins.iter().enumerate() {
-            let list = refs(r.str().unwrap_or(""), members, opts);
+        let given = ins.iter().filter_map(|(port, r)| {
+            let r = auto_rows::given(r.str().unwrap_or(""), &made)?;
+            Some((port, refs(r, members, opts)))
+        });
+        for (k, (port, list)) in given.enumerate() {
             o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
             for (i, x) in list.iter().enumerate() {
                 o.raw(if i > 0 { "," } else { "" }).str(x);
@@ -125,7 +120,13 @@ fn plan_text(
             o.raw("]");
         }
         o.raw("}");
-        if let Some(Value::Obj(ps)) = s.get("params") {
+        let readings = match g("step").starts_with("index.mzidx@") {
+            true => functions_of(members),
+            false => String::new(),
+        };
+        if !readings.is_empty() {
+            o.raw(",\"params\":{\"functions\":").str(&readings).raw("}");
+        } else if let Some(Value::Obj(ps)) = s.get("params") {
             o.raw(",\"params\":{");
             for (k, (name, v)) in ps.iter().enumerate() {
                 let v = if v.str() == Some("@polarity") {
@@ -147,10 +148,21 @@ fn plan_text(
 }
 
 /// Every value the plan carries beyond the defaults, and the parameters the step measures itself.
-fn decisions(plan: &Plan, reg: &[Step], def: &PresetDef, sets: &[String]) -> Vec<Decision> {
+fn decisions(
+    plan: &Plan,
+    reg: &[Step],
+    def: &PresetDef,
+    sets: &[String],
+    pol_why: &str,
+) -> Vec<Decision> {
     let mut out = Vec::new();
     for inst in &plan.steps {
         instance_decisions(&mut out, inst, reg, def, sets);
+    }
+    for d in &mut out {
+        if d.origin == "group" && d.param == "polarity" {
+            d.reason = pol_why.into();
+        }
     }
     out
 }
@@ -208,13 +220,14 @@ fn instance_decisions(
         {
             continue;
         }
-        let (origin, reason) = if edited(name) {
-            ("edit", "set by the user".to_string())
-        } else if name == "polarity" {
-            ("group", "polarity of the files of the group".to_string())
-        } else {
-            ("recipe", format!("preset {} of flow auto", def.id))
-        };
+        let (origin, reason) =
+            if edited(name) || (inst.step == "index.mzidx" && name == "functions") {
+                ("edit", "set by the user".to_string())
+            } else if name == "polarity" {
+                ("group", "polarity of the files of the group".to_string())
+            } else {
+                ("recipe", format!("preset {} of flow auto", def.id))
+            };
         out.push(decision(
             &inst.id,
             name,
@@ -315,6 +328,22 @@ fn chain_of(
     None
 }
 
+/// The steps that read every scan, or the polarity most scans have, when the plan writes none: in a file of both they take the one of the group.
+fn write_polarity(plan: &mut Plan, pol: i8) {
+    let words = |pos: &str, neg: &str| Value::Str(if pol < 0 { neg } else { pos }.into());
+    for inst in &mut plan.steps {
+        let v = match inst.step.as_str() {
+            "features.estimate" => Value::Num(f64::from(pol)),
+            "features.group" => words("positive", "negative"),
+            "features.union" => words("+", "-"), // to the targets, and `quant.targets` reads the scans of each target's polarity
+            _ => continue,
+        };
+        if pol != 0 && !inst.params.iter().any(|(k, _)| k == "polarity") {
+            inst.params.push(("polarity".into(), v));
+        }
+    }
+}
+
 /// The group: plan, samples, roles, decisions and the problems of the check.
 pub(super) fn group(
     id: &str,
@@ -341,22 +370,23 @@ pub(super) fn group(
         )
         .as_bytes(),
     )?;
+    if members.iter().any(|f| f.mixed) {
+        write_polarity(&mut plan, pol);
+    }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
+    let mut notes = auto_rows::settle(&mut plan, &list);
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
-    let mut notes = Vec::new();
-    if def.id == "hrms"
-        && matches!(
-            super::auto::lead(members).acquisition.as_str(),
-            "dda" | "ms2-targeted"
-        )
-        && opts.libraries.is_empty()
-    {
-        notes.push("no library given: the match of the spectra is left out".to_string());
-    }
+    notes.extend(library_note(
+        &plan,
+        def,
+        &super::auto::lead(members).acquisition,
+        opts,
+    ));
+    notes.extend(suspects_note(&plan, def, opts));
     if roles_list.iter().any(|r| r.doubtful) {
         notes.push(
             "some roles are doubtful: no word of the name decided them, those files are samples"
@@ -375,7 +405,9 @@ pub(super) fn group(
     if let Some(c) = &chain {
         notes.extend(c.notes.iter().cloned());
     }
-    let decisions = decisions(&plan, reg, def, &opts.sets);
+    let (pol_why, pol_note) = polarity_of(members, pol);
+    notes.extend(pol_note);
+    let decisions = decisions(&plan, reg, def, &opts.sets, &pol_why);
     let first = super::auto::lead(members);
     Ok(Group {
         id: id.into(),
@@ -393,6 +425,67 @@ pub(super) fn group(
         notes,
         tp: chain.map(|c| c.info),
         problems,
+    })
+}
+
+/// Why the group has its polarity, and the note when a file of it declares none.
+fn polarity_of(members: &[&Facts], pol: i8) -> (String, Option<String>) {
+    let from = |w: &str| {
+        members
+            .iter()
+            .filter(|f| f.polarity_from == w)
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>()
+    };
+    // a list of transitions has no polarity to choose
+    let (ei, user) = if pol == 0 {
+        (vec![], vec![])
+    } else {
+        (from("ei"), from("user"))
+    };
+    let sign = if pol < 0 { "negative" } else { "positive" };
+    let why = match (user.is_empty(), ei.is_empty()) {
+        (false, _) => format!("the files declare no polarity: {sign} is the answer of the user"),
+        (_, false) => "the files declare no polarity: positive is deduced from electron ionization, which makes positive ions".into(),
+        _ => return ("polarity of the files of the group".into(), None),
+    };
+    let names = if user.is_empty() { ei } else { user };
+    let note = (names.len() < members.len()).then(|| format!("{why} ({})", names.join(", ")));
+    (why.clone(), Some(note.unwrap_or(why)))
+}
+
+/// What the group does without a library, or why no step of its plan reads the one given.
+fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Option<String> {
+    let is_library =
+        |r: &Ref| matches!(r, Ref::File(n) if opts.libraries.iter().any(|l| l.name == *n));
+    let mut read = plan.steps.iter().flat_map(|s| &s.ins).flat_map(|(_, r)| r);
+    let when = |s: &Value| s.get("when").and_then(|v| v.str()) == Some("ms2+library");
+    let has_step = def.steps.iter().any(when);
+    if opts.libraries.is_empty() {
+        let left_out = has_step && wanted(Some("ms2"), acq, opts, false);
+        return left_out
+            .then(|| "no library given: the match of the spectra is left out".to_string());
+    }
+    if read.any(is_library) {
+        return None;
+    }
+    Some(match has_step {
+        true => "the library is not used: these files have no MS2 spectra to match".to_string(),
+        false => format!(
+            "the library is not used: preset {} has no library search",
+            def.id
+        ),
+    })
+}
+
+/// Why no step of the plan reads the suspect lists the user gave.
+fn suspects_note(plan: &Plan, def: &PresetDef, opts: &Options) -> Option<String> {
+    let searched = plan.steps.iter().any(|s| s.step == "screen.suspects");
+    (!opts.suspects.is_empty() && !searched).then(|| {
+        format!(
+            "the suspect list is not used: preset {} has no suspect search",
+            def.id
+        )
     })
 }
 

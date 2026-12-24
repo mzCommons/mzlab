@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import bench_cold  # noqa: E402
 
-pytestmark = pytest.mark.skipif(os.name == "nt", reason="the bench needs a Unix page cache")
+unix = pytest.mark.skipif(os.name == "nt", reason="mincore and wait4 are Unix calls")
 
 
 def resident_pages(path: Path) -> int:
@@ -29,6 +29,7 @@ def resident_pages(path: Path) -> int:
     return sum(v & 1 for v in vec)
 
 
+@unix
 def test_evict_drops_the_file_from_the_cache(tmp_path):
     f = tmp_path / "a.bin"
     f.write_bytes(os.urandom(4 << 20))
@@ -39,17 +40,22 @@ def test_evict_drops_the_file_from_the_cache(tmp_path):
         pytest.skip("this file system keeps its pages (tmpfs)")
 
 
-def test_evict_takes_an_empty_file(tmp_path):
-    f = tmp_path / "empty"
-    f.write_bytes(b"")
+@pytest.mark.parametrize("data", [b"", b"x" * 5000])
+def test_evict_takes_any_file_on_every_system(tmp_path, data):
+    """On Windows the bench of Flow stopped here: fsync refuses a file open for reading (nightly of 22 December 2026)."""
+    f = tmp_path / "one file"
+    f.write_bytes(data)
     bench_cold.evict(f)
+    assert f.read_bytes() == data
 
 
+@unix
 def test_peak_memory_is_in_megabytes():
     r = bench_cold.run([sys.executable, "-I", "-c", "b = bytearray(64 << 20)"], None)
     assert r["exit"] == 0 and 40 < r["max_rss_mb"] < 600
 
 
+@unix
 def test_the_built_programs_follow_cargo_target_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path))
     (tmp_path / "release").mkdir()

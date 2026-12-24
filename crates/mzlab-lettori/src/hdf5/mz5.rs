@@ -51,6 +51,7 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let t = Tables::read(&mut file)?;
     let xml = t.mzml(&mut file, limits)?.into_bytes();
     let dim = xml.len() as u64;
+    let cut = file.cut;
     let mut fill = Fill::new(file);
     if t.delta_mz {
         fill.deltas(["SpectrumMZ"]);
@@ -60,7 +61,7 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Box::new(xml),
         dim,
         limits,
-        Some((Box::new(fill), "mz5")),
+        Some((Box::new(fill), "mz5", cut)),
     )
 }
 
@@ -115,13 +116,8 @@ impl Tables {
     /// The parameters of a `Params` record (`cvstart..cvend`, `usrstart..usrend`, `refstart..refend`) as mzML elements.
     pub fn params(&self, p: &Val) -> String {
         let mut o = String::new();
-        let span = |a: &str, b: &str| (p.num(a) as usize)..(p.num(b) as usize);
-        for i in span("refstart", "refend") {
-            if let Some(g) = self
-                .refs
-                .get(i)
-                .and_then(|r| self.groups.get(r.num("refID") as usize))
-            {
+        for r in part(&self.refs, p, "refstart", "refend") {
+            if let Some(g) = self.groups.get(r.num("refID") as usize) {
                 let _ = write!(
                     o,
                     "<referenceableParamGroupRef ref=\"{}\"/>",
@@ -129,8 +125,7 @@ impl Tables {
                 );
             }
         }
-        for i in span("cvstart", "cvend") {
-            let Some(c) = self.cv.get(i) else { continue };
+        for c in part(&self.cv, p, "cvstart", "cvend") {
             let Some((pre, acc, name)) = self.term(c.num("cvRefID")) else {
                 continue;
             };
@@ -151,8 +146,7 @@ impl Tables {
             }
             o.push_str("/>");
         }
-        for i in span("usrstart", "usrend") {
-            let Some(u) = self.users.get(i) else { continue };
+        for u in part(&self.users, p, "usrstart", "usrend") {
             let _ = write!(
                 o,
                 "<userParam name=\"{}\" value=\"{}\"",
@@ -172,6 +166,12 @@ impl Tables {
         rows.get(r.num("refID") as usize)
             .map(|x| x.text("id").to_string())
     }
+}
+
+/// The rows from `p.a` to `p.b` of a table; a damaged file can name an end billions of rows past the table, so the range stops where the table does.
+pub(super) fn part<'a>(rows: &'a [Val], p: &Val, a: &str, b: &str) -> &'a [Val] {
+    let end = (p.num(b) as usize).min(rows.len());
+    rows.get(p.num(a) as usize..end).unwrap_or_default()
 }
 
 pub(super) fn esc(s: &str) -> String {

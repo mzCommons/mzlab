@@ -1,11 +1,13 @@
-//! Quit guard: Cmd+Q, the app menu and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
+//! Quit guard: Cmd+Q and the app menu (`menu.rs` closes the window) and a last window close all end in `RunEvent::ExitRequested`, which never reaches the page's
 //! `onCloseRequested`. While the page holds unsaved work (`quit_guard(true)`) the exit is held and the page is asked (`quit-requested`);
 //! its answer «go on» is `quit_confirmed`, then the page destroys the window and the exit goes through. Coded exits (updates) are never held.
+//! macOS: a quit from the Dock or at log out comes through `quit_mac.rs`, with the same questions.
 //! A second reason: a running job (conversion, index build, feature or Flow run, counted in the engine, `busy.rs`). That one is asked first, as
-//! `quit-jobs`; «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
+//! `quit-jobs`, also by the close button, while the window is still there (`WindowEvent::CloseRequested`); «Quit» is `quit_jobs_ok` and the page closes the window again, so the drawing question (if any) follows.
+use mzlab_desktop::busy::quit_hold::{close_asks, must_hold, Hold};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
 static GUARD: AtomicBool = AtomicBool::new(false);
 static CONFIRMED: AtomicBool = AtomicBool::new(false);
@@ -29,34 +31,6 @@ pub fn quit_jobs_ok() {
     JOBS_OK.store(true, Ordering::SeqCst);
 }
 
-/// Why an exit is held, if it is: the jobs first (their question comes before the drawing's).
-#[derive(Debug, PartialEq, Eq)]
-enum Hold {
-    No,
-    Jobs,
-    Drawing,
-}
-
-/// Only a user quit (no exit code) with a window left to ask in is held, and not after the user answered.
-fn must_hold(
-    guard: bool,
-    confirmed: bool,
-    user_quit: bool,
-    windows: usize,
-    jobs: usize,
-    jobs_ok: bool,
-) -> Hold {
-    if confirmed || !user_quit || windows == 0 {
-        Hold::No
-    } else if jobs > 0 && !jobs_ok {
-        Hold::Jobs
-    } else if guard {
-        Hold::Drawing
-    } else {
-        Hold::No
-    }
-}
-
 /// The jobs the engine is running now (none when the engine is not up yet).
 fn jobs_now(app: &AppHandle) -> mzlab_desktop::busy::Jobs {
     app.try_state::<Arc<mzlab_desktop::State>>()
@@ -64,32 +38,75 @@ fn jobs_now(app: &AppHandle) -> mzlab_desktop::busy::Jobs {
         .unwrap_or_default()
 }
 
-pub fn run_event(app: &AppHandle, event: &RunEvent) {
+/// Asks about the running jobs when the last window is being closed; true = asked, the window stays.
+fn ask_on_close(app: &AppHandle) -> bool {
+    let jobs = jobs_now(app);
+    let ask = close_asks(
+        CONFIRMED.load(Ordering::SeqCst),
+        app.webview_windows().len(),
+        jobs.total(),
+        JOBS_OK.load(Ordering::SeqCst),
+    );
+    if ask {
+        let _ = app.emit("quit-jobs", jobs.json());
+    }
+    ask
+}
+
+/// The page is about to destroy the window after a close request (`dirty-registry.js`): true = the question about the jobs is open, it must not.
+#[tauri::command]
+pub fn quit_jobs_ask(app: AppHandle) -> bool {
+    ask_on_close(&app)
+}
+
+/// `true` when this event is a close or an exit held for a question.
+pub fn run_event(app: &AppHandle, event: &RunEvent) -> bool {
+    if let RunEvent::WindowEvent {
+        event: WindowEvent::CloseRequested { api, .. },
+        ..
+    } = event
+    {
+        let asked = ask_on_close(app);
+        if asked {
+            api.prevent_close();
+        }
+        return asked;
+    }
     let RunEvent::ExitRequested { code, api, .. } = event else {
-        return;
+        return false;
     };
+    let held = ask(app, code.is_none());
+    if held {
+        api.prevent_exit();
+    }
+    held
+}
+
+/// A quit that the system asks for (`quit_mac.rs`): true = the page asks, the app stays.
+#[cfg(target_os = "macos")]
+pub fn ask_on_quit(app: &AppHandle) -> bool {
+    ask(app, true)
+}
+
+/// Sends the question that this exit needs, if any; true = asked.
+fn ask(app: &AppHandle, user_quit: bool) -> bool {
     let jobs = jobs_now(app);
     let held = must_hold(
         GUARD.load(Ordering::SeqCst),
         CONFIRMED.load(Ordering::SeqCst),
-        code.is_none(),
+        user_quit,
         app.webview_windows().len(),
         jobs.total(),
         JOBS_OK.load(Ordering::SeqCst),
     );
     match held {
-        Hold::No => {}
+        Hold::No => return false,
         Hold::Jobs => {
-            api.prevent_exit();
             let _ = app.emit("quit-jobs", jobs.json());
         }
         Hold::Drawing => {
-            api.prevent_exit();
             let _ = app.emit("quit-requested", ());
         }
     }
+    true
 }
-
-#[cfg(test)]
-#[path = "quit_guard_tests.rs"]
-mod tests;

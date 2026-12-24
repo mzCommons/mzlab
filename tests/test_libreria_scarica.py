@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 
 def run(code):
-    full = (f"globalThis.CARTELLA=require({str(WEB / 'libreria-cartella.js')!r});const S=require({str(WEB / 'libreria-scarica.js')!r});"
+    full = (f"globalThis.CARTELLA=require({str(WEB / 'libreria-cartella.js')!r});globalThis.LIBNET=require({str(WEB / 'libreria-rete.js')!r});LIBNET.SET.waits.fill(1);const S=require({str(WEB / 'libreria-scarica.js')!r});"
             "const crypto=require('crypto');const hex=u=>crypto.createHash('sha256').update(u).digest('hex');"
             f"(async()=>{{{code}}})().then(r=>console.log(JSON.stringify(r)))")
     return json.loads(subprocess.run(["node", "-e", full], check=True, capture_output=True, encoding="utf-8").stdout)
@@ -36,7 +36,7 @@ const pk = mk(7, "2026.03"), dir = dirMem(), sv = server(pk), ev = [];
 await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", onProgress: e => ev.push(e.piece), fetchFn: sv.fetchFn });
 const side = JSON.parse(new TextDecoder().decode(dir.files[".mzlab/massbank-pos.mzlib.pkg.json"]));
 return { same: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.sha256, ev, side, keys: Object.keys(dir.files).sort() };""")
-    assert r["same"] and r["ev"] == [1, 2, 3] and r["keys"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
+    assert r["same"] and r["ev"] == [0, 1, 2, 3] and r["keys"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
     assert r["side"]["version"] == "2026.03" and r["side"]["size"] == 2500 and r["side"]["info"] == {"n": 7, "pos": 7, "neg": 0, "dropped": 0, "peaks": 70, "date": 5}
 
 
@@ -60,7 +60,7 @@ const kept = Object.keys(dir.files).sort(); up = true;
 await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", fetchFn: sv.fetchFn });
 return { e1, kept, hits: sv.hits, installed: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.sha256, left: Object.keys(dir.files).sort() };""")
     assert r["e1"] == "lib.dl.err.offline" and r["kept"] == [".mzlab/massbank-pos.000.piece", ".mzlab/massbank-pos.001.piece"]
-    assert r["hits"]["massbank-pos/000.bin"] == 1 and r["hits"]["massbank-pos/001.bin"] == 1 and r["hits"]["massbank-pos/002.bin"] == 2
+    assert r["hits"]["massbank-pos/000.bin"] == 1 and r["hits"]["massbank-pos/001.bin"] == 1 and r["hits"]["massbank-pos/002.bin"] == 6
     assert r["installed"] and r["left"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
 
 
@@ -284,6 +284,17 @@ return hex(dir.files[final])===hex(full);""")
     assert r
 
 
+def test_the_open_files_count_every_ms2_scan_also_without_a_precursor():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const run = {file:"mse.mzML",k:0,polarity:"negative",kind:"full"}, survey = {file:"ms1.mzML",k:1,polarity:"positive",kind:"full"};
+globalThis.E = {files:[run, survey, {...run, gone:true}]};
+globalThis.window = {DDA:{ms2Item: f => f === run ? {k:0,kind:"ms2",ms2:40} : null, get: async () => ({sid:[]})}};
+console.log(JSON.stringify(await countsOf()));"""
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", module + script]))
+    assert data == {"files": 2, "pos": 0, "neg": 40, "unknown": 0, "gc_ei": False}
+
+
 def test_explicit_coverage_excludes_pseudo_ei_repeats_and_installed_groups():
     module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
     script = """
@@ -369,3 +380,59 @@ await assert.rejects(S.downloadPackage({dir,base,pkg:parse(),fetchFn:sv.fetchFn,
 unchanged();
 return Object.keys(dir.files).sort();""")
     assert result == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
+
+
+def test_manual_package_selection_counts_updates_and_excludes_other_kinds():
+    module = (WEB / "libreria-pick.js").read_text(encoding="utf-8")
+    script = """
+const pack = (id, polarity, kind) => ({id, polarity, kind, size:12, full:{size:31},
+    spectra:8, transport:{format:"mzlt/1",size:5}});
+const avail = {cat:{libraries:[pack("mzlab-pos",1), pack("mzlab-neg",-1),
+  pack("mzlab-mona",0), pack("mzlab-ei",1,"ei"), pack("pred",1,"predicted")]},
+  avail:[{id:"mzlab-neg",stato:"update"},{id:"mzlab-mona",stato:"installed"}]};
+const ids = new Set(avail.cat.libraries.map(p=>p.id));
+console.log(JSON.stringify([ids,new Set(["mzlab-neg"]),new Set()].map(sel=>{
+  const r = coveragePlan(avail,0,sel);
+  return [r.todo.map(p=>p.id),r.slots,r.bytes,r.disk,r.spectra];
+})));"""
+    data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", module + script]))
+    assert data == [[["mzlab-pos", "mzlab-neg"], 1, 10, 62, 16],
+                    [["mzlab-neg"], 0, 5, 31, 8], [[], 0, 0, 0, 0]]
+
+
+# Storage that fills up: `full(rel)` says which write of the folder fails, as the browser does it (a first write leaves an empty file).
+FULL = SETUP + """
+const assert = require("node:assert/strict"), final = "massbank-pos.mzlib", side = ".mzlab/"+final+".pkg.json";
+const old = mk(1,"1"), nw = mk(9,"2"), dir = dirMem(); let full = () => false; const write = dir.write;
+dir.write = async (rel, data) => { if (full(rel)) { dir.files[rel] = dir.files[rel] || new Uint8Array(0); throw Object.assign(new Error("full"), {name:"QuotaExceededError"}); } return write(rel, data); };
+const get = (pk, fetchFn) => S.downloadPackage({dir,pkg:pk.pkg,base:"http://x/",fetchFn: fetchFn || server(pk).fetchFn});
+const pair = pk => { const s = JSON.parse(new TextDecoder().decode(dir.files[side])); assert.equal(hex(dir.files[final]),pk.pkg.sha256); assert.equal(s.sha256,pk.pkg.sha256); assert.equal(s.version,pk.pkg.version); };
+"""
+
+
+def test_storage_full_at_the_record_keeps_the_old_pair_and_the_retry_needs_no_network():
+    r = run(FULL + """
+await get(old); full = rel => rel.includes(".pkg.json");
+await assert.rejects(get(nw),{name:"QuotaExceededError"}); pair(old);
+const left = Object.keys(dir.files).filter(k=>/\\.new$/.test(k)); full = () => false;
+await get(nw, async () => assert.fail("network on a retry")); pair(nw);
+return [left, Object.keys(dir.files).sort()];""")
+    assert r == [[], [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]]
+
+
+def test_a_record_that_cannot_take_its_place_does_not_stay_beside_the_new_library():
+    r = run(FULL + """
+await get(old); const replace = dir.replace;
+dir.replace = async (a, b) => { if (b === side) throw new Error("full"); return replace(a, b); };
+await get(nw); pair(nw);                                              // written again once the old one has made room
+full = rel => rel === side; await assert.rejects(get(old));
+assert.equal(hex(dir.files[final]),old.pkg.sha256); if (!dir.files[side]?.length) delete dir.files[side];
+return (await CARTELLA.scan(dir, null)).voci.map(v=>v.stato);""")
+    assert r == ["pronta"]
+
+
+def test_storage_full_during_a_scan_hides_no_library():
+    r = run(FULL + """
+await get(old); full = () => true;                                    // the date of the listing (1) is not the one of the record (5)
+return (await CARTELLA.scan(dir, null)).voci.map(v=>[v.nome,v.stato]);""")
+    assert r == [["massbank-pos.mzlib", "pronta"]]

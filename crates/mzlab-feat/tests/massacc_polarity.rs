@@ -177,3 +177,43 @@ fn detect_with_polarity_zero_refuses_a_switching_file() {
     assert!(mzlab_feat::nature::one_polarity(&ix, Some(1)).is_ok());
     assert!(mzlab_feat::nature::one_polarity(&ix, Some(-1)).is_ok());
 }
+
+/// Flow gives the names without a SHA-256: the one of the index decides, so an exchanged name never moves the internal standards to another file (#6748).
+#[test]
+fn the_flag_of_the_standards_follows_the_sha256_of_the_index() {
+    use mzlab_core::samples::{to_json, Sample};
+    let own = mzlab_feat::series::source_sha256(&switching());
+    let check = |rows: &[(&str, &str, bool)]| {
+        let all: Vec<Sample> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, (file, sha, istd))| {
+                let mut s = Sample::new(file, sha, i as u32 + 1);
+                s.istd = *istd;
+                s
+            })
+            .collect();
+        let out = massacc::check::<Vec<u8>, Slice>(
+            &mut |_| Ok(switching()),
+            &[("s.mzML".to_string(), String::new())],
+            &[],
+            Some(to_json(&all).as_bytes()),
+            br#"{"entries":[]}"#,
+            Some(b"name,ion,role\nion,230.1021,reference\n"),
+            None,
+            &Params::default(),
+        )
+        .unwrap();
+        let doc = parse(out.json.as_bytes()).unwrap();
+        let file = &doc.get("files").unwrap().arr()[0];
+        let flag = file.get("istd_file") == Some(&Value::Bool(true));
+        let named = doc.get("files_by_name").map_or(0, |v| v.arr().len());
+        (flag, named)
+    };
+    let other = "c".repeat(64);
+    let exchanged = check(&[("s.mzML", &other, false), ("before.mzML", &own, true)]);
+    assert_eq!(exchanged, (true, 0));
+    assert_eq!(check(&[("s.mzML", &own, true)]), (true, 0));
+    // another SHA-256 and the same name: used, and said
+    assert_eq!(check(&[("s.mzML", &other, true)]), (true, 1));
+}

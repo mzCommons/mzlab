@@ -12,13 +12,12 @@ pub const IDENTITY: &str = "identity, kept out of the mzML";
 pub const IN_METHOD: &str = "kept in method/1, not in the mzML";
 pub const UNTRIED: &str = "no file at hand to validate";
 pub const OUT_OF_MODEL: &str = "outside the mzML model";
+/// Left out unless the conversion asks for it: the file grows a lot.
+pub const WITH_DAD: &str = "written only with conv.dad=true";
 
 /// Gaps of the Thermo readers.
 pub const THERMO: &[(&str, &str)] = &[
-    (
-        "UV 3D field of a PDA detector (spectra per instant)",
-        NOT_DECODED,
-    ),
+    ("UV spectra of a PDA detector", WITH_DAD),
     ("analog channels other than the pump pressure", IN_METHOD),
     ("status log series and error log", IN_METHOD),
     ("tune block of LTQ and TSQ files", UNTRIED),
@@ -27,6 +26,10 @@ pub const THERMO: &[(&str, &str)] = &[
         IN_METHOD,
     ),
     ("ion trap experiment settings (Scan Event N)", IN_METHOD),
+    (
+        "Q1 and Q3 isolation widths of the SRM transitions",
+        IN_METHOD,
+    ),
 ];
 
 /// Gaps of the Agilent LC/MS readers.

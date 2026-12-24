@@ -3,7 +3,7 @@
 // wasm-feat/manifest.json (crates/mzlab-msngrafo-wasm) is fetched on the first request, checked against its SHA-256, and reads the .mzidx of
 // OPFS and the mzML of the file through `readerFor`. The engine itself is not touched. docs/agenti/msn-graph.md.
 
-import { featManifest } from "./feat-manifesto.js";
+import { featModule } from "./feat-manifesto.js";
 
 /** @type {Record<string, Promise<any>>} */ const loading = {};
 
@@ -11,27 +11,25 @@ import { featManifest } from "./feat-manifesto.js";
 export function load(key) {
   if (!loading[key]) loading[key] = (async () => {
     const base = new URL("./wasm-feat/", import.meta.url);
-    const man = (await featManifest(base))[key];
-    if (!man) throw JSON.stringify({ error_key: "err.route.unavailable", params: {} });
-    const bytes = await (await fetch(new URL(man.wasm, base))).arrayBuffer();
-    const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(x => x.toString(16).padStart(2, "0")).join("");
-    if (hex !== man.sha256) throw JSON.stringify({ error_key: "error.featWasmHash", params: {} });
-    const m = await import(new URL(man.js, base).href);
-    await m.default({ module_or_path: bytes });
-    return m;
+    try { return await featModule(base, key); }
+    catch (e) {
+      if (e instanceof Error && e.message === "sha") throw JSON.stringify({ error_key: "error.featWasmHash", params: {} });
+      if (e instanceof Error && e.message === key) throw JSON.stringify({ error_key: "err.route.unavailable", params: {} });
+      throw e;
+    }
   })().catch(e => { delete loading[key]; throw e; });
   return loading[key];
 }
 
 /**
- * The query with the expectations of the structure rules (`attese`) when it asks for the rules with a SMILES: the .wasm `msnregole` computes them,
- * so `msngrafo` does not carry the chemistry. A SMILES that does not parse is left to the graph, which reports it.
+ * The query with the expectations of the structure rules (`attese`) when it asks for the rules with a SMILES: `expectations` of the same
+ * .wasm computes them. A SMILES that does not parse is left to the graph, which reports it.
  * @param {string} query
  */
 async function conAttese(query) {
   const q = new URLSearchParams(query);
   if (q.get("rules") !== "1" || !q.get("smiles") || q.get("expected")) return query;
-  try { q.set("expected", (await load("msnregole")).expectations(q.get("smiles"))); } catch { return query; }
+  try { q.set("expected", (await load("msngrafo")).expectations(q.get("smiles"))); } catch { return query; }
   return q.toString();
 }
 

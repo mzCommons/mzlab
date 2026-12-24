@@ -13,9 +13,9 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = "mzlab_rotte_wasm"
+MODULE = "mzlab_figure_wasm"
 ENCODE = """async ([format, body]) => {
-    const mod = await import('/mzlab_rotte_wasm.js');
+    const mod = await import('/mzlab_figure_wasm.js');
     const {memory} = await mod.default();
     const before = memory.buffer.byteLength;
     const bytes = [];
@@ -60,7 +60,7 @@ def refusal(page, cli, fmt, body, reason):
         error = json.loads(result.stdout)
         assert error["schema"] == "error/1" and all(error[k] == v for k, v in expected.items())
     error = page.evaluate("""async ([format, body]) => {
-        const mod = await import('/mzlab_rotte_wasm.js');
+        const mod = await import('/mzlab_figure_wasm.js');
         let writes = 0;
         try { mod['figure_' + format](body, () => writes++); }
         catch (e) { if (!writes) return JSON.parse(String(e)); }
@@ -196,7 +196,7 @@ def main():
         raise SystemExit("Run without -O to keep validation enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, default=ROOT / "target/release/mzlab-cli")
-    parser.add_argument("--rotte", type=Path, default=ROOT / "site/static/wasm-feat/rotte")
+    parser.add_argument("--figure", type=Path, default=ROOT / "site/static/wasm-feat/figure")
     parser.add_argument("--renderer-peak", action="store_true",
                         help="measure Linux Chromium renderer VmHWM per fixture, format and viewport")
     args = parser.parse_args()
@@ -206,7 +206,7 @@ def main():
 
     assets = {name: WEB / name for name in ("figure-preview.js", "figure-scene.js", "png-meta.js")}
     for name in (MODULE + ".js", MODULE + "_bg.wasm"):
-        assets[name] = args.rotte / name
+        assets[name] = args.figure / name
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
               for path in (args.cli, assets[MODULE + "_bg.wasm"])}
     with sync_playwright() as pw:

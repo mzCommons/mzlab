@@ -6,11 +6,15 @@
 //! it are candidates, adjacent ones are merged unless the valley between them is significant (`detect`), and each region becomes a centroid if it passes
 //! the threshold of its mode (counts: Poisson Z; continuous: height over k sigma) (`emit`). `params` estimates the parameters from a few scans.
 
+mod bins;
+mod bins_index;
 mod convert;
 mod detect;
 mod emit;
 mod grid;
+mod head;
 mod index;
+mod note;
 mod params;
 mod shoulder;
 mod smooth;
@@ -28,12 +32,18 @@ mod tests_index;
 #[cfg(test)]
 mod tests_merged;
 #[cfg(test)]
+mod tests_meta;
+#[cfg(test)]
 mod tests_model;
 #[cfg(test)]
 mod tests_pin;
 
+pub use bins::bin_of;
+pub use bins_index::joined;
+pub(crate) use bins_index::Joined;
 pub use convert::{mzml_to_centroids, mzml_to_centroids_with, Over};
 pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
+pub use note::Note;
 pub use params::{estimate, Estimate};
 
 /// How the intensities of the file are made: whole multiples of one unit (detector counts) or continuous values.

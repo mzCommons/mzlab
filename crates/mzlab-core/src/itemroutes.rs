@@ -156,7 +156,7 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     strings(&mut o, &md.software);
     let (rt_min, rt_max) = if !sc.is_empty() { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) } else if matches!(kind, "pda" | "analog") { empty_chrom_rt(m, &chroms)? } else { (0.0, 0.0) };
     o.raw(",\"polarity\":").str(&polarity).raw(",\"scans\":").int(sc.len() as i64);
-    o.raw(",\"rt_min\":").num(rt_min).raw(",\"rt_max\":").num(rt_max);
+    o.raw(",\"rt_min\":").num(idx.stated(rt_min)).raw(",\"rt_max\":").num(idx.stated(rt_max));
     o.raw(",\"pda\":").raw(if chroms.iter().any(|c| c.kind == "pda") { "true" } else { "false" }).raw(",\"cycle_s\":").opt(cycle).raw(",\"scan_window\":");
     match win {
         Some((a, b)) => o.raw("[").num(a).raw(",").num(b).raw("]"),
@@ -176,6 +176,11 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
 
 /// `/api/analog`: one pressure, analog or UV trace, `n` points at most per extreme (10 to 20000).
 pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> Result<String> {
+    analog_points(m, chroms, i, n.clamp(10, 20000) as usize)
+}
+
+/// [`analog`] without a ceiling on `n`; 0: every point.
+pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: usize) -> Result<String> {
     let none = || Error::new("err.analog.none").with("i", i);
     let c = chroms.iter().find(|c| c.index as i64 == i && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
     let (t, y) = m.chromatogram(c)?;
@@ -183,7 +188,7 @@ pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> R
         return Err(none());
     }
     let unit = m.chromatogram_unit(c)?;
-    Ok(analog_json(i, &c.kind, &c.id, &unit, &t, &y, n.clamp(10, 20000) as usize))
+    Ok(analog_json(i, &c.kind, &c.id, &unit, &t, &y, n))
 }
 
 /// `/api/chrom?kind=pda`: the UV trace of the PDA (own time axis), empty when the file has none.
@@ -193,7 +198,7 @@ pub fn pda_trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String>
         None => (vec![], vec![]),
     };
     let mut o = Out::default();
-    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 1).raw("}");
+    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").levels(&y).raw("}");
     Ok(o.0)
 }
 
@@ -332,17 +337,14 @@ pub fn mrm_chrom<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], kind: &str) -> Re
         None => (vec![], vec![]),
     };
     let mut o = Out::default();
-    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 1).raw("}");
+    o.raw("{\"rt\":").rounded(&t, 4).raw(",\"y\":").levels(&y).raw("}");
     Ok(o.0)
 }
 
 impl<R: ReadAt> Routes<R> {
-    /// `/api/delay` of the item `item` (`name` or `name#tag`): a part of a mixed file has no PDA of its own to compare, unless the file has one (then the part reads its own
-    /// scans: not served, `err.route.unavailable`).
-    pub fn delay_item<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom], item: &str) -> Result<String> {
-        if item.contains('#') && chroms.iter().any(|c| c.kind == "pda") {
-            return Err(Error::new("err.route.unavailable"));
-        }
+    /// `/api/delay` of an item: the delay is the tubing between two detectors, one for the whole file, so a part of a mixed file (`name#tag`) has the answer of its
+    /// file (the one of `mzlab-cli dad delay FILE`).
+    pub fn delay_item<M: ReadAt>(&mut self, m: &mut Mzml<M>, chroms: &[Chrom], _item: &str) -> Result<String> {
         self.delay(m, chroms)
     }
 

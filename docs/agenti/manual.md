@@ -5,8 +5,9 @@ The public documentation of mzLab, one page per function, published beside the p
 ## Files
 - `docs/manual/SUMMARY.md`: sections and page order of the sidebar; every page is listed once (the build fails otherwise).
 - `docs/manual/<area>/<page>.md`: the pages (`start/`, `guides/` (step-by-step jobs), `data/`, `hr/`, `tools/`, `files/`, `cli/`, `about/`); `index.md` is the overview that lists everything.
-- `docs/manual/search.js`: the search box, built by the script itself in the header (the pages read the same without it). The index `search-data.js` is written by the build from `tools/manual_search.py` (one entry per heading: page, anchor, title, heading, plain text; about 125 KB; the entries of the generated `cli/ref-*` pages keep their heading and the first 400 characters of text; a test caps the index at 150,000 B). CSP: `script-src 'self'`, nothing fetched. Keys: `/` focuses, arrows and Enter pick, Esc closes. Test: `tests_e2e/e2e_docs_search.py` (builds the docs itself, no site build).
+- `docs/manual/search.js`: the search box, built by the script itself in the header. The index `search-data.js` is written by the build from `tools/manual_search.py` (one entry per heading: page, anchor, title, heading, plain text; about 145 KB; only a page's first entry has its URL and title, `search.js` fills in the rest; generated `cli/ref-*` entries keep heading and 150 characters; cap 150,000 B, tested). CSP: `script-src 'self'`, nothing fetched. Keys: `/` focuses, arrows and Enter pick, Esc closes. Test: `tests_e2e/e2e_docs_search.py` (builds the docs itself, no site build).
 - `docs/manual/manual.css`: the Slate theme colours of the site (light) and its dark colours; no web font.
+- `docs/manual/framed.js`: the pages in the side panel (class `framed`): one row with Contents and search, the theme of the program, other sites in a new tab. In the head and not deferred, so the first paint does not wait for the search index.
 - `docs/manual/img/*.png`: screenshots, only from `tools/manual_shots.py` (the example files of `mzlab/web/esempi/`, 1400 px, scale 1; the series views and the Draw cards come from `tools/manual_shots_hr.py` and `tools/manual_shots_draw.py` with invented data, because the examples have no feature table and one structure each). Never drawn or edited by hand.
 
 ## Build
@@ -23,5 +24,5 @@ The public documentation of mzLab, one page per function, published beside the p
 - A new user-visible function gets its page or its line in the right page, and a line in `index.md`.
 
 ## Links from the program
-The «i» popup (`help.js`, key `help.header.docs`) and the start page row `#dlrow` (`files.docs.btn`) open the absolute URL, also from the desktop app.
+The «i» popup (`help.js`, key `help.header.docs`) is the only link (owner, 23 Dec 2026: not on the start page), on with `docs: true` in `sito.js`. On the site it opens a panel beside the data (`docs-panel.js`, same-origin frame on `docs/`); the desktop app opens the absolute URL, because the pages are not in its package. In the panel `framed.js` marks the page `framed`: one row (contents, search), the theme of the program, other sites in a new tab. On a narrow page the list of pages comes after the text.
 - Style: `docs/agenti/writing-style.md` (grep the words and the em dash before pushing a page).

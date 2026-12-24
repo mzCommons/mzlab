@@ -106,6 +106,7 @@ mod tests {
             index: 0,
             scan_event: 1,
             scan_segment: 0,
+            packet_type: 0,
             data_size: 52,
             start_time: 0.0,
             total_current: 0.0,

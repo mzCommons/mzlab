@@ -1,0 +1,37 @@
+use wasm_bindgen::prelude::*;
+
+/// Add optional analytical results to the readiness JSON returned by flowtab.
+#[wasm_bindgen]
+pub fn flow_report_payloads(readiness: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::flow_reports::with_payloads(readiness).map_err(crate::js_err)
+}
+
+/// Optional worker-local cache. The legacy one-shot export stays available.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct PayloadSession(mzlab_feat::flow_reports::PayloadCache);
+
+#[wasm_bindgen]
+impl PayloadSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn run(&mut self, readiness: &str) -> std::result::Result<String, JsValue> {
+        self.0.run(readiness).map_err(crate::js_err)
+    }
+}
+
+/// The tracks (`emerging-map/1`) of the emerging-signals report from `{attrib, files, settings}`.
+/// Errors are JSON `{"error_key","params"}` texts.
+#[wasm_bindgen]
+pub fn flow_report_map(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::flow_reports::emerging_map(request.as_bytes()).map_err(crate::js_err)
+}
+
+/// The inclusion list (CSV) of the MS2 action `id` of a follow-up report: `report` is the enriched document or the payload of that report.
+#[wasm_bindgen]
+pub fn flow_follow_inclusion(report: &str, id: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::flow_reports::inclusion(report, id).map_err(crate::js_err)
+}

@@ -1,6 +1,6 @@
 //! `mzlab cli`: detection of the mode and the Claude Desktop block (the app program is the CLI).
 
-use mzlab_desktop::cli_mode::{cli_args, dispatch, mcp_config};
+use mzlab_desktop::cli_mode::{cli_args, dispatch, mcp_config, print_config};
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -47,4 +47,27 @@ fn config_option_errors_exit_2() {
         dispatch(&os(&["cli", "--mcp-config", "--root", "/w"])),
         Some(0)
     );
+}
+
+/// A reader that went away, as `mzlab cli --mcp-config --root F | grep -q x` after the first match.
+struct ClosedPipe;
+
+impl std::io::Write for ClosedPipe {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::ErrorKind::BrokenPipe.into())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_reader_that_stops_early_does_not_abort_the_config() {
+    let args = os(&["--mcp-config", "--root", "/w"]);
+    let exe = Path::new("/Apps/mzlab");
+    assert_eq!(print_config(exe, &args, &mut ClosedPipe), 0);
+    let mut text = Vec::new();
+    assert_eq!(print_config(exe, &args, &mut text), 0);
+    let want = mcp_config(exe, "/w", "summary") + "\n";
+    assert_eq!(String::from_utf8(text).unwrap(), want);
 }

@@ -39,6 +39,17 @@ fn error(e: &Error) -> Response {
     json(400, e.to_json())
 }
 
+fn raw(r: Result<Vec<u8>, Error>) -> Response {
+    match r {
+        Ok(body) => Response {
+            status: 200,
+            content_type: "application/octet-stream",
+            body,
+        },
+        Err(e) => error(&e),
+    }
+}
+
 fn query(q: &str) -> HashMap<&str, &str> {
     q.split('&').filter_map(|kv| kv.split_once('=')).collect()
 }
@@ -79,14 +90,6 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             status: 200,
             content_type: "application/octet-stream",
             body: f64_bytes(&v),
-        },
-        Err(e) => error(&e),
-    };
-    let raw = |r: Result<Vec<u8>, Error>| match r {
-        Ok(body) => Response {
-            status: 200,
-            content_type: "application/octet-stream",
-            body,
         },
         Err(e) => error(&e),
     };
@@ -149,33 +152,7 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             (Some(id), Some(off), Some(len)) => raw(state.chunk(id, off, len)),
             _ => bad(),
         },
-        "idx/build" => match (u("id"), q.get("name")) {
-            (Some(id), Some(name)) => match state.build_index(id, &decode(name), body) {
-                Ok(s) => json(200, s),
-                Err(e) => error(&e),
-            },
-            _ => bad(),
-        },
-        "idx/read" => match (q.get("name"), n("off"), n("len")) {
-            (Some(name), Some(off), Some(len)) => raw(state.indexer().and_then(|b| b.read(&decode(name), off, len))),
-            _ => bad(),
-        },
-        "idx/stat" => match q.get("name") {
-            Some(name) => match state.indexer().ok().and_then(|b| b.size(&decode(name))) {
-                Some(size) => json(200, format!("{{\"size\":{size}}}")),
-                None => json(404, "{}".into()),
-            },
-            None => bad(),
-        },
-        "idx/remove" => match q.get("name") {
-            Some(name) => {
-                if let Ok(b) = state.indexer() {
-                    b.remove(&decode(name));
-                }
-                json(200, "{}".into())
-            }
-            None => bad(),
-        },
+        r if r.starts_with("idx/") => index_route(state, &r[4..], &q, body),
         "figure/tiff" => raw(figure_tiff(
             u("width").unwrap_or_default(),
             u("height").unwrap_or_default(),
@@ -184,10 +161,70 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
         )),
         "rpc" => rpc_route(state, body).unwrap_or_else(bad),
         "zip" | "unzip" => zip_route(path, body),
+        r if r.starts_with("flow/") => flow_route(state, &r[5..], &q, body),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
         r if r.starts_with("lib/") => lib_route(state, &r[4..], &q, body),
         r if r.starts_with("normative/") => normative_route(state, &r[10..], &q, body),
         r if r.starts_with("insilico/") => insilico_route(state, &r[9..]),
+        _ => json(404, "{}".into()),
+    }
+}
+
+/// The routes of Flow that carry bytes: `rpc` reads its whole body as JSON, so each of these takes the bytes as the body of the POST and its
+/// parameters in the query (the pages of the app: flow-button-package.js, flow-reports-desktop.js, flow-report-follow.js).
+fn flow_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) -> Response {
+    match route {
+        "library-rows" => {
+            let step = decode(q.get("step").unwrap_or(&""));
+            raw(state.library_rows(&step, body).map(String::into_bytes))
+        }
+        // the package of a run and the search of a saved one with a new library: the same two routes of `rpc`, with the packed files as the body of the POST,
+        // because `rpc` reads its whole body as JSON and these carry bytes (the page of the app: flow-button-package.js)
+        "package" => raw(mzlab_ops::flowpkg::native(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("params").unwrap_or(&"{}")),
+            body,
+        )),
+        // the inclusion list of one reviewed action of the follow-up report: the payload of the report is the body, `id` names the action (the page of the app: flow-report-follow.js)
+        "report-inclusion" => raw(String::from_utf8(body.to_vec())
+            .map_err(|_| mzlab_core::Error::new("err.flow.json"))
+            .and_then(|report| {
+                mzlab_feat::flow_reports::inclusion(&report, &decode(q.get("id").unwrap_or(&"")))
+            })
+            .map(String::into_bytes)),
+        // the reports of a run: `rpc` reads its whole body as JSON, and the body here is the report input itself, so `op` (run, progress, cancel, map) and
+        // `run` travel in the query (the page of the app: flow-reports-desktop.js)
+        "reports" => {
+            let mut p = serde_json::Map::new();
+            if let Some(op) = q.get("op") {
+                p.insert("op".into(), serde_json::Value::String(decode(op)));
+            }
+            if let Some(run) = q.get("run").and_then(|r| r.parse::<u64>().ok()) {
+                p.insert("run".into(), serde_json::Value::from(run));
+            }
+            match state.rpc("flow/reports", &serde_json::Value::Object(p), body) {
+                Ok(crate::rpc::Answer::Text(t)) => raw(Ok(t.into_bytes())),
+                Ok(crate::rpc::Answer::Bytes(b)) => raw(Ok(b)),
+                Err(e) => error(&e),
+            }
+        }
+        // the packed tables of another program: `op=report` (flow-import/1) or `op=folder`, the run folder that `flow/package?op=save` takes
+        "import" => raw(mzlab_feat::import::flow::route(
+            &decode(q.get("op").unwrap_or(&"")),
+            &decode(q.get("polarity").unwrap_or(&"")),
+            body,
+        )),
+        // the methods sheets of a run (flow-button-methods.js): the packed `report.json` and `samples.json`, as `op=sheet` (the workbook) or `op=tables` (JSON)
+        "methods" => raw(crate::flow_methods::sheets(
+            &decode(q.get("op").unwrap_or(&"")),
+            body,
+        )),
+        "library-revision" => {
+            raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes))
+        }
+        "library-needs" => {
+            raw(mzlab_feat::flow_reports::search::needs_packed(body).map(String::into_bytes))
+        }
         _ => json(404, "{}".into()),
     }
 }
@@ -359,9 +396,9 @@ fn figure_tiff(width: u32, height: u32, dpi: u32, pixels: &[u8]) -> mzlab_core::
         TiffError::StripLimit => invalid("strip_limit"),
         _ => invalid("dimensions"),
     })?;
-    if pixels.len() != layout.pixel_bytes() {
-        return Err(invalid("pixel_length"));
-    }
+    let layout = layout
+        .for_pixels(pixels)
+        .map_err(|_| invalid("pixel_length"))?;
     let mut bytes = mzlab_core::budget::try_vec(layout.file_bytes())?;
     layout
         .write(pixels, &mut bytes)
@@ -383,6 +420,45 @@ fn zip_route(path: &str, body: &[u8]) -> Response {
             content_type: "text/plain; charset=utf-8",
             body: e.into_bytes(),
         },
+    }
+}
+
+/// The indexes the app keeps: built, read, measured and removed by name.
+fn index_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) -> Response {
+    let n = |k: &str| q.get(k).and_then(|v| v.parse::<u64>().ok());
+    let id = q.get("id").and_then(|v| v.parse::<u32>().ok());
+    let bad = || error(&Error::new("err.file.raw").with("detail", "bad request"));
+    match route {
+        "build" => match (id, q.get("name")) {
+            (Some(id), Some(name)) => match state.build_index(id, &decode(name), body) {
+                Ok(s) => json(200, s),
+                Err(e) => error(&e),
+            },
+            _ => bad(),
+        },
+        "read" => match (q.get("name"), n("off"), n("len")) {
+            (Some(name), Some(off), Some(len)) => raw(state
+                .indexer()
+                .and_then(|b| b.read(&decode(name), off, len))),
+            _ => bad(),
+        },
+        "stat" => match q.get("name") {
+            Some(name) => match state.indexer().ok().and_then(|b| b.size(&decode(name))) {
+                Some(size) => json(200, format!("{{\"size\":{size}}}")),
+                None => json(404, "{}".into()),
+            },
+            None => bad(),
+        },
+        "remove" => match q.get("name") {
+            Some(name) => {
+                if let Ok(b) = state.indexer() {
+                    b.remove(&decode(name));
+                }
+                json(200, "{}".into())
+            }
+            None => bad(),
+        },
+        _ => json(404, "{}".into()),
     }
 }
 

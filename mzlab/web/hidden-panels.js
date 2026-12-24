@@ -1,0 +1,79 @@
+// @ts-strict
+// Panels closed because their files were hidden in the file list (not removed): they wait here with their integrations, zoom and settings,
+// and open again when the files are shown. They are saved with the session (NB.ui.hidden). Classic script, loaded after lista-file.js.
+/** @typedef {{ id: number, rec: Record<string, any>, saved: Record<string, any>, off?: any[], drew?: string[], places: any[][] }} HiddenPanel  rec: the record to open; saved: the one for the notebook; off: integrations of a batch that is not here; drew: the files that had the transitions or ions chosen in it */
+const HIDDEN = (() => {
+  /** @type {HiddenPanel[]} */ let list = [];
+  let seq = -1;      // ids of the panels read from the notebook: never one of a panel of the page
+  const now = (/** @type {number} */ id) => HISTORY ? HISTORY.idNow(id) : id;
+  const live = (/** @type {number | null} */ id) => id == null ? undefined : E.panels.find((/** @type {any} */ p) => p.id === now(id));
+  const relOf = (/** @type {HiddenPanel} */ h) => /** @type {(number | null)[]} */ (h.places.find(r => r[0] === h.id)?.[4] || []);
+  const shown = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && f.vis && !f.gone);
+  /** The files where an MRM or SIM panel drew the channels chosen in it: a sample without them opens on its own default, not on this panel. @type {WeakMap<object, Set<string>>} */
+  const seen = new WeakMap();
+  /** @param {any} p @returns {string[] | undefined} */
+  const drewOf = p => {
+    const want = [p.tr || []].flat(); if (!ESP.mrm(p) || !want.length || want[0] === "__all") return undefined;
+    const s = seen.get(p) || new Set(); seen.set(p, s);
+    for (const x of p._a?.sr || []) if (want.includes(x.ion) && E.files[x.k]) s.add(E.files[x.k].file);
+    return s.size ? [...s] : undefined;
+  };
+  /** Its files are on the page again: the one it draws, or for a chromatogram one of the files that were open with it. */
+  const ready = (/** @type {HiddenPanel} */ h) => {
+    const { type, tab, k, names, prec } = h.rec, ms2 = tab === ESP.ms2;
+    // the MS2 pairs follow the shown file by themselves: theirs come back only to an empty tab, over a file that holds the precursor
+    if (ms2 && E.panels.some((/** @type {any} */ p) => p.tab === tab)) return false;
+    const any = E.files.some((/** @type {any} */ f) => f.kind === tab && (h.drew || names).includes(f.file) && shown(f.file) && (!ms2 || prec == null || ms2Holds(f, prec)));
+    return type === "spec" || type === "map" ? any && shown(k) : any;
+  };
+  /** Panels an undo opened meanwhile do not wait any more. */
+  const prune = () => { list = list.filter(h => !live(h.id)); };
+
+  /** Runs a change of the ticks; the panels it closes wait. @param {() => void} fn */
+  function keep(fn) {
+    prune();      // before the closes: a panel an undo opened again must not wait twice
+    const places = placesNow(), before = E.panels.filter((/** @type {any} */ p) => !p._pre).map((/** @type {any} */ p) =>
+      ({ id: p.id, rec: JSON.parse(JSON.stringify(panelRec(p))), saved: JSON.parse(JSON.stringify(panelRec(p, true))), off: offlineBatch.get(p), drew: drewOf(p), places }));
+    fn();
+    list.push(...before.filter((/** @type {HiddenPanel} */ h) => !live(h.id)));
+  }
+  /** Opens again the waiting panels whose files are shown. */
+  function back() {
+    prune();
+    let open = list.filter(ready); const waits = new Set(list.map(h => h.id));
+    // a panel tied to one that still waits comes back with it
+    for (let n = -1; n !== open.length;) { n = open.length; const ids = new Set(open.map(h => h.id)); open = open.filter(h => relOf(h).every(id => id == null || !waits.has(id) || ids.has(id))); }
+    if (!open.length) return;
+    list = list.filter(h => !open.includes(h));
+    const others = E.panels.slice(), last = open[open.length - 1].places;
+    syncWork();      // the area shows first, so the panels take its real width
+    const made = open.map(h => { const p = reopenAs(h.id, h.rec); if (h.off) offlineBatch.set(p, h.off); if (h.drew) seen.set(p, new Set(h.drew)); return p; });
+    // the page as it was, if the panels left on it did not change; else under them
+    const at = new Map(last.map(r => [now(r[0]), r[1]])), stay = others.slice().sort(LAYOUT.ordine);
+    const same = open.every(h => h.places === last) && stay.every((/** @type {any} */ p, /** @type {number} */ i) => at.has(p.id) && (!i || at.get(stay[i - 1].id) <= at.get(p.id)));
+    if (same) placesBack(last);
+    else {
+      const rows = open.map(h => h.places.find(r => r[0] === h.id) || [h.id, h.rec.y, h.rec.riga, h.rec.quota, []]);
+      const off = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, p.y + p.h), 0) + 24 - minOf(rows.map(r => r[1])), top = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, (p.riga ?? 0) + 1), 0);
+      placesBack(rows.map(([id, y, riga, quota, rel]) => [id, y + off, riga == null ? riga : riga + top, quota, rel]));
+    }
+    cleanupOrphanPanels(); relayout(); fitHost();
+    made.forEach(p => { if (E.panels.includes(p)) ctl(p); });
+  }
+  /** For the notebook: the ties are places in this list. */
+  const save = () => {
+    prune(); if (!list.length) return undefined;
+    return list.map(h => ({ ...h.saved, names: h.rec.names, drew: h.drew, ...Object.fromEntries(PANEL_REL.map((k, i) => { const id = relOf(h)[i], at = id == null ? -1 : list.findIndex(x => x.id === id); return [k, at < 0 ? undefined : at]; })) }));
+  };
+  /** @param {any} saved NB.ui.hidden */
+  function load(saved) {
+    const all = Array.isArray(saved) ? saved : [], first = seq; seq -= all.length;
+    const id = (/** @type {any} */ i) => Number.isInteger(i) && i >= 0 && i < all.length ? first - i : null;
+    const places = all.map((sp, i) => [id(i), sp.y || 0, sp.riga, sp.quota, PANEL_REL.map(k => id(sp[k]))]);
+    list = all.map((sp, i) => {
+      const off = (sp.ints || []).filter(batchTarget), ints = (sp.ints || []).filter((/** @type {any} */ x) => !batchTarget(x));
+      return { id: first - i, rec: { names: [], ...NBP.restoreSpectrum({ ...sp, ints }) }, saved: sp, off: off.length ? off : undefined, drew: Array.isArray(sp.drew) ? sp.drew : undefined, places };
+    });
+  }
+  return { keep, back, prune, save, load, all: () => list, clear: () => { list = []; } };
+})();

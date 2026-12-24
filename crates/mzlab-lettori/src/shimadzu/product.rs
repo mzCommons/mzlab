@@ -2,6 +2,8 @@
 //! Inside the zlib stream: the 44-byte head of every record (event at 8, type `u16` at 20, polarity at 36, sample count at 40), Q1 twice, the first and the last m/z of Q3 (all `u32`, m/z × 100)
 //! and one `u32` intensity per sample, evenly spaced over that range. The other scan types have not been seen in a file: they stay counted as not decoded.
 
+use super::rec::COUNTS;
+
 /// The type of a product-ion record.
 const PRODUCT: u16 = 14;
 /// Bytes before the intensities.
@@ -81,7 +83,8 @@ impl Product {
             .map(|(j, b)| {
                 let y = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
                 // one division, so that a step of 0.1 gives the m/z nearest to its decimal value
-                ((low * n + j as f64 * range) / (n * SCALE), u64::from(y))
+                let mz = (low * n + j as f64 * range) / (n * SCALE);
+                (mz, u64::from(y & COUNTS))
             })
             .collect()
     }
@@ -105,7 +108,7 @@ mod tests {
 
     #[test]
     fn a_product_ion_record_gives_its_axis_and_its_counts() {
-        let r = record(14, (30050, 30050), (4900, 4950), &[0, 5, 9, 0, 2]);
+        let r = record(14, (30050, 30050), (4900, 4950), &[0, 5, 9 | !COUNTS, 0, 2]);
         let p = Product::of(&r).expect("product-ion record");
         assert_eq!((p.event, p.polarity, p.precursor()), (3, -1, 300.5));
         assert_eq!(p.window(), (49.0, 49.5));

@@ -53,6 +53,7 @@
   };
   /** the dot chips of the header of p (none when the bar is off or the panel has the defaults); written only when they changed @param {Pannello} p */
   function dots(p) {
+    if (p === shown) paintChip(p);   // runs after every draw: the panel may show another file now
     const hd = p.el?.querySelector(".hd"); if (!hd) return;
     let d = /** @type {HTMLElement | null} */ (hd.querySelector(".pdots")); const l = odd(p), sig = l.map(x => x[1]).join();
     if (!l.length) { d?.remove(); return; }

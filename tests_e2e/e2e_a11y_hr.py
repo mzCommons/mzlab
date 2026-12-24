@@ -60,7 +60,9 @@ try:
             wait_for_js(pg, "document.activeElement.dataset.bf === 'pin' && document.activeElement.getAttribute('aria-label') === " + json.dumps(was))
         step("pin and scan filter of a panel have a name of their own; the pin keeps the focus and says its new state", header_names)
         def chart_names():
-            got = pg.evaluate("[...document.querySelectorAll('#dpanels .pnl canvas[aria-label]')].filter(e => e.offsetParent).map(e => [e.closest('.pnl').querySelector('.ttl').textContent.trim(), e.getAttribute('aria-label'), document.getElementById(e.getAttribute('aria-describedby') || '')?.textContent || ''])")
+            # a level in superscript (MS<sup>1</sup>) is on screen as MS¹, while textContent gives MS1
+            seen = "const seen = t => { const c = t.cloneNode(true); c.querySelectorAll('sup').forEach(u => u.replaceWith(u.textContent.replace(/[0-9]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]))); return c.textContent.trim(); }; "
+            got = pg.evaluate("() => { " + seen + "return [...document.querySelectorAll('#dpanels .pnl canvas[aria-label]')].filter(e => e.offsetParent).map(e => [seen(e.closest('.pnl').querySelector('.ttl')), e.getAttribute('aria-label'), document.getElementById(e.getAttribute('aria-describedby') || '')?.textContent || '']); }")
             assert got and not [g for g in got if "@" in g[1] + g[2] or g[0] != g[1]], got
         step("charts: a screen reader hears the title on screen, not its saved code", chart_names)
         def said():

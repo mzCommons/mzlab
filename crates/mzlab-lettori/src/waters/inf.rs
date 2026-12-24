@@ -99,13 +99,17 @@ pub(super) enum Mode {
 pub(super) struct FunctionExt {
     pub(super) label: String,
     pub(super) mode: Mode,
-    /// The label names ion mobility (not decoded).
+    /// The label or the parameters say ion mobility (not decoded).
     pub(super) mobilita: bool,
+    /// SONAR: the quadrupole moves over a range during the scan (positions not decoded).
+    pub(super) sonar: bool,
     pub(super) polarita: Option<i8>,
     pub(super) set_mass: Option<f64>,
     /// Collision energy ramp (start, end) in eV.
     pub(super) rampa: Option<(f64, f64)>,
     pub(super) ce: Option<f64>,
+    /// The energy of the MS/MS mode, which a triple quadrupole writes next to the one of its MS mode.
+    pub(super) ce_msms: Option<f64>,
 }
 
 #[derive(Debug, Default)]
@@ -114,6 +118,12 @@ pub(super) struct Extern {
     pub(super) funzioni: BTreeMap<u32, FunctionExt>,
     /// The polarity of the global section (functions without their own).
     pub(super) polarita: Option<i8>,
+}
+
+fn yes(v: &str) -> bool {
+    ["YES", "TRUE"]
+        .iter()
+        .any(|y| v.trim().eq_ignore_ascii_case(y))
 }
 
 fn mode_of(tail: &str) -> Mode {
@@ -157,6 +167,9 @@ fn pair(r: &str) -> (String, String) {
     )
 }
 
+/// The highest energy (eV) a ramp can end at: MassLynx writes uninitialised memory in the ramp fields of a function that has none.
+const ENERGY_MAX: f64 = 1000.0;
+
 type Ramps = BTreeMap<u32, (Option<f64>, Option<f64>)>;
 
 /// One "Collision Energy" line of function `n`: an end of a ramp or a fixed value.
@@ -167,9 +180,31 @@ fn energy(e: &mut Extern, ramps: &mut Ramps, n: u32, b: &str, v: &str) {
         ramps.entry(n).or_default().1 = number(v);
     } else if let Some((a, z)) = v.split_once("(Ramping to") {
         ramps.insert(n, (number(a), number(z.trim_end_matches(')'))));
-    } else if !b.contains("Use ") && !b.contains("Manual") {
+    } else if !b.contains("Use ") && !b.contains("Manual") && !b.contains("Ramp ") {
+        // the other lines of a ramp are its masses (Da) and its ends at those masses; a zero is a field the method left empty
         let f = e.funzioni.entry(n).or_default();
-        f.ce = f.ce.or(number(v));
+        let ce = number(v).filter(|&x| x > 0.0);
+        f.ce = f.ce.or(ce);
+        if b == "MSMS Mode Collision Energy" {
+            f.ce_msms = ce;
+        }
+    }
+}
+
+/// What only the whole file tells: the energy ramps and which functions belong to a SONAR pair.
+fn settle(e: &mut Extern, ramps: Ramps) {
+    for (n, (a, z)) in ramps {
+        if let (Some(f), Some(a), Some(z)) = (e.funzioni.get_mut(&n), a, z)
+            && z > a
+            && z <= ENERGY_MAX
+        {
+            f.rampa = Some((a, z));
+        }
+    }
+    // only the first function of the low and high energy pair says SONAR: the other moves the quadrupole with it
+    if e.funzioni.values().any(|f| f.sonar) {
+        let parents = e.funzioni.values_mut().filter(|f| f.mode == Mode::Parent);
+        parents.for_each(|f| f.sonar = true);
     }
 }
 
@@ -219,8 +254,20 @@ pub(super) fn extern_inf(t: &str) -> Extern {
                     f.mode = Mode::Msms;
                 }
             }
+            // the title of an HDMSe function does not name the mobility
+            ("Maintain Mobility Separation", Some(n)) if yes(&v) => {
+                e.funzioni.entry(n).or_default().mobilita = true;
+            }
+            ("UseSONARMode", Some(n)) if yes(&v) => {
+                e.funzioni.entry(n).or_default().sonar = true;
+            }
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
+            }
+            // a Quattro writes `Collision`, the value set and the value read back
+            ("Collision", Some(n)) => {
+                let set = v.split(';').next().unwrap_or("");
+                energy(&mut e, &mut ramps, n, "Collision", set);
             }
             (b, Some(n)) if b.contains("Collision Energy") => {
                 energy(&mut e, &mut ramps, n, b, &v);
@@ -235,13 +282,7 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             });
         }
     }
-    for (n, (a, z)) in ramps {
-        if let (Some(f), Some(a), Some(z)) = (e.funzioni.get_mut(&n), a, z)
-            && z > a
-        {
-            f.rampa = Some((a, z));
-        }
-    }
+    settle(&mut e, ramps);
     e
 }
 

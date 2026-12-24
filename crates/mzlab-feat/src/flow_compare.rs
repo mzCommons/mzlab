@@ -1,12 +1,12 @@
 //! The texts of `table.compare@1` (`compare/1`) and of its plan (`compare-plan/1`, `table compare --dry-run`): a feature table (a `.mzfeat`, or the mzmine
 //! "full" CSV `features` writes) against its reference and blank columns (`mzlab_core::statcmp`). Bytes in, text out: `flow run`, `mzlab-cli table compare` and
-//! the browser module `flowstat` all call these, so they write the same bytes. A parameter that is not given takes the engine's default and says so in `choices`.
+//! the browser module `flowtab` all call these, so they write the same bytes. A parameter that is not given takes the engine's default and says so in `choices`.
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::import::read_full;
 use crate::import::strip_mzml;
-use crate::samples::samples_of;
-use crate::store::{origin_from_meta, read_table};
+use crate::samples::{by_name_only, identities, row_of, samples_of, Doubt, Sample};
+use crate::store::{origin_from_meta, read_table, Origin};
 use crate::value_state::{area_states, counts, unscaled_files};
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -21,24 +21,35 @@ pub(crate) struct Loaded {
     pub(crate) mz: Vec<f64>,
     pub(crate) rt: Vec<f64>,
     pub(crate) matrix: Vec<Vec<f64>>,
-    /// The names the selectors see (no `.mzML`), the names the file gave and their SHA-256 (empty for a CSV).
+    /// The names the selectors see (no `.mzML`).
     pub(crate) names: Vec<String>,
-    given: Vec<String>,
-    shas: Vec<String>,
+    /// The names the file gave and their SHA-256 (empty for a CSV), one per name.
+    origin: Origin,
     /// The files of the table with no area to read (`value_state::unscaled_files`): they have no column here.
     unscaled: Vec<String>,
+    /// The choice that names the files taken by name (`note_by_name`).
+    by_name: Option<Value>,
 }
 
 impl Loaded {
-    /// One entry of `choices` for every file left out.
+    /// Notes the files that take their role from `samples` by name against their SHA-256.
+    pub(crate) fn note_by_name(&mut self, samples: Option<&[u8]>) -> Result<()> {
+        if let Some(bytes) = samples {
+            self.by_name = by_name_choice(self, &sample_rows(self, bytes)?);
+        }
+        Ok(())
+    }
+
+    /// The entries of `choices` about the files: one for every file left out, one for those taken by name.
     pub(crate) fn left_out(&self) -> impl Iterator<Item = Value> + '_ {
-        self.unscaled.iter().map(|n| {
+        let left = self.unscaled.iter().map(|n| {
             Obj::new()
                 .put("key", text("file_left_out"))
                 .put("value", text(n))
                 .put("reason", text("the file has no normalisation factor (or nothing was measured in it): its areas are not known, so it is not read as a file where every feature is absent"))
                 .done()
-        })
+        });
+        left.chain(self.by_name.clone())
     }
 }
 
@@ -90,37 +101,52 @@ pub(crate) fn load(
 ) -> Result<Loaded> {
     if table.starts_with(b"MZFEAT") {
         let (t, meta) = read_table(table).map_err(|e| unreadable(e.key))?;
-        let inputs = origin_from_meta(&meta).inputs;
+        let origin = origin_from_meta(&meta);
+        let inputs = &origin.inputs;
         if inputs.len() != t.n_files || t.n_files == 0 {
             return Err(unreadable("the table does not name one file per column"));
         }
         let cell = |r: usize, f: usize| {
             let at = r * t.n_files + f;
-            if !counts(states, t.state[at]) {
+            // Missing coverage or a missing normalisation factor is not evidence of absence.
+            let state = t.state[at];
+            if state == crate::table::CELL_NA {
+                return f64::NAN;
+            }
+            if state == crate::table::CELL_ABSENT || !counts(states, state) {
                 return 0.0;
             }
-            quantity(if quantity_name == "height" {
+            let value = if quantity_name == "height" {
                 f64::from(t.height[at])
             } else {
                 t.area[at]
-            })
+            };
+            if value.is_finite() {
+                quantity(value)
+            } else {
+                f64::NAN
+            }
         };
         let out = unscaled_files(&t);
         let used: Vec<usize> = (0..t.n_files).filter(|&f| !out[f]).collect();
         let unscaled = (0..t.n_files).filter(|&f| out[f]);
         let unscaled = unscaled.map(|f| strip_mzml(&inputs[f].0)).collect();
-        let inputs: Vec<(String, String)> = used.iter().map(|&f| inputs[f].clone()).collect();
+        let kept = Origin {
+            inputs: used.iter().map(|&f| inputs[f].clone()).collect(),
+            originals: used.iter().map(|&f| origin.originals[f].clone()).collect(),
+            ..Origin::default()
+        };
         return Ok(Loaded {
             unscaled,
+            by_name: None,
             ids: (1..=t.len()).map(|i| i.to_string()).collect(),
             mz: t.mz.clone(),
             rt: t.rt.clone(),
             matrix: (0..t.len())
                 .map(|r| used.iter().map(|&f| cell(r, f)).collect())
                 .collect(),
-            names: inputs.iter().map(|(n, _)| strip_mzml(n)).collect(),
-            given: inputs.iter().map(|(n, _)| n.clone()).collect(),
-            shas: inputs.into_iter().map(|(_, s)| s).collect(),
+            names: kept.inputs.iter().map(|(n, _)| strip_mzml(n)).collect(),
+            origin: kept,
         });
     }
     if quantity_name == "height" {
@@ -160,13 +186,20 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
     });
     Ok(Loaded {
         unscaled: Vec::new(),
+        by_name: None,
         ids: t.features.iter().map(|f| f.id.clone()).collect(),
         mz: t.features.iter().map(|f| f.mz).collect(),
         rt: t.features.iter().map(|f| f.rt).collect(),
         matrix: matrix.collect(),
         names: t.samples.clone(),
-        given: t.samples.clone(),
-        shas: vec![String::new(); t.samples.len()],
+        origin: Origin {
+            inputs: t
+                .samples
+                .iter()
+                .map(|n| (n.clone(), String::new()))
+                .collect(),
+            ..Origin::default()
+        },
     })
 }
 
@@ -177,33 +210,59 @@ fn without_extension(file: &str) -> &str {
         .map_or(file, |(head, _)| head)
 }
 
-/// The sample row of each column from a `samples/1` document, by name (with or without `.mzML`, or its last extension), else by SHA-256.
-pub(crate) fn sample_rows(
-    l: &Loaded,
-    samples: &[u8],
-) -> Result<Vec<Option<crate::samples::Sample>>> {
+/// The sample row of each column from a `samples/1` document (`samples::row_of`): by SHA-256, else by name, then without `.mzML` or the last extension (a CSV
+/// names a column `NAME` for `NAME.wiff`, `NAME.raw`, ...). A row the document contradicts is an error with the name of the file.
+pub(crate) fn sample_rows(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<Sample>>> {
     let all = samples_of(samples).map_err(|e| unreadable(e.key))?;
-    Ok((0..l.names.len())
-        .map(|i| {
-            let by_sha =
-                |s: &&crate::samples::Sample| !l.shas[i].is_empty() && s.sha256 == l.shas[i];
-            all.iter()
-                .find(|s| s.file == l.given[i] || strip_mzml(&s.file) == l.names[i])
-                // a CSV names a column without the extension of its file (`NAME` for `NAME.wiff`, `NAME.raw`, ...): the samples row has it
-                .or_else(|| {
-                    all.iter()
-                        .find(|s| without_extension(&s.file) == l.names[i])
-                })
-                .or_else(|| all.iter().find(by_sha))
-                .cloned()
+    let inputs = identities(&l.origin, |sha| all.iter().any(|s| s.sha256 == sha));
+    let row = |i: usize| {
+        let name = &l.names[i];
+        let bare = all.iter().any(|s| strip_mzml(&s.file) == *name);
+        row_of(&all, &inputs, i, |s| {
+            if bare {
+                strip_mzml(&s.file) == *name
+            } else {
+                without_extension(&s.file) == name
+            }
         })
-        .collect())
+        .map(Option::<&_>::cloned)
+        .map_err(|e| {
+            let file = &l.origin.inputs[i].0;
+            unreadable(&match e {
+                Doubt::Exchanged => {
+                    format!("the samples file gives '{file}' the SHA-256 of another file of the table: their names were exchanged")
+                }
+                Doubt::Ambiguous => format!("the samples file has several different rows for '{file}'"),
+            })
+        })
+    };
+    (0..l.names.len()).map(row).collect()
 }
 
-/// The role and time of each column from a `samples/1` document.
-fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
-    Ok(sample_rows(l, samples)?
-        .into_iter()
+/// The entry of `choices` for the files `sample_rows` took by name against their SHA-256; none when there is no such file.
+fn by_name_choice(l: &Loaded, rows: &[Option<Sample>]) -> Option<Value> {
+    let files: Vec<&str> = (0..rows.len())
+        .filter(|&i| {
+            let (name, sha) = &l.origin.inputs[i];
+            rows[i].as_ref().is_some_and(|s| {
+                by_name_only((name, sha), (&s.file, &s.sha256))
+                    && l.origin.original(i) != Some(&s.sha256)
+            })
+        })
+        .map(|i| l.origin.inputs[i].0.as_str())
+        .collect();
+    (!files.is_empty()).then(|| {
+        Obj::new()
+            .put("key", text("files_by_name"))
+            .put("value", text(&files.join(", ")))
+            .put("reason", text("the SHA-256 of these files is not in the samples file, so they were matched by name: a converted copy, or a file that was replaced"))
+            .done()
+    })
+}
+
+/// The role and time of each column from its row in the samples.
+fn meta_of(l: &Loaded, rows: Vec<Option<Sample>>) -> Vec<Option<CmpCol>> {
+    rows.into_iter()
         .zip(&l.names)
         .map(|(s, name)| {
             s.map(|s| CmpCol {
@@ -212,7 +271,7 @@ fn meta_of(l: &Loaded, samples: &[u8]) -> Result<Vec<Option<CmpCol>>> {
                 time: s.time_min,
             })
         })
-        .collect())
+        .collect()
 }
 
 /// The table, the samples and the options of a call, as the engine takes them (`left_out` gets the choices of `Loaded::left_out`): `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
@@ -248,9 +307,11 @@ fn with_inputs<T>(
             format!("--states: {w:?} is not an accepted state"),
         )
     })?;
-    let l = load(table, name, &q, states)?;
+    let mut l = load(table, name, &q, states)?;
+    let rows = samples.map(|s| sample_rows(&l, s)).transpose()?;
+    l.by_name = rows.as_deref().and_then(|r| by_name_choice(&l, r));
     left_out.extend(l.left_out());
-    let meta = samples.map(|s| meta_of(&l, s)).transpose()?;
+    let meta = rows.map(|r| meta_of(&l, r));
     let sha = sha256_hex(table);
     let inp = CmpIn {
         path: name,

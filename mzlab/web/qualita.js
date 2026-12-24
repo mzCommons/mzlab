@@ -18,9 +18,11 @@ function start() {
     worker = new Worker(URL_WORKER, { type: "module" });
   } catch (_) { dead = true; return; }
   const w = worker;
-  setup = compile().then(module => { w.postMessage({ op: "module", module }); });
+  // an error does not end a worker by itself: it is stopped, and every request that waits for it is answered
+  const fail = () => { dead = true; worker = null; w.terminate(); for (const p of pending.values()) p(null); pending.clear(); };
+  setup = compile().then(module => { w.postMessage({ op: "module", module }); }).catch(fail);
   worker.onmessage = ev => { const p = pending.get(ev.data.id); if (p) { pending.delete(ev.data.id); p(ev.data.error ? null : ev.data.v); } };
-  worker.onerror = () => { dead = true; worker = null; for (const p of pending.values()) p(null); pending.clear(); };
+  worker.onerror = fail;
 }
 
 // The app has no engine .wasm: the same operations go to the native engine (peaks-kernel.js, rpc op "peaks"), loaded only there.
@@ -39,7 +41,15 @@ function call(msg) {
   });
 }
 
-const f64 = a => Float64Array.from(a);
+const f64 = a => new Float64Array(a);
+// A drawing measures all its peaks in one go, hundreds of them on the same trace: one copy of each axis serves the whole burst. It is dropped when the burst ends,
+// because a trace can change in place later.
+let burst = null;
+const shared = a => {
+  if (!burst) { burst = new Map(); queueMicrotask(() => { burst = null; }); }
+  let v = burst.get(a); if (!v) burst.set(a, v = f64(a));
+  return v;
+};
 /** Engine mode of a panel's background setting (0 none, 1 auto, 2 mean, 3 median, 4 line, 5 polynomial, 6 arPLS), as `trace_fondo_spec::from_slice` reads it. */
 const modeOf = fo => (!fo ? 0 : fo.mode === "auto" ? 1 : fo.mode === "poly" ? 5 : fo.mode === "arpls" ? 6 : fo.mode === "tract" && fo.ib ? (fo.ib.mode === "line" && fo.ib.b ? 4 : fo.ib.mode === "median" ? 3 : 2) : 0);
 
@@ -87,8 +97,8 @@ window.QUALITA = {
   },
   /** Area of the peak between the times a and b (min) from zero (mode 1) or from the line `line` = [t0, y0, t1, y1] (mode 2), by the engine (baseline.rs):
    * the JSON text { baseline, area (signed, counts x s), below (the part under the line), height, rt }, the bytes of `mzlab-cli peak area`; null without the engine. */
-  peakArea(x, y, a, b, mode, line) { return call({ op: "area", rt: f64(x), y: f64(y), a, b, mode, line: f64(line || []) }); },
-  /** The sample (x, y) against procedural blanks over the same bounds a..b (min) and baseline (mode 1 zero, 2 line as in peakArea), by the engine (blank_ratio.rs):
+  peakArea(x, y, a, b, mode, line) { return call({ op: "area", rt: shared(x), y: shared(y), a, b, mode, line: f64(line || []) }); },
+  /** The sample (x, y) against procedural blanks over the same bounds a..b (min) and baseline (mode 1 zero, 2 line, 3 edges as in peakArea; 3 with a line = the sample from it), by the engine (blank_ratio.rs):
    * `blanks` = [{ name, x, y }]; the JSON text { schema: "blank-ratio/1", sample, blanks: [{ name, area, ratio | reason }] }, the bytes of `mzlab-cli peak area --blank`;
    * null without the engine or for traces that do not add up. No subtraction: the traces and their integration stay as they are. */
   blankRatio(name, x, y, a, b, mode, line, blanks) {

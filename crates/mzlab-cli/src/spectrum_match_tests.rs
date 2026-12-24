@@ -7,10 +7,10 @@ use mzlab_lib::spec::{Meta, Spectrum};
 use super::compare_tests::mzml;
 use crate::extract::tests::run;
 
-const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
-const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
+pub(super) const MZ: [f64; 6] = [60.0, 80.0, 100.0, 120.0, 150.0, 170.0];
+pub(super) const IT: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
 
-fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
+pub(super) fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) {
     let s = Spectrum {
         prec: 200.0,
         pol: 1,
@@ -153,6 +153,25 @@ fn usage_errors_are_refused() {
     assert!(run(&["spectrum", "match", "--help"])
         .stdout
         .starts_with(b"mzlab-cli spectrum match"));
+}
+
+#[test]
+fn more_than_sixteen_libraries_are_refused_with_both_numbers() {
+    let (_, file) = mzml(
+        "matchover",
+        "q.mzML",
+        &[(1.0, 200.0, 25.0, vec![(60.0, 1.0)])],
+    );
+    let mut args = vec!["spectrum", "match", &file, "--rt", "1"];
+    args.extend(["--lib", "none.mzlib"].repeat(17));
+    let o = run(&args);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(
+        o.stderr
+            .contains("17 libraries given, one search covers at most 16"),
+        "{}",
+        o.stderr
+    );
 }
 
 #[test]
@@ -476,4 +495,28 @@ fn flags_read_the_survey_scan_and_the_blank_of_the_files_and_stay_off_by_default
         o.stderr
     );
     assert_ne!(go(&["--set", "flags=maybe"]).code, 0);
+}
+
+#[test]
+fn a_spectrum_without_a_peak_to_compare_says_so() {
+    let (d, _) = mzml(
+        "matchnone",
+        "q.mzML",
+        &[(1.0, 200.0, 25.0, vec![(60.0, 1.0)])],
+    );
+    let a = d.join("a.mzlib").to_string_lossy().into_owned();
+    library(&d, "a.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    // the only peak is the precursor
+    let q = d.join("q.json");
+    std::fs::write(&q, r#"{"mz":[200],"it":[5],"prec":200,"polarity":1}"#).unwrap();
+    let o = run(&[
+        "spectrum",
+        "match",
+        "--spectrum",
+        &q.to_string_lossy(),
+        "--lib",
+        &a,
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("no peak to compare"), "{}", o.stderr);
 }

@@ -19,7 +19,7 @@ const mb = (/** @type {number} */ n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB"
 
 function listHtml(/** @type {any[]} */ L) {
   const groups = new Map();
-  for (const e of L) { const g = `${e.fonte} · ${e.livello === 3 ? "MSn" : "MS2"} · ${e.polarita > 0 ? "+" : e.polarita < 0 ? "−" : "±"}`; (groups.get(g) || groups.set(g, []).get(g)).push(e); }
+  for (const e of L) { const g = `${e.fonte}, ${e.livello === 3 ? "MSn" : "MS2"} ${e.polarita > 0 ? "+" : e.polarita < 0 ? "−" : "±"}`; (groups.get(g) || groups.set(g, []).get(g)).push(e); }
   return [...groups].map(([g, es]) => h`<h5>${g}</h5>` + es.map((/** @type {any} */ e) => {
     const ok = isSupported(e.formato), nm = `${e.nome} ${e.versione}`;
     const down = ok ? h`<a href="${e.url}" download rel="noopener noreferrer" aria-label="${I18N.t("bn.idn.dl", { name: nm })}" title="${I18N.t("bn.idn.dl", { name: nm })}">${raw(DOWN)}</a>`

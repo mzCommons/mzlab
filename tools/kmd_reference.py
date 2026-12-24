@@ -25,6 +25,8 @@ CASES = {
     "co": ([{"id": i, "mz": m} for i, m in enumerate([300.0, 327.994915, 349.996806])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
     # A true CF2 ladder of four with a +CO intruder and an intruder of another class (remainder 23, same KMD window): only the ladder is a series.
     "intruder": ([{"id": i, "mz": m, "rt": 1 + i} for i, m in enumerate([300.0, 349.996806, 399.993613, 449.990419, 327.994915, 422.99198])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
+    # Two ladders of different remainder whose KMD windows overlap: the window of the first one ended before the last ion of the second, which was lost.
+    "overlap": ([{"id": i, "mz": k * 49.99680632546 / 50} for i, k in enumerate([200.0, 250.0, 300.0, 200.995, 250.995, 300.992])], {"unit": "CF2", "tolMDa": 3, "minMembers": 3}),
 }
 
 M = {"C": 12.0, "H": 1.00782503223, "F": 18.99840316273, "O": 15.99491461957}
@@ -98,43 +100,46 @@ def analyse(features, opts):
             rows.append({"i": i, "id": f.get("id"), "mz": mz, "rt": rt, "km": km, "nkm": nkm, "kmd": kmd, "series": None})
 
     order = sorted(range(len(rows)), key=lambda k: rows[k]["kmd"])
-    series = []
-    s = 0
-    while s < len(order):
-        e = s
-        while e + 1 < len(order) and rows[order[e + 1]]["kmd"] - rows[order[s]]["kmd"] <= 2 * tol:
-            e += 1
-        window = [order[k] for k in range(s, e + 1)]
-        # One remainder class of the nominal Kendrick mass modulo the unit's nominal mass per series: every step is a whole number of units.
-        found = 0
-        for c in sorted({rows[k]["nkm"] % u["nominal"] for k in window}):
-            grp = [k for k in window if rows[k]["nkm"] % u["nominal"] == c]
-            distinct_nkm = set(rows[k]["nkm"] for k in grp)
-            if len(distinct_nkm) < min_members:
+    found = []
+    # One remainder class of the nominal Kendrick mass modulo the unit's nominal mass at a time: every step is a whole number of units, and the window of
+    # one class never cuts or skips the ions of another.
+    for c in range(u["nominal"]):
+        cls = [k for k in order if rows[k]["nkm"] % u["nominal"] == c]
+        s = 0
+        while s < len(cls):
+            e = s
+            while e + 1 < len(cls) and rows[cls[e + 1]]["kmd"] - rows[cls[s]]["kmd"] <= 2 * tol:
+                e += 1
+            grp = cls[s:e + 1]
+            if len({rows[k]["nkm"] for k in grp}) < min_members:
+                s += 1
                 continue
-            mem = sorted(grp, key=lambda k: (rows[k]["nkm"], rows[k]["kmd"]))
-            kmds = [rows[k]["kmd"] for k in grp]
-            steps = []
-            for k in range(1, len(mem)):
-                if rows[mem[k]]["nkm"] != rows[mem[k - 1]]["nkm"]:
-                    steps.append(js_round((rows[mem[k]]["nkm"] - rows[mem[k - 1]]["nkm"]) / u["nominal"]))
-            with_rt = [k for k in mem if rows[k]["rt"] is not None]
-            rho = spearman([rows[k]["nkm"] for k in with_rt], [rows[k]["rt"] for k in with_rt])
-            ser = {
-                "n": len(series) + 1,
-                "members": [rows[k]["i"] for k in mem],
-                "kmd": sum(kmds) / len(kmds),
-                "spanMDa": (max(kmds) - min(kmds)) * 1000.0,
-                "steps": steps,
-                "consecutive": (steps.count(1) / len(steps)) if steps else 0.0,
-                "distinct": len(distinct_nkm),
-                "rho": rho,
-            }
-            series.append(ser)
-            found += 1
-            for k in mem:
-                rows[k]["series"] = ser["n"]
-        s = e + 1 if found else s + 1
+            found.append((rows[cls[s]]["kmd"], c, grp))
+            s = e + 1
+    series = []
+    for _, _, grp in sorted(found, key=lambda f: f[:2]):
+        distinct_nkm = set(rows[k]["nkm"] for k in grp)
+        mem = sorted(grp, key=lambda k: (rows[k]["nkm"], rows[k]["kmd"]))
+        kmds = [rows[k]["kmd"] for k in grp]
+        steps = []
+        for k in range(1, len(mem)):
+            if rows[mem[k]]["nkm"] != rows[mem[k - 1]]["nkm"]:
+                steps.append(js_round((rows[mem[k]]["nkm"] - rows[mem[k - 1]]["nkm"]) / u["nominal"]))
+        with_rt = [k for k in mem if rows[k]["rt"] is not None]
+        rho = spearman([rows[k]["nkm"] for k in with_rt], [rows[k]["rt"] for k in with_rt])
+        ser = {
+            "n": len(series) + 1,
+            "members": [rows[k]["i"] for k in mem],
+            "kmd": sum(kmds) / len(kmds),
+            "spanMDa": (max(kmds) - min(kmds)) * 1000.0,
+            "steps": steps,
+            "consecutive": (steps.count(1) / len(steps)) if steps else 0.0,
+            "distinct": len(distinct_nkm),
+            "rho": rho,
+        }
+        series.append(ser)
+        for k in mem:
+            rows[k]["series"] = ser["n"]
     return {"unit": u, "tolMDa": opts.get("tolMDa", 3), "minMembers": min_members, "rows": rows, "series": series}
 
 

@@ -14,7 +14,7 @@ STUBS = """
 globalThis.window = globalThis;
 globalThis.I18N = { t: (k, p) => k + (p ? JSON.stringify(p) : "") };
 globalThis.document = { getElementById: () => null, createElement: () => ({ setAttribute() {} }), body: { appendChild() {} } };
-globalThis.renders = 0; globalThis.renderFileList = () => { renders++; };
+globalThis.renders = 0; globalThis.renderFileList = () => { renders++; }; renderFileList.now = renderFileList;
 globalThis.say = [];
 // a list: header MQ, two rows, header TW, one row, a row of a folded group (no height)
 const box = (kind, key, top, bottom) => ({ kind, key, top, bottom });

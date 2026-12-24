@@ -7,20 +7,31 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
-use mzlab_feat::quant_targets::MAX_WORKERS;
+use mzlab_feat::quant_targets::{Outcome as Integrated, MAX_WORKERS};
 
 use crate::extract;
 use crate::Outcome;
 
+#[path = "quant_targets_batch.rs"]
+mod batch;
+use batch::{finish_failed, integrate, FailedFile, Item};
+
+#[path = "quant_targets_read.rs"]
+mod list;
+use list::read_targets;
+
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
 
 usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS]
-                               [--rt-ref off|auto|ID[@RT]] [--sample LIST]
+                               [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST]
                                [--ions [--scan-type ems|epi|q1|sim|other]]
                                [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N] [--cache DIR]
 
-  --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan),
-                   role target, standard or parent (where --offset auto measures the offset)
+  --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role][,compound]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan),
+                   role target, standard or parent (where --offset auto measures the offset), or quantifier and qualifier: the ions of one compound
+                   (same name in the compound column; a compound needs one quantifier), for SIM ions or ions of a full scan. The table then ends with
+                   ion_ratio (qualifier area over quantifier area, both detected, apexes within 0.25 min), ion_ratio_ref, ion_ratio_tol, ion_ratio_eu and
+                   ion_ratio_40, as peak table --columns ionratio writes them
   INPUT            mzML files, maker's files or folders (.d, .raw, .wiff), folders holding them, or .mzidx indexes; every file
                    name must be new (two files of one name are refused), and a .mzidx beside its source file is skipped
   --da D           half-window of every XIC, Da, 0.001 to 5 (default 0.5)
@@ -38,10 +49,11 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
                    a point from the method values (--set), else 1 / the ion quantum of the file; the log (files[].ion_scale) has the evidence and the choice
   --scan-type K    with --ions: the scan type that sets the time of a point (ems, epi, q1, sim, other); default: read from the scans of each file
   --blank-pattern  comma list of case-insensitive globs over the file names: the blanks; a target detected in a blank flags the samples in_blank
+  --standards      the same kind of list for the standards: the median of their ion ratios is the reference (none: the ratios are written, not judged)
   --set NAME=VALUE any parameter of the step quant.targets@1 (repeatable): min_points (5) and min_shape (0.5, Gaussian correlation) of an
                    acceptable shape; shape gates, off at 0: min_half (scans at or over half the height), max_fwhm (s), max_asym (1 = symmetric);
                    ms_level (1), smooth_half (0 = automatic per trace) and valley (10 %) of the peak auto-lr engine;
-                   with --ions the method values fill_ms (ems, epi), dwell_ms (sim), scan_s, step_da, mass_lo and mass_hi (q1), each above 0
+                   with --ions the method values dwell_ms (sim), scan_s, step_da, mass_lo and mass_hi (q1, ems, epi), each above 0; fill_ms never changes the ions
   --log PATH       write the log (quant-targets-log/1: parameters, the offset of every file with its evidence, automatic choices, decisions =
                    the value, limit and pass of every check of each forced row, warnings)
   --format F       csv (default: file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da) or json
@@ -53,9 +65,10 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
 Weak peaks in blanks or matrix counted as detected? Raise --min-sn and add a shape gate: --set min_half=3 (noise blips are 1-2 scans wide);
 the rejected rows stay (state forced, numbers kept) and --log decisions says which check failed.
 Every row is written: area counts x s, height counts, rt min. State: detected (S/N >= --min-sn and an acceptable shape),
-forced (a peak under a threshold, numbers kept and flagged) or absent (no peak, no scan). Flags (;-joined, ok when none): no_scans (no scan of that level and polarity),
-no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
-Exit codes: 0 ok; 2 usage (bad option or parameter, --scan-type or a method value without --ions); 4 targets table or a file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
+forced (a peak under a threshold, numbers kept and flagged), absent (no peak) or na (not measured). Flags (;-joined, ok when none):
+no_scans (na: no scan of that level and polarity, or the run ended before the middle of the window), no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
+A damaged or cut file keeps its rows: stderr names it, --json lists it in `partial` (file, declared, read, cause) and the exit code is 3.
+Exit codes: 0 ok; 1 with several files, one or more failed (the rest are integrated and written, `failed` lists each with its reason); 2 usage (bad option or parameter, --scan-type or a method value without --ions); 3 a file read only in part; 4 targets table or a single file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
 
 struct Job {
     targets: PathBuf,
@@ -71,11 +84,12 @@ struct Job {
 }
 
 /// The flags that are step parameters: flag, parameter name.
-const PARAMS: [(&str, &str); 5] = [
+const PARAMS: [(&str, &str); 6] = [
     ("--da", "da"),
     ("--min-sn", "min_sn"),
     ("--offset", "offset"),
     ("--blank-pattern", "blank_pattern"),
+    ("--standards", "standards"),
     ("--rt-ref", "rt_ref"),
 ];
 
@@ -223,10 +237,6 @@ fn is_index(p: &Path) -> bool {
     name_of(p).to_lowercase().ends_with(".mzidx")
 }
 
-fn read(path: &Path) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(|e| input_error(path, e))
-}
-
 /// Files at once when `--workers` is not given: one per core, at most `MAX_WORKERS` (past a few, one disk only seeks between the files) and at
 /// most one per file.
 fn default_workers(files: usize) -> usize {
@@ -235,13 +245,6 @@ fn default_workers(files: usize) -> usize {
         .min(MAX_WORKERS)
         .min(files)
         .max(1)
-}
-
-/// A file of the run: its dataset, the label that picks its sample (empty: the first or only one) and the name its rows carry.
-struct Item {
-    path: PathBuf,
-    label: String,
-    name: String,
 }
 
 /// The items of the run, the `members` of the answer (empty without `--sample`) and the stderr notes. Without `--sample` an input that holds several samples
@@ -308,17 +311,14 @@ fn items(paths: &[PathBuf], sample: &Option<Vec<u32>>) -> Result<(Vec<Item>, Str
     Ok((items, o.0, notes))
 }
 
-fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
-    let targets = if j.targets.as_os_str() == "-" {
-        crate::argv::read_input("-").map_err(|e| input_error(Path::new("- (standard input)"), e))?
-    } else {
-        read(&j.targets)?
-    };
+type JobOut = (String, String, Vec<FailedFile>, usize);
+fn run_job(j: &Job, said: &mut String) -> Result<JobOut> {
+    let targets = read_targets(&j.targets)?;
     let found = files(&j.inputs)?;
     let (items, members, notes) = items(&found, &j.sample)?;
     *said = notes;
     let names: Vec<String> = items.iter().map(|i| i.name.clone()).collect();
-    let paths: Vec<&Item> = items.iter().collect();
+    let total = items.len();
     if j.dry {
         let plan = mzlab_feat::quant_targets::plan(&names, &targets, &j.params)?;
         let plan = if members.is_empty() {
@@ -326,53 +326,71 @@ fn run_job(j: &Job, said: &mut String) -> Result<(String, String)> {
         } else {
             with_key(plan, &members)
         };
-        return Ok((plan, String::new()));
+        return Ok((plan, String::new(), Vec::new(), total));
     }
+    let workers = j.workers.unwrap_or_else(|| default_workers(total));
     // parameters and table are checked before any index is built
-    let n = paths.len();
-    let workers = j.workers.unwrap_or_else(|| default_workers(n));
     let job =
         mzlab_feat::quant_targets::prepare(&names, &targets, &j.params)?.with_workers(workers);
-    // the bytes do not depend on the workers, so the count is said on stderr and not in the log
-    eprintln!("note: {n} files on {workers} workers");
-    let budget =
-        mzlab_core::budget_auto::index_budget(mzlab_core::budget_auto::native_auto_mb(), workers);
-    extract::with_tmp("quant", |tmp| {
-        // each file is one pass on its own thread: its index (built here unless given), then every target; the passes are joined in file order
-        let passes = crate::par::par_map_with(workers, n, |k| {
-            let it = paths[k];
-            let p = &it.path;
-            eprintln!("[{}/{n}] {}", k + 1, names[k]);
-            if is_index(p) {
-                return job.file(k, crate::flow_base::open(p)?);
-            }
-            let idx = tmp.join(format!("{k}.mzidx"));
-            crate::flow_pace::build_index_of(p, &it.label, &idx, budget)?;
-            let pass = job.file(k, crate::flow_base::open(&idx)?);
-            let _ = std::fs::remove_file(&idx);
-            pass
-        });
-        let out = job.finish(passes.into_iter().collect::<Result<Vec<_>>>()?);
-        for w in &out.warnings {
-            crate::said::say(&format!(
-                "warning: {} ({w})",
-                crate::error_text::catalog_text(w).unwrap_or_default()
-            ));
-        }
-        for h in &out.hints {
-            crate::said::say(&hint_line(h));
-        }
-        // the hints also go in the --json answer, beside the log and only when there are some: the log file stays the bytes of the site, whose
-        // .wasm has no hints (docs/agenti/quant-targets.md)
-        let mut table = if j.json { out.json() } else { out.csv };
-        if j.json && !members.is_empty() {
-            table = with_key(table, &members);
-        }
-        Ok(match hints_json(&out.hints) {
-            Some(h) if j.json => (with_key(table, &h), out.log),
-            _ => (table, out.log),
+    let (out, partial, failed) = integrate(&job, &items, workers)?;
+    say_warnings(&out);
+    for h in &out.hints {
+        crate::said::say(&hint_line(h));
+    }
+    // the hints also go in the --json answer, beside the log and only when there are some: the log file stays the bytes of the site, whose
+    // .wasm has no hints (docs/agenti/quant-targets.md)
+    let mut table = if j.json { out.json() } else { out.csv };
+    if j.json && !members.is_empty() {
+        table = with_key(table, &members);
+    }
+    if let Some(p) = partial.filter(|_| j.json) {
+        table = with_key(table, &p);
+    }
+    if let Some(h) = hints_json(&out.hints).filter(|_| j.json) {
+        table = with_key(table, &h);
+    }
+    Ok((table, out.log, failed, total))
+}
+
+fn say_warnings(out: &Integrated) {
+    for w in &out.warnings {
+        crate::said::say(&format!(
+            "warning: {} ({w})",
+            crate::error_text::catalog_text(w).unwrap_or_default()
+        ));
+    }
+}
+
+/// The run of `quant ion-ratio --targets`: the list integrated in every file with the defaults of `quant targets`, `standard` saying from the names of the
+/// files which are standards. `None`: no ion of a compound in the list.
+pub(crate) fn ion_ratios(
+    targets: &str,
+    inputs: &[String],
+    standard: Vec<bool>,
+) -> Result<Option<Integrated>> {
+    let bytes = read_targets(Path::new(targets))?;
+    let items: Vec<Item> = inputs
+        .iter()
+        .map(|p| Item {
+            path: p.into(),
+            label: String::new(),
+            name: crate::quant_ion_ratio_cmd::shown(inputs, p),
         })
-    })
+        .collect();
+    let names: Vec<String> = items.iter().map(|i| i.name.clone()).collect();
+    let workers = default_workers(items.len());
+    let job = mzlab_feat::quant_targets::prepare(&names, &bytes, &[])?
+        .with_workers(workers)
+        .with_standards(standard);
+    if !job.has_ratios() {
+        return Ok(None);
+    }
+    let (out, _, failed) = integrate(&job, &items, workers)?;
+    if let Some(f) = failed.into_iter().next() {
+        return Err(f.err);
+    }
+    say_warnings(&out);
+    Ok(Some(out))
 }
 
 /// `"hints":[{"key","params":{...},"text"}]` of the run, or `None` when the data pointed at no switch.
@@ -428,12 +446,12 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     let mut said = String::new();
-    let (table, log) = match run_job(&j, &mut said) {
+    let (table, log, failed, total) = match run_job(&j, &mut said) {
         Ok(t) => t,
         Err(e) => return crate::sample_select::fail(&e),
     };
     if let Some(p) = j.log.as_ref().filter(|_| !j.dry)
-        && let Err(e) = std::fs::write(p, &log)
+        && let Err(e) = crate::emit::write_whole(p, log.as_bytes())
     {
         return Outcome::fail_error(
             &Error::new("err.cli.out")
@@ -441,7 +459,10 @@ pub fn run(args: Vec<String>) -> Outcome {
                 .with("detail", e),
         );
     }
-    let mut done = crate::emit(table, &j.out);
-    done.stderr += &said;
-    done
+    if failed.is_empty() {
+        let mut done = crate::emit(table, &j.out);
+        done.stderr += &said;
+        return done;
+    }
+    finish_failed(table, j.json, &j.out, said, failed, total)
 }

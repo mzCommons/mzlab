@@ -87,7 +87,7 @@ pub fn analog_json(i: i64, kind: &str, id: &str, unit: &str, t: &[f64], y: &[f64
         }
     let (t, y) = reduce_minmax(t, &y, n);
     let mut o = Out::default();
-    o.raw("{\"i\":").int(i).raw(",\"kind\":").str(kind).raw(",\"id\":").str(id).raw(",\"unit\":").str(&unit).raw(",\"t\":").rounded(&t, 4).raw(",\"y\":").rounded(&y, 3);
+    o.raw("{\"i\":").int(i).raw(",\"kind\":").str(kind).raw(",\"id\":").str(id).raw(",\"unit\":").str(&unit).raw(",\"t\":").rounded(&t, 4).raw(",\"y\":").signal(&y);
     o.raw("}");
     o.0
 }
@@ -163,7 +163,8 @@ pub struct Delay {
     pub corr: f64,
 }
 
-/// How much later the trace B (mass spectrometer, in series after the PDA A) shows the same peaks. `None` when the traces share too little time.
+/// How much later the trace B (mass spectrometer, in series after the PDA A) shows the same peaks. `peaks` is 0 when the match proves nothing: fewer than two peaks, or fewer than half of
+/// them, with a correlation under 0.6 (one pair of peaks always agrees at the highest correlation). `None` when the traces share too little time.
 pub fn detector_delay(ta: &[f64], ya: &[f64], tb: &[f64], yb: &[f64]) -> Option<Delay> {
     let max_lag = 0.6;
     if ta.len() < 20 || tb.len() < 20 {
@@ -198,26 +199,44 @@ pub fn detector_delay(ta: &[f64], ya: &[f64], tb: &[f64], yb: &[f64]) -> Option<
     let cc: Vec<f64> = (0..=2 * n)
         .map(|l| b.get(lo + l - n..hi + l - n).map(|bs| aa.iter().zip(bs).map(|(x, y)| x * y).sum::<f64>() / den))
         .collect::<Option<_>>()?;
+    let (pa, pb) = (tops(aa, 8), tops(bb, 40));
+    // (delay in minutes, peaks of A found in B) at the lag `i`, refined by the parabola through the three points around it
+    let place = |i: usize| {
+        let off = i.checked_sub(1).and_then(|j| cc.get(j..j + 3)).map_or(0.0, |w| match *w {
+            [p, c, nx] => {
+                let d = p - 2.0 * c + nx;
+                if d != 0.0 {
+                    0.5 * (p - nx) / d
+                } else {
+                    0.0
+                }
+            }
+            _ => 0.0,
+        });
+        let delay = (i as f64 - n as f64 + off) * dt;
+        let shift = to_i64((delay / dt).round_ties_even());
+        (delay, pa.iter().filter(|&&j| pb.iter().any(|&q| (j as i64 + shift - q as i64).abs() <= 2)).count())
+    };
     let (mut i, mut best) = (0, *cc.first()?);
     for (j, v) in cc.iter().enumerate() {
         if *v > best {
             (i, best) = (j, *v);
         }
     }
-    let off = i.checked_sub(1).and_then(|j| cc.get(j..j + 3)).map_or(0.0, |w| match *w {
-        [p, c, nx] => {
-            let d = p - 2.0 * c + nx;
-            if d != 0.0 {
-                0.5 * (p - nx) / d
-            } else {
-                0.0
+    let top = best;
+    let (mut delay, mut peaks) = place(i);
+    // the highest correlation can be one strong peak on another compound: a lag where more peaks agree wins
+    for (j, w) in cc.windows(3).enumerate() {
+        let [p, c, nx] = *w else { continue };
+        if c > p && c >= nx && c >= 0.4 * top {
+            let (d, m) = place(j + 1);
+            if m >= 2 && (m > peaks || (m == peaks && c > best)) {
+                (best, delay, peaks) = (c, d, m);
             }
         }
-        _ => 0.0,
-    });
-    let delay = (i as f64 - n as f64 + off) * dt;
-    let (pa, pb) = (tops(aa, 8), tops(bb, 40));
-    let shift = to_i64((delay / dt).round_ties_even());
-    let peaks = pa.iter().filter(|&&j| pb.iter().any(|&q| (j as i64 + shift - q as i64).abs() <= 2)).count();
+    }
+    if !(peaks >= 2 && 2 * peaks >= pa.len()) && best < 0.6 {
+        peaks = 0;
+    }
     Some(Delay { delay: round(delay, 4), peaks, corr: round(best, 3) })
 }

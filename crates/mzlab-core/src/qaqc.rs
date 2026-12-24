@@ -2,47 +2,73 @@
 //! file, drift, CV, mass accuracy, sample / blank). Numbers only, never verdicts. The request is `api/qaqc`; the answer the JSON of
 //! Python (`None` = Python's: a parameter that does not read, a file without index).
 
+use crate::baseline::integrate;
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::{round, Value};
 use crate::jsonb::{int, num, opt, text, write, Obj};
+use crate::manint::edges_measure;
+use crate::peakq_auto::{auto_integrate, AutoParams};
+use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
 use crate::routes::{Query, Routes};
 use crate::stats::psum;
 
-/// The peak of an ion in a window of time.
+/// The peak of an ion near its expected time, with the evidence of its area.
 pub struct Peak {
     pub apex: f64,
+    /// Counts x s above `line`.
     pub area: f64,
     pub height: f64,
     pub i0: usize,
     pub i1: usize,
+    /// The baseline under the area: `[t0, y0, t1, y1]` (min, counts); `t0` and `t1` are the limits.
+    pub line: [f64; 4],
+    /// The limits are those of the peak; `false` = the engine found none and the whole window was measured.
+    pub own_limits: bool,
 }
 
-/// `peak_in_window`: apex, area (above the straight line between the edges of the window) and height of the highest point within
-/// `expected ± half` minutes; `None` for fewer than 3 scans or no signal.
-pub fn peak_in_window(rt: &[f64], y: &[f64], expected: f64, half: f64) -> Option<Peak> {
-    let sel: Vec<usize> = (0..rt.len()).filter(|&i| rt[i] >= expected - half && rt[i] <= expected + half).collect();
-    if sel.len() < 3 || !sel.iter().any(|&i| y[i] > 0.0) {
+/// (lo, hi, baseline at lo, baseline at hi, area in counts x min) of the peaks the chromatogram finds in the whole trace: `auto_integrate` at high
+/// resolution, `lr_auto_integrate` at unit resolution. `rel` scales the smallest prominence, which is relative to the tallest peak of the trace.
+fn peaks_of(rt: &[f64], y: &[f64], hr: bool, rel: f64) -> Vec<(usize, usize, f64, f64, f64)> {
+    let (x0, x1) = (rt[0], rt[rt.len() - 1]);
+    if hr {
+        let mut p = AutoParams::default();
+        p.pick.rel_prominence *= rel;
+        auto_integrate(rt, y, x0, x1, p).iter().map(|k| (k.lo, k.hi, k.base_lo, k.base_hi, k.area)).collect()
+    } else {
+        lr_auto_integrate(rt, y, x0, x1, LrAutoParams::default()).peaks.iter().map(|k| (k.lo, k.hi, k.base_lo, k.base_hi, k.area)).collect()
+    }
+}
+
+/// The highest peak within `expected ± half` minutes, with the limits, the baseline and the area of the chromatogram. At high resolution a peak that a
+/// taller one elsewhere in the run hides is looked for again with a prominence relative to its own height. Where no peak has its limits (few scans, a
+/// signal near the noise) the whole window is measured above the line between its ends. `None` for fewer than 3 scans in the window or no signal.
+pub fn peak_near(rt: &[f64], y: &[f64], expected: f64, half: f64, hr: bool) -> Option<Peak> {
+    let n = rt.len().min(y.len());
+    let (rt, y) = (&rt[..n], &y[..n]);
+    let inside = |t: f64| t >= expected - half && t <= expected + half;
+    let first = rt.iter().position(|&t| inside(t))?;
+    let last = rt.iter().rposition(|&t| inside(t))?;
+    if last - first < 2 || !y[first..=last].iter().any(|&v| v > 0.0) {
         return None;
     }
-    let (t, v): (Vec<f64>, Vec<f64>) = sel.iter().map(|&i| (rt[i], y[i])).unzip();
-    let n = v.len();
-    let step = (v[n - 1] - v[0]) / (n - 1) as f64;
-    let net: Vec<f64> = (0..n).map(|i| {
-        let base = if i == n - 1 { v[n - 1] } else { i as f64 * step + v[0] };
-        (v[i] - base).max(0.0)
-    }).collect();
-    let mut best = 0;
-    for i in 1..n {
-        if net[i] > net[best] {
-            best = i;
-        }
-    }
-    if net[best] <= 0.0 {
-        return None;
-    }
-    let strips: Vec<f64> = (1..n).map(|i| (net[i] + net[i - 1]) * (t[i] - t[i - 1])).collect();
-    Some(Peak { apex: t[best], area: psum(&strips) / 2.0, height: net[best], i0: sel[0], i1: sel[n - 1] })
+    // the highest point that is a summit: on the flank of a peak outside the window the trace goes on rising past the end
+    let summit = |i: &usize| y[*i] > 0.0 && y[i.saturating_sub(2)..=(i + 2).min(n - 1)].iter().all(|v| *v <= y[*i]);
+    let top = (first..=last).filter(summit).reduce(|m, i| if y[i] > y[m] { i } else { m });
+    let highest = y.iter().copied().fold(0.0, f64::max);
+    let above = |lo: usize, hi: usize, ya: f64, yb: f64| integrate(rt, y, lo, hi, |t| ya + (yb - ya) * (t - rt[lo]) / (rt[hi] - rt[lo]));
+    let own = |top: usize, rel: f64| {
+        let (lo, hi, ya, yb, area) = peaks_of(rt, y, hr, rel).into_iter().find(|k| k.0 < top && top < k.1 && k.4 > 0.0)?;
+        let m = above(lo, hi, ya, yb);
+        (inside(rt[m.apex]) && m.height > 0.0)
+            .then(|| Peak { apex: rt[m.apex], area: area * 60.0, height: m.height, i0: lo, i1: hi, line: [rt[lo], ya, rt[hi], yb], own_limits: true })
+    };
+    top.and_then(|t| own(t, 1.0).or_else(|| if hr { own(t, y[t] / highest) } else { None })).or_else(|| {
+        let line = edges_measure(rt, y, rt[first], rt[last])?.line;
+        let m = above(first, last, line[1], line[3]);
+        // only the part above the line: noise that swings around it would cancel out, and a blank with a weak signal would read as empty
+        (m.height > 0.0).then(|| Peak { apex: rt[m.apex], area: (m.area + m.below) * 60.0, height: m.height, i0: first, i1: last, line, own_limits: false })
+    })
 }
 
 /// `cv_percent`: relative standard deviation (n − 1) in percent; `None` for fewer than two values or a zero mean.
@@ -87,6 +113,9 @@ pub struct Row {
     pub height: f64,
     pub mz_obs: Option<f64>,
     pub dppm: Option<f64>,
+    /// The baseline under the area and whether its ends are the limits of the peak (`Peak`).
+    pub line: [f64; 4],
+    pub own_limits: bool,
 }
 
 fn live(role: &str) -> bool {
@@ -95,25 +124,26 @@ fn live(role: &str) -> bool {
 
 fn row_value(r: &Row, expected: f64, med: Option<f64>) -> Value {
     Obj::new().i("k", r.k as i64).n("rt", r.rt).n("area", r.area).n("height", r.height).put("mz_obs", opt(r.mz_obs)).put("dppm", opt(r.dppm))
-        .n("drt", r.rt - expected).put("rel", opt(med.map(|m| r.area / m))).done()
+        .n("drt", r.rt - expected).put("rel", opt(med.map(|m| r.area / m)))
+        .put("limits", text(if r.own_limits { "peak" } else { "window" })).put("line", Value::Arr(r.line.iter().map(|&v| num(v)).collect())).done()
 }
 
-/// `summarize` (+ the `mass_accuracy` of the rows).
+/// `summarize` (+ the `mass_accuracy` of the rows). Without the limits of a peak the RT and the m/z of a row are those of the highest noise: the RT
+/// drift and the mass accuracy leave it out.
 fn summary(rows: &[Option<Row>], roles: &[String], expected: f64) -> Obj {
     let refs: Vec<f64> = rows.iter().zip(roles).filter_map(|(r, ro)| r.as_ref().filter(|r| live(ro) && r.area != 0.0).map(|r| r.area)).collect();
     let med = if refs.is_empty() { None } else { Some(median(&refs)).filter(|m| *m != 0.0) };
-    let found: Vec<&Row> = rows.iter().flatten().collect();
     let area_of = |want: &dyn Fn(&str) -> bool| -> Vec<f64> { rows.iter().zip(roles).filter_map(|(r, ro)| r.as_ref().filter(|_| want(ro)).map(|r| r.area)).collect() };
-    let errs: Vec<f64> = found.iter().filter_map(|r| r.dppm).collect();
+    let errs: Vec<f64> = rows.iter().flatten().filter(|r| r.own_limits).filter_map(|r| r.dppm).collect();
     let accuracy = if errs.is_empty() {
         Value::Null
     } else {
         Obj::new().n("mean", psum(&errs) / errs.len() as f64).n("max_abs", errs.iter().fold(0.0, |m: f64, e| m.max(e.abs()))).i("n", errs.len() as i64).done()
     };
-    let series = |f: &dyn Fn(&Row) -> f64| -> Vec<Option<f64>> { rows.iter().map(|r| r.as_ref().map(f)).collect() };
+    let series = |f: &dyn Fn(&Row) -> Option<f64>| -> Vec<Option<f64>> { rows.iter().map(|r| r.as_ref().and_then(f)).collect() };
     Obj::new().put("rows", Value::Arr(rows.iter().map(|r| r.as_ref().map_or(Value::Null, |r| row_value(r, expected, med))).collect()))
         .put("median_area", opt(if refs.is_empty() { None } else { Some(median(&refs)) }))
-        .put("rt_drift_per_file", opt(slope(&series(&|r| r.rt)))).put("area_drift_per_file", opt(slope(&series(&|r| r.area))))
+        .put("rt_drift_per_file", opt(slope(&series(&|r| r.own_limits.then_some(r.rt))))).put("area_drift_per_file", opt(slope(&series(&|r| Some(r.area)))))
         .put("cv_area", opt(cv_percent(&area_of(&live)))).put("cv_area_qc", opt(cv_percent(&area_of(&|ro| ro == "qc"))))
         .put("mass_accuracy", accuracy)
 }
@@ -176,9 +206,17 @@ impl Plan {
             return Ok(None);
         }
         let tol = if self.unit == "da" { self.tol } else { self.mz * self.tol * 1e-6 };
-        let Some(si) = r.idx.section_of(self.level, None) else { return Ok(Some(None)) };
+        let keep = r.type_at(self.mz, tol, self.level)?;
+        // the trace and its peaks are read in the same scans, so the places of one are those of the other
+        r.in_type(self.level, keep, |r| self.measure_in(k, r, tol))
+    }
+
+    fn measure_in<R: ReadAt>(&self, k: u32, r: &mut Routes<R>, tol: f64) -> Result<Option<Option<Row>>> {
+        let Some(si) = r.idx.trace_cycles(self.level, r.pol) else { return Ok(Some(None)) };
         let (rt, y) = r.xic_raw(self.mz, tol, self.level)?;
-        let Some(pk) = peak_in_window(&rt, &y, self.rt, self.win) else { return Ok(Some(None)) };
+        // the digits of the trace the page draws and `trace xic` writes: the same points give the same limits and the same area
+        let (rt, y): (Vec<f64>, Vec<f64>) = (rt.iter().map(|&t| round(t, 4)).collect(), crate::smallint::rounded(&y));
+        let Some(pk) = peak_near(&rt, &y, self.rt, self.win, self.unit != "da") else { return Ok(Some(None)) };
         let (a, b) = (r.idx.search(si, self.mz - tol, false)?, r.idx.search(si, self.mz + tol, true)?);
         let (mut weighted, mut weights) = (Vec::new(), Vec::new());
         r.idx.each_peak(si, a, b.max(a), |p, mz, inten| {
@@ -190,7 +228,7 @@ impl Plan {
         let total = psum(&weights);
         let mz_obs = if total > 0.0 { Some(psum(&weighted) / total) } else { None };
         let dppm = mz_obs.filter(|_| self.unit != "da").map(|mo| round((mo - self.mz) / self.mz * 1e6, 3));
-        Ok(Some(Some(Row { k, rt: round(pk.apex, 4), area: pk.area, height: pk.height, mz_obs: mz_obs.map(|m| round(m, 5)), dppm })))
+        Ok(Some(Some(Row { k, rt: round(pk.apex, 4), area: pk.area, height: pk.height, mz_obs: mz_obs.map(|m| round(m, 5)), dppm, line: pk.line, own_limits: pk.own_limits })))
     }
 
     /// The JSON of the answer from the rows of the files in the order of the request.

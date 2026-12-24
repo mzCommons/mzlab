@@ -77,15 +77,15 @@ pub(super) fn background() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Rows that match a known background ion, with level and reason").format("background/1")],
         params: params(),
         runs_in: RunsIn {
-            wasm: Some("flowstat"),
+            wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(super::FEAT_CEILING),
             native: true,
         },
         errors: vec!["error.badStatInput", "error.stats.param", "error.badSamples"],
         ..Step::core(
             "table.background",
-            "Known background ions",
-            "Tags the rows that match an ion of the built-in background lists (solvent clusters, PEG, PPG, surfactants, plasticisers, personal care) from the m/z and the polarity, and raises the level with the blank fold (an area constant across the files when there is no blank), a homologous series in the table or, with the library hits of table.match and the contaminant set, a matching MS2 spectrum. Every row stays; a tag is a candidate with its reason, never an identification.",
+            "Background ions",
+            "Tags the rows that match an ion of the built-in background lists (solvent clusters, PEG, PPG, surfactants, plasticisers, personal care) from the m/z and the polarity, and raises the level with the blank fold (an area constant across the files when there is no blank), a homologous series in the table or, with the library hits of table.match and the contaminant set, a matching MS2 spectrum. Every row stays, and each tag gives its reason.",
         )
     }
 }

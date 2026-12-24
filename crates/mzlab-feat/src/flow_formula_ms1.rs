@@ -1,9 +1,11 @@
 //! The text of `formula.ms1@1`: candidate formulas of each feature from the MS1 scan at the apex, in the file where the feature is largest (`untargeted::formula_id`). Takes names,
 //! bytes and the parameters and returns the text: `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) run these functions. The browser reads one mzML per call (`ms1_rows`) and
 //! joins the rows in the order of the table (`ms1_join`); `ms1_text` does the same over all the files. An `ion` the parameters leave out is the one of the polarity of the
-//! MS1 scans of each file (`[M+H]+` or `[M-H]-`); a written `ion` of the other polarity is kept and its rows carry `warn.flow.formula.ion`.
+//! MS1 scans of each file (`[M+H]+` or `[M-H]-`); a written `ion` of the other polarity is kept and its rows carry `warn.flow.formula.ion`. The isotope pattern is
+//! compared at the resolving power the scan declares, which the row says (`r200`), else at the default of the formula search.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxcycle::join_run;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzml::{Run, Spectrum};
@@ -86,7 +88,7 @@ fn run_of_index(d: &mut Data) -> Result<Run> {
     let mut ix = Index::open(d.at(), size)?;
     let mut spectra: Vec<Spectrum> = Vec::new();
     for pol in [1i8, -1, 0] {
-        let Some(si) = ix.section_of(1, Some(pol)) else {
+        let Some(si) = ix.own_of(1, Some(pol)) else {
             continue;
         };
         let ids = ix.arrays(si)?.scan_ids.clone();
@@ -122,6 +124,26 @@ fn run_of_index(d: &mut Data) -> Result<Run> {
         spectra,
         ..Run::default()
     })
+}
+
+/// (scan index, resolving power) of the scans of `run` that declare one.
+fn declared_res(file: &mut Data, run: &Run) -> Result<Vec<(usize, f64)>> {
+    if is_index(file)? {
+        let size = file.len() as u64;
+        let ix = Index::open(file.at(), size)?;
+        return Ok(ix
+            .scans
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| Some((i, s.res.filter(|r| *r > 0.0)?)))
+            .collect());
+    }
+    let extra = file.extras()?;
+    if extra.len() != run.spectra.len() {
+        return Ok(Vec::new());
+    }
+    let scans = run.spectra.iter().zip(extra);
+    Ok(scans.filter_map(|(s, x)| Some((s.index, x.res?))).collect())
 }
 
 /// The bytes the MS1 scans of a file take in memory: the estimate of `mzml_estimate` for an mzML, the peaks of the MS1 sections (12 bytes each) for an index.
@@ -201,7 +223,13 @@ fn file_of_rows(t: &Table, names: &[&str]) -> Result<Vec<usize>> {
 }
 
 /// The object of one feature of the output, from the MS1 scan of its file.
-fn row_text(o: &Opts, warn: bool, t: &Table, n: usize, name: &str, run: &Run) -> Result<String> {
+fn row_text(
+    o: &Opts,
+    warn: bool,
+    (t, n): (&Table, usize),
+    name: &str,
+    (run, res): (&Run, &[(usize, f64)]),
+) -> Result<String> {
     let row = &t.rows[n];
     let cell = |k: usize| row.get(k).map(String::as_str).unwrap_or("");
     let (mz, rt) = (
@@ -227,7 +255,12 @@ fn row_text(o: &Opts, warn: bool, t: &Table, n: usize, name: &str, run: &Run) ->
         }
         Some((scan, m, y)) => {
             out.raw(",\"scan\":").int(scan as i64);
-            match identify(&m, &y, mz, o) {
+            let mut o = o.clone();
+            if let Some((_, r)) = res.iter().find(|(i, _)| *i == scan) {
+                o.r200 = *r;
+                out.raw(",\"r200\":").num(*r);
+            }
+            match identify(&m, &y, mz, &o) {
                 Ok(r) => {
                     out.raw(",\"result\":").raw(&to_json(&r)).raw("}");
                 }
@@ -289,15 +322,17 @@ pub fn ms1_rows_of(
         return Ok(Vec::new());
     }
     mzml_estimate::check(decoded_bytes(file.1, held)?, cap)?;
-    let run = if is_index(file.1)? {
+    let mut run = if is_index(file.1)? {
         run_of_index(file.1)?
     } else {
         file.1.run()?
     };
+    let res = declared_res(file.1, &run)?;
+    join_run(&mut run);
     let warn;
     (o.ion, warn) = ion_of_file(params, &run);
     rows.into_iter()
-        .map(|n| Ok((n, row_text(&o, warn, &t, n, names[file.0], &run)?)))
+        .map(|n| Ok((n, row_text(&o, warn, (&t, n), names[file.0], (&run, &res))?)))
         .collect()
 }
 
@@ -329,3 +364,7 @@ pub fn ms1_text(
     }
     Ok(ms1_join(&rows))
 }
+
+#[cfg(test)]
+#[path = "flow_formula_ms1_tests.rs"]
+mod tests;

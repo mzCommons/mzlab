@@ -1,15 +1,15 @@
 // @ts-check
 // Worker of the Fukui indices of Draw (docs/agenti/reactivity.md): loads the .wasm «molkit» (the 3D gate) and «chem» (the GFN2-xTB points) of wasm-feat/manifest.json, both SHA-256
 // checked, runs a built-in test on a water geometry before the first answer, and answers one request at a time. Started by reactivity.js on the first request, never at page load.
-// Messages in: { id, base, molfile, water }. Out: { id, ok: true, text, version } (`fukui-fixed/1`) or { id, ok: false, key, params }.
+// Messages in: { id, base, source, water } (source: { drawn } or { molfile }). Out: { id, ok: true, text, version } (`fukui-view/1`) or { id, ok: false, key, params }.
 // Fail closed: a module that does not pass the test gives `error.fukui.selfTest`, never a number.
 import { featModule } from "./feat-manifesto.js";
 
 /** invented water geometry (angstrom), V2000 */
 const WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n";
-/** the xTB 6.7.1 reference of that water in the gas phase: charge of O of the neutral and the energy of the neutral, with the room the 4-decimal file allows */
-const REF = { q: -0.5611, energy: -5.1018, tol: 0.005 };
-const MODULES = { molkit: "molkit/2", chem: "mzlab-chem/1" };
+/** the xTB 6.7.1 reference of that water in the gas phase: charge of O and total energy of the neutral, with the room the 4-decimal file allows */
+const REF = { q: -0.5611, energy: -5.0702, tol: 0.005 };
+const MODULES = { molkit: "molkit/3", chem: "mzlab-chem/1" };
 
 /** @type {Promise<{ molkit: any, chem: any }> | null} */ let loaded = null;
 
@@ -23,17 +23,20 @@ function keyed(e) {
   return { key: "error.featFailed", params: {} };
 }
 
-/** the gate then the three single points of a molfile @param {{ molkit: any, chem: any }} m @param {string} molfile @param {boolean} water */
-function compute(m, molfile, water) {
-  const gate = JSON.parse(m.molkit.fukui_gate(JSON.stringify({ molfile })));
-  return m.chem.fukui_fixed(Uint8Array.from(gate.el), Float64Array.from(gate.xyz), water);
+/** the gate, then the shape of a drawing, the three single points and the maps @param {{ molkit: any, chem: any }} m @param {{ drawn?: string, molfile?: string }} source @param {boolean} water */
+function compute(m, source, water) {
+  const gate = JSON.parse(m.molkit.fukui_gate(JSON.stringify(source)));
+  return m.chem.fukui_view(JSON.stringify({ water, ...gate }));
 }
 
 /** @param {{ molkit: any, chem: any }} m */
 function selfTest(m) {
   /** @param {string} reason */ const fail = reason => Object.assign(new Error("selfTest"), { key: "error.fukui.selfTest", params: { reason } });
   let r;
-  try { r = JSON.parse(compute(m, WATER, false)); } catch (e) { throw fail(keyed(e).key); }
+  try {
+    const gate = JSON.parse(m.molkit.fukui_gate(JSON.stringify({ molfile: WATER })));
+    r = JSON.parse(m.chem.fukui_fixed(Uint8Array.from(gate.el), Float64Array.from(gate.xyz), false));
+  } catch (e) { throw fail(keyed(e).key); }
   const sum = (/** @type {string} */ k) => r.atoms.reduce((/** @type {number} */ s, /** @type {any} */ a) => s + a[k], 0);
   if (r.schema !== "fukui-fixed/1" || r.atoms.length !== 3) throw fail("answer");
   if (Math.abs(r.atoms[0].q[0] - REF.q) > REF.tol || Math.abs(r.energy_eh[0] - REF.energy) > REF.tol) throw fail("reference");
@@ -57,10 +60,10 @@ function load(base) {
 }
 
 self.onmessage = async (/** @type {MessageEvent<any>} */ ev) => {
-  const { id, base, molfile, water } = ev.data;
+  const { id, base, source, water } = ev.data;
   try {
     const m = await load(base);
-    self.postMessage({ id, ok: true, text: compute(m, molfile, !!water), version: MODULES.chem });
+    self.postMessage({ id, ok: true, text: compute(m, source, !!water), version: MODULES.chem });
   } catch (e) {
     self.postMessage({ id, ok: false, ...keyed(e) });
   }

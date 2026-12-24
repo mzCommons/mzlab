@@ -50,6 +50,7 @@ pub(super) fn analogues(
             matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
             terms: terms.then(|| mod_terms(&h.mc)),
             rival: None,
+            query: 0,
         })
         .collect())
 }

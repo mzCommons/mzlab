@@ -8,7 +8,7 @@ let box = /** @type {HTMLElement | null} */ (null);
 
 /** What the user made, without the layout and the measures the program computes. @param {Bag} nb @returns {string} */
 export function work(nb) {
-  const u = nb?.ui || {}, panels = [...(u.panels || []), ...(u.away?.panels || [])];
+  const u = nb?.ui || {}, panels = [...(u.panels || []), ...(u.away?.panels || []), ...(u.hidden || [])];
   const files = [...(u.files || []), ...(u.away?.files || [])].map((/** @type {Bag} */ f) => [f.file, f.label, f.color || "", !!f.gone, f.ugrp || ""]).sort();
   const made = panels.map((/** @type {Bag} */ p) => [p.type, (p.ints || []).concat((p.away || []).flatMap((/** @type {Bag} */ a) => a.int || [])).map((/** @type {Bag} */ i) => [i.file, i.ion, i.a, i.b, i.name || ""].join("|")).sort(), p.note || "", p.anns || [], p.intExclusions || []])
     .filter((/** @type {any[]} */ p) => p[1].length || p[2] || p[3].length || p[4].length).map((/** @type {any} */ p) => JSON.stringify(p)).sort();

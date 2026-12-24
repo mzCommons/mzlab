@@ -2,11 +2,13 @@
 
 use super::detectors;
 use crate::method::{obj, V};
+use crate::version_guess::{self, Guess};
 use opentfraw::RawFileReader;
+use std::io::{Read, Seek};
 
 /// The warning that the file has scans but no readable scan trailer.
 pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
-    let missing = raw.version >= 64 && raw.num_scans > 0 && raw.scan_parameters.is_empty();
+    let missing = raw.num_scans > 0 && raw.scan_parameters.is_empty();
     missing
         .then(|| {
             obj(vec![
@@ -18,19 +20,40 @@ pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
         .collect()
 }
 
-/// What `RawFileReader::open` left out: a cut file, a structure that could not be read.
-pub(super) fn open_warnings(raw: &RawFileReader) -> Vec<Option<V>> {
-    skipped_warnings(&raw.warnings)
+/// The header of a file of an unverified version, for the user who wants to share it; empty for a known one.
+pub(super) fn guessed_head<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> String {
+    let guessed = |w: &opentfraw::Warning| matches!(w, opentfraw::Warning::VersionGuessed { .. });
+    match raw.warnings.iter().any(guessed) {
+        true => version_guess::head::thermo(source),
+        false => String::new(),
+    }
 }
 
-/// One `warnings` entry per warning of the reader (`RawFileReader::warnings`, the analog controllers left out by `analog_traces_counted`).
-pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>> {
+/// What `RawFileReader::open` left out: a cut file, a structure that could not be read.
+pub(super) fn open_warnings(raw: &RawFileReader, head: &str) -> Vec<Option<V>> {
+    skipped_warnings(&raw.warnings, head)
+}
+
+/// One `warnings` entry per warning of the reader (`RawFileReader::warnings`, the analog controllers left out by `analog_traces_counted`); `head` goes
+/// with an unverified version (`guessed_head`).
+pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning], head: &str) -> Vec<Option<V>> {
     warnings
         .iter()
         .map(|w| {
+            if let opentfraw::Warning::VersionGuessed { found, read_as, .. } = w {
+                let guess = Guess {
+                    format: "thermo-raw",
+                    mark: "version",
+                    found: found.to_string(),
+                    read_as: read_as.to_string(),
+                    place: w.text(),
+                    head: head.to_string(),
+                };
+                return guess.note();
+            }
             let key = match w {
                 opentfraw::Warning::Truncated { .. } => "meta.truncated",
-                opentfraw::Warning::VersionGuessed { .. } => "meta.versionGuessed",
+                opentfraw::Warning::VersionGuessed { .. } => version_guess::KEY,
                 opentfraw::Warning::HeaderChecksum { .. } => "meta.headerChecksum",
                 opentfraw::Warning::RunHeaderRebuilt { .. } => "meta.headerRebuilt",
                 opentfraw::Warning::Skipped { .. } => "meta.notDecoded",
@@ -95,18 +118,23 @@ pub(super) fn scan_warnings(n: &crate::raw::ScanNotes) -> Vec<Option<V>> {
 }
 
 /// Every warning the file itself raises: the open, the trailer, the status log and the notes of its scans.
-pub(super) fn file_warnings(raw: &RawFileReader, notes: &crate::raw::ScanNotes) -> Vec<Option<V>> {
+pub(super) fn file_warnings(
+    raw: &RawFileReader,
+    notes: &crate::raw::ScanNotes,
+    head: &str,
+) -> Vec<Option<V>> {
     let mut w = status_warning(raw);
     w.extend(trailer_warning(raw));
-    w.extend(open_warnings(raw));
+    w.extend(open_warnings(raw, head));
     w.extend(scan_warnings(notes));
     w
 }
 
-/// What the method blocks lack: the UV 3D field is not decoded, a file with no block has no method.
-pub(super) fn block_warnings(blocks: &[String]) -> Vec<Option<V>> {
+/// What the method blocks lack: a UV 3D field that cannot be read (`field` is `None`) or that the method asks for and the file does not hold (`Some(false)`), and the
+/// method of a file with no block.
+pub(super) fn block_warnings(blocks: &[String], field: Option<bool>) -> Vec<Option<V>> {
     let mut w = Vec::new();
-    if detectors::has_3d_field(blocks) {
+    if field.is_none_or(|read| !read && detectors::has_3d_field(blocks)) {
         w.push(obj(vec![
             ("key", Some(V::s("meta.notDecoded"))),
             ("place", Some(V::s("UV 3D field (PDA spectra)"))),
@@ -124,11 +152,20 @@ pub(super) fn block_warnings(blocks: &[String]) -> Vec<Option<V>> {
 /// The warning that the status log is there and was not decoded.
 pub(super) fn status_warning(raw: &RawFileReader) -> Vec<Option<V>> {
     let missing = raw.status_log.is_none() && raw.run_header.sample_info.inst_log_length > 0;
+    not_decoded(missing, "Status log")
+}
+
+/// The same for the log of a pump, an oven or a sampler.
+pub(super) fn device_log_warning(unread: usize) -> Vec<Option<V>> {
+    not_decoded(unread > 0, "Device log")
+}
+
+fn not_decoded(missing: bool, place: &str) -> Vec<Option<V>> {
     missing
         .then(|| {
             obj(vec![
                 ("key", Some(V::s("meta.notDecoded"))),
-                ("place", Some(V::s("Status log"))),
+                ("place", Some(V::s(place))),
             ])
         })
         .into_iter()

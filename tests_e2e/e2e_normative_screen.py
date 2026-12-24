@@ -4,6 +4,7 @@ membership lines, the study disclaimer, no verdict word, axe-core clean; a run w
 # covers: mzlab/web/rapporto-flow.js
 import sys, os, json, re, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from cli_cmd import cli_command
 
 ROOT = Path(__file__).resolve().parents[1]
 if not shutil.which("cargo"):
@@ -20,7 +21,7 @@ run_dir = tmp / "run"
 subprocess.run(["cargo", "test", "--locked", "-q", "-p", "mzlab-cli", "--lib", "both_paths_run_in_one_plan_for_the_wasm_parity"], cwd=str(ROOT), check=True,
                capture_output=True, env={**os.environ, "MZLAB_PARITA_NORMATIVE": str(run_dir)})
 for f in ("table.mzfeat", "normative.mzsus"): (run_dir / f).unlink()
-run_doc = json.loads(subprocess.run(["cargo", "run", "--locked", "-q", "-p", "mzlab-cli", "--", "flow", "report", str(run_dir)], cwd=str(ROOT), check=True, capture_output=True).stdout)
+run_doc = json.loads(subprocess.run([*cli_command(), "flow", "report", str(run_dir)], cwd=str(ROOT), check=True, capture_output=True).stdout)
 FORBIDDEN = re.compile(r"\b(detected|present|non-compliant|exceeds?|violations?|contaminated)\b", re.I)
 
 HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>host</title><style>:root{--ink:#1a1a1a;--line:#999;--accent:#0072B2;--bad:#D55E00}body{background:#fff;margin:0}</style></head>

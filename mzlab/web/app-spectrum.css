@@ -34,7 +34,7 @@
 /* tight header of an MS² panel: the formulas button gives way (ellipsis, full text in its title) so the close X stays inside at 440 px */
 .pnl.spec .hd.hd-tight>[data-ms2-setup]{flex-shrink:1;min-width:3ch}
 /* the title gives way too (ellipsis): app-side-panels.css keeps it whole on every other spectrum header */
-.pnl.spec .hd.hd-tight .ttl{flex-shrink:1}
+.pnl.spec .hd.hd-tight .ttl{flex-shrink:1}.pnl.spec .hd.hd-tight .ttl+.rtl{margin:0 0 0 4px}
 /* the secondary label «spectrum of FILE» gives way long before the title (the file chooser of the same header names the file) */
 .pnl.spec .hd.hd-tight .pscan{flex-shrink:99999;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (pointer:coarse){.pnl.spec .hd.hd-tight>[data-ms2-setup]{min-width:44px}}   /* a finger: never under the 44 px floor of the headers; what is still too wide goes into «⋯» */
@@ -42,3 +42,5 @@
 .pnl .hd .libid{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:22em;min-width:0}.pnl .hd .libid svg{width:14px;height:14px;flex:none}.pnl .hd.hd-ico .libid-l{display:none}
 .pnl .hd .libid[aria-disabled=true]{color:var(--muted)}
 .pnl .hd .libid-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.pnl .hd .libid-sc{font-variant-numeric:tabular-nums;color:var(--muted)}.pnl .hd .libid-n{color:var(--muted)}
+/* ion mobility box of a spectrum (ims-map.js): it takes the plot area of its panel */
+.im-pop{display:flex;flex-direction:column;gap:6px;left:6px;right:6px;padding:8px 10px;z-index:40;overflow:hidden}.im-pop>*{flex:none}.im-pop canvas{flex:1 1 0;min-height:0;width:100%;cursor:crosshair}.im-pop canvas:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.im-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.im-ctl label{display:inline-flex;gap:4px;align-items:center}.im-ctl input{width:7em;min-height:24px;box-sizing:border-box;font-variant-numeric:tabular-nums}.im-ctl [data-f=ppm]{width:4em}.im-ctl [data-f=z]{width:3em}.im-ctl .x{margin-left:auto;min-width:24px;min-height:24px}.im-st{min-height:1.3em;font-variant-numeric:tabular-nums}

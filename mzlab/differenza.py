@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .peaks import hr_peaks, merge_unit
+
 NORMS = ("none", "tic", "istd")
 
 
@@ -59,6 +61,27 @@ def _nominal(mz: np.ndarray, below: float) -> np.ndarray:
     return np.floor(np.asarray(mz, dtype=np.float64) + below).astype(np.int64)
 
 
+LEAST = 0.002          # the share of the highest peak under which a peak of a profile is not listed
+
+
+def exact_points(item, level: int, hr: bool) -> bool:
+    """Is the level a high-resolution profile, whose lines are its peaks?"""
+    return bool(item._step(level)) and item.profile(level, hr)["hr"]
+
+
+def whole_ions(item, level: int, hr: bool, mean: tuple, join: bool = True, least: float = LEAST) -> tuple:
+    """The lines of a mean spectrum to subtract. The centroid of one ion moves between scans by more than a cell, so for unit-resolution centroids the
+    cells of one nominal mass are joined first, as the plain mean does: the strongest cell alone is only a part of the ion. A high-resolution profile gives its
+    peaks, from `least` of the highest."""
+    if join and exact_points(item, level, hr):
+        u, mz, y, n = mean
+        return (u, *hr_peaks(mz, y, item._step(level), item.profile(level, hr)["tol"] if n > 1 else 0.0, max(n, 1), least), n)
+    if not join or item.hr_on(level, hr) or item._step(level):
+        return mean
+    u, mz, y, n = mean
+    return (u, *merge_unit(mz, y), n)
+
+
 def subtract_spectrum(mz, y, rmz, ry, factor: float = 1.0, unit: bool = True, tol: float = 5.0, below: float = 0.2, clip: bool = False):
     """Difference of two centroid spectra (mean intensity per scan, so windows of different length compare): (m/z, difference).
     unit: low resolution, the lines are compared on the nominal mass (cell [n - below, n + 1 - below)); otherwise high resolution, a reference
@@ -98,3 +121,16 @@ def subtract_spectrum(mz, y, rmz, ry, factor: float = 1.0, unit: bool = True, to
     out_mz, out_y = out_mz[keep], out_y[keep]
     o = np.argsort(out_mz)
     return out_mz[o], out_y[o]
+
+
+def subtract_mean(item, level: int, hr: bool, sample: tuple, ref: tuple, bg: dict):
+    """`subtract_spectrum` of two lists of `whole_ions` by the resolution of the level; `bg`: factor, tol (None = 5 ppm, or the tolerance of the file for the
+    peaks of a profile) and clip. What only the background of a profile has is listed from the same share as the peaks."""
+    points, factor, tol = exact_points(item, level, hr), float(bg.get("factor", 1.0)), bg.get("tol")
+    if tol is None:
+        tol = item.profile(level, hr)["tol"] if points else 5.0
+    mz, y = subtract_spectrum(*sample, *ref, factor, unit=not (points or item.hr_on(level, hr)), tol=float(tol), clip=bool(bg.get("clip", True)))
+    if points:
+        keep = (y > 0) | (y <= -LEAST * factor * ref[1].max(initial=0.0))
+        mz, y = mz[keep], y[keep]
+    return mz, y

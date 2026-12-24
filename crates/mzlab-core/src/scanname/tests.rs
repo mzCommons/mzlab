@@ -110,3 +110,15 @@ fn names_are_distinct_in_order_of_first_scan() {
     assert_eq!(names(&v), ["Q1 MS", "EMS"]);
     assert!(names(&[] as &[Scan]).is_empty());
 }
+
+#[test]
+fn several_waters_ms1_functions_are_said_with_their_numbers() {
+    let v = [
+        scan("function 1 MS", None),
+        scan("function 3 MS", None),
+        scan("function 1 MS", None),
+        scan("function 6 MS", Some(crate::idxread::LOCK)),
+    ];
+    assert_eq!(names(&v), ["MS (functions 1, 3)", "Lock mass"]);
+    assert_eq!(names(&v[..1]), ["MS"]);
+}

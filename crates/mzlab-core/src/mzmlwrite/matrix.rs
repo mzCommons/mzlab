@@ -1,4 +1,4 @@
-//! `Encoding::array`: one `<binaryDataArray>` of a spectrum or a chromatogram (floats or numpress, zlib, base64).
+//! `Encoding::array`: one `<binaryDataArray>` of a spectrum or a chromatogram (floats, integers or numpress, zlib, base64).
 
 use std::fmt::Write as _;
 
@@ -7,9 +7,21 @@ use base64::Engine;
 use super::encoding::{Data, Encoding};
 use super::text::esc;
 use super::{spectrum_head_into, SpectrumExtra};
+#[cfg(feature = "mobility")]
+use super::{Column, Frame};
 use crate::error::Result;
 use crate::mzml::Spectrum;
 use crate::numpress::{self, Np};
+
+/// The charge array: 32-bit integers in the files of the other programs, and here.
+const CHARGE: &str = "MS:1000516";
+
+/// The values as 32-bit integers; `None` when one would change (then they stay floats).
+fn whole(v: &[f64]) -> Option<Vec<i32>> {
+    v.iter()
+        .map(|&x| (f64::from(x as i32) == x).then_some(x as i32))
+        .collect()
+}
 
 impl Encoding {
     /// Appends to `s` the whole `<spectrum>` number `index`: head, the m/z and intensity arrays, closing tags.
@@ -21,6 +33,10 @@ impl Encoding {
         s: &mut String,
     ) -> Result<()> {
         spectrum_head_into(s, index, sp, extra);
+        #[cfg(feature = "mobility")]
+        if let Some(f) = super::frame::of(sp, extra) {
+            return self.frame(s, f, extra);
+        }
         // an extra array of another length than the peaks does not belong to them
         let own = || {
             extra
@@ -29,17 +45,54 @@ impl Encoding {
                 .filter(|a| a.values.len() == sp.mz.len())
         };
         let _ = writeln!(s, "<binaryDataArrayList count=\"{}\">", 2 + own().count());
-        let res = self.arrays(s, sp).and_then(|()| {
-            own().try_for_each(|a| {
-                // a named non-standard array keeps its name as the value of the term
-                let (label, value) = if a.cv == "MS:1000786" {
-                    ("non-standard data array", a.name.as_str())
-                } else {
-                    (a.name.as_str(), "")
-                };
-                self.array_as(s, Data::F64(&a.values), (&a.cv, label, value), None)
+        let res = self
+            .arrays(s, sp)
+            .and_then(|()| own().try_for_each(|a| self.extra(s, a)));
+        *s += "</binaryDataArrayList></spectrum>\n";
+        res
+    }
+
+    /// An extra per-peak array.
+    fn extra(&mut self, s: &mut String, a: &crate::mzml::Extra) -> Result<()> {
+        // a named non-standard array keeps its name as the value of the term
+        let (label, value) = if a.cv == "MS:1000786" {
+            ("non-standard data array", a.name.as_str())
+        } else {
+            (a.name.as_str(), "")
+        };
+        let charges = (a.cv == CHARGE).then(|| whole(&a.values)).flatten();
+        let data = charges.as_deref().map_or(Data::F64(&a.values), Data::I32);
+        self.array_as(s, data, (&a.cv, label, value), None)
+    }
+
+    #[cfg(feature = "mobility")]
+    /// The arrays of a frame: its m/z and intensities, the mobility of each point, then the extra arrays that have a value for each point.
+    fn frame(&mut self, s: &mut String, f: &Frame, extra: &SpectrumExtra) -> Result<()> {
+        let own = || {
+            let all = extra.arrays.iter();
+            all.filter(|a| a.values.len() == f.mz.len())
+        };
+        let _ = writeln!(s, "<binaryDataArrayList count=\"{}\">", 3 + own().count());
+        // the short logged floats keep 1/K0 within 1e-4, less than a scan of the ramp
+        let np = self.opz.numpress && f.mz.len() >= 3;
+        let (mz, y, mob) = if np {
+            (
+                Data::Np(Np::Linear, &f.mz),
+                coded(&f.intensity),
+                coded(&f.mobility),
+            )
+        } else {
+            (Data::F64(&f.mz), plain(&f.intensity), plain(&f.mobility))
+        };
+        let res = self
+            .array(s, "mz", "mz", mz)
+            .and_then(|()| self.array(s, "intensity", "counts", y))
+            .and_then(|()| {
+                let ((acc, name), unit) = (f.term(), f.unit());
+                let unit = (!unit.is_empty()).then_some(unit);
+                self.array_as(s, mob, (acc, name, ""), unit)
             })
-        });
+            .and_then(|()| own().try_for_each(|a| self.extra(s, a)));
         *s += "</binaryDataArrayList></spectrum>\n";
         res
     }
@@ -60,7 +113,7 @@ impl Encoding {
         self.array(s, "intensity", "counts", data)
     }
 
-    /// Appends `<binaryDataArray>` to `s`: the values as little-endian floats (or a numpress codec), zlib (level `Opzioni::livello`) and base64.
+    /// Appends `<binaryDataArray>` to `s`: the values as little-endian numbers (or a numpress codec), zlib (level `Opzioni::livello`) and base64.
     pub fn array(&mut self, s: &mut String, kind: &str, unit: &str, data: Data) -> Result<()> {
         {
             let (cv, label) = kind_term(kind);
@@ -87,6 +140,10 @@ impl Encoding {
             Data::F32(v) => {
                 le_bytes(&mut self.raw, v, |x| x.to_le_bytes());
                 ("MS:1000521", "32-bit float", true)
+            }
+            Data::I32(v) => {
+                le_bytes(&mut self.raw, v, |x| x.to_le_bytes());
+                ("MS:1000519", "32-bit integer", true)
             }
             Data::Np(Np::Slof, v) => {
                 numpress::encode_slof_into(&mut self.raw, v, numpress::slof_fixed_point(v));
@@ -125,11 +182,7 @@ impl Encoding {
         }
         if let Some(unit) = unit {
             let (unit_acc, unit_name) = unit_term(unit);
-            let unit_cv = if matches!(unit, "time" | "nm" | "au" | "pascal") {
-                "UO"
-            } else {
-                "MS"
-            };
+            let unit_cv = &unit_acc[..2];
             let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\" unitCvRef=\"{unit_cv}\" unitAccession=\"{unit_acc}\" unitName=\"{unit_name}\"/><binary>");
         } else {
             let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\"/><binary>");
@@ -157,7 +210,32 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "nm" => ("UO:0000018", "nanometer"),
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
+        "ul/min" => ("UO:0000271", "microliters per minute"),
+        "percent" => ("UO:0000187", "percent"),
+        "celsius" => ("UO:0000027", "degree Celsius"),
+        "kelvin" => ("UO:0000012", "kelvin"),
+        #[cfg(feature = "mobility")]
+        "k0" => ("MS:1002814", "volt-second per square centimeter"),
+        #[cfg(feature = "mobility")]
+        "ms" => ("UO:0000028", "millisecond"),
         _ => ("MS:1000131", "number of detector counts"),
+    }
+}
+
+#[cfg(feature = "mobility")]
+fn plain(c: &Column) -> Data<'_> {
+    match c {
+        Column::F32(v) => Data::F32(v),
+        Column::F64(v) => Data::F64(v),
+    }
+}
+
+/// `c` as short logged floats.
+#[cfg(feature = "mobility")]
+fn coded(c: &Column) -> Data<'_> {
+    match c {
+        Column::F32(v) => Data::NpF32(v),
+        Column::F64(v) => Data::Np(Np::Slof, v),
     }
 }
 
@@ -168,6 +246,8 @@ fn kind_term(kind: &str) -> (&'static str, &'static str) {
         "mz" => ("MS:1000514", "m/z array"),
         "wavelength" => ("MS:1000617", "wavelength array"),
         "pressure" => ("MS:1000821", "pressure array"),
+        "flow" => ("MS:1000820", "flow rate array"),
+        "temperature" => ("MS:1000822", "temperature array"),
         _ => ("MS:1000515", "intensity array"),
     }
 }

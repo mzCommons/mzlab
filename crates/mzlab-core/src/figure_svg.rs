@@ -2,7 +2,7 @@
 //! coordinate). Scientific labels keep their original precision. Fonts resolve
 //! locally, so glyph metrics can vary. No raster layers or external resources.
 
-use crate::figure_scene::{Primitive, Rgb, Scene, SceneError};
+use crate::figure_scene::{Anchor, Primitive, Rgb, Scene, SceneError};
 use std::fmt::{self, Write};
 
 /// Worst case under the scene limits, including all XML escapes.
@@ -66,13 +66,19 @@ fn draw(out: &mut String, scene: &Scene<'_>) -> fmt::Result {
             }
             Primitive::Label {
                 at: (x, y),
+                anchor,
                 text,
                 size,
                 color,
             } => {
+                let align = match anchor {
+                    Anchor::Start => "",
+                    Anchor::Middle => r#" text-anchor="middle""#,
+                    Anchor::End => r#" text-anchor="end""#,
+                };
                 write!(
                     out,
-                    r#"<text x="{x:.3}" y="{y:.3}" fill="{}" font-family="DejaVu Sans, sans-serif" font-size="{size:.3}" xml:space="preserve">"#,
+                    r#"<text x="{x:.3}" y="{y:.3}"{align} fill="{}" font-family="DejaVu Sans, sans-serif" font-size="{size:.3}" xml:space="preserve">"#,
                     Color(color)
                 )?;
                 escape(out, text);

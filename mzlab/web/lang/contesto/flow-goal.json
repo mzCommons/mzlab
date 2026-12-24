@@ -1,0 +1,5 @@
+{
+  "flow.goal.card": "Small text of the Identify card after a run on a molecule at unit resolution; {n} = number of proposed products.",
+  "flow.trend.time": "Head of a column of the table of results in Flow: a small curve of the areas over the time of the samples; {from}, {to} = first and last time, {unit} = min or h.",
+  "flow.trend.top": "Tooltip of the small drawing of the areas of a row in the results of Flow; {at} = the time, such as 5 min, or the name of the file with the largest area."
+}

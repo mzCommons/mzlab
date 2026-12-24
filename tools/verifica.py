@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dati_percorsi import percorso  # the one resolver of the private data repository
+from verifica_needs import NEEDS
 from verifica_proc import prepare_feat, run_logged
 from verifica_skip import allowed_skips, ci_skips, is_known, known_reds, read_list  # noqa: F401
 
@@ -36,42 +37,16 @@ OUT = ROOT / ".verifica"
 LOG = OUT / "log"
 E2E = ROOT / "tests_e2e"
 
-# What each e2e needs besides a browser. "veri" = the asserts depend on the real lab data (skipped with synthetic data);
-# "dam" = needs a .dam method file (QQQ_DAM); "sito" = builds the static site (no network); "wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`);
-# Keep this table up to date when you add an e2e (default: no needs).
-NEEDS: dict[str, set[str]] = {
-    "e2e9": {"dam"}, "e2e10": {"dam"}, "e2e15": {"dam"}, "e2e_dam_incoerente": {"dam"}, "e2e_load_method": {"dam"}, "e2e_load_meth": {"sito"}, "e2e_cut_copy": {"sito"},
-    "e2e_studenti": {"veri"},          # needs the whole series B (7 times, 6 standards): the synthetic files are only a few
-    "e2e13": {"sito"}, "e2e_avvio": {"sito"}, "e2e_avvio_shell": {"sito"}, "e2e_budget_avvio": {"sito"}, "e2e_startup_packs": {"sito"}, "e2e_panel_shift": {"sito"}, "e2e_pulsante_fermo": {"sito"}, "e2e_drop_libreria": {"sito"}, "e2e_ricerca_centrata": {"sito"}, "e2e_avvio_lingua": {"sito"}, "e2e_corsivo_avvio": {"sito"}, "e2e_mzidx": {"sito"}, "e2e_indice_parallelo": {"sito"}, "e2e_rust": {"sito"}, "e2e_lr": {"sito"}, "e2e_wiff": {"sito"}, "e2e_nat_sul_posto": {"sito"}, "e2e_compressione": {"sito"}, "e2e_name_by": {"sito"}, "e2e_numpress_modulo": {"sito"}, "e2e_agilent": {"sito"}, "e2e_metodo": {"sito"}, "e2e_picchi_qualita": {"sito"}, "e2e_hr_rust": {"sito"}, "e2e_hr_mappa": {"sito"}, "e2e_hr_albero": {"sito"}, "e2e_libreria_wasm": {"sito"}, "e2e_pochi_picchi": {"sito"}, "e2e_libreria_cartella": {"sito"}, "e2e_libreria_scarica": {"sito"},  "e2e_progresso": {"sito"}, "e2e_carico_stabile": {"sito"}, "e2e_pipeline": {"sito"}, "e2e_pipeline_nominal": {"sito"}, "e2e_lettori": {"sito"}, "e2e_lettori_modulo": {"sito"}, "e2e_modulo_irraggiungibile": {"sito"}, "e2e_impronta_opfs": {"sito"}, "e2e_gz_flusso": {"sito"}, "e2e_zip": {"sito"}, "e2e_work_copy": {"sito"}, "e2e_shimadzu": {"sito"}, "e2e_waters": {"sito"}, "e2e_bruker_native": {"sito"}, "e2e_thermo_modulo": {"sito"}, "e2e_untarget": {"sito"}, "e2e_identita": {"sito"},
-    "e2e_flow_web": {"sito"}, "e2e_flow_web_drift": {"sito"}, "e2e_flow_web_estimate": {"sito"}, "e2e_flow_web_export": {"sito"}, "e2e_flow_web_group": {"sito"}, "e2e_flow_web_plausible": {"sito"}, "e2e_flow_web_ident": {"sito"}, "e2e_flow_installed_libs": {"sito"}, "e2e_flow_web_ident2": {"sito"}, "e2e_flow_web_quant": {"sito"}, "e2e_flow_web_lookup": {"sito"}, "e2e_flow_web_rtpredict": {"sito"}, "e2e_flow_web_modelli": {"sito"}, "e2e_flow_web_prov": {"sito"}, "e2e_flow_web_stat": {"sito"}, "e2e_flow_web_struct": {"sito"}, "e2e_flow_web_moiety": {"sito"}, "e2e_flow_web_tabella": {"sito"}, "e2e_flow_centroid_web": {"sito"}, "e2e_flow_motore": {"sito"}, "e2e_flowplan_idle": {"sito"}, "e2e_normative_scarica": {"sito"}, "e2e_zero_egress": {"sito"},      # the Flow tests of «This browser» build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it
-    "e2e_pannelli_stabili": {"sito"}, "e2e_maker_names": {"sito"}, "e2e_ricerca_dove": {"sito"}, "e2e_ricerca_impostazioni": {"sito"}, "e2e_ricerca_aiuto": {"sito"}, "e2e_memoria_sonda": {"sito"},
-    "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
-    "e2e_fondo_poly": {"sito"},
-    "e2e_view_layout": {"sito"},  # the engine route lr_layout_check lives in the `rotte` .wasm that tools/prepara_sito.py builds
-    "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
-    "e2e_raw_riaggiunto": {"sito"}, "e2e_specchio": {"sito"}, "e2e_agilent_riaggiunto": {"sito"},
-    "e2e_avvio_lento": {"sito"}, "e2e_righe_subito": {"sito"}, "e2e_flow_transitions": {"sito"}, "e2e_flow_neg_lr": {"wasm"}, "e2e_llm": {"wasm"}, "e2e_llm_consenso": {"wasm"}, "e2e_struct_ai": {"wasm"}, "e2e6": {"wasm"}, "e2e_decimali": {"wasm"}, "e2e_disegno_chimica": {"wasm"}, "e2e_menu_info": {"wasm"}, "e2e_menu_link": {"wasm"},  # flow_transitions builds the .wasm of mzFinder (lib.py build_feat); wasm: mzFinder built with cargo (over 600 s on a cold runner), the llm module
-    # the drawing tests (Ketcher + the drawing engine .wasm): green in the nightly, which has the CI-built .wasm, red in `e2e-cambiati`, which builds the site alone
-    "e2e_menu_copia": {"wasm"},  # formula and mass use the selection engine, just like the link menu
-    "e2e_draw_summary": {"wasm"},     # the summary of a molecule uses the drawing engine grafo
-    "e2e_infusione_grafo": {"wasm"},  # the real cut table needs the msngrafo module
-    "e2e_ident_atoms": {"wasm"},      # the atoms behind the peaks come from the msngrafo module
-    "e2e_kmd": {"wasm"},              # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
-    "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
-    "e2e24": {"wasm"}, "e2e5": {"wasm"}, "e2e_untarget_ecosar": {"wasm"}, "e2e_disegno_appunti_tocco": {"wasm"}, "e2e_disegno_analisi": {"wasm"}, "e2e_disegno_cip": {"wasm"}, "e2e_disegno_esporta": {"wasm"}, "e2e_disegno_verifica": {"wasm"}, "e2e_meccanismo": {"wasm"}, "e2e_parziali": {"wasm"}, "e2e_parentesi_barra": {"wasm"}, "e2e_variable_bond": {"wasm"}, "e2e_disegno_cdxml": {"wasm"}, "e2e_disegno_cdxml_rdkit": {"wasm"}, "e2e_draw_input": {"wasm"}, "e2e_disegno_evidenza": {"wasm"}, "e2e_disegno_sottostruttura": {"wasm"}, "e2e_radicali": {"wasm"}, "e2e_radicali_ms": {"wasm"},
-    "e2e_reactivity_worker": {"wasm"},  # the Fukui worker loads molkit and chem from static/wasm-feat, built only by the CI jobs
-    "e2e_memoria": {"wasm"},  # its formula and mass labels come from the grafo module, which the site of prepara_sito does not build
-    "e2e_memoria_riduzioni": {"wasm"}, "e2e_flow_parent_card": {"wasm"},  # the Pipeline steps, the parent card (molkit, parentcard): static/wasm-feat, built only by the CI jobs
-    "e2e_feat_na": {"wasm"}, "e2e_llm_grafici": {"wasm"}, "e2e_msn_un_clic": {"wasm"}, "e2e_flow_msn": {"wasm"}, "e2e_flow_aggiungi_file": {"wasm"}, "e2e_flow_ms2links_ui": {"wasm"}, "e2e_ms2links_slot_page": {"wasm"}, "e2e_pillars_slot_page": {"wasm"}, "e2e_telefono_tabelle": {"wasm"}, "e2e_telefono_tracce_sito": {"wasm"}, "e2e_feat_worker": {"wasm"}, "e2e_feat_run": {"wasm"}, "e2e_frammenti": {"wasm"}, "e2e_integra_base": {"wasm"}, "e2e_ruoli_tempi": {"wasm"}, "e2e_taglio": {"wasm"},   # same: the feature-finder and cut-line tests, found red in `e2e-cambiati` one run at a time
-}
 # the slowest e2e (seconds, measured in the CI): they start first, so the pool does not end waiting for one of them
-SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio", "e2e_calc_qui", "e2e_transizioni", "e2e_disegno_longtask", "e2e_apri_subito"]      # SOLI run alone after the pool: carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; calc_qui (30 ms a keystroke), transizioni (150 ms a frame) and disegno_longtask read a ceiling too and went red at random in the pool of the night (18-21 Dec 2026); the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it; apri_subito (first progress row within 100 ms) takes about 30 ms alone and took 130 ms in the pool of a CI runner
+SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio", "e2e_calc_qui", "e2e_transizioni", "e2e_disegno_longtask", "e2e_apri_subito", "e2e_infusione_albero"]      # SOLI run alone after the pool: carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; calc_qui (30 ms a keystroke), transizioni (150 ms a frame) and disegno_longtask read a ceiling too and went red at random in the pool of the night (18-21 Dec 2026); the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it; apri_subito (first progress row within 100 ms) takes about 30 ms alone and took 130 ms in the pool of a CI runner; infusione_albero reads a ceiling of 50 ms on the redraw of its table and took 70 ms there (22 Dec 2026)
 # A test that is long by construction gets a cap of its own (seconds), never lower than --timeout: e2e_impaginazione sweeps 16 page configurations
 # (13 with an MRM panel, 3 full scan) and every menu of each; 179 s on a fast machine (129 + 50), over the 150 s of `e2e-cambiati` on a CI runner.
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
 # e2e_flow_web_group 20 min and e2e_flow_web_modelli 13 min when three run together (measured with the .wasm already built).
-# e2e_chem_tempo builds the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
-CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800}
+# e2e_chem_tempo and e2e_disegno_fukui build the chem .wasm (cdylib + LTO, sci-form) when no site is there: minutes on a CI runner.
+# e2e_normative_screen builds the debug test binary of mzlab-cli to write its run folder: over 150 s on a cold CI runner.
+# e2e_reset empties the browser storage and starts the page again 18 times: 126-130 s alone on a fast machine, killed at 150 s on a CI runner.
+CAP_PROPRIO = {"e2e_chem_tempo": 600, "e2e_disegno_fukui": 600, "e2e_reset": 300, "e2e_impaginazione": 420, "e2e_flow_neg_lr": 3600, "e2e_flow_web_group": 1800, "e2e_flow_web_modelli": 1800, "e2e_normative_screen": 1200}
 def cap_of(name: str, timeout: int) -> int:
     return max(timeout, CAP_PROPRIO.get(name, 0))
 NOT_TESTS = {"lib", "synth"}          # helpers and measurements, not tests
@@ -79,8 +54,10 @@ NOT_TESTS = {"lib", "synth"}          # helpers and measurements, not tests
 # About 3 minutes together on a laptop; the whole set (python3 tools/verifica.py) stays the rule before every merge.
 SMOKE = ["e2e3", "e2e_opfs_promote", "e2e8", "e2e18", "e2e19", "e2e20", "e2e_spettro", "e2e_hr_nearest", "e2e_hr_composizione", "e2e_pannelli2",
          "e2e_hr_isotopi", "e2e_picchi", "e2e_a11y_dati", "e2e_safari_ipad", "e2e_safari_mac", "e2e_safari_canvas", "e2e_isolamento", "e2e_groups_drag", "e2e_disegno_taglia_incolla"]
-# The TP table component, the guided tour, the header walk, the two-part catalog, the integration drags, the start-up budget and the start-up packs join the smoke round on Chromium Linux only (the PR job): not yet measured on Firefox, WebKit and Windows.
-SMOKE_CHROMIUM_LINUX = ["e2e_tabui_tptab", "e2e_tour", "e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione", "e2e_giro_intestazione_tempo", "e2e_lingua_parti", "e2e_integrazioni", "e2e_budget_avvio", "e2e_groups_for", "e2e_startup_packs"]
+# The TP table component, the guided tour, the header walk, the two-part catalog, the integration drags, the start-up budget, the start-up packs and the stable first paint join the smoke round on Chromium Linux only (the PR job): not yet measured on Firefox, WebKit and Windows.
+SMOKE_CHROMIUM_LINUX = ["e2e_tabui_tptab", "e2e_tour", "e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione", "e2e_giro_intestazione_tempo", "e2e_lingua_parti", "e2e_integrazioni", "e2e_budget_avvio", "e2e_groups_for", "e2e_startup_packs", "e2e_primo_disegno"]
+# Only on Firefox and WebKit (the night): on Chromium the full round has them.
+SMOKE_OTHER_BROWSERS = ["e2e_report_privacy"]
 # Console messages that are known and harmless (not counted as browser errors).
 BENIGN = [r"allow-scripts and allow-same-origin", r"/api/(ping|bye|live)", r"ERR_ABORTED", r"'reqfail', '[^']*/static/vendor/ketcher/[^']*', 'NS_BINDING_ABORTED'", r"JavaScript Error: \"Failed to load \S*\. A ServiceWorker intercepted the request and encountered an unexpected error\.\" \{file: \"[^\"]*/sw\.js\"", r"api/formula\?f=C2H6Qq", r"status of 400",
           r"Layout was forced before the page was fully loaded", r"cross-world service worker resource mismatch",
@@ -465,7 +442,7 @@ def main() -> None:
     if not a.smoke and not a.last_failed and not a.only and (not parte or parte[0] == 1):      # --only = e2e only: `--only e2e_rust` after part 5 ran a second pytest past 1800 s
         checks_first(results, a.quick, bool(parte))
     if not a.no_e2e:
-        only = {s.strip().removesuffix(".py") for s in a.only.split(",") if s.strip()} or (set(SMOKE) | (set(SMOKE_CHROMIUM_LINUX) if browser_name() == "chromium" and sys.platform.startswith("linux") else set()) if a.quick or a.smoke else set())
+        only = {s.strip().removesuffix(".py") for s in a.only.split(",") if s.strip()} or (set(SMOKE) | (set(SMOKE_OTHER_BROWSERS) if browser_name() != "chromium" else set(SMOKE_CHROMIUM_LINUX) if sys.platform.startswith("linux") else set()) if a.quick or a.smoke else set())
         if a.last_failed and not only:
             only = last_failed()
             if not only:

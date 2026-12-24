@@ -21,7 +21,7 @@ fn new_file() -> RawWriter<Cursor<Vec<u8>>> {
 }
 
 /// An MS run of `scans` centroid full scans (two peaks each).
-fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
+pub fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
     let mut ms = f.ms();
     for k in 0..scans {
         let p = FtPacket {
@@ -45,7 +45,7 @@ fn ms_run(f: &mut RawWriter<Cursor<Vec<u8>>>, scans: u32) {
             base_mz,
             low: LOW,
             high: HIGH,
-            event_number: 1,
+            event_number: mzlab_rawsynth::NO_METHOD_EVENT,
             index_offset: None,
         };
         ms.scan(&p.bytes(), row).unwrap();
@@ -88,7 +88,7 @@ pub fn build_raw(ms_scans: u32, analogs_: &[AnalogSpec<'_>], corrupt_first_ctrl:
         ms_run(&mut f, ms_scans);
     }
     analogs(&mut f, analogs_);
-    let mut listed = f.controllers().to_vec();
+    let mut listed = f.controllers();
     if corrupt_first_ctrl {
         // a 16-byte block at the end: its run header is cut (`Warning::Skipped`)
         listed.insert(0, f.bytes(&[0u8; 16]).unwrap());
@@ -117,7 +117,7 @@ pub fn build_raw_ms_last_listed(
     let mut f = new_file();
     analogs(&mut f, analogs_);
     ms_run(&mut f, ms_scans);
-    let addrs = f.controllers().to_vec();
+    let addrs = f.controllers();
     let mut listed = addrs.clone();
     if ms_listed_first {
         listed.rotate_right(1);

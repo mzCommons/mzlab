@@ -3,17 +3,17 @@
 // @ts-noany
 // Pointer interaction for the decorative landing SVG. No pointer capture or
 // document-wide movement listeners. A stationary pointer does nothing and needs no frame loop.
-/** @typedef {{x: number, y: number, angle: number, bias: number, svg: SVGSVGElement | null, sh: HTMLSpanElement | null, samaraTarget: number | null, vx: number, vy: number, omega: number, rx: number, ry: number, vrx: number, vry: number, vspin: number, opacity: number, regime: "fall"|"wind"|"idle"}} Body */
-/** @typedef {{live: () => boolean, wake: () => void, settle: () => void, tap: (ev: MouseEvent) => void, maxAmpX: () => number, stroke: (dx: number, dy: number, rx: number, ry: number, dt: number) => void}} Hooks */
+/** @typedef {{x: number, y: number, angle: number, px: number, svg: SVGSVGElement | null, sh: HTMLSpanElement | null, samaraTarget: number | null, vx: number, vy: number, omega: number, rx: number, ry: number, vrx: number, vry: number, vspin: number, opacity: number, regime: "fall"|"wind"|"idle"}} Body */
+/** @typedef {{live: () => boolean, wake: () => void, settle: () => void, tap: (ev: MouseEvent) => void, stroke: (dx: number, dy: number, rx: number, ry: number, dt: number) => void}} Hooks */
 const clamp = (/** @type {number} */ n, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, n));
 
 /** @param {Body} sim */
 export function position(sim) {
   if (!sim.svg) return;
-  const offset = 'calc(' + (50 * sim.bias) + '% - ' + (44 * sim.bias) + 'px)';
+  const offset = sim.px.toFixed(2) + "px";
   sim.svg.style.position = "relative";
   sim.svg.style.left = offset;
-  if (sim.sh) sim.sh.style.left = 'calc(50% + ' + offset + ')';
+  if (sim.sh) sim.sh.style.left = "calc(50% + " + offset + ")";
 }
 
 /** Push-only input: every nearby pass (mouse, pen, fingertip) goes through the stroke physics of

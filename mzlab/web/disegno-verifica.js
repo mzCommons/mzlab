@@ -2,32 +2,25 @@
 // «Drawing check» card of Draw: sends the molfile of the canvas to the Rust check (`check` of the molkit .wasm, `check/1`; the app asks `feat/grafo`) and
 // lists its remarks, each with a text row (role=status, level written out, not only a colour), a click that selects its atoms on the canvas and a «Why?»
 // that opens the three parts (problem, why it matters, next step). It speaks of the drawing only; auto-run after each change is off by default.
-import { featModule } from "./feat-manifesto.js";
+import { featModule } from "./feat-manifesto.js"; import { molkit } from "./draw-kit.js";
 import { molfileOf } from "./disegno-molfile.js";
 
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 /** @type {any} */ let last = null;          // the last answer, with the Ketcher ids of its atoms
 let auto = false, timer = 0, run = 0;
 
-/** @type {Map<string, Promise<any>>} */ const modules = new Map();
+/** @type {Promise<any> | null} */ let proofs = null;
 
-/** the .wasm `key` of the manifest (molkit: the kit of Draw, loaded on the first check; parentcard: the parent card of the Flow; proofs: the hr module, for the BioTransformer exchange),
- * checked against its SHA-256 and the bridge version `version` (null: the SHA-256 alone, as the Flow opens the hr module) */
-function load(/** @type {string} */ key, /** @type {string | null} */ version) {
-  const seen = modules.get(key);
-  if (seen) return seen;
-  const loaded = (async () => {
-    const mod = await featModule(new URL("./wasm-feat/", import.meta.url), key);
-    if (version !== null && mod.version() !== version) throw new Error(key + " version");
-    return mod;
-  })();
-  modules.set(key, loaded);
-  loaded.catch(() => { modules.delete(key); });
-  return loaded;
+/** the hr module, for the BioTransformer exchange, checked against its SHA-256 as the Flow opens it */
+function hr() {
+  if (proofs) return proofs;
+  const asked = proofs = featModule(new URL("./wasm-feat/", import.meta.url), "proofs");
+  asked.catch(() => { if (proofs === asked) proofs = null; });
+  return asked;
 }
 
-/** the molkit module */
-export const loadWasm = () => load("molkit", "molkit/2");
+/** the molkit module (draw-kit.js), loaded on the first check */
+export const loadWasm = molkit;
 
 /** Ketcher of the frame, once Draw has started it */
 export async function ketcher() {
@@ -45,12 +38,13 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
 }
 
 /** `check/1` (or, with kind `draw`, the molfile of `draw/1`; with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
- * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (the parentcard .wasm for the card, `tp_biot` of the hr .wasm for biot) */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw"} */ kind = "check") {
+ * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (`tp_biot` of the hr .wasm for biot) */
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw" | "descriptors"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
-  if (kind === "parent") return (await load("parentcard", "parentcard/1")).parent(request);
-  if (kind === "biot") return (await load("proofs", null)).tp_biot(request);
+  if (kind === "biot") return (await hr()).tp_biot(request);
   const mod = await loadWasm();
+  if (kind === "descriptors") return mod.descriptors(request);
+  if (kind === "parent") return mod.parent(request);
   return kind === "draw" ? mod.draw(request) : kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }
 
@@ -148,6 +142,9 @@ function labelled(/** @type {string} */ label, /** @type {string} */ text) {
   f.append(b, " " + text);
   return f;
 }
+
+/** @param {any} w */
+export function warningText(w) { return t(`draw.check.${w.code}.what`, params(w)); }
 
 /** one remark: the row (select) and «Why?» with its three parts */
 function row(/** @type {any} */ w, /** @type {number} */ k) {

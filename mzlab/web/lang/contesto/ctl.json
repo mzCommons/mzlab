@@ -61,6 +61,6 @@
   "ctl.map.ms.ev.none": "Note when the estimate is not available.",
   "ctl.map.ms.ev.busy": "Note while the estimate is computed.",
   "ctl.map.ms.used": "Log line of an automatic choice the user accepted; {v} minutes, {n} peaks, {c} correlation.",
-  "ctl.map.ms.xic.log": "Log line when the EIC strip of a DAD map asks for a new m/z; {mz} m/z, {tol} the half window in m/z, {lv} the MS level.",
+  "ctl.map.ms.xic.log": "Log line when the EIC strip of a DAD map asks for a new m/z; {mz} m/z, {tol} the half window (m/z, or ppm in high resolution), {lv} the MS level.",
   "ctx.panel.smoothN.k": "Row of the smoothing-window submenu of a chromatogram panel; {k} = number of points (3 or 5)."
 }

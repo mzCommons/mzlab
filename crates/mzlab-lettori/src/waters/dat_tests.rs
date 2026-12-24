@@ -29,7 +29,7 @@ fn a_record_is_sound_exactly_when_it_is_read() {
             if round % 4 != 0 {
                 match c {
                     Encoding::A => {
-                        r[2] &= 0xF0;
+                        r[2] &= 0xF7;
                         r[5] |= 0x80;
                     }
                     _ => {
@@ -54,4 +54,23 @@ fn a_record_is_sound_exactly_when_it_is_read() {
         }
         assert!(ok > 1000 && bad > 1000, "{c:?}: {ok} read, {bad} refused");
     }
+}
+
+#[test]
+fn a_count_of_a_six_byte_record_has_a_power_of_four() {
+    // m/z 200.5 = 0.783203125 * 2^8
+    let rec = |n: u16, power: u8| {
+        let m = (0.783_203_125 * f64::from(1u32 << 24)) as u32;
+        let (n, m) = (n.to_le_bytes(), m.to_le_bytes());
+        [n[0], n[1], 8 << 4 | power, m[0], m[1], m[2]]
+    };
+    let read = |n, p| point(Encoding::A, &rec(n, p)).unwrap();
+    assert_eq!(read(1234, 0), Some((200.5, 1234.0)));
+    assert_eq!(read(20_000, 1), Some((200.5, 80_000.0)));
+    assert_eq!(read(32_767, 6), Some((200.5, 32_767.0 * 4096.0)));
+    assert_eq!(read(0, 3), None);
+    assert!(read(32_767, 8).is_some());
+    assert!(point(Encoding::A, &rec(20_000, 9)).is_err());
+    let scan = [rec(20_000, 1), rec(5, 0), rec(0, 0)].concat();
+    assert_eq!(sum_a(&scan), 80_005.0);
 }

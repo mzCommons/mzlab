@@ -1,6 +1,6 @@
 # Peak integration
 
-You integrate on an XIC or an MRM trace. The TIC, the BPC and PDA traces cannot be integrated, because they sum many compounds.
+You integrate on an XIC, an MRM trace or a UV trace at one wavelength ([XWC](uv.md)). The TIC, the BPC and the total UV trace cannot be integrated, because they sum many compounds.
 
 ## Automatic
 
@@ -12,9 +12,15 @@ Click the automatic integration icon in the panel bar, or right click and choose
 
 Choose the manual integration icon and drag over the interval. In MRM panels no icon is needed: a drag integrates one transition in every visible file, in the same window ([MRM transitions](mrm.md)).
 
+## Where the area starts
+
+A peak is measured from its base: the straight line between its two edges. The background under it, chemical noise in a mass trace or solvent in a UV trace, is no part of the area. The table names the baseline of each peak.
+
+To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set. On an MRM or SIM peak, click the dot at one of its edges instead and choose "Follow the curve", "To zero" or "Manual". To change it for every new peak, choose it under "New integrations" in the peak detection settings. Peaks you had already integrated keep their numbers.
+
 ## Signal-to-noise
 
-The table always has an "S/N" column, with the noise measured on the whole trace. To measure it on a stretch you choose:
+The table always has an "S/N" column, with the noise measured on the whole trace. On a UV or analog trace the height is the one above the line between the edges and the noise the one between close points, so a baseline that drifts does not count. To measure it on a stretch you choose:
 
 1. Tick "S/N" above the table. The column "S/N (noise zone)" appears.
 2. Press "choose the noise zone" on a row, then drag over a stretch without peaks on the plot. A gray band marks it.
@@ -22,15 +28,15 @@ The table always has an "S/N" column, with the noise measured on the whole trace
 
 This S/N is the peak height above the baseline divided by the standard deviation of the residuals around a straight line fitted in the zone, so a drift is not counted as noise.
 
-This is not the peak-to-peak definition. Compare S/N values only when they use the same definition, and state the one you used in your report.
+The peak-to-peak definition gives other values. State in your report which definition you used.
 
 ## The table of areas
 
-After the first integration the "Manual integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
+After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
 
 ## Calibration line
 
-With at least two files marked as Standard with a concentration, "Calibration line from the standards of the sample table" opens the Calibration window. It fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
+With at least two files marked as Standard with a concentration, "Calibration" above the table opens a window that fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
 
 "Carry-over in the blanks after each file" measures the area left in each blank as a percentage of the injection before it.
 

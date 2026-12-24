@@ -229,7 +229,7 @@ fn render(j: &Job) -> std::result::Result<(String, bool), Stop> {
     let mut files = Vec::new();
     for d in j.data.iter().filter(|_| ok) {
         let ch = crate::channels_cmd::first_sample_json(d)
-            .map_err(|_| Error::new("err.cli.file").with("path", d.display()))?;
+            .map_err(|e| crate::layout_cmd::unread(e, d))?;
         files.push((
             d.file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
@@ -316,7 +316,7 @@ fn write_csv(args: &[String], to: &Path) -> std::result::Result<(), Stop> {
     if let Some(d) = to.parent() {
         std::fs::create_dir_all(d).map_err(out)?;
     }
-    std::fs::write(to, o.stdout).map_err(out)?;
+    crate::emit::save(to, &o.stdout)?;
     Ok(())
 }
 
@@ -331,11 +331,11 @@ pub fn run(args: Vec<String>) -> Outcome {
             let t = t + "\n";
             if let (false, Some(out)) = (j.dry, &j.out)
                 && let Err(e) = std::fs::create_dir_all(out)
-                    .and_then(|_| std::fs::write(out.join("render.json"), &t))
+                    .and_then(|_| crate::emit::write_whole(&out.join("render.json"), t.as_bytes()))
             {
                 return Outcome::fail_error(
                     &Error::new("err.cli.out")
-                        .with("path", out.display())
+                        .with("path", out.join("render.json").display())
                         .with("detail", e),
                 );
             }

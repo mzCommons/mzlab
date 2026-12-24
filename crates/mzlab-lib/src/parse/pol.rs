@@ -11,6 +11,12 @@ pub(super) fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
     if m.starts_with('p') {
         return 1;
     }
+    // a polarity as a number: 1, +1, -1
+    match m.parse::<f64>() {
+        Ok(n) if n > 0.0 => return 1,
+        Ok(n) if n < 0.0 => return -1,
+        _ => {}
+    }
     let absent = ["n/a", "n.a", "na", "nu", "no"];
     if m.starts_with('n') && !absent.iter().any(|a| m.starts_with(a)) {
         return -1;
@@ -28,6 +34,55 @@ pub(super) fn pol_from(mode: &str, adduct: &str, charge: &str) -> i8 {
         return sign;
     }
     charge.chars().map(named).find(|s| *s != 0).unwrap_or(0)
+}
+
+/// One signed charge only. Multiple candidates in a CHARGE list do not identify a unique ion.
+pub(super) fn charge(field: &str, adduct: &str, pol: i8) -> i8 {
+    let raw = field.trim();
+    if raw.is_empty() {
+        return crate::spec::adduct_charge(adduct).unwrap_or(0);
+    }
+    let (digits, sign) = if let Some(n) = raw.strip_suffix('+').or_else(|| raw.strip_prefix('+')) {
+        (n, 1)
+    } else if let Some(n) = raw.strip_suffix('-').or_else(|| raw.strip_prefix('-')) {
+        (n, -1)
+    } else {
+        (raw, pol)
+    };
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return 0;
+    }
+    digits.parse::<i8>().unwrap_or(0) * sign
+}
+
+/// The adduct that ends a name («… M+H», «… [M-H]-», «… [M+Na]+»), or nothing: a real adduct starts with M, a sign and has an element letter («M-3» is not one).
+pub(super) fn adduct_in_name(name: &str) -> &str {
+    let t = name.split_whitespace().next_back().unwrap_or("");
+    let core = t.trim_start_matches('[');
+    let b = core.as_bytes();
+    let ok = b.len() >= 3
+        && b.first() == Some(&b'M')
+        && matches!(b.get(1), Some(b'+' | b'-'))
+        && b.iter().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'[' | b']' | b'(' | b')' | b'*')
+        })
+        && b.iter().skip(2).any(u8::is_ascii_uppercase)
+        && t.len() != name.trim().len()
+        // «4-CHLORO M-CRESOL» ends in a name, not in an adduct
+        && (core.contains('(') || crate::compound::is_adduct_word(t));
+    if ok {
+        t
+    } else {
+        ""
+    }
+}
+
+/// Resolves `(polarity, charge, conflict)` where `conflict` is true when explicit polarity and charge sign disagree.
+pub(super) fn pol_and_charge(mode: &str, adduct: &str, charge_field: &str) -> (i8, i8, bool) {
+    let pol = pol_from(mode, adduct, charge_field);
+    let chg = charge(charge_field, adduct, pol);
+    let conflict = pol != 0 && chg != 0 && chg.signum() != pol;
+    (pol, chg, conflict)
 }
 
 #[cfg(test)]
@@ -50,6 +105,14 @@ mod tests {
         for m in ["Positive", "POS", "p", "+", "ESI+"] {
             assert_eq!(pol_from(m, "[M-H]-", ""), 1, "{m}");
         }
+    }
+
+    #[test]
+    fn a_mode_written_as_a_number_names_the_polarity() {
+        assert_eq!(pol_from("-1", "", ""), -1);
+        assert_eq!(pol_from("1", "", ""), 1);
+        assert_eq!(pol_from("+1", "", ""), 1);
+        assert_eq!(pol_from("0", "[M-H]-", ""), -1);
     }
 
     #[test]

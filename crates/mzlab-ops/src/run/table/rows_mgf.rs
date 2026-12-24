@@ -1,7 +1,7 @@
 //! The query of `table.match`: the MGF of the rows of the aligned table that have an MS2 spectrum (`core::ms2_file`, so the page export and the plan pick the same scan),
-//! with the id of the row as the accession the matcher names its query by. One function for `flow run` (`mzlab-cli`) and for the browser (`table_match_rows` of the bridge).
+//! with the id of the row as the accession the matcher names its query by, then those of the other ions of its family (`rows_ions`). One function for `flow run` (`mzlab-cli`) and for the browser (`table_match_rows` of the bridge).
 
-use super::{core, pol};
+use super::{core, pol, rows_ions};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{Out, Value};
@@ -40,13 +40,13 @@ pub fn rows_mgf<R: ReadAt, I: ReadAt>(
     let files: Vec<_> = (0..MAX_FILES).map_while(|k| open(k).ok()).collect();
     // unit-resolution files: the MGF carries the note that tells the matcher to use its Da windows
     let kind = if files.first().is_some_and(|f| !f.hr1()) {
-        "mgf_unit"
+        "rows_unit"
     } else {
-        "mgf"
+        "rows"
     };
     let polarity = pol::of_table(r, size, &files)?;
     drop(files);
-    let mgf = core::ms2_file(
+    let mut mgf = core::ms2_file(
         r,
         size,
         &samples,
@@ -54,7 +54,11 @@ pub fn rows_mgf<R: ReadAt, I: ReadAt>(
         table_sha256,
         polarity,
         kind,
-        open,
+        &mut open,
     )?;
-    Ok(mgf.replace("\nFEATURE_ID=", "\nACCESSION="))
+    let (table, samples) = core::load(r, size, &samples)?;
+    let (opts, blanks) = core::ms2_options(&spec_text(params), kind, &samples);
+    let c = core::ctx(&table, &samples, None, table_sha256, polarity);
+    mgf.push_str(&rows_ions::mgf(&c, &opts, &blanks, &mut open)?);
+    Ok(mgf)
 }

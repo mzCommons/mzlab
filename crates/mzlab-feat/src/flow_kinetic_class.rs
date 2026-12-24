@@ -1,6 +1,6 @@
 //! The text of `table.kinetic_class@1` (`kinetic-class/1`): one class per feature and condition (bell, rising, decreasing, background) and the numbers behind
 //! it (Max/T0, Max/blank, treated/dark, tmax, t1/2 with its interval). It reads the shapes of `kinetic::FormBank` (AICc) and the first-order fit of
-//! `mzlab_core::kinetics::fit_decay`, and sorts: no row is removed. Bytes in, text out, so `flow run` and the browser module `flowcompare` write the same bytes.
+//! `mzlab_core::kinetics::fit_decay`, and sorts: no row is removed. Bytes in, text out, so `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_compare::{load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{
@@ -50,7 +50,7 @@ fn cell_json(name: &str, c: &Cell) -> Value {
 
 /// The cell that gives the class of the row (`ROW_RULE`).
 fn pick(cells: &[Cell]) -> usize {
-    let rank = |c: &Cell| CLASSES.iter().position(|k| *k == c.class).unwrap_or(3);
+    let rank = |c: &Cell| CLASSES.iter().position(|k| *k == c.class).unwrap_or(4);
     (1..cells.len()).fold(0, |b, i| {
         let (x, y) = (&cells[i], &cells[b]);
         let better = rank(x) < rank(y)
@@ -81,11 +81,12 @@ fn names_of(l: &Loaded, cols: &[usize]) -> Value {
     Value::Arr(cols.iter().map(|&i| text(&l.names[i])).collect())
 }
 
-fn condition_json(l: &Loaded, c: &Cond, counts: [i64; 4]) -> Value {
+fn condition_json(l: &Loaded, c: &Cond, counts: [i64; 5]) -> Value {
     let treated: Vec<usize> = c.at.iter().flatten().copied().collect();
     let n = Value::Arr(c.at.iter().map(|x| int(x.len() as i64)).collect());
     let cnt = CLASSES
         .iter()
+        .chain((counts[4] > 0).then_some(&"unavailable"))
         .zip(counts)
         .fold(Obj::new(), |o, (k, v)| o.put(k, int(v)))
         .done();
@@ -166,7 +167,8 @@ pub(crate) fn classify(
     samples: Option<&[u8]>,
 ) -> Result<Classified> {
     let o = opts_of(params)?;
-    let l = load(table, name, &o.quantity, None)?;
+    let mut l = load(table, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let conds = conditions(&cols);
@@ -243,11 +245,11 @@ pub fn kinetic_class_text(
         cells,
         used,
     } = classify(params, name, table, samples)?;
-    let mut counts = vec![[0i64; 4]; conds.len()];
-    let mut totals = [0i64; 4];
+    let mut counts = vec![[0i64; 5]; conds.len()];
+    let mut totals = [0i64; 5];
     let mut rows = Vec::with_capacity(cells.len());
     for (f, cells) in cells.iter().enumerate() {
-        let at = |c: &Cell| CLASSES.iter().position(|k| *k == c.class).unwrap_or(3);
+        let at = |c: &Cell| CLASSES.iter().position(|k| *k == c.class).unwrap_or(4);
         cells
             .iter()
             .enumerate()
@@ -314,8 +316,8 @@ fn report(
     table: &[u8],
     pc: (f64, &str),
     conds: &[Cond],
-    counts: &[[i64; 4]],
-    totals: [i64; 4],
+    counts: &[[i64; 5]],
+    totals: [i64; 5],
     rows: Vec<Value>,
     noise: Option<String>,
     ev: Evidence,
@@ -357,6 +359,7 @@ fn report(
     choices.extend(l.left_out());
     let cnt = CLASSES
         .iter()
+        .chain((totals[4] > 0).then_some(&"unavailable"))
         .zip(totals)
         .fold(Obj::new(), |o, (k, v)| o.put(k, int(v)))
         .done();

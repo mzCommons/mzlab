@@ -65,8 +65,8 @@ pub fn uv_peaks(rt_min: &[f64], y: &[f64], p: &UvParams) -> Result<Vec<UvPeak>> 
     };
     let narrow = detect_peaks(rt_min, y, fixed);
     let rt_s: Vec<f64> = rt_min.iter().map(|t| t * 60.0).collect();
-    let mut out: Vec<UvPeak> = narrow
-        .iter()
+    let mut out: Vec<UvPeak> = one_per_apex(&narrow)
+        .into_iter()
         .map(|k| narrow_peak(rt_min, &rt_s, y, k))
         .collect();
     if p.broad {
@@ -95,6 +95,30 @@ pub fn uv_peaks(rt_min: &[f64], y: &[f64], p: &UvParams) -> Result<Vec<UvPeak>> 
     }
     out.sortc_by(|a, b| a.rt_apex.total_cmp(&b.rt_apex));
     Ok(out)
+}
+
+/// The narrow peaks without the pieces of a taller one: `detect_peaks` returns nested ranges for one peak on a fast run. The tallest come first
+/// (the widest of equal ones); a lower peak that overlaps a kept one goes when its apex is on its own edge, or when its range holds the kept apex.
+/// Two peaks with a valley between them each keep their row.
+fn one_per_apex(narrow: &[Peak]) -> Vec<&Peak> {
+    let mut by_height: Vec<&Peak> = narrow.iter().collect();
+    by_height.sortc_by(|a, b| {
+        b.height
+            .total_cmp(&a.height)
+            .then((b.hi - b.lo).cmp(&(a.hi - a.lo)))
+            .then(a.lo.cmp(&b.lo))
+    });
+    let mut kept: Vec<&Peak> = Vec::new();
+    for k in by_height {
+        let on_edge = k.apex_i <= k.lo + 1 || k.apex_i + 1 >= k.hi;
+        let piece = kept.iter().any(|t| {
+            k.lo <= t.hi && t.lo <= k.hi && (on_edge || (k.lo..=k.hi).contains(&t.apex_i))
+        });
+        if !piece {
+            kept.push(k);
+        }
+    }
+    kept
 }
 
 /// The scan ranges with those that overlap or touch joined: `detect_peaks` splits one peak into several nested ranges on a fast run, and a part of a
@@ -271,3 +295,7 @@ fn fwhm(rt_s: &[f64], y: &[f64], apex: usize, lo: usize, hi: usize) -> f64 {
     };
     (t_r - t_l).max(0.0)
 }
+
+#[cfg(test)]
+#[path = "uv_bands_tests.rs"]
+mod tests;

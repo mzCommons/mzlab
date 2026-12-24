@@ -3,6 +3,7 @@
 //! method values (`--set` wins over the `method/1` of the file), per trace the factor the trace brought. The factor of each row is worked out by the
 //! engine and written in its columns; the lines here are the log of the automatic choices.
 
+use mzlab_core::ionfill::Exposure;
 use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::json::Out;
 
@@ -40,8 +41,13 @@ pub(crate) struct Scale {
     pub kind: Option<ScanKind>,
     pub from: String,
     pub facts: Facts,
-    /// Per trace, the seconds one point accumulates ions when the trace brought them.
+    /// Per trace, the seconds one point accumulates ions when the trace brought them, and what each scan has of them when their fill time changes.
     pub seconds: Vec<Option<f64>>,
+    pub own: Vec<Option<Exposure>>,
+    /// The same for every trace of the sample (a full-scan file).
+    pub exposure: Option<Exposure>,
+    /// No scan can be counted: the ion cells stay empty.
+    pub uncounted: bool,
     /// The `choices` lines of the method values read from the file.
     pub log: Vec<String>,
 }
@@ -52,6 +58,8 @@ pub(crate) struct Full {
     named: bool,
     facts: Facts,
     seconds: Option<f64>,
+    exposure: Option<Exposure>,
+    uncounted: bool,
     traces: usize,
     log: Vec<String>,
 }
@@ -88,6 +96,8 @@ pub(crate) fn read<R: mzlab_core::idxread::ReadAt>(
             kind,
             named,
             facts: set.1,
+            exposure: s.routes.exposure(1, factor.as_ref())?,
+            uncounted: s.routes.uncounted(1, kind, factor.as_ref())?,
             seconds: factor.map(|f| f.seconds),
             traces,
             log,
@@ -118,6 +128,9 @@ pub(crate) fn of_file(ask: &IonAsk, read: &Read, name: &str) -> Scale {
             },
             facts: f.facts,
             seconds: vec![f.seconds; f.traces],
+            own: Vec::new(),
+            exposure: f.exposure.clone(),
+            uncounted: f.uncounted,
             log: f.log.clone(),
         };
     }
@@ -133,6 +146,9 @@ pub(crate) fn of_file(ask: &IonAsk, read: &Read, name: &str) -> Scale {
         },
         facts: set.1,
         seconds: Vec::new(),
+        own: Vec::new(),
+        exposure: None,
+        uncounted: false,
         log,
     }
 }
@@ -152,6 +168,9 @@ pub(crate) fn of_traces(ask: &IonAsk, from: Option<&crate::traces_in::SampleScal
         from: why.into(),
         facts: ask.1,
         seconds: from.map_or(Vec::new(), |s| s.seconds.clone()),
+        own: from.map_or(Vec::new(), |s| s.exposure.clone()),
+        exposure: None,
+        uncounted: from.is_some_and(|s| s.uncounted),
         log: Vec::new(),
     }
 }
@@ -205,6 +224,14 @@ pub(crate) fn table(
     ))
 }
 
+/// The `exposure` member of a sample or of a trace, when it has one.
+fn exposure_json(o: &mut Out, e: Option<&Exposure>) {
+    if let Some(e) = e {
+        o.raw(",\"exposure\":{\"rt\":").floats(&e.rt);
+        o.raw(",\"weight\":").floats(&e.weight).raw("}");
+    }
+}
+
 /// The `ions` document of the engine (`manint_ions`), one entry per sample in the order of the files.
 pub(crate) fn doc(samples: &[Scale]) -> String {
     let mut o = Out::default();
@@ -233,11 +260,20 @@ pub(crate) fn doc(samples: &[Scale]) -> String {
         for (k, t) in s.seconds.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" });
             match t {
-                Some(v) => o.raw("{\"ions_per_cps\":").num(*v).raw("}"),
+                Some(v) => {
+                    o.raw("{\"ions_per_cps\":").num(*v);
+                    exposure_json(&mut o, s.own.get(k).and_then(Option::as_ref));
+                    o.raw("}")
+                }
                 None => o.raw("null"),
             };
         }
-        o.raw("]}");
+        o.raw("]");
+        exposure_json(&mut o, s.exposure.as_ref());
+        if s.uncounted {
+            o.raw(",\"uncounted\":true");
+        }
+        o.raw("}");
     }
     o.raw("]}");
     o.0
@@ -260,6 +296,9 @@ pub(crate) fn log_lines(choices: &str, samples: &[Scale]) -> String {
             g("scan_type"),
             g("scan_type_from")
         );
+        if let Some(why) = c.get("no_ions").and_then(mzlab_core::json::Value::str) {
+            out += &format!("ion scale: {}: no ions: {why}\n", g("sample"));
+        }
         for l in samples.get(i).map_or(&[][..], |s| &s.log[..]) {
             out += &format!("choice: {l}\n");
         }

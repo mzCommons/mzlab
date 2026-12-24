@@ -85,3 +85,15 @@ def test_the_workflow_takes_its_matrices_from_the_plan():
     for k in ("pytest", "browser", "completa"):
         assert f"fromJSON(needs.plan.outputs.{k})" in y and f"needs.plan.outputs.{k} != ''" in y
     assert "${{ inputs.reds_of }}" in y and "REDS_OF: ${{ inputs.reds_of }}" in y
+
+
+def test_the_browsers_of_the_night_take_the_site_of_the_job_sito():
+    """Each built every .wasm again and Windows, from an empty cache, passed its time limit; a red `sito` must not hide their own reds."""
+    import yaml
+    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "notte.yml").read_text(encoding="utf-8"))["jobs"]
+    for name in ("browser", "completa"):
+        job = jobs[name]
+        assert "sito" in job["needs"]
+        assert any(str(s.get("uses", "")).startswith("actions/download-artifact@") and s["with"].get("pattern") == "wasm-*" for s in job["steps"]), name
+    assert "!cancelled()" in jobs["browser"]["if"] and "needs.sito" not in jobs["browser"]["if"]
+    assert "outputs.browser" in jobs["sito"]["if"]      # a run of named browser tests needs the site too

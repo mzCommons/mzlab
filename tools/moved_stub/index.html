@@ -17,13 +17,7 @@ p{margin:0 0 16px;color:var(--muted)}
 .url{display:block;margin:0 0 20px;padding:10px 12px;border-radius:6px;background:var(--tint);color:var(--ink);font:600 1rem/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:all}
 a.go{display:inline-block;padding:10px 20px;border-radius:6px;background:var(--accent);color:var(--panel);font-weight:600;text-decoration:none}
 a.go:hover{filter:brightness(1.1)}
-section{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
-h2{margin:0 0 12px;font-size:1.1rem}
-ol{margin:0 0 16px;padding-left:1.3rem;color:var(--muted)}
-button{padding:10px 20px;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
-button:disabled{opacity:.6;cursor:default}
-#said{margin:12px 0 0}
-button:focus-visible,a.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -32,44 +26,10 @@ button:focus-visible,a.go:focus-visible{outline:2px solid var(--ink);outline-off
 <p>mzLab now lives at a new address. Please save it in your bookmarks:</p>
 <code class="url">https://mzcommons.github.io/mzlab/</code>
 <a class="go" href="https://mzcommons.github.io/mzlab/">Open mzLab</a>
-<section id="work" hidden>
-<h2>Bring your saved work along</h2>
-<p>This browser still holds work saved at this old address: notebook, integrations, lists, molecules, settings. The new address cannot read it by itself.</p>
-<ol><li>Save the copy. It stays on your computer.</li><li>Open mzLab at the new address and drop the file on the page. mzLab asks before it restores anything.</li></ol>
-<p id="safari" hidden>Safari unpacks downloaded .zip files by itself, and mzLab needs the file whole. First turn off Safari, Settings, General, "Open safe files after downloading".</p>
-<button type="button" id="save">Save a copy of my work</button>
-<p id="said" role="status"></p>
-</section>
 </main>
 <script>
 // The old mzLab site installed a service worker under /mzlab/: remove it, so the old app never comes back from its cache.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (new URL(r.scope).pathname.startsWith("/mzlab/")) r.unregister(); })).catch(() => {});
-</script>
-<script type="module">
-// The saved work belongs to this address: the notice makes the copy itself, with the export code and the ZIP writer of the new site (esporta-dati.js), and nothing is sent anywhere.
-const SITE = "https://mzcommons.github.io/mzlab/static/";
-const work = document.getElementById("work"), save = document.getElementById("save"), said = document.getElementById("said");
-const ours = /^(mzlab|qqq)[_.-]/;
-async function any() {      // mzLab opened here at least once: it makes its database at the first start
-  try { return !indexedDB.databases || (await indexedDB.databases()).some(d => ours.test(d.name)); } catch { return false; }
-}
-if (/Macintosh.*Version\/.*Safari/.test(navigator.userAgent)) document.getElementById("safari").hidden = false;
-if (await any()) work.hidden = false;
-save.addEventListener("click", async () => {
-  save.disabled = true; said.textContent = "Please wait…";
-  try {
-    const [E, zip] = await Promise.all([import(SITE + "esporta-dati.js"), import(SITE + "wasm/mzlab_wasm.js")]);
-    await zip.default();
-    const when = new Date(), { files, left } = await E.collect({ look: true }), unread = left.filter(x => x.reason === "unreadable" || x.reason === "blocked").map(x => x.item);
-    if (!files.length) { said.textContent = unread.length ? "The browser refuses to read the saved work: " + unread.join(", ") + "." : "There is no saved work here."; return; }
-    const bytes = zip.zip(E.pack([{ name: "manifesto.json", bytes: E.manifest(files, left, when) }, ...files]));
-    const a = document.createElement("a"), name = `mzlab-dati-${when.toISOString().slice(0, 10)}.zip`;
-    a.href = URL.createObjectURL(new Blob([bytes], { type: "application/zip" })); a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    said.textContent = `Saved ${name}.` + (unread.length ? ` Not in it, because the browser could not read it: ${unread.join(", ")}.` : " Now open mzLab and drop it on the page.");
-  } catch (e) { said.textContent = "The copy could not be made. Check the connection and try again. Your work is still here."; }
-  finally { save.disabled = false; }
-});
 </script>
 </body>
 </html>

@@ -89,20 +89,6 @@ fn test_log() -> Option<PathBuf> {
     std::env::var_os("MZLAB_OPEN_LOG").map(PathBuf::from)
 }
 
-/// Variables an AppImage sets for its own libraries: the browser must not inherit them.
-#[cfg(target_os = "linux")]
-const APPIMAGE_ENV: [&str; 9] = [
-    "LD_LIBRARY_PATH",
-    "LD_PRELOAD",
-    "GTK_PATH",
-    "GIO_MODULE_DIR",
-    "GDK_PIXBUF_MODULE_FILE",
-    "GSETTINGS_SCHEMA_DIR",
-    "PYTHONHOME",
-    "PYTHONPATH",
-    "QT_PLUGIN_PATH",
-];
-
 /// The system's command that opens `url` with its default handler; the URL is one argument, never a shell line.
 #[cfg(target_os = "macos")]
 fn command(url: &str) -> Command {
@@ -121,14 +107,8 @@ fn command(url: &str) -> Command {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn command(url: &str) -> Command {
-    let mut c = Command::new("xdg-open");
+    let mut c = crate::sys_command::system("xdg-open");
     c.arg(url);
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("APPIMAGE").is_some() {
-        for k in APPIMAGE_ENV {
-            c.env_remove(k);
-        }
-    }
     c
 }
 

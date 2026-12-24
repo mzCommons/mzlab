@@ -54,23 +54,40 @@ impl Rel {
     }
 }
 
-/// The isotopes and dimers of a polarity (`+` unless `neg`): physics, kept whatever list is given.
-pub fn fixed(neg: bool) -> Vec<Rel> {
+/// The ions of a file, which decide the relations that can exist between them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ions {
+    /// ESI+: M is `[M+H]+`.
+    Pos,
+    /// ESI-: M is `[M-H]-`.
+    Neg,
+    /// Electron ionization (GC-MS): M is a radical cation or a fragment, and the source makes no adducts and no dimers.
+    Ei,
+}
+
+/// The isotopes and dimers of `ions`: physics, kept whatever list is given.
+pub fn fixed(ions: Ions) -> Vec<Rel> {
     let mut v = vec![Rel::new("isotope_m1", 1, 1), Rel::new("isotope_m2", 1, 2)];
-    if neg {
+    match ions {
         // [2M-H]- from [M-H]-: 2(M+1) - 1 = 2M + 1
-        v.push(Rel::new("dimer_2m_h", 2, 1));
-    } else {
+        Ions::Neg => v.push(Rel::new("dimer_2m_h", 2, 1)),
         // [2M+H]+ from [M+H]+: 2(M-1) + 1 = 2M - 1; [2M+Na]+ = 2(M-1) + 23 = 2M + 21
-        v.push(Rel::new("dimer_2m_h", 2, -1));
-        v.push(Rel::new("dimer_2m_na", 2, 21));
+        Ions::Pos => {
+            v.push(Rel::new("dimer_2m_h", 2, -1));
+            v.push(Rel::new("dimer_2m_na", 2, 21));
+        }
+        Ions::Ei => {}
     }
     v
 }
 
-/// The default adducts and losses of a polarity.
-pub fn shifts(neg: bool) -> Vec<Rel> {
-    let adducts = if neg { NEG_ADDUCT_NAMES } else { ADDUCT_NAMES };
+/// The default adducts and losses of `ions`.
+pub fn shifts(ions: Ions) -> Vec<Rel> {
+    let adducts = match ions {
+        Ions::Pos => ADDUCT_NAMES,
+        Ions::Neg => NEG_ADDUCT_NAMES,
+        Ions::Ei => &[],
+    };
     adducts
         .iter()
         .map(|(d, n)| Rel::new(n, 1, *d))
@@ -146,10 +163,10 @@ mod tests {
 
     #[test]
     fn the_default_table_fits_the_study() {
-        let s = shifts(false);
+        let s = shifts(Ions::Pos);
         let names = |bin: i64| -> Vec<String> {
             s.iter()
-                .chain(&fixed(false))
+                .chain(&fixed(Ions::Pos))
                 .filter(|r| r.fits(200, bin))
                 .map(|r| r.name.clone())
                 .collect()

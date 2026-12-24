@@ -98,7 +98,7 @@ fn add(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
     let (g, json) = crate::msn_graph::graph(&a.file, &a.o, tmp)?;
     let json = crate::msn_graph::with_keys(&a, &g, json)?;
     let (text, duplicate) = aggiungi(&read_lib(&lib)?, &id, &g, &json)?;
-    std::fs::write(&out, &text).map_err(io)?;
+    crate::emit::save(&out, text.as_bytes())?;
     let extra = format!(",\"added\":{}", !duplicate);
     Ok((
         op_json("add", &out, &[&id], text.len(), &extra, false),
@@ -210,7 +210,7 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
             String::new(),
         ));
     }
-    std::fs::write(&out, &text).map_err(io)?;
+    crate::emit::save(&out, text.as_bytes())?;
     Ok((
         op_json("build", &out, &names, text.len(), "", false),
         format!("{}: {} bytes\n", out.display(), text.len()),
@@ -300,7 +300,7 @@ fn search(args: Vec<String>) -> Result<(String, Option<PathBuf>)> {
 fn deliver(t: String, out: Option<PathBuf>) -> Result<(Vec<u8>, String)> {
     match out {
         Some(p) => {
-            std::fs::write(&p, t).map_err(io)?;
+            crate::emit::save(&p, t.as_bytes())?;
             Ok((Vec::new(), String::new()))
         }
         None => Ok((t.into_bytes(), String::new())),
@@ -333,7 +333,7 @@ pub fn run(args: Vec<String>, tmp: &Path) -> Result<(Vec<u8>, String)> {
             if json {
                 let doc = export_json(&t, &out, format);
                 if let Some(p) = &out {
-                    std::fs::write(p, &t).map_err(io)?;
+                    crate::emit::save(p, t.as_bytes())?;
                 }
                 return Ok((doc.into_bytes(), String::new()));
             }

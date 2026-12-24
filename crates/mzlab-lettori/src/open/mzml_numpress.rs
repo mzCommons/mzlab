@@ -8,38 +8,26 @@ use std::cell::RefCell;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::method::{self, sha1_hex};
-use mzlab_core::mzml::{self, ChromKind, Chromatogram, Item, Spectrum};
+use mzlab_core::mzml::{self, ChromKind, Chromatogram, Extra, Item, Mobility, Spectrum};
 use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
+    losses_if_cut, ChromatogramEntry, Field, FileSet, Format, Limits, Losses, Position, Reader,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO,
 };
 use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
+use mzlab_core::wiff::dad::DadData;
 
-use super::mzml_header::{extra_di, header_from, param_list};
-use super::np_rewrite::{self, closed, root_tag};
+use super::cut_end::cut_mzml;
+use super::mzml_extra::{by_id, extra_di, known_parents, param_list};
+use super::mzml_header::header_from;
+use super::np_rewrite::{self, root_tag};
 
-/// The accessions that make an array numpress (the three codecs, alone and followed by zlib).
-const ACCESSION: [&str; 12] = [
-    "MS:1002312",
-    "MS:1002313",
-    "MS:1002314",
-    "MS:1002746",
-    "MS:1002747",
-    "MS:1002748",
-    // the zstd arrays (MS:1003780-85) travel the same road: `np_rewrite` unpacks them
-    "MS:1003780",
-    "MS:1003781",
-    "MS:1003782",
-    "MS:1003783",
-    "MS:1003784",
-    "MS:1003785",
-];
-/// The bytes of the start of the file that `riconosci` looks at first; it reads on (doubling) up to the end of the first spectrum, never past `TESTA_MAX`.
-const HEAD: usize = 64 << 10;
-const MAX_HEAD: usize = 16 << 20;
+#[path = "np_recognize.rs"]
+mod np_recognize;
+use np_recognize::recognize;
+
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzml-numpress",
     contratto: CONTRATTO,
@@ -47,6 +35,9 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     riconosci: recognize,
     open,
 };
+
+/// A spectrum with its extra arrays, whether it is damaged and its ion mobility.
+type Parsed = (Option<Spectrum>, Vec<Extra>, bool, Option<Mobility>);
 
 /// A borrowed `ReadAt` (`Mzml` owns its reader).
 struct Loan<'a>(&'a mut dyn ReadAt);
@@ -68,9 +59,15 @@ pub struct NumpressReader {
     rows: Vec<Row>,
     /// Spectra the run header declares (0: not declared), to count those a truncated file lacks.
     declared: usize,
+    /// Spectra whose header states a value that is no number, or no time where the others state one (`scantable::read_written`).
+    damaged: usize,
+    /// No spectrum states a retention time.
+    untimed: bool,
     /// The file does not end with its closing tag: a TIC lost with the cut is built from the whole scans.
     cut: bool,
     indice: Vec<ScanEntry>,
+    /// The positions of `indice` sorted by id, built at the first scan with a precursor.
+    by_id: Option<Vec<u32>>,
     traces: Option<Vec<Chrom>>,
     /// SHA-1 of the file, read the first time the header of the mzML is asked for (`Some(None)`: it could not be read).
     sha1: Option<Option<String>>,
@@ -78,6 +75,8 @@ pub struct NumpressReader {
     last: RefCell<Option<(usize, SpectrumExtra)>>,
     /// Where arrays that are not in the XML come from (mzMLb), put into each spectrum and chromatogram before it is read.
     external: Option<Box<dyn np_rewrite::Externals>>,
+    /// Where the optical spectra of the file are (`mzml_uv`): they are no scans.
+    pub(super) optical: Vec<(u64, u64)>,
     format: &'static str,
 }
 
@@ -90,7 +89,18 @@ impl NumpressReader {
 
     /// The bytes of spectrum `k`, with the terms of its param groups in place.
     fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
-        let xml = np_rewrite::expand(self.raw(k)?, &self.groups);
+        let r = self
+            .rows
+            .get(k)
+            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
+        let (a, b) = (r.start, r.end);
+        self.element(a, b)
+    }
+
+    /// The bytes `a..b` of the file, one spectrum, with the terms of its param groups and its external arrays in place.
+    pub(super) fn element(&mut self, a: u64, b: u64) -> Result<Vec<u8>> {
+        let raw = mzml::in_utf8(self.raw(a, b)?, self.groups.as_bytes());
+        let xml = np_rewrite::expand(raw, &self.groups);
         self.filled(xml)
     }
 
@@ -101,12 +111,8 @@ impl NumpressReader {
         }
     }
 
-    fn raw(&mut self, k: usize) -> Result<Vec<u8>> {
-        let r = self
-            .rows
-            .get(k)
-            .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        let n = r.end - r.start;
+    fn raw(&mut self, start: u64, end: u64) -> Result<Vec<u8>> {
+        let n = end.saturating_sub(start);
         if n > self.limits.byte {
             return Err(Error::fixed_limit("mzML spectrum", self.limits.byte));
         }
@@ -114,7 +120,7 @@ impl NumpressReader {
         b.try_reserve_exact(n as usize)
             .map_err(|_| Error::memory_budget())?;
         b.resize(n as usize, 0);
-        self.data.read_at(r.start, &mut b)?;
+        self.data.read_at(start, &mut b)?;
         Ok(b)
     }
 
@@ -128,7 +134,7 @@ impl NumpressReader {
     }
 
     fn head_xml(&mut self) -> Result<String> {
-        Mzml::new(Loan(&mut *self.data), self.dim).run_head(1 << 20)
+        Mzml::new(Loan(&mut *self.data), self.dim).run_head(mzlab_core::method_fit::DOC_MAX as u64)
     }
 }
 
@@ -165,7 +171,7 @@ impl NumpressReader {
     }
 
     /// The chromatogram `id`, read from its bytes with the numpress arrays plain.
-    fn trace(&mut self, id: &str) -> Result<Chromatogram> {
+    pub(super) fn trace(&mut self, id: &str) -> Result<Chromatogram> {
         let traces = self.chromatograms_of_the_file()?.to_vec();
         if id == "TIC" && self.tic_from_the_index(&traces) {
             return Ok(self.index_tic());
@@ -181,7 +187,7 @@ impl NumpressReader {
         let mut piece =
             vec![0u8; usize::try_from(t.end - t.start).map_err(|_| Error::memory_budget())?];
         self.data.read_at(t.start, &mut piece)?;
-        let piece = np_rewrite::expand(piece, &self.groups);
+        let piece = np_rewrite::expand(mzml::in_utf8(piece, self.groups.as_bytes()), &self.groups);
         let piece = self.filled(piece)?;
         let simple = np_rewrite::rewrite(&piece, &self.limits)?.into_owned();
         let length = simple.len() as u64;
@@ -234,25 +240,35 @@ impl NumpressReader {
 }
 
 impl NumpressReader {
-    /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
-    fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
-        let byte = self.byte(k)?;
-        let simple = np_rewrite::rewrite(&byte, &self.limits)?;
-        let (mut spettro, mut arrays) = (None, Vec::new());
+    /// The spectrum of `byte` read by the engine's parser with plain arrays, with its extra arrays and whether it is damaged.
+    pub(super) fn parsed(&self, byte: &[u8]) -> Result<Parsed> {
+        let simple = np_rewrite::rewrite(byte, &self.limits)?;
         // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
         let root = root_tag(&self.groups);
         let end = if root.is_empty() { "" } else { "</mzML>" };
         let whole = [root.as_bytes(), &simple[..], end.as_bytes()].concat();
+        let (mut spettro, mut arrays, mut mobility) = (None, Vec::new(), None);
         let losses = mzml::parse_one(&whole, |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
+            Item::Mobility(m) => mobility = Some(m),
             _ => {}
         })?;
+        Ok((
+            spettro,
+            arrays,
+            losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED,
+            mobility,
+        ))
+    }
+
+    /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
+    fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
+        let byte = self.byte(k)?;
+        let (spettro, mut arrays, damaged, mobility) = self.parsed(&byte)?;
         // arrays the parser could not read (a type the file does not say, wrong lengths) are an error here, never a spectrum with no points
         // (a spectrum damaged only in its header, like an infinite time, keeps its points and is counted by the caller)
-        if losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED
-            && spettro.as_ref().is_none_or(|s| s.mz.is_empty())
-        {
+        if damaged && spettro.as_ref().is_none_or(|s| s.mz.is_empty()) {
             return Err(Error::new("err.file.xml").with(
                 "detail",
                 format!(
@@ -269,6 +285,17 @@ impl NumpressReader {
             s.id = self.indice[k].id.clone();
         }
         let mut extra = extra_di(&byte);
+        extra.untimed = self.untimed;
+        if !extra.precursors.is_empty() {
+            let ids = self.by_id.get_or_insert_with(|| by_id(&self.indice));
+            known_parents(&mut extra.precursors, &self.indice, ids);
+        }
+        #[cfg(feature = "mobility")]
+        if let Some(m) = mobility {
+            extra.frame = super::mzml_frame::take(&mut s, &mut arrays, m, &byte);
+        }
+        #[cfg(not(feature = "mobility"))]
+        drop(mobility);
         crate::order::sort_points(&mut s, &mut arrays);
         extra.arrays = arrays;
         *self.last.borrow_mut() = Some((k, extra));
@@ -296,41 +323,6 @@ impl NumpressReader {
     }
 }
 
-/// Yes when a numpress accession shows up before the end of the first spectrum (the m/z array may be plain and hundreds of KB while only the intensities are numpress).
-fn recognize(fs: &mut FileSet) -> Fiducia {
-    let Some(i) = fs.find(".mzml") else {
-        return Fiducia::No;
-    };
-    let dim = fs.members.get(i).map_or(0, |m| m.dim);
-    let mut n = HEAD;
-    loop {
-        let head = fs.testa(i, n);
-        let text = String::from_utf8_lossy(&head);
-        if ha_numpress(&text) {
-            return if text.contains("<mzML") {
-                Fiducia::Si
-            } else {
-                Fiducia::No
-            };
-        }
-        if !text.contains("<mzML")
-            || text.contains("</spectrum>")
-            || (n as u64) >= dim
-            || n >= MAX_HEAD
-        {
-            return Fiducia::No;
-        }
-        n = (n * 2).min(MAX_HEAD);
-    }
-}
-
-/// Whether a cvParam of the text names one of the numpress codecs.
-fn ha_numpress(text: &str) -> bool {
-    ACCESSION
-        .iter()
-        .any(|a| text.contains(&format!("accession=\"{a}\"")))
-}
-
 impl Reader for NumpressReader {
     fn format(&self) -> Format {
         Format::Altro(self.format)
@@ -349,6 +341,14 @@ impl Reader for NumpressReader {
             return 0;
         }
         self.declared.saturating_sub(self.rows.len())
+    }
+
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        let (members, cause) = self.external.as_ref().map_or((0, ""), |e| e.damaged());
+        Ok(losses_if_cut(self.cut, self, c)?
+            .with_damaged(self.damaged, 0)
+            .with_members(members, cause)
+            .with_no_times(self.untimed))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -378,6 +378,11 @@ impl Reader for NumpressReader {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         self.trace(id)
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        self.uv_matrix()
     }
 
     /// The `method/1` document the mzML carries (written by mzLab); an mzML of another program has none (`{}`: no section).
@@ -419,15 +424,16 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
     open_data(name, data, dim, limits, None)
 }
 
-/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb).
+/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb), with the format of the file that holds
+/// them and whether that file is cut short.
 pub(crate) fn open_data(
     name: String,
     mut data: Box<dyn ReadAt>,
     dim: u64,
     limits: &Limits,
-    external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
+    external: Option<(Box<dyn np_rewrite::Externals>, &'static str, bool)>,
 ) -> Result<Box<dyn Reader>> {
-    let table = scantable::read(&mut data, dim)?;
+    let (table, lost) = scantable::read_written(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {
@@ -459,7 +465,7 @@ pub(crate) fn open_data(
         .rsplit_once('.')
         .map_or(name.as_str(), |(s, _)| s)
         .to_string();
-    let cut = !closed(&mut *data, dim);
+    let cut = cut_mzml(&mut *data, dim)? || external.as_ref().is_some_and(|e| e.2);
     let groups = Mzml::new(Loan(&mut *data), dim)
         .run_head(0)
         .unwrap_or_default();
@@ -476,9 +482,13 @@ pub(crate) fn open_data(
         limits: *limits,
         groups,
         declared: table.declared,
+        damaged: lost.damaged(),
+        untimed: table.no_times,
+        optical: table.optical,
         cut,
         rows: table.rows,
         indice: index,
+        by_id: None,
         traces: None,
         sha1: None,
         last: RefCell::new(None),

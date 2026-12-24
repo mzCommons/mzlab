@@ -85,14 +85,12 @@ fn ms2(o: &mut H, e: &Value) {
             .n(num(k, "apex_rt"), 2)
             .t(" min · ")
             .n(num(k, "n_scans"), 0);
-        o.t(" scans · precursor ")
-            .n(num(k, "precursor"), 4)
-            .t(" · ");
+        o.t(" scans · precursor ").n(num(k, "precursor"), 4).t(", ");
         o.e(text(k, "ion").unwrap_or(""))
             .t(if text(k, "by") == Some("user") {
-                " · linked by the user</p>"
+                ", linked by the user</p>"
             } else {
-                " · automatic</p>"
+                ", automatic</p>"
             });
         if let Some(s) = text(k, "sha256") {
             o.p(true).t("Index <code>").e(s).t("</code></p>");
@@ -106,11 +104,11 @@ fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
         "structure" => {
             o.p(false).t("Neutral mass ").n(num(e, "neutral"), 4);
             if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
+                o.t(", ").e(a);
             }
             let src = e.get("sources").map_or(&[][..], Value::arr);
             for (k, w) in src.iter().filter_map(Value::str).enumerate() {
-                o.t(if k == 0 { " · from " } else { ", " }).e(w);
+                o.t(if k == 0 { ", from " } else { ", " }).e(w);
             }
             o.t("</p>");
         }
@@ -131,10 +129,10 @@ fn facts(o: &mut H, slot: &str, e: &Value, row: &Value) {
         "isotopes" => {
             o.p(false).t("M+1/M ").n(num(e, "iso_m1"), 3);
             if let Some(a) = text(e, "adduct") {
-                o.t(" · ").e(a);
+                o.t(", ").e(a);
             }
             if let Some(n) = num(e, "family_size") {
-                o.t(" · ").n(Some(n), 0).t(" ions in the family");
+                o.t(", ").n(Some(n), 0).t(" ions in the family");
             }
             o.t("</p>");
         }
@@ -204,11 +202,17 @@ fn chart(o: &mut H, slot: &str, c: &Ctx) {
                         None => "polarity not recorded",
                     });
                     if ms2 {
-                        o.t(" · precursor ").n(num(s, "prec"), 4);
+                        let other = s.get("own").and_then(|x| x.bool()) == Some(false);
+                        o.t(if other {
+                            ", MS2 of a co-isolated ion, m/z "
+                        } else {
+                            ", precursor "
+                        });
+                        o.n(num(s, "prec"), 4);
                     } else {
-                        o.t(" · MS1 at ").n(num(s, "rt"), 2).t(" min");
+                        o.t(", MS1 at ").n(num(s, "rt"), 2).t(" min");
                     }
-                    o.t(" · ").e(text(s, "file").unwrap_or("")).t("</p>");
+                    o.t(", ").e(text(s, "file").unwrap_or("")).t("</p>");
                 }
                 None => {
                     o.p(true).t(if ms2 {
@@ -229,7 +233,8 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
     let uv = c.uv.as_ref().filter(|_| slot == "uv");
     // and the structures of a feature-decisions/1 (the accepted one, the drawing of interp/1) fill the Structure slot
     let st = (slot == "structure" && (c.accepted.is_some() || c.structure.is_some())).then_some(c);
-    let state = if uv.is_some() || st.is_some() {
+    let link = (slot == "structure").then_some(&c.change);
+    let state = if uv.is_some() || st.is_some() || link.is_some_and(|l| l.has_formula()) {
         "filled"
     } else {
         text(s, "state").unwrap_or("empty")
@@ -244,6 +249,9 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
         "na" => "<span>– not applicable</span></h2>",
         _ => "<span>○ empty</span></h2>",
     });
+    if let Some(l) = link {
+        l.line(o);
+    }
     if let Some(u) = uv {
         uv::body(o, u);
     } else if let Some(c) = st {
@@ -252,11 +260,11 @@ pub(super) fn section(o: &mut H, s: &Value, c: &Ctx) {
         }
         decide::structures(o, c.accepted.as_ref(), c.structure.as_ref());
     } else if state == "filled" {
-        if let Some(e) = s.get("evidence") {
+        if let Some(e) = s.get("evidence").filter(|e| !e.is_null()) {
             facts(o, slot, e, c.row);
         }
         chart(o, slot, c);
-        if let Some(src) = s.get("source") {
+        if let Some(src) = s.get("source").filter(|x| !x.is_null()) {
             o.p(true)
                 .t("Source: ")
                 .e(text(src, "output").unwrap_or("this table"));

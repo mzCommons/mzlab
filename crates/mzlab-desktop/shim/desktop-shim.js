@@ -6,11 +6,19 @@
   if (!T || !T.core) return;
   window.MZLAB_DESKTOP = true;
   // the system class first of all: the header room for the macOS traffic lights (desktop-titlebar.css) must not depend on anything below
-  const mac = /Macintosh/.test(navigator.userAgent);
+  const mac = /Macintosh/.test(navigator.userAgent), win = /Windows/.test(navigator.userAgent);
   document.documentElement.classList.add(mac ? "desk-mac" : "desk-custom");
+  if (win) document.documentElement.classList.add("desk-win");
   const R = window.MZRESET || window.QQRESET;
   if (R && R.cold()) return;
-  const BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+  // A version installed before #7648 registered the service worker of the site in the Windows window (a trustworthy origin), which then served the program from
+  // its own cache and kept it after an update. Removing the file from the package does not undo a registration a user already has: it goes here, with its caches.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    // only the caches of the service worker of the site (nomi.js: CACHE_APP, CACHE_BIG); the app itself puts nothing in the cache storage
+    if (window.caches) caches.keys().then(ks => ks.filter(k => /^(mzlab|qqq)-(app|big)-/.test(k)).forEach(k => caches.delete(k))).catch(() => {});
+  }
+  const BASE = win ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const tag = id => "application/x-mzlab-file;id=" + id;
 
   // The window's own colours: what the page shows as its background goes to the app, which builds the next window (and sets this one) with it,
@@ -70,15 +78,39 @@
     Object.defineProperty(file, "webkitRelativePath", { value: f.name });
     return file;
   });
-  async function deliver(files, into) {
-    if (!files.length || typeof window.upload !== "function") return;
-    window.upload(files.map(toFile), into);
-  }
+  // files of a folder carry their path: they are grouped (a .D or a Waters .raw is one sample) as on the site; a web part older than this shim has no CartCarica.give
+  const upload = (/** @type {File[]} */ files, /** @type {string} */ into) => {
+    if (!files.length || typeof window.upload !== "function") return undefined;
+    return typeof CartCarica !== "undefined" && CartCarica.give ? CartCarica.give(files, into) : window.upload(files, into);
+  };
+  // a saved Flow result (.flowpkg) opens in the Flow page, as on the site (drop-unico.js): the page reads this one itself, so it gets the bytes, not a stub
+  const saved = f => /\.flowpkg$/i.test(f.name) && !f.err && !f.mzlabZipError;
+  const bytesOf = (/** @type {File} */ stub, len = stub.size) => fetch(BASE + "file?id=" + stub.type.split("=")[1] + "&off=0&len=" + Math.min(len, stub.size));
+  // a structure file dropped on the Draw page is drawn there (drop-unico.js): the page reads it itself too
+  const forDraw = f => /\.(mol|sdf|sd|rxn|cdxml|cdx|ket|smi)$/i.test(f.name) && !f.err && !f.mzlabZipError && document.documentElement.classList.contains("in-draw") && !!window.TPDraw?.files;
+  const openSaved = async (/** @type {File} */ stub) => {
+    const r = await bytesOf(stub);
+    if (r.ok) document.dispatchEvent(new CustomEvent("flowpkg", { detail: new File([await r.blob()], stub.name) }));
+    else upload([toFile({ id: 0, name: stub.name, size: 0, err: await r.text() })], "data");      // moved or not readable: the page says so
+  };
+  const give = async (/** @type {File[]} */ all, /** @type {string} */ into, show = false) => {
+    const drawn = all.filter(forDraw), real = [];
+    let files = all.filter(f => !drawn.includes(f));
+    for (const f of drawn) { const r = await bytesOf(f); if (r.ok) real.push(new File([await r.blob()], f.name)); else files.push(toFile({ id: 0, name: f.name, size: 0, err: await r.text() })); }
+    if (real.length) window.TPDraw.files(real).catch(() => {});      // a start that failed has its own notice
+    files = await import("./own-files.js").then(m => m.take(files, bytesOf, toFile)).catch(() => files);      // libraries and sequences: not samples
+    if (!files.length) return;
+    if (show && files.some(f => !saved(f)) && typeof window.setView === "function") window.setView("data");
+    await upload(files.filter(f => !saved(f)), into);
+    const result = files.find(saved);
+    if (result) await openSaved(result);
+  };
+  const deliver = (files, into, show) => give(files.map(toFile), into, show);
   // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
-  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
+  addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
   // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
-  addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => typeof window.upload === "function" && window.upload(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
+  addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
@@ -101,9 +133,9 @@
     if (!paths.length) return;
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
-    if ((!d || !d.offsetParent) && files.some(f => !/\.dam$/i.test(f.name)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
-    await deliver(files.filter(f => !/\.dam$/i.test(f.name)), "data");
-    await deliver(files.filter(f => /\.dam$/i.test(f.name)), "dam");
+    const lone = f => /\.(dam|exp|lcm)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
+    await deliver(files.filter(f => !lone(f)), "data", !d || !d.offsetParent);      // past the loading screen: open them in the Data view
+    await deliver(files.filter(lone), "dam");
   });
 
   // The page's header is the title bar on every system. macOS: overlay title bar, the traffic lights sit at its left (desktop-titlebar.css), room is given back in full screen.
@@ -127,7 +159,10 @@
       res: '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M5.5 5.5V3h7.5v7.5h-2.5"/>', cls: '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'
     };
     const tr = (/** @type {string} */ k, /** @type {string} */ fb) => { try { const v = window.I18N.t(k); return v && v !== k ? v : fb; } catch (_) { return fb; } };      // names come from lang/ keys; the English literal only if the catalog is not there yet
-    const btn = (id, name, d) => `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
+    // Windows: the glyphs of the system's own caption buttons (its icon font, desktop-titlebar.css); elsewhere the drawings above
+    if (win) Object.assign(ico, { min: "\ue921", max: "\ue922", res: "\ue923", cls: "\ue8bb" });
+    const btn = (id, name, d) => win ? `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><i aria-hidden="true">${d}</i></button>`
+      : `<button type="button" id="win-${id}" aria-label="${name}" title="${name}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
     addEventListener("DOMContentLoaded", async () => {
       for (let i = 0; i < 200 && window.I18N && window.I18N.rest; i++) await new Promise(r => setTimeout(r, 50));      // the names are in the rest of the catalog: no key is asked for too early
       const h = document.querySelector("header");
@@ -138,7 +173,7 @@
       c.innerHTML = btn("min", tr("win.min", "Minimize"), ico.min) + btn("max", tr("win.max", "Maximize"), ico.max) + btn("cls", tr("win.close", "Close"), ico.cls);
       h.appendChild(c);
       const mx = c.querySelector("#win-max");
-      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg").innerHTML = m ? ico.res : ico.max; const t = m ? tr("win.restore", "Restore") : tr("win.max", "Maximize"); mx.title = t; mx.setAttribute("aria-label", t); };
+      const paint = async () => { let m = false; try { m = await W.isMaximized(); } catch (_) { /* optional */ } mx.querySelector("svg,i").innerHTML = m ? ico.res : ico.max; const t = m ? tr("win.restore", "Restore") : tr("win.max", "Maximize"); mx.title = t; mx.setAttribute("aria-label", t); };
       c.addEventListener("click", e => {
         const b = e.target.closest && e.target.closest("button"); if (!b) return;
         if (b.id === "win-min") W.minimize().catch(() => {});
@@ -147,6 +182,7 @@
       });
       try { W.onResized(paint); } catch (_) { /* optional */ }
       paint();
+      if (win) import("./caption.js").then(m => m.mount(T, c)).catch(() => { /* the buttons still work: only the manners of a system bar are lost */ });
     });
   }
 

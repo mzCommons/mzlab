@@ -98,6 +98,69 @@ def lcd(n=12):
                 ("Mass Raw Data/TIC Data", struct.pack("<%dQ" % n, *tic)), ("LSS Raw Data/x", b"\1\2\3")]), tic
 
 
-def qtof():
-    """A container with only a `QTFL RawData` storage: recognised and refused."""
-    return ole([("QTFL RawData/MS Raw Data", b"\1\2\3\4")])
+def pda():
+    """A container with only the UV part: recognised and refused."""
+    return ole([("LSS Raw Data/x", b"\1\2\3")])
+
+
+def _varint(v):
+    b = b""
+    while v > 127:
+        b += bytes([v & 127 | 128]); v >>= 7
+    return b + bytes([v])
+
+
+def _msg(*fields):
+    """A message in the wire format of protocol buffers: (field, int or bytes)."""
+    return b"".join(_varint(f << 3) + _varint(v) if isinstance(v, int) else _varint(f << 3 | 2) + _varint(len(v)) + v for f, v in fields)
+
+
+def qtof(n=12):
+    """`n` survey scans of a Q-TOF `.lcd` (m/z 100-400, two peaks), centroids and profiles, positive; sqrt(m/z) = raw time / 10^13. Returns the sum of the profile intensities (counts x 100 / 50) of each scan. The Rust tests write the same layout (tests/common/shimadzu_qtof.rs)."""
+    slope, width, block = 1e-13, 1 << 32, 512
+    def at(mz): return round(mz ** 0.5 / slope / width)
+    first, last = at(100), at(400)
+    b0, b1 = first // block, last // block + 1
+    def head(i, profile, size, w):
+        h = bytearray(64)
+        struct.pack_into("<I", h, 0, i + 1); struct.pack_into("<II", h, 0x14, i, size)
+        struct.pack_into("<HHHHI", h, 0x1C, 1, 1, 0, profile, w); struct.pack_into("<IIII", h, 0x28, first, last, b0, b1)
+        return bytes(h)
+    p, c, pi, ci, sums, tic = b"", b"", b"", b"", b"", []
+    for i in range(n):
+        peaks = [(at(150) + i, (20, 1000 + i, 40)), (at(220) + i, (40, 2000 + i, 80))]
+        pi += struct.pack("<Q12xI", len(p), 1); ci += struct.pack("<Q12xI", len(c), 1)
+        words, bin_ = [], b0 * block
+        for start, ys in peaks + [(b1 * block, ())]:
+            while bin_ < start:
+                k = min(start - bin_, 256); words.append(0x800000 | k - 1); bin_ += k
+            if ys: words += [2, *ys]; bin_ += 3
+        data = bytes(16 + -(-2 * (b1 - b0) // 16) * 16) + b"".join(struct.pack("<I", w)[:3] for w in words)
+        p += head(i, 1, len(data), 3) + data
+        data = b"".join(struct.pack("<Q", (s + 1) * width) for s, _ in peaks) + b"".join(struct.pack("<I", y[1]) for _, y in peaks)
+        c += head(i, 0, len(data), 4) + data
+        sums += struct.pack("<Q", sum(sum(y) for _, y in peaks)); tic.append(2 * sum(sum(y) for _, y in peaks))
+    event = _msg((10, 71), (20, 1), (30, 1), (80, 100 * 10**9), (90, 400 * 10**9), (140, 50))
+    table = _msg(*[(20, _msg((10, mz * 10**9), (20, round(mz ** 0.5 / slope)))) for mz in (100, 225, 400)])
+    return ole([("QTFL RawData/Profile Data", p), ("QTFL RawData/Profile Index", pi), ("QTFL RawData/Profile TIC", sums), ("QTFL RawData/Centroid Data", c), ("QTFL RawData/Centroid Index", ci),
+                ("QTFL RawData/Retention Time", b"".join(struct.pack("<I8x", 1000 * i) for i in range(n))),
+                ("QTFL RawData/Mass Parameters", bytes(64) + _msg((80, _msg((10, _msg((10, 71), (20, 1))))), (120, _msg((10, event))))),
+                ("LCMSQTOF Tuning/TOF Calibration Table", _msg((10, table), (10, table), (10, table)))]), tic
+
+
+def ittof(n=12):
+    """`n` survey scans of an LCMS-IT-TOF `.lcd` (two peaks), profiles, positive; sqrt(m/z) = 0.1 + sample / 1000. Returns the total of each scan. The Rust tests write the same layout (tests/common/shimadzu_ittof.rs)."""
+    start, samples = 9000, 20000
+    raw, index, tic = b"", b"", []
+    for i in range(n):
+        ys = [(10 + i, 50 + i, 20), (30, 200 + 5 * i, 40)]
+        words = [3000, 0x8003, *ys[0], 4997, 0x8003, *ys[1], samples - 8003, 0x8000]
+        total = 128 * sum(map(sum, ys)); tic.append(total)
+        h = bytearray(256)
+        struct.pack_into("<IIII", h, 0, i, i, 1000 * i, 1000 * i); struct.pack_into("<HHHH", h, 16, 0, 0, 0, 1)
+        struct.pack_into("<II", h, 144, samples, start); struct.pack_into("<H", h, 154, 128); struct.pack_into("<IQ", h, 164, len(words), total)
+        index += struct.pack("<IIIi", len(raw), 0, i, -1); raw += bytes(h) + struct.pack("<%dH" % len(words), *words)
+    masses = (150, 300, 450, 600, 750)
+    tuning = bytearray(8000); struct.pack_into("<5I", tuning, 3022, *[m * 10**5 for m in masses])
+    struct.pack_into("<5d", tuning, 3022 + 128, *[(m ** 0.5 - 0.1) * 1000 for m in masses])
+    return ole([("Mass Raw Data/MS Raw Data", b""), ("TTFL Tuning/Tuning Result 01", bytes(tuning)), ("TTFL Raw Data/Data Index", index), ("TTFL Raw Data/MS Raw Data", raw)]), tic

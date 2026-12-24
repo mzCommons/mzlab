@@ -19,21 +19,70 @@ fn info_json(items: &[(&str, &str)]) -> Vec<u8> {
 }
 
 #[test]
-fn a_file_with_scans_of_both_polarities_is_left_out_and_said() {
-    let both = mzlab_core::flow::facts_of_info(
-        "mixed.mzML",
-        "mzml",
-        None,
-        &info_json(&[("full", "positive"), ("full", "negative")]),
-    )
-    .unwrap();
+fn a_file_with_scans_of_both_polarities_is_in_a_group_for_each() {
+    let items = [("full", "positive"), ("full", "negative")];
+    let info = info_json(&items);
+    let both = mzlab_core::flow::facts_of_info("mixed.mzML", "mzml", None, &info).unwrap();
     assert_eq!(both.polarity, vec![-1, 1]);
-    let a = run(&[both, f("ok.mzML", "dda", "hr", 1)], "auto");
-    assert_eq!(a.groups.len(), 1);
-    assert!(a
-        .skipped
-        .iter()
-        .any(|s| s.file == "mixed.mzML" && s.reason == "both_polarities"));
+    let a = run(&[both.clone(), f("ok.mzML", "full", "hr", 1)], "auto");
+    let of = |p: i8| a.groups.iter().find(|g| g.polarity == p).unwrap();
+    assert!(of(1).files.iter().any(|n| n == "mixed.mzML"));
+    assert_eq!(of(-1).files, ["mixed.mzML"]);
+    let note = "1 of 1 files hold scans of both polarities: this group reads the negative ones";
+    assert!(of(-1).notes.iter().any(|n| n == note));
+    // a preset that does not take it leaves it out once
+    let a = run(&[both], "mrm");
+    assert!(a.groups.is_empty());
+    assert_eq!(a.skipped.len(), 1);
+}
+
+#[test]
+fn a_file_without_a_polarity_is_positive_when_it_says_electron_ionization_else_the_user_answers() {
+    let read = |extra: &str| {
+        let doc = String::from_utf8(info_json(&[("full", "unknown")])).unwrap();
+        let doc = doc.replace("\"instrument\"", &format!("{extra}\"instrument\""));
+        mzlab_core::flow::facts_of_info("a.mzML", "mzml", None, doc.as_bytes()).unwrap()
+    };
+    let said = |a: &mzlab_core::flow::auto::Auto| {
+        let g = &a.groups[0];
+        let d = g.decisions.iter().find(|d| d.param == "polarity").unwrap();
+        assert!(g.notes.contains(&d.reason), "{:?}", g.notes);
+        (g.polarity, d.reason.clone())
+    };
+    let gc = read("\"ei\":true,");
+    assert_eq!(
+        (gc.polarity.as_slice(), gc.polarity_from.as_str()),
+        (&[1][..], "ei")
+    );
+    let (p, why) = said(&run(std::slice::from_ref(&gc), "auto"));
+    assert!(
+        p == 1 && why.contains("deduced from electron ionization"),
+        "{why}"
+    );
+
+    let mut mute = read("");
+    assert_eq!(
+        run(std::slice::from_ref(&mute), "auto").skipped[0].reason,
+        "unknown_polarity"
+    );
+    mute.answer_polarity(-1);
+    let (p, why) = said(&run(std::slice::from_ref(&mute), "auto"));
+    assert!(
+        p == -1 && why.contains("negative is the answer of the user"),
+        "{why}"
+    );
+
+    // a file that declares its polarity keeps it, and its plan does not change
+    let declared = f("ok.mzML", "dda", "hr", 1);
+    let mut asked = declared.clone();
+    asked.answer_polarity(-1);
+    assert_eq!(asked, declared);
+    let r = run(&[declared], "auto");
+    assert!(
+        !r.groups[0].notes.iter().any(|n| n.contains("polarity")),
+        "{:?}",
+        r.groups[0].notes
+    );
 }
 
 #[test]
@@ -129,4 +178,85 @@ fn an_unreadable_file_is_left_out_and_the_others_are_planned() {
     let o = super::run(vec![junk.to_string_lossy().into_owned(), "--json".into()]);
     assert_ne!(o.code, 0);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn when_every_file_is_left_out_auto_and_batch_say_which_and_why() {
+    let good = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../mzlab/web/esempi/HRMS-0min.mzML");
+    let args = || {
+        let file = good.to_string_lossy().into_owned();
+        [&file, "--preset", "mrm", "--json", "--dry-run"].map(String::from)
+    };
+    for (name, o) in [
+        ("auto", super::run(args().to_vec())),
+        ("batch", super::super::flow_batch::run(args().to_vec())),
+    ] {
+        assert_ne!(o.code, 0, "{name}");
+        for part in [
+            "1 of 1 files left out",
+            "HRMS-0min.mzML: preset_mismatch",
+            "--preset",
+        ] {
+            assert!(o.stderr.contains(part), "{name}: {}", o.stderr);
+        }
+    }
+}
+
+#[test]
+fn no_plan_names_every_file_and_what_the_preset_takes() {
+    let files = [f("a.mzML", "sim", "hr", 1), f("b.mzML", "mrm", "hr", 1)];
+    let text = super::none_planned(&run(&files, "q1"));
+    for part in [
+        "2 of 2 files left out",
+        "  a.mzML: preset_mismatch, preset q1 does not take sim at hr resolution; it takes full, dda, sim, epi, ms2-targeted at lr resolution\n",
+        "  b.mzML: preset_mismatch, preset q1 does not take mrm at hr resolution",
+    ] {
+        assert!(text.contains(part), "{text}");
+    }
+    // the choice of the program says the same as the preset asked by name
+    let auto = super::none_planned(&run(&files[..1], "auto"));
+    assert!(
+        auto.contains("it takes full, dda, ms2-targeted at hr"),
+        "{auto}"
+    );
+}
+
+#[test]
+fn a_library_that_no_step_reads_is_said_with_the_reason() {
+    let notes = |acq: &str, res: &str, library: bool| {
+        let lib = Library {
+            name: "lib.mzlib".into(),
+            sha256: "ab".repeat(32),
+            bytes: Some(5),
+        };
+        let opts = Options {
+            preset: "auto".into(),
+            libraries: library.then_some(lib).into_iter().collect(),
+            ..Options::default()
+        };
+        let a = compile(&[f("a.mzML", acq, res, 1)], &opts, &crate::flow::steps()).unwrap();
+        let list = a.groups[0].notes.iter();
+        let said: Vec<_> = list.filter(|n| n.contains("library")).cloned().collect();
+        let text = super::text_of(&a);
+        assert!(said
+            .iter()
+            .all(|n| text.contains(&format!("  note: {n}\n"))));
+        said.join("; ")
+    };
+    let (q1, mrm) = ("preset q1 has no library", "preset mrm has no library");
+    for (acq, res, said) in [
+        ("full", "lr", q1),
+        ("mrm", "lr", mrm),
+        ("full", "hr", "no MS2"),
+    ] {
+        let n = notes(acq, res, true);
+        assert!(
+            n.contains("the library is not used") && n.contains(said),
+            "{acq} {res}: {n}"
+        );
+        assert_eq!(notes(acq, res, false), "", "{acq} {res}");
+    }
+    assert_eq!(notes("dda", "hr", true), "");
+    assert!(notes("dda", "hr", false).contains("no library given"));
 }

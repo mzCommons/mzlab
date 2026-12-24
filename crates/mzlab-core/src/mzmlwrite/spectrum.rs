@@ -1,7 +1,7 @@
 //! What a spectrum header carries beyond the points: the precursor chain (`<precursorList>`) and the cvParams of `<spectrum>` and `<scan>`.
 //! Used by `spectrum_head` and filled by the readers through `SpectrumExtra` (`Lettore::extra_mzml`, `Lettore::scan_extra`).
 
-use super::{cv_into, esc_into, mz_cv_into, unit_cv_str_into};
+use super::{cv_into, esc_into, mz_cv_into, unit_cv_into, unit_cv_str_into};
 
 /// A cvParam with an optional unit: accession, name, value and (accession, name) of the unit (`UO:` units get `unitCvRef="UO"`, the others `MS`).
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -143,7 +143,8 @@ pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
                 cv_into(s, "MS:1000041", "charge state", z);
             }
             if let Some(i) = p.intensity {
-                cv_into(s, "MS:1000042", "peak intensity", i);
+                let (acc, name) = ("MS:1000042", "peak intensity");
+                unit_cv_into(s, acc, name, i, "MS:1000131", "number of detector counts");
             }
             s.push_str("</selectedIon></selectedIonList>");
         }

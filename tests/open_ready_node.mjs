@@ -31,7 +31,7 @@ function nativo() {
   const prefetch = () => n.pre({ op: "natprefetch", id: 1, key: "k", sid: 2, members: nat.members, ranges: {}, tag: "2" }, copies, () => "cancelled", () => {});
   const x = () => n.pre({ op: "natunprefetch", key: "k", sids: null, end: true }, copies, () => "cancelled", () => {});
   const open = async name => { seen.gets.length = 0; seen.lists = 0; const c0 = { ...n.counts }; await n.put({ name, nat }, () => {}); return { stub: await files.get(name).text(), gets: [...seen.gets], lists: seen.lists, checked: n.counts.checked - c0.checked, ready: n.counts.ready - c0.ready }; };
-  return { n, nat, files, prefetch, x, open };
+  return { n, nat, files, ARCH, prefetch, x, open };
 }
 const stores = [PREFIX + "k~a.wiff", PREFIX + "k~a.wiff.scan"];
 let before;
@@ -54,7 +54,8 @@ let before;
   const two = await w.open("t.mzML"); assert.strictEqual(two.checked, 0); assert.strictEqual(two.lists, 0);
   // X after the opening: the stores a stub uses stay and stay ready; the sweep that removes them makes them not ready
   await w.x(); assert.strictEqual(w.n.ready(w.nat), true);
-  await w.n.sweep(["old.mzML"]); assert.ok(!w.files.has(stores[1])); assert.strictEqual(w.n.ready(w.nat), false);
+  for (const n of ["s.mzML", "t.mzML"]) { w.files.delete(n); w.n.forget(n); }
+  await w.n.sweep(); assert.ok(!w.files.has(stores[1])); assert.strictEqual(w.n.ready(w.nat), false);
 }
 { // X before Open, then the dialog reopened: after X the opening checks again; after the reload it skips again
   const w = nativo(); await w.prefetch(); await w.x();
@@ -62,6 +63,23 @@ let before;
   const a = await w.open("s.mzML"); assert.strictEqual(a.checked, 2); assert.strictEqual(a.stub, before.stub);
   w.files.delete("s.mzML"); await w.prefetch(); assert.strictEqual(w.n.ready(w.nat), true);
   const b = await w.open("s.mzML"); assert.strictEqual(b.checked, 0); assert.strictEqual(b.stub, before.stub);
+}
+{ // the sweep after «Cancel»: a member the stopped builder still holds is tried again until it goes; one that a stub takes meanwhile, or whose dataset is being copied, stays
+  const w = nativo(), [wiff, scan] = stores, rm = w.ARCH.remove; let refused = 0;
+  w.ARCH.remove = async (k, n) => n === scan && refused < 2 ? (refused++, false) : rm(k, n);
+  await w.n.sweep(); assert.strictEqual(refused, 2); assert.ok(!w.files.has(scan) && w.files.has(wiff));
+  w.files.set(scan, { size: 20 }); refused = 0;
+  w.ARCH.remove = async (k, n) => { refused++; await w.open("s.mzML"); return false; };
+  await w.n.sweep(); assert.strictEqual(refused, 1); assert.ok(w.files.has(scan), "the new stub keeps it");
+  const v = nativo(), request = navigator.locks.request; navigator.locks.request = async (_n, _o, fn) => fn(null);
+  await v.n.sweep(); assert.ok(v.files.has(wiff) && v.files.has(scan));
+  // another tab writes its stub after the list of the unused members and before the lock is given: at the first try already, its members stay
+  const o = nativo(), stub = name => new File([before.stub], name); navigator.locks.request = async (_n, _o, fn) => { o.files.set("other.mzML", stub("other.mzML")); return fn({}); };
+  await o.n.sweep(); assert.ok(o.files.has(scan) && o.files.has(wiff), "the stub of the other tab keeps its members");
+  // the same name written again by the other tab for these members: the stub this tab read before does not count
+  const q = nativo(); q.files.set("s.mzML", new File(["<mzML/>".repeat(10)], "s.mzML")); await q.n.stubOf("s.mzML");
+  navigator.locks.request = async (_n, _o, fn) => { q.files.set("s.mzML", stub("s.mzML")); return fn({}); };
+  await q.n.sweep(); navigator.locks.request = request; assert.ok(q.files.has(scan), "the stub is read afresh");
 }
 { // a new session (forgetAll) or the boot clean-up forgets what was ready
   const w = nativo(); await w.prefetch(); w.n.forgetAll(); assert.strictEqual(w.n.ready(w.nat), false);

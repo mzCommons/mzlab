@@ -10,12 +10,15 @@ use super::evidence_svg::{reference_rel, rows, svg, Plot, RefDraw, PLOT_COLUMNS}
 use super::matching::{compare, Kind, Ms2};
 use super::proposal::{Proposal, Reference, View};
 use super::settings::ReviewSettings;
+use crate::attributio::annotate::decide::feature_keys;
 use crate::attributio::annotate::{AnnotationSettings, Feature};
 use crate::attributio::error::Result;
 use crate::attributio::export::pyfmt::py_float;
 use crate::attributio::frame::to_csv;
 use crate::attributio::io::Io;
-use crate::attributio::readers::feature_decisions::{same_feature, DecisionTable};
+use crate::attributio::readers::feature_decisions::{
+    may_be_one, owners, same_feature, DecisionTable,
+};
 
 pub use crate::attributio::export::VERSION as APP_VERSION;
 
@@ -83,6 +86,7 @@ pub struct Decided {
 /// The features whose last level decision is `2b` or `2`.
 pub fn decided_features(d: &DecisionTable, features: &[Feature]) -> Vec<Decided> {
     let mut out = Vec::new();
+    let owner = owners(&feature_keys(features), d);
     for (k, f) in features.iter().enumerate() {
         let key = DecisionTable {
             columns: ["pol", "feature_id", "mz", "rt"].map(String::from).to_vec(),
@@ -94,7 +98,7 @@ pub fn decided_features(d: &DecisionTable, features: &[Feature]) -> Vec<Decided>
             ]],
         };
         let mine: Vec<usize> = (0..d.len())
-            .filter(|&r| same_feature(d, r, &key, 0))
+            .filter(|&r| may_be_one(owner[r], Some(f.id)) && same_feature(d, r, &key, 0))
             .collect();
         let with_level: Vec<usize> = mine
             .iter()

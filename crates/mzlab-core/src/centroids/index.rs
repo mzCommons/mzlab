@@ -29,25 +29,27 @@ pub fn profile_share<R: ReadAt>(index: &Index<R>, level: u8, probe: usize) -> (u
         .fold((0, 0), |(n, p), s| (n + 1, p + usize::from(s.profile)))
 }
 
-/// The section of each scan and its position in it (scans of one level and polarity, in table order).
+/// The section of each scan and its position in it (scans of one level and polarity, in table order). A scan that does not say its polarity is in the
+/// sections of both, as the index builder puts it there: one section when no scan of the level says it.
 fn places(index: &Index<impl ReadAt>) -> Result<Vec<(usize, usize)>> {
+    let missing = || Error::new("err.file.index").with("detail", "section");
     let mut count = vec![0usize; index.sections.len()];
     let mut out = Vec::with_capacity(index.scans.len());
     for s in index.scans.iter() {
-        let p = match s.polarity {
-            1 => "+",
-            -1 => "-",
-            _ => "?",
+        let signs: &[i8] = match s.polarity {
+            1 => &[1],
+            -1 => &[-1],
+            _ => &[1, -1],
         };
-        let key = format!("{}/{p}", s.level);
-        let si = index
-            .keys
-            .iter()
-            .find(|(n, _)| *n == key)
-            .map(|(_, i)| *i)
-            .ok_or_else(|| Error::new("err.file.index").with("detail", "section"))?;
-        out.push((si, count[si]));
-        count[si] += 1;
+        let (mut place, mut last) = (None, None);
+        for &p in signs {
+            let si = index.section_of(s.level, Some(p)).ok_or_else(missing)?;
+            if last.replace(si) != Some(si) {
+                place.get_or_insert((si, count[si]));
+                count[si] += 1;
+            }
+        }
+        out.push(place.ok_or_else(missing)?);
     }
     if count
         .iter()
@@ -61,7 +63,7 @@ fn places(index: &Index<impl ReadAt>) -> Result<Vec<(usize, usize)>> {
                     .any(|(n, k)| *k == i && !n.ends_with("/all"))
         })
     {
-        return Err(Error::new("err.file.index").with("detail", "section"));
+        return Err(missing());
     }
     Ok(out)
 }

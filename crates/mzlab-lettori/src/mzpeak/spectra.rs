@@ -1,8 +1,9 @@
 //! The spectra of the run as mzML: one `<spectrum>` per row of `spectra_metadata`, with its scans, precursors and selected ions joined by `source_index`.
 //! The arrays are one placeholder per spectrum (`MS:1002841` = `data:N` or `peaks:N`) that `fill::Fill` replaces with the real arrays when the reader asks for the spectrum.
-use std::collections::HashMap;
 use std::fmt::Write;
 
+use super::auxiliary::Aux;
+use super::child::{Precursors, Scans};
 use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::table::{PVal, Param, Table};
@@ -72,7 +73,7 @@ pub fn standard_scans() -> Vec<Mapped> {
     ]
 }
 
-fn num(v: f64) -> String {
+pub fn num(v: f64) -> String {
     if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{}", v as i64)
     } else {
@@ -138,19 +139,6 @@ pub fn mapped_rows(t: &Table, cols: &[Mapped]) -> Vec<String> {
     rows
 }
 
-/// The rows of a child table by `source_index`.
-fn by_source(t: Option<&Table>) -> HashMap<i64, Vec<usize>> {
-    let mut m: HashMap<i64, Vec<usize>> = HashMap::new();
-    if let Some(t) = t {
-        for (i, s) in t.ints("source_index").into_iter().enumerate() {
-            if let Some(s) = s {
-                m.entry(s).or_default().push(i);
-            }
-        }
-    }
-    m
-}
-
 pub struct Inputs<'a> {
     pub meta: &'a Table,
     pub scans: Option<&'a Table>,
@@ -158,16 +146,13 @@ pub struct Inputs<'a> {
     pub ions: Option<&'a Table>,
     pub meta_cols: Vec<Mapped>,
     pub scan_cols: Vec<Mapped>,
-    /// A signal file exists for profile data / for peaks, and how many arrays each gives per spectrum.
-    pub data_arrays: Option<usize>,
-    pub peak_arrays: Option<usize>,
+    /// The arrays that the signal file of profile data / of peaks gives per spectrum (`None`: no file).
+    pub data_arrays: Option<Vec<&'a str>>,
+    pub peak_arrays: Option<Vec<&'a str>>,
 }
 
-pub struct Spectra {
-    pub xml: String,
-    /// The spacing model of each spectrum (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
-    pub models: Vec<Vec<f64>>,
-}
+/// Spectra written before the size of the whole text is estimated.
+const SAMPLE: usize = 256;
 
 /// The array list of a spectrum: placeholders when the data of `source` have `n` arrays per spectrum, else an empty list.
 fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
@@ -180,7 +165,9 @@ fn array_list(source: &str, n: Option<usize>, k: usize) -> String {
     }
 }
 
-pub fn build(i: &Inputs) -> Spectra {
+/// Adds the `<spectrum>` elements to `xml`, without their list, and gives the spacing model of each spectrum
+/// (`polynomial_delta_coordinate_interpolation_parameters`), for null marking.
+pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
     let m = i.meta;
     let (ids, pol, repr) = (
         m.texts("id"),
@@ -192,24 +179,32 @@ pub fn build(i: &Inputs) -> Spectra {
         m.ints("number_of_peaks"),
         m.texts("data_processing_id"),
     );
-    let (own, scan_own) = (
-        mapped_rows(m, &i.meta_cols),
-        i.scans.map(|s| mapped_rows(s, &i.scan_cols)),
-    );
+    let own = mapped_rows(m, &i.meta_cols);
     let extra = m.params("parameters");
-    let scan_rows = by_source(i.scans);
-    let (prec_rows, ion_rows) = (by_source(i.prec), prec_ions(i.ions));
-    let mut xml = format!("<spectrumList count=\"{}\">", m.rows);
+    let scans = i.scans.map(|s| Scans::new(s, mapped_rows(s, &i.scan_cols)));
+    let precursors = i.prec.map(|p| Precursors::new(p, i.ions));
+    let start = xml.len();
     for k in 0..m.rows {
+        // room for all the spectra from the size of the first ones: a text that doubles takes three times its size for a moment
+        if k == SAMPLE {
+            let each = (xml.len() - start) / SAMPLE + 1;
+            let _ = xml.try_reserve((each + each / 16).saturating_mul(m.rows - SAMPLE));
+        }
         let (pts, pk) = (
             n_data[k].unwrap_or(0).max(0),
             n_peaks[k].unwrap_or(0).max(0),
         );
         let profile = repr[k].as_deref() == Some("MS:1000128");
         let source = match (profile, pts > 0, pk > 0) {
-            (true, true, _) | (false, true, false) => ("data", pts, i.data_arrays),
-            (_, _, true) => ("peaks", pk, i.peak_arrays),
+            (true, true, _) | (false, true, false) => ("data", pts, i.data_arrays.as_deref()),
+            (_, _, true) => ("peaks", pk, i.peak_arrays.as_deref()),
             _ => ("", 0, None),
+        };
+        let cols = source.2.unwrap_or_default();
+        let points = if cols.is_empty() { 0 } else { source.1 };
+        let list = match aux.fit(k, cols, points as usize) + cols.len() {
+            n if points > 0 => (source.0, Some(n)),
+            n => ("aux", (n > 0).then_some(n)),
         };
         let id = ids[k].clone().unwrap_or_else(|| format!("index={k}"));
         let _ = write!(
@@ -225,238 +220,23 @@ pub fn build(i: &Inputs) -> Spectra {
         xml.push_str(&own[k]);
         xml.push_str(&polarity_xml(pol[k]));
         extra[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
-        scans_xml(
-            &mut xml,
-            i,
-            scan_rows.get(&(k as i64)),
-            scan_own.as_deref(),
-            &id,
-        );
-        precursors_xml(&mut xml, i, prec_rows.get(&(k as i64)), &ion_rows);
-        xml.push_str(&array_list(source.0, source.2, k));
+        if let Some(s) = &scans {
+            s.write(xml, k, &id);
+        }
+        if let Some(p) = &precursors {
+            p.write(xml, k);
+        }
+        xml.push_str(&array_list(list.0, list.1, k));
         xml.push_str("</spectrum>");
     }
-    xml.push_str("</spectrumList>");
-    let models = if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {
+    if m.has("polynomial_delta_coordinate_interpolation_parameters.list.item") {
         m.list_f64("polynomial_delta_coordinate_interpolation_parameters.list.item")
     } else {
         vec![Vec::new(); m.rows]
-    };
-    Spectra { xml, models }
+    }
 }
 
 /// The array placeholder that `fill::Fill` replaces.
 pub fn placeholder(kind: &str, k: usize) -> String {
     format!("<binaryDataArray encodedLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1002841\" name=\"external HDF5 dataset\" value=\"{kind}:{k}\"/><binary/></binaryDataArray>")
-}
-
-fn prec_ions(t: Option<&Table>) -> HashMap<(i64, i64), Vec<usize>> {
-    let mut m: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-    if let Some(t) = t {
-        let (s, p) = (t.ints("source_index"), t.ints("precursor_index"));
-        for i in 0..t.rows {
-            if let (Some(s), Some(p)) = (s[i], p[i]) {
-                m.entry((s, p)).or_default().push(i);
-            }
-        }
-    }
-    m
-}
-
-fn scans_xml(
-    xml: &mut String,
-    i: &Inputs,
-    rows: Option<&Vec<usize>>,
-    own: Option<&[String]>,
-    id: &str,
-) {
-    let (Some(rows), Some(t)) = (rows, i.scans) else {
-        return;
-    };
-    let (cfg, lo, hi) = (
-        t.ints("instrument_configuration_id"),
-        t.list_f64("scan_windows.list.item.scan_window_lower_limit"),
-        t.list_f64("scan_windows.list.item.scan_window_upper_limit"),
-    );
-    let params = t.params("parameters");
-    let _ = write!(xml, "<scanList count=\"{}\"><cvParam cvRef=\"MS\" accession=\"MS:1000795\" name=\"no combination\" value=\"\"/>", rows.len());
-    for &r in rows {
-        xml.push_str("<scan");
-        if let Some(c) = cfg[r] {
-            let _ = write!(xml, " instrumentConfigurationRef=\"{c}\"");
-        }
-        let _ = write!(xml, " spectrumRef=\"{}\">", esc(id));
-        xml.push_str(&own.map(|o| o[r].clone()).unwrap_or_default());
-        params[r].iter().for_each(|p| xml.push_str(&param_xml(p)));
-        if let Some((l, h)) = lo
-            .get(r)
-            .zip(hi.get(r))
-            .filter(|(l, h)| !l.is_empty() && l.len() == h.len())
-        {
-            let _ = write!(xml, "<scanWindowList count=\"{}\">", l.len());
-            for (a, b) in l.iter().zip(h) {
-                let w = |acc: &str, name: &str, v: f64| {
-                    param_xml(&Param {
-                        accession: Some(acc.into()),
-                        name: name.into(),
-                        value: Some(PVal::Text(num(v))),
-                        unit: Some("MS:1000040".into()),
-                    })
-                };
-                let _ = write!(
-                    xml,
-                    "<scanWindow>{}{}</scanWindow>",
-                    w("MS:1000501", "scan window lower limit", *a),
-                    w("MS:1000500", "scan window upper limit", *b)
-                );
-            }
-            xml.push_str("</scanWindowList>");
-        }
-        xml.push_str("</scan>");
-    }
-    xml.push_str("</scanList>");
-}
-
-/// The target and the offsets of an isolation window (m/z), each when the file gives it.
-fn isolation_terms(v: [Option<f64>; 3]) -> String {
-    let terms = [
-        ("MS:1000827", "isolation window target m/z"),
-        ("MS:1000828", "isolation window lower offset"),
-        ("MS:1000829", "isolation window upper offset"),
-    ];
-    let one = |(acc, name): (&str, &str), v: Option<f64>| {
-        v.map(|v| {
-            param_xml(&Param {
-                accession: Some(acc.into()),
-                name: name.into(),
-                value: Some(PVal::Text(num(v))),
-                unit: Some("MS:1000040".into()),
-            })
-        })
-        .unwrap_or_default()
-    };
-    terms.iter().zip(v).map(|(t, v)| one(*t, v)).collect()
-}
-
-/// The dissociation method and the collision energy of an activation.
-fn activation_terms(method: Option<&str>, energy: Option<f64>) -> String {
-    let mut o = String::new();
-    if let Some(d) = method {
-        o.push_str(&param_xml(&Param {
-            accession: Some(d.into()),
-            name: names::name(d).into(),
-            value: None,
-            unit: None,
-        }));
-    }
-    if let Some(e) = energy {
-        o.push_str(&param_xml(&Param {
-            accession: Some("MS:1000045".into()),
-            name: "collision energy".into(),
-            value: Some(PVal::Text(num(e))),
-            unit: Some("UO:0000266".into()),
-        }));
-    }
-    o
-}
-
-fn precursors_xml(
-    xml: &mut String,
-    i: &Inputs,
-    rows: Option<&Vec<usize>>,
-    ions: &HashMap<(i64, i64), Vec<usize>>,
-) {
-    let (Some(rows), Some(t)) = (rows, i.prec) else {
-        return;
-    };
-    let (src, pidx, pid) = (
-        t.ints("source_index"),
-        t.ints("precursor_index"),
-        t.texts("precursor_id"),
-    );
-    let iso = [
-        t.f64s("isolation_window.isolation_window_target"),
-        t.f64s("isolation_window.isolation_window_lower_offset"),
-        t.f64s("isolation_window.isolation_window_upper_offset"),
-    ];
-    let (dm, ce) = (
-        t.texts("activation.dissociation_method"),
-        t.f64s("activation.collision_energy"),
-    );
-    let (iso_params, act_params) = (
-        t.params("isolation_window.parameters"),
-        t.params("activation.parameters"),
-    );
-    let _ = write!(xml, "<precursorList count=\"{}\">", rows.len());
-    for &r in rows {
-        xml.push_str("<precursor");
-        if let Some(p) = &pid[r] {
-            let _ = write!(xml, " spectrumRef=\"{}\"", esc(p));
-        }
-        xml.push_str("><isolationWindow>");
-        let iso_r = [iso[0][r], iso[1][r], iso[2][r]];
-        xml.push_str(&isolation_terms(iso_r));
-        iso_params[r]
-            .iter()
-            .for_each(|p| xml.push_str(&param_xml(p)));
-        xml.push_str("</isolationWindow>");
-        if let (Some(s), Some(p)) = (src[r], pidx[r]) {
-            selected_ions(xml, i.ions, ions.get(&(s, p)));
-        }
-        xml.push_str("<activation>");
-        xml.push_str(&activation_terms(dm[r].as_deref(), ce[r]));
-        act_params[r]
-            .iter()
-            .for_each(|p| xml.push_str(&param_xml(p)));
-        xml.push_str("</activation></precursor>");
-    }
-    xml.push_str("</precursorList>");
-}
-
-fn selected_ions(xml: &mut String, t: Option<&Table>, rows: Option<&Vec<usize>>) {
-    let (Some(t), Some(rows)) = (t, rows) else {
-        return;
-    };
-    let (mz, z, inten) = (
-        t.f64s("selected_ion_mz"),
-        t.ints("charge_state"),
-        t.f64s("peak_intensity"),
-    );
-    let params = t.params("parameters");
-    let _ = write!(xml, "<selectedIonList count=\"{}\">", rows.len());
-    for &r in rows {
-        xml.push_str("<selectedIon>");
-        let put = |acc: &str, name: &str, v: Option<f64>, unit: Option<&str>| {
-            v.map(|v| {
-                param_xml(&Param {
-                    accession: Some(acc.into()),
-                    name: name.into(),
-                    value: Some(PVal::Text(num(v))),
-                    unit: unit.map(String::from),
-                })
-            })
-            .unwrap_or_default()
-        };
-        xml.push_str(&put(
-            "MS:1000744",
-            "selected ion m/z",
-            mz[r],
-            Some("MS:1000040"),
-        ));
-        xml.push_str(&put(
-            "MS:1000041",
-            "charge state",
-            z[r].map(|v| v as f64),
-            None,
-        ));
-        xml.push_str(&put(
-            "MS:1000042",
-            "peak intensity",
-            inten[r],
-            Some("MS:1000131"),
-        ));
-        params[r].iter().for_each(|p| xml.push_str(&param_xml(p)));
-        xml.push_str("</selectedIon>");
-    }
-    xml.push_str("</selectedIonList>");
 }

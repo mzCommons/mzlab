@@ -437,7 +437,7 @@ pub(super) fn hydrolysable(m: &Mol, k: usize) -> &'static str {
     "cut"
 }
 
-/// `{"formula", "atoms", "groups":[..], "fragments":[..], "cuts":[{"a","b","kind","products":[..]}]}`: what the page needs from a SMILES.
+/// `{"formula", "atoms", "groups":[..], "fragments":[..], "pieces":[[..],[..],[..]], "cuts":[{"a","b","kind","products":[..]}]}`: what the page needs from a SMILES.
 pub fn analyse_json(smiles: &str) -> Result<String> {
     let m = Mol::parse(smiles)?;
     let mut o = Out::default();
@@ -460,6 +460,12 @@ pub fn analyse_json(smiles: &str) -> Result<String> {
     strs(&mut o, &groups);
     o.raw(",\"fragments\":");
     strs(&mut o, &m.fragment_formulas());
+    o.raw(",\"pieces\":[");
+    for (i, k) in m.pieces().iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        strs(&mut o, k);
+    }
+    o.raw("]");
     o.raw(",\"cuts\":[");
     for (i, c) in m.cleavages().iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })

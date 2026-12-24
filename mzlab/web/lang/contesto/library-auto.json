@@ -1,4 +1,3 @@
 {
-  "lib.auto.job": "Title of the progress panel while the weekly automatic update of the installed library packages runs.",
-  "lib.auto.space": "Added to the headline of the Libraries window after the number of spectra; {mb} = disk space of the libraries in MB, already formatted."
+  "lib.auto.job": "Title of the progress panel while the weekly automatic update of the installed library packages runs."
 }

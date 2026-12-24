@@ -89,7 +89,8 @@ fn one_row_per_window_grouped_by_channel_at_the_peaks_written() {
     for (g, w) in apex.iter().zip(want) {
         assert!((g - w).abs() <= 0.014, "{apex:?} vs {want:?}");
     }
-    assert_eq!((r[1][10], r[2][10]), ("edges", "zero"));
+    // a window that names no baseline is measured from its edges
+    assert_eq!((r[1][10], r[2][10]), ("edges", "edges"));
     assert!(
         r[1..].iter().all(|x| x[5].parse::<f64>().unwrap() > 0.0),
         "{t}"
@@ -367,10 +368,15 @@ fn the_wiff_and_its_mzml_give_the_same_bytes() {
     let refs: Vec<&Path> = files.iter().map(PathBuf::as_path).collect();
     let set = windows(&d, WINDOWS);
     for extra in [&["--windows", &set][..], &["--windows", &set, "--sums"][..]] {
-        assert_eq!(
-            text(&table(&refs, extra)),
-            text(&table(&[&d.join("sim3.wiff")], extra))
-        );
+        // the same bytes, except that `file` names what was opened: the .wiff, or each mzML
+        let of_mzml = ["Blank", "Sample_A", "Sample_B", "Sample_C"]
+            .iter()
+            .fold(text(&table(&refs, extra)), |t, name| {
+                t.replace(&format!(",{name}.mzML,"), ",sim3.wiff,")
+            });
+        let of_wiff = text(&table(&[&d.join("sim3.wiff")], extra));
+        assert_eq!(of_mzml, of_wiff);
+        assert!(of_wiff.contains(",sim3.wiff,") && !of_wiff.contains(".mzML"));
     }
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -391,8 +397,13 @@ fn a_scan_file_cut_short_gives_the_points_before_the_cut_and_a_warning() {
         "{}",
         o.stderr
     );
+    // a partial read: the table is whole on stdout, the exit code is 3
+    assert_eq!(o.code, crate::exit::INTEGRITY, "{}", o.stderr);
     assert_eq!(
-        text(&o),
+        // the exit code is 3 here (a partial read), so the bytes are read without `text`, which wants a 0; the name of the source file is the cut one
+        String::from_utf8(o.stdout.clone())
+            .unwrap()
+            .replace("sim3_cut.wiff", "sim3.wiff"),
         text(&table(&[&d.join("sim3.wiff")], &["--windows", &set]))
     );
     let c = windows(&d, r#"[{"file":3,"tr":0,"a":1.97,"b":2.27}]"#);
@@ -422,13 +433,18 @@ fn channels_lists_the_sim_channels_of_the_wiff() {
 #[test]
 fn a_lone_unnamed_sample_is_named_after_its_file_in_any_case() {
     // the reader names it «<file> #<number>» with the extension as the file has it (an upper-case .WIFF, a container number other than 1)
-    use super::wiff_name;
-    assert_eq!(wiff_name("U", "U.WIFF #1", &[]), "U.mzML");
-    assert_eq!(wiff_name("x", "x.wiff #3", &[]), "x.mzML");
-    assert_eq!(wiff_name("x", "x.wiff #3a", &[]), "x.wiff #3a.mzML");
+    use crate::sample_label::wiff_names::wiff_name;
+    assert_eq!(wiff_name("U", "U.WIFF #1", None, &[]), "U.mzML");
+    assert_eq!(wiff_name("x", "x.wiff #3", None, &[]), "x.mzML");
+    assert_eq!(wiff_name("x", "x.wiff #3a", None, &[]), "x.wiff #3a.mzML");
     assert_eq!(
-        wiff_name("x", "Named", &["named.mzML".into()]),
+        wiff_name("x", "Named", None, &["named.mzML".into()]),
         "Named.wiff.mzML"
+    );
+    // two samples of one name: the column label, as the page names their mzML
+    assert_eq!(
+        wiff_name("Run", "S", Some("S (Run #7).wiff"), &[]),
+        "S (Run _7).mzML"
     );
 }
 

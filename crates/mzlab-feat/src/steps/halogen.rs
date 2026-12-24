@@ -89,15 +89,15 @@ pub(super) fn halogen() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Chlorine and bromine groups and homologous series with their evidence").format("halogen/1")],
         params: params(),
         runs_in: RunsIn {
-            wasm: Some("flowstat"),
+            wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(super::FEAT_CEILING),
             native: true,
         },
         errors: vec!["error.badStatInput", "error.stats.param"],
         ..Step::core(
             "table.halogen",
-            "Halogen groups and series",
-            "Finds the rows with the isotope pattern of chlorine or bromine and the series of rows that differ by CH2 or CF2, with the ratios, ppm errors and RT steps behind each. Every row stays; a group or a series is a candidate with its evidence, never an identification.",
+            "Halogen groups",
+            "Finds the rows with the isotope pattern of chlorine or bromine and the series of rows that differ by CH2 or CF2, with the ratios, ppm errors and RT steps behind each. Every row stays.",
         )
     }
 }

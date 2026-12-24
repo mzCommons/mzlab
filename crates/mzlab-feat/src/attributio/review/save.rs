@@ -4,6 +4,7 @@
 
 use super::bench::{Bench, CHECKLIST};
 use super::rules::{decision_changes, Current, Rec};
+use crate::attributio::annotate::decide::feature_keys;
 use crate::attributio::annotate::Feature;
 use crate::attributio::error::{CampaignError, Result};
 use crate::attributio::io::Io;
@@ -204,7 +205,7 @@ pub fn decision_text(io: &Io, root: &str, decision: &str) -> Result<Saved> {
         row.put(0, col, &v);
     }
     let (path, _) = b.decisions_path();
-    let (merged, stats) = merge_decisions(&b.decisions(io)?, &row);
+    let (merged, stats) = merge_decisions(&b.decisions(io)?, &row, &feature_keys(&b.features));
     (stats.refused == 0)
         .then_some(())
         .ok_or_else(|| refused(&row, id))?;

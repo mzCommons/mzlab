@@ -6,6 +6,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
 use crate::axis::{da, estimate_defect, MassAxis, LR_TOL, LR_TRACE};
+use crate::known;
 use crate::recipe::Recipe;
 use crate::trace::Params;
 
@@ -17,6 +18,11 @@ pub const LR_MIN_HEIGHT: f64 = 7e3;
 /// peak is sharp, so it is a choice of the user (`min_width` of `features.detect`).
 pub const LR_MIN_WIDTH: f64 = 0.0;
 pub const LR_MIN_SNR: f64 = 3.0;
+/// Lowest evidence of a row where the levels are the measured ones (`evidence`), sigmas.
+pub const LR_MIN_SIGMA: f64 = 5.0;
+/// The same with the constants (the Dig and the product screening), which look for weak products: the usual limit of detection. On the demo series it drops six rows
+/// in seven and one weak peak of a known product (396 at 12.34 min); 2 keeps that peak and lets the noise of one more random parent through.
+pub const LR_DIG_MIN_SIGMA: f64 = 3.0;
 /// The `nominal` preset of `features.detect`: low-mass products of a triple quadrupole sit at a few thousand counts per second, under the `lr` height, and the centroid of
 /// an ion scatters by 0.1-0.2 Da, past the default reach of the grid merge. Floor and height are a third and 0.36 of the `lr` ones; a lower floor lets noise rows in.
 pub const NOMINAL_FLOOR: f64 = 1e3;
@@ -84,6 +90,8 @@ impl Recipe {
         self.floor_basis = None;
         self.min_height_basis = None;
         self.detect.min_snr = LR_MIN_SNR;
+        // the user asked for the weakest products
+        self.detect.min_sigma = 0.0;
         self.detect.grid_touch = NOMINAL_GRID_TOUCH;
         true
     }
@@ -97,18 +105,24 @@ impl Recipe {
     pub fn for_index_in<R: ReadAt>(index: &mut Index<R>, polarity: Option<i8>) -> Result<Recipe> {
         let mut base = Recipe::default();
         base.detect.polarity = polarity;
-        let Some(si) = index.section_of(1, polarity) else {
+        let Some(si) = index.survey_of(polarity) else {
             return Ok(base);
         };
         if index.hr1() {
             return Ok(base);
         }
-        let defect = estimate_defect(index, si, LR_FLOOR)?.unwrap_or(0.0);
+        // the strong peaks give the defect: a file of small numbers has them under the constant
+        let strong = (crate::params::section_top(index, si)? / 100.0).min(LR_FLOOR);
+        let defect = known::or_measure(index, si, (known::DEFECT, strong), |index| {
+            Ok(estimate_defect(index, si, strong)?.map(|d| [d, 0.0, 0.0]))
+        })?
+        .map_or(0.0, |d| d[0]);
         let floor = profile_floor(index, si)?.unwrap_or(LR_FLOOR);
         let mut r = Recipe::lr(defect, floor, LR_MIN_HEIGHT);
         r.detect.polarity = polarity;
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
+        r.detect.min_sigma = LR_DIG_MIN_SIGMA;
         Ok(r)
     }
 
@@ -130,7 +144,8 @@ impl Recipe {
         if !self.detect.axis.is_da() {
             return Ok(());
         }
-        let Some(si) = index.section_of(1, self.detect.polarity) else {
+        self.detect.min_sigma = LR_MIN_SIGMA;
+        let Some(si) = index.survey_of(self.detect.polarity) else {
             return Ok(());
         };
         let Some(l) = crate::params_height::unit_levels(index, si, is_profile(index, si))? else {
@@ -178,7 +193,7 @@ impl Recipe {
             return Ok(());
         }
         r.mz_auto = crate::mztol::Auto::ALL;
-        if let Some(si) = index.section_of(1, r.detect.polarity)
+        if let Some(si) = index.survey_of(r.detect.polarity)
             && let Some(l) = crate::params_height::high_levels(index, si)?
         {
             r.set_high_levels(&l);
@@ -195,7 +210,9 @@ impl Recipe {
     ) -> Result<()> {
         if let Some((sigma, n)) = crate::mzscatter::measure(index, si, self.detect.min_height)? {
             let tol = libm::ceil(crate::mzscatter::SIGMAS * sigma * 10.0) / 10.0;
-            if tol > crate::recipe::MZ_TOL {
+            let crowded =
+                tol > crate::mzscatter::FOURIER_MAX && crate::post::is_fourier(index, None);
+            if tol > crate::recipe::MZ_TOL && !crowded {
                 self.set_mz_tol(tol.min(crate::mzscatter::TOL_MAX));
                 self.mz_tol_basis = Some((sigma, n));
             }
@@ -247,8 +264,7 @@ fn profile_floor<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<f6
     if n == 0 || 2 * profile < n {
         return Ok(None);
     }
-    let hist = crate::params::intensity_hist(index, si)?;
-    Ok(crate::params::noise_from_hist(&hist)
+    Ok(crate::params_height::lump(index, si)?
         .map(|n| n.mode)
         .filter(|&m| m < LR_FLOOR))
 }

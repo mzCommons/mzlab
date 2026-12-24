@@ -4,6 +4,8 @@
 // in pieces), `source` (the file an index was made from); `recipe` is `flow_job_recipe` of `rotte`, which holds the planner. Only these live here; the steps run in the pool of feat-worker.js. Used by flow-web-run.js and flow-web-prov.js.
 /** @type {any} */ let mod = null;
 /** @type {any} */ let rotte = null;
+// what this worker and the ones of the pool measured on the files
+const known = import(new URL("../feat-known.js", self.location.href).href).then(x => x.knownHere(() => [mod]));
 
 /** the module of the entry `m` of the pool: { jsUrl, wasmUrl, sha256? } @param {any} m */
 async function fetchModule(m) {
@@ -38,22 +40,35 @@ function describe(e) {
 /** OPFS sync handles of the paths (a path twice is one handle) and the reader the .wasm calls: read(k, offset, length) @param {string[]} paths */
 async function open(paths) {
   const hs = /** @type {Map<string, any>} */ (new Map());
+  let shared = true;      // as `openSync` of feat-worker.js: the readers of an index share it where the browser can
   for (const path of paths) {
     if (hs.has(path)) continue;
     const parts = path.split("/").filter(Boolean), name = /** @type {string} */ (parts.pop());
     let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p);
     const fh = await d.getFileHandle(name);
     for (let i = 0; ; i++) {   // a handle of a worker that has just died is released a moment later (InvalidStateError: WebKit's name for a taken file)
-      try { const h = await fh.createSyncAccessHandle(); hs.set(path, { h, size: h.getSize() }); break; }
-      catch (e) { if (i >= 40 || !/^(NoModificationAllowed|InvalidState)Error$/.test(/** @type {any} */ (e).name)) throw e; await new Promise(r => setTimeout(r, 50)); }
+      try { const h = await /** @type {any} */ (fh).createSyncAccessHandle(...(shared ? [{ mode: "read-only" }] : [])); hs.set(path, { h, size: h.getSize() }); break; }
+      catch (e) { if (shared && /^(TypeError|NotSupportedError)$/.test(/** @type {any} */ (e).name)) { shared = false; continue; }
+        if (i >= 40 || !/^(NoModificationAllowed|InvalidState)Error$/.test(/** @type {any} */ (e).name)) throw e; await new Promise(r => setTimeout(r, 50)); }
     }
   }
   const read = (/** @type {number} */ k, /** @type {number} */ off, /** @type {number} */ len) => { const b = new Uint8Array(len); hs.get(paths[k]).h.read(b, { at: off }); return b; };
   return { read, sizes: paths.map(p => hs.get(p).size), close: () => { for (const x of hs.values()) x.h.close(); } };
 }
 
+/** true when two readers can have one file of OPFS open together (`mode: "read-only"`): a browser that ignores the mode refuses the second one */
+async function sharing() {
+  const d = await navigator.storage.getDirectory(), name = "mzlab-shared-" + crypto.randomUUID(), hs = /** @type {any[]} */ ([]);
+  try {
+    const fh = /** @type {any} */ (await d.getFileHandle(name, { create: true }));
+    for (let i = 0; i < 2; i++) hs.push(await fh.createSyncAccessHandle({ mode: "read-only" }));
+    return true;
+  } catch (_) { return false; } finally { for (const h of hs) h.close(); await d.removeEntry(name).catch(() => {}); }
+}
+
 /** the answer of the facts above @param {any} m */
 async function facts(m) {
+  if (m.op === "shared") return JSON.stringify(await sharing());
   // the recipe text of a job reads no file: a JSON string, so the page gets the text the engine wrote
   if (m.op === "recipe") { await loadRotte(m.rotte); return JSON.stringify(rotte.flow_job_recipe(m.plan, m.registry, m.instance, m.filled !== false)); }
   await load(m.wasm);
@@ -70,6 +85,7 @@ async function facts(m) {
       let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p);
       return new Uint8Array(await (await (await d.getFileHandle(name)).getFile()).arrayBuffer());
     }));
+    if (m.op === "signals") return mod.flow_signals(stored[0], m.most);
     return mod.flow_job_meta(lineage, f.read, f.sizes, stored, m.budgetMb || 0);
   } finally { f.close(); }
 }
@@ -77,7 +93,11 @@ async function facts(m) {
 self.onmessage = async (/** @type {MessageEvent} */ ev) => {
   const m = ev.data;
   try {
-    if (m.op) { self.postMessage({ id: m.id, ok: true, json: await facts(m) }); return; }
+    if (m.op) {
+      const r = await (await known).around(m.known, async () => ({ json: await facts(m) }));
+      self.postMessage({ id: m.id, ok: true, ...r });
+      return;
+    }
     await load(m.wasm);
     const files = m.files.map((/** @type {ArrayBuffer} */ b) => new Uint8Array(b));
     self.postMessage({ id: m.id, ok: true, json: mod.estimate_series(files, m.recipe || "", m.budgetMb || 0) });

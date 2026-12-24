@@ -163,6 +163,36 @@ fn double_index_equals_the_two_apart() {
     }
 }
 
+/// The index of centroids keeps what the record of a run says of them, the note of the values the reader used; the plain index says nothing.
+#[test]
+fn the_centroid_index_keeps_the_note_of_its_centroids() {
+    use crate::idxread::Index;
+    use std::io::Cursor;
+    let mut l = Centroidato::nuovo(Box::new(alternato(301)));
+    let (mut plain, mut cen) = (Cursor::new(Vec::new()), Cursor::new(Vec::new()));
+    crate::upload::index_reader_twice(
+        &mut l,
+        0,
+        &mut || Ok(vec![]),
+        "a.raw",
+        &mut plain,
+        &mut cen,
+        1 << 30,
+        None,
+        &mut |_| {},
+    )
+    .unwrap();
+    let source = |b: Vec<u8>| {
+        let n = b.len() as u64;
+        Index::open(b, n).unwrap().source
+    };
+    let note = l.centroids_note(0).expect("profile scans were reduced");
+    assert!(note.contains("\"via\":\"centroided\""), "{note}");
+    let note = crate::json::parse(note.as_bytes()).unwrap();
+    assert_eq!(source(cen.into_inner()).get("centroids"), Some(&note));
+    assert!(source(plain.into_inner()).get("centroids").is_none());
+}
+
 /// An index straight from a reader is refused in order before a scan is decoded when it does not fit (a small fake budget), and fits a large one;
 /// the double build (profile and centroids) counts twice the per-scan part.
 #[test]
@@ -178,6 +208,29 @@ fn reader_index_refused_in_order_with_a_tiny_budget() {
     // 300 000 scans with 48 MB for the peaks: over the 192 MB of a phone or an iPad
     assert!(reader_index_bytes(300_000, 48 << 20, 1) > 192 << 20);
     assert!(reader_index_bytes(100_000, 48 << 20, 1) < 192 << 20);
+}
+
+/// The rows of an index written straight to it, each freed as it goes (`write_rows`), are the text of the rows kept whole, at its place.
+#[test]
+fn the_rows_written_while_freed_are_the_same() {
+    use crate::mzidx_reader::{righe, rows_json, write_rows};
+    let mut l = alternato(9_000);
+    for (k, e) in l.indice.iter_mut().enumerate().skip(1) {
+        e.position = Some(crate::readers::Position {
+            membro: 0,
+            offset: 100 * k as u64,
+            length: 90,
+        });
+    }
+    let mut whole = righe(&mut l, 0).unwrap();
+    let mut freed = righe(&mut l, 0).unwrap();
+    let mut out = std::io::Cursor::new(Vec::new());
+    let n = write_rows(&mut freed, &l.indice, &mut out, 8).unwrap();
+    let json = rows_json(&mut whole, &l.indice);
+    assert!(json.contains("[0,100,90]"), "{}", &json[..200]);
+    assert_eq!(n as usize, json.len());
+    assert_eq!(&out.get_ref()[8..], json.as_bytes());
+    assert!(freed.rows.is_empty());
 }
 
 /// Every `Reader` method is forwarded by the wrapper except `scan_data`, whose default calls the wrapper's own `scan` (so it centroids).

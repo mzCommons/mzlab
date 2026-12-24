@@ -3,7 +3,7 @@
 
 use mzlab_core::json::Value;
 
-use super::tests::{call, server, text_of};
+use super::tests::{call, exit_of, server, text_of};
 use super::{serve, Share};
 
 #[test]
@@ -41,7 +41,7 @@ fn a_line_that_is_not_utf8_gets_a_parse_error_and_the_server_goes_on() {
     input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
     input.push(b'\n');
     let mut out = Vec::new();
-    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    serve(&mut s, std::io::Cursor::new(input), &mut out).unwrap();
     let out = String::from_utf8(out).unwrap();
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), 3, "{out}");
@@ -57,7 +57,7 @@ fn a_request_line_over_the_limit_is_refused_and_the_server_goes_on() {
     input.extend_from_slice(br#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#);
     input.push(b'\n');
     let mut out = Vec::new();
-    serve(&mut s, std::io::Cursor::new(input), &mut out);
+    serve(&mut s, std::io::Cursor::new(input), &mut out).unwrap();
     let out = String::from_utf8(out).unwrap();
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines.len(), 2, "{out}");
@@ -83,6 +83,52 @@ fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
         "{}",
         text_of(&r)
     );
+}
+
+/// A folder that holds a link out of the root (to a file, to a folder, behind a link that stays inside) and the `.wiff.scan` the reader opens by
+/// itself: no tool follows them. Links that stay in the root, also in a circle, are fine.
+#[cfg(unix)]
+#[test]
+fn no_tool_follows_a_link_out_of_the_root_in_the_folder_it_walks() {
+    use std::os::unix::fs::symlink;
+    let mut s = server("guard_walk", Share::Tables);
+    let outside = std::env::temp_dir().join(format!("mzlab_mcp_wk_{}", std::process::id()));
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("secret.mzML"), "<mzML/>").unwrap();
+    std::fs::write(outside.join("a.wiff.scan"), "x").unwrap();
+    for d in ["file/x", "folder", "real/y", "behind", "good/sub", "pair"] {
+        std::fs::create_dir_all(s.root.join(d)).unwrap();
+    }
+    symlink(outside.join("secret.mzML"), s.root.join("file/x/l.mzML")).unwrap();
+    symlink(&outside, s.root.join("folder/l")).unwrap();
+    symlink(&outside, s.root.join("real/y/l")).unwrap();
+    symlink(s.root.join("real"), s.root.join("behind/l")).unwrap();
+    symlink("..", s.root.join("good/sub/up")).unwrap();
+    std::fs::write(s.root.join("pair/a.wiff"), "x").unwrap();
+    symlink(outside.join("a.wiff.scan"), s.root.join("pair/a.wiff.scan")).unwrap();
+    for (dir, link) in [
+        ("file", "file/x/l.mzML"),
+        ("folder", "folder/l"),
+        ("behind", "real/y/l"),
+        ("pair/a.wiff", "pair/a.wiff.scan"),
+    ] {
+        for tool in ["file_convert", "file_list", "llm_inspect"] {
+            let out = if tool == "file_convert" {
+                r#","flags":{"out":"cv"}"#
+            } else {
+                ""
+            };
+            let r = call(&mut s, tool, &format!(r#"{{"args":["{dir}"]{out}}}"#));
+            let t = text_of(&r);
+            assert!(
+                t.contains("err.mcp.path.outside") && t.contains(link),
+                "{tool} {dir}: {t}"
+            );
+        }
+    }
+    let r = call(&mut s, "file_list", r#"{"args":["good"]}"#);
+    assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
+    let _ = std::fs::remove_dir_all(&outside);
 }
 
 #[test]
@@ -187,10 +233,6 @@ fn a_value_that_names_a_file_out_of_the_root_is_refused_whatever_the_flag() {
         json_path(&out.join("new.csv")),
     );
     for (tool, args) in [
-        (
-            "mol_ecosar",
-            format!(r#"{{"args":["in.csv"],"flags":{{"read":"{file}"}}}}"#),
-        ),
         (
             "table_compare",
             format!(r#"{{"args":["in.csv"],"flags":{{"index":"a,{file}"}}}}"#),
@@ -307,5 +349,19 @@ fn what_a_command_says_beside_its_answer_reaches_the_client() {
         assert!(after_first(&call(&mut s, "commands", "{}")).is_empty());
         let bad = call(&mut s, "file_info", r#"{"args":["absent.mzML"]}"#);
         assert!(after_first(&bad).is_empty(), "{bad:?}");
+    }
+}
+
+#[test]
+fn a_command_gets_the_everyday_form_of_a_windows_path() {
+    use super::paths::everyday;
+    for (path, want) in [
+        (r"\\?\C:\runs\out", r"C:\runs\out"),
+        (r"\\?\UNC\server\share\out", r"\\server\share\out"),
+        (r"C:\runs\out", r"C:\runs\out"),
+        ("/runs/out", "/runs/out"),
+        ("C/C=C/C", "C/C=C/C"),
+    ] {
+        assert_eq!(everyday(path), want);
     }
 }

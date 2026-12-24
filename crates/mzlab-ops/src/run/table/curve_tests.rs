@@ -61,9 +61,9 @@ pub(super) fn line<'a>(csv: &'a str, start: &str) -> &'a str {
         .unwrap_or_else(|| panic!("{start}: {csv}"))
 }
 
-/// The `note` of a row: the third field from the end (`note,state,sn`).
+/// The `note` of a row: the field before the state, S/N and five ratio fields (`note,state,sn`).
 pub(super) fn note_of(line: &str) -> &str {
-    line.rsplit(',').nth(2).unwrap_or("")
+    line.rsplit(',').nth(7).unwrap_or("")
 }
 
 #[test]
@@ -496,3 +496,5 @@ fn files_and_parameters_that_cannot_be_read_fail() {
 
 #[path = "curve_ambiguous_tests.rs"]
 mod ambiguous;
+#[path = "curve_unmatched_tests.rs"]
+mod unmatched;

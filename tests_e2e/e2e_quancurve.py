@@ -1,4 +1,4 @@
-"""Calibration view of the card «Manual integrations»: with three standards and one sample of the sample table integrated on the same window, the line
+"""Calibration view of the card «Integrations»: with three standards and one sample of the sample table integrated on the same window, the line
 button opens a dialog with the line of the engine (POST api/curve, the bytes of `flow run` with quant.curve@1) and the amount of the sample; a choice
 (model) asks the engine again; a sample's name opens its chromatogram; with fewer than two standards the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
@@ -24,7 +24,7 @@ for route in ("rotte", "flowcal"):
     if route not in routes or not all((modules.parent / routes[route][k]).is_file() for k in ("js", "wasm")):
         print("  ", ("site", f"FAIL missing {route} module: run python tools/prepara_sito.py")); sys.exit(1)
 D = HERE / "shots" / "quancurve_tmp"; D.mkdir(parents=True, exist_ok=True)      # synthetic full scans (no laboratory data in this repository)
-NAMES = ["cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
+NAMES = ["-cal_a.mzML", "cal_b.mzML", "cal_c.mzML", "unknown_1.mzML"]
 for i, n in enumerate(NAMES):
     ds.full_scan(D / n, 40 * i, np.random.default_rng(60 + i))
 SHOT = os.environ.get("MZLAB_SHOT_DIR", "")
@@ -75,12 +75,44 @@ try:
                 responses: MANTR.csv(), standards: JSON.stringify(SAMPLES_DOC.doc(E.files))})}); const j = JSON.parse(await r.text());
                 const rows = j.concentrations.trim().split('\\n').map(l => l.split(',')), h = rows[0];
                 const u = rows.find(x => x[h.indexOf('sample')] === 'unknown_1'); return { conc: +u[h.indexOf('concentration')], r2: JSON.parse(j.calibration).curves[0].r2 }; })()"""))
+            # the engine's CSV guards a name that starts like a formula with a `'`: the page shows the name of the file
+            names = pg.locator("#qcal-dlg .qcal-tab .qcal-go").all_inner_texts()
+            assert "-cal_a" in names and "'-cal_a" not in names, names
+            roles = pg.evaluate("MANINT.rows(MANTR.csv()).slice(1).map(r => r.join())")
+            assert any("-cal_a" in r for r in roles) and not any("'-cal_a" in r for r in roles), roles
+            assert "Not checked" in row, row
             got = float(row[4])
             assert abs(got - want["conc"]) <= abs(want["conc"]) * 1e-3 + 1e-9, (row, want)
             assert "R²" in pg.locator("#qcal-dlg .qcal-cap").first.inner_text()
             if SHOT:
                 pg.screenshot(path=os.path.join(SHOT, "quancurve.png"), full_page=False)
         step("the dialog shows the line and the sample's amount of the engine", dialog)
+        def excel():
+            sheets = pg.evaluate("""() => { const save = window.dlx; let out; window.dlx = (_name, sheets) => { out = sheets; };
+                try { document.querySelector('#qcal-dlg [data-qcal-xlsx]').click(); } finally { window.dlx = save; } return out; }""")
+            results, curves = sheets[0], sheets[1]
+            assert "-cal_a" in [row[results["head"].index("sample")] for row in results["rows"]], results["rows"]
+            for key in ("ion_ratio_eu", "ion_ratio_40"):
+                assert all(r[results["head"].index(key)] == "not checked" for r in results["rows"])
+            line = dict(zip(curves["head"], curves["rows"][0]))
+            assert len(curves["head"]) == len(curves["rows"][0]) and (line["model"], line["weight"], line["through_zero"]) == ("linear", "1/x", "false"), line
+            # ICH: 3.3 and 10 times s(y/x) over the slope
+            for k, f in (("lod_ich", 3.3), ("loq_ich", 10.0)):
+                assert abs(line[k] - f * line["s_yx"] / abs(line["b"])) <= 1e-9 * line[k], (k, line)
+        step("the Excel file has the names of the files and the limits of the line", excel)
+        def dilution():
+            pg.keyboard.press("Escape")
+            pg.wait_for_function("!document.querySelector('#qcal-dlg[open]')")
+            # the «Dilution factor» column of the sample table (columns-samples.js) keeps its values here, under the name of the file
+            pg.evaluate("(NB.sampleEx = NB.sampleEx || {})['unknown_1.mzML'] = { dil: 4 }")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+            cell = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="unknown_1").first.locator("td").nth(4).inner_text()
+            assert "×4" in cell, cell
+            assert abs(float(cell.split()[0]) - 4 * want["conc"]) <= 4 * abs(want["conc"]) * 1e-3 + 1e-9, (cell, want)
+            others = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="cal_b").first.locator("td").nth(4).inner_text()
+            assert "×" not in others, others
+        step("the dilution factor of the sample table multiplies the amount and is shown", dilution)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
@@ -90,6 +122,33 @@ try:
                 const b = p.getBoundingClientRect(); return b.width >= 24 && b.height >= 24;
             })""")
         step("a quadratic model retains focus and the points have accessible targets", model)
+        def kept():
+            def shown():
+                pg.locator("#manint [data-qcal]").click(timeout=60000)
+                pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+                return pg.evaluate("""() => { const d = document.querySelector('#qcal-dlg'), v = k => d.querySelector(`[data-k=${k}]`);
+                    return [v('model').value, v('weight').value, v('signal').value, d.querySelector('[data-use="cal_b"]').checked, v('istd').selectedOptions[0].textContent]; }""")
+            def ask(sel, value):
+                pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+                pg.select_option(sel, value); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            ask("#qcal-dlg [data-k=model]", "linear"); ask("#qcal-dlg [data-k=weight]", "1"); ask("#qcal-dlg [data-k=signal]", "height")
+            pg.fill("#qcal-dlg [data-k=why]", "bad vial"); pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+            pg.locator("#qcal-dlg [data-use='cal_b']").click(); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            # the reason in the user's words, on the hollow point and on the note of the row
+            assert "bad vial" in pg.locator("#qcal-dlg .qcal-pt[data-go=cal_b] title").text_content()
+            assert pg.locator("#qcal-dlg .qcal-tab tr", has_text="cal_b").locator("td").last.evaluate("e => e.title || e.dataset.tip") == "bad vial"
+            pg.keyboard.press("Escape"); before = pg.evaluate("MANTR.csv()")
+            pg.evaluate(f"(() => {{ const p = {XP}; pushIh(p); p.ints[3].b += 0.1; draw(p); uiSave(); }})()")
+            pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
+            want = ["linear", "1", "height", False, "None"]
+            now = shown(); assert now == want, ("a corrected peak keeps the choices", now)
+            pg.keyboard.press("Escape")
+            # an internal standard with no peak now: named as not used, never replaced by "None" in silence
+            pg.evaluate("NB.qcal = { ...NB.qcal, istd: 'gone' }; uiSave(true); nbSave(true)"); pg.evaluate("nbFlight"); pg.reload()
+            pg.wait_for_function("window.MANTR && MANTR.csv() && document.querySelector('#manint [data-qcal]:not([disabled])')", timeout=120000)
+            now = shown(); assert now[:4] == want[:4] and now[4].startswith("gone (not in the table"), ("a reload keeps the choices", now)
+            ask("#qcal-dlg [data-k=istd]", ""); assert pg.evaluate("NB.qcal.istd") == ""
+        step("model, weight, signal and exclusions outlive a corrected peak and a reload", kept)
         def go():
             pg.locator("#qcal-dlg .qcal-go", has_text="unknown_1").first.click()
             pg.wait_for_function("!document.querySelector('#qcal-dlg[open]') && E.files[E.cur] && E.files[E.cur].file === 'unknown_1.mzML'", timeout=30000)
@@ -101,6 +160,30 @@ try:
             dot.press("Enter")
             pg.wait_for_function("s => !document.querySelector('#qcal-dlg[open]') && E.files[E.cur].file === s + '.mzML'", arg=sample)
         step("Enter on a calibration point opens its sample", point)
+        def several():
+            """A second peak of the channel in one file: no amount there, with the note, and the line of the other files stays."""
+            before = pg.evaluate("MANTR.csv()")
+            pg.evaluate(f"(() => {{ const p = {XP}, i = p.ints[3], w = i.b - i.a; pushIh(p); p.ints.push({{ ...i, id: E.seq++, a: i.b + w, b: i.b + 2 * w }}); draw(p); }})()")
+            pg.wait_for_function("old => MANTR.csv() && MANTR.csv() !== old", arg=before, timeout=60000)
+            pg.locator("#manint [data-qcal]").click(timeout=60000)
+            pg.wait_for_selector("#qcal-dlg[open] .qcal-tab", timeout=120000)
+            row = pg.locator("#qcal-dlg .qcal-tab tr", has_text="unknown_1").locator("td").all_inner_texts()
+            assert row[-1] == "more than one peak" and row[4].startswith("–"), row
+            assert "R²" in pg.locator("#qcal-dlg .qcal-cap").inner_text() and "more than one peak" in pg.locator("#qcal-dlg .qcal-warn").inner_text()
+        step("two peaks of one channel in a file leave only that file without an amount", several)
+        def digits():
+            """A limit of 0.0014 keeps three digits and a negative term has one sign."""
+            got = pg.evaluate(r"""async () => {
+                const original = window.fetch, c = { analyte: 'A', a: 2, b: -3, c: 0, n: 3, r2: 1, range: [0.00123, 4], lod: [{ method: 'sn_3', value: 0.0014118 }], loq: [], points: [] };
+                try {
+                    window.fetch = async (url, ...args) => url === 'api/curve' ? new Response(JSON.stringify({ calibration: JSON.stringify({ curves: [c] }), concentrations: 'sample,analyte,role\ns,A,sample' })) : original(url, ...args);
+                    document.querySelector('#qcal-dlg').close();
+                    await QUANCURVE.open(['sample,label,start_min,end_min\ns,A,1,2']);
+                    return document.querySelector('#qcal-dlg .qcal-cap').textContent;
+                } finally { window.fetch = original; }
+            }""")
+            assert "0.00141" in got and "0.00123–4" in got and "2 − 3·x" in got, got
+        step("small limits keep their digits", digits)
         def vertex():
             pg.evaluate(r"""async () => {
                 const original = window.fetch;
@@ -140,6 +223,32 @@ try:
             assert pg.evaluate("document.activeElement?.dataset.use === 's' && !document.activeElement.checked")
             assert pg.evaluate("document.querySelector('#qcal-dlg .qcal-fit').getBBox().y >= 0")
         step("a quadratic peak stays inside the plot and exclusions keep focus", vertex)
+        def own_standard():
+            """Isotope dilution: two analytes, each over its own labelled standard, recomputed by hand; the choice survives a reopening of the dialog."""
+            rows = ["sample,label,area,height,snr,start_min,end_min,origin"]
+            for name, x in (("-cal_a", 3), ("cal_b", 2), ("cal_c", 1), ("unknown_1", 1.5)):
+                rows += [f"{name},{a},{y},1,50,1,2,manual" for a, y in (("A", 100 * x), ("IS-A", 50), ("B", 90 * x), ("IS-B", 30 * x if name == "unknown_1" else 30))]
+            pg.evaluate("csv => { window.__own = csv; document.querySelector('#qcal-dlg').close(); NB.qcal = null; return QUANCURVE.open([csv]); }", "\n".join(rows))
+            pg.wait_for_selector("#qcal-dlg[open] [data-is]", timeout=60000)
+            def ask(sel, value):
+                pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+                pg.select_option(sel, value); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            for k, v in (("model", "linear"), ("signal", "area"), ("weight", "1"), ("istd", "IS-A")): ask(f"#qcal-dlg [data-k={k}]", v)
+            pg.focus("#qcal-dlg [data-is=B]"); ask("#qcal-dlg [data-is=B]", "IS-B")
+            assert pg.evaluate("document.activeElement.dataset.is") == "B", "the focus stays on the choice"
+            # a standard left out whose file is closed now: its choice waits, the lines are still computed
+            pg.evaluate("S => { document.querySelector('#qcal-dlg').close(); NB.qcal.exclude = [{ a: 'A', s: 'closed', why: 'bad vial' }]; return QUANCURVE.open([window.__own]); }")
+            pg.wait_for_selector("#qcal-dlg[open] [data-is=B]", timeout=60000)
+            def amounts():
+                return pg.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#qcal-dlg .qcal-one')].map(s => [s.querySelector('h4').textContent,
+                    [s.querySelector('[data-is]').value, parseFloat([...s.querySelectorAll('tbody tr')].find(r => r.textContent.includes('unknown_1')).querySelectorAll('td')[4].textContent)]]))""")
+            # A: 150/50 over a slope of 2; B: 135/45 over a slope of 3; both times the dilution of 4 typed above. The standard of each is not an analyte any more
+            want = {"A": ["IS-A", 6], "B": ["IS-B", 4]}
+            assert amounts() == want, amounts()
+            pg.evaluate("() => { document.querySelector('#qcal-dlg').close(); return QUANCURVE.open([window.__own]); }")
+            pg.wait_for_selector("#qcal-dlg[open] [data-is=B]", timeout=60000)
+            assert amounts() == want, amounts()
+        step("each analyte can have its own internal standard", own_standard)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

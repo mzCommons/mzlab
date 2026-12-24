@@ -30,3 +30,13 @@ fn the_flag_keeps_the_snr_of_detected_cells_through_align_and_gapfill() {
     // the rest of the run folder is the same files: the flag changes the aligned tables only
     assert_eq!(off.len(), on.len());
 }
+
+#[test]
+fn the_join_keeps_the_snr_too() {
+    let on = run("snr_join", &["ali.cell_snr=true", "ali.algorithm=join"]);
+    let (t, _) = table(&on, "gap.mzfeat");
+    assert_eq!(t.snr.len(), t.state.len());
+    assert!((0..t.state.len())
+        .filter(|&i| t.state[i] == CELL_DETECTED)
+        .all(|i| t.snr[i] > 0.0));
+}

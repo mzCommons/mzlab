@@ -2,6 +2,7 @@
 //! deeper depth asks for a deeper valley; Hp/Hv is the height of a part over its valley.
 
 use super::*;
+use crate::baseline::integrate;
 
 fn gauss(t: f64, at: f64, h: f64, w: f64) -> f64 {
     h * (-((t - at) / w).powi(2) / 2.0).exp()
@@ -32,7 +33,7 @@ fn two_overlapping_peaks_split_at_the_valley_and_keep_the_area() {
     assert_eq!(v.len(), 1);
     assert!(t[v[0]] > 0.95 && t[v[0]] < 1.1, "valley at {}", t[v[0]]);
     let whole = integrate(&t, &y, 40, 160, |_| 0.0).area;
-    let p = parts(&t, &y, 40, 160, &v, |_| 0.0);
+    let p = parts(&t, &y, 40, 160, &v, |_| 0.0, None);
     assert_eq!(p.len(), 2);
     assert_eq!((p[0].lo, p[0].hi, p[1].lo, p[1].hi), (40, v[0], v[0], 160));
     let sum = p[0].area + p[1].area;
@@ -54,12 +55,12 @@ fn a_sloping_line_is_shared_by_the_parts() {
     let v = valleys(&d, 20, 180, DEPTH);
     assert_eq!(v.len(), 2, "three peaks, two valleys");
     let whole = integrate(&t, &y, 20, 180, line).area;
-    let sum: f64 = parts(&t, &y, 20, 180, &v, line)
+    let sum: f64 = parts(&t, &y, 20, 180, &v, line, None)
         .iter()
         .map(|p| p.area)
         .sum();
     assert!((sum - whole).abs() <= 1e-9 * whole.abs());
-    let mid = parts(&t, &y, 20, 180, &v, line)[1];
+    let mid = parts(&t, &y, 20, 180, &v, line, None)[1];
     assert!(mid.pv.is_some(), "the middle part has two valleys");
 }
 
@@ -95,7 +96,7 @@ fn a_deeper_depth_asks_for_a_deeper_valley() {
 #[test]
 fn cuts_outside_the_window_are_ignored() {
     let (t, y) = trace(&[(1.0, 1000.0, 0.1)], 0.0);
-    let p = parts(&t, &y, 50, 150, &[50, 150, 10, 190], |_| 0.0);
+    let p = parts(&t, &y, 50, 150, &[50, 150, 10, 190], |_| 0.0, None);
     assert_eq!(p.len(), 1);
     assert_eq!(p[0].pv, None, "no valley, no Hp/Hv");
     assert!(valleys(&y, 50, 51, DEPTH).is_empty());

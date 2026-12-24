@@ -17,7 +17,7 @@ use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::budget::{Hashing, WriteAt};
 use mzlab_core::error::{Error, Result};
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_tab"))]
 use mzlab_core::idxread::Index;
 use mzlab_core::idxread::ReadAt;
 #[cfg(feature = "proofs")]
@@ -25,7 +25,7 @@ use mzlab_feat::{store::Slice, tp::TpRoles};
 use mzlab_core::json::Out;
 use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 mod blocks_js;
 #[cfg(feature = "finder")]
 pub mod finder;
@@ -65,29 +65,22 @@ mod run_meta_js;
 pub mod spill_js; pub mod series_js;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula"))]
 pub mod run_ms2;
-#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab", feature = "flow_stat"))]
+#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab"))]
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
-#[cfg(feature = "flow_tab")]
-pub mod run_tab;
-#[cfg(feature = "flow_stat")]
-pub mod run_mrm;
-#[cfg(feature = "flow_stat")]
-pub mod run_stat;
-#[cfg(feature = "flow_compare")]
-pub mod run_compare;
-#[cfg(feature = "flow_kinclass")]
-pub mod run_kinclass;
-#[cfg(feature = "flow_pillars")]
-pub mod run_pillars;
-#[cfg(feature = "flow_trend")]
-pub mod run_trend;
-#[cfg(feature = "flow_package")]
-pub mod run_package;
-#[cfg(feature = "quant_targets")]
-pub mod run_quant;
-
+#[cfg(feature = "flow_tab")] pub mod run_tab;
+#[cfg(feature = "flow_tab")] pub mod run_reports;
+#[cfg(feature = "flow_tab")] pub mod run_mrm;
+#[cfg(feature = "flow_tab")] pub mod run_stat;
+#[cfg(feature = "flow_tab")] pub mod run_compare;
+#[cfg(feature = "flow_tab")] pub mod run_kinclass;
+#[cfg(feature = "flow_tab")] pub mod run_pillars;
+#[cfg(feature = "flow_tab")] pub mod run_trend;
+#[cfg(feature = "flow_tab")] pub mod run_scheme;
+#[cfg(feature = "flow_tab")] pub mod run_methods;
+#[cfg(feature = "flow_tab")] pub mod run_package;
+#[cfg(feature = "flow_tab")] pub mod run_quant;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-wasm/1";
@@ -147,13 +140,13 @@ impl ReadAt for JsReader {
     }
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// Index `k` of `together` open at the same time (their blocks share one budget, `blocks_js::shape`).
 fn open_in(read: &Function, k: usize, size: f64, together: usize) -> Result<Index<Box<dyn ReadAt>>> {
     Index::open(blocks_of(read, k, size, together), size as u64)
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// The reader of index `k` that `open_in` opens: boxed, the one reader type of every index of this module (`lrscreen::Centroids` is boxed too).
 fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn ReadAt> {
     let r = JsReader {
@@ -163,7 +156,7 @@ fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn R
     Box::new(blocks_js::Blocks::over(r, size as u64, together))
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 fn open_one(read: &Function, k: usize, size: f64) -> Result<Index<Box<dyn ReadAt>>> {
     open_in(read, k, size, 1)
 }
@@ -277,16 +270,16 @@ pub fn detect_file(
 
 #[cfg(feature = "detect")]
 /// L1-L3 of one file written to `write(offset, bytes)`: `{"bytes", "sha256"}` of the `.mzfeatf`. `progress(done, total)` (optional) is called at most once per 1 % of the peaks.
-/// A file whose detection does not fit in `budget_mb` (0 or absent: the default of the `.wasm`) is refused first (`estimate::detect_fits`).
+/// A file whose detection does not fit in `budget_mb` (0 or absent: the default of the `.wasm`) is refused first (`estimate::detect_fits`). `original`: `run::Source`.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)] // signature of the page
 pub fn detect_file_to(
-    read: Function, size: f64, name: &str, recipe: &str, write: Function, progress: Option<Function>, budget_mb: Option<f64>,
+    read: Function, size: f64, name: &str, recipe: &str, write: Function, progress: Option<Function>, budget_mb: Option<f64>, original: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     let mut ix = open_one(&read, 0, size).map_err(js_err)?;
     let r = run::recipe_for(recipe, &mut ix).map_err(js_err)?;
-    let cap = mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap();
-    estimate::detect_fits(&mut ix, &r, cap).map_err(js_err)?;
-    to_sink(write, |sink| progress_js::detect_to(&mut ix, name, &r, sink, progress))
+    estimate::detect_fits(&mut ix, &r, mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap()).map_err(js_err)?;
+    to_sink(write, |sink| progress_js::detect_to(&mut ix, (name, original), &r, sink, progress))
 }
 
 #[cfg(feature = "detect")]
@@ -453,10 +446,7 @@ pub fn build_evidence_to(
             open_one(mzidx_read.as_ref().expect("read"), k, size)
         };
         let src = match (files.as_mut(), mzidx_read.is_some() && !sizes.is_empty()) {
-            (Some(stored), true) => Some(run::RowSources {
-                stored,
-                open: &mut open,
-            }),
+            (Some(stored), true) => Some(run::RowSources { stored, open: &mut open, ranking: None }),
             _ => None,
         };
         run::evidence_sources_to(

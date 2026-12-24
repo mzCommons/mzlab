@@ -6,6 +6,8 @@ pub(crate) mod background_cmd;
 pub(crate) mod background_flag;
 #[path = "cascade_cmd.rs"]
 pub(crate) mod cascade_cmd;
+#[path = "ccs_cmd.rs"]
+pub(crate) mod ccs_cmd;
 #[path = "dda_window_cmd.rs"]
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
@@ -18,6 +20,8 @@ pub(crate) mod ion_mz_cmd;
 pub(crate) mod ion_read_cmd;
 #[path = "match_mz_cmd.rs"]
 pub(crate) mod match_mz_cmd;
+#[path = "mobility_cmd.rs"]
+pub(crate) mod mobility_cmd;
 #[path = "mol_biot_cmd.rs"]
 pub(crate) mod mol_biot_cmd;
 #[path = "mol_check_cmd.rs"]
@@ -26,8 +30,6 @@ pub(crate) mod mol_check_cmd;
 pub(crate) mod mol_cip_cmd;
 #[path = "mol_draw_cmd.rs"]
 pub(crate) mod mol_draw_cmd;
-#[path = "mol_ecosar_cmd.rs"]
-pub(crate) mod mol_ecosar_cmd;
 #[path = "mol_export_cmd.rs"]
 pub(crate) mod mol_export_cmd;
 #[path = "mol_find_cmd.rs"]
@@ -36,6 +38,8 @@ pub(crate) mod mol_find_cmd;
 pub(crate) mod mol_frag_atoms_cmd;
 #[path = "mol_fukui_cmd.rs"]
 pub(crate) mod mol_fukui_cmd;
+#[path = "mol_fukui_sites_cmd.rs"]
+pub(crate) mod mol_fukui_sites_cmd;
 #[path = "mol_hilite_cmd.rs"]
 pub(crate) mod mol_hilite_cmd;
 #[path = "mol_link_cmd.rs"]
@@ -62,6 +66,8 @@ pub(crate) mod ms2_link_cmd;
 pub(crate) mod peak_area_cmd;
 #[path = "peak_candidates_cmd.rs"]
 pub(crate) mod peak_candidates_cmd;
+#[path = "peak_qc_cmd.rs"]
+pub(crate) mod peak_qc_cmd;
 #[path = "peak_split_cmd.rs"]
 pub(crate) mod peak_split_cmd;
 #[path = "peak_window_cmd.rs"]
@@ -74,6 +80,8 @@ pub(crate) mod ref_list_builtin;
 pub(crate) mod ref_list_cmd;
 #[path = "search_cmd.rs"]
 pub(crate) mod search_cmd;
+#[path = "search_commands_cmd.rs"]
+pub(crate) mod search_commands_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]

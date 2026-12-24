@@ -18,7 +18,8 @@ mod base;
 mod closes;
 mod opens;
 
-/// The pass stops after this many findings: a file that is wrong everywhere says so in the first thousand lines.
+/// The pass stops after this many errors: a file that is wrong everywhere says so in the first thousand lines. Warnings never stop it, or a fault
+/// after them would go unread and the file would pass as valid: past this number they are only counted.
 const MAX_PROBLEMS: usize = 1000;
 
 /// Children each element must have (the schema's `minOccurs="1"` ones that a writer can forget).
@@ -64,6 +65,11 @@ struct Cur {
 
 struct Walk<'a> {
     probs: Vec<Problem>,
+    /// Findings already counted by `limit`, the errors and the warnings among them, and the warnings left out.
+    counted: usize,
+    errors: usize,
+    warnings: usize,
+    unlisted: usize,
     stack: Vec<Frame>,
     cvs: HashSet<String>,
     ids: HashSet<String>,
@@ -106,6 +112,7 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                 let name = e.name().into_inner();
                 if name == "fileChecksum" {
                     w.idx.computed = Some(xml.get_ref().hex());
+                    w.idx.computed_pwiz = Some(xml.get_ref().hex_before_last());
                 }
                 w.start(name, &Attrs::of(e), pos);
                 if matches!(ev, Event::Empty(_)) {
@@ -113,17 +120,24 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                 }
             }
             Event::End(ref e) => w.end(e.name().into_inner()),
-            Event::Text(ref t) if w.cap => w.text.push_str(&t.xml10_content()),
+            Event::Text(ref t) => {
+                if w.idx.list_at.is_none() && t.xml10_content().chars().all(char::is_whitespace) {
+                    w.idx.list_ws_at = Some(pos); // an `indexListOffset` may point at the start of that line
+                }
+                if w.cap {
+                    w.text.push_str(&t.xml10_content());
+                }
+            }
             _ => {}
         }
         buf.clear();
-        if w.probs.len() >= MAX_PROBLEMS {
+        if w.limit() {
             push(
                 &mut w.probs,
                 Severity::Warning,
                 "",
                 "limit",
-                format!("stopped after {MAX_PROBLEMS} findings"),
+                format!("stopped after {MAX_PROBLEMS} errors"),
             );
             stopped = true;
             break;

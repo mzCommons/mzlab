@@ -1,7 +1,7 @@
-"""Flow «This browser» runs structure.render@1 (.wasm `interp`), structure.reactivity@1 (.wasm `chem`) and msn.figure@1 (.wasm `msnfigura`): over the synthetic identity series the tp chain of
+"""Flow «This browser» runs structure.render@1 (.wasm `interp`), structure.reactivity@1 (.wasm `chem`) and msn.figure@1 (.wasm `msngrafo`): over the synthetic identity series the tp chain of
 e2e_flow_tp_post.py gives the `sites/1` of tp.position, which structure.render draws over the parent; structure.reactivity reads a parent file (paracetamol), msn.figure the public synthetic graph
 `tests_e2e/fixtures/msngrafo_esempio.json` (an SVG in tree view and an HTML in radial view). Every text the browser keeps is the file of `mzlab-cli flow run` of the same plan, byte for byte; a second run
-takes the texts from OPFS; the `chem` and `msnfigura` modules are fetched only when their steps run; a PNG figure stays with the computer. Builds the site and the .wasm of mzFinder (needs cargo,
+takes the texts from OPFS; the `chem` and `msngrafo` modules are fetched only when their steps run; a PNG figure stays with the computer. Builds the site and the .wasm of mzFinder (needs cargo,
 wasm-bindgen, python3 and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_struct.py"""
 import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -109,7 +109,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
-        pg.on("request", lambda r: asked.append(r.url) if "/msnfigura/" in r.url or "/chem/" in r.url else None)
+        pg.on("request", lambda r: asked.append(r.url) if "/msngrafo/" in r.url or "/chem/" in r.url else None)
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         pg.evaluate(PUT, NAMES)
@@ -119,13 +119,13 @@ try:
         def upstream():
             r = pg.evaluate(RUN, [plan(False), FILES]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert any(e["passo"] == "pos" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), r["ev"][-6:]
-            assert not asked, ("the chem or msnfigura module was fetched by a plan without their steps", asked)
-        step("a plan without these steps does not fetch the chem and msnfigura modules", upstream)
+            assert not asked, ("the chem or msngrafo module was fetched by a plan without their steps", asked)
+        step("a plan without these steps does not fetch the chem and msngrafo modules", upstream)
 
         def first():
             r = pg.evaluate(RUN, [plan(True), FILES]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             for i in OUTS: assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
-            assert any("/chem/" in u for u in asked) and any("/msnfigura/" in u for u in asked), asked
+            assert any("/chem/" in u for u in asked) and any("/msngrafo/" in u for u in asked), asked
             kept = pg.evaluate(KEPT)
             for i, n in OUTS.items():
                 web = kept.get(n); assert web is not None, (i, list(kept))

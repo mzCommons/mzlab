@@ -105,6 +105,11 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
             .default_num(d.max_per_generation as f64)
             .doc("Most net formulas one generation keeps, the best prediction level first; 0 means no cap")
             .advanced(),
+        Param::boolean("rule_network", "Reaction network")
+            .default_bool(d.rule_network)
+            .doc("A step may use the functional groups an earlier step of the same path made, not only those of the parent: an aldehyde made by one reaction is oxidised by the next. Needs the structure of the parent")
+            .tip("Lets a reaction use what the one before it made.")
+            .advanced(),
         Param::boolean("generation_log", "Log the generations")
             .default_bool(d.generation_log)
             .doc("Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)")
@@ -182,7 +187,7 @@ fn generate() -> Step {
         }],
         ..tabui_step(
             "tp.generate",
-            "Hypotheses of the products",
+            "Hypotheses of products",
             "Lists the ions that the chemistry says could be there, each with the source that proposed it: the parent times the photocatalytic rules (one or two steps), the offline suspect index, the expected members of the families already found, and lists the user typed or imported. One pass, fixed order, byte-identical on every run. A hypothesis is a place to look and what the search finds is graded afterwards.",
             HR_WASM,
             HR_CEILING,
@@ -251,7 +256,7 @@ fn filter() -> Step {
         }],
         ..tabui_step(
             "tp.filter",
-            "Filters of the products",
+            "Filter products",
             "Hides a row for the first filter it fails: F1 peak quality, F2 isotopologue of another row, F3 as strong in the controls as in the treated samples, F4 constant ratio to the parent (in-source fragment or adduct), F5 formula error beyond the tolerance of the file. Rows are marked, not deleted. The decoys (rule deltas shifted by a mass defect) say how many matches are by chance.",
             INTERP_WASM,
             INTERP_CEILING,

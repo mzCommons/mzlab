@@ -1,6 +1,6 @@
 """The manual integrations of SIM traces on the built site with the Rust engine (synthetic SIM .wiff of tools/wiff_sim.py, `sim3`: a blank and three named
 samples, seven ions at a 0.8 s cycle, an isomer pair in one channel; no laboratory data): dragging the pair with an msconvert log opens four files (the
-log is skipped with a note); windows integrated on the ion traces fill the card «Manual integrations» under the chart (collapsible and remembered,
+log is skipped with a note); windows integrated on the ion traces fill the card «Integrations» under the chart (collapsible and remembered,
 height of its rows up to a cap, then a scroll with a sticky header, nothing above it moves), one row per window grouped by channel, each with a name the user types; the card, its CSV
 export, the engine's sum rows and «Copy table» (tab-separated) are the bytes of `mzlab-cli peak table` on the same .wiff and windows (after the provenance line);
 a row's Delete removes the integration; «Split at valleys» (V) proposes the engine's drop line (`mzlab-cli peak split`), moved by mouse, keys and finger and
@@ -25,7 +25,10 @@ subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], ch
 (D / "sim3.wiff.log").write_text("msconvert log (synthetic)\n")
 TRUE = json.loads((D / "sim3.json").read_text())
 CLI = cli_command()      # the release binary tools/verifica.py builds once before the tests: a `cargo run` inside the 150 s of the CI job would rebuild for minutes
-cli = lambda *a: subprocess.run(CLI + [str(x) for x in a], cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
+def cli(*a, code=0):
+    r = subprocess.run(CLI + [str(x) for x in a], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == code, (a[:2], r.returncode, r.stderr[-300:])
+    return r.stdout
 CHANNELS = json.loads(cli("file", "channels", D / "sim3.wiff"))
 throw = lambda m: (_ for _ in ()).throw(AssertionError(m))
 OWN = '#manint tbody tr[data-org="manual"]'          # the rows of the windows drawn by hand; the others are what the engine applied from them to the samples shown
@@ -44,13 +47,13 @@ SKEY = """([name, ion]) => { const p = E.panels.find(q => q.type === 'mrm' && q.
 ANCH = """id => E.panels.find(q => q.type === 'mrm' && q._a)._ep.filter(b => b._it.id === id).map(b => { const r = b.getBoundingClientRect(); return [b._e, r.x + r.width / 2, r.y + r.height / 2, b.dataset.m, b.hidden, r.width, r.height]; })"""
 REC = "id => { const i = E.panels.find(q => q.type === 'mrm').ints.find(x => x.id === id); return i && JSON.parse(JSON.stringify({ snap: i.snap, my: i.my || null, bm: i.bm, bl: i.bl || null, st: i.st || 0, a: i.a, b: i.b })); }"
 
-def manual(st, files, sums=False, times=True):
+def manual(st, files, sums=False, times=True, code=0):
     # the page numbers the files it sends; the CLI reads every sample of the .wiff, the blank first
     order = [n[:-5] for n in st["names"]]
     ws = [{**x, "file": TRUE["campioni"].index(order[x["file"]])} for x in json.loads(st["windows"])]
     w = D / "windows.json"; w.write_text(json.dumps(ws))
     tm = D / "times.json"; tm.write_text(json.dumps(st["times"]))      # the time points the page shows (the sample table), as the CLI reads them
-    return cli("peak", "table", *files, "--windows", str(w), *(["--times", str(tm)] if times else []), *(["--sums"] if sums else []))
+    return cli("peak", "table", *files, "--windows", str(w), *(["--times", str(tm)] if times else []), *(["--sums"] if sums else []), code=code)
 
 def download(pg):
     with pg.expect_download() as d:
@@ -286,7 +289,8 @@ try:
             rows = pg.evaluate("[...document.querySelectorAll('#manint tbody tr')].map(r => r.textContent)")
             need(sum(pg.evaluate("I18N.t('int.base.line')") in x for x in rows) >= 2, rows)
             # «Clear integrations» empties the panel; undo brings every integration back
-            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iclr")
+            k = pg.evaluate(f"{P}.ints.length"); bar(pg, ".pnl.mrm", "iall")
+            pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('panel.iclr')")).first.click()
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=10000)
             pg.evaluate("HISTORY.undo()"); wait_for_js(pg, f"{P}.ints.length === {k}", timeout=10000)
             pg.evaluate(f"(() => {{ const p = {P}; p.zoom = null; draw(p); }})()")
@@ -496,7 +500,7 @@ try:
             pg.evaluate(INTEG, ["Sample_A", 0, a - 0.15, a + 0.15, None])
             wait_for_js(pg, SHOWN % 1, timeout=60000)
             st = pg.evaluate("MANINT.state()")
-            assert st["csv"] == manual(st, [D / "sim3_cut.wiff"]), st
+            assert st["csv"] == manual(st, [D / "sim3_cut.wiff"], code=3), st      # 3: the table is there, the file was read only in part
         step("a .wiff.scan cut at 60 %: a window before the cut is the CLI's", cut)
         step("no page error (cut file)", lambda: (lambda e: e and throw(e))([x for x in r2.errs if x[0] == "pageerror"]))
     r2.close()

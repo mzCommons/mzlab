@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use super::ims::Ims;
+use super::lcmsd::{self, FILES as MSD};
 use super::run::sha1_of;
 use super::scan::ScanRec;
 use super::{AgilentD, Files, SCAN_SIM};
@@ -18,312 +20,62 @@ use crate::readers::{
 };
 use crate::window::Windowed;
 
-const SCAN: &str = "AcqData/MSScan.bin";
-const XSD: &str = "AcqData/MSScan.xsd";
-const PEAK: &str = "AcqData/MSPeak.bin";
-const TS: &str = "AcqData/MSTS.xml";
-const DEVICES: &str = "AcqData/Devices.xml";
-const CONTENTS: &str = "AcqData/Contents.xml";
-const TREE: &str = "AcqData/MSTree2.bin";
-const ACQMETH: &str = "acqmeth.txt";
-const DATA_MS: &str = "data.ms";
-/// ChemStation files the engine leaves to the `agilent` module (`agilent_ext`): the SIM half of a Scan/SIM run, and the file of an LC/MSD run.
-const DATA_SIM: &str = "dataSim.ms";
-const MSD: &str = "MSD1.MS";
-/// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
-const OTHERS: [&str; 8] = [
-    "AcqData/sample_info.xml",
-    "AcqData/sequence.xml",
-    "AcqData-CumulativeAuditTrail.xml",
-    "checksum.xml",
-    "GC.ini",
-    "PRE_POST.INI",
-    "runstart.txt",
-    "IndexedDataConverter.log",
-];
+#[path = "reader_lc.rs"]
+mod lc;
+pub use lc::variant;
+pub(crate) use lc::PROFILE;
+#[path = "reader_ims.rs"]
+mod mobility;
+#[path = "reader_signals.rs"]
+mod signals;
+#[path = "reader_small.rs"]
+mod small;
+use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
+use small::{has_index, read_small};
+#[path = "reader_traces.rs"]
+mod traces;
+use traces::{listed, trace};
+#[path = "reader_index.rs"]
+mod scans;
+use scans::{build_index, document, header_fields, Second};
 
-/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front).
-fn find(fs: &FileSet, name: &str) -> Option<usize> {
-    let low = name.to_lowercase();
-    fs.members.iter().position(|m| {
-        let n = m.name.to_lowercase().replace('\\', "/");
-        n == low || n.ends_with(&format!("/{low}"))
-    })
-}
-
-/// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
-fn folder_name(fs: &FileSet) -> String {
-    fs.members
-        .iter()
-        .flat_map(|m| m.name.split(['/', '\\']))
-        .find(|p| p.to_lowercase().ends_with(".d") && p.len() > 2)
-        .unwrap_or("run.D")
-        .to_string()
-}
-
-fn riconosci(fs: &mut FileSet) -> Fiducia {
-    if let Some(i) = find(fs, SCAN) {
-        let head = fs.testa(i, super::scan::HEADER_LEN);
-        let start = head
-            .get(88..92)
-            .map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64);
-        let dim = fs.members[i].dim as i64;
-        let fits =
-            head.len() == super::scan::HEADER_LEN && start.is_some_and(|s| (92..=dim).contains(&s));
-        return match (fits, find(fs, PEAK).is_some()) {
-            (true, true) => Fiducia::Si,
-            (true, false) => Fiducia::Forse,
-            _ => Fiducia::No,
-        };
-    }
-    match find(fs, DATA_MS).or_else(|| find(fs, MSD)) {
-        Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
-        _ => Fiducia::No,
-    }
-}
-
-/// The bytes of member `i`, counted against what is left of `Limiti::byte`.
-fn read_all(fs: &mut FileSet, i: usize, left: &mut u64, limits: &Limits) -> Result<Vec<u8>> {
-    let m = &mut fs.members[i];
-    limits.fits_in(m.dim, *left)?;
-    *left -= m.dim;
-    let mut b = vec![0u8; m.dim as usize];
-    m.data.read_at(0, &mut b)?;
-    Ok(b)
-}
-
-fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
-    Field {
-        name: name.into(),
-        valore: value.to_string(),
-        unita: unit.map(str::to_string),
-        cv: cv.map(str::to_string),
-    }
-}
-
-/// Every field of the record of a scan, the extra ones of the xsd included.
-fn header_fields(d: &AgilentD, r: &ScanRec) -> Vec<Field> {
-    let mut v = vec![
-        field("ScanID", r.id, None, None),
-        field("ScanMethodID", r.method_id, None, None),
-        field("TimeSegmentID", r.segment, None, None),
-        field("MSLevel", r.level, None, Some("MS:1000511")),
-        field("ScanType", r.scan_type, None, None),
-        field("TIC", r.tic, None, Some("MS:1000285")),
-        field("BasePeakMZ", r.base_mz, None, Some("MS:1000504")),
-        field("BasePeakValue", r.base_value, None, Some("MS:1000505")),
-        field("CycleNumber", r.cycle, None, None),
-        field("IonMode", r.ion_mode, None, None),
-        field("IonPolarity", r.polarity, None, None),
-        field("Fragmentor", r.fragmentor, None, None),
-        field(
-            "CollisionEnergy",
-            r.collision_energy.unwrap_or(0.0),
-            Some("electron volt"),
-            Some("MS:1000045"),
-        ),
-        field("MzOfInterest", r.mz_of_interest, Some("m/z"), None),
-        field("SpectrumFormatID", r.format, None, None),
-        field("SpectrumOffset", r.offset, None, None),
-        field("ByteCount", r.bytes, None, None),
-        field("PointCount", r.points, None, None),
-        field("MaxY", r.max_y, None, None),
-    ];
-    if r.collision_energy.is_none() {
-        // a layout without the field: no energy was decoded, none is shown
-        v.retain(|f| f.name != "CollisionEnergy");
-    }
-    if let Some(u) = r.uncompressed {
-        v.push(field("UncompressedByteCount", u, None, None));
-    }
-    let extra = d.extra_names.iter().zip(&r.extra);
-    v.extend(extra.map(|(n, x)| field(n, x, None, None)));
-    v
-}
-
-/// The index of the scans: what is known of each before its peaks are read.
-fn build_index(d: &AgilentD, scans: &[usize], peak_member: u16) -> Vec<ScanEntry> {
-    scans
-        .iter()
-        .map(|&i| {
-            let r = &d.records[i];
-            ScanEntry {
-                id: format!("scan={}", r.id),
-                rt: r.time_min,
-                livello: r.level.clamp(1, 255) as u8,
-                polarita: d.polarity_of(r),
-                tic: r.tic,
-                base_peak: Some(r.base_mz).filter(|m| *m > 0.0),
-                // a SIM scan says its ions only in its spectrum
-                filtro: d.filter_of(r.scan_type, &[]).trim_end().to_string(),
-                precursore: (r.level >= 2 && r.mz_of_interest > 0.0).then_some(r.mz_of_interest),
-                position: d.inline.is_none().then_some(Position {
-                    membro: peak_member,
-                    offset: r.offset,
-                    length: r.bytes,
-                }),
-            }
-        })
-        .collect()
-}
-
-/// The `method/1` document; `MSPeak.bin` is listed without a SHA-1 (hashing it would read the whole file).
-fn document(l: &AgilentReader) -> String {
-    let mut files: Vec<SrcFile> =
-        l.d.file_sha1
-            .iter()
-            .map(|(name, sha1)| SrcFile {
-                name: name.clone(),
-                sha1: Some(sha1.clone()),
-                bytes: 0,
-            })
-            .collect();
-    if l.d.inline.is_none() {
-        files.push(SrcFile {
-            name: PEAK.into(),
-            sha1: None,
-            bytes: l.peak_len,
-        });
-    }
-    l.d.method(&Source {
-        format: "agilent-d",
-        files,
-        sample: None,
-    })
-}
-
-/// The chromatogram `id`: the TIC and the BPC from the records, a SIC by reading the SIM scans.
-fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
-    let bad = || Error::new("err.channel.unknown").with("id", id);
-    if let Some(h) = l.d.survey_chromatograms().into_iter().find(|h| h.id == id) {
-        return Ok(h);
-    }
-    let mz: f64 = id
-        .strip_prefix("SIC ")
-        .and_then(|t| t.parse().ok())
-        .ok_or_else(bad)?;
-    let key = (mz * 100.0).round() as i64;
-    let index = 2 + l
-        .sim_ions()
-        .iter()
-        .position(|&k| k == key)
-        .ok_or_else(bad)?;
-    if l.sic.is_none() {
-        let mut sic = SicTraces::new();
-        for i in l.scans.clone() {
-            let r = l.d.records[i].clone();
-            if r.scan_type == SCAN_SIM {
-                let (m, y) = l.points(&r)?;
-                super::run::add_sic(&mut sic, r.time_min, &m, &y);
-            }
-        }
-        l.sic = Some(sic);
-    }
-    // an ion of the method that no scan carries (truncated run) is an empty trace
-    let (time, intensity) = l
-        .sic
-        .as_ref()
-        .and_then(|s| s.get(&key))
-        .cloned()
-        .unwrap_or_default();
-    Ok(super::run::sic_chromatogram(index, key, time, intensity))
-}
-
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let name = folder_name(&fs);
-    // a ChemStation Scan/SIM or LC/MSD run is refused with the key the site hands to the `agilent` module, which reads it
-    if find(&fs, SCAN).is_none() && (find(&fs, DATA_SIM).is_some() || find(&fs, DATA_MS).is_none())
-    {
-        return Err(
-            Error::new("err.file.agilent").with("detail", "ChemStation Scan/SIM or LC/MSD run")
-        );
-    }
-    limits.ok_entries(fs.members.len() as u64)?;
-    let mut left = limits.byte;
-    let mut small: Vec<(&str, Vec<u8>)> = Vec::new();
-    let mut unread = Vec::new();
-    for n in [SCAN, XSD, TS, DEVICES, CONTENTS, TREE, ACQMETH, DATA_MS]
-        .into_iter()
-        .chain(OTHERS)
-    {
-        let Some(i) = find(&fs, n) else { continue };
-        // the index, its layout and data.ms are the run; any other member that cannot be read is left out and named
-        match read_all(&mut fs, i, &mut left, limits) {
-            Ok(b) => small.push((n, b)),
-            Err(_) if ![SCAN, XSD, DATA_MS].contains(&n) => {
-                unread.push(format!("{n}: could not be read"))
-            }
-            Err(e) => return Err(e),
-        }
-    }
-    let get = |n: &str| {
-        small
-            .iter()
-            .find(|(k, _)| *k == n)
-            .map(|(_, b)| b.as_slice())
+/// The points of the scan `r`, from the file that holds them: as they are stored when `stored`, else checked and in order of m/z.
+fn points(
+    d: &AgilentD,
+    peak: &mut Option<Box<dyn ReadAt>>,
+    profile: &mut Option<Second>,
+    r: &ScanRec,
+    stored: bool,
+) -> Result<(Vec<f64>, Vec<f64>)> {
+    let mut none = Vec::<u8>::new();
+    let mut data: &mut dyn ReadAt = match (profile.as_mut(), peak.as_mut()) {
+        (Some(p), _) if AgilentD::is_profile(r) => &mut p.data,
+        (_, Some(p)) => p,
+        _ => &mut none,
     };
-    let peak_at = find(&fs, PEAK);
-    let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
-    let others: Vec<(&str, &[u8])> = small
-        .iter()
-        .filter(|(k, _)| OTHERS.contains(k))
-        .map(|(k, b)| (*k, b.as_slice()))
-        .collect();
-    let files = Files {
-        ms_scan: get(SCAN).unwrap_or(&[]),
-        data_ms: get(DATA_MS),
-        data_name: "",
-        data_sim: None,
-        ms_scan_xsd: get(XSD),
-        ms_peak_len: peak_len,
-        ms_ts: get(TS),
-        devices: get(DEVICES),
-        contents: get(CONTENTS),
-        ms_tree: get(TREE),
-        acqmeth: get(ACQMETH),
-        others: &others,
-    };
-    limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
-    let mut d = AgilentD::open(&name, &files)?;
-    d.notes = unread;
-    limits.ok_entries(d.records.len() as u64)?;
-    let peak =
-        peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
-    Ok(Box::new(AgilentReader::new(
-        d,
-        peak,
-        peak_at.unwrap_or(0) as u16,
-        peak_len,
-    )))
-}
-
-pub const ENTRY: ReaderEntry = ReaderEntry {
-    id: "agilent-d",
-    contratto: CONTRATTO,
-    estensioni: &[".d"],
-    riconosci,
-    open,
-};
-
-/// The time and intensity of the SIC of each ion (key: m/z x 100).
-type SicTraces = BTreeMap<i64, (Vec<f64>, Vec<f64>)>;
-
-pub struct AgilentReader {
-    d: AgilentD,
-    peak: Option<Box<dyn ReadAt>>,
-    peak_len: u64,
-    /// Indexes into `d.records` of the scans the index lists (all, a scan without points is empty).
-    scans: Vec<usize>,
-    samples: Vec<Sample>,
-    index: Vec<ScanEntry>,
-    /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
-    sic: Option<SicTraces>,
+    match (stored, &d.inline) {
+        (true, None) => d.stored_points(&mut data, r),
+        _ => d.points_of(&mut data, r),
+    }
 }
 
 impl AgilentReader {
-    fn new(d: AgilentD, peak: Option<Box<dyn ReadAt>>, peak_member: u16, peak_len: u64) -> Self {
-        let scans: Vec<usize> = (0..d.records.len()).collect();
-        let index = build_index(&d, &scans, peak_member);
+    fn new(
+        mut d: AgilentD,
+        mut peak: Option<Box<dyn ReadAt>>,
+        peak_member: u16,
+        peak_len: u64,
+        mut profile: Option<Second>,
+        ims: Option<Ims>,
+    ) -> Self {
+        // the records of a frame are checked while its bins are read (`ims.rs`)
+        if ims.is_none() {
+            d.learn(|d, r| points(d, &mut peak, &mut profile, r, true));
+        }
+        let scans: Vec<usize> = (0..d.records.len())
+            .filter(|&i| d.listed(&d.records[i]))
+            .collect();
+        let index = build_index(&d, &scans, peak_member, profile.as_ref().map(|p| p.member));
         let name = d
             .sample_name()
             .map_or_else(|| d.name.clone(), str::to_string);
@@ -337,11 +89,36 @@ impl AgilentReader {
             d,
             peak,
             peak_len,
+            peak_sha1: None,
+            profile,
+            ims,
             scans,
-            samples,
-            index,
+            campioni: samples,
+            indice: index,
+            srm: None,
             sic: None,
         }
+    }
+
+    /// The SRM chromatograms of the run, numbered after the TIC, the BPC and the SIC ones.
+    fn srm(&mut self) -> Result<&[Chromatogram]> {
+        if self.srm.is_none() {
+            let first = 2 + self.sim_ions().len();
+            let mut none = Vec::<u8>::new();
+            // one type for both, so the decoder is in the program once
+            let mut data: &mut dyn ReadAt = match self.peak.as_mut() {
+                Some(p) => p,
+                None => &mut none,
+            };
+            let (found, left_out) = self.d.srm_chromatograms(&mut data, first)?;
+            if left_out > 0 {
+                self.d.visits_lost = left_out;
+                let n = self.d.data_file;
+                self.d.notes.push(format!("{n}: {left_out} MRM visits whose points do not decode, left out of the SRM chromatograms"));
+            }
+            self.srm = Some(found);
+        }
+        Ok(self.srm.as_deref().unwrap_or(&[]))
     }
 
     fn one(&self, c: usize) -> Result<()> {
@@ -359,10 +136,7 @@ impl AgilentReader {
     }
 
     fn points(&mut self, r: &ScanRec) -> Result<(Vec<f64>, Vec<f64>)> {
-        match self.peak.as_mut() {
-            Some(p) => self.d.points_of(p, r),
-            None => self.d.points_of(&mut Vec::<u8>::new(), r),
-        }
+        points(&self.d, &mut self.peak, &mut self.profile, r, false)
     }
 
     /// The ions of the SIM groups of the method, one per 0.01 m/z, ascending.
@@ -381,22 +155,212 @@ impl AgilentReader {
     }
 }
 
-/// The chromatograms of the run without their points: the TIC, the BPC and one SIC per ion of the SIM groups.
-fn listed(l: &AgilentReader) -> Vec<ChromatogramEntry> {
-    let survey = l.d.survey_chromatograms().into_iter();
-    let mut v: Vec<ChromatogramEntry> = survey
-        .map(|h| ChromatogramEntry {
-            id: h.id,
-            tipo: h.kind,
-            unita: h.unit,
-        })
-        .collect();
-    v.extend(l.sim_ions().into_iter().map(|key| ChromatogramEntry {
-        id: format!("SIC {:.2}", key as f64 / 100.0),
-        tipo: ChromKind::Sic,
-        unita: "number of detector counts".into(),
-    }));
-    v
+const SCAN: &str = "AcqData/MSScan.bin";
+const XSD: &str = "AcqData/MSScan.xsd";
+pub const PEAK: &str = "AcqData/MSPeak.bin";
+const TS: &str = "AcqData/MSTS.xml";
+const DEVICES: &str = "AcqData/Devices.xml";
+const CONTENTS: &str = "AcqData/Contents.xml";
+const TREE: &str = "AcqData/MSTree2.bin";
+const ACQMETH: &str = "acqmeth.txt";
+const DATA_MS: &str = "data.ms";
+/// The SIM half of a ChemStation Scan/SIM run.
+const DATA_SIM: &str = "dataSim.ms";
+/// The members read whole as the run, before `OTHERS`.
+const RUN: [&str; 16] = [
+    SCAN,
+    XSD,
+    TS,
+    DEVICES,
+    CONTENTS,
+    TREE,
+    ACQMETH,
+    DATA_MS,
+    DATA_SIM,
+    MSD[0],
+    MSD[1],
+    MSD[2],
+    MSD[3],
+    FRAMES,
+    FRAMES_XSD,
+    FRAME_METHODS,
+];
+/// The frames of an ion-mobility run (`ims.rs`).
+/// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
+const OTHERS: [&str; 10] = [
+    "AcqData/sample_info.xml",
+    "AcqData/sequence.xml",
+    "AcqData-CumulativeAuditTrail.xml",
+    "checksum.xml",
+    "GC.ini",
+    "PRE_POST.INI",
+    "runstart.txt",
+    "IndexedDataConverter.log",
+    lcmsd::ACQ,
+    lcmsd::INFO,
+];
+
+/// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
+/// root: `AcqData/X.M/acqmeth.txt` is the saved method, `acqmeth.txt` beside it the one of the run (#7519).
+fn find(fs: &FileSet, name: &str) -> Option<usize> {
+    let tail = format!("/{}", name.to_lowercase());
+    let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
+    let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
+    let named = all.filter(|(_, n)| n.ends_with(&tail));
+    Some(named.min_by_key(|(_, n)| n.matches('/').count())?.0)
+}
+
+/// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
+fn folder_name(fs: &FileSet) -> String {
+    fs.members
+        .iter()
+        .flat_map(|m| m.name.split(['/', '\\']))
+        .find(|p| p.to_lowercase().ends_with(".d") && p.len() > 2)
+        .unwrap_or("run.D")
+        .to_string()
+}
+
+fn riconosci(fs: &mut FileSet) -> Fiducia {
+    if let Some(i) = find(fs, SCAN) {
+        let dim = fs.members[i].dim as i64;
+        if dim == 0 {
+            return if find(fs, PEAK).is_some()
+                || find(fs, CONTENTS).is_some()
+                || find(fs, TS).is_some()
+            {
+                Fiducia::Si
+            } else {
+                Fiducia::Forse
+            };
+        }
+        let head = fs.testa(i, super::scan::HEADER_LEN);
+        let start = head
+            .get(88..92)
+            .map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as i64);
+        let fits =
+            head.len() == super::scan::HEADER_LEN && start.is_some_and(|s| (92..=dim).contains(&s));
+        return match (fits, find(fs, PEAK).is_some()) {
+            (true, true) => Fiducia::Si,
+            (true, false) => Fiducia::Forse,
+            _ => Fiducia::No,
+        };
+    }
+    match find(fs, DATA_MS).or_else(|| MSD.iter().find_map(|n| find(fs, n))) {
+        Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
+        // the points without their index: `open` names the missing file
+        None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
+        _ => Fiducia::No,
+    }
+}
+
+fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
+    Field {
+        name: name.into(),
+        valore: value.to_string(),
+        unita: unit.map(str::to_string),
+        cv: cv.map(str::to_string),
+    }
+}
+
+fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let name = folder_name(&fs);
+    limits.ok_entries(fs.members.len() as u64)?;
+    has_index(&fs, &name)?;
+    let mut left = limits.byte;
+    let frames = take_ims(&mut fs);
+    let (small, unread) = read_small(&mut fs, &mut left, limits, frames.is_none())?;
+    let get = |n: &str| {
+        small
+            .iter()
+            .find(|(k, _)| *k == n)
+            .map(|(_, b)| b.as_slice())
+    };
+    let peak_at = find(&fs, PEAK);
+    let peak_at = peak_at
+        .filter(|&i| fs.members[i].dim > 0 && frames.is_none())
+        .or_else(|| find(&fs, PROFILE))
+        .or(peak_at);
+    let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
+    lc.unread.splice(0..0, unread);
+    let data_file = match peak_at {
+        Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
+        _ => PEAK,
+    };
+    let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
+    let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
+    let peak_sha1 = peak_at.and_then(|i| fs.members[i].sha1.take());
+    let profile = Second::take(&mut fs, data_file);
+    let others = small::others(&small);
+    let signals = signals::found(&small);
+    let files = Files {
+        ms_scan: get(SCAN).unwrap_or(&[]),
+        data_ms: get(DATA_MS).or(signals.first().map(|s| s.1)),
+        data_name: signals.first().map_or("", |s| s.0),
+        data_sim: get(DATA_SIM),
+        ms_scan_xsd: get(XSD),
+        ms_peak_len: on_peak.unwrap_or(0),
+        ms_profile_len: on_profile.unwrap_or(0),
+        ms_empty: on_peak.is_some() && on_profile.is_some(),
+        ms_ts: get(TS),
+        devices: get(DEVICES),
+        contents: get(CONTENTS),
+        ms_tree: get(TREE),
+        acqmeth: get(ACQMETH),
+        others: &others,
+    };
+    limits.ok_entries((files.ms_scan.len() / 8) as u64)?;
+    if signals.len() > 1 && files.ms_scan.is_empty() {
+        return signals::open(&name, &files, &signals, |d| lc.apply(d, None, data_file));
+    }
+    let (d, ims) = match frames {
+        Some(scan) => {
+            let (d, i) = mobility::open_run(&name, scan, &fs, get, &files)?;
+            (d, Some(i))
+        }
+        None => (AgilentD::open(&name, &files)?, None),
+    };
+    let mut d = lc.apply(d, get(DEVICES), data_file);
+    if ims.is_some() {
+        d.calibration.average();
+        mobility::note_peaks(&mut d, &fs);
+    }
+    limits.ok_entries(d.records.len() as u64)?;
+    let peak =
+        peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
+    let mut l = AgilentReader::new(d, peak, peak_at.unwrap_or(0) as u16, peak_len, profile, ims);
+    l.peak_sha1 = peak_sha1;
+    Ok(Box::new(l))
+}
+
+pub const ENTRY: ReaderEntry = ReaderEntry {
+    id: "agilent-d",
+    contratto: CONTRATTO,
+    estensioni: &[".d"],
+    riconosci,
+    open,
+};
+
+/// The time and intensity of the SIC of each ion (key: m/z x 100).
+type SicTraces = BTreeMap<i64, (Vec<f64>, Vec<f64>)>;
+
+pub struct AgilentReader {
+    d: AgilentD,
+    peak: Option<Box<dyn ReadAt>>,
+    peak_len: u64,
+    /// SHA-1 of the file of `peak` when the caller has it (`Member::sha1`).
+    peak_sha1: Option<String>,
+    /// The file of the profile scans when `peak` holds only the others.
+    profile: Option<Second>,
+    /// The frames of an ion-mobility run: `peak` holds their points.
+    ims: Option<Ims>,
+    /// Indexes into `d.records` of the scans that have points (the ones the index lists).
+    scans: Vec<usize>,
+    campioni: Vec<Sample>,
+    indice: Vec<ScanEntry>,
+    /// The SRM chromatograms of an MRM run, read on first use.
+    srm: Option<Vec<Chromatogram>>,
+    /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
+    sic: Option<SicTraces>,
 }
 
 impl Reader for AgilentReader {
@@ -405,24 +369,44 @@ impl Reader for AgilentReader {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        // the same two gaps as the readers module (`agilent_ext`): one text for one file in every build (#5528)
         crate::conv::AGILENT_EXT
     }
 
     fn samples(&self) -> &[Sample] {
-        &self.samples
+        &self.campioni
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
-        Ok(&self.index)
+        Ok(&self.indice)
     }
 
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
-        let r = self.record(k)?.1.clone();
-        let (mz, it) = self.points(&r)?;
+        let (i, r) = self.record(k)?;
+        let r = r.clone();
+        let (mz, it) = match (&mut self.ims, &mut self.peak) {
+            (Some(ims), Some(p)) => ims.sum(&self.d, i, p)?,
+            _ => self.points(&r)?,
+        };
         Ok(self.d.spectrum_of(k, &r, mz, it))
+    }
+
+    // the points of a scan come from its record and its block alone, whatever was read before; the frames of an ion-mobility run and the points of
+    // `data.ms`, all in memory, stay with the one reader (no room is found for another)
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_cache_bytes(&self) -> usize {
+        if self.ims.is_some() || self.d.inline.is_some() {
+            return usize::MAX;
+        }
+        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8;
+        self.d.records.len().saturating_mul(record)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        let (_, r) = self.record(k).ok()?;
+        (r.points as usize <= limit).then(|| self.scan(c, k).ok())?
     }
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
@@ -433,10 +417,15 @@ impl Reader for AgilentReader {
     fn missing(&mut self, c: usize) -> usize {
         self.d.losses(c, 0).lost()
     }
-    #[rustfmt::skip]    fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { let n = self.index(c)?.len(); Ok(self.d.losses(c, n)) }
+    fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> {
+        let n = self.index(c)?.len();
+        self.srm()?; // the MRM visits whose points do not decode are counted there
+        let lost = self.d.losses(c, n);
+        Ok(mobility::losses(&self.ims, lost).with_detectors(self.d.detectors_lost))
+    }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
-        Ok(listed(self))
+        listed(self)
     }
 
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
@@ -444,21 +433,58 @@ impl Reader for AgilentReader {
         trace(self, id)
     }
 
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.one(c)?;
+        Ok(self.d.uv.as_ref().map(|uv| uv.matrix()))
+    }
+
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;
+        self.srm()?; // the MRM visits left out of the SRM chromatograms are counted in the document
         Ok(document(self))
     }
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
+        self.srm()?;
         let sha = match (&mut self.peak, self.d.inline.is_some()) {
+            (Some(_), false) if self.peak_sha1.is_some() => {
+                self.peak_sha1.clone().unwrap_or_default()
+            }
             (Some(p), false) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
             _ => String::new(),
         };
-        Ok(Some(self.d.header(&sha)))
+        let profile = match &mut self.profile {
+            Some(p) => match &p.sha1 {
+                Some(known) => known.clone(),
+                None => sha1_of(&mut Windowed::new(&mut p.data, p.len), p.len)?,
+            },
+            None => String::new(),
+        };
+        Ok(Some(self.d.header(&sha, &profile)))
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         self.d.extra_of(s)
+    }
+
+    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        #[cfg_attr(not(feature = "mobility"), allow(unused_mut))]
+        let mut e = self.row_extra(c, k, s);
+        #[cfg(feature = "mobility")]
+        if let (Some(ims), Some(p), Some(&i)) = (&mut self.ims, &mut self.peak, self.scans.get(k)) {
+            e.frame = mobility::frame(ims, &self.d, i, p, s);
+        }
+        e
+    }
+
+    // no row reads the points of the bins
+    fn row_extra(&mut self, _c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let mut e = self.d.extra_of(s);
+        if let (Some(ims), Some(&i), Some(_)) = (&self.ims, self.scans.get(k), s.precursor) {
+            e.iso_half = ims.half(i);
+        }
+        e
     }
 }

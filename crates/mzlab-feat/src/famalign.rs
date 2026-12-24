@@ -2,14 +2,17 @@
 //! and in-source fragments), not the single ion. Steps: (1) groups of ions as in `align`; (2) the map of RT (`rtmap`) from those groups; (3) the
 //! groups again with the RT corrected to the reference RT of the map; (4) the groups that hold members of the same family in some file are
 //! joined (union-find, deterministic) unless the RT of the two ions differ too much, their charges differ, or the joined row would span more RT than
-//! `max_span`; (5) one row per set: the reference ion (the one that is the root of its family most often over the files) gives the cells, and the
+//! `max_span`; (5) one row per set: the reference ion (the one that is the root of its family most often over the files and that no proof puts under another) gives the cells, and the
 //! other ions are listed as members. A cell is `CELL_DETECTED` only where the reference ion has a peak; the other ions of the family stay visible
 //! in the members and are what the gap filling does not need to guess.
 
 use crate::align::{align_grouped, AlignParams};
 use crate::rtmap::{build, RtMap, RtParams};
 use crate::sortc;
-use crate::table::{Aligned, FileFeatures, ROLE_M, ROLE_NONE};
+use crate::table::{
+    Aligned, FileFeatures, CELL_DETECTED, ROLE_ADDUCT, ROLE_DIMER, ROLE_ISF, ROLE_ISOTOPE, ROLE_M,
+    ROLE_NONE, ROLE_UNDETERMINED,
+};
 use crate::trace_base::filled;
 use mzlab_core::error::Result;
 
@@ -90,10 +93,26 @@ impl Sets {
     }
 }
 
-/// What the files say about each group: in how many files it is the root of a family (or a lone ion) and the count of each role.
+/// What the files say about each group: in how many files it is the root of a family (or a lone ion), the count of each role and the links
+/// (ion, root) that a proof decides in some file, sorted.
 struct Votes {
     base: Vec<u16>,
     role: Vec<[u16; 7]>,
+    proved: Vec<(u32, u32)>,
+}
+
+impl Votes {
+    /// Whether the files prove that `g` derives from `root` more often than the opposite.
+    fn derives(&self, g: u32, root: u32) -> bool {
+        let count = |link: (u32, u32)| {
+            let from = self.proved.partition_point(|&x| x < link);
+            self.proved[from..]
+                .iter()
+                .take_while(|&&x| x == link)
+                .count()
+        };
+        count((g, root)) > count((root, g))
+    }
 }
 
 /// Counts how often each group is a root of a family or a lone ion and which role it has, and collects the links (group, group of the root of its
@@ -111,6 +130,7 @@ impl Collector {
             votes: Votes {
                 base: filled(groups, 0)?,
                 role: filled(groups, [0; 7])?,
+                proved: Vec::new(),
             },
             links: Vec::new(),
             last: filled(groups, u32::MAX)?,
@@ -143,6 +163,9 @@ impl Collector {
                 && (f.rt[i] - f.rt[root]).abs() as f64 <= p.link_rt
             {
                 self.links.push((g, gr));
+                if matches!(f.role[i], ROLE_ADDUCT | ROLE_DIMER | ROLE_ISF) {
+                    self.votes.proved.push((g, gr));
+                }
             }
         }
     }
@@ -150,15 +173,20 @@ impl Collector {
     /// The votes and the links, sorted and with repeated links merged.
     fn done(mut self) -> (Votes, Vec<(u32, u32)>) {
         sortc::ord(&mut self.links);
+        sortc::ord(&mut self.votes.proved);
         (self.votes, self.links)
     }
 }
 
 /// Joins each group with the group of the root it follows most often. An ion that is mostly the base of its own family joins only when it follows
-/// one root and was a dependent in `min_dependent` files: a fragment shared by two compounds would otherwise join their families.
+/// one root and was a dependent in `min_dependent` files: a fragment shared by two compounds would otherwise join their families. Without the proof of an
+/// adduct, a dimer or a fragment, the link is a guess from the co-elution: it needs half of the files that hold both ions (`in_few`) and none that
+/// contradicts it (`contradicts`). An ion that is mostly a base and that some file proves to be a fragment stays out too when another file shows it without the
+/// root where the root should be seen: it is a compound of its own that the root also gives as a fragment.
 fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
     let (votes, links) = c.done();
     let mut sets = Sets::new(&ions.rt);
+    let floor = weakest(ions);
     for chunk in links.chunk_by(|a, b| a.0 == b.0) {
         let g = chunk[0].0;
         let v = &votes.role[g as usize];
@@ -174,13 +202,62 @@ fn link(ions: &Aligned, c: Collector, p: &FamAlignParams) -> (Sets, Votes) {
                 best = (run.len(), run[0].1);
             }
         }
+        let alone = contradicts(ions, &floor, g, best.1);
+        // a compound can have the mass of a fragment of another one: the loss that one file proves does not hold for the series. An adduct is no such case
+        let fragment = base && v[ROLE_ADDUCT as usize] + v[ROLE_DIMER as usize] == 0;
+        let guess = (base || role == ROLE_UNDETERMINED) && !votes.derives(g, best.1);
+        if (fragment && alone)
+            || (guess && (in_few(ions, g, best) || alone || contradicts(ions, &floor, best.1, g)))
+        {
+            continue;
+        }
         sets.join(g, best.1, p.max_span);
     }
     (sets, votes)
 }
 
+/// Whether the link of `g` with its root (files, root) is there in fewer than half of the files that show both ions.
+fn in_few(ions: &Aligned, g: u32, (files, root): (usize, u32)) -> bool {
+    let there = |g: u32, k: usize| ions.state[g as usize * ions.n_files + k] == CELL_DETECTED;
+    let both = (0..ions.n_files).filter(|&k| there(g, k) && there(root, k));
+    2 * files < both.count()
+}
+
+/// How far over the weakest peak of a file an ion must be expected for its absence there to count.
+const EXPECTED_OVER: f32 = 3.0;
+
+/// The height of the weakest detected peak of each file: under it an ion can be there and not be seen.
+fn weakest(ions: &Aligned) -> Vec<f32> {
+    let mut low = vec![f32::INFINITY; ions.n_files];
+    for (c, (&s, &h)) in ions.state.iter().zip(&ions.height).enumerate() {
+        if s == CELL_DETECTED && h > 0.0 {
+            let k = c % ions.n_files;
+            low[k] = low[k].min(h);
+        }
+    }
+    low
+}
+
+/// Whether a file that shows `a` without `b` says that they are two compounds: at the smallest ratio of the files with both, `b` would be there
+/// at `EXPECTED_OVER` times the weakest peak. A product that elutes with a constant contaminant is told apart from it by the files without the product.
+fn contradicts(ions: &Aligned, floor: &[f32], a: u32, b: u32) -> bool {
+    let nf = ions.n_files;
+    let at = |g: u32, k: usize| {
+        let c = g as usize * nf + k;
+        (ions.state[c] == CELL_DETECTED).then_some(ions.height[c])
+    };
+    let ratio = (0..nf)
+        .filter_map(|k| Some(at(b, k)? / at(a, k)?))
+        .fold(f32::INFINITY, f32::min);
+    ratio.is_finite()
+        && (0..nf).any(|k| {
+            at(b, k).is_none() && at(a, k).is_some_and(|h| h * ratio >= EXPECTED_OVER * floor[k])
+        })
+}
+
 /// Reference ion of a set of groups: the ones that are mostly a base come first; then most votes as the root of a family, the largest total area
-/// and the smallest index.
+/// and the smallest index. An ion that a proof puts under another ion of the set leaves it the place, unless that one is seen in fewer than half as
+/// many files: where the molecular ion is weak its fragment is alone and votes for itself.
 fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     let nf = ions.n_files;
     let area = |g: u32| {
@@ -195,6 +272,18 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
             votes.base[g as usize],
         )
     };
+    let seen = |g: u32| {
+        ions.state[g as usize * nf..(g as usize + 1) * nf]
+            .iter()
+            .filter(|&&s| s == CELL_DETECTED)
+            .count()
+    };
+    let yields = |g: u32| {
+        set.iter()
+            .any(|&x| x != g && votes.derives(g, x) && 2 * seen(x) >= seen(g))
+    };
+    let free: Vec<u32> = set.iter().copied().filter(|&g| !yields(g)).collect();
+    let set = if free.is_empty() { set } else { &free };
     let mut best = set[0];
     for &g in &set[1..] {
         if key(g) > key(best) || (key(g) == key(best) && area(g) > area(best)) {
@@ -204,12 +293,17 @@ fn reference(ions: &Aligned, votes: &Votes, set: &[u32]) -> u32 {
     best
 }
 
-/// Role code most often seen for the ion (ties: the smaller code).
+/// Role code most often seen for the ion (ties: the smaller code). On a tie "isotope" loses: an ion that stands on its own in as many files is a compound
+/// that another one covers with its isotopologue in the rest (a product 2 Da above a chlorinated one).
 fn main_role(v: &[u16; 7]) -> u8 {
-    (0..7).fold(
-        0u8,
-        |b, r| if v[r as usize] > v[b as usize] { r } else { b },
-    )
+    (0..7).fold(0u8, |b, r| {
+        let (new, old) = (v[r as usize], v[b as usize]);
+        if new > old || (b == ROLE_ISOTOPE && new == old && new > 0) {
+            r
+        } else {
+            b
+        }
+    })
 }
 
 /// The sets of groups with their reference ion, ordered by reference.

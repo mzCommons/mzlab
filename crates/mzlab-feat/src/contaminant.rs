@@ -6,10 +6,11 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
 use crate::aligned::Aligned;
-use crate::filters_blank::{blank_level, BlankOpts};
+use crate::blank_fold::roles;
+use crate::filters_blank::{blank_level, covers, BlankOpts};
 use crate::norm::measured;
 use crate::recipe::is_unit_text;
-use crate::store_read::{read_table_from, Slice};
+use crate::store_read::{origin_from_meta, read_table_from, Slice};
 
 /// Default blank fold: an ion whose best sample area is under this many times its blank level is a contaminant.
 pub const DEFAULT_FOLD: f64 = 3.0;
@@ -40,20 +41,12 @@ impl Check {
     pub fn new(table: &[u8], samples: &[u8], fold: f64, tol: f64) -> Result<Check> {
         let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
         let bad = || Error::new("error.badSamples");
-        // Only the role of each file is read: the check needs nothing else of the `samples/1` document.
-        let doc = mzlab_core::json::parse(samples)?;
-        if doc.get("schema").and_then(Value::str) != Some("samples/1") {
+        let inputs = crate::samples::inputs_in(origin_from_meta(&meta), samples);
+        if inputs.len() != t.n_files {
             return Err(bad());
         }
-        let kinds: Vec<&str> = doc
-            .get("samples")
-            .map_or(&[][..], Value::arr)
-            .iter()
-            .map(|c| c.get("kind").and_then(Value::str).unwrap_or(""))
-            .collect();
-        if kinds.len() != t.n_files {
-            return Err(bad());
-        }
+        // the role of a column is the one of the file it holds, never the one at its position in the document
+        let (blank, sample, _) = roles(samples, &inputs)?;
         let unit = meta
             .get("recipe")
             .and_then(Value::str)
@@ -67,11 +60,10 @@ impl Check {
         } else {
             tol
         };
-        let of = |kind: &str| (0..kinds.len()).filter(|&k| kinds[k] == kind).collect();
         Ok(Check {
             t,
-            blank: of("blank"),
-            sample: of("sample"),
+            blank,
+            sample,
             fold: fold.max(1.0),
             tol,
         })
@@ -112,6 +104,9 @@ impl Check {
         };
         if self.blank.is_empty() {
             return unknown("no blank file");
+        }
+        if !self.blank.iter().any(|&k| covers(&self.t, row, k)) {
+            return unknown("no blank file measured the row");
         }
         let level =
             blank_level(&self.t, None, &BlankOpts::default(), row, &self.blank).unwrap_or(0.0);

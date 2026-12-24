@@ -196,10 +196,14 @@ const KNOWN: &[&str] = &[
     ".nc",
     ".lcd",
     ".qgd",
+    ".uimf",
     ".dam",
+    ".exp",
+    ".lcm",
 ];
 
-/// An entry kept: a file the readers open, or any file inside a `.d` or `.raw` folder (kept together). Mac resource forks are never kept.
+/// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), or a spectrum of a Bruker flex sample with its parameters.
+/// Mac resource forks are never kept.
 pub fn known(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
     let c: Vec<&str> = l.split('/').collect();
@@ -210,9 +214,16 @@ pub fn known(name: &str) -> bool {
     dirs.iter()
         .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
         || KNOWN.iter().any(|k| last.ends_with(k))
+        || (matches!(*last, "fid" | "acqus" | "acqu") && flex_sample(name).is_some())
 }
 
-/// The name the page and the app show for a kept entry: a file inside a `.d` or `.raw` folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, as
+/// Where in the path the folder of a Bruker flex sample is.
+fn flex_sample(path: &str) -> Option<usize> {
+    let c: Vec<&str> = path.split('/').collect();
+    crate::flexname::sample_len(&c).map(|n| n - 1)
+}
+
+/// The name the page and the app show for a kept entry: a file inside a `.d`, `.raw` or flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, as
 /// `webkitRelativePath` of a picked folder); any other file is its own name, whatever folders the archive put it in.
 pub fn display_name(path: &str) -> String {
     let c: Vec<&str> = path.split('/').collect();
@@ -220,6 +231,7 @@ pub fn display_name(path: &str) -> String {
         let l = d.to_ascii_lowercase();
         l.ends_with(".d") || l.ends_with(".raw")
     });
+    let at = at.or_else(|| flex_sample(path));
     c[at.unwrap_or(c.len() - 1)..].join("/")
 }
 

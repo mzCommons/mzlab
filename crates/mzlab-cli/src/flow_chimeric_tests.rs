@@ -28,7 +28,7 @@ fn scan(
 }
 
 /// MS1 (rt 1.0), MS2 at 300.0 (1.1), MS1 (1.2), MS1 (2.0), MS2 at 500.0 (2.1), MS1 (2.2). Around 300.0 there is an ion of the same height at 300.4;
-/// around 500.0 there is none. The windows are ±0.75 Da.
+/// around 500.0 there is only its own isotope peak. The windows are ±0.75 Da.
 fn dda_mzml() -> Vec<u8> {
     dda_mzml_window(0.75)
 }
@@ -45,7 +45,7 @@ fn dda_mzml_window(half: f64) -> Vec<u8> {
     .unwrap();
     w.open_spectra(6).unwrap();
     let busy = [(300.0, 1e6f32), (300.4, 1e6), (700.0, 5e5)];
-    let alone = [(500.0, 1e6f32), (700.0, 5e5)];
+    let alone = [(500.0, 1e6f32), (501.00335, 3e5), (700.0, 5e5)];
     let frag = [(100.05, 400.0f32), (120.08, 900.0)];
     w.spectrum(&scan(0, 1, 1.0, None, &busy)).unwrap();
     w.spectrum(&scan(1, 2, 1.1, Some(300.0), &frag)).unwrap();
@@ -223,7 +223,7 @@ fn the_features_inside_the_window_are_listed_nearest_first() {
 /// PURITY of the MS2 at 300.0 under isolation windows of several widths: the ion at 300.4 counts only when the real window reaches it.
 #[test]
 fn purity_follows_the_real_isolation_window() {
-    let purity_at = |half: f64| {
+    let purity_of = |half: f64, title: &str| {
         let dir = fixture(&format!("chimeric_win{}", (half * 100.0) as u32));
         std::fs::write(dir.join("chi.mzML"), dda_mzml_window(half)).unwrap();
         let plan = r#"{"format":"mzflow/2","inputs":[{"name":"chi.mzML","type":"mzml"}],"steps":[
@@ -235,12 +235,15 @@ fn purity_follows_the_real_isolation_window() {
         assert!(!prov.contains("\"error\""), "{prov}");
         let mgf = std::fs::read_to_string(dir.join("work/c.mgf")).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
-        header(&mgf, "chi.2", "PURITY=").map(|v| v.parse::<f64>().unwrap())
+        header(&mgf, title, "PURITY=").map(|v| v.parse::<f64>().unwrap())
     };
+    let purity_at = |half: f64| purity_of(half, "chi.2");
     // ±0.2 Da stops short of 300.4; ±0.5 and ±1.5 Da reach it
     assert!((purity_at(0.2).unwrap() - 1.0).abs() < 1e-9);
     assert!((purity_at(0.5).unwrap() - 0.5).abs() < 1e-9);
     assert!((purity_at(1.5).unwrap() - 0.5).abs() < 1e-9);
+    // the isotope peak of the precursor at 500.0, inside a window of ±1.5 Da, is the precursor
+    assert!((purity_of(1.5, "chi.5").unwrap() - 1.0).abs() < 1e-9);
 }
 
 /// `purity_min` moves the chimeric limit (the purity of 0.5 stays at the limit, not below it) and the bands follow it.

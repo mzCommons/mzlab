@@ -300,7 +300,7 @@ pub fn find<'a>(
 }
 
 /// The `background/1` text of the `.mzfeat` bytes `table` under the parameters of the plan, with its `samples/1` (empty = no blank rule) and the bytes of
-/// `contaminanti.json`: what `flow run` and the `flowstat` `.wasm` both call.
+/// `contaminanti.json`: what `flow run` and the `flowtab` `.wasm` both call.
 pub fn background_text(
     params: &[(String, Value)],
     table: &[u8],
@@ -326,17 +326,18 @@ pub fn background_text_ms2(
     let ions = ions(&doc, &p)?;
     let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
     let unit = is_unit_text(recipe);
-    let mut unmatched = 0;
+    let (mut unmatched, mut by_name) = (0, 0);
     let mut files: Vec<usize> = (0..t.n_files).collect();
     let blank = if samples.is_empty() {
         None
     } else {
-        let inputs = origin_from_meta(&meta).inputs;
+        let inputs = crate::samples::inputs_in(origin_from_meta(&meta), samples);
         if inputs.len() != t.n_files {
             return Err(Error::new("error.badSamples"));
         }
         let (blank, sample, unknown) = roles(samples, &inputs)?;
         unmatched = unknown;
+        by_name = crate::blank_fold::by_name(samples, &inputs)?;
         files.clone_from(&sample);
         (!blank.is_empty()).then(|| BlankCheck::new(blank, sample))
     };
@@ -371,6 +372,7 @@ pub fn background_text_ms2(
             constant: constant.is_some(),
             levels: !levels.is_empty(),
             unmatched,
+            by_name,
             skipped: skipped_lists(&doc, &p),
             ms2: ms2.is_some(),
         },

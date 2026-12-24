@@ -81,7 +81,7 @@ pub(crate) fn answer(
             bg_scan = format!(
                 "{{\"scan_no\":{},\"rt_min\":{}}}",
                 sc.number(i),
-                extract::jnum(sc.rt)
+                extract::jnum(m.sample.routes.idx.stated(sc.rt))
             );
             (sc.rt, sc.rt)
         }

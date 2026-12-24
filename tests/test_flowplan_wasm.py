@@ -52,7 +52,9 @@ CASES = [
     (["MRM-Sample-0min.mzML", "MRM-Sample-10min.mzML"], "mrm", [], None),
     (["FullScan-0min.mzML", "HRMS-0min.mzML", "GC-EI.mzML"], "auto", [], None),
     (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["det.max_gap=2"], None),
+    (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["flt.min_detected=2", "flt.blank_ratio=3"], None),
     (["HRMS-0min.mzML", "HRMS-10min.mzML"], "hrms", [], "FullScan-0min.mzML"),
+    (["HRMS-0min.mzML", "HRMS-10min.mzML", "FullScan-0min.mzML"], "auto", ["frm.tol_ppm=5"], None),
 ]
 
 
@@ -67,6 +69,40 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     assert got == want
     assert want.startswith('{"schema":"flowauto/1"')
+
+
+ROLES = {"FullScan-0min.mzML": "sample", "FullScan-5min.mzML": "blank", "FullScan-10min.mzML": "QC"}
+
+
+def test_the_roles_of_the_user_give_the_same_bytes(pkg, tmp_path):
+    files = [{**f, "role": ROLES[n]} for f, n in zip(infos(tmp_path, FULL), FULL)]
+    want = cli("flow", "auto", "--json", "--dry-run", *[x for n in FULL for x in ("--file-role", f"{n}={ROLES[n]}")], *[str(EX / n) for n in FULL]).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": files, "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    roles = {r["file"]: (r["role"], r["from"]) for r in json.loads(want)["groups"][0]["roles"]}
+    assert roles == {n: (ROLES[n].lower(), "user") for n in FULL}
+
+
+def switching(tmp_path, name, every):
+    """The example `name` with one spectrum in `every` said to be negative."""
+    head, *spectra = (EX / name).read_text(encoding="utf-8").split("<spectrum ")
+    neg = lambda s: s.replace("MS:1000130", "MS:1000129").replace("positive scan", "negative scan")  # noqa: E731
+    out = tmp_path / name
+    out.write_text("<spectrum ".join([head, *(neg(s) if k % every == 1 else s for k, s in enumerate(spectra))]), encoding="utf-8")
+    return str(out)
+
+
+@pytest.mark.parametrize("every,groups", [(2, 2), (40, 1)])
+def test_a_file_of_both_polarities_has_a_group_for_each(pkg, tmp_path, every, groups):
+    names = [switching(tmp_path, n, every) for n in FULL]
+    want = cli("flow", "auto", "--json", "--dry-run", *names, runner=lenient).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    made = json.loads(want)["groups"]
+    assert [g["polarity"] for g in made] == [1, -1][:groups]
+    assert all(any("both polarities" in n for n in g["notes"]) for g in made)
 
 
 def candidates_of(query):
@@ -129,6 +165,29 @@ def test_a_finished_batch_has_the_bytes_of_the_cli(pkg, tmp_path):
     assert got == want
 
 
+def test_a_plan_of_the_user_has_the_bytes_of_the_cli(pkg, tmp_path):
+    """`--plan`: the automatic plan with another value, a table before the gaps are filled and another role in its sample list, then a file of another group."""
+    names = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
+    cli("flow", "auto", *[str(EX / n) for n in names], "--out", str(tmp_path / "auto"))
+    home = tmp_path / "auto" / "g1"
+    plan, samples = home / "mzflow.json", home / "samples.json"
+    doc = json.loads(plan.read_text(encoding="utf-8"))
+    next(s for s in doc["steps"] if s["id"] == "det").setdefault("params", {})["min_height"] = 12345
+    doc["steps"].append({"id": "early", "step": "export.table_csv@1", "in": {"table": "ali.table", "samples": "file:samples.json"}})
+    plan.write_text(json.dumps(doc), encoding="utf-8")
+    text = json.loads(samples.read_text(encoding="utf-8"))
+    text["samples"][1]["kind"] = "qc"
+    samples.write_text(json.dumps(text), encoding="utf-8")
+    own = [{"k": 0, "plan": str(plan), "samples": str(samples)}]
+    want = cli_batch(names, "--dry-run", "--plan", f"g1={plan}")
+    assert batch(pkg, tmp_path, names, passes=None, own=own) == want
+    (group,) = json.loads(want)["groups"]
+    assert group["own_plan"] is True and [f["role"] for f in group["files"]][1] == "qc" and group["state"] == "planned", group
+    more = json.loads(cli_batch([*names, "GC-EI.mzML"], "--dry-run", "--plan", f"g2={plan}"))
+    # the GC-MS file runs too (positive, deduced from electron ionization): a group of its own, before this one
+    assert [(g["group"], g["preset"], g.get("own_plan")) for g in more["groups"]] == [("g1", "q1", None), ("g2", "hrms", True)]
+
+
 def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_the_table(pkg, tmp_path):
     lost = {"instance": "det", "file": FULL[1], "error_key": "err.mzidx"}
     undone = {"instance": "gap", "error_key": "err.flow.unavailable"}
@@ -164,3 +223,43 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_pa
         mine = out / g["id"]
         assert json.loads((mine / "mzflow.json").read_text(encoding="utf-8")) == g["plan"]
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
+
+
+def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, pkg_tp, tmp_path):
+    query, profile = "C10H12N2O2", "metabolism_I_II"
+    want = cli_batch(FULL, "--dry-run", "--tp", query, "--tp-profile", profile)
+    job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": [], "adduct": "", "max": 0, "confirmed": False, "profile": profile}}
+
+    def page(show):
+        f = tmp_path / f"batch-{show or 'doc'}.json"
+        f.write_text(json.dumps({**job, "batch": {**ROOM, "passes": None, **({"show": show} if show else {})}}), encoding="utf-8")
+        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(f)).stdout
+
+    assert page(None) == want
+    out = tmp_path / "plans"
+    cli("flow", "auto", "--json", "--out", str(out), "--tp", query, "--tp-profile", profile, *[str(EX / n) for n in FULL])
+    for g in json.loads(page("groups")):
+        text = (out / g["id"] / "parent.json").read_text(encoding="utf-8")
+        assert g["parent"] == text and json.loads(text)["profile"] == profile
+
+
+def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_cli(pkg, pkg_tp, tmp_path):
+    names, query, out = ["HRMS-0min.mzML", "HRMS-10min.mzML"], "C10H12N2O2", tmp_path / "out"
+    doc = json.loads(cli_batch(names, "--out", str(out), "--tp", query))["report"]
+    (group,) = doc["groups"]
+    problem = group["problem"]
+    assert (group["state"], problem["error_key"], doc["code"]) == ("partial", "err.flow.link.parent", 1), group
+    assert group["table"]["csv"] and problem["params"]["mz"], group
+    # the table is the one of the same batch without the molecule
+    plain = tmp_path / "plain"
+    cli_batch(names, "--out", str(plain))
+    csv = group["table"]["csv"]
+    assert (out / csv).read_bytes() == (plain / csv).read_bytes()
+    # the page reports the same failure of its own run
+    written = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name != "batch.json")
+    passed = {"errors": [{**problem, "file": None}], "undone": [], "stopped": False, "align": group["preflight"]["align"]}
+    job = tmp_path / "job.json"
+    tp = {"query": query, "candidates": candidates_of(query), "adduct": "", "max": 0, "confirmed": False}
+    job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": tp, "batch": {**ROOM, "passes": [passed], "written": written}}), encoding="utf-8")
+    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(job)).stdout
+    assert got == (out / "batch.json").read_text(encoding="utf-8")

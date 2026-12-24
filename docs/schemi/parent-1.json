@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "parent/1",
   "title": "parent/1: the card of the parent compound (formula, masses, adducts, isotope pattern, predicted logP and pKa, reference MS2)",
-  "description": "The answer of `mzlab-cli mol parent`, the parentcard `.wasm` `parent`, the app (`feat/grafo` kind `parent`) and the Flow input `parent`: one function, crates/mzlab-feat/src/chem/parent_card.rs, built from `mol draw`, `mol measure`, `ion adducts` and `ion pattern`. `formula`, `smiles`, `adduct` and `rt` are the keys of the old parent file, so a card is also a valid parent file for the steps that take one. logP and pKa are predictions and say so (`basis`); `choices` lists every automatic choice.",
+  "description": "The answer of `mzlab-cli mol parent`, the molkit `.wasm` `parent`, the app (`feat/grafo` kind `parent`) and the Flow input `parent`: one function, crates/mzlab-feat/src/chem/parent_card.rs, built from `mol draw`, `mol measure`, `ion adducts` and `ion pattern`. `formula`, `smiles`, `adduct` and `rt` are the keys of the old parent file, so a card is also a valid parent file for the steps that take one. logP and pKa are predictions and say so (`basis`); `choices` lists every automatic choice.",
   "type": "object",
   "required": ["schema", "name", "input", "smiles", "formula", "charge", "mass", "average", "adduct", "adducts", "isotopes", "predicted", "rt", "ms2", "choices", "warnings"],
   "properties": {

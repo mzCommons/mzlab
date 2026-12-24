@@ -1,13 +1,11 @@
 //! `mzlab/statistica.py` (part 2): the difference of every feature of a table from a reference (`reference_difference`) and the links
 //! between features that could share an identity (`identity_links`). Numbers to sort and filter, never a verdict.
 
-use std::cmp::Ordering::Equal;
-
 use crate::elements::{mass, parse_formula};
 use crate::json::Value;
 use crate::jsonb::{int, num, opt, text, Obj};
 use crate::roles::{ADDUCTS, NEUTRAL_LOSSES};
-use crate::stats::{psum, rankdata};
+use crate::stats::{psum, rankdata, sort_indices, sort_values};
 use crate::statistics::{blank_filter, bad, mean, ncols, user, BlankOut, R};
 
 pub const FLOOR: f64 = 1000.0;
@@ -56,9 +54,7 @@ struct Ctx<'a> {
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Equal));
+    sort_values(&mut v);
     let n = v.len();
     if n % 2 == 1 { v[n / 2] } else { (v[n / 2 - 1] + v[n / 2]) / 2.0 }
 }
@@ -205,9 +201,7 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     };
     let samples = |i: usize| inp.roles[i] == "sample" && inp.times[i].is_some();
     let mut ser: Vec<f64> = (0..n).filter(|&i| samples(i)).map(|i| inp.times[i].unwrap()).collect();
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    ser.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Equal));
+    sort_values(&mut ser);
     ser.dedup();
     let cols_at = ser.iter().map(|&t| (0..n).filter(|&i| samples(i) && inp.times[i] == Some(t)).collect()).collect();
     let lab = inp.groups.map_or(vec![None; n], |g| g.iter().map(|x| x.clone().filter(|s| !s.is_empty())).collect());
@@ -226,16 +220,22 @@ impl Ctx<'_> {
 
     fn feature(&self, f: usize) -> Value {
         let (a, q) = (&self.inp.matrix[f], &self.bf.rows[f]);
-        let top_i = self.tr.iter().copied().fold(self.tr[0], |b, i| if a[i] > a[b] { i } else { b });
-        let top = a[top_i];
-        let y: Vec<f64> = self.cols_at.iter().map(|c| mean(&c.iter().map(|&i| a[i]).collect::<Vec<_>>())).collect();
-        let rho = spearman(&self.ser, &y);
-        let rg: Vec<f64> = self.replicates(top_i).iter().map(|&i| a[i]).collect();
+        let finite = |cols: &[usize]| cols.iter().map(|&i| a[i]).filter(|v| v.is_finite()).collect::<Vec<_>>();
+        let mut treated = self.tr.iter().copied().filter(|&i| a[i].is_finite());
+        let n_treated = treated.clone().count();
+        let top_i = treated.next().map(|first| treated.fold(first, |b,i| if a[i] > a[b] {i} else {b}));
+        let top = top_i.map_or(f64::NAN, |i| a[i]);
+        let (times,y): (Vec<_>,Vec<_>) = self.ser.iter().zip(&self.cols_at).filter_map(|(&t,c)| {
+            let v = finite(c);
+            (!v.is_empty()).then(|| (t, mean(&v)))
+        }).unzip();
+        let rho = spearman(&times, &y);
+        let rg = top_i.map(|i| finite(&self.replicates(i))).unwrap_or_default();
         let m = mean(&rg);
         let pc = self.row_pc.as_ref().map_or(self.pseudo, |v| v[f]);
         let absent = q.blank <= pc;
-        let kept = self.bf.kept.contains(&f);
-        let reason = if kept {
+        let kept = self.bf.kept.binary_search(&f).is_ok();
+        let reason = if !q.blank.is_finite() { "missing_reference" } else if top_i.is_none() { "missing_treated" } else if kept {
             if absent { "absent_in_reference" } else { "above_threshold" }
         } else if top <= 0.0 {
             "no_signal"
@@ -250,11 +250,11 @@ impl Ctx<'_> {
             (ss / (rg.len() - 1) as f64).sqrt() / m * 100.0
         });
         let sh = shape(&y, rho, pc, self.o.rho_min, self.o.drop);
-        Obj::new().n("ref_level", q.blank).n("threshold", q.threshold).n("treated_max", top).i("max_file", top_i as i64)
+        Obj::new().n("ref_level", q.blank).n("threshold", q.threshold).n("treated_max", top).put("max_file", top_i.map_or(Value::Null, |i| int(i as i64)))
             .put("ratio", opt((q.blank != 0.0).then(|| top / q.blank))).n("log2fc", libm::log2((top + pc) / (q.blank + pc)))
-            .b("absent_in_reference", absent).i("n_above", q.n_above as i64).i("n_treated", self.tr.len() as i64)
+            .put("absent_in_reference", if q.blank.is_finite() { Value::Bool(absent) } else { Value::Null }).i("n_above", q.n_above as i64).i("n_treated", n_treated as i64)
             .put("shape", sh.map_or(Value::Null, text)).put("rho", opt(rho))
-            .put("t_max", opt((!y.is_empty() && ytop > 0.0).then(|| self.ser[argmax(&y)]))).n("rep_mean", m).put("rep_cv", opt(cv))
+            .put("t_max", opt((!y.is_empty() && ytop > 0.0).then(|| times[argmax(&y)]))).n("rep_mean", m).put("rep_cv", opt(cv))
             .i("rep_n_detected", rg.iter().filter(|&&v| v > 0.0).count() as i64).i("rep_n", rg.len() as i64).b("kept", kept).put("reason", text(reason)).done()
     }
 }
@@ -287,9 +287,7 @@ pub fn identity_links(mz: &[f64], rt: &[f64]) -> R<Value> {
         .filter(|&(i, j)| singles[j].1 != singles[i].1).map(|(i, j)| (singles[i].0, singles[j].0, singles[j].1 - singles[i].1)).collect();
     let losses: Vec<(&str, f64)> = NEUTRAL_LOSSES.iter().map(|&f| (f, mass(&parse_formula(f).unwrap_or_default()))).collect();
     let mut order: Vec<usize> = (0..n).collect();
-    // std on purpose: partial_cmp(..).unwrap_or(Equal) is not a total order if a NaN arrives, and sortc could order those rows differently
-    #[allow(clippy::disallowed_methods)]
-    order.sort_by(|&a, &b| mz[a].partial_cmp(&mz[b]).unwrap_or(Equal));
+    sort_indices(&mut order, &|a, b| mz[a].partial_cmp(&mz[b]));
     let sm: Vec<f64> = order.iter().map(|&i| mz[i]).collect();
     let near = |tgt: f64| {
         let lo = sm.partition_point(|&v| v < tgt * (1.0 - ppm * 1e-6));

@@ -11,7 +11,6 @@
         "properties":{},
         "required":[],
         "x-executable-native":[
-          "annot.hazard",
           "annot.level",
           "annot.regulatory",
           "chrom.transitions",
@@ -81,6 +80,7 @@
           "tp.pillars",
           "tp.position",
           "tp.review",
+          "tp.scheme",
           "tp.suspects"
         ]
       }
@@ -95,10 +95,9 @@
         "properties":{
           "step":{
             "enum":[
-              "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
-              "chrom.transitions@2",
+              "chrom.transitions@3",
               "chrom.uv_peaks@1",
               "convert.mzml@1",
               "export.annotations@1",
@@ -108,7 +107,7 @@
               "export.table_csv@1",
               "features.align@1",
               "features.companions@1",
-              "features.detect@2",
+              "features.detect@3",
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
@@ -166,6 +165,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           }
@@ -214,10 +214,9 @@
         "properties":{
           "step":{
             "enum":[
-              "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
-              "chrom.transitions@2",
+              "chrom.transitions@3",
               "chrom.uv_peaks@1",
               "convert.mzml@1",
               "export.annotations@1",
@@ -227,7 +226,7 @@
               "export.table_csv@1",
               "features.align@1",
               "features.companions@1",
-              "features.detect@2",
+              "features.detect@3",
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
@@ -285,6 +284,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           },
@@ -308,22 +308,6 @@
         },
         "required":["instance"],
         "oneOf":[
-          {
-            "properties":{
-              "step":{"const":"annot.hazard@1"},
-              "name":{"enum":["algorithm","campaign"]},
-              "value":{
-                "anyOf":[
-                  {"enum":["tiers"]},
-                  {
-                    "type":"string",
-                    "description":"Campaign whose registry members name the identities; empty: every campaign"
-                  }
-                ]
-              }
-            },
-            "required":["step","name","value"]
-          },
           {
             "properties":{
               "step":{"const":"annot.level@1"},
@@ -465,7 +449,7 @@
           },
           {
             "properties":{
-              "step":{"const":"chrom.transitions@2"},
+              "step":{"const":"chrom.transitions@3"},
               "name":{
                 "enum":[
                   "preset",
@@ -510,8 +494,8 @@
                     "description":"The peak is searched in RT plus and minus this when the row writes no window"
                   },
                   {
-                    "enum":["zero","edges"],
-                    "default":"zero",
+                    "enum":["edges","zero"],
+                    "default":"edges",
                     "description":"zero: the whole area under the trace down to zero between the edges of the peak (signed), so any background under the peak is part of it; edges: the area above the straight line between the same edges (what a version 1 plan keeps); a baseline column says which"
                   },
                   {
@@ -1042,7 +1026,7 @@
           },
           {
             "properties":{
-              "step":{"const":"features.detect@2"},
+              "step":{"const":"features.detect@3"},
               "name":{
                 "enum":[
                   "algorithm",
@@ -1060,9 +1044,11 @@
                   "merge_overlap",
                   "budget",
                   "area_from",
+                  "area_base",
                   "stitch",
                   "min_width",
                   "min_snr",
+                  "min_sigma",
                   "grid_touch",
                   "centroid",
                   "isotopes",
@@ -1147,7 +1133,12 @@
                   {
                     "enum":["channel","window","xic"],
                     "default":"xic",
-                    "description":"Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; window (the former default) sums every point of the quality window over the row's scans."
+                    "description":"Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; an area from the foot is always this one; window (the former default) sums every point of the quality window over the row's scans."
+                  },
+                  {
+                    "enum":["foot","zero"],
+                    "default":"foot",
+                    "description":"Foot measures each peak above the line between its two feet: the median of the 10 scans beyond each side, with the limits drawn in to where the signal meets it. Zero counts everything down to zero, background included, with the area of area_from."
                   },
                   {
                     "enum":["strict","wide"],
@@ -1165,6 +1156,11 @@
                     "minimum":0,
                     "default":0,
                     "description":"A feature whose apex is below this many times the noise of its flanks is dropped; 0 = off"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"A feature whose ions, without its highest scan, rise less than this many sigmas over the background beside it is dropped; 0 = off; left empty, 5 where the levels of a unit-resolution file are measured, else 0"
                   },
                   {
                     "type":"number",
@@ -1753,7 +1749,21 @@
                 "anyOf":[
                   {"enum":["compose_isotopes"]},
                   {
-                    "enum":["[M+H]+","[M+NH4]+","[M+Na]+","[M+K]+","[M-H]-","[M+Cl]-","[M+HCOO]-","M+.","M-.","[M]+","[M]-"],
+                    "enum":[
+                      "[M+H]+",
+                      "[M+NH4]+",
+                      "[M+Na]+",
+                      "[M+K]+",
+                      "[M-H]-",
+                      "[M+Cl]-",
+                      "[M+HCOO]-",
+                      "[M+CH3COO]-",
+                      "[M+H-H2O]+",
+                      "M+.",
+                      "M-.",
+                      "[M]+",
+                      "[M]-"
+                    ],
                     "default":"[M+H]+",
                     "description":"Ion"
                   },
@@ -1815,12 +1825,20 @@
           {
             "properties":{
               "step":{"const":"index.mzidx@1"},
-              "name":{"enum":["budget"]},
+              "name":{"enum":["budget","functions"]},
               "value":{
-                "type":"integer",
-                "minimum":1,
-                "default":67108864,
-                "description":"Bytes of peaks held in memory while the index is built; the rest goes to a scratch file and the bytes of the index do not change"
+                "anyOf":[
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "default":67108864,
+                    "description":"Bytes of peaks held in memory while the index is built; the rest goes to a scratch file and the bytes of the index do not change"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading"
+                  }
+                ]
               }
             },
             "required":["step","name","value"]
@@ -2177,6 +2195,7 @@
                   "mass_lo",
                   "mass_hi",
                   "blank_pattern",
+                  "standards",
                   "ms_level",
                   "smooth_half",
                   "valley"
@@ -2259,7 +2278,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Fill time of an ems or epi scan (ions on); 0 = not given, the ion quantum of the file is used"
+                    "description":"Fill time of an ems or epi scan (ions on); it never changes the ions, they follow the step time"
                   },
                   {
                     "type":"number",
@@ -2271,25 +2290,35 @@
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Scan time of a q1 scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
-                  },
-                  {"type":"number","minimum":0,"default":0,"description":"Step of a q1 scan (ions on); 0 = not given"},
-                  {
-                    "type":"number",
-                    "minimum":0,
-                    "default":0,
-                    "description":"Lowest mass of a q1 scan (ions on); 0 = not given"
+                    "description":"Scan time of a q1, ems or epi scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given"
                   },
                   {
                     "type":"number",
                     "minimum":0,
                     "default":0,
-                    "description":"Highest mass of a q1 scan (ions on); 0 = not given"
+                    "description":"Step of a q1, ems or epi scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Lowest mass of a q1, ems or epi scan (ions on); 0 = not given"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Highest mass of a q1, ems or epi scan (ions on); 0 = not given"
                   },
                   {
                     "type":"string",
                     "default":"",
                     "description":"Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns"
                   },
                   {"type":"integer","minimum":1,"maximum":10,"default":1,"description":"MS level"},
                   {
@@ -2883,7 +2912,7 @@
                   {
                     "type":"string",
                     "default":"",
-                    "description":"C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\"; empty = masses only, no sub-formulas"
+                    "description":"A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or \"C13H24N4O3S [M+H]+\") is used as written; empty = masses only, no sub-formulas"
                   },
                   {
                     "type":"string",
@@ -2893,7 +2922,7 @@
                   {
                     "type":"string",
                     "default":"[M+H]+",
-                    "description":"Adduct written after the formula of `molecule`, e.g. [M+H]+ or [M-H]-"
+                    "description":"Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`"
                   },
                   {
                     "type":"string",
@@ -3239,6 +3268,7 @@
                   "dup_ppm",
                   "dup_da",
                   "dup_rt",
+                  "order",
                   "require_ms2",
                   "normalize",
                   "istd_id",
@@ -3341,6 +3371,11 @@
                     "minimum":0,
                     "default":0.1,
                     "description":"RT distance under which two rows may be duplicates; used with the duplicate m/z window only"
+                  },
+                  {
+                    "enum":["table","evidence"],
+                    "default":"table",
+                    "description":"table keeps the order of the table; evidence puts the rows detected in two or more files first and the ones detected in one file at the end, the highest first in both; no row is removed, and a table of one file keeps its order"
                   },
                   {"type":"boolean","description":"An MS2 is linked to the peak; left empty, the rule is off"},
                   {
@@ -4031,6 +4066,7 @@
                   "adduct",
                   "max_steps",
                   "max_per_generation",
+                  "rule_network",
                   "generation_log",
                   "min_mz",
                   "max_suspects",
@@ -4063,6 +4099,11 @@
                     "minimum":0,
                     "default":0,
                     "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"A step may use the functional groups an earlier step of the same path made, not only those of the parent: an aldehyde made by one reaction is oxidised by the next. Needs the structure of the parent"
                   },
                   {
                     "type":"boolean",
@@ -4125,6 +4166,7 @@
                   "purity_ppm",
                   "purity_min",
                   "match_ppm",
+                  "min_score",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4157,6 +4199,10 @@
                     "minimum":0,
                     "default":5,
                     "description":"Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent"
+                  },
+                  {
+                    "type":"number",
+                    "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
                   },
                   {
                     "type":"number",
@@ -4304,6 +4350,18 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.scheme@1"},
+              "name":{"enum":["arcs"]},
+              "value":{
+                "enum":["main","all"],
+                "default":"main",
+                "description":"main: the best supported arrow into each product; all: the others too, thin and with no words"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.suspects@1"},
               "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
               "value":{
@@ -4352,7 +4410,7 @@
     {
       "name":"flow_run",
       "class":"run",
-      "description":"Run the plan with the available executor.",
+      "description":"Run the current plan and return the state of each step. Refused while the plan has problems: read them with flow_get_plan first.",
       "input_schema":{
         "type":"object",
         "additionalProperties":false,
@@ -4414,10 +4472,9 @@
             "type":"array",
             "items":{
               "enum":[
-                "annot.hazard@1",
                 "annot.level@1",
                 "annot.regulatory@1",
-                "chrom.transitions@2",
+                "chrom.transitions@3",
                 "chrom.uv_peaks@1",
                 "convert.mzml@1",
                 "export.annotations@1",
@@ -4427,7 +4484,7 @@
                 "export.table_csv@1",
                 "features.align@1",
                 "features.companions@1",
-                "features.detect@2",
+                "features.detect@3",
                 "features.estimate@1",
                 "features.gapfill@1",
                 "features.group@1",
@@ -4485,6 +4542,7 @@
                 "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
+                "tp.scheme@1",
                 "tp.suspects@1"
               ]
             },
@@ -4592,20 +4650,6 @@
       }
     },
     {
-      "name":"code_export",
-      "class":"propose",
-      "description":"Write a script for the user; it is never run.",
-      "input_schema":{
-        "type":"object",
-        "additionalProperties":false,
-        "properties":{
-          "language":{"enum":["python","r","shell"]},
-          "goal":{"type":"string","description":"What the script is for."}
-        },
-        "required":["language","goal"]
-      }
-    },
-    {
       "name":"ui_show",
       "class":"ui",
       "description":"Show something in the interface; view-only actions.",
@@ -4651,7 +4695,10 @@
               "args":{
                 "type":"object",
                 "additionalProperties":false,
-                "properties":{"table":{"type":"string"},"row":{"type":"integer","minimum":0}},
+                "properties":{
+                  "table":{"type":"string","description":"The step instance that made the table."},
+                  "row":{"type":"integer","minimum":0,"description":"The id that table_rows gives."}
+                },
                 "required":["table","row"]
               }
             },

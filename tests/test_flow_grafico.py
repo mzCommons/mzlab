@@ -106,16 +106,20 @@ def test_every_start_template_is_a_valid_plan():
     assert node("flow_modelli_partenza.js").strip() == "ok"
 
 
+def test_wiring_of_a_step_added_by_the_page():
+    assert node("flow_wiring.js").strip() == "ok"
+
+
+def test_the_rule_of_the_menu_that_adds_steps_together():
+    assert node("flow_ready_node.js").strip() == "ok"
+
+
 def test_the_tp_study_template_is_the_saved_plan():
     assert node("flow_modello_tpstudy.js").strip() == "ok"
 
 
 def test_the_msn_graph_view_reads_the_modifications_and_the_ions():
     assert node("flow_msn_view.js").strip() == "ok"
-
-
-def test_the_import_card_reads_a_metadata_table_and_lays_it_over_the_files():
-    assert node("flow_import_meta.js").strip() == "ok"
 
 
 def test_the_xlsx_reader_gives_the_first_sheet_of_a_workbook():

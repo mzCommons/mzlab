@@ -1,5 +1,5 @@
-"""Flow «This browser» tp.filter@2, tp.position, tp.network and tp.pillars (flow/lazy/flow-web-tp.js `post`, flow-live-jobs.js): over the synthetic identity series the plan of e2e_flow_tp_link.py goes on with the four steps after tp.link; the
-browser makes the same texts (`filtri/1`, `sites/1`, `rete/1`, `pillars/1`) that `mzlab-cli flow run` makes of the same plan, byte for byte; a second run takes them from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
+"""Flow «This browser» tp.filter@2, tp.position, tp.network, tp.pillars and tp.scheme (flow/lazy/flow-web-tp.js `post`, flow-live-jobs.js): over the synthetic identity series the plan of e2e_flow_tp_link.py goes on with the five steps after tp.link; the
+browser makes the same texts (`filtri/1`, `sites/1`, `rete/1`, `pillars/1`, the table and the figure of the scheme) that `mzlab-cli flow run` makes of the same plan, byte for byte; a second run takes them from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_tp_link.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -35,7 +35,8 @@ PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "ty
                   {"id": "flt", "step": "tp.filter@2", "in": {"tp": "lnk.tp", "hypotheses": "gen.hypotheses"}},
                   {"id": "pos", "step": "tp.position@1", "in": {"tp": "lnk.tp", "parent": "file:parent2.json"}},
                   {"id": "net", "step": "tp.network@1", "in": {"tp": "lnk.tp", "table": "lnk.tp", "samples": "file:samples.json"}},
-                  {"id": "pil", "step": "tp.pillars@1", "in": {"tp": "lnk.tp", "samples": "file:samples.json"}}]}
+                  {"id": "pil", "step": "tp.pillars@1", "in": {"tp": "lnk.tp", "samples": "file:samples.json"}},
+                  {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network"}}]}
 
 tmp = Path(tempfile.mkdtemp(prefix="flow_tp_link_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
@@ -96,18 +97,19 @@ try:
 
         def first():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
-            for i in ("flt", "pos", "net", "pil"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
+            for i in ("flt", "pos", "net", "pil", "sch"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             kept = pg.evaluate(KEPT)
-            for i, ext in (("flt", ".filtri.json"), ("pos", ".sites.json"), ("net", ".rete.json"), ("pil", ".json")):
-                assert i + ext in kept, (i, list(kept))
+            for i, n in (("flt", 1), ("pos", 1), ("net", 1), ("pil", 1), ("sch", 2)):
                 nat = [x for x in (run / "out").iterdir() if x.name.startswith(i) and not x.name.endswith(".mzidx")]
-                assert len(nat) == 1, (i, nat)
-                assert nat[0].read_text() == kept[i + ext], (i, nat[0].read_text()[:300], kept[i + ext][:300])
-        step("tp.filter, tp.position, tp.network and tp.pillars in the browser give the texts of the native flow run", first)
+                assert len(nat) == n, (i, nat)
+                for f in nat:
+                    assert f.name in kept, (i, f, list(kept))      # the same file name on both sides
+                    assert f.read_text() == kept[f.name], (i, f.read_text()[:300], kept[f.name][:300])
+        step("tp.filter, tp.position, tp.network, tp.pillars and tp.scheme in the browser give the texts of the native flow run", first)
 
         def again():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), r
-            assert not [e for e in r["ev"] if e["passo"] in ("flt", "pos", "net", "pil") and e["stato"] == "running"], r["ev"]
+            assert not [e for e in r["ev"] if e["passo"] in ("flt", "pos", "net", "pil", "sch") and e["stato"] == "running"], r["ev"]
         step("a second run takes the texts from OPFS", again)
         b.close()
 finally:

@@ -21,12 +21,14 @@ fn leave(url: &str) -> bool {
         links::Verdict::Stay => true,
         links::Verdict::Outside(u) => {
             if let Err(e) = links::open_outside(&u) {
-                eprintln!("mzlab: the link {u} could not be opened: {e}");
+                mzlab_cli::stderr::put(format_args!(
+                    "mzlab: the link {u} could not be opened: {e}\n"
+                ));
             }
             false
         }
         links::Verdict::Refuse => {
-            eprintln!("mzlab: refused to open {url}");
+            mzlab_cli::stderr::put(format_args!("mzlab: refused to open {url}\n"));
             false
         }
     }
@@ -103,7 +105,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .accept_first_mouse(true)
             .traffic_light_position(tauri::LogicalPosition::new(24.0, 23.0));
     }
-    // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js)
+    // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js); on Windows caption_win.rs gives them the manners of the system's
     #[cfg(not(target_os = "macos"))]
     {
         win = win.decorations(false);
@@ -144,8 +146,16 @@ fn after_build(
     // after an update of the web part: the first starts are a trial, confirmed once the engine is up
     crate::update_watch::start(win);
     crate::selfupdate_app::probe(app.handle(), win);
+    crate::selfupdate_try::start(app.handle(), win);
     smoke::start(win);
+    crate::smoke_quit::start(win);
     crate::menu::install(app.handle())?;
+    #[cfg(target_os = "macos")]
+    if !crate::quit_mac::install(app.handle()) {
+        eprintln!("mzlab: Quit from the Dock will not ask about unsaved work");
+    }
+    #[cfg(windows)]
+    crate::caption_cmd::start(app.handle(), win)?;
     #[cfg(target_os = "linux")]
     win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
     Ok(())

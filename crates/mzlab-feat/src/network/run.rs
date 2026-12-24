@@ -10,7 +10,7 @@ use mzlab_core::json::{self, Value};
 
 use super::{build, NetworkParams, NetworkRow};
 use crate::hypo::Rules;
-use crate::interp::store;
+use crate::interp::{comparison::moved, store};
 use crate::store_read::read_table_from;
 use crate::table::Aligned;
 use crate::tp::{measured, TpRoles, NO_PARENT};
@@ -92,6 +92,7 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
     let by_id: HashMap<u32, usize> = (0..aligned.len()).map(|r| (aligned.id(r), r)).collect();
     let pr = aligned.tp.parent_row as usize;
     let mut parent = row_of(&aligned, &tmax, pr);
+    parent.mz = aligned.tp.parent_ion_mz(&aligned);
     parent.tmax = Some(0.0);
     parent.ion_formula = meta
         .get("parent")
@@ -123,7 +124,10 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
         r.ion_formula = text_of("ion_formula");
         r.has_ms2 = vs.is_some();
         r.equal = floats(vs.and_then(|s| s.get("equal")));
-        r.shifted = floats(vs.and_then(|s| s.get("shifted")));
+        r.shifted = moved(
+            floats(vs.and_then(|s| s.get("shifted"))),
+            &floats(vs.and_then(|s| s.get("losses"))),
+        );
         rows.push(r);
     }
     let net = build(&aligned.tp, &parent, &rows, &rules, params).to_json();

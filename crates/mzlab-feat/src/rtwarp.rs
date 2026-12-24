@@ -327,3 +327,8 @@ fn ransac_curve(pts: &[(f64, f64)], grid: &[f64], inlier: f64, salt: u64) -> Vec
     let (a, b) = line(&inl, &vec![1.0; inl.len()]);
     grid.iter().map(|&x| a + b * x).collect()
 }
+
+#[cfg(test)]
+mod before;
+#[cfg(test)]
+mod tests;

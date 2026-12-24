@@ -107,6 +107,10 @@ CHECK = """async zoom => {
     if (!labelsOut.includes('m/z') || !labelsOut.includes(I18N.t('axis.intensity'))) throw Error('units missing');
     const axes = plot.primitives.filter(o => o.Polyline)[0].Polyline.points;
     const s = g.getTransform().a;
+    const anchored = plot.primitives.filter(o => o.Label).map(o => o.Label);
+    const vertical = anchored.filter(l => l.anchor === "end");
+    if (!vertical.length || vertical.some(l => Math.abs(l.at[0] - (M.l-6)*s) > .001)) throw Error('vertical tick anchor');
+    if (!anchored.some(l => l.anchor === "middle" && l.text === "m/z")) throw Error('title anchor');
     if (axes.length !== 3 || Math.abs(axes[0][0] - (M.l + .5)*s) > .001 ||
         Math.abs(axes[2][1] - ((a.H-M.b+.5)*s + vector.extra)) > .001) throw Error('axes shifted');
     if (before !== state()) throw Error('live panel changed');
@@ -167,6 +171,18 @@ def reopen_svg(page, preview):
         assert fallback["missing"] == fallback["generic"]
         assert fallback["labels"] == [[t.text or "", t.get("x"), t.get("y")] for t in preview.findall("{*}text")]
         assert fallback["paths"] == scene["points"]
+        # Increase horizontal advance by 15% in the reader, without moving the ticks.
+        tab.evaluate("""() => {
+            const axis = document.querySelector('polyline').points[0].x;
+            const ticks = [...document.querySelectorAll('text[text-anchor="end"]')];
+            if (!ticks.length) throw Error('missing right-aligned axis numbers');
+            for (const t of ticks) {
+                t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+                t.setAttribute('textLength', String(t.getComputedTextLength() * 1.15));
+                const box = t.getBBox();
+                if (box.x + box.width >= axis) throw Error('wider label touches axis');
+            }
+        }""")
         assert requests == [url]
     finally:
         context.close()
@@ -259,7 +275,7 @@ DESKTOP = """async () => {
     url.searchParams.delete('figurepdf');
     history.replaceState(history.state, '', url);
     const {featModule} = await import('/static/feat-manifesto.js');
-    const encoder = await featModule(new URL('/static/wasm-feat/', location.href), 'rotte');
+    const encoder = await featModule(new URL('/static/wasm-feat/', location.href), 'figure');
     const fetchWeb = window.fetch;
     window.MZLAB_DESKTOP = true;
     window.nativeCalls = [];

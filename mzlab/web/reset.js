@@ -56,7 +56,7 @@ const RESET = (function () {
     // "files" and "cold" keep what the user made in the main database (drawing and notebook, saved lists, molecules): only files, manifest, open-files list and sample roles go (qqq-db.js)
     let keepMain = false;
     // the unconfirmed notebook flush (nb-pendiente.js) is a copy of the whole notebook: the next load would merge its file list back
-    if (mode === "files") try { const raw = localStorage.getItem("mzlab.nbpending"), q = raw ? JSON.parse(raw) : null; if (q && typeof q === "object") { ["session", "ui", "sampleCols", "sampleEx"].forEach(k => { delete q[k]; }); localStorage.setItem("mzlab.nbpending", JSON.stringify(q)); } } catch (_) { /* none */ }
+    if (mode === "files") try { const raw = localStorage.getItem("mzlab.nbpending"), q = raw ? JSON.parse(raw) : null; if (q && typeof q === "object") { ["session", "ui", "sampleCols", "sampleEx", "qcal"].forEach(k => { delete q[k]; }); localStorage.setItem("mzlab.nbpending", JSON.stringify(q)); } } catch (_) { /* none */ }
     if (mode === "files" || mode === "cold") keepMain = !!(await wait(import("./qqq-db.js").then(m => m.clearFilesKeepWork()).catch(() => false), 5000));
     if (keepMain) rep.idb.push(NOMI.DB + " (files only)");
     let names = KNOWN_IDB.slice();
@@ -134,17 +134,19 @@ const RESET = (function () {
 
   // ---- «Start new session»: the one entry to every reset (header button, reminder): a short question with two ways to clear (the milder one first) and a close X (Esc too)
   function ask() {
-    const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab) => `<button type="button" class="rs-big ${cls}" data-reset="${m}"><b>${lab}</b></button>`;
+    const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab, tip) => `<button type="button" class="rs-big ${cls}" data-reset="${m}" title="${tip}"><b>${lab}</b></button>`;
     document.getElementById("resetdlg")?.remove();
     const d = document.createElement("dialog"); d.id = "resetdlg"; d.setAttribute("aria-labelledby", "rs-t");
-    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"))}${btn("all", "rs-red", T("reset.all.btn"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
+    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("all", "rs-red", T("reset.all.btn"), T("reset.all.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
     document.body.appendChild(d);
     d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
       // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
       if (b.dataset.reset === "files" && typeof removeAllFiles === "function") {
         d.close(); clearSpectrumChoices();
         if (typeof NBP !== "undefined") NBP.adoptEpoch();
-        removeAllFiles(); return;
+        // a loading under way stops first: its other files would arrive in the new session
+        if (LOADS.size) { cancelLoads(); idle().then(() => removeAllFiles()); } else removeAllFiles();
+        return;
       }
       d.querySelectorAll("button").forEach(x => { x.disabled = true; }); run(b.dataset.reset); });
     d.addEventListener("close", () => d.remove());

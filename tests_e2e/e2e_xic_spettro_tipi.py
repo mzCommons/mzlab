@@ -52,13 +52,13 @@ try:
             sp = "E.panels.find(p=>p.type==='spec'&&p.tab==='ms2')"
             n0 = pg.evaluate("E.panels.filter(p=>p.type==='xic'&&p.tab==='ms2').length")
             pg.evaluate(f"{sp}.el.scrollIntoView({{block:'center'}})"); frames(pg, 20)
-            assert pg.evaluate(f"{sp}.level") == 2 and not bar_p(sp, "xicb").is_visible(), "an MS2 spectrum has no XIC button in the bar"
+            assert pg.evaluate(f"{sp}.level") == 2 and bar_p(sp, "xicb").is_visible(), "an MS2 spectrum has the XIC button in the bar"
             assert not pg.evaluate(f"!!{sp}.el.querySelector('[data-a=xicb]')"), "the header holds no XIC button"
             pk = top_peak(sp)
             wait_for_js(pg, f"document.elementFromPoint({pk['x']},{pk['y']})==={sp}.cv")
             pg.mouse.click(pk["x"], pk["y"]); ready(pg)
-            assert pg.evaluate("E.panels.filter(p=>p.type==='xic'&&p.tab==='ms2').length") == n0, "a click on an MS2 peak extracts nothing"
-        step("MS2 file (full scan filter): no XIC button, a click on a fragment extracts nothing", ms2)
+            assert pg.evaluate("E.panels.filter(p=>p.type==='xic'&&p.tab==='ms2').length") == n0, "a click on an MS2 peak only chooses it"
+        step("MS2 file (full scan filter): the XIC button is there, a click on a fragment alone extracts nothing", ms2)
         step("STATO.verifica() is empty", lambda: (lambda v: v and (_ for _ in ()).throw(AssertionError(v)))(pg.evaluate("typeof STATO!=='undefined'&&STATO.verifica?STATO.verifica():[]")))
         errs = [e for e in r.errs if "iframe" not in str(e)]
         for n, s in steps: print(("OK   " if s == "ok" else "FAIL ") + n, "" if s == "ok" else s)

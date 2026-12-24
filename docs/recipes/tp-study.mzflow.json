@@ -1,6 +1,6 @@
 {"format":"mzflow/2","inputs":[{"name":"Blank_01.mzML","type":"raw"},{"name":"t0.mzML","type":"raw"},{"name":"Fe_t5.mzML","type":"raw"},{"name":"Fe_t15.mzML","type":"raw"},{"name":"Fe_t30.mzML","type":"raw"},{"name":"Cu_t5.mzML","type":"raw"},{"name":"Cu_t15.mzML","type":"raw"},{"name":"Cu_t30.mzML","type":"raw"},{"name":"samples.json","type":"samples"},{"name":"parent.json","type":"structure"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:Blank_01.mzML","file:t0.mzML","file:Fe_t5.mzML","file:Fe_t15.mzML","file:Fe_t30.mzML","file:Cu_t5.mzML","file:Cu_t15.mzML","file:Cu_t30.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]},"params":{"floor":3000,"min_height":7000}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"floor":3000,"min_height":7000,"min_sigma":0}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]},"params":{"floor":3000}},
 {"id":"cls","step":"table.kinetic_class@1","in":{"table":"gap.table","samples":"file:samples.json"}},

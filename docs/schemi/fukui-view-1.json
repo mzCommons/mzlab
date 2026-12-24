@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fukui-view/1",
+  "title": "fukui-view/1: Fukui indices and density maps of the Reactivity tab",
+  "description": "The answer of `mzlab-cli mol fukui` to a drawing or to `\"map\": true`, of the `chem` `.wasm` `fukui_view` and of the app route `feat/grafo` kind `fukui_view`. Coordinates in angstrom, turned so that the widest face lies in x, y. Code: crates/mzlab-chem/src/view.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "engine",
+    "method",
+    "solvent",
+    "geometry",
+    "conformers",
+    "open_stereo",
+    "atoms",
+    "bonds",
+    "energy_eh",
+    "map"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fukui-view/1"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "solvent": {
+      "enum": [
+        "none",
+        "water"
+      ]
+    },
+    "geometry": {
+      "enum": [
+        "drawing",
+        "file"
+      ],
+      "description": "drawing = the shape was built by mzLab, file = the coordinates of the record."
+    },
+    "conformers": {
+      "type": "integer",
+      "description": "Conformers compared for a drawing, 0 for a file."
+    },
+    "open_stereo": {
+      "type": "integer"
+    },
+    "atoms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "i",
+          "el",
+          "x",
+          "y",
+          "z",
+          "q",
+          "f_plus",
+          "f_zero",
+          "f_minus"
+        ],
+        "properties": {
+          "i": {
+            "type": "integer"
+          },
+          "el": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "q": {
+            "type": "number"
+          },
+          "f_plus": {
+            "type": "number"
+          },
+          "f_zero": {
+            "type": "number"
+          },
+          "f_minus": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "bonds": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "description": "atom, atom, order (4 = aromatic)"
+      }
+    },
+    "energy_eh": {
+      "description": "Total energies in hartree of N, N-1 and N+1 electrons. The ion with one more electron is not stable when the third is above the first.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "map": {
+      "type": "object",
+      "required": [
+        "unit",
+        "step",
+        "nx",
+        "ny",
+        "x0",
+        "y0",
+        "f_plus",
+        "f_minus"
+      ],
+      "description": "Densities of f+ and f- summed along z, rows of nx values from the lowest y; f0 is their mean.",
+      "properties": {
+        "unit": {
+          "const": "e/A2"
+        },
+        "step": {
+          "type": "number"
+        },
+        "nx": {
+          "type": "integer"
+        },
+        "ny": {
+          "type": "integer"
+        },
+        "x0": {
+          "type": "number"
+        },
+        "y0": {
+          "type": "number"
+        },
+        "f_plus": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "f_minus": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

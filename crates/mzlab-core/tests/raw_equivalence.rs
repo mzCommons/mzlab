@@ -67,23 +67,25 @@ impl std::io::Write for Sha256Sink {
 }
 
 /// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #6107 (Thermo mzML as msconvert writes it: per-scan terms,
-/// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); BAF pinned on main after #3129 and not checked since: its file was not at hand.
+/// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); mzidx and mzML of both again
+/// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
+/// with the tune data in the method and the peak charge as an integer (#4774); BAF pinned on main after #3129 and not checked since: its file was not at hand.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "94099f567a23bc78bcb28b24ad7f5564880db6557da3ad26f9db55f3c1d85e77",
-            "c06c1f8b90af7cf6b062556432039b62ea4775e36ab8b92d0b8653b43de249cb",
-            "c5ff1f46267bde1583337b8bc0e95f70491f5f260f08a1d8b7c445cfa3bc5c7d",
+            "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
+            "59cb07a8241f721c188d668a6606be9d441134c7bff0a25a0e7a96fd4e93ccc2",
+            "8538f2bf868800bb8516fda305e8329ea473436aebb53c8a092f40c41abb2dde",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
     ),
     (
         "PXD077492",
         [
-            "44b0b89b4e67ad7a61fda2a1493c0dff6794d350c3ced7706c4ba287d7845bd9",
-            "9767e0637dec5f1d0a9b529a59dcf79cc11eac361e803edcd03f992d77393fd3",
-            "defaa5647471a87cc9a477f3a99096d239610bad2f5017d677363e19f2e9f0d0",
+            "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
+            "0d3393e865fd01d4eb7de318cb5d22c184a2bf3b22502e1a6ceea2315be67493",
+            "42f48b8a6c92964b76a100d8fd51ff26fa172522c6361de5a975e6c8e4ffdd10",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],
     ),

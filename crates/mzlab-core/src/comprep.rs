@@ -2,8 +2,10 @@
 //! (`cent=max`), the S/N cut (`sn`), the observed M+1/M and M+2/M, the isotope window handed to the score and the minimum-fit filter
 //! (`minfit`). The page, the app and the CLI send the raw spectrum (`spec`, `ms2`) and get the same list; the answer says what was applied (`prep`).
 
-use crate::elements::C13_STEP;
+use crate::composition::{parse_elements, DEFAULT_ELEMENTS};
+use crate::elements::{mass_of, C13_STEP};
 use crate::error::{Error, Result};
+use crate::isoscore::isotopes_of;
 use crate::routes::Query;
 
 /// Keys that switch the preparation on; none of them present = the query goes to the engine untouched.
@@ -29,8 +31,21 @@ fn parse_peaks(text: &str) -> Peaks {
     out
 }
 
-/// The vertex of the parabola through the three points of every local maximum of a profile; the end points stay when they are maxima.
+/// Are these the points of a profile? The highest one then has a neighbour on its own slope; the peaks of a list stand alone.
+fn is_profile(p: &[(f64, f64)]) -> bool {
+    let Some(i) = (0..p.len()).max_by(|&a, &b| p[a].1.total_cmp(&p[b].1)) else {
+        return false;
+    };
+    let slope = |q: &(f64, f64)| (q.0 - p[i].0).abs() < 0.3 && q.1 >= 0.2 * p[i].1;
+    i.checked_sub(1).and_then(|j| p.get(j)).is_some_and(slope) || p.get(i + 1).is_some_and(slope)
+}
+
+/// The vertex of the parabola through the three points of every local maximum of a profile; the end points stay when they are maxima. A list of peaks
+/// stays as it is: its M+1, lower than M and M+2 of a chloride, is a peak and not a valley.
 fn centroid_max(p: &[(f64, f64)]) -> Peaks {
+    if !is_profile(p) {
+        return p.to_vec();
+    }
     let (mut out, n) = (Vec::new(), p.len());
     for i in 0..n {
         let b = p[i].1;
@@ -82,19 +97,62 @@ fn sn_keep(mut p: Peaks, sn: f64) -> (Peaks, Option<f64>) {
     (p, Some(nz))
 }
 
-/// M+1/M and M+2/M: the strongest peak within `tol` Da of `mz + k * 13C step`, over the one at `mz`; None when a peak is missing.
-fn observed(p: &Peaks, mz: f64, tol: f64) -> (Option<f64>, Option<f64>) {
-    let at = |t: f64| {
-        p.iter()
-            .filter(|q| (q.0 - t).abs() <= tol)
-            .fold(0.0_f64, |b, q| b.max(q.1))
-    };
-    let i0 = at(mz);
+/// Where the isotopologues of M+1 (15N .. 13C) and M+2 (34S .. 13C2) lie above M, Da: 37Cl, 81Br and 34S sit 9 to 11 mDa below two 13C.
+const STEPS: [(f64, f64); 2] = [(0.99703, C13_STEP), (1.99580, 2.0 * C13_STEP)];
+
+/// M+1/M and M+2/M of an ion of charge `z`: the sum of the peaks of each nominal step (as `isotope_ratios` sums them), within `tol` Da of its ends,
+/// over the strongest peak at `mz`; None when a peak is missing.
+fn observed(p: &Peaks, mz: f64, z: f64, tol: f64) -> (Option<f64>, Option<f64>) {
+    let i0 = p
+        .iter()
+        .filter(|q| (q.0 - mz).abs() <= tol)
+        .fold(0.0_f64, |b, q| b.max(q.1));
     if i0 == 0.0 {
         return (None, None);
     }
-    let r = |k: f64| Some(at(mz + k * C13_STEP) / i0).filter(|v| *v > 0.0);
-    (r(1.0), r(2.0))
+    // the points on the slopes of a profile (`cent=file`) are not peaks
+    let raw = is_profile(p);
+    let peak = |i: usize| {
+        !raw || (i == 0 || p[i].1 > p[i - 1].1) && p.get(i + 1).is_none_or(|n| p[i].1 >= n.1)
+    };
+    let r = |(a, b): (f64, f64)| {
+        let (lo, hi) = (mz + a / z - tol, mz + b / z + tol);
+        let sum = p
+            .iter()
+            .enumerate()
+            .filter(|(i, q)| q.0 >= lo && q.0 <= hi && peak(*i))
+            .fold(0.0, |s, (_, q)| s + q.1);
+        Some(sum / i0).filter(|v| *v > 0.0)
+    };
+    (r(STEPS[0]), r(STEPS[1]))
+}
+
+/// How far below and above the ion the isotope peaks of the formulas asked may lie, Da: 0.5 and 6.5 for CHNO, more with the elements whose heavy (Cl, Br)
+/// or light (Se) isotopes reach further, each at its highest count.
+fn reach(q: &Query, mass: f64) -> (f64, f64) {
+    let ranges = match q.some("elements").map(parse_elements) {
+        Some(Ok(r)) => r,
+        _ => DEFAULT_ELEMENTS
+            .iter()
+            .map(|(s, a, b)| (s.to_string(), (*a, *b)))
+            .collect(),
+    };
+    let (mut below, mut above) = (0.5, 6.5);
+    for (el, (_, top)) in &ranges {
+        let (Some(iso), Some(main)) = (isotopes_of(el), mass_of(el)) else {
+            continue;
+        };
+        let n = (*top as f64).min((mass / main).floor());
+        let far = |s: f64| {
+            iso.iter()
+                .filter(|i| i.1 >= 0.005 && s * (i.0 - main) >= 1.5)
+                .fold(0.0, |b: f64, i| b.max(s * (i.0 - main)))
+        };
+        // 18O stays inside the 6.5 Da of CHNO, as in `pattern_span`
+        below += n * far(-1.0);
+        above += n * far(1.0);
+    }
+    (below, above)
 }
 
 fn num(v: Option<f64>) -> String {
@@ -140,6 +198,7 @@ fn prepare_spec(
     raw: Peaks,
     (max, sn, otol): (bool, f64, f64),
     mz: Option<f64>,
+    q: &Query,
     pairs: &mut Vec<(String, String)>,
 ) -> Spec {
     let mut r = Spec {
@@ -151,12 +210,15 @@ fn prepare_spec(
     let (p, nz) = sn_keep(c, sn);
     (r.n_kept, r.level) = (p.len(), nz);
     if let Some(m) = mz {
-        let (text, n) = peak_text(&p, (m - 0.5, m + 6.5), |x, v| {
+        let z = q.some("z").and_then(|t| t.trim().parse::<f64>().ok());
+        let z = z.map_or(1.0, f64::abs).max(1.0);
+        let (below, above) = reach(q, m * z);
+        let (text, n) = peak_text(&p, (m - below / z, m + above / z), |x, v| {
             format!("{}:{}", crate::jsonround::round(x, 5), sig6(v))
         });
         r.n_obs = n;
         set(pairs, "obs", text);
-        r.m12 = observed(&p, m, otol);
+        r.m12 = observed(&p, m, z, otol);
     }
     r
 }
@@ -204,7 +266,7 @@ pub fn route(q: &Query, engine: fn(&Query) -> Result<String>) -> Result<String> 
             .collect();
     let spec = q.some("spec").map(parse_peaks).filter(|p| !p.is_empty());
     let sp = spec.map_or_else(Spec::default, |raw| {
-        prepare_spec(raw, (cent == "max", sn, otol), mz, &mut pairs)
+        prepare_spec(raw, (cent == "max", sn, otol), mz, q, &mut pairs)
     });
     let (n_raw, n_cent, n_kept, n_obs, level, m12) =
         (sp.n_raw, sp.n_cent, sp.n_kept, sp.n_obs, sp.level, sp.m12);

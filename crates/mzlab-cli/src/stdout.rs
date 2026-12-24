@@ -2,15 +2,16 @@
 
 use crate::Outcome;
 
-/// Writes the standard output of `o` and gives the exit code: 2 when it cannot be written (a full disk under a redirection must not pass for a
+/// Writes the standard output of `o` and gives the exit code: 6 when it cannot be written (a full disk under a redirection must not pass for a
 /// complete table), the code of `o` otherwise; a reader that stopped early (`| head`) is not an error.
 pub fn write_stdout(o: &Outcome, w: &mut impl std::io::Write) -> u8 {
-    match w.write_all(&o.stdout).and_then(|_| w.flush()) {
-        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
-            eprintln!("error: the standard output could not be written ({e})");
-            2
+    let lost = w.write_all(&o.stdout).and_then(|_| w.flush()).err();
+    match lost.as_ref().and_then(crate::stderr::lost_text) {
+        Some(t) => {
+            eprint!("{t}");
+            crate::exit::OUTPUT
         }
-        _ => o.code,
+        None => o.code,
     }
 }
 
@@ -39,7 +40,7 @@ mod tests {
         };
         assert_eq!(
             super::super::write_stdout(&o, &mut Broken(std::io::ErrorKind::StorageFull)),
-            2
+            6
         );
         assert_eq!(
             super::super::write_stdout(&o, &mut Broken(std::io::ErrorKind::BrokenPipe)),

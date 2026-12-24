@@ -45,6 +45,12 @@ try:
                 assert not bad, f"fields under 16 px: {bad}"
                 assert not low, f"Statistics controls under 40 px: {low}"
             step(f"{name}: the fields of the Data view and its side panel are 16 px, the Statistics controls 40 px tall", data)
+            def heads(pg=pg):
+                gaps = pg.evaluate("""() => [...document.querySelectorAll('.pnl.spec .hd')].map(h => [h.querySelector('.ttl'), h.querySelector('.rtl')]).filter(([, t]) => t.textContent.trim()).map(([n, t]) => {
+                  const end = e => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); };
+                  return [n.textContent + '|' + t.textContent, Math.round(end(t).left - Math.min(end(n).right, n.getBoundingClientRect().right))]; })""")
+                assert len(gaps) >= 2 and all(g >= 4 for _, g in gaps), f"title and time run together: {gaps}"
+            step(f"{name}: a space parts the title of a spectrum from its time", heads)
             def windows(pg=pg):
                 pg.evaluate("document.getElementById('np-pt').click()"); wait_for_js(pg, "document.getElementById('refdlg').open")
                 x = pg.evaluate("(() => { const r = document.getElementById('refx').getBoundingClientRect(); return [r.width, r.height]; })()"); pg.tap("#refx")
@@ -74,7 +80,7 @@ try:
                 assert max(map(abs, off)) <= 1, f"hand, eraser and text icons off the centre of their button: {off}"
             step(f"{name}: the buttons of the Drawing cards are 40 px tall", draw)
             def flow(pg=pg):
-                pg.tap('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form select, .fl-insp .fl-form input').length >= 3", 60000)
+                pg.tap('#nav button[data-v="flow"]'); pg.tap("#flow-advanced"); wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form select, .fl-insp .fl-form input').length >= 3", 60000)
                 bad = pg.evaluate(SMALL)
                 assert not bad, f"fields under 16 px in Flow: {bad}"
             step(f"{name}: the fields of the Flow step form are 16 px", flow)

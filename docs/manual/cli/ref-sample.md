@@ -38,7 +38,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not f
 
 ## `sample table`
 
-Sample table of file names.
+Table of file names.
 
 ```
 mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
@@ -50,10 +50,10 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--role` | set | role name words |
+| `--role` | set | role words |
 | `--text` | bool | text table |
 | `--out` | path | output file |
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 
 Output: JSON.
 
@@ -75,7 +75,7 @@ mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 | `--candidates` | bool | add unvalidated |
 
 Output: JSON.
@@ -96,7 +96,7 @@ mzlab-cli sample preview (NAME... | --names FILE|-)
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names, one a line |
+| `--names` | path | one a line |
 
 Output: JSON.
 
@@ -104,7 +104,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample import`
 
-Name, role, group from CSV.
+Roles from CSV.
 
 ```
 mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
@@ -113,7 +113,7 @@ mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
 | Argument | Kind | Required |
 |---|---|---|
 | `META.csv` | path | yes |
-| `FILE|DIR...` | path | yes |
+| `FILE\|DIR...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -143,7 +143,7 @@ mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--table` | string | feature table |
-| `--role` | set | role name words |
+| `--role` | set | role words |
 
 Output: JSON, schema `sample-pair/1`.
 
@@ -153,7 +153,7 @@ See also: [`sample table`](#sample-table), [`sample import`](#sample-import), `t
 
 ## `sample list`
 
-What a file holds per sample.
+Samples of a file.
 
 ```
 mzlab-cli sample list FILE...
@@ -239,7 +239,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `sample design canonical`
 
-Canonical bytes and SHA-256.
+Canonical bytes.
 
 ```
 mzlab-cli sample design canonical DESIGN.json [--out PATH]

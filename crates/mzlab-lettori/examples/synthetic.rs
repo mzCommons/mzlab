@@ -5,8 +5,18 @@ use std::path::Path;
 
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_baf/mod.rs"]
+mod common_baf;
+#[path = "../tests/common_flex/mod.rs"]
+mod common_flex;
+#[path = "../tests/common_ims/mod.rs"]
+mod common_ims;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_uimf/mod.rs"]
+mod common_uimf;
+#[path = "../tests/common_yep/mod.rs"]
+mod common_yep;
 
 fn main() {
     let out = std::env::args().nth(1).expect("usage: sintetici OUTDIR");
@@ -42,6 +52,10 @@ fn main() {
     );
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
+    // a PASEF cycle with the constants of the mobility ramp
+    let (tdf, bin) = common_sqlite::pasef::folder_mobility(1, 400, 200, 2);
+    w("bruker_mobility/ramp.d/analysis.tdf", tdf);
+    w("bruker_mobility/ramp.d/analysis.tdf_bin", bin);
     // five frames, the copy of `tdf_bin` cut inside the fourth block: three spectra read, two counted as missing
     let b = common_sqlite::block2();
     let n = b.len() as i64;
@@ -56,6 +70,8 @@ fn main() {
         "bruker_damaged/damaged.d/analysis.tdf_bin",
         b.iter().copied().cycle().take(3 * b.len()).collect(),
     );
+    whole_folders(&w);
+    baf_folders(&w);
     // a numpress mzML with its terms in param groups, and the mzML the native reader writes from it (the module must write the same bytes)
     let grouped = common::np_groups::twins(mzlab_core::numpress::Np::Slof, true).1;
     let mut l = common::open(grouped.clone());
@@ -73,4 +89,48 @@ fn main() {
         "andi/synt.cdf",
         common::andi::andi_ms(&common::andi::FLAT_RUN),
     );
+}
+
+/// The samples their writer gives as a list of files.
+fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
+    // a flex sample: MS (one big endian, one with the high-precision correction) and LIFT spectra
+    for shot in common_flex::plate() {
+        for (name, bytes) in shot.files("bruker_flex/invented") {
+            w(&name, bytes);
+        }
+    }
+    // an Agilent run with ion mobility: four frames of six drift bins
+    for (name, bytes) in common_ims::folder(&common_ims::frames(), 1) {
+        w(&format!("agilent_ims/{name}"), bytes);
+    }
+    // an ion-trap run: MS, MS2 in both polarities, MS3, a spectrum of lines alone
+    for (name, bytes) in common_yep::members("invented.d", common_yep::file(&common_yep::run())) {
+        w(&format!("bruker_yep/{name}"), bytes);
+    }
+}
+
+/// An `analysis.baf` with a spectrum of each kind and coding: with its recalibration, and with a copy of it cut short.
+fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
+    let mut c = common_baf::EASY;
+    c[3] *= 1.0 + 20e-6;
+    let ami = common_baf::ami(&common_baf::tof10(c, 0.0, None));
+    let half = ami[..ami.len() / 2].to_vec();
+    for (folder, ami) in [
+        ("bruker_baf/invented.d", ami),
+        ("bruker_baf_cut/cut.d", half),
+    ] {
+        w(
+            &format!("{folder}/analysis.baf"),
+            common_baf::every_kind().bytes(),
+        );
+        w(&format!("{folder}/Calibrator.ami"), ami);
+    }
+    // an ion-mobility run in both layouts of the parameters
+    for (name, old) in [("rows", false), ("columns", true)] {
+        let run = common_uimf::Run {
+            old,
+            ..common_uimf::run()
+        };
+        w(&format!("uimf/{name}.uimf"), common_uimf::file(&run));
+    }
 }

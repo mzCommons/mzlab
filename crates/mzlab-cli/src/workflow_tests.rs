@@ -303,9 +303,19 @@ fn folder_triage_convert_validate() {
     let (a, b) = (src.join("a.mzXML"), src.join("b.cdf"));
     let out = d.join("mzml");
     let mut c = Chain::new();
-    // the folder listing shows the maker files the page would offer (`broken.raw` is one; a.mzXML and b.cdf are named directly below)
+    // Listing uses the reader extensions. A bad file must not hide valid neighbours.
     let list = c.json(&["file", "list", s(&src), "--json"], "folder/1");
-    assert_eq!(list.get("items").unwrap().arr().len(), 1);
+    let names: Vec<_> = list
+        .get("items")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|item| {
+            assert_eq!(item.get("kind").unwrap().str(), Some("data"));
+            item.get("name").unwrap().str().unwrap()
+        })
+        .collect();
+    assert_eq!(names, ["a.mzXML", "b.cdf", "broken.raw"]);
     c.json(&["sample", "list", s(&a), s(&b), "--json"], "sample-list/1");
     let dry = c.json(
         &[
@@ -334,4 +344,23 @@ fn folder_triage_convert_validate() {
     assert_eq!(v.get("files").unwrap().arr().len(), 2);
     c.done(5);
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn folder_lists_bad_cdf_but_only_opening_it_reports_the_problem() {
+    let d = tempfile::tempdir().unwrap();
+    let src = makers(d.path(), false);
+    let bad = src.join("bad.cdf");
+    std::fs::write(&bad, b"not andi".repeat(100)).unwrap();
+    let files = crate::folder_cmd::list(&src);
+    assert_eq!(files.len(), 3);
+    let args = ["file", "info", s(&bad), "--json"].map(str::to_owned);
+    let error = crate::execute(&args);
+    assert_eq!(error.code, 4);
+    let report = parse(&error.stdout).unwrap();
+    assert_eq!(
+        report.get("error_key").unwrap().str(),
+        Some("err.file.notThisFormat")
+    );
+    assert_eq!(crate::folder_cmd::list(&src).len(), 3);
 }

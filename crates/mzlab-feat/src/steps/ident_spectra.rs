@@ -40,7 +40,7 @@ pub(super) fn chimeric() -> Step {
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "spectra.chimeric",
-            "Handle chimeric MS2 spectra",
+            "Chimeric MS2 spectra",
             "Finds the other ions co-isolated in the precursor window of each MS2 spectrum, writes the purity of the precursor and the intruders, and leaves the spectrum as it is: the scores that read it discount the peaks an intruder can explain. Nothing is removed from the spectrum.",
         )
     }
@@ -57,7 +57,7 @@ fn purity_flag() -> Algorithm {
         ..algorithm(
         "purity_flag",
         "Purity flag",
-        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM), taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
+        "Share of the MS1 signal in the isolation window that belongs to the precursor (within 5 ppm, PURITY_PPM) and its isotope peaks, taken in the MS1 scans before and after the MS2 scan; the spectrum is kept and flagged (fill_purity in crates/mzlab-feat/src/interp/ms2link.rs).",
         Status::Available,
         )
     }
@@ -237,7 +237,7 @@ pub(super) fn match_spectra() -> Step {
         ..attributio_step(
             "spectra.match",
             "Compare MS2 spectra",
-            "Scores each query MS2 spectrum against a spectral library inside the precursor window and keeps the best candidates per feature. A candidate is a hit with its scores and shared peaks, never an identity: the level is decided by annot.level.",
+            "Scores each query MS2 spectrum against a spectral library inside the precursor window and keeps the best candidates per feature. Each candidate carries its scores and shared peaks; annot.level decides the level.",
         )
     }
 }
@@ -400,7 +400,7 @@ pub(super) fn insilico() -> Step {
         ..attributio_step(
             "spectra.insilico",
             "In silico fragmentation",
-            "Breaks each candidate structure of a local list bond by bond and ranks it by the weight of the peaks its fragments explain. The candidates are a CSV list with PubChemLite columns, the structures of a screen.suspects result, or the in-silico package (PubChemLite, CC BY 4.0) downloaded once on a click and read by mass window. The result is a hypothesis with its proofs (peaks explained, mass error), never an identity. No network at analysis time.",
+            "Breaks each candidate structure of a local list bond by bond and ranks it by the weight of the peaks its fragments explain. The candidates are a CSV list with PubChemLite columns, the structures of a screen.suspects result, or the in-silico package (PubChemLite, CC BY 4.0) downloaded once on a click and read by mass window. Each result shows the peaks explained and the mass error. No network at analysis time.",
         )
     }
 }
@@ -463,8 +463,8 @@ pub fn table_match() -> Step {
         errors: vec!["error.memoryBudget", "err.flow.tablematch.files", "err.flow.match.libraries"],
         ..Step::core(
             "table.match",
-            "Compare the MS2 of the table rows",
-            "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). A candidate is never an identity: the level is decided by annot.level.",
+            "Compare rows by MS2",
+            "Takes the MS2 spectrum of every row of the aligned table, as the MGF export does, and scores it against one or several spectral libraries like spectra.match: the candidates of each row carry the score, the shared peaks, the decoy q-value and the name. With several libraries a spectrum found in more than one of them is one candidate that names its file and the others (`library_file`, `also_in`). annot.level decides the level.",
         )
     }
 }

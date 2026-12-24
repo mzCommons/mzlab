@@ -1,8 +1,9 @@
 //! The JSON face of the matcher for the `.wasm` of the site: parameters in as JSON, errors out as `{error_key, params}` texts; the same `match_text` the CLI calls.
 
 use super::set::Libs;
-use super::{evidence as ev, match_text_set, rival, Cand, Fdr, MatchJob, Named};
+use super::{evidence as ev, ion::Ion, match_text_set, rival, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
+use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
 
@@ -54,14 +55,16 @@ pub fn match_json_set(
 }
 
 /// Serializes one candidate hit to JSON (`candidates/1` schema).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn write_cand(
     o: &mut Out,
     libs: &Libs,
-    qid: &str,
+    (qid, spectrum): (&str, Option<&Spectrum>),
     alg: &str,
     c: &Cand,
     fdr: Option<&Fdr>,
     rt_delta: Option<f64>,
+    ion: Option<&Ion>,
 ) -> Result<()> {
     let lib = libs.lib(c.lib);
     let m = lib
@@ -74,6 +77,12 @@ pub(crate) fn write_cand(
         .0
         .len();
     o.raw("{\"query\":").str(qid);
+    // the scans of the query and the ion of the entry, so that a match can be checked on the raw file
+    if let Some(s) = spectrum {
+        o.raw(",\"spectrum\":{\"ref\":").str(&s.meta.name);
+        o.raw(",\"mz\":").num(round(s.prec, 5));
+        o.raw(",\"adduct\":").str(&m.adduct).raw("}");
+    }
     o.raw(",\"id\":").str(&m.accession);
     o.raw(",\"name\":").str(&m.name);
     o.raw(",\"inchikey\":").str(&m.inchikey);
@@ -120,6 +129,9 @@ pub(crate) fn write_cand(
             o.raw(if i > 0 { "," } else { "" }).str(n);
         }
         o.raw("]");
+    }
+    if let Some(i) = ion {
+        i.write(o, &m.adduct);
     }
     rival::write(o, &c.rival);
     write_fdr(o, c, fdr);

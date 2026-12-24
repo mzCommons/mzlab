@@ -70,7 +70,7 @@ fn a_sloped_line_through_the_peak() {
         t1: c + w,
         y1: 0.6 * h,
     };
-    let r = integrate(&rt, &y, 0, rt.len() - 1, |t| line.at(t).unwrap());
+    let r = integrate(&rt, &y, 0, rt.len() - 1, |t| line.at(t, 0.0).unwrap());
     let signed = g_int(s, h, w) - (0.2 + 0.6) / 2.0 * h * 2.0 * w;
     assert!((r.area - signed).abs() < 1e-6 * h, "{} {signed}", r.area);
     assert!(r.below > 0.0 && (r.area + r.below) > 0.0);
@@ -93,14 +93,14 @@ fn the_parameters_and_the_page_measure() {
     let num = |v: &'static [(&'static str, f64)]| {
         move |k: &str| v.iter().find(|(n, _)| *n == k).map(|(_, x)| *x)
     };
-    assert_eq!(Baseline::from_params(None, num(&[])), Ok(Baseline::Zero));
+    assert_eq!(Baseline::from_params(None, num(&[])), Ok(Baseline::Edges));
     assert_eq!(
         Baseline::from_params(Some("zero"), num(&[])),
         Ok(Baseline::Zero)
     );
     let lvl = Baseline::from_params(Some("line"), num(&[("base_y0", 7.0)])).unwrap();
     assert_eq!(
-        (lvl.at(-3.0), lvl.at(9.0), lvl.name()),
+        (lvl.at(-3.0, 0.0), lvl.at(9.0, 0.0), lvl.name()),
         (Some(7.0), Some(7.0), "line")
     );
     let sl = Baseline::from_params(
@@ -113,10 +113,10 @@ fn the_parameters_and_the_page_measure() {
         ]),
     )
     .unwrap();
-    assert_eq!(sl.at(2.0), Some(2.0));
+    assert_eq!(sl.at(2.0, 0.0), Some(2.0));
     assert!(Baseline::from_params(Some("line"), num(&[])).is_err());
     assert!(Baseline::from_params(Some("valley"), num(&[])).is_err());
-    assert_eq!(Baseline::Edges.at(1.0), None);
+    assert_eq!(Baseline::Edges.at(1.0, 0.0), None);
     let (rt, y) = (vec![0.0, 0.5, 1.0, 1.5], vec![1.0, 3.0, 1.0, 0.0]);
     assert_eq!(peak_area(&rt, &y, 0.1, 1.1, Baseline::Edges), None);
     // 0.1 -> point 0, 1.1 -> point 2; boundaries in any order
@@ -146,16 +146,17 @@ fn the_json_of_the_page() {
 }
 
 #[test]
-fn no_mode_named_measures_from_zero_with_the_sloped_background_inside() {
+fn no_mode_named_leaves_the_sloped_background_out_and_zero_counts_it() {
     // a Gaussian on the background 1000 + 4000 t: from zero the area holds the trapezoid of the background, the edge line takes it out
     let (c, s, h, w) = (3.0, 0.05, 1.0e5, 0.4);
     let (rt, g) = gauss(c, s, h, w, 0.001);
     let bg = |t: f64| 1000.0 + 4000.0 * t;
     let y: Vec<f64> = rt.iter().zip(&g).map(|(t, v)| v + bg(*t)).collect();
     let none = Baseline::from_params(None, |_| None).unwrap();
-    assert_eq!((none, super::DEFAULT.name()), (Baseline::Zero, "zero"));
+    assert_eq!((none, super::DEFAULT.name()), (Baseline::Edges, "edges"));
+    let zero = Baseline::from_params(Some("zero"), |_| None).unwrap();
     let n = rt.len() - 1;
-    let z = integrate(&rt, &y, 0, n, |t| none.at(t).unwrap());
+    let z = integrate(&rt, &y, 0, n, |t| zero.at(t, 0.0).unwrap());
     let back = (bg(c - w) + bg(c + w)) / 2.0 * 2.0 * w;
     let want = g_int(s, h, w) + back;
     assert!((z.area - want).abs() < 1e-6 * want, "{} {want}", z.area);
@@ -193,8 +194,10 @@ fn a_line_extended_past_its_points_is_held_at_zero_and_the_area_never_goes_below
         y1: 0.0,
     };
     assert!(line.line_at(9.75).unwrap() < -4.0e5);
-    assert!(rt.iter().all(|&t| line.at(t).unwrap() >= 0.0 || t < 9.14));
-    assert_eq!(line.at(9.75), Some(0.0));
+    assert!(rt
+        .iter()
+        .all(|&t| line.at(t, 0.0).unwrap() >= 0.0 || t < 9.14));
+    assert_eq!(line.at(9.75, 0.0), Some(0.0));
     let held = peak_area(&rt, &y, 9.14, 9.75, line).unwrap();
     let held_ref = integrate(&rt, &y, near(&rt, 9.14), near(&rt, 9.75), |t| {
         line.line_at(t).unwrap().max(0.0)
@@ -204,7 +207,7 @@ fn a_line_extended_past_its_points_is_held_at_zero_and_the_area_never_goes_below
     let raw = integrate(&rt, &y, near(&rt, 9.14), near(&rt, 9.75), |t| {
         line.line_at(t).unwrap()
     });
-    let cut = super::clamped_removed(&rt, 9.14, 9.75, line);
+    let cut = super::clamped_removed(&rt, 9.14, 9.75, line, 0.0);
     assert!(cut > 0.0);
     assert!(
         (raw.area * 60.0 - held[0] - cut).abs() < 1e-9 * raw.area,
@@ -264,9 +267,9 @@ fn inside_its_two_points_a_line_gives_the_same_bytes_as_before() {
         t1: 9.40,
         y1: -1.0e3,
     };
-    assert_eq!(neg.at(9.75), Some(0.0));
-    assert_eq!(neg.at(9.0), Some(neg.line_at(9.0).unwrap()));
-    assert_eq!(neg.at(9.40), Some(0.0));
+    assert_eq!(neg.at(9.75, 0.0), Some(0.0));
+    assert_eq!(neg.at(9.0, 0.0), Some(neg.line_at(9.0).unwrap()));
+    assert_eq!(neg.at(9.40, 0.0), Some(0.0));
 }
 
 #[test]
@@ -288,9 +291,9 @@ fn a_line_dragged_under_zero_never_counts_area_under_it() {
     // the line is above 0 from the point where it crosses 0 on; before that it is 0
     for t in [lo, 9.2] {
         assert!(under.line_at(t).unwrap() < 0.0);
-        assert_eq!(under.at(t), Some(0.0));
+        assert_eq!(under.at(t, 0.0), Some(0.0));
     }
-    assert_eq!(under.at(hi), Some(5.0e3));
+    assert_eq!(under.at(hi, 0.0), Some(5.0e3));
     // the area is the one of a line whose handle was never under zero, up to what the held part adds back (the triangle under zero is gone)
     let (u, h) = (
         peak_area(&rt, &y, lo, hi, under).unwrap(),
@@ -369,4 +372,34 @@ fn validate_before_locating_window_edges() {
         super::peak_area_json(&rt, &y, 2.0, 0.0, Baseline::Zero).unwrap(),
         r#"{"baseline":"zero","area":0,"below":0,"height":0,"rt":0}"#
     );
+}
+
+/// A line that meets zero between two points: the held line has a corner there, and the area, the part under it and the part cut off are exact.
+#[test]
+fn a_line_that_meets_zero_between_two_points_is_split_there() {
+    let line = |y0, y1| Baseline::Line {
+        t0: 0.0,
+        y0,
+        t1: 2.0,
+        y1,
+    };
+    for (y0, y1) in [(10.0, -10.0), (-10.0, 10.0)] {
+        let got = peak_area(&[0.0, 2.0], &[0.0, 0.0], 0.0, 2.0, line(y0, y1)).unwrap();
+        assert_eq!([got[0], got[1]], [-300.0, 300.0]);
+        assert_eq!(
+            super::clamped_removed(&[0.0, 2.0], 0.0, 2.0, line(y0, y1), 0.0),
+            300.0
+        );
+    }
+    // against the same trace read at a thousand times more points, which has a point almost on the corner: a trace that rises from 2 to 8
+    let fine: Vec<f64> = (0..=2000).map(|i| f64::from(i) / 1000.0).collect();
+    let y: Vec<f64> = fine.iter().map(|t| 2.0 + 3.0 * t).collect();
+    let l = line(9.0, -4.0);
+    let few = peak_area(&[0.0, 2.0], &[2.0, 8.0], 0.0, 2.0, l).unwrap();
+    let many = peak_area(&fine, &y, 0.0, 2.0, l).unwrap();
+    for k in 0..2 {
+        assert!((few[k] - many[k]).abs() < 1e-3, "{few:?} {many:?}");
+    }
+    let cut = |t: &[f64]| super::clamped_removed(t, 0.0, 2.0, l, 0.0);
+    assert!((cut(&[0.0, 2.0]) - cut(&fine)).abs() < 1e-3);
 }

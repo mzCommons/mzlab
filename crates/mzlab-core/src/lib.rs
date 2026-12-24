@@ -3,12 +3,12 @@
 #![forbid(unsafe_code)]
 // the unit tests compare against the standard sorts
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
-#[cfg(not(feature = "estesi"))]
+#[cfg(feature = "agilent-d")]
+pub mod agilent;
+#[cfg(not(feature = "agilent-d"))]
+#[path = "agilent/method_only.rs"]
 pub mod agilent;
 pub mod csv_safe;
-#[cfg(feature = "estesi")]
-#[path = "agilent_ext/mod.rs"]
-pub mod agilent;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod analog;
 pub mod pairing;
@@ -30,6 +30,7 @@ pub mod difference;
 pub mod diffroute;
 pub mod elements;
 pub mod formula_any;
+pub mod functions;
 pub mod nominal;
 pub mod periodic;
 pub mod entropy;
@@ -39,6 +40,7 @@ pub mod figure_svg;
 pub mod figure_tiff;
 pub mod ei;
 pub mod fileroutes;
+pub mod hrpeaks;
 pub mod hrroutes;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod chromeleon;
@@ -51,6 +53,15 @@ pub mod trace_fondo_spec;
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod ccs;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+mod mobility_axis;
+#[cfg(feature = "mobility")]
+#[warn(clippy::unwrap_used, clippy::indexing_slicing)]
+pub mod mobility_frames;
+#[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
+pub mod mobility_map;
 pub mod ticbg;
 mod ticbg_base;
 pub mod ticbg_route;
@@ -73,6 +84,8 @@ pub mod blocks;
 mod idxcheck;
 pub mod idxread;
 mod idxrows;
+mod idxsample;
+pub mod idxcycle;
 mod idxscan;
 mod readat;
 pub mod idxsearch;
@@ -80,6 +93,7 @@ pub mod idxsource;
 pub mod idxwalk;
 pub mod ionpattern;
 pub mod isofine;
+pub mod isolated_ion;
 pub mod isogroup;
 pub mod isofit;
 pub mod isofit_batch;
@@ -112,15 +126,19 @@ pub mod labmethods;
 pub mod kinetics;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod jsonb;
+pub mod lockmass;
 pub mod lr;
+mod mapaxis;
 pub mod mapcells;
 pub mod mapgrid;
 pub mod mapscan;
 pub mod mapscan_read;
+mod mapsteps;
 pub mod mapzoom;
 pub mod mapcascade;
 pub mod maproute;
 pub mod maptiles;
+mod maptop;
 pub mod ms2sim;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod ole;
@@ -141,6 +159,7 @@ pub mod msngraph;
 pub mod msnroute;
 pub mod msntree;
 pub mod filemethod;
+pub mod flexname;
 pub mod methodcheck;
 pub mod methodinfo;
 pub mod namemz;
@@ -157,6 +176,7 @@ pub mod readers_session;
 pub mod conv;
 pub mod method;
 pub mod method_fit;
+pub mod version_guess;
 pub mod method_fields;
 pub mod method_mzml;
 pub mod method_origin;
@@ -199,6 +219,7 @@ pub mod peakq_lr;
 pub mod area_unit;
 pub mod peakq_lrauto;
 pub mod value_word;
+pub mod ion_judge;
 pub mod ionstat;
 pub mod ionstat_ions;
 pub mod rawinfo;
@@ -209,9 +230,12 @@ pub mod readerxic_par;
 pub mod rawprofile;
 pub mod rawprofile_fig;
 pub mod shape_gates;
+/// The points of a stored profile that are signal or beside it.
+pub mod signal_runs;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod rawxic_mdf;
+pub mod ionfill;
 pub mod ionscale;
 pub mod quant_ions;
 pub mod ionfacts;
@@ -227,11 +251,12 @@ mod specpeak_tests;
 mod specsum_tests;
 mod rawxic_json;
 pub mod rawscan;
+mod rawscan_json;
 pub mod rawms2;
 pub mod rawms2_find;
 mod rawms2_spec;
 mod rawms2_where;
-mod rawms2_checks;
+pub mod rawms2_checks;
 pub mod rawloss;
 pub mod rawiso;
 pub mod massdiff;
@@ -271,7 +296,7 @@ pub mod methreader;
 pub mod rawreader;
 #[cfg(feature = "thermo")]
 mod rawreader_reactions;
-mod pressure_unit;
+pub mod pressure_unit;
 pub mod rng;
 pub mod sequence;
 pub mod viewlayout;
@@ -284,6 +309,7 @@ pub mod cmdfuzzy;
 pub mod search_box;
 pub mod textread;
 pub mod jsonround;
+pub mod smallint;
 pub mod channels;
 pub mod channels_uv;
 pub mod routes;
@@ -297,6 +323,7 @@ pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
 pub mod scanname;
+pub mod scanturn;
 pub mod scanstats;
 pub(crate) mod scanrow;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
@@ -320,11 +347,14 @@ pub mod specdeconv;
 pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
+mod scan_window;
+mod linejoin;
 pub mod spectrum;
 pub mod subxic;
 pub mod subpeaks;
 pub mod upload;
 pub mod window;
+pub mod xlsx;
 pub mod zip;
 pub mod zipstream;
 pub mod zipread;

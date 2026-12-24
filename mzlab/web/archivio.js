@@ -77,14 +77,33 @@ export const available = () => {
 };
 
 const root = () => rootP || (rootP = navigator.storage.getDirectory().then(d => d.getDirectoryHandle(ROOT, { create: true })).catch(e => { rootP = null; throw e; }));
-const dir = async (/** @type {string} */ kind) => (await root()).getDirectoryHandle(kind, { create: true });
+// the handle of a folder is asked for once (every lookup is a trip through the browser process, and a file of a big load takes about twenty); one that fails is asked for again
+/** @type {Map<string, Promise<FileSystemDirectoryHandle>>} */ const dirs = new Map();
+export const dir = (/** @type {string} */ kind) => {
+  let p = dirs.get(kind);
+  if (!p) { p = root().then(r => r.getDirectoryHandle(kind, { create: true })).catch(e => { dirs.delete(kind); throw e; }); dirs.set(kind, p); }
+  return p;
+};
+// A reset in another tab removes the folders: the handles kept here are then dead, and every use of them fails (NotFoundError; WebKit: UnknownError, «unknown transient reason»).
+// `use` gets one more try with the folder asked for again; a full disk or a file in use is no reason for it.
+/** @template T @param {string} kind @param {(d: FileSystemDirectoryHandle) => Promise<T>} use @returns {Promise<T>} */
+const inDir = async (kind, use) => {
+  const d = await dir(kind);
+  try { return await use(d); }
+  catch (e_) {
+    const e = /** @type {Lanciato} */ (e_);
+    if (e && (e.name === "QuotaExceededError" || e.name === "NoModificationAllowedError")) throw e;
+    rootP = null; dirs.clear();
+    return use(await dir(kind));
+  }
+};
 
 // Writes all of `data` at `at` into a sync handle. A full disk (or the quota of the origin) does not always throw: write() can return fewer bytes than asked, and a file silently
 // cut short is unreadable later ("this file cannot be read"). A short write or a QuotaExceededError is the error.quota of the page, with the room needed and left.
-// bytes really written (less than data.length: the disk or the quota is full)
+// bytes really written (less than data.length: the disk or the quota is full; Chromium at its quota can also give back a count far above the bytes asked)
 export function writeFull(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at) {
   let done = 0;
-  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!(n > 0)) break; done += n; } }
+  try { while (done < data.length) { const n = ah.write(data.subarray(done), { at: at + done }); if (!(n > 0 && n <= data.length - done)) break; done += n; } }
   catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!(e && e.name === "QuotaExceededError")) throw e; }
   // a private window (ephemeral storage) can report a full write and keep nothing past its real limit (about 1 GiB of the origin, whatever `estimate().quota` says):
   // the last bytes are read back, and a mismatch counts as a short write
@@ -95,12 +114,18 @@ export function writeFull(/** @type {FileSystemSyncAccessHandle} */ ah, /** @typ
   return done;
 }
 // the error of a refused write (as a string, like the other errors of the engine): `needed` bytes the whole file takes, `written` of them already kept. error.quota gives the
-// room left asked to the browser; when the browser says it has room for the rest, its estimate is what is wrong (a full disk, a private window that keeps about 1 GiB), and
+// room there was for it (what is free now and what it had written, which goes with it); when the browser says it has room for the rest, its estimate is what is wrong (a full disk, a private window that keeps about 1 GiB), and
 // error.quotaWrite says where the write stopped, of how much, and the room the browser claims (the offset alone read as the size of the file)
 export async function quotaError(/** @type {number} */ needed, written = 0) {
-  const e = await estimate(), free = e && e.quota ? Math.max(0, e.quota - e.usage) : 0, serve_mb = Math.ceil(needed / 1048576), libero_mb = Math.floor(free / 1048576);
-  if (free >= needed - written) return fail("error.quotaWrite", { serve_mb, scritti_mb: Math.floor(written / 1048576), libero_mb });
-  return fail("error.quota", { serve_mb, libero_mb });
+  const e = await estimate(), free = e && e.quota ? Math.max(0, e.quota - e.usage) : 0, mb = (/** @type {number} */ b) => Math.floor(b / 1048576), serve_mb = Math.ceil(needed / 1048576);
+  if (free >= needed - written) return fail("error.quotaWrite", { serve_mb, scritti_mb: mb(written), libero_mb: mb(free) });
+  return fail("error.quota", { serve_mb, libero_mb: mb(free + written) });
+}
+// a browser refusal for lack of room outside the writes above (a file could not even be created or emptied) as that same error; null for anything else. `source` = bytes of the file
+// being loaded: a large one is read in place when its copy does not fit, so what it needs at least is its index
+export async function quotaOf(/** @type {any} */ e, source = 0) {
+  if (!e || typeof e !== "object" || e.name !== "QuotaExceededError") return null;
+  return quotaError(Math.max(1048576, source * (source < BIG ? ROOM : ROOM - 1)));
 }
 // `total` = the size of the whole file when known (else the end of this piece)
 export async function writeAll(/** @type {FileSystemSyncAccessHandle} */ ah, /** @type {Uint8Array} */ data, /** @type {number} */ at, total = 0) {
@@ -108,45 +133,75 @@ export async function writeAll(/** @type {FileSystemSyncAccessHandle} */ ah, /**
   if (n < data.length) throw await quotaError(Math.max(total, at + data.length), at + n);
 }
 
-// write `size` bytes produced by chunk(offset, length) -> Uint8Array into kind/name (replacing it); the partial file is removed if something fails
-/** @typedef {(offset: number, length: number) => Uint8Array | Promise<Uint8Array>} Chunker */
-/** @typedef {(piece: Uint8Array, offset: number) => unknown} AfterPiece */
-/** @param {AfterPiece} [after] */
-function write(/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ size, /** @type {Chunker} */ chunk, after) { return locked(kind, name, () => writeNow(kind, name, size, chunk, after)); }
-/** @param {AfterPiece} [after] */
-async function writeNow(/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ size, /** @type {Chunker} */ chunk, after) {
-  await dropLease(kind, name);
-  const d = await dir(kind);
-  const fh = await d.getFileHandle(name, { create: true });
-  const ah = await fh.createSyncAccessHandle();
-  try {
-    ah.truncate(0);
-    // block N+1 is read while block N is written and hashed (`after` still sees the pieces in file order); a failed read is surfaced when its turn comes
-    const read = (/** @type {number} */ off) => { const p = Promise.resolve(chunk(off, Math.min(STEP, size - off))); p.catch(() => {}); return p; };
-    let next = size > 0 ? read(0) : null;
-    for (let off = 0; off < size; off += STEP) {
-      const b = await /** @type {Promise<Uint8Array>} */ (next);
-      next = off + STEP < size ? read(off + STEP) : null;
-      await writeAll(ah, b, off, size); if (after) await after(b, off);
-    }
-    ah.flush();
-    // the browser took the writes but the file is shorter (quota reached)
-    if (ah.getSize() < size) throw await quotaError(size, ah.getSize());
-  } catch (e) {
-    try { ah.close(); } catch (_) { /* already closed */ }
-    try { await d.removeEntry(name); } catch (_) { /* nothing to remove */ }
+const drop = async (/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) => { try { await d.removeEntry(n); } catch (_) { /* not there */ } };
+const isThere = (/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) => d.getFileHandle(n).then(() => true, e => !(e && e.name === "NotFoundError"));
+async function copyFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ from, /** @type {string} */ to) {
+  const f = await (await d.getFileHandle(from)).getFile(), ah = await (await d.getFileHandle(to, { create: true })).createSyncAccessHandle();
+  try { ah.truncate(0); for (let off = 0; off < f.size; off += STEP) await writeAll(ah, new Uint8Array(await f.slice(off, off + STEP).arrayBuffer()), off, f.size); ah.flush(); if (ah.getSize() !== f.size) throw await quotaError(f.size, ah.getSize()); }
+  finally { ah.close(); }
+}
+// The whole file `from` of `d` takes the name `to`; if that fails the file `to` of before is still there (`from` too: the caller removes it). move(directory, name) replaces in one
+// step in every engine that has it (WebKit rejects move(name) with "Not enough arguments"); without it, or when it fails, a copy, with the old file kept beside until the copy is whole.
+export async function replaceFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ from, /** @type {string} */ to) {
+  const fh = await d.getFileHandle(from);
+  if (typeof fh.move === "function") { try { await fh.move(d, to); return; } catch (_) { /* copied below */ } }
+  const old = await isThere(d, to), keep = to + ".old.part";
+  if (old) { try { await copyFile(d, to, keep); } catch (e) { await drop(d, keep); throw e; } }
+  try { await copyFile(d, from, to); }
+  catch (e) {
+    if (!old) await drop(d, to); else if (await copyFile(d, keep, to).then(() => true, () => false)) await drop(d, keep);
     throw e;
   }
-  ah.close();
-  const f = await fh.getFile();
+  await drop(d, keep); await drop(d, from);
+}
+// Writes kind/name with fill(handle) -> the size it must have, under the lock of the name. A file already there is not touched until the new one is whole: that one grows beside it
+// (`.new.part`, which the cleaning removes if a closed tab leaves it) and then takes its place. What a failed write leaves is removed.
+// `copy`: the user still has the file these bytes come from, so nobody waits for the disk (a flush of 1.5 GB takes about a second on a fast disk, far more on a slow one): the system writes it in its own time.
+/** @param {(ah: FileSystemSyncAccessHandle) => Promise<number>} fill @param {boolean} [copy] */
+const staged = (/** @type {string} */ kind, /** @type {string} */ name, fill, copy = false) => locked(kind, name, async () => {
+  await dropLease(kind, name);
+  const { d, old, at, ah } = await inDir(kind, async d => {
+    const old = await isThere(d, name), at = old ? name + ".new.part" : name;
+    return { d, old, at, ah: await (await d.getFileHandle(at, { create: true })).createSyncAccessHandle() };
+  });
+  try {
+    if (ah.getSize() > 0) ah.truncate(0);      // never on an empty file: ext4 then writes the whole file to the disk at close(), as a flush does
+    const size = await fill(ah);
+    if (!copy) ah.flush();
+    // the browser took the writes but the file is shorter (quota reached)
+    if (ah.getSize() < size) throw await quotaError(size, ah.getSize());
+    ah.close();
+    if (old) { await dropLease(kind, name); await replaceFile(d, at, name); }
+  } catch (e) {
+    try { ah.close(); } catch (_) { /* already closed */ }
+    await drop(d, at);
+    throw e;
+  }
+  const f = await (await d.getFileHandle(name)).getFile();
   told("put", kind, name, f.size);
   return f;
-}
+});
+
+// write `size` bytes produced by chunk(offset, length) -> Uint8Array into kind/name (replacing it)
+/** @typedef {(offset: number, length: number) => Uint8Array | Promise<Uint8Array>} Chunker */
+/** @typedef {(piece: Uint8Array, offset: number) => unknown} AfterPiece */
+/** @param {AfterPiece} [after] @param {boolean} [copy] */
+const write = (/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ size, /** @type {Chunker} */ chunk, after, copy) => staged(kind, name, async ah => {
+  // block N+1 is read while block N is written and hashed (`after` still sees the pieces in file order); a failed read is surfaced when its turn comes
+  const read = (/** @type {number} */ off) => { const p = Promise.resolve(chunk(off, Math.min(STEP, size - off))); p.catch(() => {}); return p; };
+  let next = size > 0 ? read(0) : null;
+  for (let off = 0; off < size; off += STEP) {
+    const b = await /** @type {Promise<Uint8Array>} */ (next);
+    next = off + STEP < size ? read(off + STEP) : null;
+    await writeAll(ah, b, off, size); if (after) await after(b, off);
+  }
+  return size;
+}, copy);
 
 // `size` bytes produced by chunk(offset, length) -> Promise<Uint8Array> -> File in OPFS (the desktop copies the index built by the native side)
-// `after(piece, offset)`, when given, is awaited once the piece is written (the page takes the fingerprints of the file there: impronta.js); the piece is its to keep
-/** @type {(kind: string, name: string, size: number, chunk: Chunker, after?: AfterPiece) => Promise<File>} */
-export const putChunks = (kind, name, size, chunk, after) => write(kind, name, size, chunk, after);
+// `after(piece, offset)`, when given, is awaited once the piece is written (the page takes the fingerprints of the file there: impronta.js); the piece is its to keep; `copy` as in `staged`
+/** @type {(kind: string, name: string, size: number, chunk: Chunker, after?: AfterPiece, copy?: boolean) => Promise<File>} */
+export const putChunks = (kind, name, size, chunk, after, copy) => write(kind, name, size, chunk, after, copy);
 
 // the ranges of a partial copy: whole numbers, ascending, not overlapping and inside the file
 /** @type {(ranges: number[][], size: number) => boolean} */
@@ -154,50 +209,23 @@ export const rangesOk = (ranges, size) => { let at = 0; for (const r of ranges) 
 // the file kind/name of `size` bytes of which only `ranges` ([start, end) pairs, ascending) are written, read with chunk(offset, length): the rest is zeros (the range copy of a
 // .wiff.scan of which one sample is wanted, readers::ranges); the partial file is removed if something fails
 /** @type {(kind: string, name: string, size: number, ranges: number[][], chunk: Chunker) => Promise<File>} */
-export const putSparse = (kind, name, size, ranges, chunk) => locked(kind, name, async () => {
+export const putSparse = async (kind, name, size, ranges, chunk) => {
   if (!rangesOk(ranges, size)) throw fail("error.copyRanges", { file: name });
-  await dropLease(kind, name);
-  const d = await dir(kind), fh = await d.getFileHandle(name, { create: true }), ah = await fh.createSyncAccessHandle();
-  try {
-    ah.truncate(0);
+  return staged(kind, name, async ah => {
     // the whole size is taken first: with no room the copy fails here, before any range is written (ranges written and then dropped took, for a moment, the room of the indexes being built beside)
     try { ah.truncate(size); } catch (_) { /* the size below says it */ }
     if (ah.getSize() < size) throw await quotaError(size, ah.getSize());
     for (const [a, b] of ranges) for (let off = a; off < b; off += STEP) { const n = Math.min(STEP, b - off); await writeAll(ah, await chunk(off, n), off, size); }
-    ah.flush();
-  } catch (e) {
-    try { ah.close(); } catch (_) { /* already closed */ }
-    try { await d.removeEntry(name); } catch (_) { /* nothing to remove */ }
-    throw e;
-  }
-  ah.close();
-  const f = await fh.getFile();
-  told("put", kind, name, f.size);
-  return f;
-});
+    return size;
+  });
+};
 
 // pieces of a size known only at the end (the mzML a .mzML.gz inflates to, rust-carica.js putGz): `next()` gives the next piece, null at the end; the partial file is removed if something fails
-export function putStream(/** @type {string} */ kind, /** @type {string} */ name, /** @type {() => Promise<Uint8Array | null>} */ next) {
-  return locked(kind, name, async () => {
-    await dropLease(kind, name);
-    const d = await dir(kind), fh = await d.getFileHandle(name, { create: true }), ah = await fh.createSyncAccessHandle();
-    let at = 0;
-    try {
-      ah.truncate(0);
-      for (let p = await next(); p; p = await next()) { if (p.length) { await writeAll(ah, p, at); at += p.length; } }
-      ah.flush();
-      if (ah.getSize() < at) throw await quotaError(at, ah.getSize());
-    } catch (e) {
-      try { ah.close(); } catch (_) { /* already closed */ }
-      try { await d.removeEntry(name); } catch (_) { /* nothing to remove */ }
-      throw e;
-    }
-    ah.close();
-    const f = await fh.getFile();
-    told("put", kind, name, f.size);
-    return f;
-  });
-}
+export const putStream = (/** @type {string} */ kind, /** @type {string} */ name, /** @type {() => Promise<Uint8Array | null>} */ next) => staged(kind, name, async ah => {
+  let at = 0;
+  for (let p = await next(); p; p = await next()) { if (p.length) { await writeAll(ah, p, at); at += p.length; } }
+  return at;
+});
 // removes kind/name unless a tab is writing it now (its Web Lock is held): the leftovers of a write that a closed tab or a crash stopped
 export async function removeIfFree(/** @type {string} */ kind, /** @type {string} */ name) {
   const L = self.navigator && navigator.locks;
@@ -213,32 +241,28 @@ export async function put(/** @type {string} */ kind, /** @type {string} */ name
 }
 
 // a file written under a temporary name (by a worker of the pool) takes its final name; a half-written file never has it
-export async function promote(/** @type {string} */ kind, /** @type {string} */ from, /** @type {string} */ to) {
+export const promote = (/** @type {string} */ kind, /** @type {string} */ from, /** @type {string} */ to) => locked(kind, to, async () => {
   await dropLease(kind, from); await dropLease(kind, to);
-  const d = await dir(kind), fh = await d.getFileHandle(from);
+  const d = await inDir(kind, async d => { await d.getFileHandle(from); return d; });
   // a file of a newer program (another tab, a later version of the page) is never replaced by an older one
   if (kind === "idx" || kind === "feat") {
     const old = await d.getFileHandle(to).then(h => h.getFile(), () => null), info = old && await infoDi(kind, old).catch(() => null);
-    if (nuovo(kind, info)) { try { await d.removeEntry(from); } catch (_) { /* optional */ } throw fail("error.newerFormat", { file: to, version: /** @type {import("./manifesto.js").Info} */ (info).versione_formato }); }
+    if (nuovo(kind, info)) { await drop(d, from); throw fail("error.newerFormat", { file: to, version: /** @type {import("./manifesto.js").Info} */ (info).versione_formato }); }
   }
-  try { await d.removeEntry(to); } catch (_) { /* nothing to replace */ }
-  // move(directory, name) is the form every engine that has move() takes (WebKit rejects move(name) with "Not enough arguments"); a move that fails falls back to the copy
-  if (typeof fh.move === "function") {
-    try { await fh.move(d, to); const f = await (await d.getFileHandle(to)).getFile(); told("put", kind, to, f.size); return f; } catch (_) { /* copied below */ }
-  }
-  const f = await put(kind, to, await fh.getFile());          // no move() in this browser: a copy
-  try { await d.removeEntry(from); } catch (_) { /* optional */ }
+  await replaceFile(d, from, to);
+  const f = await (await d.getFileHandle(to)).getFile();
+  told("put", kind, to, f.size);
   return f;
-}
+});
 
 // ---- read leases: the worker of the engine reads an index in use through a SyncAccessHandle (direct, no copy through the browser process, which a File read has).
-// The handle is exclusive, so it is closed after LEASE_IDLE ms without reads and whenever the worker has no request in flight (parkAll; another tab can write the file), before this worker writes, moves or removes the file,
+// The handle is shared with other readers (exclusive in a browser that ignores the mode), and no one writes the file while it is open, so it is closed after LEASE_IDLE ms without reads and whenever the worker has no request in flight (parkAll; another tab can write the file), before this worker writes, moves or removes the file,
 // and reopened by wake() at the next request. Without a handle (taken, or not supported) leaseRead() answers -1 and the caller reads the File as before.
 /** @typedef {{ kind: string, name: string, ah: FileSystemSyncAccessHandle | null, fh: FileSystemFileHandle | null, dh: FileSystemDirectoryHandle | null, timer: number, last: number, open: Promise<void> | null, dead: boolean }} Lease */
 const LEASE_IDLE = 2000, leases = /** @type {Map<string, Lease>} */ (new Map());   // a lease keeps the FileSystemFileHandle (`fh`) of its file between two openings
 const lkey = (/** @type {string} */ kind, /** @type {string} */ name) => kind + "/" + name;
-// a source file of a maker (files/) is only read: its handle is shared with the builders' (a browser that ignores the mode gives an exclusive one, parked with the others)
-const MODE = /** @type {Record<string, { mode: "read-only" } | undefined>} */ ({ files: { mode: "read-only" } }), sah = (/** @type {FileSystemFileHandle} */ fh, /** @type {string} */ kind) => /** @type {any} */ (fh).createSyncAccessHandle(MODE[kind]);
+// a lease only reads: a source file of a maker (files/) is shared with the builders, an index (idx/) with the workers of Flow, which would otherwise wait for a map that is still drawing and give up
+const MODE = /** @type {Record<string, { mode: "read-only" } | undefined>} */ ({ files: { mode: "read-only" }, idx: { mode: "read-only" } }), sah = (/** @type {FileSystemFileHandle} */ fh, /** @type {string} */ kind) => /** @type {any} */ (fh).createSyncAccessHandle(MODE[kind]);
 function park(/** @type {Lease} */ l) { clearTimeout(l.timer); l.timer = 0; if (l.ah) { try { l.ah.close(); } catch (_) { /* already closed */ } l.ah = null; } }
 function arm(/** @type {Lease} */ l) { l.timer = setTimeout(() => { const rest = l.last + LEASE_IDLE - performance.now(); if (rest > 0) { arm(l); } else park(l); }, LEASE_IDLE); }
 async function openLease(/** @type {Lease} */ l) {
@@ -250,7 +274,7 @@ async function openLease(/** @type {Lease} */ l) {
       try { ah = await sah(l.fh || (l.fh = await (await (l.dh || (l.dh = await dir(l.kind)))).getFileHandle(l.name)), l.kind); }
       catch (e_) { const e = /** @type {Lanciato} */ (e_);
         if (!l.fh || (e && e.name === "NoModificationAllowedError")) { l.fh = l.dh = null; throw e; }
-        l.fh = l.dh = null; l.dh = await dir(l.kind); ah = await sah(l.fh = await l.dh.getFileHandle(l.name), l.kind);
+        l.fh = l.dh = null; ah = await inDir(l.kind, async d => sah(l.fh = await (l.dh = d).getFileHandle(l.name), l.kind));
       }
       // dropped while it was opening: never keep a handle nobody owns
       if (l.dead) { try { ah.close(); } catch (_) { /* already closed */ } return; }
@@ -285,15 +309,15 @@ export function leaseRead(/** @type {string} */ kind, /** @type {string} */ name
 }
 
 export async function get(/** @type {string} */ kind, /** @type {string} */ name) {
-  try { return await (await (await dir(kind)).getFileHandle(name)).getFile(); } catch (_) { return null; }
+  try { return await inDir(kind, async d => (await d.getFileHandle(name)).getFile()); } catch (_) { return null; }
 }
 
 // the file of files/ an entry of idx/ belongs to: its index, centroid index and key (rust-flow-centroid.js), and the parts of an index still being written
 export const idxOwner = (/** @type {string} */ name) => name.replace(/((\.cen)?\.(mzidx(\.sp)?(\.part)?|key)|\.sul)$/, "");
-export async function list(/** @type {string} */ kind) {
-  const out = [], d = await dir(kind);
-  for await (const [name, h] of d.entries()) {
-    if (h.kind !== "file") continue;
+/** the files of a folder; `want(name)` chooses them before their size and date are asked (one trip per file: with 200 files open, the whole folder costs hundreds) */
+export async function list(/** @type {string} */ kind, /** @type {((name: string) => boolean) | undefined} */ want = undefined) {
+  const out = [], entries = await inDir(kind, async d => { const all = []; for await (const [name, h] of d.entries()) if (h.kind === "file" && !(want && !want(name))) all.push({ name, h }); return all; });
+  for (const { name, h } of entries) {
     try { const f = await /** @type {FileSystemFileHandle} */ (h).getFile(); out.push({ name, size: f.size, lastModified: f.lastModified }); } catch (_) { /* vanished meanwhile */ }
   }
   return out;
@@ -301,7 +325,7 @@ export async function list(/** @type {string} */ kind) {
 
 export async function remove(/** @type {string} */ kind, /** @type {string} */ name) {
   await dropLease(kind, name);
-  try { await (await dir(kind)).removeEntry(name); told("del", kind, name, 0); return true; } catch (_) { return false; }
+  try { await inDir(kind, d => d.removeEntry(name)); told("del", kind, name, 0); return true; } catch (_) { return false; }
 }
 
 // removes kind/name that the worker of a builder stopped by «Cancel» may still hold for a moment (its handles close after terminate): tried again while it is there, about 5 s at most

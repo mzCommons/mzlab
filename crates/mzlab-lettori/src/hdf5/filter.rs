@@ -1,4 +1,4 @@
-//! The filters of a chunk, undone in reverse order: deflate, shuffle, Fletcher-32 (its 4 checksum bytes are dropped) and zstd (id 32015, through `zstd_hook`).
+//! The filters of a chunk, undone in reverse order: deflate, shuffle, Fletcher-32 (its 4 checksum bytes are verified, then dropped) and zstd (id 32015, through `zstd_hook`).
 use super::object::Filter;
 use super::{bad, File};
 use mzlab_core::error::{Error, Result};
@@ -25,14 +25,7 @@ impl File {
             raw = match f.id {
                 DEFLATE => inflate(&raw, plain)?,
                 SHUFFLE => unshuffle(&raw, f.values.first().copied().unwrap_or(1) as usize),
-                FLETCHER32 => {
-                    let n = raw
-                        .len()
-                        .checked_sub(4)
-                        .ok_or_else(|| bad("chunk shorter than its checksum"))?;
-                    raw.truncate(n);
-                    raw
-                }
+                FLETCHER32 => verified(raw)?,
                 ZSTD => crate::zstd_hook::unpack(&raw, plain)?,
                 id if f.optional => {
                     let _ = id;
@@ -43,6 +36,37 @@ impl File {
         }
         Ok(raw)
     }
+}
+
+/// The chunk without its 4 checksum bytes, once they agree with the data.
+pub(super) fn verified(mut raw: Vec<u8>) -> Result<Vec<u8>> {
+    let n = raw
+        .len()
+        .checked_sub(4)
+        .ok_or_else(|| bad("chunk shorter than its checksum"))?;
+    let stored = [raw[n], raw[n + 1], raw[n + 2], raw[n + 3]];
+    let sum = fletcher32(&raw[..n]).to_le_bytes();
+    // HDF5 before 1.6.3 wrote the two bytes of each half swapped on little-endian machines, and the library still reads those files
+    if stored != sum && stored != [sum[1], sum[0], sum[3], sum[2]] {
+        return Err(Error::new("err.file.zlib").with("detail", "a chunk fails its checksum"));
+    }
+    raw.truncate(n);
+    Ok(raw)
+}
+
+/// The Fletcher-32 of the HDF5 library (`H5_checksum_fletcher32`): big-endian 16-bit words, an odd last byte is the high half of a word.
+pub(super) fn fletcher32(b: &[u8]) -> u32 {
+    let fold = |x: u32| (x & 0xffff) + (x >> 16);
+    let (mut low, mut high) = (0u32, 0u32);
+    // 360 words are the most that cannot overflow the sums
+    for block in b.chunks(720) {
+        for w in block.chunks(2) {
+            low += (u32::from(w[0]) << 8) | u32::from(w.get(1).copied().unwrap_or(0));
+            high += low;
+        }
+        (low, high) = (fold(low), fold(high));
+    }
+    (fold(high) << 16) | fold(low)
 }
 
 /// A zlib stream of at most `cap` bytes (the chunk's own size: more is a damaged or hostile file).

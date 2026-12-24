@@ -61,6 +61,7 @@ const NEEDS = (() => {
     full: ["why.full", () => files("full")],                                                 // RT x m/z map
     mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
     ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file
+    ims: ["why.ims", (f, c) => !!(f || panelFile(c))?.ims],                                  // a mobility for the scans or their points: the ion mobility map
     msn: ["why.msn", () => !G.INF || !G.INF.hasTree || G.INF.hasTree(typeof E !== "undefined" ? E.files[E.cur] : null)],     // precursor tree of the file shown
     infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()],                 // fragmentation graph: one MSn infusion open alone
     grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace
@@ -160,6 +161,11 @@ const AZIONI = (() => {
   }
   return { format: "actions/1", GROUPS, actions, register, get, list, forContext, downloads, clean: cleanMenu, run, shown, ready, why, lacks: NEEDS.lacks, doubleClick, iconOf };
 })();
+/** After an entry ran: the press put the focus on the entry, now hidden. It goes back to where the menu was opened, unless the action took it. @param {any} m */
+function menuBack(m) {
+  const a = document.activeElement, f = m._from;
+  if ((!a || a === document.body || m.contains(a)) && f && f !== document.body && f.isConnected && !m.contains(f)) f.focus({ preventScroll: true });
+}
 // ---- shortcuts: the field `shortcut` of an action, ONE keydown for all of them (the functions are also added to AZIONI)
 const KEYS = (() => {
   const { actions, shown, ready, run } = AZIONI;
@@ -185,16 +191,16 @@ const KEYS = (() => {
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   /** The panel whose chart has the focus. @param {EventTarget | null} t */
   const panelOf = t => (typeof E === "undefined" || !(t instanceof Element)) ? null : E.panels.find((/** @type {any} */ q) => q.el && (q.cv === t || q.el === t)) || null;
-  /** The context of a key on a chart: the cursor point or the highest visible peak, as Shift+F10 does. @param {any} p @param {KeyboardEvent} e */
+  /** The context of a key on a chart, Shift+F10 too: the cursor point, or on a spectrum the peak chosen with the arrows, then the one of the XIC button, then the highest visible one. @param {any} p @param {KeyboardEvent} e */
   function chartContext(p, e) {
     const a = p._a, c = /** @type {any} */ ({ view: p.type, p, e, near: null, a, has: false, m: null, lab: "…" });
     if (!a || !a.X) return c;
     let x = p.cur != null && p.cur >= a.x0 && p.cur <= a.x1 ? p.cur : (a.x0 + a.x1) / 2;
     if (p.type === "spec" && a.data && a.data[0]) {
-      const d = a.data[0].d; let b = -1;
+      const d = a.data[0].d; let b = -1; const at = p._pk ? d.mz.indexOf(p._pk.m) : -1;
       for (let i = 0; i < d.mz.length; i++) if (d.mz[i] >= a.x0 && d.mz[i] <= a.x1 && (b < 0 || d.y[i] > d.y[b])) b = i;
       if (b >= 0) { x = d.mz[b]; c.has = true; c.m = x; c.lab = x.toFixed(typeof mzd === "function" ? mzd(p, p.level) : 2); }
-      const ch = window.XICBTN ? XICBTN.chosen(p) : null;                       // the peak chosen for the XIC button wins over the highest one
+      const ch = at >= 0 && d.mz[at] >= a.x0 && d.mz[at] <= a.x1 ? d.mz[at] : window.XICBTN ? XICBTN.chosen(p) : null;
       if (ch != null) { x = ch; c.has = true; c.m = x; c.lab = x.toFixed(typeof mzd === "function" ? mzd(p, p.level) : 2); }
     }
     c.x = x; c.px = a.X(x); c.py = p.cv.getBoundingClientRect().height / 2; c.k = p.type === "spec" ? 0 : typeof nearestFile === "function" ? nearestFile(p, x) : 0;
@@ -220,4 +226,4 @@ const KEYS = (() => {
   if (typeof document !== "undefined") document.addEventListener("keydown", onKey);
   return { keyText, pressed, withKey, inTextField, panelOf, chartContext };
 })();
-Object.assign(AZIONI, KEYS);
+Object.assign(AZIONI, KEYS, { menuBack });

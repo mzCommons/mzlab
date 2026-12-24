@@ -1,4 +1,4 @@
-"""Flow, the metadata grid of the Import data card (docs/agenti/flow-graphics.md): virtual rows, keyboard, paste of a spreadsheet block, sort, filter, name pattern, free columns, CSV, SHA of the saved document, axe.
+"""Flow, the metadata grid of the Data files card (docs/agenti/flow-graphics.md): virtual rows, keyboard, paste of a spreadsheet block, sort, filter, name pattern, free columns, CSV, SHA of the saved document, axe.
 Run from the repo root: python3 tests_e2e/e2e_flow_meta_grid.py"""
 import json, subprocess, sys, tempfile, socket
 from pathlib import Path
@@ -24,10 +24,10 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
-        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 2")
+        pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
         pg.evaluate("MZLAB_RUST_READY.then(() => fetch('api/session').then(r => r.text()))"); frames(pg, 30)      # the first sync of the session empties E.files: push after it
         pg.evaluate("n => { for (let i = 0; i < n; i++) E.files.push({file: 'run' + String(i).padStart(3, '0') + '.mzML', name: 'run' + i}); }", N)
-        pg.click('.fln:has-text("Import data")'); wait_for_js(pg, "!!document.querySelector('.flx-imp [role=grid]')")
+        pg.click('.fln:has-text("Data files")'); wait_for_js(pg, "!!document.querySelector('.flx-imp [role=grid]')")
         wait_for_js(pg, f"document.querySelector('.flx-imp [role=grid]').getAttribute('aria-rowcount') === '{N + 1}'")
         g = ".flx-imp [role=grid]"
         check("opens by itself", pg.locator(g).count() == 1)
@@ -111,6 +111,20 @@ try:
         try: wait_for_js(pg, "!/guessed from file names/.test(document.querySelector('.flx-imp').textContent) && /No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")
         except TimeoutError: raise AssertionError("the summary after the confirmation: " + pg.inner_text(".flx-imp")[:400])      # show what the panel says when the wait runs out
         check("confirm gone", not pg.is_visible(btn))
+        # a table laid over files that are open in Data (they have a SHA-256, the table does not): the rows find their file and only the filled cells change it
+        pg.evaluate("""() => { E.files.length = 0; [1, 2].forEach(i => E.files.push({file: 'w' + i + '.mzML', name: 'w' + i, sha256: String(i).repeat(64), role: 'std', type: 'standard', time: 30, tconf: true, rep: String(i)})); }""")
+        lay = lambda text: pg.evaluate("""async text => { const S = {samples: {}}, i = {name: 'over'}, f = o => o.doc.samples.map(s => [s.file, s.kind, s.series, s.time, s.time_unit, s.time_min, s.replicate]);
+            const r = await FLOW.metaImport(S, i, text); return {n: r.count, absent: r.absent, rows: f(r)}; }""", text)
+        base = lay("File,Series\nw1.mzML,A\n")
+        check("import over open files", base["n"] == 1 and base["absent"] == 0 and [r[:3] for r in base["rows"]] == [["w1.mzML", "std", "A"], ["w2.mzML", "std", ""]], base)
+        check("import keeps the rest", base["rows"][0][3:] == base["rows"][1][3:6] + [1] and base["rows"][1][6] == 2, base)
+        r = lay("File;Role;Time;Time_unit\nw2;sample;1,5;h\nelse.mzML;blank;;\n")
+        check("import unit and unknown file", r["absent"] == 1 and [r["rows"][1][k] for k in (1, 3, 4, 5)] == ["sample", 1.5, "h", 90] and [x[0] for x in r["rows"]] == ["w1.mzML", "w2.mzML", "else.mzML"], r)
+        again = pg.evaluate("""async () => { const S = {samples: {}}, i = {name: 'over'}, a = (await FLOW.metaImport(S, i, 'File,Group,Series\\nw1.mzML,g,A\\n')).doc;
+            const text = (await SAMPLES_DOC.post('csv_write', {samples: a, separator: ';'})).text, b = await FLOW.metaImport(S, i, text); return [JSON.stringify(a) === JSON.stringify(b.doc), b.count]; }""")
+        check("the exported table is read back", again == [True, 2], again)
+        why = pg.evaluate("FLOW.metaImport({samples: {}}, {name: 'over'}, 'a,b\\n1,2\\n').then(() => '', e => e.message)")
+        check("no file column", "row 1" in why and "error." not in why, why)
         check("no page errors", not errs, errs[:3])
         b.close()
 finally:

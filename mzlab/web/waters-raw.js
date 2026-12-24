@@ -33,18 +33,18 @@ const WatersRaw = (() => {
 
   // name of the mzML of a run: «x.raw» → «x.mzML»; two runs of the same name in different folders take the name of the folder above (as agilent-d.js does)
   function mzmlName(/** @type {{ name: string, root: string }} */ run, /** @type {string[]} */ taken) {
-    const base = run.name.replace(/\.raw$/i, "").replace(/#/g, "_"), above = run.root.split("/").filter(Boolean).slice(0, -1).pop() || "", seen = new Set(taken.map(n => n.toLowerCase()));
+    const base = plainName(run.name.replace(/\.raw$/i, "")), above = run.root.split("/").filter(Boolean).slice(0, -1).pop() || "", seen = new Set(taken.map(n => n.toLowerCase()));
     let name = base + ".mzML";
     for (let i = 1; seen.has(name.toLowerCase()); i++) name = `${base} (${above || i}${above && i > 1 ? " " + i : ""}).mzML`;
     return name;
   }
 
   // page part: each run becomes a native sample (nativo.js): its members are copied into OPFS as they are and the engine reads them through the `waters` module (lettore-esterno.js), no mzML
-  // in between; «Download .mzML» writes it on request. Without the engine the module converts it as before (rule R of shell.js). A failure shows its notice in the box of the loading (#up).
+  // in between; «Download .mzML» writes it on request. Without the engine the module converts it as before (rule R of shell.js). A failure is a stand-in that the notice of the batch names.
   async function toMzml(/** @type {ReturnType<typeof group>["runs"]} */ runs) {
-    const M = window.LETTORI_MOD, box = /** @type {HTMLElement} */ (document.getElementById("up")), taken = (ST.files || []).map((/** @type {{ name: string }} */ x) => x.name), out = /** @type {File[]} */ ([]);
+    const M = window.LETTORI_MOD, taken = (ST.files || []).map((/** @type {{ name: string }} */ x) => x.name), out = /** @type {File[]} */ ([]);
     if (!runs.length) return out;
-    const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null, fail = (/** @type {string} */ nm, /** @type {string} */ msg) => { const d = document.createElement("div"); d.className = "fail"; d.textContent = nm + ": " + msg; box.appendChild(d); };
+    const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null, fail = (/** @type {string} */ nm, /** @type {string} */ msg) => { out.push(CartCarica.failed(nm, msg)); };
     for (const r of runs) {
       const mem = r.files.map((/** @type {{ rel: string, file: File }} */ x) => ({ name: r.name + "/" + x.rel, blob: x.file })), nm = mzmlName(r, [...taken, ...out.map(f => f.name)]);
       if (!rb || rb.disabled || !rb.nativeSamples) { if (M) out.push(M.stand(nm, mem, 0, "waters")); else fail(r.name, I18N.t("err.file.wiffLoad")); continue; }

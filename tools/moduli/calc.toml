@@ -1,8 +1,0 @@
-uscita = "wasm-feat/calc"
-pacchetto = "mzlab-calc-wasm"
-chiavi = { calc = 58 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 286720
-misura = 281277
-nota = "the calculations of the search box (two masses, windows, resolving power, conversions, dilutions, series, SEARCH-CALC-ANSWERS): the full `search_box::route` of search/1; lazy, loaded by rust-worker.js when the light `search` module answers {delegate: calc}; a module of its own because inside `search` they grew that module 240,573 -> 271,408 B (over its 249,856 cap)"

@@ -44,7 +44,7 @@ mzlab-cli lib find ...
 | `--by` | auto\|name\|formula\|inchikey\|mz | search field |
 | `--exact` | bool | whole name |
 | `--ppm` | string | ppm |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--out` | path | output file |
 
 Output: JSON, schema `lib-find/1`.
@@ -66,7 +66,7 @@ mzlab-cli lib manifest ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--pol` | pos\|neg | pos or neg |
-| `--against` | path | sources to compare |
+| `--against` | path | sources |
 | `--out` | path | output file |
 
 Output: JSON, schema `lib-manifest/1`.

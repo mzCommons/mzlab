@@ -1,4 +1,4 @@
-"""A Bruker timsTOF .d folder among the files (mzlab/web/agilent-d.js `group`, lettori-famiglie.js, run by node): the members tell Bruker from Agilent, never the extension."""
+"""A Bruker .d folder among the files (mzlab/web/agilent-d.js `group`, lettori-famiglie.js, run by node): the members tell Bruker from Agilent, never the extension."""
 import json
 import re
 import shutil
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 
 
 def run(code):
-    prelude = "const a=require(%r);const F=(n,p)=>{const f=new File(['x'],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};" % str(WEB / "agilent-d.js")
+    prelude = "global.plainName=require(%r).plainName;const a=require(%r);const F=(n,p)=>{const f=new File(['x'],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};" % (str(WEB / "conversione.js"), str(WEB / "agilent-d.js"))
     out = subprocess.run(["node", "-e", prelude + "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r))})()"], check=True, capture_output=True, encoding="utf-8").stdout
     return json.loads(out)
 
@@ -35,27 +35,52 @@ def test_an_agilent_folder_is_not_bruker():
     assert run(code) == [[False, []]]
 
 
-def test_baf_only_is_a_bruker_run():
-    assert run("(()=>a.group([F('analysis.baf','t/b.d/')]).runs.map(r=>[r.bruker,Object.keys(r.files)]))()") == [[True, ["baf"]]]
+def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
+    code = """(()=>a.group(['analysis.baf','analysis.baf_idx','Calibrator.ami','fid'].map(n=>F(n,'t/b.d/')).concat([F('analysis.baf','t/c.d/')]))
+      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
+    assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
+
+
+def test_a_baf_beside_timstof_data_is_not_the_run():
+    code = "(()=>a.group(['analysis.tdf','analysis.tdf_bin','analysis.baf','Calibrator.ami'].map(n=>F(n,'t/s.d/'))).runs.map(r=>a.BrukerD.taken(r)))()"
+    assert run(code) == [["tdf", "tdfbin"]]
 
 
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
-    assert json.loads(out) == ["bruker", "agilent", "bruker"]
+    assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker"]
 
 
-def test_legacy_bruker_folders_name_their_kind():
-    """YEP, FT-ICR and FLEX MALDI get the same keys as `bruker::tdf_helpers::legacy_key` (crates/mzlab-lettori/tests/robustness_bruker.rs)."""
-    code = """(()=>{const g=a.group([F('analysis.yep','t/y.d/'),F('ser','t/f.d/'),F('fid','t/g.d/'),F('acqus','t/g.d/'),F('analysis.baf','t/b.d/')]);
-      return g.runs.map(r=>[r.name,r.bruker,a.BrukerD.legacyKey(r)])})()"""
-    assert run(code) == [["y.d", True, "err.file.brukerYep"], ["f.d", True, "err.file.brukerFtms"], ["g.d", True, "err.file.brukerFtms"], ["b.d", True, "err.file.brukerBaf"]]
+def test_an_ion_trap_folder_is_a_run_of_its_kind():
+    code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('desktop.ini','t/y.d/'),F('analysis.yep','t/z.d/'),F('analysis.baf','t/z.d/')])
+      .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
+    assert run(code) == [[True, [], ["yep"], "yep"], [True, [], ["baf"], "baf"]]
 
 
-def test_a_flex_maldi_run_is_named_among_the_ignored_files():
-    prelude = "const C=require(%r);" % str(WEB / "cartella-carica.js")
-    code = prelude + "const f=n=>new File(['x'],n);console.log(JSON.stringify([C.flexMaldi([f('fid'),f('acqu')]),C.flexMaldi([f('fid'),f('acqus')]),C.flexMaldi([f('fid')])]))"
-    out = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout
-    assert json.loads(out) == [True, True, False]
+def test_an_ftms_folder_without_a_baf_has_nothing_to_read():
+    """No module takes `ser` or `fid` of a `.d`: the page says it is an FT-ICR run (as `bruker::tdf_helpers::legacy_key`)."""
+    code = """(()=>a.group([F('ser','t/f.d/'),F('fid','t/g.d/'),F('acqus','t/g.d/')]).runs.map(r=>[r.name,r.bruker,a.BrukerD.taken(r)]))()"""
+    assert run(code) == [["f.d", True, []], ["g.d", True, []]]
+
+
+def test_a_flex_sample_is_one_run_whatever_its_spots():
+    """A folder with any name: the spectra of every spot are its members with their parameters, the maker's results are left, the other files go on."""
+    code = """(()=>{const fs=[F('fid','plate/mix/0_B1/1/1SRef/'),F('acqus','plate/mix/0_B1/1/1SRef/'),F('procs','plate/mix/0_B1/1/1SRef/pdata/1/'),F('fid','plate/mix/0_B2/1/650.5.LIFT/1SRef/'),
+        F('acqu','plate/mix/0_B2/1/650.5.LIFT/1SRef/'),F('fid','plate/other/0_A1/1/1SLin/'),F('acqus','plate/other/0_A1/1/1SLin/'),F('a.mzML','plate/')];
+      const g=a.group(fs);return [g.runs.map(r=>[r.name,r.bruker,a.BrukerD.kind(r),r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
+    runs, rest = run(code)
+    assert runs[0] == ["mix", True, "flex", ["mix/0_B1/1/1SRef/fid", "mix/0_B1/1/1SRef/acqus", "mix/0_B2/1/650.5.LIFT/1SRef/fid", "mix/0_B2/1/650.5.LIFT/1SRef/acqu"], "mix.mzML"]
+    assert runs[1][0] == "other" and rest == ["a.mzML"]
+
+
+def test_a_flex_spot_or_spectrum_picked_alone():
+    code = """(()=>[['0_B1/1/1SRef/'],['1SRef/'],['mix/0_B1/1/1SRef/']].map(([d])=>a.group([F('fid',d),F('acqus',d)]).runs.map(r=>[r.name,r.flex[0].name])))()"""
+    assert run(code) == [[["0_B1", "0_B1/1/1SRef/fid"]], [["1SRef", "1SRef/fid"]], [["mix", "mix/0_B1/1/1SRef/fid"]]]
+
+
+def test_a_fid_without_parameters_or_in_a_d_folder_is_not_a_flex_sample():
+    code = """(()=>{const g=a.group([F('fid','x/0_B1/1/1SRef/'),F('fid','t/f.d/'),F('acqus','t/f.d/')]);return [g.runs.map(r=>[r.name,!!r.flex]),g.rest.length]})()"""
+    assert run(code) == [[["f.d", False]], 1]

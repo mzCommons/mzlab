@@ -223,10 +223,14 @@ try:
               const word = document.querySelector(c + ' .fln-lw');
               return word && /2 of 3 files ready \(1 centroided earlier, 1 already centroided\)/.test(word.title || word.dataset.tip || '');
             }""", CARD % cen)
-            # the tooltip follows the files also when the words of the card stay the same, before and after a hover moved it to data-tip
-            tips = pg.evaluate("""([c, id]) => { const was = FLOW.live.centroidNote, w = document.querySelector(c + ' .fln-lw'), e = FLOW.liveView.node(id), out = [], tip = () => w.title || w.dataset.tip || '';
-              const paint = async (note) => { FLOW.live.centroidNote = () => note; FLOW.liveView.ingest([{ ...e }]); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); out.push([w.textContent, tip().includes(note)]); };
-              return (async () => { try { await paint('1 of 3 files ready (x)'); await paint('1 of 3 files ready (y)'); w.dataset.tip = w.title; w.removeAttribute('title'); await paint('1 of 3 files ready (z)'); } finally { FLOW.live.centroidNote = was; FLOW.liveView.ingest([e]); } return out; })(); }""", [CARD % cen, cen])
+            # the tooltip follows the files also when the words of the card stay the same, before and after a hover moved it to data-tip. The list may redraw its cards at any time: the card is looked up
+            # again at every look (a card kept from before a redraw is out of the page and never changes)
+            tips = pg.evaluate("""([c, id]) => { const was = FLOW.live.centroidNote, e = FLOW.liveView.node(id), out = [], word = () => document.querySelector(c + ' .fln-lw'), tip = () => { const w = word(); return w ? w.title || w.dataset.tip || '' : ''; };
+              const paint = async (note) => { FLOW.live.centroidNote = () => note; FLOW.liveView.ingest([{ ...e }]); const end = performance.now() + 5000;
+                do await new Promise(ok => requestAnimationFrame(ok)); while (!tip().includes(note) && performance.now() < end);
+                out.push([word()?.textContent, tip().includes(note)]); };
+              const redraw = () => document.querySelector('.flx-list').__flow.refresh();
+              return (async () => { try { await paint('1 of 3 files ready (x)'); await paint('1 of 3 files ready (y)'); const w = word(); w.dataset.tip = w.title; w.removeAttribute('title'); await paint('1 of 3 files ready (z)'); redraw(); await paint('2 of 3 files ready (w)'); } finally { FLOW.live.centroidNote = was; FLOW.liveView.ingest([e]); } return out; })(); }""", [CARD % cen, cen])
             assert all(t[1] for t in tips) and len({t[0] for t in tips}) == 1, tips
             # the profile file without a centroid index stays with the computer: its detection does not run, the other two are detected
             jobs_until(pg, det, "j.filter(x => x[1] === 'done' || x[1] === 'reused').length >= 2")
@@ -240,6 +244,11 @@ try:
             second = [r for r in rows if r[0] == inputs[1]]
             assert second and second[0][1] == "centroid" and "already centroided" in second[0][2], rows
         step("a mixed series: the card says why it waits and its tooltip says 2 of 3 files ready (1 centroided earlier, 1 already centroided), the file table says the mode, the profile file waits", mixed)
+
+        def blocked_run():
+            r = pg.evaluate("async () => { const S = document.querySelector('.flx-list').__flow; try { await FLOW.runners.web.run(S); return null; } catch (e) { return { key: e.key, params: e.params, text: FLOW.message(e) }; } }")
+            assert r and r["key"] == "err.flow.blocked" and r["params"]["blocked_by"] == "input.missing" and inputs[2] in r["text"], r
+        step("a run that ends with a blocked step says which step waits and for which file, not that the engine could not start", blocked_run)
 
         def old_plan():
             # a plan from before the node (the node taken out, the index reads the files): Issues offers the two remedies, nothing is inserted, and the detection of the profile files waits

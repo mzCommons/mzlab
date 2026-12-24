@@ -7,7 +7,8 @@ PATH: the NSIS `.exe` (Windows, per-user, silent), the `.dmg` (macOS, copied to 
 Without --old the last published release is downloaded (public files of github.com/mzCommons/mzlab, names of tools/note_release.py).
 Gates: both versions start and draw a file (e2e_smoke.py's report); the settings file and the window size written before the update are used after it;
 a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows a
-program that already owned `.raw` keeps it after install, update and uninstall. Not proved here: SmartScreen, Gatekeeper, a PC without WebView2.
+program that already owned `.raw` keeps it after install, update and uninstall; on a Mac the signature covers the whole app (else a downloaded copy is
+called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
 It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
 import json
@@ -23,11 +24,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from e2e_smoke import RESTORED, binary, write_lr  # noqa: E402
+from e2e_selfupdate import unsealed  # noqa: E402
+from e2e_smoke import IDENT, RESTORED, binary, check_recent, write_lr  # noqa: E402
 from note_release import nomi  # noqa: E402
 
 REPO = "https://github.com/mzCommons/mzlab"
-IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 FOREIGN = "OtherLab.Raw"          # the class of an invented program that owns .raw before mzLab comes
 CLASSES = r"Software\Classes"
@@ -38,12 +39,12 @@ def sh(*cmd, **kw) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], check=True, **kw)
 
 
-def last_release(to: Path) -> Path:
-    """The installer of the last published release for this system."""
+def last_release(to: Path, kind: str = "") -> Path:
+    """The installer of the last published release for this system, or its file `kind` (a key of tools/note_release.py `nomi`)."""
     with urllib.request.urlopen(f"{REPO}/releases/latest", timeout=60) as r:
         tag = r.url.rsplit("/", 1)[1]
     arm = platform.machine().lower() in ("arm64", "aarch64")
-    kind = ("windows_arm" if arm else "windows") if WIN else "mac" if MAC else "deb"
+    kind = kind or (("windows_arm" if arm else "windows") if WIN else "mac" if MAC else "deb")
     out = to / nomi(tag.removeprefix("v"))[kind]
     print(f"last release: {tag}, {out.name}", file=sys.stderr)
     with urllib.request.urlopen(f"{REPO}/releases/download/{tag}/{out.name}", timeout=300) as r, open(out, "wb") as f:
@@ -108,9 +109,11 @@ def verdict(what: str, report: Path) -> tuple[dict, list[str]]:
 def start(what: str, app: Path, lr: Path, home: Path, report: Path, timeout: float) -> tuple[dict, list[str]]:
     report.unlink(missing_ok=True)
     try:
-        subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
+        p = subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
     except subprocess.TimeoutExpired:
         return {}, [f"{what}: the program did not quit"]
+    if not report.exists():
+        print(f"{what}: exit code {p.returncode}, {p.stderr.decode(errors='replace')[-1500:]}", file=sys.stderr)
     return verdict(what, report)
 
 
@@ -166,7 +169,12 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         app = install(old)
         if WIN:
             print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
-        fails += start("old version", app, lr, home, report, timeout)[1]
+        # a published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since): it gets more than one start, the new one never
+        for _ in range(5):
+            f = start("old version", app, lr, home, report, timeout)[1]
+            if report.exists():
+                break
+        fails += f
         # what a user leaves behind: an answer and a window size
         saved = json.loads((data_dir(home) / "window.json").read_text(encoding="utf-8"))
         saved["normal"].update(w=round(RESTORED[0] * saved["scale"]), h=round(RESTORED[1] * saved["scale"]))
@@ -177,6 +185,8 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     app = install(new)
     if not app.is_file():
         return fails + [f"the installer left no {app}"]
+    if MAC and (why := unsealed(app.parents[2])):
+        fails.append(f"macOS would call a downloaded copy damaged: {why}")
     owner("after the install")
     state, f = start("new version", app, lr, home, report, timeout)
     fails += f
@@ -186,6 +196,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         if any(abs(a - b) > 2 for a, b in zip(state.get("inner", (0, 0)), RESTORED)):
             fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
     fails += double_click(lr, home, report, timeout)
+    fails += check_recent(data_dir(home), [lr])
     uninstall(app)
     if app.exists():
         fails.append(f"the uninstall left {app}")

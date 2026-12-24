@@ -158,6 +158,7 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
   uipSave(); uipApply();
 }
+/** @type {((e: KeyboardEvent) => void) | null} */ let uipEsc = null;
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
@@ -182,7 +183,7 @@ function uipOpen(btn) {
       fld(T("settings.hrPpm"), T("settings.hrPpm.title"), `<input id="uip-ppm" data-num="1:50" value="${UIP.hrPpm}" style="width:64px" aria-label="${esc(T("settings.hrPpm"))}">`),
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const prof = uipProfile();
-  // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Full reset»
+  // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Delete everything»
   const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : ""];
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
@@ -226,7 +227,13 @@ function uipOpen(btn) {
   on("#uip-reset", "click", () => { uipRestore(); d.remove(); uipOpen(btn); });
   const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
   on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
-  document.addEventListener("keydown", function esc(e) { if (!d.isConnected) return document.removeEventListener("keydown", esc); if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });       // Esc closes the settings and gives the focus back to the gear
+  if (uipEsc) document.removeEventListener("keydown", uipEsc);      // one at a time: with the mouse alone the listener of every closed window stayed, and the window with it
+  document.addEventListener("keydown", uipEsc = e => { if (d.isConnected && e.key === "Escape") close(); });       // Esc closes the settings and gives the focus back to the gear
+  // Tab stays in the open panel (it goes round): outside, the focus would go under it, where Esc does not close it
+  d.addEventListener("keydown", e => {
+    const l = [...d.querySelectorAll("button,input,select,summary")].filter(x => !x.disabled && x.offsetParent && (x.type !== "radio" || x.checked)), end = l[e.shiftKey ? 0 : l.length - 1];
+    if (e.key === "Tab" && document.activeElement === end) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
+  });
   closeOutside(d, e => TEMASOFT.busy() || btn.contains(e.target) || !!e.target.closest("dialog"));
   (d.querySelector("input:checked") || d.querySelector("input,button")).focus();
 }

@@ -84,7 +84,11 @@ pub(super) fn group_tp(o: &mut Out, t: &GroupTp) {
     for (i, s) in t.steps.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(s);
     }
-    o.raw("]}");
+    o.raw("]");
+    if !t.missing.is_empty() {
+        o.raw(",\"missing\":").str(t.missing);
+    }
+    o.raw("}");
 }
 
 /// One group, `k` its position.
@@ -123,8 +127,9 @@ fn group_json(o: &mut Out, k: usize, g: &super::auto::Group) {
             .raw(",\"role\":")
             .str(&r.role);
         o.raw(",\"doubtful\":")
-            .raw(if r.doubtful { "true" } else { "false" })
-            .raw("}");
+            .raw(if r.doubtful { "true" } else { "false" });
+        // only on a role the user gave: the document of the other files keeps its bytes
+        o.raw(if r.chosen { ",\"from\":\"user\"}" } else { "}" });
     }
     o.raw("],\"decisions\":[");
     for (i, d) in g.decisions.iter().enumerate() {

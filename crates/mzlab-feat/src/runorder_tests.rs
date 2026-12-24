@@ -295,3 +295,24 @@ fn a_condition_alone_in_one_batch_is_reported_for_each_condition() {
     // one condition only: nothing to confound
     assert!(design_keys(&run("A", 1, &["a", "a", "a"])).is_empty());
 }
+
+#[test]
+fn files_without_an_injection_order_still_count_for_the_roles_of_their_batch() {
+    // a clean batch whose order was never written: the order is missing, the QC files, the blank and the standards are not
+    let cs = batch("A", 1, 10, 5, true, &[1.0, 2.0]);
+    let mut doc = parse(&v2(&cs)).unwrap();
+    if let Value::Obj(fields) = &mut doc
+        && let Some((_, Value::Arr(items))) = fields.iter_mut().find(|(k, _)| k == "samples")
+    {
+        for item in items {
+            if let Value::Obj(f) = item {
+                f.retain(|(key, _)| key != "injection_order");
+            }
+        }
+    }
+    let mut out = mzlab_core::json::Out::default();
+    mzlab_core::json::write_value(&mut out, &doc);
+    let text = runorder_text(&[], out.0.as_bytes(), None).unwrap();
+    assert_eq!(keys(&text), ["warn.qc.runorder.order_missing:"]);
+    assert!(text.contains("\"std_levels\":[1,2]"), "{text}");
+}

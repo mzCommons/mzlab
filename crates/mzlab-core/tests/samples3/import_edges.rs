@@ -95,3 +95,10 @@ fn a_windows_or_posix_path_as_key_names_the_file_by_its_last_part() {
     // the second key has no extension: the match is by stem and is logged as such
     assert_eq!(what(&d, "match:stem").len(), 1);
 }
+
+#[test]
+fn a_name_guarded_against_formulas_is_the_name_of_the_file() {
+    let d = run(&["-20C.mzML"], "file,sample,role\n'-20C.mzML,'+S,dark\n");
+    assert_eq!(d["report"]["status"], "complete", "{d}");
+    assert_eq!(sample(&d, "-20C.mzML")["sample_id"], "+S");
+}

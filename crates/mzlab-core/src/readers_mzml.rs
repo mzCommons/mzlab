@@ -6,8 +6,8 @@ use crate::centroids::{Buf, Params};
 use crate::dad_delay::{self, Applied};
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
-use crate::mzmlwrite::{Header, MzmlWriter, Options, ProcStep};
-use crate::readers::{Reader, Skips};
+use crate::mzmlwrite::{file_content, Header, MzmlWriter, Options, ProcStep};
+use crate::readers::{Reader, ScanEntry, Skips};
 #[cfg(not(target_family = "wasm"))]
 use crate::readers_centroids::{picchi, stima_profile};
 use crate::spectrum_type::{self, SpectrumType, TypeChoice};
@@ -35,12 +35,22 @@ pub(crate) fn file_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
     })
 }
 
+/// `file_header` with the `fileContent` of a plain conversion: what is shown of a file that was not converted.
+pub(crate) fn shown_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
+    let mut h = file_header(l, c)?;
+    let plain = TypeChoice::keep(SpectrumType::Auto, spectrum_type::Basis::Reader);
+    Conversion::default().content(l, c, plain, false, &mut h)?;
+    Ok(h)
+}
+
 /// The header the scan table reads (`Lettore::table_header`).
 pub(crate) fn table_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
-    Ok(match l.table_header(c)? {
+    let mut h = match l.table_header(c)? {
         Some(h) => h,
         None => simple(l, c),
-    })
+    };
+    crate::scantable::reader_names_it(l, c, &mut h)?;
+    Ok(h)
 }
 
 /// Which points of a scan the file gets.
@@ -168,8 +178,8 @@ fn scansione_di(
     }
 }
 
-/// The optical matrix of sample `c` when `opz.dad` asks for it (in the browser only the `sciex` readers module writes it; the engine has none).
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+/// The optical matrix of sample `c` when `opz.dad` asks for it (in the browser only the readers modules with `uv-out` write it; the engine has none).
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 fn dad_di(opz: Options, l: &mut dyn Reader, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
     if opz.dad {
         l.dad_data(c)
@@ -178,13 +188,13 @@ fn dad_di(opz: Options, l: &mut dyn Reader, c: usize) -> Result<Option<crate::wi
     }
 }
 
-#[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+#[cfg(all(target_family = "wasm", not(feature = "uv-out")))]
 fn dad_di(_: Options, _: &mut dyn Reader, _: usize) -> Result<Option<crate::wiff::dad::DadData>> {
     Ok(None)
 }
 
 /// The rows of the optical matrix as `MS:1000804` spectra, after the scans.
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 fn uv_spettri<W: Write>(
     w: &mut MzmlWriter<W>,
     dad: Option<&crate::wiff::dad::DadData>,
@@ -199,7 +209,7 @@ fn uv_spettri<W: Write>(
     Ok(())
 }
 
-#[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+#[cfg(all(target_family = "wasm", not(feature = "uv-out")))]
 fn uv_spettri<W: Write>(
     _: &mut MzmlWriter<W>,
     _: Option<&crate::wiff::dad::DadData>,
@@ -230,9 +240,9 @@ impl Conversion<'_> {
     }
 
     /// The detector delay of sample `c` (`dad_delay::decide`): `None` when `opz.dad_delay` is off, so the file keeps its bytes. In the site only the
-    /// module that writes the optical matrix (`sciex`, as `dad_di`) carries it: the others refuse a delay at their entry (`to_mzml_with`), and here
+    /// modules with `dad-delay` (`sciex`, `thermo`) carry it: the others refuse a delay at their entry (`to_mzml_with`), and here
     /// answer none, so none of its code is in them.
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "dad-delay"))]
     pub fn delay_choice(&self, l: &mut dyn Reader, c: usize) -> Result<Option<Applied>> {
         match self.delay {
             Some(a) => Ok(Some(a)),
@@ -240,9 +250,36 @@ impl Conversion<'_> {
         }
     }
 
-    #[cfg(all(target_family = "wasm", not(feature = "sciex")))]
+    #[cfg(all(target_family = "wasm", not(feature = "dad-delay")))]
     pub fn delay_choice(&self, _: &mut dyn Reader, _: usize) -> Result<Option<Applied>> {
         Ok(None)
+    }
+
+    /// `fileContent` as this conversion writes sample `c` (`mzmlwrite::file_content`).
+    fn content(
+        &self,
+        l: &mut dyn Reader,
+        c: usize,
+        choice: TypeChoice,
+        optical: bool,
+        h: &mut Header,
+    ) -> Result<()> {
+        let traces = l.chromatograms(c)?;
+        let scans = l.index_without_tic(c)?;
+        // the levels of isolated counts are written as centroid whatever the reader said of the file
+        let sparse = |v: &ScanEntry| !choice.keeps(true, v.livello);
+        let file = self.peaks == Peaks::File && choice.force.is_none();
+        let profile = choice.force.or(match self.peaks {
+            Peaks::Profilo => Some(true),
+            Peaks::Mzlab => Some(false),
+            Peaks::File => scans.iter().all(sparse).then_some(false),
+        });
+        file_content(h, scans, profile, optical, &traces);
+        let centroid = ("MS:1000127".to_string(), "centroid spectrum".to_string());
+        if file && scans.iter().any(sparse) && !h.content.contains(&centroid) {
+            h.content.push(centroid);
+        }
+        Ok(())
     }
 
     /// Writes sample `c` of `l` to `out`; `progress(done, total)` counts the spectra.
@@ -285,6 +322,9 @@ impl Conversion<'_> {
             h.run_params.push(("mzLab dad delay".into(), a.json()));
         }
         let shift = Applied::shift(delay.as_ref());
+        let dad = dad_di(self.opz, l, c)?;
+        let uv = dad.as_ref().map_or(0, |d| d.points());
+        self.content(l, c, choice, uv > 0, &mut h)?;
         let mut w = match self.steps {
             Some(steps) => {
                 h.steps = steps.to_vec();
@@ -293,8 +333,6 @@ impl Conversion<'_> {
             None => MzmlWriter::with_options(out, &h, self.opz)?,
         };
         let n = l.index_without_tic(c)?.len();
-        let dad = dad_di(self.opz, l, c)?;
-        let uv = dad.as_ref().map_or(0, |d| d.points());
         if n + uv > 0 {
             w.open_spectra(n + uv)?;
         }
@@ -428,7 +466,7 @@ pub fn guscio(l: &mut dyn Reader, c: usize) -> Result<Vec<u8>> {
     if c >= l.samples().len() {
         return Err(Error::new("error.badIndex").with("c", c));
     }
-    let mut w = MzmlWriter::new(Vec::new(), &file_header(l, c)?)?;
+    let mut w = MzmlWriter::new(Vec::new(), &shown_header(l, c)?)?;
     let n = l.index_without_tic(c)?.len();
     if n > 0 {
         w.open_spectra(n)?;

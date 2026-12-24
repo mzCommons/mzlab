@@ -122,3 +122,49 @@ const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " 
 const timeBadge = min => { const tag = timeTagUnit(min), ttl = EH(I18N.t("files.time.title", { t: tag })); return tag ? `<abbr class="ftag" title="${ttl}" aria-label="${ttl}">${EH(tag)}</abbr>` : ""; };
 
 if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, timeTagUnit, timeBadge };
+
+/** The cells of a line of a CSV or TSV: a field may be in double quotes (`""` is a quote), and the ' that mzLab puts before a name a spreadsheet would run as a formula
+ * is taken off. @param {string} line @param {string} sep @returns {string[]} */
+function tableCells(line, sep) {
+  const /** @type {string[]} */ out = []; let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"' && quoted && line[i + 1] === '"') { cur += c; i++; }
+    else if (c === '"' && (quoted || !cur)) quoted = !quoted;
+    else if (c === sep && !quoted) { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  return [...out, cur].map(v => v.replace(/^'(?=[=+@\t\r-])/, ""));
+}
+
+// Match complete names before paths or extensions are removed. Keep duplicates visible.
+/** @param {string[]} files @param {string[]} columns */
+function matchTableFiles(files, columns) {
+  const leaf = (/** @type {string} */ name) => name.split(/[\\/]/).pop() || "";
+  const stem = (/** @type {string} */ name) => leaf(name).trim().replace(/#.*$/, "").replace(/(\.(mzidx|mzml|mzxml|mzdata|mgf|raw|wiff2?|d|cdf|dam|gz|lcd|qgd|uimf))+$/i, "").toLowerCase();
+  const names = [files, columns];
+  const keys = [(/** @type {string} */ name) => name, leaf, (/** @type {string} */ name) => leaf(name).trim(), stem];
+  const indexes = keys.map(key => names.map(list => {
+    const /** @type {Map<string, number[]>} */ groups = new Map();
+    list.forEach((name, i) => {
+      const k = key(name);
+      const group = groups.get(k);
+      if (group) group.push(i); else groups.set(k, [i]);
+    });
+    return groups;
+  }));
+  const /** @type {Set<string>} */ ambiguous = new Set();
+  const matches = columns.map(name => {
+    for (const [pass, [open, source]] of indexes.entries()) {
+      const k = keys[pass](name), hits = open.get(k);
+      if (!hits) continue;
+      const rows = source.get(k) || [];
+      if (hits.length === 1 && rows.length === 1) return hits[0];
+      for (const i of hits) ambiguous.add(files[i]);
+      for (const i of rows) ambiguous.add(columns[i]);
+      break;
+    }
+    return -1;
+  });
+  return { matches, ambiguous: [...ambiguous] };
+}

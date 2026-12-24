@@ -18,7 +18,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       if (m.type === "progress") { r.prog && r.prog(m); return; }
       pend.delete(m.reqId); if (m.type === "error") { const er = I18N.err(m); er.fatal = !!m.fatal; r.no(er); } else r.ok(m);
     };
-    me.onerror = e => { const er = new Error(I18N.t("lib.err.worker", { message: e.message || "error" })); /** @type {any} */ (er).fatal = true; pend.forEach(r => r.no(er)); pend.clear(); if (worker === me) worker = null; };
+    me.onerror = e => { if (worker !== me) return; const er = new Error(I18N.t("lib.err.worker", { message: e.message || "error" })); /** @type {any} */ (er).fatal = true; pend.forEach(r => r.no(er)); pend.clear(); me.terminate(); worker = null; };
     // the engine's .wasm exists only in the built site (window.MZLAB_BROWSER, browser.js) and in the app
     // phone or tablet as the page sees it (the rule of rust-budget.js device()): the worker cannot see the touch points of an iPad with the Mac user agent
     const n = /** @type {any} */ (navigator), small = !!(/** @type {any} */ (window).MZLAB_PHONE) || /iPad|iPhone|iPod|Android/i.test(n.userAgent || "") || (n.platform === "MacIntel" && n.maxTouchPoints > 1);
@@ -58,7 +58,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
   const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c] || c));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
-  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}#libdlg .lib-web{list-style:none;margin:4px 0;padding:0}#libdlg .lib-web-it{padding:4px 0;border-bottom:1px solid var(--line)}#libdlg .lib-web-it a{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
+  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}#libdlg .lib-web{list-style:none;margin:4px 0;padding:0}#libdlg .lib-web-it{padding:4px 0;border-bottom:1px solid var(--line)}#libdlg .lib-web-it a{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
@@ -77,7 +77,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
     #libdlg .lib-ff{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--line)}#libdlg .lib-ff .go{margin-inline-start:auto;min-height:36px}
     @media(pointer:coarse){#libdlg .lib-ff .go{min-height:44px}}
-    #libdlg .lib-desc{display:block;max-inline-size:46ch;margin-top:1px;color:var(--muted);font-size:calc(11.5px*var(--tz,1));line-height:1.35;font-weight:400}
+    #libdlg .lib-i{display:none;width:44px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;color:var(--muted);vertical-align:middle;cursor:pointer}
+    #libdlg .lib-i:focus-visible{outline:2px solid var(--accent);outline-offset:-6px}
+    @media(pointer:coarse),(hover:none){#libdlg .lib-i{display:inline-flex;align-items:center;justify-content:center}}
+    #libdlg .lib-tip{position:fixed;z-index:3;box-sizing:border-box;width:max-content;max-width:min(360px,calc(100vw - 8px));padding:7px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(40,30,10,.18);font-size:calc(12.5px*var(--tz,1));line-height:1.4;font-weight:400;white-space:normal;text-align:left}
+    #libdlg .lib-tip span{display:block}#libdlg .lib-tip span+span{margin-top:3px;color:var(--muted)}
     #libdlg .lib-folder{margin-top:14px;color:var(--muted);font-size:calc(13px*var(--tz,1))}
     @media(pointer:coarse){#libdlg #lib-avail-list button{min-height:44px}}
     #libdlg :is(#lib-cont,#lib-reg){min-width:0;margin:0;padding:0;border:0;overflow:auto}
@@ -174,7 +178,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       });
     });
   }
-  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}">&times;</button></div>
+  const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
     <div class="lib-tabs" role="tablist" aria-label="${I18N.t("lib.title")}">${tabs()}</div>
     <section id="lib-spectra-more" role="tabpanel" aria-labelledby="lib-tab-spectra"><div id="lib-list" class="lib-now"></div><div class="lib-row"><button id="lib-fall" hidden>${I18N.t("lib.indexAll")}</button></div>
     <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
@@ -197,7 +201,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
-      d.addEventListener("close", () => { if (!busy) /** @type {Bag} */ (window).LIB.pending = null; });      // closed without a download: the waiting search is dropped
+      d.addEventListener("close", () => { if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
@@ -226,26 +230,28 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const d = /** @type {any} */ (document.getElementById("libdlg")); if (!d) return;
     const box = d.querySelector("#lib-list");
     try {
-      const r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
+      await loadTips(); const r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
       const f = r.folder || { mode: folderInfo.mode, name: "" };
-      d.querySelector("#lib-fwhere").innerHTML = `<b>${EHt(f.mode === "native" ? I18N.t("lib.folder.native", { name: f.name }) : f.mode === "fs" ? I18N.t("lib.folder.fs", { name: folderInfo.name || f.name }) : I18N.t("lib.folder.opfs"))}</b>${r.folderError ? ` · <span class="err">${EHt(I18N.t("lib.folder.error", { name: r.folderError }))}</span>` : ""}`;
+      d.querySelector("#lib-fwhere").innerHTML = `<b>${EHt(f.mode === "native" ? I18N.t("lib.folder.native", { name: f.name }) : f.mode === "fs" ? I18N.t("lib.folder.fs", { name: folderInfo.name || f.name }) : I18N.t("lib.folder.opfs"))}</b>${r.folderError ? ` <span class="err">${EHt(I18N.t("lib.folder.error", { name: r.folderError }))}</span>` : ""}`;
       const bc = d.querySelector("#lib-fchoose"); bc.hidden = false; if (!T() && !folderOk()) CAPACITA.serve("cartella", bc); bc.textContent = I18N.t(T() ? "lib.folder.change" : "lib.folder.choose");
       d.querySelector("#lib-fgrant").hidden = !folderInfo.needsGrant; d.querySelector("#lib-fbrowser").hidden = !(folderOk() && !T() && (folderInfo.mode === "fs" || folderInfo.needsGrant));
       d.querySelector("#lib-fsum").title = f.mode === "opfs" ? I18N.t("lib.folder.noteOpfs") : ""; d.querySelector("#lib-fpersist").hidden = true;
       if (folderInfo.needsGrant || r.folderError) d.querySelector("#lib-fmore").open = true;     // a folder that needs a click must not hide behind the fold
       toIndex = V.filter((/** @type {Bag} */ v) => v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata")).map((/** @type {Bag} */ v) => v.nome);
       d.querySelector("#lib-fall").hidden = toIndex.length < 2;
-      const row = (/** @type {string} */ name, /** @type {string} */ file, /** @type {number | null | undefined} */ n, /** @type {number | undefined} */ size, /** @type {string} */ pol, /** @type {string} */ st, /** @type {string | undefined} */ extra, /** @type {string | undefined} */ rm, /** @type {string | undefined} */ idx, /** @type {string | undefined} */ title, /** @type {number | null | undefined} */ drop) => `<tr><td title="${EHt(file)}">${EHt(name)}</td><td class="num">${n == null ? "" : fmtN(n)}</td><td class="num">${size ? fmtN(Math.round(size / 1e5) / 10) + " MB" : ""}</td><td>${pol}</td><td class="num" ${title ? `title="${EHt(title)}"` : ""}>${drop == null ? "" : fmtN(drop)}</td><td><span class="sbadge st-${STATES[st] || "ok"}">${EHt(stLabel(st))}</span>${extra || ""}</td><td>${idx}${rm}</td></tr>`;
+      const row = (/** @type {string} */ name, /** @type {string} */ file, /** @type {number | null | undefined} */ n, /** @type {number | undefined} */ size, /** @type {string} */ pol, /** @type {string} */ st, /** @type {string | undefined} */ extra, /** @type {string | undefined} */ rm, /** @type {string | undefined} */ idx, /** @type {string | undefined} */ title, /** @type {number | null | undefined} */ drop, holds = "") => `<tr${holds ? " data-tiprow" : ""}><td title="${EHt(file)}">${EHt(name)}${holds ? tipHtml("lib-tip-in-" + file.replace(/\W/g, "_"), name, [holds, I18N.t("lib.energy.tip")]) : ""}</td><td class="num">${n == null ? "" : fmtN(n)}</td><td class="num">${size ? fmtN(Math.round(size / 1e5) / 10) + " MB" : ""}</td><td>${pol}</td><td class="num" ${title ? `title="${EHt(title)}"` : ""}>${drop == null ? "" : fmtN(drop)}</td><td><span class="sbadge st-${STATES[st] || "ok"}">${EHt(stLabel(st))}</span>${extra || ""}</td><td>${idx}${rm}</td></tr>`;
       // a package read from its header states no polarity counts: nothing is shown rather than zeros
-      const polOf = (/** @type {Bag | null | undefined} */ i) => (i && (i.pos != null || i.neg != null) ? `ESI+ ${fmtN(i.pos || 0)} · ESI&minus; ${fmtN(i.neg || 0)}${i.n - (i.pos || 0) - (i.neg || 0) > 0 && (i.pos || i.neg) ? " · ? " + fmtN(i.n - i.pos - i.neg) : ""}` : "");
-      const rows = V.map((/** @type {Bag} */ v) => row(CARTELLA_stem(v.nome), v.nome, v.info && v.info.n, v.size, polOf(v.info), v.stato,
+      const polOf = (/** @type {Bag | null | undefined} */ i) => (i && (i.pos != null || i.neg != null) ? `ESI+ ${fmtN(i.pos || 0)}, ESI&minus; ${fmtN(i.neg || 0)}${i.n - (i.pos || 0) - (i.neg || 0) > 0 && (i.pos || i.neg) ? ", ? " + fmtN(i.n - i.pos - i.neg) : ""}` : "");
+      const titles = new Map(L.filter((/** @type {Bag} */ l) => l.catalogName).map((/** @type {Bag} */ l) => [l.id, l.catalogName]));
+      const held = new Map(L.map((/** @type {Bag} */ l) => [l.id, l.holds]));      // what the catalog says of an installed package; not for one that has an update, where it speaks of the new version
+      const rows = V.map((/** @type {Bag} */ v) => row(titles.get(v.id) || CARTELLA_stem(v.nome), v.nome, v.info && v.info.n, v.size, polOf(v.info), v.stato,
         v.nuova ? ` <span class="sm">${EHt(I18N.t("lib.st.newer", { v: v.nuova }))}</span>` : "", v.stato === "pronta" || v.stato === "aggiornamento" || v.tipo !== "sorgente" ? `<button data-rm="${EHt(v.id)}">${I18N.t("lib.remove")}</button>` : "",
-        v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata") ? `<button data-idx="${EHt(v.nome)}">${I18N.t("lib.index")}</button> ` : "", v.stato === "danneggiata" ? I18N.t("lib.st.damagedHint") : "", v.info && v.info.dropped));
+        v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata") ? `<button data-idx="${EHt(v.nome)}">${I18N.t("lib.index")}</button> ` : "", v.stato === "danneggiata" ? I18N.t("lib.st.damagedHint") : "", v.info && v.info.dropped, v.stato === "pronta" && v.versione ? contentText(held.get(v.id)) : ""));
       const legacy = L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).map((/** @type {Bag} */ l) => row(l.name, l.file, l.n, l.size, polOf(l), l.legacyError ? "danneggiata" : "pronta", l.legacyError ? ` <span class="sm err">${EHt(I18N.t("lib.st.notConverted", { detail: l.legacyError.detail }))}</span>` : "", `<button data-rm="${EHt(l.id)}">${I18N.t("lib.remove")}</button>`, "", I18N.t("lib.droppedTitle", { prec: l.noPrec, peaks: l.noPeaks, broken: l.broken }), l.dropped));
       const nSp = V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + ((v.info && v.info.n) || 0), 0) + legacy.reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.n || 0), 0);
       libraryCount = V.length + legacy.length;
       const nMb = fmtN(Math.round((V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + (v.size || 0), 0) + L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.size || 0), 0)) / 1e5) / 10);      // the Size column added up
-      box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum">${I18N.t("lib.sum", { n: rows.length + legacy.length, spectra: fmtN(nSp) })} ${I18N.t("lib.auto.space", { mb: nMb })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
+      box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum" title="${EHt(I18N.t("lib.sum.tip", { spectra: fmtN(nSp), mb: nMb }))}">${I18N.t("lib.sum", { n: rows.length + legacy.length })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
       box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
       if (avail && !busy) { try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (_) { /* the list stays as it was */ } }     // a removed package becomes selectable again
@@ -254,8 +260,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); box.innerHTML = h`<p class="err">${e.message}</p>`; }
   }
   const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|msl|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
-  // the result of an import: spectra, those discarded, and those kept with only the first peaks (the engine's cap, lib.cutN)
-  const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}</div>`;
+  // the result of an import: spectra, those discarded, cut peaks (lib.cutN) and parser anomalies (comma, count, charge, half-peak, broken)
+  const doneNotes = (/** @type {Bag} */ i) => [i.commaMixed ? I18N.t("lib.commaMixed") : i.commaAmbig ? I18N.t("lib.commaAmbigN", { n: fmtN(i.commaAmbig), first: i.commaFirst || "?" }) : "", i.chargeConflict ? I18N.t("lib.chargeConflictN", { n: fmtN(i.chargeConflict) }) : "", i.countMismatch ? I18N.t("lib.countMismatchN", { n: fmtN(i.countMismatch) }) : "", i.halfPeak ? I18N.t("lib.halfPeakN", { n: fmtN(i.halfPeak) }) : "", i.broken ? I18N.t("lib.brokenN", { n: fmtN(i.broken) }) : ""].filter(Boolean).join(" ");
+  const doneLine = (/** @type {string} */ name, /** @type {Bag} */ i) => { const note = doneNotes(i); return `<div class="sm">${EHt(name)}: ${I18N.t("lib.doneN", { n: fmtN(i.n) })}${i.dropped ? ", " + I18N.t("lib.droppedN", { n: fmtN(i.dropped) }) : ""}.${i.cut ? " " + I18N.t("lib.cutN", { n: fmtN(i.cut), max: fmtN(i.cutAt) }) : ""}${note ? " " + EHt(note) : ""}</div>`; };
   async function indexOne(/** @type {string} */ name) {
     const st = document.querySelector("#libdlg #lib-st");
     st.innerHTML = h`<div class="sm">${name}: ${raw(I18N.t("lib.reading"))}</div><progress max="1" value="0"></progress>`;
@@ -269,7 +276,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
 
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
-  let /** @type {any} */ avail = null, busy = false;
+  let /** @type {any} */ avail = null, busy = false, queuedDone = false;
   const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
@@ -295,9 +302,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       box.innerHTML = h`<p class="err">${e.message}</p>` + (links.length ? `<table>${links.join("")}</table>` : "");      // the links need no catalogue
     }
   }
-  const descLine = (/** @type {string | undefined} */ t) => t ? `<span class="lib-desc">${EHt(t)}</span>` : "";      // the one line of the catalogue under a name (nothing for an old catalogue without it)
-  const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a>${descLine(l.why)}</td><td></td><td></td></tr>`;
-  async function loadLinks(/** @type {string[]} */ ids) { try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
+  // a row of the list: only the name; its description is in the tooltip (libreria-tip.js), never under the name
+  let /** @type {(id: string, name: string, lines: (string | null | undefined)[]) => string} */ tipHtml = () => "", /** @type {(p: any) => string} */ contentText = () => "";
+  async function loadTips() { try { const m = await import("./libreria-tip.js"); tipHtml = m.tipHtml; contentText = m.contentText; m.bindTips(/** @type {HTMLElement} */ (document.getElementById("libdlg"))); } catch (_) { /* the list works without them */ } }
+  const linkRow = (/** @type {Bag} */ l) => `<tr data-tiprow><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer" aria-describedby="lib-tip-${l.id}">${EHt(l.name)} ${l.out}</a>${tipHtml("lib-tip-" + l.id, l.name, [l.why, l.get, l.license])}</td><td></td><td></td><td></td></tr>`;
+  async function loadLinks(/** @type {string[]} */ ids) { await loadTips(); try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
   // no automatic catalogue (development server): the web links still show, they need no catalogue
   async function showLinksOnly() {
     const box = /** @type {any} */ (document.getElementById("libdlg")).querySelector("#lib-avail-list");
@@ -318,24 +327,24 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(transfer(p)), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
     // each library once: what is already loaded is in the list above, so only what can still be downloaded is here; the badge says why a row is not plain «new»
     const rows = A.cat.libraries.filter((/** @type {Bag} */ p) => (st.get(p.id) || "new") !== "installed").map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
-      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}${descLine(p.description)}${p.full ? descLine([p.source, I18N.t("lib.cover.disk", { n: fmtN(p.spectra), mb: mb(p.full.size) })].filter(Boolean).join(" · ")) : ""}</td><td class="num">${mb(transfer(p))} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
+      return `<tr data-tiprow><td>${EHt(p.name)}${tipHtml("lib-tip-" + p.id, p.name, [p.description, contentText(p)])}</td><td class="num" title="${EHt(tip(p))}">${mb(transfer(p))} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}"${p.description ? ` aria-describedby="lib-tip-${EHt(p.id)}"` : ""} aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
     const links = webLinks.map(linkRow);
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
-    const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || e.description || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
+    const xrows = ext.map((/** @type {Bag} */ e) => `<tr data-tiprow><td>${EHt(e.name)}${tipHtml("lib-tip-x-" + e.id, e.name, [e.note || e.description])}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td><button data-one="${EHt(e.id)}"${e.note || e.description ? ` aria-describedby="lib-tip-x-${EHt(e.id)}"` : ""} aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
     const html = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
       + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "");
     // the list is drawn again two or three times while the window opens: with the same rows its buttons stay, or a press on «Download» loses its click
     if (box._html !== html || !box.firstElementChild || box.firstElementChild !== box._first) { box.innerHTML = html; box._html = html; box._first = box.firstElementChild; }
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
-      if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
-      else b.textContent = I18N.t(active.has(id) ? "lib.avail.active" : "lib.avail.go");
+      const label = I18N.t(pending.has(id) ? "lib.avail.queued" : active.has(id) ? "lib.avail.active" : "lib.avail.go");
+      if (b.textContent !== label) b.textContent = label;      // Safari drops the click when the text under the finger is replaced, even by the same words
       b.onclick = () => downloadTicked([id || ""]);
     });
-    import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, busy: () => busy })).catch(() => {});
-    import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
+    import("./libreria-pick.js").then(m => m.coverage(d.querySelector("#lib-coverage"), { avail: A, count: libraryCount, download: downloadTicked, mb, contentText, busy: () => busy })).catch(() => {});
+    import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, tipHtml, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     import("./libreria-zip.js").then(m => m.mount(d.querySelector("#lib-zip"), { T, errText, refresh, reload: async () => { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } })).catch(() => {});      // «Install from file…» (app only)
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
@@ -362,10 +371,18 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const all = [...ids, ...xids]; st.innerHTML = "";
     const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t(auto ? "lib.auto.job" : "lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
     let cur = "";
-    const show = (/** @type {Bag} */ m) => { const k = Math.max(1, all.indexOf(m.id) + 1); if (m.id !== cur) { cur = m.id; A.item(k, name(m.id)); } A.set(m.total ? (k - 1 + m.bytes / m.total) / all.length : null, m.phase === "index" ? I18N.t("lib.avail.index", { name: name(m.id) }) : I18N.t("lib.avail.progress", { name: name(m.id), piece: m.piece || 0, pieces: m.pieces || 0, mb: mb(m.bytes), total: mb(m.total) })); };
+    // the bar counts each package by its size; a package that is prepared after its download (unpacked, indexed) keeps the last fifth of its share for that
+    const part = all.map(id => { const p = avail.cat.libraries.find((/** @type {Bag} */ x) => x.id === id); return { size: Number(p ? (p.transport || p).size : 0) || 1e6, prep: p && p.index === "rebuild" ? 0.2 : 0 }; }), sum = part.reduce((a, p) => a + p.size, 0);
+    const show = (/** @type {Bag} */ m) => {
+      const k = Math.max(0, all.indexOf(m.id)), p = part[k], got = (m.bytes / m.total) * (1 - p.prep) + (m.frac || 0) * p.prep;
+      if (m.id !== cur) { cur = m.id; A.item(k + 1, name(m.id)); }
+      A.set(m.total ? (part.slice(0, k).reduce((a, x) => a + x.size, 0) + got * p.size) / sum : null,
+        m.phase ? I18N.t(m.phase === "unpack" ? "lib.avail.unpack" : "lib.avail.index") : I18N.t(m.waiting ? "lib.avail.wait" : "lib.avail.progress", { mb: mb(m.bytes), total: mb(m.total) }));
+    };
     let off = null; const fails = []; let done = 0;
     try {
-      if (T() && T().event) off = await T().event.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
+      const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
+      if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
         if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail })}`)); }
         else { const r = await call("download", { ids }, show); done += r.done.length; r.failed.forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.key, f.params)}`)); }
@@ -381,8 +398,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
     if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) downloadTicked(run); }
     await refresh();
-    // the search that found no library waits here: once something is installed it runs again on the same spectrum
-    const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (done && again) { L.pending = null; d.close(); again(); }
+    // the search that found no library waits here: once something is installed and no queued download is running, it closes and runs again
+    const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (!again) queuedDone = false; else if (done) queuedDone = true;
+    if (queuedDone && again && !busy && !pending.size) { queuedDone = false; L.pending = null; d.close(); again(); }
   }
   /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
   async function addFiles(/** @type {File[]} */ files) {
@@ -411,8 +429,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try {
       if (p.avg && p.avg.length > 1) return p.avg.length;
       if (p.sid == null || p.k == null) return 1;
-      const d = await J(`api/dda?k=${p.k}` + (window.HR && HR.q ? HR.q() : "")), i0 = d.sid.indexOf(p.sid); if (i0 < 0 || !d.tgt[i0]) return 1;
-      const t0 = d.tgt[i0], rts = d.rt.filter((/** @type {unknown} */ _, /** @type {number} */ i) => d.tgt[i] && Math.abs(d.tgt[i] - t0) <= t0 * 10e-6).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), j = rts.indexOf(d.rt[i0]); let n = 1;
+      const d = await J(`api/dda?k=${p.k}` + (window.HR && HR.q ? HR.q() : "")), i0 = d.sid.indexOf(p.sid), ion = d.ion || d.prec; if (i0 < 0 || !ion[i0]) return 1;
+      const t0 = ion[i0], rts = d.rt.filter((/** @type {unknown} */ _, /** @type {number} */ i) => ion[i] && Math.abs(ion[i] - t0) <= t0 * 10e-6).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b), j = rts.indexOf(d.rt[i0]); let n = 1;
       for (let a = j; a > 0 && rts[a] - rts[a - 1] <= 0.2; a--) n++;
       for (let a = j; a < rts.length - 1 && rts[a + 1] - rts[a] <= 0.2; a++) n++;
       return n;
@@ -430,7 +448,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     let d = /** @type {any} */ (document.getElementById("libres"));
     if (!d) { d = document.createElement("dialog"); d.id = "libres"; document.body.appendChild(d); }
     const prof = profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });
-    d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${I18N.t("lib.search.title")}</h3><button class="x" id="lr-x" title="${I18N.t("common.close")}">&times;</button></div>
+    d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${I18N.t("lib.search.title")}</h3><button class="x" id="lr-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
       <div class="sm muted" id="lr-q" style="margin-top:4px">${EHt(q.title)}</div>
       <div class="qbar"><label>${I18N.t("lib.search.prec")} <input id="lr-prec" data-num=">0" value="${st.prec ?? ""}"></label><label>${I18N.t("lib.search.tol")} <input id="lr-tol" data-num=">0" value="${st.v}"> <select id="lr-unit"><option value="ppm">ppm</option><option value="Da">Da</option></select></label>
         <label>${I18N.t("lib.search.peaksWithin")} <input id="lr-frag" data-num=">0" value="${st.frag}"> Da</label><button id="lr-go">${I18N.t("lib.search.go")}</button><button id="lr-copy" title="${I18N.t("lib.copy.title")}">${I18N.t("lib.copy")}</button><button id="lr-xlsx">Excel</button><button id="lr-libs">${I18N.t("lib.libs")}</button><span class="sm muted" id="lr-msg"></span></div>
@@ -468,7 +486,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const table = () => { const h = colHead, rs = st.res ? rowsOf(st.res.results) : []; return { h, rs }; };
     d.querySelector("#lr-copy").onclick = async () => {
       const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingCopy"));
-      const f = (/** @type {unknown} */ v, /** @type {number} */ k) => typeof v === "number" ? String(k === 5 ? +v.toFixed(st.unit === "ppm" ? 1 : 4) : +v.toFixed(3)) : String(v ?? "");
+      const f = (/** @type {unknown} */ v, /** @type {number} */ k) => typeof v === "number" ? String(k === 5 ? +v.toFixed(st.unit === "ppm" ? 1 : 4) : +v.toFixed(3)) : PROV.safe(String(v ?? ""));
       const tsv = PROV.tsv(h.join("\t") + "\n" + rs.map((/** @type {Bag} */ r) => r.map((/** @type {Bag} */ v, /** @type {number} */ k) => f(v, k)).join("\t")).join("\n"), { p, table: "library" });
       const html = `<table><tr>${h.map(x => `<th>${EHt(x)}</th>`).join("")}</tr>${rs.map((/** @type {Bag} */ r) => `<tr>${r.map((/** @type {Bag} */ v, /** @type {number} */ k) => `<td>${EHt(f(v, k))}</td>`).join("")}</tr>`).join("")}</table>`;
       try { await clipboardCopy({ "text/plain": tsv, "text/html": html }); msg(I18N.t("lib.copied", { n: rs.length })); } catch (e) { msg(I18N.t("lib.noCopy")); }

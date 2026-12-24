@@ -45,9 +45,14 @@ fn sample(file: &str, kind: &str) -> Sample {
 }
 
 fn docs_text() -> String {
+    docs_with("")
+}
+
+fn docs_with(change: &str) -> String {
     let s = [sample("a.mzML", "sample"), sample("b.mzML", "blank")];
     docs(
         SLOTS,
+        change,
         ROW,
         "null",
         r#"{"step":"features.align@2","x":1}"#,
@@ -92,8 +97,25 @@ fn traces_draw_the_xic_on_one_scale_and_the_blank_thin() {
     assert!(h.contains("aria-label=\"XIC of every file on one intensity scale\""));
     assert!(h.contains("stroke-width=\"0.7\"") && !h.contains("stroke-dasharray=\"6 3\""));
     assert!(h.contains("M+1/M 0.120"));
-    assert!(h.contains("ESI+ · MS1 at 5.40 min"));
+    assert!(h.contains("ESI+, MS1 at 5.40 min"));
     assert_eq!(page_of(TRACES), h);
+}
+
+#[test]
+fn the_ms2_of_a_co_isolated_ion_says_so() {
+    let with = |own: &str| {
+        let ms2 = format!("\"ms2\":{{\"file\":\"a.mzML\",\"prec\":200.4,\"own\":{own},\"mz\":[90,120],\"y\":[5,9]}}");
+        let (empty, filled) = (
+            r#"{"slot":"ms2","state":"empty""#,
+            r#"{"slot":"ms2","state":"filled""#,
+        );
+        let d = docs_text();
+        assert!(d.contains(empty));
+        let t = TRACES.replace("\"ms2\":null", &ms2);
+        page(&d.replace(empty, filled), &t, "", "", "t.mzfeat", "cd").unwrap()
+    };
+    assert!(with("true").contains("ESI+, precursor 200.4000"));
+    assert!(with("false").contains("ESI+, MS2 of a co-isolated ion, m/z 200.4000"));
 }
 
 #[test]
@@ -200,7 +222,7 @@ fn the_accepted_structure_is_on_the_page_with_its_actor_and_never_a_level() {
     assert!(h.contains("<p>Accepted structure: <b>a &lt;diol&gt;</b> · <code>Oc1ccc(O)cc1</code> · accepted by the user · origin <code>assistant</code></p></header>"));
     assert!(!h.contains("Decided level") && !h.contains("Proposed by"));
     assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
-    assert!(h.contains("<circle r=\"1\"/></svg>\n</div><p><b>a &lt;diol&gt;</b> · C6H6O2 · monoisotopic mass 110.0368</p><p class=\"m\">Structure accepted by the user · origin <code>assistant</code>: <code>Oc1ccc(O)cc1</code></p></section>"));
+    assert!(h.contains("<circle r=\"1\"/></svg>\n</div><p><b>a &lt;diol&gt;</b>, C6H6O2, monoisotopic mass 110.0368</p><p class=\"m\">Structure accepted by the user · origin <code>assistant</code>: <code>Oc1ccc(O)cc1</code></p></section>"));
     // with the level and the drawing of interp/1: the level keeps its own line and actor, the accepted structure comes first in the slot
     let both = format!("{},{ACC}}}", &DEC[..DEC.len() - 1]);
     let h = page(&docs_text(), TRACES, "", &both, "t.mzfeat", "cd").unwrap();
@@ -352,4 +374,24 @@ fn only_an_allowlisted_drawing_goes_into_the_page() {
     // the stand-alone page forbids everything except its own style
     let h = page(&docs_text(), "", "", DEC, "", "").unwrap();
     assert!(h.contains("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"));
+}
+
+#[test]
+fn a_product_says_its_modification_or_why_it_has_no_formula() {
+    let of = |change: &str| page(&docs_with(change), "", "", "", "t.mzfeat", "cd").unwrap();
+    let h = of(
+        r#","change":{"delta":"+O","neutral_formula":"C8H9NO2","ppm":1.24,"on":{"mz":152.0706,"role":"isf"}}"#,
+    );
+    assert!(h.contains("<section data-slot=\"structure\" data-state=\"filled\">"));
+    assert!(h.contains("<p>Modification +O, C8H9NO2 (1.2 ppm), read on the ion at m/z 152.0706 (in-source fragment)</p></section>"));
+    let h = of(
+        r#","change":{"delta":"+O","neutral_formula":"C8H9NO2","ppm":1.24,"from":3,"rule":"hydroxylation"}"#,
+    );
+    assert!(h.contains(
+        "(1.2 ppm), through the network from row 3 by the rule hydroxylation</p></section>"
+    ));
+    let h = of(r#","change":null,"why":{"by":"ms2"}"#);
+    assert!(h.contains("data-slot=\"structure\" data-state=\"na\""));
+    assert!(h.contains("<p>No formula: linked by its MS2 only</p>"));
+    assert!(!page_of("").contains("No formula"));
 }

@@ -43,6 +43,16 @@ fn read(path: &str) -> Result<(String, String), Outcome> {
         .map_or(path.to_string(), |n| n.to_string_lossy().into_owned());
     let text = if bytes.starts_with(b"MZFEAT01") {
         mzlab_feat::union::series_csv(&bytes).map_err(|e| Outcome::fail_error(&e))?
+    } else if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+        crate::samples_import::table_text::decode_text(&bytes).map_err(|m| {
+            let mut o = Outcome::fail_error(
+                &Error::new("err.cli.file")
+                    .with("path", path)
+                    .with("detail", m),
+            );
+            o.code = 3;
+            o
+        })?
     } else {
         String::from_utf8_lossy(&bytes).into_owned()
     };
@@ -165,7 +175,9 @@ pub(crate) fn run_cmd(args: Vec<String>) -> Outcome {
         text(&v, "csv").to_string()
     };
     let mut done = crate::emit(body, &out);
-    done.stderr = lines(&v);
+    if done.code == 0 {
+        done.stderr = lines(&v);
+    }
     done
 }
 

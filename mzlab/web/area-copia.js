@@ -1,7 +1,7 @@
 // @ts-strict
 // Area label of an integration ("A = 1.234E+05"): a click on it, or «Copia valore» in the context menu, puts the area on the clipboard at the precision of
 // the CSV (1.23456E+05, so it pastes into Excel). A small «Copiato!» (aria-live, a DOM element: never in a PNG/PDF) sits by the pointer and fades after 1.2 s;
-// a refused clipboard says so in the same place. `put` serves the other copyable values too (the cells of the «Manual integrations» table).
+// a refused clipboard says so in the same place. `put` serves the other copyable values too (the cells of the «Integrations» table).
 // The label boxes (p._a.lbls, with `copy` and `int`) come from grafici.js; a press on one is taken here, before the chart starts a drag or moves the cursor.
 /** @typedef {Record<string, any>} Bag */
 const hit = (/** @type {Bag} */ p, /** @type {number} */ px, /** @type {number} */ py) => (p._a?.lbls || []).find((/** @type {Bag} */ b) => b.copy != null && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
@@ -81,19 +81,22 @@ function historyDocument(/** @type {Bag} */ h) {
         {metadata: historyMetadata(r.details.metadata)} : fields(r.details, "gesture mode depthPercent"),
       result: r.result ? measurement(r.result) : undefined })) };
 }
-// Bind the menu row to this peak and history. Re-resolving the pointer alone could export a replacement after undo.
+// Bind the menu row to this peak and history. Re-resolving the pointer could export a replacement after undo, or refuse when a repaint moved the label under the open menu.
 function historyTarget(/** @type {Bag} */ c) {
   // Shift+F10 places the menu halfway down the chart. A label there can belong to a different peak.
-  const p = c.p, it = target(p, c.x, c.e?.kbd ? NaN : c.px, c.py)?.int, h = it?.peakHistory;
+  const it = target(c.p, c.x, c.e?.kbd ? NaN : c.px, c.py)?.int; return exportable(c.p, it) ? it : null;
+}
+function exportable(/** @type {Bag} */ p, /** @type {Bag} */ it) {
+  const h = it?.peakHistory;
   return !p._cmp && !p._split && h?.version === 1 && h.route === "lr" && h.original && !it.fol && !it.none &&
-    p.ints.includes(it) && /^[a-f0-9]{64}$/i.test(h.source) && E.files[it.k]?.sha256 === h.source ? it : null;
+    p.ints.includes(it) && /^[a-f0-9]{64}$/i.test(h.source) && E.files[it.k]?.sha256 === h.source;
 }
 function historyRows(/** @type {Bag} */ c) {
   const it = historyTarget(c); if (!it) return [];
   const h = it.peakHistory, f = E.files[it.k], G = /** @type {any} */ (window);
   return [{ name: I18N.t("int.history.menu"), run: async () => {
     const { originalOf } = await import("./integra-originale.js");
-    if (!E.panels.includes(c.p) || historyTarget(c) !== it || E.files[it.k] !== f || it.peakHistory !== h) return G.nearMsg(I18N.t("int.restore.stale"));
+    if (!E.panels.includes(c.p) || !exportable(c.p, it) || E.files[it.k] !== f || it.peakHistory !== h) return G.nearMsg(I18N.t("int.restore.stale"));
     const doc = originalOf(it, f.sha256) && historyDocument(h);
     if (!doc) return G.nearMsg(I18N.t("int.restore.unavailable"));
     return G.dl("peak-history.json", JSON.stringify(doc, null, 2) + "\n", "application/json");

@@ -2,7 +2,7 @@
 minimum height, tolerances) with the origin of each value (measured for each file, default, typed here), a typed value is kept as typed and cleared back to the default, Run
 gives the table under the map with the markers on, a second run reuses the steps, the plan the button downloads gives the same table bytes with `mzlab-cli flow run`; «Trends vs t0» adds the class step and the CLI makes the same class table.
 Needs the built site with the .wasm of mzFinder and the CLI (cargo): SKIP without cargo. LR example files."""
-# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js, flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
+# covers: mzlab/web/mappa-tabella-run.js, mzlab/web/mappa-tabella-plan.js, mzlab/web/mappa-tabella.js, flow/lazy/flow-web-union.js, mzlab/web/mappa.js, flow/js/flow-tool.js, flow/lazy/flow-groups.js, TP_Mine/js/37_feature_table.js, mzlab/web/mappa-feat.js, flow/lazy/flow-kin-cols.js
 import sys, os, hashlib, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -63,6 +63,40 @@ try:
             assert pg.evaluate("!document.querySelector('.pnl.map [data-ft=run]').disabled && document.querySelector('.pnl.map [data-ft=cancel]').disabled")
             assert pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-l li')].every(l => !/waiting/.test(l.textContent))"), txt(".mzft-l")
         step("Run: the table is under the map and the markers are on", run_it)
+        CHARTS = "document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length"
+        def open_rows():
+            # the table takes the width of the panel; an open row draws the XIC and the spectrum of that row, not a failure of the engine
+            w = pg.evaluate("(() => { const p = document.querySelector('.pnl.map .mzft'), h = p.querySelector('#ft-host'); return [h.getBoundingClientRect().width, p.getBoundingClientRect().width]; })()")
+            assert w[0] > 0.9 * w[1], w
+            ids = pg.evaluate("[...document.querySelectorAll('.pnl.map #ft-t tbody tr.clk')].slice(0, 3).map(t => t.dataset.id)"); assert len(ids) == 3, ids
+            seen = []
+            for i in ids:
+                pg.evaluate("i => document.querySelector(`.pnl.map #ft-t tbody tr.clk[data-id=\"${i}\"] [data-tg]`).click()", i)
+                try: wait_for_js(pg, CHARTS + " >= 2")
+                except Exception as e: raise AssertionError(("no charts in row", i, txt("#tp-det")[:300])) from e
+                q = pg.evaluate("i => ({ open: document.querySelector('.pnl.map #ft-t [data-tg][aria-expanded=true]').dataset.tg, n: document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length, tip: document.querySelector('.pnl.map #tp-det .tpr-ch svg')?.dataset.ttText || '', txt: document.querySelector('.pnl.map #tp-det').textContent.slice(0, 200) })", i)
+                assert q["open"] == i and q["n"] >= 2, q
+                seen.append(pg.evaluate("document.querySelector('.pnl.map #tp-det .tpr-ov .tpr-ch svg').innerHTML"))
+            assert len(set(seen)) == 3, "every row has its own chart"
+        step("An open row draws its own XIC and spectrum, in a table as wide as the panel", open_rows)
+        def busy_index():
+            # an index that a writer holds: the row says why; opened again when the index is free, it draws its charts
+            pg.evaluate("""() => new Promise((ok, no) => {
+                const code = `onmessage = async e => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("idx");
+                  if (e.data === "free") { self.h.close(); postMessage("free"); return; }
+                  for await (const [n, f] of d.entries()) if (/\\.mzidx$/.test(n) && !/\\.cen\\./.test(n)) for (let i = 0; i < 200 && !self.h; i++) { try { self.h = await f.createSyncAccessHandle(); } catch (_) { await new Promise(r => setTimeout(r, 50)); } }
+                  postMessage(self.h ? "held" : "not held"); }`;
+                const w = window.__hold = new Worker(URL.createObjectURL(new Blob([code]))); w.onmessage = e => e.data === "held" ? ok() : no(new Error(e.data)); w.postMessage("hold"); })""")
+            pick = "document.querySelectorAll('.pnl.map #ft-t tbody tr.clk [data-tg]')[3]"
+            try:
+                pg.evaluate(pick + ".click()")
+                try: wait_for_js(pg, "(document.querySelector('.pnl.map #tp-det .tpr-ov .tpr-none')||{textContent:'reading'}).textContent.indexOf('reading') < 0")
+                except Exception as e: raise AssertionError(("no reason in the row", txt("#tp-det")[:300])) from e
+                assert pg.evaluate(CHARTS) < 2
+            finally: pg.evaluate("() => new Promise(ok => { __hold.onmessage = () => { __hold.terminate(); ok(); }; __hold.postMessage('free'); })")
+            pg.evaluate(pick + ".click()"); pg.evaluate(pick + ".click()")
+            wait_for_js(pg, CHARTS + " >= 2")
+        step("A row opened while its index is busy draws its charts when it is opened again", busy_index)
         def again():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
             wait_for_js(pg, "(() => { const t = (document.querySelector('.pnl.map .mzft-s')||{}).textContent||''; return /^Done/.test(t); })()")
@@ -138,13 +172,15 @@ try:
             pg.evaluate(f"(() => {{ const z = {FT}, c = z.F.findStep(z.S.plan, 'features.companions'); c.params = {{ ...(c.params || {{}}), min_corr_samples: 2 }}; document.querySelector('.pnl.map [data-ft=run]').click(); }})()")
             wait_for_js(pg, "/groups/.test((document.querySelector('.pnl.map #ft-n')||{}).textContent||'')")
             n_all = pg.evaluate("document.querySelector('.pnl.map #ft-n').textContent"); assert "groups" in n_all, n_all
-            assert pg.evaluate("FEATMAP.groups === true && FEATMAP.rows().some(r => r.grp === 1 && r.ghead)")
-            g1 = pg.evaluate("FEATMAP.rows().filter(r => r.grp === 1).length"); assert g1 >= 2, g1
+            assert pg.evaluate("FEATMAP.groups === true")
+            # the known background ions are hidden, so a group can miss some rows, its tallest ion too: the shown groups are read from the rows
+            full = pg.evaluate("FEATMAP.rows().filter(r => r.ghead && FEATMAP.rows().filter(x => x.grp === r.grp).length >= 2).length"); assert full >= 1, full
             wait_for_js(pg, f"(({M}._mz.fmc || {{}}).dots || []).some(d => ['square', 'circle', 'cross'].includes(d.s))")
             assert "RT group" in pg.evaluate(f"{M}._mz.fml"), pg.evaluate(f"{M}._mz.fml")
-            heads = pg.evaluate("FEATMAP.rows().filter(r => r.grp == null || r.ghead).length")
+            want = pg.evaluate("(R => R.filter(r => r.grp == null).length + new Set(R.filter(r => r.grp != null).map(r => r.grp)).size)(FEATMAP.rows())")
             pg.evaluate("document.querySelector('.pnl.map [data-fc=grp]').click()")
             wait_for_js(pg, f"document.querySelector('.pnl.map [data-fc=grp]').getAttribute('aria-pressed') === 'true'")
+            wait_for_js(pg, f"FEATMAP.rows().length === {want}")      # one row for each shown group, also when its tallest ion is a hidden background ion
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)
             marked = pg.evaluate(f"{FT}.S.samplesJson?.['marked.csv'] || null")

@@ -65,7 +65,7 @@ jobs:
           python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # rust-misc-a tests Attributio, chem, llm: it runs only when one of its crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain of the runner is enough for `cargo metadata`,
           # the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs it.
-          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_binari_test\.py|tools/ci_crates_toccati\.py|tools/ci_inputs\.py|tools/ci_pytest_aree\.py)$'; then
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '^(\.github/workflows/rust\.yml|tools/ci_(binari_test|tests_ran)\.py|tools/ci_crates_toccati\.py|tools/ci_inputs\.py|tools/ci_pytest_aree\.py)$'; then
             aff=ALL
           else
             aff=$(RUSTUP_TOOLCHAIN=stable python3 tools/ci_crates_toccati.py "$BASE" "$GITHUB_SHA") || aff=ALL
@@ -112,6 +112,11 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: fmt and clippy against the base (tools/controlla_rust.py, tools/clippy_base.json)
         run: python3 tools/controlla_rust.py
+      # `rust-det` does not run on a pull request: without this check a module gated out of WASI breaks the build of main unseen
+      - name: The CLI compiles for WASI (what rust-det runs under node)
+        run: |
+          rustup target add wasm32-wasip1
+          cargo check --locked --target wasm32-wasip1 -p mzlab-cli --example flow
       # a dependency that no source of the crate names is dropped from its Cargo.toml (cargo-machete)
       - name: Unused dependencies (cargo machete)
         run: |
@@ -168,8 +173,8 @@ jobs:
       - id: mtime
         name: Reuse the compiled crates of the cache
         run: python3 tools/ci_cargo_mtime.py restore
-      # Only the WASM builds no other job of a pull request makes: mzlab-wasm and mzlab-lib-wasm (sito-wasm-core), mzlab-feat-grafo-wasm, -table-, flowcal, flowkin and
-      # parent (sito-wasm-feat-a, tools/moduli) are built in release by sito-rust.yml, whose path filter contains every input of this job's filter that can change them
+      # Only the WASM builds no other job of a pull request makes: mzlab-wasm and mzlab-lib-wasm (sito-wasm-core), mzlab-mol-wasm, mzlab-feat-table-wasm, flowcal and
+      # (sito-wasm-feat-a, tools/moduli) are built in release by sito-rust.yml, whose path filter contains every input of this job's filter that can change them
       # (crates, Cargo.*, toolchain): building them here too cost 422 s against 214 s after a change of mzlab-core (4 CPU, CI-WASM-ONCE). Kept: the library crates
       # alone and the two single-feature mzFinder builds (the site builds them together).
       - name: The libraries crates and mzlab-feat build for WASM
@@ -179,7 +184,7 @@ jobs:
           cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-feat-wasm --no-default-features --features proofs
       - name: No native dependencies in the WASM graph
         run: |
-          for p in mzlab-wasm mzlab-lib mzlab-lib-wasm mzlab-feat mzlab-feat-wasm mzlab-feat-table-wasm mzlab-flowcal-wasm mzlab-flowkin-wasm mzlab-flowplan-wasm mzlab-parent-wasm mzlab-feat-grafo-wasm; do
+          for p in mzlab-wasm mzlab-lib mzlab-lib-wasm mzlab-feat mzlab-feat-wasm mzlab-feat-table-wasm mzlab-flowcal-wasm mzlab-flowplan-wasm mzlab-mol-wasm mzlab-msngrafo-wasm; do
             tree=$(cargo tree --locked -e no-dev --target wasm32-unknown-unknown -p $p)
             if echo "$tree" | grep -E '(^|[^A-Za-z0-9_-])(memmap2|zstd-sys|libz-sys|cc) v'; then
               echo "::error::forbidden dependency in the WASM graph of $p"; exit 1
@@ -359,17 +364,20 @@ jobs:
       - name: Tests of mzlab-feat (parity with tests/golden/)
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          MZLAB_TESTS_RAN: ${{ runner.temp }}/tests-ran
           MZLAB_IDX_STRICT: "1"
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
-          cargo test --locked --release -p mzlab-feat
-          # the graph view of a mol/1 record is not a default feature either
-          cargo test --locked --release -p mzlab-feat --features record --test grafo_record --test posizioni_record --test frammenti_record
-          cargo test --locked --release -p mzlab-feat --features record,interp --test interp_record
-          # the Attributio cascade and its neighbours compile only with the feature `attributio` (one feature set, one build)
-          cargo test --locked --release -p mzlab-feat --features attributio,untargeted,record --test attributio_auto2b --test attributio_checks --test attributio_confirm --test attributio_export --test attributio_formula --test attributio_identita --test attributio_letture --test attributio_livelli --test attributio_matching --test attributio_ms2_engine --test attributio_proposte --test attributio_reglists --test attributio_regole --test attributio_screen --test attributio_sirius --test attributio_spiegazioni --test attributio_standard --test attributio_tox --test normative_official --test score_terms_insilico --test score_terms_rt --test untargeted_to_attributio --test steps_attributio_parity --test rt_descriptors
+          # each build once, then its test binaries four at a time (tools/ci_binari_test.py), one log group per binary
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-feat
+          # what the default features leave out (drawing, untargeted detection, Attributio, interp, records...): one feature set, one build
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-feat --features check,sub,sel,record,interp,untargeted,attributio,crippen,flow_formula,figura
+          # the Agilent reader of the engine, compiled only without `estesi` (#6615): with the features mzlab-feat asks for, so the engine built above is reused
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core --no-default-features --features mappa-dad,precursori,statcmp,thermo,agilent-d,wiff-reader --test agilent_path --test agilent_datams
+          # every #[test] of the crates of this job is in one of the programs above
+          python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
@@ -429,13 +437,20 @@ jobs:
       - name: Tests of mzlab-core, the readers and the libraries (parity with tests/golden/)
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          MZLAB_TESTS_RAN: ${{ runner.temp }}/tests-ran
           MZLAB_IDX_STRICT: "1"
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
           # one build, then the test binaries four at a time (tools/ci_binari_test.py), one log group per binary
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-target -p mzlab-rawsynth
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-target -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow
+          # the example with a test of its own: same crates and features, so the same build
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-target -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow --example thermo_scandump
+          # the readers module `aperti` of the page, without its zstd decoder
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-lettori --no-default-features --features aperti --test open_zstd_module
+          # every #[test] of the crates of this job is in one of the programs above
+          python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
@@ -492,6 +507,7 @@ jobs:
       - name: Tests of Attributio, chem and llm (parity with tests/golden/)
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          MZLAB_TESTS_RAN: ${{ runner.temp }}/tests-ran
           MZLAB_IDX_STRICT: "1"
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
@@ -502,6 +518,8 @@ jobs:
           # the fused .wasm of Attributio (feature all) is not a default feature: its own tests run here
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-attributio-wasm --features all
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-chem --features record --test mol3d_record
+          # every #[test] of the crates of this job is in one of the programs above
+          python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
@@ -558,13 +576,16 @@ jobs:
       - name: Tests of the other crates (parity with tests/golden/)
         env:
           MZLAB_GOLDEN_STRICT: "1"
+          MZLAB_TESTS_RAN: ${{ runner.temp }}/tests-ran
           MZLAB_IDX_STRICT: "1"
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
           # every other crate of the workspace (a new crate lands here unless it is added to a list above or to rust-misc-a)
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-target --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-target --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
+          # every #[test] of the crates of this job is in one of the programs above
+          python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh

@@ -126,10 +126,18 @@ fn the_retention_index_lowers_the_score_and_the_window_removes_entries() {
     let n = names(&match_text(&s, &request(",\"ri\":760")).unwrap());
     let get = |k: &str| n.iter().find(|(x, _)| x == k).map(|x| x.1).unwrap();
     assert!(
-        get("none") > get("near") && get("near") > get("far"),
+        get("near") > get("far") && get("far") > get("none"),
         "{n:?}"
     );
-    assert!((get("near") - (-(2.0f64 / 10.0).powi(2) / 2.0).exp()).abs() < 1e-9);
+    let weight = |gap: f64, sigma: f64| (1.0 + (-(gap / sigma).powi(2) / 2.0).exp()) / 2.0;
+    assert!((get("near") - weight(2.0, 100.0)).abs() < 1e-9);
+    assert!((get("none") - 0.75).abs() < 1e-9);
+    // a laboratory with its own library can narrow it; 0 leaves the index out of the score
+    let own = names(&match_text(&s, &request(",\"ri\":760,\"ri_sigma\":10")).unwrap());
+    let far = own.iter().find(|x| x.0 == "far").unwrap().1;
+    assert!((far - weight(80.0, 10.0)).abs() < 1e-9 && far < 0.75);
+    let off = names(&match_text(&s, &request(",\"ri\":760,\"ri_sigma\":0")).unwrap());
+    assert!(off.iter().all(|x| (x.1 - 1.0).abs() < 1e-9), "{off:?}");
     let n = names(&match_text(&s, &request(",\"ri\":760,\"ri_window\":30")).unwrap());
     let all: Vec<&str> = n.iter().map(|x| x.0.as_str()).collect();
     assert!(

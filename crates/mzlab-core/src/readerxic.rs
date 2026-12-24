@@ -5,13 +5,25 @@
 //! The scans are read in pieces (`piece`) that any number of readers may work on; `Trace` joins them in file order, so a partial answer is a prefix.
 
 use crate::error::Result;
+use crate::idxcycle::{cycles_of, join_points, joined_scans, Cycles};
 use crate::mzidx_reader::{cut, row, rows_of_header};
 use crate::mzml::Spectrum;
 use crate::readers::{Reader, Skips};
 use crate::scantable::hr_of;
 
-/// Level, polarity, time, analyzer, resolving power and profile label of one scan (`Rows::last_facts`).
-pub(crate) type Facts = (u8, i8, f64, &'static str, Option<f64>, bool);
+/// What the row of one scan says of it (`Rows::last_facts`).
+pub(crate) struct Facts {
+    pub level: u8,
+    pub pol: i8,
+    pub rt: f64,
+    pub an: &'static str,
+    pub res: Option<f64>,
+    pub profile: bool,
+    pub lock: bool,
+    pub sim: bool,
+    /// The filter: it says the voltage and the mass range of the scan (`idxcycle`).
+    pub filter: String,
+}
 
 /// What is asked: the windows `(centre, half width)` in Da (the m/z offset already added to the centre), the MS level and the polarity part of a
 /// mixed file (`Routes::pol`).
@@ -22,20 +34,44 @@ pub struct Ask {
     pub pol: Option<i8>,
 }
 
-/// The scans `k0..k1` of the file as the question sees them: one time per scan of the section and, per scan and window, the sum over the points
-/// as `f64` and (survey level only) as the `f32` of a high-resolution section; which of the two is the answer is known when every survey row is.
+/// The scans of one part of the section, in file order: one time per scan and, per scan and window, the sum over the points as `f64` and (survey
+/// level only) as the `f32` of a high-resolution section; which of the two is the answer is known when every survey row is.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Points {
+    rt: Vec<f64>,
+    wide: Vec<f64>,
+    narrow: Vec<f64>,
+    /// The place in the file of every scan and how many of them the file labels profile (the probe of `rawxic::reader`).
+    at: Vec<u32>,
+    profile: usize,
+    /// Which scans are SIM scans (`scanturn`).
+    sim: Vec<bool>,
+    /// The filter (empty without a FAIMS voltage) and the polarity of each scan (`idxcycle`).
+    kinds: Vec<(String, i8)>,
+}
+
+impl Points {
+    fn extend(&mut self, p: Points) {
+        self.rt.extend(p.rt);
+        self.wide.extend(p.wide);
+        self.narrow.extend(p.narrow);
+        self.at.extend(p.at);
+        self.profile += p.profile;
+        self.sim.extend(p.sim);
+        self.kinds.extend(p.kinds);
+    }
+}
+
+/// The scans `k0..k1` of the file as the question sees them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Piece {
     pub k0: usize,
     pub k1: usize,
-    rt: Vec<f64>,
-    wide: Vec<f64>,
-    narrow: Vec<f64>,
+    own: Points,
+    /// The scans of a lock mass: the answer of a level that has no other (`Index::trace_section`).
+    lock: Points,
     /// Analyzer and resolving power of every survey row of the piece, whatever its polarity (`scantable::hr_of`).
     survey: Vec<(&'static str, Option<f64>)>,
-    /// The place in the file of every scan of `rt` and how many of them the file labels profile (the probe of `rawxic::reader`).
-    at: Vec<u32>,
-    profile: usize,
 }
 
 /// The stored m/z and intensity of point `j` (`mzidx::Group::put`).
@@ -113,6 +149,35 @@ impl Walker {
     }
 }
 
+/// The analyzer of the scans of `level` (of polarity `pol`) that are no lock mass: the first one a scan names, as `Routes::level_analyzer` reads it from
+/// the index. A file that declares none has it from its peaks before the first row (`scantable::reader_names_it`).
+pub fn first_analyzer(
+    l: &mut dyn Reader,
+    c: usize,
+    level: u8,
+    pol: Option<i8>,
+) -> Result<Option<&'static str>> {
+    let w = Walker::new(l, c)?;
+    let mut rows = rows_of_header(&w.header)?;
+    let mut skips = Skips::default();
+    for (k, &declared) in w.levels.iter().enumerate() {
+        if declared != 0 && declared != level {
+            continue;
+        }
+        let s = l.scan(c, k);
+        let s = cut(skips.take(l, (c, k), s)?)?;
+        row(&mut rows, l, (c, k), &s, None)?;
+        let Some(f) = rows.last_facts() else {
+            continue;
+        };
+        let own = pol.is_none_or(|q| f.pol == q || f.pol == 0);
+        if f.level == level && own && !f.lock && !matches!(f.an, "" | "?") {
+            return Ok(Some(f.an));
+        }
+    }
+    Ok(None)
+}
+
 /// The scans `k0..k1` of sample `c` for `ask` (one piece: a reader that gives many keeps its `Walker`).
 pub fn piece(l: &mut dyn Reader, c: usize, ask: &Ask, k0: usize, k1: usize) -> Result<Piece> {
     Walker::new(l, c)?.piece(l, c, ask, k0, k1)
@@ -145,31 +210,34 @@ impl Walker {
             let s = l.scan(c, k);
             let s = cut(skips.take(l, (c, k), s)?)?;
             row(&mut rows, l, (c, k), &s, None)?;
-            let Some((level, pol, rt, an, res, profile)) = rows.last_facts() else {
+            let Some(f) = rows.last_facts() else {
                 continue;
             };
-            if level != ask.level {
+            if f.level != ask.level {
                 continue;
             }
-            if level == 1 {
-                p.survey.push((an, res));
+            if f.level == 1 {
+                p.survey.push((f.an, f.res));
             }
             let member = match ask.pol {
                 None => true,
-                Some(q @ (1 | -1)) => pol == q || pol == 0,
+                Some(q @ (1 | -1)) => f.pol == q || f.pol == 0,
                 Some(_) => false,
             };
             if !member {
                 continue;
             }
-            p.rt.push(rt);
-            p.at.push(k as u32);
-            p.profile += usize::from(profile);
+            let to = if f.lock { &mut p.lock } else { &mut p.own };
+            to.rt.push(f.rt);
+            to.at.push(k as u32);
+            to.profile += usize::from(f.profile);
+            to.sim.push(f.sim);
+            to.kinds.push((f.filter, f.pol));
             let sorted = s.mz.windows(2).all(|w| w[0] <= w[1]);
             for &w in &ask.windows {
-                p.wide.push(sum(&s, w, false, sorted));
-                if level == 1 {
-                    p.narrow.push(sum(&s, w, true, sorted));
+                to.wide.push(sum(&s, w, false, sorted));
+                if f.level == 1 {
+                    to.narrow.push(sum(&s, w, true, sorted));
                 }
             }
         }
@@ -183,19 +251,17 @@ pub struct Trace {
     windows: usize,
     /// Scans of the file covered so far (`0..upto`).
     pub upto: usize,
-    rt: Vec<f64>,
-    wide: Vec<f64>,
-    narrow: Vec<f64>,
+    own: Points,
+    lock: Points,
     survey: Vec<(&'static str, Option<f64>)>,
-    /// The place in the file of every scan read so far and how many the file labels profile.
-    pub at: Vec<u32>,
-    pub profile: usize,
+    level: u8,
 }
 
 impl Trace {
     pub fn new(ask: &Ask) -> Trace {
         Trace {
             windows: ask.windows.len(),
+            level: ask.level,
             ..Trace::default()
         }
     }
@@ -206,22 +272,38 @@ impl Trace {
             return false;
         }
         self.upto = p.k1;
-        self.rt.extend(p.rt);
-        self.wide.extend(p.wide);
-        self.narrow.extend(p.narrow);
+        self.own.extend(p.own);
+        self.lock.extend(p.lock);
         self.survey.extend(p.survey);
-        self.at.extend(p.at);
-        self.profile += p.profile;
         true
+    }
+
+    /// The scans the trace is made of: those of a lock mass only while no other was read.
+    fn points(&self) -> &Points {
+        if self.own.rt.is_empty() {
+            &self.lock
+        } else {
+            &self.own
+        }
+    }
+
+    /// The place in the file of every scan of the trace.
+    pub fn at(&self) -> &[u32] {
+        &self.points().at
+    }
+
+    /// How many scans of the trace the file labels profile.
+    pub fn profile(&self) -> usize {
+        self.points().profile
     }
 
     /// Scans of the section read so far.
     pub fn len(&self) -> usize {
-        self.rt.len()
+        self.points().rt.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.rt.is_empty()
+        self.points().rt.is_empty()
     }
 
     /// Whether the survey scans read so far make the file high-resolution (`Table::hr1`): their sums are then the `f32` ones.
@@ -229,12 +311,13 @@ impl Trace {
         hr_of(&self.survey)
     }
 
-    /// The time of every scan read so far and the trace of window `w`, not rounded: `Routes::xic_raw` of the scans covered.
+    /// The time of every scan read so far and the trace of window `w`, not rounded (`Routes::xic_whole` of the scans covered).
     pub fn raw(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
-        let from = if self.hr() && !self.narrow.is_empty() {
-            &self.narrow
+        let p = self.points();
+        let from = if self.hr() && !p.narrow.is_empty() {
+            &p.narrow
         } else {
-            &self.wide
+            &p.wide
         };
         let y = from
             .iter()
@@ -242,14 +325,48 @@ impl Trace {
             .step_by(self.windows.max(1))
             .copied()
             .collect();
-        (self.rt.clone(), y)
+        (p.rt.clone(), y)
+    }
+
+    /// The turns of the scans of the trace (`scanturn`); `None` when full and SIM scans do not take turns.
+    pub fn turns(&self) -> Option<Vec<crate::scanturn::Turn>> {
+        (self.level == 1)
+            .then(|| crate::scanturn::turns(&self.points().sim))
+            .flatten()
+    }
+
+    /// The cycles of the scans of the trace, when it joins them (`Index::trace_joins`).
+    fn joins(&self) -> Option<Cycles> {
+        let of: Vec<(&str, i8)> = (self.points().kinds.iter())
+            .map(|(f, p)| (f.as_str(), *p))
+            .collect();
+        (self.level == 1 && !self.own.rt.is_empty())
+            .then(|| cycles_of(1, &of))
+            .flatten()
+    }
+
+    /// The scans each point adds up (`idxcycle::joined_scans`).
+    pub(crate) fn adds(&self) -> String {
+        self.joins().map_or(String::new(), |_| {
+            joined_scans(self.points().kinds.iter().map(|c| c.0.as_str()))
+        })
+    }
+
+    /// The trace of window `w` in one type of scan and with one point for each cycle, not rounded: `Routes::xic_raw` of the scans covered.
+    pub fn one(&self, w: usize) -> (Vec<f64>, Vec<f64>) {
+        let (rt, y) = self.raw(w);
+        let turns = self.turns();
+        if let Some(c) = self.joins().filter(|_| turns.is_none()) {
+            return (join_points(&c, &rt, true), join_points(&c, &y, false));
+        }
+        crate::scanturn::one_type(turns.as_deref(), rt, y)
     }
 
     /// `[rt(n), y(n)]` of window `w` rounded as `Routes::xic_into` rounds them (the numbers of `api/xicbin`).
     pub fn rounded(&self, w: usize) -> Vec<f64> {
-        let (rt, y) = self.raw(w);
+        let (rt, y) = self.one(w);
         let mut out: Vec<f64> = rt.iter().map(|&x| crate::json::round(x, 4)).collect();
-        out.extend(y.iter().map(|&v| crate::json::round(v, 1)));
+        out.extend(crate::smallint::rounded(&y));
         out
     }
 

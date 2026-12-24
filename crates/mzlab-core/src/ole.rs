@@ -67,6 +67,8 @@ impl Ole {
             ministream: vec![],
             minifat: vec![],
             streams: vec![],
+            long_heads: false,
+            added: None,
         };
         let mut difat: Vec<u32> = (0..109)
             .map(|i| u32_at(&data, 0x4C + 4 * i))
@@ -108,6 +110,7 @@ impl Ole {
                 .collect::<Result<_>>()?;
         }
         o.streams = o.paths(limits)?;
+        o.find_long_heads();
         Ok(o)
     }
 
@@ -140,12 +143,10 @@ impl Ole {
             .chunks_exact(128)
             .map(|e| {
                 let b = |a: usize| e.get(a).copied().unwrap_or(0);
-                let nlen = u16::from_le_bytes([b(0x40), b(0x41)]) as usize;
-                let units: Vec<u16> = e
-                    .get(..nlen.saturating_sub(2).min(64))
-                    .unwrap_or_default()
-                    .chunks_exact(2)
-                    .map(|c| u16::from_le_bytes(c.try_into().unwrap_or_default()))
+                // up to the zero that ends the name, not by the length at 0x40, which only repeats it: a damaged length would hide the entry and all under it
+                let units: Vec<u16> = (0..32)
+                    .map(|i| u16::from_le_bytes([b(2 * i), b(2 * i + 1)]))
+                    .take_while(|&u| u != 0)
                     .collect();
                 let w = |a: usize| u32::from_le_bytes([b(a), b(a + 1), b(a + 2), b(a + 3)]);
                 Entry {
@@ -289,6 +290,26 @@ impl Ole {
         (need > self.src.len() + self.ss as u64 - 1).then_some(need)
     }
 
+    /// The entries of the directory that damage puts out of reach: no other entry leads to them, their type does not exist or their name has a character no
+    /// instrument program writes. 0 for every sound file.
+    pub fn damaged_entries(&self) -> usize {
+        let mut seen = vec![false; self.dir.len()];
+        let mut stack: Vec<u32> = self.dir.first().map(|r| r.child).into_iter().collect();
+        while let Some(i) = stack.pop().map(|i| i as usize) {
+            if let (Some(e), Some(done @ false)) = (self.dir.get(i), seen.get_mut(i)) {
+                *done = true;
+                stack.extend([e.left, e.right]);
+                stack.extend((e.typ == 1).then_some(e.child));
+            }
+        }
+        let lost = |&(e, &seen): &(&Entry, &bool)| match e.typ {
+            0 => seen,
+            1 | 2 => !seen || !e.name.is_ascii(),
+            _ => true,
+        };
+        self.dir.iter().zip(&seen).skip(1).filter(lost).count()
+    }
+
     /// How many streams of a copy cut short lose bytes: a stream whose chain runs past the end of the file, or whose mini sectors lie past the end of the mini
     /// stream. The chains are walked in the FAT, no stream is read, so the pass costs one step per sector. 0 for a whole file.
     pub fn lost_streams(&self) -> usize {
@@ -360,7 +381,7 @@ impl Ole {
     }
 
     pub fn has(&self, path: &str) -> bool {
-        self.streams.iter().any(|(p, _)| p == path)
+        self.streams.iter().any(|(p, _)| p == path) || self.added.iter().any(|(p, _)| p == path)
     }
 
     /// The bytes of a stream (`None` when the path is not one). A later stream of the same path wins, as in a Python dict.
@@ -370,7 +391,11 @@ impl Ole {
         {
             return Some(b.clone());
         }
-        let b = self.read_stream(path)?;
+        if let Some((_, b)) = self.added.as_ref().filter(|(p, _)| p == path) {
+            return Some(b.clone());
+        }
+        let mut b = self.read_stream(path)?;
+        self.trim_head(path, &mut b);
         if b.len() >= 1 << 20 {
             *self.last_big.borrow_mut() = Some((path.to_string(), b.clone()));
         }
@@ -402,6 +427,7 @@ impl Ole {
     }
 }
 
+mod heads;
 #[cfg(feature = "wiffwrite")]
 mod inventory;
 #[cfg(feature = "wiffwrite")]
@@ -458,6 +484,9 @@ pub struct Ole {
     minifat: Vec<u32>,
     /// Path of every stream (`Dir/Sub/Name`) with its directory entry, in the order of the tree walk.
     streams: Vec<(String, usize)>,
+    long_heads: bool,
+    /// A stream added by the reader (`add_stream`).
+    added: Option<(String, Vec<u8>)>,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Result<u16> {

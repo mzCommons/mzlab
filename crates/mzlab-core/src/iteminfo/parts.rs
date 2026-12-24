@@ -10,7 +10,7 @@ pub struct Part {
     pub mode: &'static str, // "ms1" | "ms2" | "mrm"
     pub pol: Option<i8>,
     pub tag: String,
-    /// The scan type of the MS2 scans of this part (`PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER`), `None` for the ordinary ones.
+    /// The scan type of the MS2 scans of this part (`PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER`, `LOCK`), `None` for the ordinary ones.
     pub kind: Option<&'static str>,
     /// The MSn level of this part when the file holds product scans of more than one level (MS2 and MS3 apart), `None` otherwise.
     pub level: Option<u8>,
@@ -23,11 +23,18 @@ const MAX_SHIFTS: usize = 32;
 
 /// The fixed losses the scans of a part are split in: one experiment each.
 pub(super) fn shifts(sel: &[&Scan]) -> Vec<Option<f64>> {
-    let mut v: Vec<Option<f64>> = sel.iter().map(|s| shift_of(s)).collect();
+    let mut v: Vec<Option<f64>> = vec![];
+    for l in sel.iter().map(|s| shift_of(s)) {
+        if !v.contains(&l) {
+            v.push(l);
+        }
+        if v.len() > MAX_SHIFTS {
+            return vec![];
+        }
+    }
     crate::sortc::slice_by(&mut v, |a, b| a.unwrap_or(0.0).total_cmp(&b.unwrap_or(0.0)));
-    v.dedup();
     // a scan that does not say its loss leaves them all together
-    if v.len() > MAX_SHIFTS || (v.len() > 1 && v.first() == Some(&None)) {
+    if v.len() > 1 && v.first() == Some(&None) {
         return vec![];
     }
     v
@@ -38,13 +45,14 @@ pub(crate) fn shift_of(s: &Scan) -> Option<f64> {
 }
 
 /// The scan types in the order they are listed, with the name shown for each.
-pub(super) const KINDS: [(&str, &str); 6] = [
+pub(super) const KINDS: [(&str, &str); 7] = [
     ("PREC", "Precursor ion"),
     ("NL", "Neutral loss"),
     ("NG", "Neutral gain"),
     ("EMC", "EMC"),
     ("TDF", "TDF"),
     ("ER", "ER"),
+    (crate::idxread::LOCK, "Lock mass"),
 ];
 
 fn kind_name(k: &str) -> &'static str {
@@ -192,7 +200,11 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
 pub fn part_label(part: &Part, scans: &[Scan]) -> String {
     // the same answer as the item's `dda` flag (a DIA or PRM run is tied to its survey too, and is not DDA)
     let (p1, p2): (Vec<&Scan>, Vec<&Scan>) = scans.iter().partition(|s| s.level == 1);
-    let dda = crate::acquisition::of_file(&p1, &p2).1;
+    label_of(part, crate::acquisition::of_file(&p1, &p2).1)
+}
+
+/// `part_label` of a file whose `dda` flag is known.
+pub(crate) fn label_of(part: &Part, dda: bool) -> String {
     let (name, head) = match part.mode {
         "ms1" => ("Full Scan", "MS1"),
         "mrm" => ("MRM", "MRM"),

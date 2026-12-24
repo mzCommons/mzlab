@@ -59,17 +59,27 @@ pub(super) fn link() -> Step {
                 .unit("ppm")
                 .doc("Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent")
                 .advanced(),
+            Param::number("min_score", "Lowest score of a product")
+                .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine")
+                .tip("Rows from this score up are products; empty uses the value of the engine."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),
-        references: vec![Reference {
-            doi: "10.1186/s13321-020-00477-w",
-            citation_key: "helmus2021patroon",
-            note: "components linking a parent and its products by MS2 similarity",
-        }],
+        references: vec![
+            Reference {
+                doi: "10.1186/s13321-020-00477-w",
+                citation_key: "helmus2021patroon",
+                note: "components linking a parent and its products by MS2 similarity",
+            },
+            Reference {
+                doi: "10.1021/ci990307l",
+                citation_key: "wildman1999prediction",
+                note: "Crippen logP of the structure of an imported product (logp_pred)",
+            },
+        ],
         ..tabui_step(
             "tp.link",
-            "Link the MS2 of the products",
+            "Link MS2 of products",
             "Gives each row that passes the filters the modification it carries (formula change from the parent and isotope check of the MS1 at the apex), every DDA MS2 of its series with the purity of the isolation, and the comparison of the fragments with the MS2 and the MSn tree of the parent. Evidence for the chemist: it never names the product.",
             INTERP_WASM,
             INTERP_CEILING,
@@ -155,7 +165,7 @@ pub(super) fn position() -> Step {
         }],
         ..tabui_step(
             "tp.position",
-            "Position of the modification",
+            "Modification position",
             "Says which classes of sites of the parent the MS2 of a product is compatible with, never which site it is: classes are excluded, supported or undistinguished, the sublevel is 3a only when at least one class is excluded and at most three remain, and the rest is 3b. The reactivity of the parent is shown beside as a prior and does not decide.",
             INTERP_WASM,
             INTERP_CEILING,
@@ -237,8 +247,8 @@ pub(super) fn network() -> Step {
         default_algorithm: Some("rule_arcs"),
         ..tabui_step(
             "tp.network",
-            "Network of the products",
-            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. A network is evidence of kinship and never an identification: it raises no level.",
+            "Product network",
+            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. The network raises no level.",
             TABLE_WASM,
             TABLE_CEILING,
         )

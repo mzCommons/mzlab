@@ -91,13 +91,13 @@ AZIONI.register({ id: "mrm.uvAtRt", group: "extract", views: ["mrm"], visible: h
   run: async (/** @type {any} */ c) => {
     const p = c.p, k = E.files[c.k] && E.files[c.k].pda ? c.k : dadOf(p)[0].k, t = c.x - shift(p);
     if (c.dbl) { p.sel = null; p.cur = c.x; draw0(p); }
-    return (g.UVSPEC ||= await import("./uv-spettro.js")).open(p, k, t, t, c.dbl ? "dbl" : "menu");
+    return (g.UVSPEC ||= await window.sayLoading(import("./uv-spettro.js"))).open(p, k, t, t, c.dbl ? "dbl" : "menu");
   } });
 /** a check of the view group, undoable like the other display options @param {string} id @param {string} name @param {string} aria @param {(p: any) => boolean} on @param {(p: any) => void} flip */
-const check = (id, name, aria, on, flip, axis = false) => AZIONI.register({ id, group: "view", scope: "panel", views: axis ? ["mrm", "chrom", "xic"] : ["mrm"], visible: axis ? hereAxis : here, checked: (/** @type {any} */ c) => on(c.p), name: () => T(name), aria: () => T(aria),
-  run: (/** @type {any} */ c) => { COMMANDS.run("spec.display", c.p, () => flip(c.p)); drawSoon(c.p); uiSave(); } });
+const check = (id, name, aria, on, flip, axis = false, when = axis ? hereAxis : here) => AZIONI.register({ id, group: "view", scope: "panel", views: axis ? ["mrm", "chrom", "xic"] : ["mrm"], visible: when, checked: (/** @type {any} */ c) => on(c.p), name: () => T(name), aria: () => T(aria),
+  run: (/** @type {any} */ c) => { COMMANDS.run("spec.display", c.p, () => flip(c.p)); ctl(c.p); drawSoon(c.p); uiSave(); } });
 check("mrm.twc", "ctx.mrm.twc", "ctx.mrm.twc.aria", p => p.overlay === "twc", p => { p.overlay = p.overlay === "twc" ? null : "twc"; }, true);
-check("mrm.pdaAlign", "disp.pdaAlign", "disp.pdaAlign.title", p => !!p.pdaAlign, p => { p.pdaAlign = !p.pdaAlign; });
+check("mrm.pdaAlign", "disp.pdaAlign", "disp.pdaAlign.title", p => !!p.pdaAlign, p => { p.pdaAlign = !p.pdaAlign; g.shareDelay(p); }, true, c => here(c) || (c.p.overlay === "twc" && hereAxis(c)));
 /** @param {any} p */
 function draw0(p) { if (typeof g.draw === "function") g.draw(p); }
 if (typeof redrawSoon === "function") redrawSoon();      // a restored panel with the TWC drawn before this module came

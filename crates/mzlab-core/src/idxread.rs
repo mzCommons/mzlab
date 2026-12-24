@@ -3,7 +3,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxrows::nativo;
-use crate::idxscan::{key_prefix, strip_range};
+pub use crate::idxscan::scan_number;
 use crate::json::{self, Value};
 use crate::readers::Position;
 
@@ -76,9 +76,11 @@ pub struct Scan {
 
 /// The scan types as the row of the index names them: the first `SPECIAL` are not a plain full or product-ion scan (a part of their own); the
 /// others only name the SCIEX experiment of a plain scan (`wiff::modi::SCAN_TYPE_PARAM`): an EPI is an MS2 scan like a product-ion one.
-pub const KINDS: [&str; 11] = [
-    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3",
+pub const KINDS: [&str; 12] = [
+    "PREC", "NL", "NG", "EMC", "TDF", "ER", "EPI", "PI", "EMS", "Q1", "MS3", LOCK,
 ];
+/// The scans of a lock-mass function (`scantable::undeclared`): a part of their own, though listed after the plain types (the numbers of the others stay).
+pub const LOCK: &str = "LOCK";
 pub const SPECIAL: usize = 6;
 
 impl Scan {
@@ -103,11 +105,11 @@ impl Scan {
         (self.rt_span > 0.0 && self.rt_span.is_finite()).then(|| self.rt + f64::from(self.rt_span))
     }
 
-    /// `PREC`, `NL`, `NG`, `EMC`, `TDF` or `ER`, `None` for an ordinary scan.
+    /// `PREC`, `NL`, `NG`, `EMC`, `TDF`, `ER` or `LOCK`, `None` for an ordinary scan.
     pub fn kind_name(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i < SPECIAL)
+            .filter(|i| *i < SPECIAL || *i == KINDS.len() - 1)
             .and_then(|i| KINDS.get(i).copied())
     }
 
@@ -115,8 +117,18 @@ impl Scan {
     pub fn scan_type(&self) -> Option<&'static str> {
         usize::from(self.kind)
             .checked_sub(1)
-            .filter(|i| *i >= SPECIAL)
+            .filter(|i| (SPECIAL..KINDS.len() - 1).contains(i))
             .and_then(|i| KINDS.get(i).copied())
+    }
+
+    /// A survey scan of a part of the range only, SIM or the enhanced resolution scan of a QTRAP: a trace never joins it with full scans (`scanturn`).
+    pub fn is_narrow(&self) -> bool {
+        crate::ionscale::has_sim(&self.filter) || self.kind_name() == Some("ER")
+    }
+
+    /// A scan of the lock-mass function: a calibration of the instrument, never an MS2 spectrum of the sample.
+    pub fn is_lock(&self) -> bool {
+        usize::from(self.kind) == KINDS.len()
     }
 
     /// The selected ion (the precursor the file states), else the centre of the isolation window, else `none` (the value the callers use for
@@ -140,56 +152,16 @@ impl Scan {
         (self.shift > 0.0).then(|| (f64::from(self.shift) * 1e4).round() / 1e4)
     }
 
+    /// The isolation window when it is a DIA one (at least `acquisition::DIA_WIDTH` wide: SWATH, SONAR, MSe): every ion in it was fragmented, and its
+    /// centre, which such a file gives as the precursor, is no ion. No neutral loss is counted from it.
+    pub fn wide_window(&self) -> Option<(f64, f64)> {
+        self.iso
+            .filter(|(a, b)| crate::acquisition::dia_wide(b - a))
+    }
+
     /// Scan number as the instrument software shows it: the `scan=N` of the id, otherwise the position + 1.
     pub fn number(&self, index: usize) -> i64 {
         scan_number(&self.native, index)
-    }
-
-    /// Name of the TYPE of a scan (`explore.scan_key`): the filter without the precursor mass and the range for the survey and the
-    /// product ions, the whole path for MSn.
-    pub fn key(&self) -> String {
-        let k = self.key_base();
-        match crate::idxscan::faims_cv(&self.filter) {
-            Some(v) if !k.contains("cv=") => format!("{k} cv={v}"),
-            _ => k,
-        }
-    }
-
-    fn key_base(&self) -> String {
-        let f = self.filter.as_str();
-        if self.level <= 1 {
-            let t = strip_range(f);
-            return if t.is_empty() { "ms1".into() } else { t.into() };
-        }
-        let pre = match key_prefix(f) {
-            Some((a, b)) => format!("{a} {b} "),
-            None => String::new(),
-        };
-        let last = self.path.as_ref().and_then(|p| p.last());
-        let act = self
-            .act
-            .clone()
-            .filter(|a| !a.is_empty())
-            .or_else(|| last.map(|l| l.1.clone()))
-            .unwrap_or_default()
-            .to_lowercase();
-        match &self.path {
-            Some(p) if p.len() > 1 => {
-                let ms: Vec<String> = p
-                    .iter()
-                    .map(|x| format!("{}", x.0.round_ties_even() as i64))
-                    .collect();
-                format!(
-                    "{pre}ms{} {} @{act}{}",
-                    self.level,
-                    ms.join(" > "),
-                    json::fmt_g(p[p.len() - 1].2)
-                )
-            }
-            _ => format!("{pre}ms{} @{act}", self.level)
-                .trim_end_matches([' ', '@'])
-                .to_string(),
-        }
     }
 }
 
@@ -201,21 +173,17 @@ pub struct Section {
     pub n_peaks: u64,
     pub n_fence: usize,
     pub(crate) off: [u64; 10],
+    /// Of a view (`idxsample`), the place of each scan of the file in it.
+    pub(crate) view: Option<std::sync::Arc<Vec<u32>>>,
+    /// Of a view, whether a place can be several scans (`idxcycle`).
+    pub(crate) joined: bool,
 }
 
 pub(crate) const NAMES: [&str; 10] = [
     "rt", "tic", "scan_ids", "sumint", "bp_mz", "bp_inten", "fence", "mz", "inten", "pos",
 ];
 
-/// One section's arrays that are small enough to keep (per scan).
-#[derive(Debug, Clone, Default)]
-pub struct ScanArrays {
-    pub rt: Vec<f64>,
-    pub scan_ids: Vec<i64>,
-    pub sumint: Vec<f64>,
-    pub bp_mz: Vec<f64>,
-    pub bp_inten: Vec<f64>,
-}
+pub use crate::idxsample::ScanArrays;
 
 pub struct Index<R: ReadAt> {
     pub(crate) r: R,
@@ -231,11 +199,23 @@ pub struct Index<R: ReadAt> {
     pub(crate) arrays: Vec<Option<ScanArrays>>,
     pub(crate) arrays_tick: Vec<u64>, // tick of the last use of each section's arrays (see idxcache.rs)
     pub(crate) fences: Vec<Option<Vec<f64>>>, // per section, the first m/z of each block (the `fence` array), read at the first search
+    /// Each MS1 section asked for with `survey_of`, and what it gave.
+    pub(crate) surveys: Vec<(usize, Option<usize>)>,
+    pub(crate) only: Option<(usize, usize)>, // while a question reads one type of scan: a section and the view in its place (`Routes::in_type`)
+    /// Each section `survey_of` joined by FAIMS cycle, and the section it gave.
+    pub(crate) cycles: Vec<(usize, usize)>,
+    /// What `trace_cycles` gives for each section asked so far.
+    pub(crate) traced: Vec<(usize, usize)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
     /// The chromatogram list and facts of the mzML, read once for all the open routes (`entry`, `items`, `canali`): see `layout.rs`.
     pub layout: crate::layout::Layout,
     /// The label check of this index (`lrscreen::label_check`), probed at the first ask; `Some(None)`: nothing to check.
     pub label: Option<Option<crate::rawinfo::LabelCheck>>,
+    /// The bin of the detector the MS1 points are on (`centroids::bin_of`), looked for at the first ask; `Some(None)`: they are not on one.
+    pub bin: Option<Option<f64>>,
+    /// Where the joined peaks of each section are (`centroids::joined`), counted at the first ask.
+    pub(crate) joined: Option<std::sync::Arc<Vec<crate::centroids::Joined>>>,
+    pub(crate) part: Option<std::sync::Arc<crate::iteminfo::Part>>, // the experiment this index was narrowed to (`keep_part`)
 }
 
 /// The `len` bytes at `off`.
@@ -253,9 +233,9 @@ fn read_span<R: ReadAt>(r: &mut R, off: u64, len: u64) -> Result<Vec<u8>> {
 /// the scan table again (`Index::over`).
 #[derive(PartialEq, Eq)]
 pub struct Head {
-    h: [u8; HEADER],
+    pub(crate) h: [u8; HEADER],
     size: u64,
-    meta: Vec<u8>,
+    pub(crate) meta: Vec<u8>,
     pub(crate) rows: Option<Vec<u8>>,
 }
 
@@ -336,12 +316,7 @@ impl<R: ReadAt> Index<R> {
         // row by row: the rows are held as bytes and as `Scan`s, never as one JSON tree as well
         let mut scans: Vec<Scan> = Vec::new();
         if let Some(rows) = head.rows.as_deref() {
-            // counted first: a `Vec` that doubles holds one and a half times its rows while it moves; no room is `error.memoryBudget`, not a trap
-            scans = crate::budget::scan_table(json::count_elements(rows)?)?;
-            json::each_element(rows, |r| {
-                scans.push(crate::scanrow::scan_of_row(r, nativo).ok_or_else(bad)?);
-                Ok(())
-            })?;
+            scans = crate::scanrow::scans_of(rows, nativo)?;
         }
         let (mut sections, mut crcs) = (Vec::new(), Vec::new());
         for s in meta.get("sections").ok_or_else(bad)?.arr() {
@@ -358,6 +333,8 @@ impl<R: ReadAt> Index<R> {
                 n_peaks: n("n_peaks")? as u64,
                 n_fence: n("n_fence")? as usize,
                 off: o,
+                view: None,
+                joined: false,
             });
             crate::idxcheck::crcs(s, &mut crcs)?;
         }
@@ -386,9 +363,16 @@ impl<R: ReadAt> Index<R> {
             arrays: vec![None; n],
             arrays_tick: vec![0; n],
             fences: vec![None; n],
+            surveys: Vec::new(),
+            only: None,
+            cycles: Vec::new(),
+            traced: Vec::new(),
             crcs,
             layout,
             label: None,
+            bin: None,
+            joined: None,
+            part: None,
         })
     }
 
@@ -408,9 +392,16 @@ impl<R: ReadAt> Index<R> {
             arrays: vec![None; n],
             arrays_tick: vec![0; n],
             fences: vec![None; n],
+            surveys: self.surveys.clone(),
+            only: None,
+            cycles: self.cycles.clone(),
+            traced: self.traced.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
+            bin: None,
+            joined: None,
+            part: self.part.clone(),
         }
     }
 
@@ -426,19 +417,13 @@ impl<R: ReadAt> Index<R> {
         self.keys.iter().find(|(n, _)| *n == k).map(|(_, i)| *i)
     }
 
-    /// The m/z window the method declares for the survey scans (`run.scan_window`); None for an index that does not say.
-    pub fn declared_window(&self) -> Option<(f64, f64)> {
-        let w = self.run.get("scan_window")?;
-        Some((w.at(0)?.f64()?, w.at(1)?.f64()?))
-    }
-
     pub fn hr1(&self) -> bool {
         self.run.get("hr1").and_then(Value::bool).unwrap_or(false)
     }
 
     /// The 8-byte elements of array `k` of section `si`, as bytes, checked against the sum of the section.
     fn read_bytes(&mut self, si: usize, k: usize) -> Result<Vec<u8>> {
-        let (off, n) = (self.sections[si].off[k], self.sections[si].n_scans);
+        let (off, n) = (self.sections[si].off[k], self.sections[si].stored());
         let len = n
             .checked_mul(8)
             .ok_or_else(|| Error::new("error.badIndex"))?;
@@ -479,28 +464,15 @@ impl<R: ReadAt> Index<R> {
             let sumint = self.read_f64(si, 3)?;
             let bp_mz = self.read_f64(si, 4)?;
             let bp_inten = self.read_f64(si, 5)?;
-            self.arrays[si] = Some(ScanArrays {
+            let all = ScanArrays {
                 rt,
                 scan_ids,
                 sumint,
                 bp_mz,
                 bp_inten,
-            });
+            };
+            self.arrays[si] = Some(all.seen_in(&self.sections[si]));
         }
         Ok(self.touch_arrays(si))
     }
-}
-
-/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`).
-pub fn scan_number(native: &str, index: usize) -> i64 {
-    if let Some(p) = native.find("scan=") {
-        let d: String = native[p + 5..]
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect();
-        if let Ok(n) = d.parse() {
-            return n;
-        }
-    }
-    index as i64 + 1
 }

@@ -214,3 +214,108 @@ fn the_parent_file_path_is_marked_as_identity() {
     assert!(field("fileName").contains("\"identity\":true"), "{m}");
     assert!(!field("fileType").contains("identity"), "{m}");
 }
+
+/// msconvert writes the first analyzer alone: the peaks say the rest, for the reader as for the mzML it is written to.
+#[test]
+fn a_lone_quadrupole_with_close_peaks_is_high_resolution() {
+    for (step, high) in [(0.012, true), (0.4, false)] {
+        let scans: Vec<Sc> = (1..=6)
+            .map(|n| {
+                let mut s = sc(n, 1, 6.0 * f64::from(n), 60, None);
+                s.mz = (0..60)
+                    .map(|i| 100.0 + f64::from(i / 2) * 2.5 + f64::from(i % 2) * step)
+                    .collect();
+                s
+            })
+            .collect();
+        let text = String::from_utf8(mzxml(&scans, FLAT)).unwrap();
+        let mut l = open_mzxml(
+            text.replace("Orbitrap", "quadrupole")
+                .replace("inductive detector", "electron multiplier")
+                .into_bytes(),
+        );
+        let from_reader = mzlab_core::mzidx_reader::righe(&mut *l, 0).unwrap();
+        let mut written = written_mzml(&mut l);
+        let n = written.len() as u64;
+        let from_mzml = mzlab_core::scantable::read(&mut written, n).unwrap();
+        for t in [from_reader, from_mzml] {
+            let an = if high { "HRMS" } else { "SQMS" };
+            assert_eq!(t.hr1, high);
+            assert!(t.rows.iter().all(|r| r.an == an), "{step}");
+        }
+    }
+}
+
+/// An mzXML of a Q-Orbitrap names the quadrupole and the detector: the detector is enough.
+#[test]
+fn an_image_current_detector_is_high_resolution_whatever_the_peaks() {
+    let text = String::from_utf8(mzxml(&run(), FLAT)).unwrap();
+    let mut l = open_mzxml(text.replace("Orbitrap", "quadrupole").into_bytes());
+    let from_reader = mzlab_core::mzidx_reader::righe(&mut *l, 0).unwrap();
+    let mut written = written_mzml(&mut l);
+    let n = written.len() as u64;
+    let from_mzml = mzlab_core::scantable::read(&mut written, n).unwrap();
+    for t in [from_reader, from_mzml] {
+        assert!(t.hr1 && t.rows.iter().all(|r| r.an == "FTMS"));
+    }
+}
+
+#[test]
+fn a_parent_that_comes_out_of_order_is_named() {
+    let mut scans = vec![
+        sc(10, 1, 6.0, 30, None),
+        sc(2, 2, 6.4, 12, Some(412.25)),
+        sc(7, 2, 6.8, 9, Some(520.5)),
+    ];
+    let text = |s: &[Sc]| {
+        let t = String::from_utf8(mzxml(s, FLAT)).unwrap();
+        // the first MS2 names scan 10, the second a scan the file has not
+        let t = t.replacen("<precursorMz", "<precursorMz precursorScanNum=\"10\"", 1);
+        let (a, b) = t.split_at(t.rfind("<precursorMz").unwrap());
+        a.to_string() + &b.replacen("<precursorMz", "<precursorMz precursorScanNum=\"4\"", 1)
+    };
+    for _ in 0..2 {
+        let mut l = open_mzxml(text(&scans).into_bytes());
+        let written = String::from_utf8(written_mzml(&mut l)).unwrap();
+        assert_eq!(written.matches("spectrumRef=\"scan=10\"").count(), 1);
+        assert!(!written.contains("spectrumRef=\"scan=4\""));
+        // the same with the numbers in order
+        scans[1].num = 12;
+        scans[2].num = 13;
+    }
+}
+
+#[test]
+fn tags_inside_a_cdata_section_are_text() {
+    let whole = String::from_utf8(mzxml(&run(), FLAT)).unwrap();
+    let text = "<![CDATA[ </msRun> <scan num=\"9\"> </scan> </peaks> ]]>";
+    // in the header, with the section across the blocks of the pass too, and inside a scan before its peaks
+    let across = format!(
+        "<comment><![CDATA[{}</msRun>]]></comment>",
+        "x".repeat(1 << 20)
+    );
+    let cases = [
+        whole.replacen(
+            "</dataProcessing>",
+            &format!("<comment>{text}</comment></dataProcessing>"),
+            1,
+        ),
+        whole.replacen(
+            "</dataProcessing>",
+            &format!("{across}</dataProcessing>"),
+            1,
+        ),
+        whole.replacen(
+            "<peaks",
+            &format!("<nameValue name=\"n\" value=\"v\">{text}</nameValue><peaks"),
+            1,
+        ),
+    ];
+    for t in cases {
+        let mut l = open_mzxml(t.into_bytes());
+        assert_eq!(l.samples()[0].scansioni, 5);
+        for (k, x) in run().iter().enumerate() {
+            assert_eq!(l.scan(0, k).unwrap().mz, x.mz);
+        }
+    }
+}

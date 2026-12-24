@@ -26,16 +26,17 @@
     ? `Not searched: these elements give ${f.grid} combinations, over the limit of ${f.max_grid}. Give fewer elements or lower maxima (the heavy ones count most).`
     : txt(f.error);
 
-  /** formulas/1 → the best candidate of each feature, or each spectrum candidate; `fragments` lists the explained peaks @param {any} j @returns {{head: string[], rows: string[][], fragments: {head: string[], rows: string[][]}}} */
+  /** formulas/1 → the best candidate of each feature, or each spectrum candidate; `fragments` lists the explained peaks; those that lost the Na or K of the precursor are listed but not counted in the score @param {any} j @returns {{head: string[], rows: string[][], fragments: {head: string[], rows: string[][]}}} */
   F.readFormulas = j => {
-    const frag = { head: ["Query", "Formula", "Peak m/z", "Intensity", "Fragment", "Theoretical m/z", "Error (ppm)", "Neutral loss"], rows: /** @type {string[][]} */ ([]) };
+    const frag = { head: ["Query", "Formula", "Peak m/z", "Intensity", "Fragment", "Theoretical m/z", "Error (ppm)", "Neutral loss", "In the score"], rows: /** @type {string[][]} */ ([]) };
     if (Array.isArray(j.spectra)) {
       const rows = /** @type {string[][]} */ ([]);
       for (const s of j.spectra) for (const c of s.candidates || []) {
-        rows.push([txt(s.query), fx(s.precursor, 4), txt(s.peaks), txt(c.formula), txt(c.adduct), fx(c.ppm_ion, 2), txt(c.n_explained), fx(c.frac_explained), fx(c.score)]);
-        for (const f of c.fragments || []) frag.rows.push([txt(s.query), txt(c.formula), fx(f.mz, 4), fx(f.intensity, 1), txt(f.formula), fx(f.mz_th, 4), fx(f.ppm, 2), txt(f.loss)]);
+        rows.push([txt(s.query), fx(s.precursor, 4), txt(s.peaks), txt(c.formula), txt(c.adduct), fx(c.ppm_ion, 2), txt(c.n_explained), fx(c.frac_explained), fx(c.decoy_frac), fx(c.fit), fx(c.ms1_score), fx(c.score)]);
+        for (const [list, scored] of [[c.fragments, "yes"], [c.fragments_without_metal, "no, lost the metal"]])
+          for (const f of list || []) frag.rows.push([txt(s.query), txt(c.formula), fx(f.mz, 4), fx(f.intensity, 1), txt(f.formula), fx(f.mz_th, 4), fx(f.ppm, 2), txt(f.loss), scored]);
       }
-      return { head: ["Query", "Precursor m/z", "Peaks", "Formula", "Adduct", "Error (ppm)", "Fragments explained", "Share explained", "Score"], rows, fragments: frag };
+      return { head: ["Query", "Precursor m/z", "Peaks", "Formula", "Adduct", "Error (ppm)", "Fragments explained", "Share explained", "Share by chance", "Fit with mass errors", "MS1 score", "Score"], rows, fragments: frag };
     }
     const rows = (j.features || []).map((/** @type {any} */ f) => {
       const r = f.result || {}, list = r.candidates || [], best = list.find((/** @type {any} */ c) => c.formula === r.chosen) || list[0] || {};

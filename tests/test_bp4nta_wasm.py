@@ -1,4 +1,4 @@
-"""The BP4NTA sheet: `bp4nta_sheet` of the `flowstat` .wasm (crates/mzlab-feat-wasm, feature flow_stat, through Node) gives the bytes of `mzlab-cli flow bp4nta` on the synthetic
+"""The BP4NTA sheet: `bp4nta_sheet` of the `flowtab` .wasm (crates/mzlab-feat-wasm, feature flow_tab, through Node) gives the bytes of `mzlab-cli flow bp4nta` on the synthetic
 record of tests/data/mzrun and on the pfas/1 that `table pfas` writes for the invented table and MS2 of test_pfas_wasm.py, as JSON and CSV, and the same error key on a refusal;
 the output respects docs/schemi/bp4nta-1.json. The rules are tested in crates/mzlab-core/src/bp4nta/tests.rs. Skipped on a machine without cargo, wasm-bindgen or node; in CI
 (GITHUB_ACTIONS) a missing tool FAILS `test_the_tools_are_there_in_ci`."""
@@ -22,7 +22,7 @@ def made(tmp_path_factory):
     (d / "s.mzML").write_text(mzml(), encoding="utf-8")
     (d / "notes.json").write_text(json.dumps({"chromatography": "invented C18, 10 min"}), encoding="utf-8")
     pkg = d / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_stat")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     (d / "p.json").write_text(cli("table", "pfas", str(d / "t.csv"), "--ms2", str(d / "s.mzML"), "--json").stdout, encoding="utf-8")
     return d, pkg
@@ -53,8 +53,9 @@ def test_the_pfas_rows_come_from_table_pfas_and_the_output_respects_the_schema(m
         v.validate(doc)
         assert doc["counts"]["filled"] + doc["counts"]["missing"] == len(doc["fields"])
     rows = json.loads(web(made, RECORD, d / "p.json"))["pfas"]["rows"]
-    assert [r["id"] for r in rows] == ["1", "2"] and rows[1]["pfas_level"] is None
+    assert [r["id"] for r in rows] == ["1", "2", "3"] and rows[1]["pfas_level"] is None
     assert all(r["pfas_level"] in ("4", "5b", None) and r["reasons"] for r in rows)
+    assert "possible internal standard labelled with 13C" in rows[2]["reasons"]
 
 
 def test_a_preset_is_the_same_refusal_on_both_sides(made):

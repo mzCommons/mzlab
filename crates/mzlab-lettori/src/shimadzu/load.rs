@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::labmethods::shimadzu_transitions;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, ScanEntry};
@@ -12,7 +13,7 @@ use super::mrm::{self, Channel, Traces};
 use super::product::Product;
 use super::rec::{self, Shape};
 
-const UNITS: &str = "number of detector counts";
+pub(super) const UNITS: &str = "number of detector counts";
 /// A list of at most this many m/z that repeats in at least `REPEATED_SIM` records is a SIM list.
 const SIM_POINTS: usize = 64;
 const REPEATED_SIM: u32 = 3;
@@ -26,6 +27,10 @@ pub(super) enum Fam {
     Lc,
     /// `TLM Raw Data` of a `.lcd` of a triple quadrupole (MRM).
     Tlm,
+    /// `QTFL RawData` of a `.lcd` of a Q-TOF: read by `qtof`, not here.
+    QTof,
+    /// `TTFL Raw Data` of a `.lcd` of an LCMS-IT-TOF: read by `ittof`, not here.
+    ItTof,
 }
 
 impl Fam {
@@ -34,11 +39,13 @@ impl Fam {
             Fam::Gc => "GCMS Raw Data",
             Fam::Lc => "Mass Raw Data",
             Fam::Tlm => "TLM Raw Data",
+            Fam::QTof => "QTFL RawData",
+            Fam::ItTof => super::ittof::STORAGE,
         }
     }
 }
 
-/// The kinds of data, in the order they are looked for.
+/// The kinds of data read here, in the order they are looked for.
 pub(super) fn families() -> [Fam; 3] {
     [Fam::Gc, Fam::Tlm, Fam::Lc]
 }
@@ -58,6 +65,7 @@ pub(super) struct Event {
     pub mz: (f64, f64),
 }
 
+#[derive(Default)]
 pub(super) struct Data {
     pub raw: Vec<u8>,
     /// (offset, length) in `raw` and layout of each scan of the index.
@@ -79,10 +87,11 @@ fn absent(n: &str) -> Error {
     Error::new("err.file.shimadzu").with("detail", format!("stream {n} is missing"))
 }
 
-fn u64_at(b: &[u8], i: usize) -> f64 {
+/// The TIC of record `i`, without the mark of the instrument.
+fn tic_at(b: &[u8], i: usize) -> f64 {
     b.get(8 * i..8 * i + 8)
         .and_then(|s| s.try_into().ok())
-        .map_or(0.0, |s| u64::from_le_bytes(s) as f64)
+        .map_or(0.0, |s| (u64::from_le_bytes(s) & rec::TIC_COUNTS) as f64)
 }
 
 fn moment(rt: &[u8], i: usize) -> f64 {
@@ -103,16 +112,8 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
     );
     let n = limits.ok_entries((rt.len() / 4) as u64)?;
     let mut d = Data {
-        raw: Vec::new(),
-        pos: Vec::new(),
-        indice: Vec::new(),
-        cromat: Vec::new(),
-        events: Vec::new(),
-        transitions: Vec::new(),
-        products: Vec::new(),
         records: n,
-        unreadable: 0,
-        profiles: 0,
+        ..Data::default()
     };
     let mut srm = Traces::default();
     let prints = if fam == Fam::Tlm {
@@ -140,8 +141,14 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
             q3: None,
             unit: UNITS.into(),
             time: (0..n).map(|i| moment(&rt, i)).collect(),
-            intensity: (0..n).map(|i| u64_at(&tic, i)).collect(),
+            intensity: (0..n).map(|i| tic_at(&tic, i)).collect(),
         });
+    }
+    if fam == Fam::Tlm && !srm.series.is_empty() {
+        // a run whose method cannot be read keeps its channels, told by their masses alone
+        if let Some(m) = shimadzu_transitions(ole) {
+            srm.name(&m);
+        }
     }
     let da = d.cromat.len();
     d.cromat.extend(srm.chromatograms(da));
@@ -175,7 +182,7 @@ fn tlm(
         if let Some(p) = Product::of(&r) {
             limits.ok_entries(d.indice.len() as u64 + 1)?;
             d.indice
-                .push(product_entry(&p, i, moment(rt, i), u64_at(tic, i)));
+                .push(product_entry(&p, i, moment(rt, i), tic_at(tic, i)));
             let len = mrm::end(raw, off).unwrap_or(off) - off;
             d.pos.push((off, len, Shape::default()));
             d.products.push(p);
@@ -277,7 +284,7 @@ fn scans(
             } else {
                 0
             },
-            tic: u64_at(tic, i),
+            tic: tic_at(tic, i),
             base_peak: None,
             filtro: filter,
             precursore: None,

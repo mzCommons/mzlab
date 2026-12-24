@@ -231,8 +231,17 @@ pub(crate) fn scan_or_row_kept<R: Read + Seek>(
 }
 
 /// Opens the container (indexes only: no scan is read).
-pub fn open<R: Read + Seek>(source: R) -> Result<RawFileReader> {
-    RawFileReader::open(source).map_err(|e| thermo_error(&e))
+pub fn open<R: Read + Seek>(mut source: R) -> Result<RawFileReader> {
+    RawFileReader::open(&mut source).map_err(|e| open_error(&e, &mut source))
+}
+
+/// [`thermo_error`] of a file that did not open: one refused for its version carries its header (`version_guess::head`), for the user who wants to share it.
+pub(crate) fn open_error<R: Read + Seek>(e: &opentfraw::Error, source: &mut R) -> Error {
+    let out = thermo_error(e);
+    match out.key {
+        "err.file.rawVersion" => out.with("head", crate::version_guess::head::thermo(source)),
+        _ => out,
+    }
 }
 
 /// The text of the instrument method stored in the `.raw` (the Chromeleon script with the gradient), or `None` when the file has none.

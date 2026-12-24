@@ -63,7 +63,7 @@ pub fn series_csv(table: &[u8]) -> Result<String> {
             "{},{},{},{},{}\n",
             t.id(r),
             fix(t.mz[r], 5),
-            fix(t.rt[r], 4),
+            fix(t.rt[r].max(0.0), 4), // a table of an older version may hold a time before the injection
             edge(q.as_ref().map(|q| q.rt_lo)),
             edge(q.as_ref().map(|q| q.rt_hi)),
         );

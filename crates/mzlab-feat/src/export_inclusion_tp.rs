@@ -69,16 +69,20 @@ fn from_mzfeat(bytes: &[u8]) -> Result<(Vec<Expected>, bool)> {
             continue;
         };
         let v = json::parse(text.as_bytes())?;
-        let neutral = v
-            .get("change")
+        let change = v.get("change");
+        let neutral = change
             .and_then(|c| c.get("neutral_formula"))
             .and_then(Value::str)
             .filter(|f| !f.is_empty());
         let rt = table.rt[row];
         let seen = table.mz[row];
+        // the ion the formula was read on: another ion of the family can be lighter than the neutral product in positive mode too
+        let ion = change
+            .and_then(|c| c.get("on")?.get("mz")?.f64())
+            .unwrap_or(seen);
         list.push(match neutral {
             Some(f) => {
-                sign += parse_formula(f).map_or(0.0, |p| seen - elements::mass(&p));
+                sign += parse_formula(f).map_or(0.0, |p| ion - elements::mass(&p));
                 Expected {
                     formula: f.to_string(),
                     rt,

@@ -1,16 +1,18 @@
 // @ts-strict
-// Single scans for rust-bridge.js: those of a PROFILE file come from the index; those of a centroid file, and `api/scan` / `api/scanavg` / `api/dda_window`, from slices
+// Single scans for rust-bridge.js: those of a PROFILE file come from the index (from the file when its peak table is long, scan_window.rs); those of a centroid file, and `api/scan` / `api/scanavg` / `api/dda_window`, from slices
 // of the mzML read by offset in the worker (the table of the scans of the index gives where each <spectrum> starts and ends). A refusal of the engine
 // (a scan outside the file: `{"error_key",..}`) is the answer, with status 400 as the desktop's errors; null = the route is not answered here.
 export const refusal = r => !r.dead && typeof r.error === "string" && r.error.startsWith("{") ? { status: 400, text: r.error } : null;
+/** The refusal of a route that reads the file itself when that file is gone or was replaced (`err.file.gone`); null for any other answer. */
+export const goneRefusal = r => typeof r.error === "string" && r.error.includes('"err.file.gone"') ? refusal(r) : null;
 
 // The JSON text of a single scan, or a refusal.
 async function scanRoute({ slots, rpc, stats }, k, path, query) {
   const s = slots[k];
   await s.opening;
   if (!s.idx || s.bad) return null;
-  let r = path === "/api/spectra" ? await rpc({ op: "route", slot: k, path, query }) : {};
-  if (!r.dead && !r.error && !r.info && s.blob) r = await rpc({ op: "mzmlroute", slot: k, path, query, blob: s.blob });
+  let r = s.blob ? await rpc({ op: path === "/api/mobility" ? "mobility" : "mzmlroute", slot: k, path, query, blob: s.blob }) : {};
+  if (path === "/api/spectra" && !r.dead && !r.info) { const i = await rpc({ op: "route", slot: k, path, query }); if (i.dead || i.info || !r.error) r = i; }
   if (r.error) return refusal(r);
   if (r.dead || !r.info) return null;
   stats.rust++;
@@ -46,7 +48,7 @@ async function scanBinRoute({ slots, rpc, stats }, k, query) {
   return { buf: r.buf };
 }
 
-const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
+const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window|mobility)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
 // true for the routes of single scans (and of a spectrum with a background) that do not point to a reference file
 export const hasScan = (path, q) => !q.get("ref") && (SCAN_ROUTES.test(path) || (path === "/api/spectrum" && !!q.get("bgk")));
 

@@ -11,10 +11,21 @@ if [ "${MZLAB_WASM_CDYLIB:-}" = 1 ] && [ "${1:-}" = build ]; then shift; set -- 
 # (677,599 -> 686,538 B, CI), so the other modules stay at one unit until each is measured. The caps follow the CI size lines.
 # The same for the modules that shrink by more than 1 % (bytes and gzip) with two units, measured one by one with tools/banco_cgu.py (docs/agenti/wasm-potential.md section 12,
 # WASM-CGU-2-PER-MODULE). The others (hr, table, finder-lr, attributio-all, librerie, chem, most readers, ...) grow or gain too little and stay at one unit. A module of the readers
-# or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted, flow_formula and flow_stat of the finder.
+# or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted and flow_formula of the finder.
 case " $* " in
-  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-methodview-wasm "*|*" -p mzlab-msngrafo-wasm "*|*" -p mzlab-ion-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-rawxic-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-samplepair-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-rawms2-wasm "*|*" -p mzlab-sequence-wasm "*|*" -p mzlab-rawprofile-wasm "*|*" -p mzlab-rawcomp-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-rawiso-wasm "*|*" -p mzlab-rolewords-wasm "*|*" -p mzlab-specpeak-wasm "*|*" -p mzlab-rawscan-wasm "*|*" -p mzlab-ionfacts-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-msnregole-wasm "*|*" -p mzlab-manions-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-mobility-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-msngrafo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
-  *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*|*" -p mzlab-feat-wasm "*"--features flow_stat"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
+# `raw` and `lettori-aperti` build mzlab-core at "s" (WASM-JOIN-RAW, WASM-JOIN-OPEN): 7 and 4 % smaller, the same time on real files (docs/agenti/wasm-join.md).
+case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-lettori-wasm "*"--features aperti"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
+# `search` stays at 3: at "z" it is 49 kB less after gzip, but a list of 3,000 ions or 1,000 sample names takes twice as long (docs/agenti/wasm-join.md).
+# `flowplan` and `flowtp` (one package): names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).
+# `lettori-shimadzu` and `lettori-sciexmetodo` too: 12 and 16 % smaller, 6 % slower on real files (section 16).
+case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab-lettori-wasm "*"--features shimadzu"*|*" -p mzlab-lettori-wasm "*"--features sciexmetodo"*) set -- --config 'profile.release.package.mzlab-core.opt-level="z"' "$@" ;; esac
+# "s" for modules that were over their cap: Thermo (section 17), `lettori-agilent` (20), `lettori-waters`, `formula`, `hr` and `mobility` (21); 3 to 8 % smaller. "z" saves more but the
+# method of a Thermo file and the formulas take 40 % longer. Not `lettori-sciex`: its scans take 87 % longer. The space after a feature ends its name.
+case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features waters "*|*" -p mzlab-feat-wasm "*"--features flow_formula "*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*|*" -p mzlab-mobility-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

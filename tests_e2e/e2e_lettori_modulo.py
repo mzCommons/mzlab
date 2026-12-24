@@ -39,6 +39,9 @@ for nm, flag in (("npa", True), ("npb", False)):   # two folders of one mzML eac
 (tmp / "xml").mkdir(); XTIC = mzxml_file(tmp / "xml" / "x.mzXML")
 (tmp / "xmlt").mkdir()   # the same mzXML cut in half: it opens with the scans it holds and its scanCount says how many are missing
 (tmp / "xmlt" / "x.mzXML").write_bytes((tmp / "xml" / "x.mzXML").read_bytes()[:(tmp / "xml" / "x.mzXML").stat().st_size // 2])
+(tmp / "pk").mkdir(); (tmp / "pkbad").mkdir()   # an mzPeak, and the same with one byte changed: it opens, and its row says that it is damaged
+PEAK = bytearray((Path(__file__).resolve().parents[1] / "crates/mzlab-lettori/tests/data/mzpeak/synth_chunked.mzpeak").read_bytes())
+(tmp / "pk" / "k.mzpeak").write_bytes(bytes(PEAK)); PEAK[17547] = 31; (tmp / "pkbad" / "k.mzpeak").write_bytes(bytes(PEAK))
 (tmp / "cdf").mkdir(); CTIC = cdf_file(tmp / "cdf" / "c.cdf")
 
 PORT = lib.free_port()
@@ -63,7 +66,7 @@ def opened(pg):
     pg.set_input_files("#pickdir", str(top))
     pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
     pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-    pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+    pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
 
 def page(b, query):
     pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
@@ -128,6 +131,14 @@ try:
             assert 'MS:1000130' in r["perfil"] and 'profile' in r["perfil"].lower(), "profile spectra, positive"
             assert 'spectrumList count="40"' in r["perfil"], "profile spectra"
         step("a QqQ MRM run and a Q-TOF profile run open through the module (SRM chromatograms, profile spectra)", lc_runs)
+        def engine_after_module():
+            pg = page(b, "")
+            pg.evaluate("LETTORI_MOD.probe('agilent', [{ name: 'a.d/AcqData/x', blob: new Blob(['x']) }]).catch(() => 0)"); assert pg.evaluate("LETTORI_MOD.loaded")
+            pg.set_input_files("#pickdir", str(lc_top))
+            pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2 && UPBUSY === 0", timeout=120000)
+            r = pg.evaluate("(async () => { const rb = await window.MZLAB_RUST_READY; return ['mrm.mzML', 'perfil.mzML'].map(n => [rb.isNative(n), CONV.files.has(n)]); })()")
+            assert r == [[True, False]] * 2, r
+        step("the engine reads a .D folder also when the readers module is already up: nothing is converted", engine_after_module)
         # the numpress mzML: the engine refuses it, so the page sends it to the «aperti» module with no parameter
         NP = """async () => { const rb = await window.MZLAB_RUST_READY; await new Promise(r => setTimeout(r, 300));
           const tic = await (await fetch("api/chrom?k=0&level=1")).json(), sp = await (await fetch("api/spectrum?k=0&rt0=0.9&rt1=1.1&level=1&merge=0")).json();
@@ -136,7 +147,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / folder))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             return pg.evaluate(NP)
         def numpress_opens():
             res["npa"] = one("npa"); res["npb"] = one("npb")
@@ -160,7 +171,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "npa"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             r = pg.evaluate(MZNP)
             assert r == {"writer": False, "spectra": 40, "numpress": False, "plain": True}, r
         step("a numpress mzML is read as it is (the module writes no mzML) and «Download .mzML» gives the plain one", numpress_as_is)
@@ -168,7 +179,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "npt"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn")
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             assert li.count() == 1, pg.inner_text("#flist")
             n = int(li.get_attribute("data-cvmiss")); assert 0 < n < 40, n
@@ -183,7 +194,7 @@ try:
             pg = page(b, ""); pg.set_input_files("#pickdir", str(tmp / "xmlt"))
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn")
-            pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+            pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             # the list is drawn again while the loading ends (the row can be absent for one frame): wait for the row and read its number in the same step
             wait_for_js(pg, "() => document.querySelectorAll('#flist .cvsum li[data-cvmiss]').length === 1")
@@ -195,18 +206,64 @@ try:
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
             assert 'scans' in (chip.get_attribute('title') or ''), chip.get_attribute('title')
-            assert 'file-offer' in (chip.get_attribute('href') or ''), chip.get_attribute('href')
+            # read as it is, like a cut mzML: the copy is to be made again, so the chip is no link to give the file away
+            assert chip.get_attribute('href') is None and 'Check the copy' in chip.get_attribute('title'), chip.evaluate('e => e.outerHTML')
         step("an mzXML cut in half opens with the scans it holds and its row says how many are missing", mzxml_truncated)
+        def mzpeak_damaged():
+            pg = page(b, "")
+            def load(d):
+                pg.set_input_files("#pickdir", str(tmp / d))
+                pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
+                pg.click("#opbtn")
+                pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
+            load("pkbad")
+            wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length >= 1")
+            chip = pg.locator('#dfiles [data-partial]').first
+            assert chip.inner_text() == "Damaged" and "checksum" in (chip.get_attribute("title") or ""), chip.evaluate("e => e.outerHTML")
+            assert "checksum" in pg.inner_text("#flist"), pg.inner_text("#flist")
+            pg.reload(); pg.wait_for_function("window.MZLAB_RUST_READY !== undefined", timeout=60000)
+            wait_for_js(pg, "() => document.querySelectorAll('#dfiles [data-partial]').length >= 1")
+            pg = page(b, ""); load("pk")
+            assert pg.locator('#dfiles [data-partial]').count() == 0, pg.inner_text("#dfiles")
+        step("an mzPeak with a changed byte opens and says that it is damaged, also after a reload; the whole one says nothing", mzpeak_damaged)
         def cdf_opens():
             r = one("cdf"); assert r["files"] == ["c.mzML"], r["files"]
             y = r["tic"].get("y"); assert y and len(y) == 40 and all(abs(a - b) <= 1e-4 * b for a, b in zip(y, CTIC)), (y and y[:3], CTIC[:3])
             assert r["miss"] == 0, r["miss"]
             ks = [k for k in r["sp"] if isinstance(r["sp"][k], list) and len(r["sp"][k]) > 5]; assert ks and all(len(r["sp"][k]) == 30 for k in ks), list(r["sp"])
-        step("an ANDI-MS .cdf opens in the Data view (through the «andi» module) with its TIC and a spectrum", cdf_opens)
-        def andi_module():
-            fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
-            assert "andi" in fams, asked
-        step("the «andi» module was downloaded", andi_module)
+        step("an ANDI-MS .cdf opens in the Data view (through the «aperti» module) with its TIC and a spectrum", cdf_opens)
+        def open_formats_as_they_are():
+            data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
+            # read through the module with no mzML in between; the mzPeak with UV spectra alone is converted, so its spectrum of the detector stays
+            for path, native in ((tmp / "xml" / "x.mzXML", True), (tmp / "cdf" / "c.cdf", True), (data / "synth_zstd.mzpeak", True), (data / "synth_uv.mzpeak", False),
+                         *((ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "hdf5" / n, True) for n in ("synth.mzMLb", "synth_zstd.mzMLb", "synth.mz5"))):
+                pg = page(b, ""); pg.set_input_files("#pick", str(path))
+                pg.wait_for_function("ST.files.length === 1 && E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
+                r = pg.evaluate("""async () => { const rb = await window.MZLAB_RUST_READY, n = ST.files[0].name, uv = await fetch("api/uvspec?k=0&rt0=0&rt1=1");
+                  return { native: !!rb.isNative(n), converted: CONV.files.has(n), y: (await (await fetch("api/chrom?k=0&level=1")).json()).y.length, uv: uv.ok }; }""")
+                assert r["native"] is native and r["converted"] is not native and r["y"] >= 2 and r["uv"] is not native, (path.name, r)
+                pg.context.close()
+        step("mzXML, ANDI, mzMLb, mz5 and mzPeak are read as they are, an mzPeak with UV keeps its UV spectrum", open_formats_as_they_are)
+        def given_again():
+            data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
+            names = "ST.files.map(x => x.name)"; calm = "UPBUSY === 0 && !OPENNOW.busy()"
+            for pick, path, native in (("#pick", tmp / "xml" / "x.mzXML", True), ("#pick", tmp / "cdf" / "c.cdf", True), ("#pick", data / "synth_uv.mzpeak", False), ("#pickdir", top, True)):
+                pg = page(b, ""); pg.set_input_files(pick, str(path))
+                pg.wait_for_function(f"ST.files.length === 1 && E.files.length >= 1 && {calm}", timeout=120000)
+                first = pg.evaluate(names)
+                pg.evaluate("() => { window.__seen = 0; const put = CONVROWS.add.bind(CONVROWS); CONVROWS.add = (...a) => { window.__seen++; return put(...a); }; }")
+                pg.set_input_files(pick, str(path))
+                pg.wait_for_function(f"window.__seen > 0 && {calm}", timeout=60000)
+                assert pg.evaluate(names) == first, (path.name, pg.evaluate(names))
+                if native:      # removed by mistake and given again while the removal can still be undone
+                    pg.evaluate("() => { window.__seen = 0; [...E.files].forEach(f => removeFile(f)); }")
+                    assert pg.evaluate("E.files.every(f => f.gone)")
+                    pg.set_input_files(pick, str(path))
+                    pg.wait_for_function(f"window.__seen > 0 && {calm}", timeout=60000)
+                    wait_for_js(pg, "() => E.files.some(f => !f.gone)", timeout=10000)
+                    assert pg.evaluate(names) == first, (path.name, pg.evaluate(names))
+                pg.context.close()
+        step("a file or folder given again is not listed twice, and one just removed opens again", given_again)
         def open_formats_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "aperti" in fams, asked

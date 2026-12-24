@@ -4,61 +4,6 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  /** the columns a table may carry, by the names a lab sheet is likely to use */
-  const COLS = /** @type {Record<string, RegExp>} */ ({
-    file: /^(file|filename|file name|name|sample name|sample)$/i, kind: /^(role|type|kind)$/i, time_min: /^(time|time \(min\)|time_min|minutes|min|t)$/i,
-    series: /^(series|group|condition)$/i, replicate: /^(replicate|rep)$/i,
-  });
-
-  /** the cells of a delimited text: tab, semicolon or comma (the one most frequent in the first line), quotes with doubled quotes inside @param {string} text @returns {string[][]} */
-  const cells = text => {
-    const body = text.replace(/^﻿/, ""), first = body.split(/\r?\n/, 1)[0] || "";
-    const sep = [["\t", 0], [";", 0], [",", 0]].map(([c]) => /** @type {[string, number]} */ ([c, first.split(/** @type {string} */ (c)).length])).sort((a, b) => b[1] - a[1])[0][0];
-    /** @type {string[][]} */ const out = []; let row = /** @type {string[]} */ ([]), cur = "", quoted = false;
-    for (let i = 0; i < body.length; i++) {
-      const c = body[i];
-      if (quoted) { if (c === '"') { if (body[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += c; }
-      else if (c === '"') quoted = true;
-      else if (c === sep) { row.push(cur); cur = ""; }
-      else if (c === "\n" || c === "\r") { if (c === "\r" && body[i + 1] === "\n") i++; row.push(cur); out.push(row); row = []; cur = ""; }
-      else cur += c;
-    }
-    if (cur || row.length) { row.push(cur); out.push(row); }
-    return out.filter(r => r.some(x => x.trim()));
-  };
-
-  /** a metadata table → one patch per file: `file`, and the role, minutes, series and replicate it gives; `unknown` lists the roles that are not in `kinds`, `missing` the columns it lacks @param {string} text @param {string[]} kinds
-   * @returns {{rows: Record<string, any>[], unknown: string[], error: string}} */
-  const parseMetadata = (text, kinds) => {
-    const t = cells(text || ""), head = (t[0] || []).map(h => h.trim()), at = /** @type {Record<string, number>} */ ({});
-    for (const [k, re] of Object.entries(COLS)) at[k] = head.findIndex(h => re.test(h));
-    if (at.file < 0) return { rows: [], unknown: [], error: "The table needs a column named File (or Name)." };
-    const unknown = /** @type {string[]} */ ([]), rows = t.slice(1).map(r => {
-      const o = /** @type {Record<string, any>} */ ({ file: (r[at.file] || "").trim() });
-      if (at.kind >= 0 && (r[at.kind] || "").trim()) { const k = r[at.kind].trim().toLowerCase(); if (kinds.includes(k)) o.kind = k; else if (!unknown.includes(k)) unknown.push(k); }
-      if (at.time_min >= 0 && (r[at.time_min] || "").trim() !== "" && Number.isFinite(Number(r[at.time_min]))) o.time_min = Number(r[at.time_min]);
-      if (at.series >= 0) o.series = (r[at.series] || "").trim();
-      if (at.replicate >= 0 && Number.isInteger(Number(r[at.replicate])) && Number(r[at.replicate]) > 0) o.replicate = Number(r[at.replicate]);
-      return o;
-    }).filter(o => o.file);
-    return { rows, unknown, error: rows.length ? "" : "The table has no rows." };
-  };
-  F.parseMetadata = parseMetadata;
-  F.META_HEADERS = COLS;
-
-  /** the metadata of the files open in Data with the patches of a table laid over them; files the table names but Data does not have are added from the table alone
-   * @param {any} base the current document @param {Record<string, any>[]} patches @returns {any} */
-  const applyMetadata = (base, patches) => {
-    const rows = /** @type {any[]} */ ([...(base.samples || [])]);
-    patches.forEach(p => {
-      const at = rows.findIndex(r => r.file === p.file), { file, ...rest } = p;
-      if (at >= 0) rows[at] = { ...rows[at], ...rest, ...("time_min" in rest ? { time: rest.time_min, time_confirmed: true } : {}) };
-      else rows.push({ ...F.sampleBlank(rows.length), file, ...rest, ...("time_min" in rest ? { time: rest.time_min, time_confirmed: true } : {}) });
-    });
-    return { ...base, samples: rows };
-  };
-  F.applyMetadata = applyMetadata;
-
   /** the Import card's own block: the files in Data, the buttons that add files and folders, and the metadata with its table @param {any} S */
   const importBox = S => {
     const { el } = F, box = el("div", { class: "flx-imp" }), say = el("p", { class: "fl-note", role: "status" }), table = el("div");
@@ -67,7 +12,8 @@
     const upload = el("input", { type: "file", accept: ".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", hidden: true, "aria-label": "Metadata table (CSV, TSV or XLSX)", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
       let text = "";
-      try { text = /\.xlsx$/i.test(f.name) ? await F.xlsxToText(await f.arrayBuffer()) : await f.text(); } catch (err) { say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; return; }
+      const readTbl = async (/** @type {File} */ x) => { const b = new Uint8Array(await x.arrayBuffer()); return b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); };
+      try { text = /\.xlsx$/i.test(f.name) ? await F.xlsxToText(await f.arrayBuffer()) : await readTbl(f); } catch (err) { say.textContent = `${f.name}: ${(/** @type {any} */ (err)).message || err}`; return; }
       try {
         const r = await F.metaImport(S, input, text);
         say.textContent = `${r.count} rows read from ${f.name}.` + (r.absent ? ` ${r.absent} not in Data.` : "");

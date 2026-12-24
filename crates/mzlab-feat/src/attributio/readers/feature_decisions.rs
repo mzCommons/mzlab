@@ -16,7 +16,7 @@ use crate::sortc::SortC;
 use std::collections::BTreeSet;
 
 pub use super::decision_merge::{
-    merge_decisions, same_feature, write_feature_decisions, MergeStats,
+    may_be_one, merge_decisions, owners, same_feature, write_feature_decisions, MergeStats,
 };
 
 pub const COLUMNS: [&str; 10] = [

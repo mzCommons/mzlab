@@ -1,8 +1,8 @@
 I18N.add("en", {
   "note.iso.fit.fig.title": "Isotope pattern of {ion} against the measured spectrum",
-  "note.iso.fit.fig.legend": "Score {score} ({found} of {sticks} sticks found){shift} · {scale}",
-  "note.iso.fit.fig.shift": " · M {v}",
-  "note.iso.fit.fig.noMono": " · M not found",
+  "note.iso.fit.fig.legend": "Score {score} ({found} of {sticks} sticks found){shift}, {scale}",
+  "note.iso.fit.fig.shift": ", M {v}",
+  "note.iso.fit.fig.noMono": ", M not found",
   "note.iso.fit.fig.scale.fit": "scale: least squares",
   "note.iso.fit.fig.scale.mono": "scale: on M",
   "note.iso.fit.fig.scale.top": "scale: top of the window",

@@ -11,7 +11,7 @@ from lib import ROOT
 sys.path.insert(0, str(ROOT / "tools"))
 import moduli
 LIMIT = moduli.tollerato(moduli.load_manifests()["librerie"]["tetto"])
-from lib import copy_file as lib_copy_file, write_file as lib_write_file
+from lib_copie import copy_site_file
 
 from lib import free_port; PORT = free_port()
 errs = []
@@ -36,7 +36,7 @@ if not wasm.exists():
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
 # the page of the site is a copy: make sure it is the current worker
 for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-pulizia.js", "libreria-package.js"):
-    lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
+    copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 def rec(name, prec, peaks, extra="Ion_mode: Positive\nPrecursor_type: [M+H]+\nCollision_energy: 30\nInstrument_type: QTRAP\n"):
     return f"Name: {name}\nPrecursorMZ: {prec}\n{extra}Num Peaks: {len(peaks)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in peaks) + "\n"
@@ -138,6 +138,15 @@ try:
             r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and "Spostato" not in r1["names"] and r1["massOnly"] == 1, r1
             pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
         step("an old MZL1 archive is converted once, the old files go, the search still works", migrate)
+        def migrate_big():
+            five = [{"name": f"C{i}", "prec": 200.1 + 50 * i, "pol": 1, "peaks": [(m + 7 * i, k) for m, k in PEAKS]} for i in range(5)]
+            boot(); pg.evaluate(SEED, ["grande", five, False])
+            pg.evaluate("""async () => { const h = await (await navigator.storage.getDirectory()).getFileHandle("libgrande.peaks"), w = await h.createWritable({ keepExistingData: true }); await w.truncate(200e6 + 8); await w.close(); }""")      # over the size read whole: the peaks come through the window
+            assert pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))") == [["grande", "mzlib", 5]]
+            for s in five:
+                r = pg.evaluate(SEARCH, [s["peaks"], s["prec"], 1]); assert r["names"] == [s["name"]] and r["ent"][0] > 0.99, (s["name"], r)
+            pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
+        step("a large old archive is read through a window: every spectrum keeps its own peaks", migrate_big)
         def migrate_fails():
             boot(); pg.evaluate(SEED, ["rotta", OLD, True])
             l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store || null, x.legacyError && x.legacyError.key]))")
@@ -199,11 +208,12 @@ try:
             cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/"), "quotaSize": 1 << 20})
             try:
                 got = pg.evaluate("async () => LIB.call('add', { file: window.__big }).then(() => 'ok', e => e.key)")
+                free = pg.evaluate("navigator.storage.estimate().then(s => s.quota - s.usage)")
             finally:
                 cdp.send("Storage.overrideQuotaForOrigin", {"origin": URL.rstrip("/")})
-            assert size > (1 << 20) and got == "error.quota", (size, got)
+            assert size > (1 << 20) and got == ("error.quotaWrite" if free >= size else "error.quota"), (size, got, free)
             assert not LEFT(), LEFT()
-        step("storage full: the import answers error.quota and leaves an empty root", quota_full)
+        step("storage full: the import answers error.quota (error.quotaWrite when the browser claims room) and leaves an empty root", quota_full)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

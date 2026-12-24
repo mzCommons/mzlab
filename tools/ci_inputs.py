@@ -5,7 +5,7 @@ A git failure or any error prints every flag true (the check runs). The diff use
 Rust inputs: the crates, lockfile, toolchain, vendor, cargo config, a few tools, the files the crates embed (include_str!/include_bytes!/include!) and every repository path a crate source
 names in a string literal (tests/golden, tests/dati, tests/data, mzlab/web, docs/schemi, tools/...). `core` is the same for the crates that rust-core tests only.
 `feat` is the same for mzlab-feat with the crates it depends on (the job `rust`): a change no such crate can see skips the job. `det` (the job `rust-det`) is false on every pull request:
-main runs it (2 red runs alone in 883, 19 Nov-9 Dec 2026, stat-ci; owner's choice). Shim (the page against the native engine): on a pull request only when the app's own crate or desktop.yml changed.
+main runs it (2 red runs alone in 883, 19 Nov-9 Dec 2026, stat-ci; owner's choice). Shim (the page against the native engine): on a pull request only when the app's own crate, desktop.yml or a page script its tests read by name changed.
 Site inputs: the crates (they become .wasm; the native sources of the desktop app do not: no crate depends on it and the site steps read none of them), the web interface and its data, the tools the sito-wasm-* and sito-e2e steps call (read from sito-rust.yml, then their imports and script
 calls), tools/moduli/, the toolchain files, docs/schemi/ (build_site.py copies it) and the same crate inputs."""
 import os
@@ -22,12 +22,12 @@ CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-t
 BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|vendor/|\.cargo/"
 RUST_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-    r"|tools/(controlla_rust|ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$"
+    r"|tools/(controlla_rust|ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$"
     r"|tests/(test_feat_wasm\.py|feat_wasm_node\.js|test_guardie_memoria\.py)$)"
 )
 CORE_STATIC = re.compile(
     r"(crates/(" + "|".join(c.replace("-", r"\-") for c in CORE_CRATES) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$"
-    r"|tools/(ci_binari_test|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
+    r"|tools/(ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
 )
 # the workspace crates `cargo test -p mzlab-feat` is built from (tests/test_ci_inputs.py compares them with the manifests)
 FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi", "mzlab-rawsynth")
@@ -118,7 +118,7 @@ def crates_static(crates: tuple[str, ...]) -> re.Pattern:
     """The static part of a filter narrowed to some crates: their folders, the build inputs, rust.yml and the tools its test jobs run."""
     return re.compile(
         r"(crates/(" + "|".join(map(re.escape, crates)) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-        r"|tools/(ci_binari_test|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
+        r"|tools/(ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree)\.py$)"
     )
 
 
@@ -130,6 +130,17 @@ def job_flags(files: list[str], pr: bool) -> dict[str, str]:
     return {"feat": str(feat).lower(), "det": str(not pr).lower()}
 
 
+def reaches(files: list[str], packages: tuple[str, ...], test: str) -> bool:
+    """Can the diff change what these packages build, or the test itself with the node script beside it (tests/test_x.py, tests/x_node.js)?"""
+    crates = tuple(sorted(aree.closure(set(packages)) or ()))
+    if not crates:
+        return True
+    emb, reads = crate_inputs(crates)
+    static = crates_static(crates)
+    own = {test, re.sub(r"test_(\w+)\.py$", r"\1_node.js", test)}
+    return any(f in own or static.match(f) or hits(f, emb, reads) for f in files)
+
+
 def site_flags(files: list[str], pr: bool = False) -> dict[str, str]:
     emb, reads = crate_inputs()
     tools = tool_closure()
@@ -138,9 +149,17 @@ def site_flags(files: list[str], pr: bool = False) -> dict[str, str]:
     return {"run": str(run).lower()}
 
 
+@cache
+def shim_scripts() -> frozenset[str]:
+    """The page scripts whose objects the desktop browser tests read by name (`TICPROV.scan()` -> the file with `TICPROV =`): a change there can break those tests, or what they show."""
+    names = {n for t in (ROOT / "crates/mzlab-desktop/tests").glob("*.py") for n in re.findall(r"\b([A-Z][A-Z0-9_]{3,})\.[a-zA-Z]", aree.read(t))}
+    made = re.compile(r"(?:\b(?:W|window)\.|^(?:const|let|var) )(?:" + "|".join(sorted(names)) + r")\s*=(?!=)", re.M)
+    return frozenset(p.relative_to(ROOT).as_posix() for d in ("mzlab/web", "flow", "TP_Mine") for p in (ROOT / d).rglob("*.js") if "vendor" not in p.parts and made.search(aree.read(p)))
+
+
 def shim_flags(files: list[str], pr: bool) -> dict[str, str]:
-    """The page against the native engine: on a pull request only when the app itself changed; main (app-main.yml), the night and `app-gate` of pages.yml try everything else."""
-    return {"shim": str(not pr or any(SHIM_STATIC.match(f) for f in files)).lower()}
+    """The page against the native engine: on a pull request only when the app itself or a page script its tests read changed; main (app-main.yml), the night and `app-gate` of pages.yml try everything else."""
+    return {"shim": str(not pr or any(SHIM_STATIC.match(f) or f in shim_scripts() for f in files)).lower()}
 
 
 def changed(base: str, head: str) -> list[str]:

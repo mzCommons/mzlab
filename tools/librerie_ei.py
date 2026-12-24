@@ -23,7 +23,7 @@ MONA_LC_URLS = (                                       # the two MoNA LC-MS/MS e
     ("mona-lcms-neg.zip", "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/b309b71a-e7e0-448e-b6e4-e295a3a62013"),
 )
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "5"                                            # raise when a rule below changes: the CI cache starts again
+RULES = "6"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_EQ = re.compile(r"^[ \t]*licen[cs]e[ \t]*=[ \t]*(.+?)[ \t]*$", re.M | re.I)                       # `LICENSE=CC0` (MGF); an MSP engine ignores it, so it is only checked
 LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
 LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
@@ -166,10 +166,15 @@ def first_present(h: dict[str, str], keys: tuple[str, ...]) -> str | None:
     return next((h[k] for k in keys if k in h), None)
 
 
+def names_ei(ion: str) -> bool:
+    """The lower-case ionization text names electron ionization: the word EI by itself (`EI`, `EI-B`, `EI+`, `GC-EI`), as `parse/rec.rs` reads it."""
+    return "electron" in ion or "ei" in re.split(r"[^a-z0-9]+", ion)
+
+
 def is_ei(h: dict[str, str]) -> bool:
     """The engine reads a record without precursor as GC-EI only when its ionization field says EI or its retention index is plausible (0 < RI < 20000)."""
     ion = (first_present(h, ION_KEYS) or "").strip().lower()
-    if ion == "ei" or ion.startswith(("ei-", "ei ")) or "electron" in ion:
+    if names_ei(ion):
         return True
     return 0 < number(first_present(h, RI_KEYS)) < 20000
 
@@ -241,7 +246,7 @@ def lc_verdict(rec: str) -> tuple[str, str | None, str | None]:
     if polarity(h) == 0:
         return "no polarity", lic, text
     ion = (first_present(h, ION_KEYS) or "").strip().lower()
-    if ion == "ei" or ion.startswith(("ei-", "ei ")) or "electron" in ion:
+    if names_ei(ion):
         return "EI", lic, text
     return ("keep" if has_peaks(rec) else "no peaks"), lic, text
 

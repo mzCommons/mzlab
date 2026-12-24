@@ -4,15 +4,90 @@ use crate::ionstat::quantum;
 use crate::peak1d::{outside_peaks, PEAK_RUN};
 use crate::peakq_auto::background;
 use crate::peaks::{noise_level, savgol};
+use crate::sortc::nth;
+
+/// The upper median.
+fn median(d: &mut [f64]) -> f64 {
+    nth(d, d.len() / 2)
+}
+
+/// The noise of an ion trace with a detection threshold and many zeros, exactly 0 below the threshold (GC-MS quadrupoles); `None` for any other
+/// trace. The steps between two zeros say nothing: counted, they pull the MAD to 0 as the zeros come near half of the points. Where the baseline lies
+/// on the threshold most steps go from 0 to it and back: the scatter of such a trace is at most half the threshold, whatever the MAD of two heights
+/// gives. The threshold is the smallest value, and it shows: far from 0 on the scale of the smallest step (on a counting trace it is one ion, as that
+/// step is) and either well above the noise or, down to half of it, with values piled up on it (`PILED`). A baseline cut at 0, as in MRM traces with
+/// the background taken off, has values down to 0; on an Orbitrap the threshold moves from scan to scan and no values pile up.
+pub(super) fn threshold_noise(y: &[f64]) -> Option<f64> {
+    let steps = |live: fn(f64, f64) -> bool| -> Vec<f64> {
+        (y.windows(2).filter(|w| live(w[0], w[1])))
+            .map(|w| (w[1] - w[0]).abs())
+            .collect()
+    };
+    let least = |v: &[f64]| (v.iter().filter(|v| **v > 0.0)).fold(f64::INFINITY, |a, b| a.min(*b));
+    let mad = |mut d: Vec<f64>| 1.4826 * median(&mut d) / std::f64::consts::SQRT_2;
+    let live = steps(|a, b| a != 0.0 || b != 0.0);
+    let floor = least(y);
+    if y.iter().any(|v| *v < 0.0) || live.len() as f64 > MOST_LIVE * (y.len() as f64 - 1.0) {
+        return None;
+    }
+    let above = steps(|a, b| a != 0.0 && b != 0.0);
+    if floor <= THRESHOLD * least(&above) {
+        return None;
+    }
+    let above = mad(above);
+    let count = |top: f64| y.iter().filter(|v| **v > 0.0 && **v < top).count() as f64;
+    let piled = count(1.1 * floor) >= PILED * count(f64::INFINITY);
+    let shows = floor >= 1.5 * above || (floor >= above / 2.0 && piled);
+    shows.then(|| mad(live).min(above.max(floor / 2.0)))
+}
+
+/// The smallest value of a trace with a detection threshold, in smallest steps.
+const THRESHOLD: f64 = 20.0;
+
+/// The least share of the values above 0 that lie within 10 % of a threshold that is not well above the noise.
+const PILED: f64 = 0.02;
+
+/// The largest share of steps that are not between two zeros: with fewer zeros the MAD of every step is the noise already.
+const MOST_LIVE: f64 = 0.9;
+
+/// The noise of a trace the instrument has already smoothed; `None` for any other. Its close points move together, so the first differences see a part of
+/// the scatter only and slow waves of the background pass for peaks: the scatter is read between points further apart, up to `FAR`, where it
+/// stops growing. The steps tell: two in a row go the same way in a third of the cases on white noise, in most on a smoothed trace. A short trace says
+/// nothing, since its peaks are most of it.
+pub(super) fn smoothed_noise(y: &[f64]) -> Option<f64> {
+    let (mut steps, mut along, mut last) = (0, 0, 0.0);
+    for d in y.windows(2).map(|w| w[1] - w[0]).filter(|d| *d != 0.0) {
+        steps += 1;
+        along += usize::from(d * last > 0.0);
+        last = d;
+    }
+    if steps < LONG || 100 * along < ALONG * (steps - 1) {
+        return None;
+    }
+    // each point against the middle of its two neighbours: a sloped background has no part in it
+    let far = |lag: usize| {
+        let mut apart: Vec<f64> = (y.windows(2 * lag + 1))
+            .map(|w| (w[0] - 2.0 * w[lag] + w[2 * lag]).abs())
+            .collect();
+        1.4826 * median(&mut apart) / 6.0f64.sqrt()
+    };
+    Some((1..=FAR).map(far).fold(0.0, f64::max))
+}
+
+/// The least number of steps, the least share (%) of them that go on the same way, and the largest distance (points) of `smoothed_noise`.
+const LONG: usize = 150;
+const ALONG: usize = 60;
+const FAR: usize = 6;
 
 /// The noise of a trace, twice. First the MAD noise of the first differences; when more than half the steps are equal (a flat or regular trace) their
 /// RMS instead, so the noise is never zero. Then the same noise without the peaks: where most steps are 0 (a trace that is zero between its peaks)
 /// only the steps outside the peaks count (`outside_peaks`), and at least the smallest step (one ion of a counting trace): a tall peak is not the
 /// noise of a small one.
 fn noises(y: &[f64]) -> (f64, f64) {
-    let mad = noise_level(y);
+    let (mad, cut) = (noise_level(y), threshold_noise(y));
     if mad > 0.0 {
-        return (mad, mad);
+        let noise = cut.or_else(|| smoothed_noise(y)).unwrap_or(mad);
+        return (noise, noise);
     }
     let d: Vec<f64> = y.windows(2).map(|w| w[1] - w[0]).collect();
     let rms =
@@ -26,7 +101,9 @@ fn noises(y: &[f64]) -> (f64, f64) {
     let quiet: Vec<f64> = (d.iter().zip(outside_peaks(y, &moves, PEAK_RUN + 1, 0)))
         .filter_map(|(v, keep)| keep.then_some(*v))
         .collect();
-    (all, rms(&quiet).max(least).min(all))
+    let noise = rms(&quiet).max(least).min(all);
+    // the peaks are in the RMS of every step, not in the noise above the threshold
+    (cut.map_or(all, |c| all.min(c)), noise)
 }
 
 /// The counts of one ion on a counting trace (`ionstat::quantum`, accepted); `None` for any other trace.
@@ -88,6 +165,9 @@ fn share_of_fwhm(c: &[f64]) -> usize {
 /// trace of many points a tall peak lifted the line under itself by 6 % of its height, and bent the background around it into false peaks.
 const TALL: f64 = 10.0;
 
+/// `long` of `background`: the fit of `ground` holds under peaks of many points up to here, a stiffer one leaves the solvent hump behind.
+const LONG_LR: usize = 20_000;
+
 /// What the peaks of a trace stand on.
 pub(super) struct Ground {
     pub noise: f64,
@@ -106,7 +186,7 @@ pub(super) struct Ground {
 pub(super) fn ground(y: &[f64]) -> Ground {
     let (all, noise) = noises(y);
     let plain = || {
-        let (level, above) = background(y, all, f64::INFINITY);
+        let (level, above) = background(y, all, f64::INFINITY, LONG_LR);
         Ground {
             noise: all,
             ion: None,
@@ -119,7 +199,7 @@ pub(super) fn ground(y: &[f64]) -> Ground {
     if noise <= 1e-9 {
         return plain();
     }
-    let (mut level, _) = background(y, noise, TALL * noise);
+    let (mut level, _) = background(y, noise, TALL * noise, LONG_LR);
     // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
     let least = y.iter().copied().fold(f64::INFINITY, f64::min);
     level.iter_mut().for_each(|b| *b = b.max(least));
@@ -137,7 +217,7 @@ pub(super) fn ground(y: &[f64]) -> Ground {
     let up = if ion.is_some() {
         near.iter().sum::<f64>() / k as f64
     } else {
-        *near.select_nth_unstable_by(k / 2, f64::total_cmp).1
+        median(&mut near)
     };
     level.iter_mut().for_each(|b| *b = (*b + up).max(least));
     Ground {

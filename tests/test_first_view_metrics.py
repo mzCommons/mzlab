@@ -44,11 +44,14 @@ const UPBUSY = 0, OPENNOW = {busy: () => false}, PROGRESSO = OPENNOW, innerWidth
 let now = 0, frame, survey, child;
 const performance = {now: () => now}, requestAnimationFrame = f => {frame = f};
 const document = {documentElement: {scrollWidth: 105}, addEventListener: (_, f) => f(),
-  querySelector: id => id === '#pick' ? document : id.includes('ms2') ? child : survey};
-const canvas = () => ({isConnected:true, width:50, height:50, clientWidth:50, clientHeight:50});
-const panel = {cv:canvas(), cur:1, _a:{sr:[{x:[1,2], y:[3,1]}]}, el:{dispatchEvent(){}}};
+  querySelector: () => document};
+const MouseEvent = class {};
+const canvas = () => ({isConnected:true, width:50, height:50, clientWidth:50, clientHeight:50,
+  getBoundingClientRect: () => ({left:0, top:0, height:50}), dispatchEvent() {}});
+const drawn = cv => cv && {type:'spec', cv, _a:{data:[{}]}};
+const panel = {cv:canvas(), cur:1, _a:{sr:[{x:[1,2], y:[3,1]}], X: x => x}};
 let h = {level:1, n:2, k:0, rt:1};
-window.TICPROV = {panel:() => panel, scan:() => h};
+window.TICPROV = {panel:() => panel, scan:() => h, panels:() => [panel, drawn(survey), drawn(child)].filter(Boolean)};
 const watch = """ + bench["WATCH"] + """;
 watch({selector:'#pick',cursor:false});
 now = 1; frame();

@@ -3,7 +3,7 @@
 Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https://github.com/mzCommons/mzlab/issues) is the only backlog and the only home of task specifications. No queue or prompt files exist in the repo. Record the owner, priority, prerequisites, blockers, acceptance checks and completion in the issue.
 
 ## Find and claim the work
-1. At assignment and after context loss, substitute the exact ID for TASK-ID in `gh issue list --repo mzCommons/mzlab --state all --search '"TASK-ID" in:title,body' --json number,title,state`. Read the matching issue and check the full ID in its title or checklist. Related links, prefixes and text matches alone do not identify the task.
+1. At assignment and after context loss, substitute the exact ID for TASK-ID in `gh issue list --repo mzCommons/mzlab --state all --search '"TASK-ID" in:title,body' --json number,title,state`. In the cloud `gh issue` is refused: use `gh api -X GET search/issues -f q='"TASK-ID" in:title,body is:issue repo:mzCommons/mzlab'`. Read the matching issue and check the full ID in its title or checklist. Related links, prefixes and text matches alone do not identify the task.
 2. A single issue uses `[TASK-ID] Short outcome`. A group uses `[Queue] Shared outcome` and one line per ID.
 
    ~~~markdown
@@ -15,9 +15,20 @@ Read `AGENTS.md` and `.claude/skills/dev-task/SKILL.md`. [GitHub Issues](https:/
 3. Read only the assigned issue and what it links. The issue carries the full specification (goal, files to read first, done means, out of scope). Older specifications live in the [former prompt files](https://github.com/mzCommons/mzlab/tree/9273463f062ca4517471eaed4803f5f15f0ca764/docs/coda/prompt), kept in history only. Never recreate task tables, prompt files or status files.
 4. Check current main, linked and overlapping PRs and existing reservations. Verify prerequisite outcomes on main. Leave owner decisions, missing hardware and unmet dependencies open. Reserve paths under one owner as described in `docs/agenti/pr-queue.md`. A checklist group can span several PRs. Combine items only when their outcome, changes and checks fit together.
 
+## Order of the work
+The labels hold the order; there is no list written by hand (it was #5677). First `priority:P1`, then `P2`, then `P3`. Within a priority open work on the oldest issue first and close the oldest first.
+
+The age rule is a good habit, not a gate. Leave it when lost or wrong data, or a broken site or main, cannot wait; when the oldest issue is blocked or another agent has it; or when issues on the same files are cheaper together. When an old issue cannot be finished, write in its text what is missing and who can give it.
+
+- [All P1](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Apriority%3AP1), [P1 that no agent has](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Apriority%3AP1+-label%3Aagent%3Aclaude+-label%3Aagent%3Acodex)
+- [No priority yet](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+-label%3Apriority%3AP1+-label%3Apriority%3AP2+-label%3Apriority%3AP3): give one when you take it
+- Waiting: [owner](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-owner), [real machine or file](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-mac), [blocked](https://github.com/mzCommons/mzlab/issues?q=is%3Aissue+is%3Aopen+label%3Ablocked)
+- The goal: open and view mass data of every instrument, free, with the same result in site, app and CLI. Wrong or lost data is P1.
+- Not in scope: spreadsheets of service labs, biological interpretation.
+
 ## Delivery rules
 
-- Count all active agents across tools. Limit the team to three including the coordinator. Record the reason for each branch refresh. Only a verified conflict or a required GitHub branch update warrants one.
+- Count all open chats across tools and keep them at 25 or fewer. Record the reason for each branch refresh. Only a verified conflict or a required GitHub branch update warrants one.
 - Follow `AGENTS.md` for scope, code lookup, parity, English text, privacy, checks and handoff. Deliver one reviewable PR from `origin/main` on `claude/<topic>`. The coordinator handles merge. Report the PR number, exact head, CI status and remaining work.
 - Compare site, app and CLI results byte for byte. Missing WASM tools in CI must fail the parity check. See `tests/test_flowtab_union_wasm.py`. Document any technical limit in the PR.
 - Keep CLI JSON keys and schemas stable. Test distinct exit codes. Write data to stdout and progress and errors to stderr. Provide a dry run or check where useful. Update the agent catalogs and test discovery via `commands --find WORDS --json`.
@@ -48,7 +59,7 @@ Use `Refs #NUMBER` for every group, even its last item, and for partial single t
 
 After merge, verify the result and tests for each ID on main. Update only completed checkboxes with the merged PR link. Keep partial groups open and note remaining checks. Close a group manually only after every item is verified. Reassess dependent tasks. Search for existing issues before filing follow-ups from reviews, studies or audits. Include the ID, evidence, scope, dependencies and a testable outcome. Reuse an existing issue where possible.
 
-Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. A PR whose body names an existing issue (`Refs`, `Closes`) is not reported for a Queue ID that no issue lists: the issue link carries the tracking. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
+Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. A PR whose body names an existing issue (`Refs`, `Closes`) is not reported for a Queue ID that no issue lists: the issue link carries the tracking. A merged PR is reported when it says `Closes #N` and #N is still open (GitHub does not always close it), or when it names an ID without its issue; `Refs #N` says that work is left and is not reported. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
 
 The [former task tables](https://github.com/mzCommons/mzlab/tree/d5497f9ebf448ba9091fb66524aa3912ce0c2832/docs/coda) preserve historical context only.
 

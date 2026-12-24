@@ -103,3 +103,135 @@ fn the_default_document_has_no_formation_keys_and_bad_settings_are_param_errors(
         Some("no_parent_k")
     );
 }
+
+/// A series from 1440 min on (#6943): the parent had `A` null and the product k2 0.028, both called reliable.
+#[test]
+fn a_late_series_gives_its_constants_and_a_warning() {
+    let times = [0.0, 5.0, 10.0, 20.0, 60.0];
+    let (k1, k2) = (0.6_f64, 0.2_f64);
+    let mut a = "file,id,area\n".to_string();
+    let mut cs = Vec::new();
+    for (i, t) in times.iter().enumerate() {
+        let n = format!("s{i}.mzML");
+        let prod = 1.0e5 * k1 / (k2 - k1) * ((-k1 * t).exp() - (-k2 * t).exp());
+        a += &format!("{n},parent,{}\n{n},prod,{prod}\n", 1.0e5 * (-k1 * t).exp());
+        let mut c = mzlab_core::samples::Sample::new(&n, "", i as u32 + 1);
+        c.series = "A".into();
+        c.set_time(Some(1440.0 + t), "min");
+        cs.push(c);
+    }
+    let samples = mzlab_core::samples::to_json(&cs).into_bytes();
+    let p = parse(br#"{"products":"prod","parent":"parent"}"#).unwrap();
+    let (text, warnings) = kinetics_text(p.entries(), a.as_bytes(), &samples, b"").unwrap();
+    assert!(warnings.contains(&"warn.flow.kinetics.lateStart".to_string()));
+    let doc = parse(text.as_bytes()).unwrap();
+    let n = |id: &str, k: &str| fit(&doc, id, "A").get(k).unwrap().f64().unwrap();
+    assert!((n("parent", "A") / 1.0e5 - 1.0).abs() < 1e-3);
+    assert!((n("prod", "k2") / k2 - 1.0).abs() < 0.03 && n("prod", "r2") > 0.999);
+    assert_eq!(
+        (n("parent", "t_zero"), n("prod", "t_zero")),
+        (1440.0, 1440.0)
+    );
+}
+
+/// Two series where the product falls inside the times (k2 near k1) and one where it does not decay: the ratios follow from the constants.
+#[test]
+fn the_time_of_the_maximum_is_given_over_the_half_life_of_the_parent_and_over_the_series() {
+    let n = |v: &Value, k: &str| v.get(k).unwrap().f64().unwrap();
+    let doc = run(r#"{"products":"prod;prod","parent":"parent","use_t0":false}"#).unwrap();
+    for (c, k1, k2) in SERIES {
+        let f = fit(&doc, "prod", c);
+        let half = 2.0_f64.ln() / k1;
+        let want = (k2 / k1).ln() / (k2 - k1) / half;
+        assert!((n(f, "parent_half_life") / half - 1.0).abs() < 0.02);
+        assert!(
+            (n(f, "tmax_over_half_life") / want - 1.0).abs() < 0.03,
+            "{c}"
+        );
+        assert_eq!(f.get("still_rising").unwrap().bool(), Some(false));
+        let shown = n(f, "t_max") / n(f, "parent_half_life");
+        assert!((n(f, "tmax_over_half_life") - shown).abs() < 1e-12);
+    }
+    let all = doc.get("products").unwrap().arr();
+    assert_eq!(all.len(), 1, "a product named twice is one entry");
+    let r = all[0].get("tmax_over_half_life").unwrap();
+    let (fe, cu) = (
+        n(fit(&doc, "prod", "Fe"), "tmax_over_half_life"),
+        n(fit(&doc, "prod", "Cu"), "tmax_over_half_life"),
+    );
+    assert_eq!(
+        (n(&all[0], "n_series"), n(r, "n"), n(r, "n_still_rising")),
+        (2.0, 2.0, 0.0)
+    );
+    assert!((n(r, "median") - 0.5 * (fe + cu)).abs() < 1e-12);
+    assert_eq!((n(r, "min"), n(r, "max")), (fe.min(cu), fe.max(cu)));
+    assert!(r.get("at_least").unwrap().arr().is_empty());
+}
+
+/// The last file of each series is the one at 20 min: the maxima (43 and 76 min) are not in the data yet.
+#[test]
+fn a_product_still_rising_at_the_last_time_is_a_lower_bound() {
+    let (a, _) = inputs();
+    let early = |l: &&str| {
+        ["file", "_t2.", "_t5.", "_t10.", "_t20."]
+            .iter()
+            .any(|t| l.contains(t))
+    };
+    let a = a.lines().filter(early).collect::<Vec<_>>().join("\n");
+    let mut files: Vec<(String, String, String)> = Vec::new();
+    for (c, ..) in SERIES {
+        for t in [2, 5, 10, 20] {
+            files.push((format!("{c}_t{t}.mzML"), String::new(), String::new()));
+        }
+    }
+    let s = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files)).into_bytes();
+    let p = parse(br#"{"products":"prod;ghost","parent":"parent","use_t0":false}"#).unwrap();
+    let doc = kinetics_text(p.entries(), a.as_bytes(), &s, b"").unwrap().0;
+    let doc = parse(doc.as_bytes()).unwrap();
+    for (c, k1, _) in SERIES {
+        let f = fit(&doc, "prod", c);
+        assert_eq!(f.get("still_rising").unwrap().bool(), Some(true), "{c}");
+        let got = f.get("tmax_over_half_life").unwrap().f64().unwrap();
+        assert!(
+            (got / (20.0 * k1 / 2.0_f64.ln()) - 1.0).abs() < 0.03,
+            "{c} {got}"
+        );
+    }
+    let all = doc.get("products").unwrap().arr();
+    assert_eq!(
+        all.len(),
+        1,
+        "an id with no area is not a product of the document"
+    );
+    let bounds = all[0]
+        .get("tmax_over_half_life")
+        .unwrap()
+        .get("at_least")
+        .unwrap();
+    assert_eq!(bounds.arr().len(), 3);
+}
+
+/// A parent gone at once and a product that stays: the fit puts its maximum early, at the slow end of the grid, and that is not a maximum.
+#[test]
+fn a_product_on_a_plateau_is_still_rising() {
+    let mut a = "file,id,area\n".to_string();
+    let mut files = Vec::new();
+    for t in TIMES {
+        let n = format!("Fe_t{}.mzML", t as i64);
+        let left = (-0.6 * t).exp();
+        a += &format!(
+            "{n},parent,{}\n{n},prod,{}\n",
+            1.0e6 * left,
+            1.0e6 * (1.0 - left)
+        );
+        files.push((n, String::new(), String::new()));
+    }
+    let s = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files)).into_bytes();
+    let p = parse(br#"{"products":"prod","parent":"parent","use_t0":false}"#).unwrap();
+    let doc = kinetics_text(p.entries(), a.as_bytes(), &s, b"").unwrap().0;
+    let doc = parse(doc.as_bytes()).unwrap();
+    // one series only: the names give it none
+    let f = fit(&doc, "prod", "");
+    assert!(f.get("t_max").unwrap().f64().unwrap() < 90.0);
+    assert_eq!(f.get("still_rising").unwrap().bool(), Some(true));
+}

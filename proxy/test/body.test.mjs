@@ -123,6 +123,19 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
   const tools = toolsOf("tools-demo-1.json");
   assert.equal(tools.length, 12);
   assert.deepEqual(s.allow.tools, [
+    "21eff777f24224198cb20c4bdc3cd457f8eadba41a1ab1c4d1497a94d9feff5f",
+    "1282723a8d930d41456612efe9a4d3974cfed411ee1b58178f8a34871426f2e1",
+    "1b386c43e0963bd8ee60447edbae9ba9092a20752c956c8fde90d4ae63eab3fe",
+    "63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4",
+    "defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0",
+    "154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041",
+    "cfe9f3a577e84b4561a89d02b0f7f9eb3697d78558ce828d54b1f62470dbbf5b",
+    "688e45897218db73e7779dbb163d87cf510f7f12f44383f86c9e4a0e39831fb8",
+    "b954906057f4904dd539f953cadc91112288d0ed77febd04209fbea824f9b5de",
+    "1ab68f668e949bb1ab58ba30c9b57d58f85122f388857a3e5ca3cddb3a2b399f",
+    "8705d2d692b009fc235072816445cbb1a423afc827527bd6a1d4812ee04afec6",
+    "e4914e4aab7c63a851a3ca3a4693298482773bb0fe8ec337f28dbc9fbe18850f",
+    "99e683d576579d6ded2bda571aa923496c9354ed3b4fe720339b1ca5fdaaf3ec",
     "68af3f5eced704fc61db92bd1607e7bba1f12bbb1a9b886e6739333abcca6426",
     "026de17758092af33fbaf959bd07b47873e7f51012d2f77534f0df6bcc7f5ae4",
     "a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef",
@@ -141,7 +154,7 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
     "c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff",
     "94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2",
   ]);
-  // the whole catalog (flow_run, code_export, ui_show...) is not the demo's
+  // the whole catalog (flow_run, ui_show...) is not the demo's
   // one tool of it at a time beside the demo's: all together they would only meet the size cap first
   const own = new Set(tools.map((x) => x.name));
   const extra = toolsOf("tools-1.json").filter((x) => !own.has(x.name));

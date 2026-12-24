@@ -14,7 +14,7 @@ I18N.add("en", {
   "calc.tol.plain": "Tolerance",
   "cq.unit": "Tolerance unit",
   "calc.col.da": "error (Da)",
-  "calc.add.hitDa": "{adduct} · {ppm} Da",
+  "calc.add.hitDa": "{adduct}, {ppm} Da",
   "calc.add.noneDa": "no adduct within {tol} Da",
   "icon.ad": "Adducts",
   "cq.g.combos": "Combinations of losses",

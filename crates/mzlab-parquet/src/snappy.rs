@@ -80,6 +80,7 @@ fn copy_back(out: &mut Vec<u8>, off: usize, len: usize) -> Result<()> {
 }
 
 pub(crate) fn lz4_block(b: &[u8], expected: usize) -> Result<Vec<u8>> {
+    let longer = || Error::damaged("lz4 output longer than declared");
     let (mut out, mut at) = (Vec::with_capacity(expected), 0usize);
     while at < b.len() {
         let token = b[at];
@@ -95,7 +96,11 @@ pub(crate) fn lz4_block(b: &[u8], expected: usize) -> Result<Vec<u8>> {
                 }
             }
         }
-        out.extend_from_slice(b.get(at..at.saturating_add(lit)).ok_or_else(cut)?);
+        let literals = b.get(at..at.saturating_add(lit)).ok_or_else(cut)?;
+        if lit > expected - out.len() {
+            return Err(longer());
+        }
+        out.extend_from_slice(literals);
         at += lit;
         if at >= b.len() {
             break;
@@ -114,10 +119,35 @@ pub(crate) fn lz4_block(b: &[u8], expected: usize) -> Result<Vec<u8>> {
                 }
             }
         }
-        copy_back(&mut out, off, len + 4)?;
-        if out.len() > expected {
-            return Err(Error::damaged("lz4 output longer than declared"));
+        // checked before the copy: a long match cannot grow the output past the size the header declares
+        if len + 4 > expected - out.len() {
+            return Err(longer());
         }
+        copy_back(&mut out, off, len + 4)?;
+    }
+    if out.len() != expected {
+        return Err(cut());
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_lz4_block_must_come_to_the_declared_size() {
+        let lit = [0x30, b'A', b'B', b'C'];
+        assert_eq!(lz4_block(&lit, 3).unwrap(), b"ABC");
+        assert!(lz4_block(&lit, 100).is_err(), "shorter");
+        assert!(lz4_block(&lit, 2).is_err(), "longer literals");
+        // the literal A, then a match of 4 + 6 bytes at distance 1, then the literal B
+        let run = [0x16, b'A', 1, 0, 0x10, b'B'];
+        assert_eq!(lz4_block(&run, 12).unwrap(), b"AAAAAAAAAAAB");
+        for n in [0, 1, 10, 11, 13] {
+            assert!(lz4_block(&run, n).is_err(), "{n}");
+        }
+        assert!(lz4_block(&[], 0).unwrap().is_empty());
+        assert!(lz4_block(&[], 1).is_err());
+    }
 }

@@ -146,7 +146,6 @@ fn consensus_keeps_the_common_fragments_and_drops_the_noise() {
     .unwrap();
     assert_eq!(cons.mz, vec![100.0, 150.0, 200.0]);
     assert_eq!(cons.files, 1);
-    assert_eq!(cons.prec, PREC);
     // the same numbers as the Dig HR consensus of the same scans
     let arrays: Vec<(Vec<f64>, Vec<f64>)> = sc
         .iter()
@@ -371,6 +370,7 @@ fn hypothesis(mz: f64) -> Hypothesis {
         rt_ref: None,
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 
@@ -428,7 +428,7 @@ fn network_of(product: &[(f64, f32)], o: &SpecOpts) -> Option<f64> {
         filter: None,
         generations: None,
     };
-    row_facts(&t, &reg, Some((300.0, 5.0)), &spec, &[], false).0[1].network
+    row_facts(&t, &reg, Some((300.0, 5.0)), &spec, &[], false, &[]).0[1].network
 }
 
 #[test]

@@ -10,7 +10,7 @@ use mzlab_core::error::Error;
 
 use crate::Outcome;
 
-/// Commands that decide this themselves: `sample import` has its own key for it; `file convert --out` is a folder that may be its input's folder.
+/// Commands that decide `--out` themselves: `sample import` has its own key for it; `file convert --out` is a folder that may be its input's folder.
 const OWN: &[&str] = &["sample import", "file convert"];
 
 /// `p` with symlinks and `..` resolved; a path that is not there yet is its folder plus its name.
@@ -31,6 +31,11 @@ const OUTPUTS: &[(&str, Option<&str>, Option<&str>)] = &[
     ("--report", Some("features"), Some("features-report.json")),
     ("--notes", Some("features"), None),
     ("--full", Some("raw scan"), Some("raw-scan.csv")),
+    ("--figure", Some("raw isotopes"), None),
+    ("--figure", Some("raw profile"), None),
+    ("--figure", Some("trace cascade"), None),
+    ("--log", Some("quant targets"), None),
+    ("--report", Some("file convert"), None),
 ];
 
 /// One output the line asks for: its flag, its value, and the file it writes inside a folder.
@@ -74,8 +79,7 @@ fn split<'a>(command: &str, args: &'a [String]) -> (Vec<Wanted<'a>>, Vec<&'a str
 
 /// A folder that holds one acquisition: its members are not places for an answer.
 fn is_dataset_dir(p: &Path) -> bool {
-    let n = p.to_string_lossy().to_lowercase();
-    p.is_dir() && (n.ends_with(".d") || n.ends_with(".raw"))
+    mzlab_lettori::folder::is_run(p)
 }
 
 /// The input `out` collides with: the input itself, its `.wiff`/`.wiff.scan` companion, or a path inside a `.D`/`.d`/`.raw` folder.
@@ -110,10 +114,10 @@ pub(crate) fn run(command: &str, run: fn(Vec<String>) -> Outcome, args: Vec<Stri
 /// `Some(refusal)` when the command line asks for an `--out` that is `-`, or an output (`OUTPUTS`) that would overwrite one of its inputs; nothing
 /// was written.
 pub(crate) fn check(command: &str, args: &[String]) -> Option<Outcome> {
+    let (mut wanted, inputs) = split(command, args);
     if OWN.contains(&command) {
-        return None;
+        wanted.retain(|w| w.flag != "--out");
     }
-    let (wanted, inputs) = split(command, args);
     if wanted.iter().any(|w| w.flag == "--out" && w.value == "-") {
         return Some(Outcome::fail_error(&Error::new("err.cli.out.dash")));
     }

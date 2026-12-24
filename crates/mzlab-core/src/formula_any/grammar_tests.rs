@@ -178,3 +178,25 @@ fn a_repeat_suffix_without_a_formula_is_still_an_error() {
         assert!(parse_formula_any(t).is_err(), "{t}");
     }
 }
+
+#[test]
+fn the_solvents_and_acids_of_an_adduct_are_not_read_letter_by_letter() {
+    // an invented C10H12O5 (M = 212.068473): shifts worked out by hand from the formulas
+    let m = 10.0 * C + 12.0 * H + 5.0 * O;
+    let n = 14.00307400443;
+    for (t, atoms, z) in [
+        ("[M+OAc]-", 2.0 * C + 3.0 * H + 2.0 * O, -1.0),
+        ("[M+HAc-H]-", 2.0 * C + 3.0 * H + 2.0 * O, -1.0),
+        ("[M+FA-H]-", C + H + 2.0 * O, -1.0),
+        ("[M+ACN+H]+", 2.0 * C + 4.0 * H + n, 1.0),
+        ("[M+2ACN+2H]2+", 4.0 * C + 8.0 * H + 2.0 * n, 2.0),
+        ("[M+IsoProp+H]+", 3.0 * C + 9.0 * H + O, 1.0),
+    ] {
+        let want = (m + atoms - z * E) / f64::abs(z);
+        near(parse_adduct(t).unwrap().mz(m), want);
+    }
+    // acetyl or acetate: refused, not guessed
+    for t in ["[M+Ac]-", "[M+Ac2O+H]+"] {
+        assert!(parse_adduct(t).is_none(), "{t}");
+    }
+}

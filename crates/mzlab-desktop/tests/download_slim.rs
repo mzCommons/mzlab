@@ -81,13 +81,16 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
     let srv = serve(pieces_of(&pkg, pieces.clone()));
     let t = tempfile::tempdir().unwrap();
     let folder = Folder::new(t.path().join("L"));
-    let mut phases = Vec::new();
+    let (mut phases, mut fracs) = (Vec::new(), Vec::new());
     let src = Http::with_base(&format!("http://127.0.0.1:{}/", srv.port));
     download_package(&folder, &src, &pkg, &no_cancel(), &mut |p| {
-        phases.push(p.phase)
+        phases.push(p.phase);
+        fracs.extend(p.frac);
     })
     .unwrap();
-    assert_eq!(phases.last(), Some(&Some("index")));
+    phases.dedup();
+    assert_eq!(phases, [None, Some("unpack"), Some("index")]);
+    assert!(fracs.is_sorted() && fracs[0] == 0.0 && *fracs.last().unwrap() <= 1.0);
     let got = std::fs::read(t.path().join("L/mzlab-pos.mzlib")).unwrap();
     assert_eq!(got, full, "the installed file is the complete build");
     let side: serde_json::Value = serde_json::from_slice(
@@ -130,8 +133,7 @@ fn a_catalog_with_a_wrong_full_hash_installs_nothing() {
     assert!(!t2.path().join("L/.mzlab/mzlab-pos.new").exists());
 }
 
-#[test]
-fn transport_is_checked_before_the_same_index_is_built() {
+fn compressed() -> (Package, Vec<u8>, Vec<u8>) {
     use mzlab_lib::sha256::sha256;
     let (mut pkg, pieces, full) = slim_package();
     let slim = pieces.concat();
@@ -166,6 +168,16 @@ fn transport_is_checked_before_the_same_index_is_built() {
         sha256,
         pieces: wire.pieces.clone(),
     });
+    (pkg, bytes, full)
+}
+
+#[test]
+fn transport_is_checked_before_the_same_index_is_built() {
+    let (mut pkg, bytes, full) = compressed();
+    let mut wire = pkg.clone();
+    wire.pieces
+        .clone_from(&pkg.transport.as_ref().unwrap().pieces);
+    let size = bytes.len() as u64;
     let srv = serve(pieces_of(&wire, vec![bytes]));
     let t = tempfile::tempdir().unwrap();
     let folder = Folder::new(t.path().join("L"));
@@ -180,4 +192,89 @@ fn transport_is_checked_before_the_same_index_is_built() {
         std::fs::read(t.path().join("L/mzlab-pos.mzlib")).unwrap(),
         full
     );
+}
+
+fn scores(bytes: &[u8]) -> Vec<(u32, u64, u32)> {
+    use mzlab_lib::read::{Library, CACHE_BYTES};
+    use mzlab_lib::search::{flash_scores, FlashMode, Query};
+    let lib = Library::open(bytes, CACHE_BYTES).unwrap();
+    lib.verify().unwrap();
+    let (mz, it) = lib.peaks(3).unwrap();
+    let q = Query::new(lib.rec(3).unwrap().prec, 1, &mz, &it).unwrap();
+    flash_scores(
+        &lib,
+        &q,
+        FlashMode::Open,
+        0.02,
+        std::slice::from_ref(&(0..lib.n_spectra())),
+    )
+    .unwrap()
+    .into_iter()
+    .map(|h| (h.index, h.score.to_bits(), h.pairs))
+    .collect()
+}
+
+#[test]
+fn compressed_resume_reuses_only_verified_pieces_and_preserves_search_results() {
+    use std::sync::atomic::Ordering;
+    let (mut pkg, bytes, full) = compressed();
+    let parts: Vec<_> = bytes
+        .chunks(bytes.len().div_ceil(3))
+        .map(<[u8]>::to_vec)
+        .collect();
+    let mut wire = pkg.clone();
+    wire.pieces = parts
+        .iter()
+        .enumerate()
+        .map(|(i, b)| Piece {
+            file: format!("{}/zstd/{i:03}.bin", pkg.id),
+            size: b.len() as u64,
+            sha256: sha256_hex(b),
+        })
+        .collect();
+    pkg.transport
+        .as_mut()
+        .unwrap()
+        .pieces
+        .clone_from(&wire.pieces);
+    let mut stale = parts[1].clone();
+    stale[0] ^= 1;
+    let srv = serve(pieces_of(&wire, parts));
+    let src = Http::with_base(&format!("http://127.0.0.1:{}/", srv.port));
+    let dir = tempfile::tempdir().unwrap();
+    let folder = Folder::new(dir.path().to_path_buf());
+    let file = dir.path().join("mzlab-pos.mzlib");
+    std::fs::write(&file, b"previous").unwrap();
+
+    let mut broken = pkg.clone();
+    broken.transport.as_mut().unwrap().size += 1;
+    assert_eq!(
+        download_package(&folder, &src, &broken, &no_cancel(), &mut |_| {})
+            .unwrap_err()
+            .key,
+        "lib.dl.err.catalog"
+    );
+    assert!(srv.hits.lock().unwrap().is_empty());
+
+    let stop = no_cancel();
+    let err = download_package(&folder, &src, &pkg, &stop, &mut |p| {
+        assert_eq!(p.total, bytes.len() as u64);
+        if p.piece == 2 {
+            stop.store(true, Ordering::Relaxed);
+        }
+    })
+    .unwrap_err();
+    assert_eq!(err.key, "lib.dl.err.cancelled");
+    assert_eq!(std::fs::read(&file).unwrap(), b"previous");
+    std::fs::write(dir.path().join(".mzlab/mzlab-pos.001.piece"), stale).unwrap();
+    download_package(&folder, &src, &pkg, &no_cancel(), &mut |_| {}).unwrap();
+    let hits = srv.hits.lock().unwrap();
+    for (piece, count) in wire.pieces.iter().zip([1, 2, 1]) {
+        assert_eq!(hits[&format!("/static/librerie/{}", piece.file)], count);
+    }
+    let installed = std::fs::read(file).unwrap();
+    assert_eq!(installed, full);
+    let expected = scores(&full);
+    assert!(!expected.is_empty());
+    assert_eq!(scores(&installed), expected);
 }

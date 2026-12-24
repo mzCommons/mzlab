@@ -69,10 +69,26 @@ pub(crate) fn apply<R: ReadAt, T>(
     )
 }
 
+/// The lowest raw m/z that `correct` brings to `edge` or above. `edge + d` alone can round to the other side of a stored m/z, which would then be in
+/// no slab or in two.
+fn raw_edge(edge: f64, d: f64) -> f64 {
+    let mut x = edge + d;
+    if !x.is_finite() {
+        return x;
+    }
+    while x - d < edge {
+        x = x.next_up();
+    }
+    while x.next_down() - d >= edge {
+        x = x.next_down();
+    }
+    x
+}
+
 /// The window `want` asks for in corrected m/z, as the raw stored rows hold it (offset `d`).
 pub(crate) fn raw_want(want: Want, d: f64) -> Want {
     Want {
-        mz: want.mz.map(|(a, b)| (a + d, b + d)),
+        mz: want.mz.map(|(a, b)| (raw_edge(a, d), raw_edge(b, d))),
         ..want
     }
 }
@@ -105,5 +121,31 @@ impl Stored for Shifted<'_> {
     }
     fn shift(&self, k: usize) -> f64 {
         self.offsets.get(k).copied().unwrap_or(0.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Edges just below a power of two, where the sum and the difference round on different steps.
+    #[test]
+    fn a_window_holds_the_rows_that_the_correction_puts_in_it() {
+        for k in 0..20_000 {
+            let x = 256.0 - f64::from(k) * 1.7e-7;
+            for d in [-0.0021, -1.3e-4, 0.0017, 0.35] {
+                // a slab that starts at the corrected m/z of the stored row `x` holds it, and the slab before does not
+                let mut row = [x];
+                correct(&mut row, d);
+                let want = Want {
+                    mz: Some((row[0], row[0] + 1.0)),
+                    ..Want::ALL
+                };
+                let (a, _) = raw_want(want, d).mz.unwrap();
+                assert!(x >= a, "{x} {d}");
+                let below = a.next_down();
+                assert!(below - d < row[0], "{x} {d}");
+            }
+        }
     }
 }

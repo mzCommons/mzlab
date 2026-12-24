@@ -88,7 +88,7 @@ impl System {
     }
 
     /// Density for `nel` electrons (α = ⌈nel/2⌉, β = ⌊nel/2⌋) and the entropy term.
-    fn density(&self, emo: &[f64], c: &DMatrix<f64>, nel: usize) -> (DMatrix<f64>, f64) {
+    pub(super) fn density(&self, emo: &[f64], c: &DMatrix<f64>, nel: usize) -> (DMatrix<f64>, f64) {
         let (fa, ta) = fermi(emo, nel.div_ceil(2));
         let (fb, tb) = fermi(emo, nel / 2);
         let mut cw = c.clone();
@@ -212,7 +212,7 @@ impl System {
                 .iter()
                 .map(|e| e * super::basis::EV_PER_HARTREE)
                 .collect(),
-            energy: s.energy,
+            energy: s.energy + self.fixed,
             converged,
             iterations,
             guess: Guess { x: s.x },

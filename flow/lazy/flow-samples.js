@@ -6,16 +6,35 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const TIMED = ["sample", "dark"];
 
+  /** the files open in the Data tab, each once under its own name: Data lists a file with full scan and MS2 as parts ("name#MS1", "name#MS2"), while a table and a plan know the file.
+   * "sample" is what Data gives by itself, so a part with another role speaks for the file; ranges and scans cover all the parts @returns {any[]} */
+  F.openFiles = () => {
+    const by = /** @type {Map<string, any[]>} */ (new Map());
+    for (const f of typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []) if (f && !f.gone && !f._pre && f.file) {
+      const name = String(f.file).split("#")[0]; by.set(name, [...(by.get(name) || []), f]);
+    }
+    return [...by].map(([file, parts]) => {
+      const out = { ...(parts.find(p => p.role && p.role !== "sample") || parts[0]), file };
+      if (parts.length < 2) return out;
+      for (const [k, pick] of /** @type {[string, (...v: number[]) => number][]} */ ([["rt_min", Math.min], ["mz_min", Math.min], ["rt_max", Math.max], ["mz_max", Math.max]])) {
+        const v = parts.map(p => p[k]).filter(x => x != null); if (v.length) out[k] = pick(...v);
+      }
+      for (const k of ["ms1", "ms2"]) out[k] = parts.reduce((n, p) => n + (p[k] || 0), 0);
+      if (parts.some(p => p.polarity !== parts[0].polarity)) out.polarity = "mixed";
+      return out;
+    });
+  };
+
   /** the document of the files open in the Data tab, or null when none is open */
   F.samplesFromData = () => {
-    const files = typeof E !== "undefined" && Array.isArray(E.files) ? E.files : [];
+    const files = F.openFiles();
     return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
   };
 
   /** what the files open in Data say of themselves: the polarity of all of them (±1, null for a mix or none) and the resolution of their MS1 scans ("hr", "lr", null for a mix or when unknown)
    * @returns {{polarity: number | null, resolution: string | null}} */
   F.fileNature = () => {
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file && f.kind !== "infusion") : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file && f.kind !== "infusion") : [];
     const one = (/** @type {any[]} */ a) => (a.length && a.every(x => x === a[0]) ? a[0] : null);
     const pols = open.map((/** @type {any} */ f) => (f.polarity === "negative" ? -1 : f.polarity === "positive" ? 1 : 0)).filter(Boolean);
     const res = open.map((/** @type {any} */ f) => (f.prof1 ? (f.prof1.hr ? "hr" : "lr") : null)).filter(Boolean);
@@ -45,13 +64,28 @@
     for (const [name, v] of Object.entries(F.fromFiles(step))) if (!(inst.params && name in inst.params) && v !== plain[name]) { inst.params = inst.params || {}; inst.params[name] = v; }
   };
 
+  /** The readings of Waters functions the user set in Data (`2=ms2`, docs/agenti/functions.md), written in the index step of a plan that names none, so the plan records them and the app and the
+   * command line read the files the same way @param {any} plan @returns {any} the same plan */
+  F.withReadings = plan => {
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.functions) : [];
+    const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${String(f.file).split("#")[0]}:${r}`)))].join(",");
+    if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) { (s.params ||= {}).functions = list; F.byUser(s, "functions"); }
+    return plan;
+  };
+  /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms1|ms2`, comma separated @param {string} name */
+  F.readingsOf = (text, name) => {
+    const all = [...String(text || "").matchAll(/(?:^|,)\s*(?:(.+?):)?\s*(\d+)\s*=\s*(lock|ms1|ms2)\s*(?=,|$)/g)], out = /** @type {Map<string, string>} */ (new Map());
+    for (const own of [true, false]) for (const [, file, n, r] of all) if ((own ? file === name : !file) && !out.has(n)) out.set(n, r);
+    return [...out].map(([n, r]) => `${n}=${r}`).join(",");
+  };
+
   /** the plan to run in the app and what the page tells about it: the files open in the Data tab become its scan inputs (the first placeholder input of a scan type is replaced by one input per file,
    * wired where it was; a plan that already names a Data file keeps it), `warns` lists the profile files met by a step whose chosen algorithm needs centroids. Never changes S.plan
    * @param {any} S @returns {{plan: any, names: string[], warns: string[]}} */
   F.runPlanFromData = S => {
     const plan = JSON.parse(JSON.stringify(S.plan)), warns = /** @type {string[]} */ ([]);
     for (const inst of plan.steps) { const step = F.stepOf(S.reg, inst); if (step) F.inheritNature(inst, step); }
-    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && f.file) : [];
+    const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     const held = [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
     const scan = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
     const holders = scan.filter((/** @type {any} */ i) => held.includes(i.name)), spare = scan.filter((/** @type {any} */ i) => !held.includes(i.name));
@@ -75,7 +109,7 @@
       const step = F.stepOf(S.reg, s), alg = step && F.effective(s, step).algorithm, mode = alg && alg.applicability?.spectrum_mode;
       if (Array.isArray(mode) && !mode.includes("profile")) warns.push(`${prof.length} profile file${prof.length > 1 ? "s" : ""} (${prof.map((/** @type {any} */ f) => f.name).slice(0, 3).join(", ")}${prof.length > 3 ? "…" : ""}) reach ${s.id} with ${alg.id}, which needs centroided data. Add a spectra.centroid step before index.mzidx, or pick an algorithm that takes profile data.`);
     }
-    return { plan, names, warns };
+    return { plan: F.withReadings(plan), names, warns };
   };
 
   /** keeps `doc` as the content of the sample list `input` and its SHA-256 on the input; resolves when the hash is set @param {any} S @param {any} input @param {any} doc */
@@ -90,7 +124,7 @@
   const blank = F.sampleBlank = i => ({ compound: "", concentration: null, file: "", istd: false, note: "", injection_order: i + 1, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
 
   /** the pairing that tp.dig_lr, tp.link and tp.network make of a sample list with the scan files of the plan to run, shown before the run: the op `pair` (the Rust of
-   * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `samplepair`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */
+   * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `search`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */
   F.samplesPair = async (S, doc) => {
     const I = G.I18N, t = (/** @type {string} */ k, /** @type {any} */ p) => I.t(k, p), { el } = F, note = (/** @type {string} */ text) => el("p", { class: "fl-note", role: "status", text });
     const files = F.runPlanFromData(S).plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name);

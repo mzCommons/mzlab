@@ -128,14 +128,74 @@ def _shape(y: np.ndarray, rho: float | None, floor: float, rho_min: float, drop:
     return "flat"
 
 
+def _reference_filter(m, ref, tr, factor, stat, minimum):
+    """Apply the blank filter to measured cells of each row, with reference columns as blanks."""
+    result = {"kept": [], "discarded": [], "rows": []}
+    for i, a in enumerate(m):
+        values = a[ref]
+        values = values[np.isfinite(values)]
+        level = float(values.max() if stat == "max" else values.mean()) if len(values) else None
+        threshold = None if level is None else level * factor
+        above = int(((a[tr] > threshold) & (a[tr] > 0)).sum()) if threshold is not None else 0
+        result["kept" if above >= minimum else "discarded"].append(i)
+        result["rows"].append({"blank": level, "threshold": threshold, "n_above": above})
+    return result
+
+
+def _reference_rows(m, tr, tm, groups, roles, bf, pseudo, rho_min, drop):
+    n = len(roles)
+    kept_set = set(bf["kept"])
+    # time course: role 'sample' files with a time, the start included
+    ser = sorted({tm[i] for i in range(n) if roles[i] == "sample" and tm[i] is not None})
+    cols_at = [[i for i in range(n) if roles[i] == "sample" and tm[i] == t] for t in ser]
+    lab = [str(g) if g not in (None, "") else None for g in groups] if groups is not None else [None] * n
+
+    def replicates(i0: int) -> list[int]:
+        same = [i for i in tr if (lab[i0] is not None and lab[i] == lab[i0]) or (lab[i0] is None and lab[i] is None and tm[i0] is not None and tm[i] == tm[i0])]
+        return same or [i0]
+
+    rows = []
+    for f in range(m.shape[0]):
+        a = m[f]
+        q = bf["rows"][f]
+        valid = [i for i in tr if np.isfinite(a[i])]
+        lvl, top_i = q["blank"], max(valid, key=lambda i: a[i], default=None)
+        top = float(a[top_i]) if valid else None
+        points = [(t, a[c][np.isfinite(a[c])]) for t, c in zip(ser, cols_at)]
+        times_used = [t for t, v in points if len(v)]
+        y = np.array([v.mean() for _, v in points if len(v)])
+        rho = _spearman(np.asarray(times_used), y)
+        rg = a[replicates(top_i)] if valid else np.array([])
+        rg = rg[np.isfinite(rg)]
+        mean = float(rg.mean()) if len(rg) else None
+        absent = bool(lvl <= pseudo) if lvl is not None else None
+        if lvl is None:
+            reason = "missing_reference"
+        elif not valid:
+            reason = "missing_treated"
+        elif f in kept_set:
+            reason = "absent_in_reference" if absent else "above_threshold"
+        else:
+            reason = "no_signal" if top <= 0 else ("below_reference" if q["n_above"] == 0 else "too_few_files")
+        rows.append({"ref_level": lvl, "threshold": q["threshold"], "treated_max": top, "max_file": top_i,
+                     "ratio": None if not lvl or top is None else top / lvl,
+                     "log2fc": _log2fc(top, lvl, pseudo) if lvl is not None and valid else None,
+                     "absent_in_reference": absent, "n_above": q["n_above"], "n_treated": len(valid),
+                     "shape": _shape(y, rho, pseudo, rho_min, drop), "rho": rho,
+                     "t_max": float(times_used[int(np.argmax(y))]) if len(y) and y.max() > 0 else None,
+                     "rep_mean": mean, "rep_cv": float(rg.std(ddof=1) / mean * 100) if len(rg) > 1 and mean > 0 else None,
+                     "rep_n_detected": int((rg > 0).sum()), "rep_n": len(rg), "kept": f in kept_set, "reason": reason})
+    return ser, rows
+
+
 def reference_difference(table, roles: list[str], times: list, groups: list | None = None, reference: list[int] | None = None,
                          factor: float = 3.0, ref_stat: str = "max", min_detect: int = 1, pseudo: float | None = None,
-                         floor: float = FLOOR, rho_min: float = 0.5, drop: float = 0.5) -> dict:
+                         floor: float = FLOOR, rho_min: float = 0.5, drop: float = 0.5, *, available=None) -> dict:
     """Difference of every feature of a table (features x files, areas) from a reference: numbers to sort and filter, never a verdict.
 
     reference: column indices chosen by the user; None = `default_reference` (time <= 0, blank, dark). Treated = the other files whose role
     is not blank / dark / qc / standard. A missing area (None / NaN / negative) is 0. times: minutes or None. groups: replicate label per file
-    (None = files with the same time are replicates).
+    (None = files with the same time are replicates). False in the optional availability mask excludes an unmeasured cell entirely.
     Per feature: ref_level (maximum or mean of the reference areas), treated_max and its file, ratio = treated_max / ref_level (None when
     the level is 0), log2fc = log2((treated_max + pseudo) / (ref_level + pseudo)) with pseudo = 3 x the median of the positive areas of the
     blank files (else of the reference files, else `floor`; never under `floor`) unless given, absent_in_reference (level <= pseudo), shape
@@ -148,6 +208,11 @@ def reference_difference(table, roles: list[str], times: list, groups: list | No
     if not factor >= 0 or min_detect < 1 or not floor >= 0 or (pseudo is not None and not pseudo >= 0):
         raise UserError("err.stat.blank.param", text="factor must be >= 0 and the minimum of detections >= 1")
     m = _matrix(table)
+    if available is not None:
+        mask = np.asarray(available, dtype=bool)
+        if mask.shape != m.shape:
+            raise UserError("err.stat.ref.shape", text="availability must match the table")
+        m[~mask] = np.nan
     n = len(roles)
     if len(times) != n or (m.shape[0] and m.shape[1] != n) or (groups is not None and len(groups) != n):
         raise UserError("err.stat.ref.shape", text="the table, the roles and the times must have one entry per file")
@@ -172,46 +237,8 @@ def reference_difference(table, roles: list[str], times: list, groups: list | No
                 pseudo, src = max(float(floor), NOISE_FACTOR * float(np.median(pos))), name
                 break
     pseudo = float(pseudo)
-    # kept / discarded: the blank filter with the reference as the blank
-    r2 = ["dark"] * n
-    for i in ref:
-        r2[i] = "blank"
-    for i in tr:
-        r2[i] = "sample"
-    bf = blank_filter(m.tolist(), r2, factor, ref_stat, min_detect) if m.shape[0] else {"kept": [], "discarded": [], "rows": []}
-    kept_set = set(bf["kept"])
-    # time course: role 'sample' files with a time, the start included
-    ser = sorted({tm[i] for i in range(n) if roles[i] == "sample" and tm[i] is not None})
-    cols_at = [[i for i in range(n) if roles[i] == "sample" and tm[i] == t] for t in ser]
-    tx = np.array(ser, float)
-    lab = [str(g) if g not in (None, "") else None for g in groups] if groups is not None else [None] * n
-
-    def replicates(i0: int) -> list[int]:
-        same = [i for i in tr if (lab[i0] is not None and lab[i] == lab[i0]) or (lab[i0] is None and lab[i] is None and tm[i0] is not None and tm[i] == tm[i0])]
-        return same or [i0]
-
-    rows = []
-    for f in range(m.shape[0]):
-        a = m[f]
-        q = bf["rows"][f]
-        lvl, top_i = float(q["blank"]), max(tr, key=lambda i: a[i])
-        top = float(a[top_i])
-        y = np.array([a[c].mean() for c in cols_at])
-        rho = _spearman(tx, y)
-        rg = a[replicates(top_i)]
-        mean = float(rg.mean())
-        absent = lvl <= pseudo
-        if f in kept_set:
-            reason = "absent_in_reference" if absent else "above_threshold"
-        else:
-            reason = "no_signal" if top <= 0 else ("below_reference" if q["n_above"] == 0 else "too_few_files")
-        rows.append({"ref_level": lvl, "threshold": q["threshold"], "treated_max": top, "max_file": int(top_i),
-                     "ratio": None if lvl == 0 else top / lvl, "log2fc": _log2fc(top, lvl, pseudo),
-                     "absent_in_reference": bool(absent), "n_above": q["n_above"], "n_treated": len(tr),
-                     "shape": _shape(y, rho, pseudo, rho_min, drop), "rho": rho,
-                     "t_max": float(ser[int(np.argmax(y))]) if len(y) and y.max() > 0 else None,
-                     "rep_mean": mean, "rep_cv": float(rg.std(ddof=1) / mean * 100) if len(rg) > 1 and mean > 0 else None,
-                     "rep_n_detected": int((rg > 0).sum()), "rep_n": len(rg), "kept": f in kept_set, "reason": reason})
+    bf = _reference_filter(m, ref, tr, factor, ref_stat, min_detect)
+    ser, rows = _reference_rows(m, tr, tm, groups, roles, bf, pseudo, rho_min, drop)
     return {"reference": ref, "reference_rule": "explicit" if explicit else "metadata", "treated": tr, "times": ser,
             "kept": bf["kept"], "discarded": bf["discarded"], "rows": rows,
             "params": {"factor": float(factor), "ref_stat": ref_stat, "min_detect": int(min_detect), "pseudo": pseudo, "pseudo_source": src,

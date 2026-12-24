@@ -34,6 +34,13 @@ def nomi(version: str) -> dict[str, str]:
         "cli_mac_intel": "mzlab-cli-macos-x86_64",
         "cli_win": "mzlab-cli-windows-x86_64.exe",
         "cli_win_arm": "mzlab-cli-windows-aarch64.exe",
+        # The same binaries compressed (tools/package_indexes.py pack): what a person or install.sh downloads.
+        "cli_x86_64_gz": "mzlab-cli-linux-x86_64.gz",
+        "cli_aarch64_gz": "mzlab-cli-linux-aarch64.gz",
+        "cli_mac_gz": "mzlab-cli-macos-aarch64.gz",
+        "cli_mac_intel_gz": "mzlab-cli-macos-x86_64.gz",
+        "cli_win_zip": "mzlab-cli-windows-x86_64.zip",
+        "cli_win_arm_zip": "mzlab-cli-windows-aarch64.zip",
         "sito": p + "sito.zip",
         # the library packages of the site for an app with no internet (it installs them from this file: docs/agenti/libraries.md)
         "librerie": f"mzLab-libraries-{version}.zip",
@@ -54,11 +61,13 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         f"| Mac, Apple silicon (M1 or later) and Intel | [Disk image (.dmg)]({url('mac')}) (one file for both) |\n"
         f"| Linux, Intel or AMD (x86_64) | [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n"
         "| Linux, ARM64 | command line only (below) |\n\n"
-        f"Command line for AI agents and servers (static Linux binaries, any distro): [`{n['cli_x86_64']}`]({url('cli_x86_64')}) · "
-        f"[`{n['cli_aarch64']}`]({url('cli_aarch64')}); macOS (unsigned): [`{n['cli_mac']}`]({url('cli_mac')}) on Apple silicon · "
-        f"[`{n['cli_mac_intel']}`]({url('cli_mac_intel')}) on Intel (macOS 10.12 or later); Windows 10 or 11 (unsigned): "
-        f"[`{n['cli_win']}`]({url('cli_win')}) on Intel or AMD · [`{n['cli_win_arm']}`]({url('cli_win_arm')}) on ARM; "
-        "verify with `SHA256SUMS`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
+        f"Command line for AI agents and servers (static Linux binaries, any distro): [`{n['cli_x86_64_gz']}`]({url('cli_x86_64_gz')}) · "
+        f"[`{n['cli_aarch64_gz']}`]({url('cli_aarch64_gz')}); macOS (unsigned): [`{n['cli_mac_gz']}`]({url('cli_mac_gz')}) on Apple silicon · "
+        f"[`{n['cli_mac_intel_gz']}`]({url('cli_mac_intel_gz')}) on Intel (macOS 10.12 or later); Windows 10 or 11 (unsigned): "
+        f"[`{n['cli_win_zip']}`]({url('cli_win_zip')}) on Intel or AMD · [`{n['cli_win_arm_zip']}`]({url('cli_win_arm_zip')}) on ARM; "
+        "verify with `SHA256SUMS`, unpack with `gunzip FILE.gz`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
+        "The same programs not compressed, for scripts that already use these names: "
+        + " · ".join(f"[`{n[k]}`]({url(k)})" for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win", "cli_win_arm")) + ".\n\n"
         f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
         f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
         f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "

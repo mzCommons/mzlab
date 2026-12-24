@@ -7,11 +7,9 @@ use wasm_bindgen::prelude::*;
 
 mod dad;
 mod json_text;
-#[cfg(feature = "sciex")]
+#[cfg(any(feature = "sciex", feature = "waters", feature = "thermo"))]
 pub use dad::*;
-#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
 mod convert;
-#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
 pub use convert::*;
 pub mod session;
 use session::Sessions;
@@ -209,7 +207,7 @@ pub fn family() -> String {
     mzlab_lettori::famiglia().into()
 }
 
-/// What the module sees in a dataset: `{format, samples:[{id,name,scans}], reasons:[...]}` (a SCIEX pair counts the scans of sample 0 only, the others say 0). The `reasons` say what the engine's reader would not give: `"srm"` (SRM only
+/// What the module sees in a dataset: `{format, samples:[{id,name,scans}], reasons:[...]}` (a SCIEX pair is not counted: 0). The `reasons` say what the engine's reader would not give: `"srm"` (SRM only
 /// as scans), `"pda"` (UV traces), `"variant"` (a file whose points the engine would misread: an Agilent `.D` QqQ MRM or Q-TOF profile or flight times, a SCIEX file of the 3200 reader). The module links no reader of the engine, so it cannot say whether the engine would have opened the file: the page knows.
 #[wasm_bindgen]
 pub fn probe(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<String, JsValue> {
@@ -253,7 +251,7 @@ pub fn probe(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<Stri
     Ok(o.0)
 }
 
-/// The reader of `fs` for `probe`: a SCIEX pair builds the index of sample 0 only (`open_solo`), the method of the others is enough for `reasons`;
+/// The reader of `fs` for `probe`: a SCIEX pair is judged from the block heads of sample 0 and the methods of the others (`open_probe`);
 /// any other set opens as `open`.
 fn open_probe(
     #[cfg_attr(not(any(feature = "sciex", feature = "tutte")), allow(unused_mut))] mut fs: FileSet,
@@ -261,7 +259,7 @@ fn open_probe(
     #[cfg(any(feature = "sciex", feature = "tutte"))]
     if mzlab_lettori::riconosci(&mut fs).is_some_and(|v| v.id == mzlab_core::wiff::reader::ENTRY.id)
     {
-        return mzlab_lettori::finite::wiff_sample(fs, &Limits::sito(), 0);
+        return mzlab_core::wiff::reader::open_probe(fs, &Limits::sito());
     }
     mzlab_lettori::open(fs, &Limits::sito())
 }
@@ -283,8 +281,14 @@ pub fn open(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<u32, 
     open_members(Members::new(names, sizes, read)?.fileset())
 }
 /// `open` with the SHA-1 of each member when the page took it while copying the file (empty text: unknown): the header of the mzML uses it instead of
-/// reading the file again. Only the `thermo` module has it (the other readers take their SHA-1 themselves).
-#[cfg(feature = "thermo")]
+/// reading the file again.
+#[cfg(any(
+    feature = "thermo",
+    feature = "aperti",
+    feature = "agilent",
+    feature = "waters",
+    feature = "bruker"
+))]
 #[wasm_bindgen]
 pub fn open_with_sha1(
     names: js_sys::Array,
@@ -348,6 +352,18 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
 }
 #[rustfmt::skip] #[wasm_bindgen] pub fn scan_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.scan_extra(h, c as usize, k as usize)) } // `transport::encode_extra`: the engine writes the header this reader would write
 #[rustfmt::skip] #[wasm_bindgen] pub fn row_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.row_extra(h, c as usize, k as usize)) } // `scan_extra` less what no row of the `.mzidx` reads
+/// The profile a Thermo `.raw` keeps beside its centroids (`transport::encode_scan`); undefined for a scan without one.
+#[cfg(feature = "thermo")]
+#[wasm_bindgen]
+pub fn scan_profile(h: u32, c: u32, k: u32) -> Result<Option<Vec<u8>>, JsValue> {
+    with_sessions(|s| s.scan_profile(h, c as usize, k as usize))
+}
+/// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
+#[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
+#[wasm_bindgen]
+pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
+    with_sessions(|s| s.frame(h, c as usize, k as usize))
+}
 #[wasm_bindgen]
 pub fn scan_header(h: u32, c: u32, k: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.scan_header(h, c as usize, k as usize))
@@ -384,4 +400,5 @@ pub fn read_report(h: u32, c: u32) -> Result<String, JsValue> {
 pub fn file_header(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.file_header(h, c as usize))
 }
+#[rustfmt::skip] #[wasm_bindgen] pub fn table_header(h: u32, c: u32) -> Result<String, JsValue> { with_sessions(|s| s.table_header(h, c as usize)) } // what the scan table reads of it, for the index builder
 #[rustfmt::skip] #[wasm_bindgen] pub fn close(h: u32) { SESSIONS.with(|s| s.borrow_mut().close(h)); }

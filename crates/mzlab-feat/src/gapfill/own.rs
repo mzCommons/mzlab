@@ -13,13 +13,13 @@ const VALLEY: f64 = 0.5;
 
 /// Another ion with the m/z of the row: where its peak is in this file (`held`), or where it is expected.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Rival {
+pub(crate) struct Rival {
     pub rt: f64,
     pub held: bool,
 }
 
 /// The ions of the table by m/z with their place in one file.
-pub(super) struct Rivals {
+pub(crate) struct Rivals {
     /// (m/z, row, place), by m/z.
     ions: Vec<(f64, usize, Rival)>,
 }

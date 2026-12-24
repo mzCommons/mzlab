@@ -114,7 +114,6 @@ fn lc_dir() -> Option<PathBuf> {
 /// The profile spectra of a Q-TOF run (`MSProfile.bin`: flight times, and the mass calibration of each scan) against the profile mzML of msconvert. The two are not
 /// the same points: msconvert writes a thinned profile (37 000 of 293 000 samples, zeros dropped) with intensities it interpolated. What must agree: the scans (time,
 /// level, polarity), and for the strongest points of msconvert the nearest sample of ours, within 12 ppm in m/z and 10 % in height.
-#[cfg(feature = "estesi")]
 #[test]
 fn qtof_profile_run_matches_msconvert() {
     let Some(root) = lc_dir() else {
@@ -141,7 +140,7 @@ fn qtof_profile_run_matches_msconvert() {
         let files = Files {
             ms_scan: &scan,
             ms_scan_xsd: xsd.as_deref(),
-            ms_peak_len: peak.len() as u64,
+            ms_profile_len: peak.len() as u64,
             ms_ts: ts.as_deref(),
             ..Default::default()
         };

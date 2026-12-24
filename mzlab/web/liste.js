@@ -765,6 +765,7 @@ const LISTE = (() => {
       }
 
       // infinite scroll: a chunk of rows at a time, the next one when the end of the table comes into view; the count follows what is on screen
+      // the page is the root, not the table box: in a place where the box grows with its rows its own end is always inside it, and every row would load
       let n = 0;
       const more = () => {
         const next = items.slice(n, n + CHUNK);
@@ -775,7 +776,7 @@ const LISTE = (() => {
         elTbody.insertAdjacentHTML("beforeend", rows + tail);
         if (elCount) elCount.textContent = cut ? I18N.t("lst.count.cut", { n, m: items.length }) : I18N.t("lst.count", { n: items.length });
         const sentinel = elTbody.querySelector("#lst-more");
-        if (sentinel) { moreObs?.disconnect(); moreObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { root: elWrap }); moreObs.observe(sentinel); }
+        if (sentinel) { moreObs?.disconnect(); moreObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }); moreObs.observe(sentinel); }
       };
       more();
     }

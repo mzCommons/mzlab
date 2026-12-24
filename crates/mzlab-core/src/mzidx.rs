@@ -10,7 +10,7 @@ use std::io::{Cursor, Seek, SeekFrom, Write};
 
 use crate::error::{Error, Result};
 use crate::mzidx_order::sort_buckets;
-use crate::mzidx_spill::{align, read_parts, Parts, Spill};
+use crate::mzidx_spill::{align, read_parts, Parts, Run, Spill};
 use crate::mzml::Spectrum;
 mod crc;
 mod late;
@@ -33,7 +33,7 @@ pub trait Output {
 }
 
 fn io_error(e: std::io::Error) -> Error {
-    Error::new("err.file.index").with("detail", e)
+    Error::io("err.file.index", e)
 }
 
 impl<W: Write + Seek> Output for W {
@@ -202,9 +202,9 @@ trait Sect {
     /// The round is filled from the scratch file: its partitions come one after the other, so a peak whose bucket changed by the 32-bit rounding can
     /// come before the peaks of earlier scans; equal m/z are then ordered by scan, as a round filled in scan order has them.
     fn per_scan(&mut self);
-    fn fill(&mut self, sp: &Spectrum, pos: u32) -> Result<()>;
-    /// The same for one peak (a peak read back from the scratch file).
-    fn fill_pk(&mut self, mz: f64, it: f64, pos: u32) -> Result<()>;
+    fn fill(&mut self, sp: &Spectrum, pos: u32);
+    /// The same for a run of its peaks read back from the scratch file.
+    fn fill_run(&mut self, run: &Run, pos: u32);
     /// Sorts what the section holds (the round `[lo, hi)`) and writes it.
     fn flush(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
     fn finish(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
@@ -362,31 +362,13 @@ impl<T: Num> Sect for Sec<T> {
         self.per_scansione = true;
     }
 
-    fn fill(&mut self, sp: &Spectrum, pos: u32) -> Result<()> {
-        for (j, &mz) in sp.mz.iter().enumerate() {
-            self.fill_pk(mz, sp.intensity_f64(j), pos)?;
-        }
-        Ok(())
+    #[allow(clippy::indexing_slicing)] // `place` asks for the peaks below the length it is given
+    fn fill(&mut self, sp: &Spectrum, pos: u32) {
+        self.place(sp.mz.len(), pos, &|j| (sp.mz[j], sp.intensity_f64(j)));
     }
 
-    #[inline]
-    fn fill_pk(&mut self, mz: f64, it: f64, pos: u32) -> Result<()> {
-        let p = Peak {
-            mz: T::from64(mz),
-            it: T::from64(it),
-            pos,
-        };
-        let b = bucket(p.mz.to64());
-        if b >= self.lo
-            && b < self.hi
-            && let Some(c) = self.cursor.get_mut(b)
-        {
-            if let Some(slot) = self.round.get_mut(*c) {
-                *slot = p;
-            }
-            *c += 1;
-        }
-        Ok(())
+    fn fill_run(&mut self, run: &Run, pos: u32) {
+        self.place(run.len(), pos, &|j| run.peak(j));
     }
 
     fn flush(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()> {
@@ -482,34 +464,6 @@ impl Group {
             .map(|p| (p.mz.to64(), p.it.to64(), p.pos))
     }
 
-    /// One peak: counted, then kept (`keep`) or sent to the scratch file (`scorta`, when there is one).
-    #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // `bucket` is below `NB`; `f32` peaks are what the section writes
-    fn put(
-        &mut self,
-        keep: bool,
-        Peak { mz, it, pos }: Peak<f64>,
-        scorta: Option<(&mut Parts, &mut dyn Spill)>,
-    ) -> Result<()> {
-        self.counts[bucket(mz)] += 1;
-        if self.level == 1 {
-            self.counts32[bucket(f64::from(mz as f32))] += 1;
-        }
-        if self.f32 {
-            // the values the section writes (`Num::from64`); the scratch file splits them by the bucket of the rounded m/z
-            let (mz, it) = (mz as f32, it as f32);
-            if keep {
-                self.kept32.push(Peak { mz, it, pos });
-            } else if let Some((parti, spill)) = scorta {
-                parti.push32(spill, mz, it, pos)?;
-            }
-        } else if keep {
-            self.kept.push(Peak { mz, it, pos });
-        } else if let Some((parti, spill)) = scorta {
-            parti.push(spill, mz, it, pos, self.level == 1)?;
-        }
-        Ok(())
-    }
-
     fn held(&self) -> usize {
         // capacity, not length: a vector that doubles holds up to twice what it uses
         self.kept.capacity() * std::mem::size_of::<Peak<f64>>()
@@ -579,12 +533,8 @@ impl<'a> First<'a> {
                 reserve(&mut g.kept, n)?;
             }
         }
-        for j in 0..n {
-            let spill = self.spill.as_deref_mut().map(|s| s as &mut dyn Spill);
-            let scorta = self.parts.as_mut().zip(spill);
-            let (mz, it) = (sp.mz[j], sp.intensity_f64(j));
-            g.put(self.keep, Peak { mz, it, pos }, scorta)?;
-        }
+        let spill = self.spill.as_deref_mut().map(|s| s as &mut dyn Spill);
+        g.put(self.keep, (sp, pos), self.parts.as_mut().zip(spill))?;
         g.n += n as u64;
         self.visti += 1;
         self.too_dense()?;
@@ -602,46 +552,9 @@ impl<'a> First<'a> {
     }
 }
 
-/// The budget ran out with a scratch file: what is kept goes to it in the order of the scans (the groups merged by scan number), and the next scans follow it.
-#[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the groups just counted; `f32` groups hold widened `f32` values
-fn start(groups: &mut [Group], sp: &mut dyn Spill) -> Result<Parts> {
-    let mut counts = vec![0u64; NB];
-    for g in groups.iter() {
-        for (c, &x) in counts.iter_mut().zip(&g.counts) {
-            *c += u64::from(x);
-        }
-    }
-    let mut parts = Parts::new(&counts);
-    let mut next = vec![0usize; groups.len()];
-    loop {
-        // the group whose next scan comes first (the first group on a tie); its peaks of that scan follow one another, so they go as a run
-        let mut best: Option<(usize, u32)> = None;
-        for (i, g) in groups.iter().enumerate() {
-            if let Some(p) = g.peak(next[i])
-                && best.is_none_or(|(_, b)| p.2 < b)
-            {
-                best = Some((i, p.2));
-            }
-        }
-        let Some((i, pos)) = best else {
-            break;
-        };
-        while let Some((mz, it, p)) = groups[i].peak(next[i]) {
-            if p != pos {
-                break;
-            }
-            next[i] += 1;
-            if groups[i].f32 {
-                // the kept values are `f32` widened: narrowing them back is exact
-                parts.push32(sp, mz as f32, it as f32, pos)?;
-            } else {
-                parts.push(sp, mz, it, pos, groups[i].level == 1)?;
-            }
-        }
-    }
-    Ok(parts)
-}
-
+mod runs;
+mod start;
+use start::start;
 #[cfg(test)]
 mod tests_start;
 
@@ -714,11 +627,16 @@ pub fn build_with_spill(
         let read = pass(&mut on);
         failure.map_or(read, Err)?;
     }
-    build_after(table, before, pass, out, budget, nativo, late_source)
+    build_after(table, before, pass, out, budget, nativo, late_source, None)
 }
 
+/// Writes the scan rows at an offset of the index and says how long they are.
+pub(crate) type RowsTo<'a> = &'a mut dyn FnMut(&mut dyn Output, u64) -> Result<u64>;
+
 /// The rest of the build once pass 1 has run (`prima`, which counted `table.level.len()` scans): the layout, the arrays of the scans and the peaks,
-/// in rounds of buckets decoded again by `pass` when they did not fit.
+/// in rounds of buckets decoded again by `pass` when they did not fit. `rows` writes the scan rows at an offset, before the peaks are loaded, and returns their
+/// length: a reader's rows are then freed instead of standing in `table.scans_json` (empty) through the build.
+#[allow(clippy::too_many_arguments)]
 #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the table, checked against `n_scans`
 pub(crate) fn build_after(
     table: &ScanTable,
@@ -728,6 +646,7 @@ pub(crate) fn build_after(
     budget: usize,
     nativo: bool,
     late_source: Option<&mut dyn FnMut() -> Result<String>>,
+    rows: Option<RowsTo<'_>>,
 ) -> Result<Stats> {
     let (version, flags) = if nativo {
         (5u32, crate::idxread::READER_FLAG)
@@ -859,6 +778,9 @@ pub(crate) fn build_after(
         out.write_at(s.off.scan_ids, &ids)?;
     }
 
+    let scans_off = pos;
+    let early = rows.map(|write| write(out, scans_off)).transpose()?;
+
     // -- the peaks, in rounds of buckets
     if keep {
         for (s, sec) in infos.iter().zip(secs.iter_mut()) {
@@ -904,33 +826,25 @@ pub(crate) fn build_after(
                     sec.begin_round(lo, hi)?;
                 }
                 let mut seen = 0usize;
-                let mut failure: Option<Error> = None;
                 if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
                     // the peaks are in the scratch file: no decoding
                     secs.iter_mut().for_each(|s| s.per_scan());
-                    read_parts(p, sp, lo, hi, &mut |mz, it, pos| {
-                        member[pos as usize]
-                            .iter()
-                            .try_for_each(|&(si, q)| secs[si].fill_pk(mz, it, q))
+                    read_parts(p, sp, lo, hi, &mut |run| {
+                        let of = &member[run.pos as usize];
+                        of.iter().for_each(|&(si, q)| secs[si].fill_run(run, q));
                     })?;
                 } else {
                     let mut on = |sp: Spectrum| {
-                        if failure.is_some() || seen >= n_scans {
+                        if seen >= n_scans {
                             return;
                         }
                         for &(si, pos) in &member[seen] {
-                            if let Err(e) = secs[si].fill(&sp, pos) {
-                                failure = Some(e);
-                                return;
-                            }
+                            secs[si].fill(&sp, pos);
                         }
                         seen += 1;
                     };
                     pass(&mut on)?;
                     passes += 1;
-                }
-                if let Some(e) = failure {
-                    return Err(e);
                 }
                 for (s, sec) in infos.iter().zip(secs.iter_mut()) {
                     sec.flush(out, &s.off)?;
@@ -944,8 +858,13 @@ pub(crate) fn build_after(
     }
 
     // -- the tables, the metadata and last the header
-    let scans_off = pos;
-    out.write_at(scans_off, &table.scans_json)?;
+    let scans_len = match early {
+        Some(n) => n,
+        None => {
+            out.write_at(scans_off, &table.scans_json)?;
+            table.scans_json.len() as u64
+        }
+    };
     let mut meta =
         format!("{{\"format\":\"mzidx\",\"version\":{version},\"block\":16384,\"source\":");
     match late_source {
@@ -965,20 +884,14 @@ pub(crate) fn build_after(
     meta.push_str("},\"sections\":");
     meta.push_str(&crc::sections_json(&infos, out));
     meta.push('}');
-    let meta_off = scans_off + table.scans_json.len() as u64;
+    let meta_off = scans_off + scans_len;
     out.write_at(meta_off, meta.as_bytes())?;
     let total = meta_off + meta.len() as u64;
     let mut head = Vec::with_capacity(HEADER);
     head.extend_from_slice(b"MZIDX001");
     head.extend_from_slice(&version.to_le_bytes());
     head.extend_from_slice(&flags.to_le_bytes());
-    for v in [
-        meta_off,
-        meta.len() as u64,
-        scans_off,
-        table.scans_json.len() as u64,
-        total,
-    ] {
+    for v in [meta_off, meta.len() as u64, scans_off, scans_len, total] {
         head.extend_from_slice(&v.to_le_bytes());
     }
     head.resize(HEADER, 0);

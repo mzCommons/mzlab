@@ -75,10 +75,26 @@ fn features_detect_1_2(p: Params) -> Params {
         .collect()
 }
 
+/// `features.detect@2 → @3`: version 2 measured the areas down to zero, version 3 from the base of each peak; a saved plan keeps zero.
+fn features_detect_2_3(mut p: Params) -> Params {
+    if !p.iter().any(|(k, _)| k == "area_base") {
+        p.push(("area_base".to_string(), Value::Str("zero".to_string())));
+    }
+    p
+}
+
 /// `chrom.transitions@1 → @2`: version 1 measured the areas from the line between the edges, version 2 from zero; a saved plan keeps the edges.
 fn transitions_1_2(mut p: Params) -> Params {
     if !p.iter().any(|(k, _)| k == "baseline") {
         p.push(("baseline".to_string(), Value::Str("edges".to_string())));
+    }
+    p
+}
+
+/// `chrom.transitions@2 → @3`: version 2 measured the areas from zero, version 3 from the line between the edges; a saved plan keeps zero.
+fn transitions_2_3(mut p: Params) -> Params {
+    if !p.iter().any(|(k, _)| k == "baseline") {
+        p.push(("baseline".to_string(), Value::Str("zero".to_string())));
     }
     p
 }
@@ -107,10 +123,24 @@ pub const MIGRATIONS: &[Migration] = &[
         from_only: true,
     },
     Migration {
+        step: "features.detect",
+        from: 2,
+        to: 3,
+        apply: features_detect_2_3,
+        from_only: true,
+    },
+    Migration {
         step: "chrom.transitions",
         from: 1,
         to: 2,
         apply: transitions_1_2,
+        from_only: true,
+    },
+    Migration {
+        step: "chrom.transitions",
+        from: 2,
+        to: 3,
+        apply: transitions_2_3,
         from_only: true,
     },
 ];

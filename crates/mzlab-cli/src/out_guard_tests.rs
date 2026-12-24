@@ -163,6 +163,46 @@ fn report_notes_and_full_never_overwrite_an_input() {
 }
 
 #[test]
+fn a_figure_a_log_and_a_conversion_report_never_overwrite_an_input() {
+    let (d, f) = mzml_file("out_guard_more");
+    let before = mzlab_core::budget::sha256_hex(&std::fs::read(&f).unwrap());
+    let targets = d.join("targets.csv").to_string_lossy().into_owned();
+    let rows = "id,mz,rt_min,rt_max\nA,300,1,3\n";
+    std::fs::write(&targets, rows).unwrap();
+    let xic = ["--mz", "300", "--rt", "1,3"];
+    let lines: [(Vec<&str>, &str); 5] = [
+        ([&["raw", "isotopes", &f][..], &xic].concat(), "--figure"),
+        (
+            [&["raw", "profile", &f, "--samples", &targets][..], &xic].concat(),
+            "--figure",
+        ),
+        (vec!["trace", "cascade", &f], "--figure"),
+        (vec!["quant", "targets", "--targets", &targets, &f], "--log"),
+        (
+            vec!["file", "convert", &f, "--out", "converted"],
+            "--report",
+        ),
+    ];
+    for (mut args, flag) in lines {
+        args.extend([flag, f.as_str()]);
+        refused_flag(&args, flag, &f, &before);
+    }
+    // the targets table is an input too
+    let log = [
+        "quant",
+        "targets",
+        "--targets",
+        &targets,
+        &f,
+        "--log",
+        &targets,
+    ];
+    let table = mzlab_core::budget::sha256_hex(rows.as_bytes());
+    refused_flag(&log, "--log", &targets, &table);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
 fn a_folder_value_is_refused_when_the_file_it_would_write_there_is_an_input() {
     let d = dir("out_guard_member");
     let dd = d.to_string_lossy().into_owned();

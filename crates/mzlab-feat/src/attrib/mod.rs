@@ -6,7 +6,11 @@
 
 pub mod decide;
 mod from_annot;
+pub(crate) use from_annot::MAX_ALTERNATIVES;
+mod history;
+pub(crate) mod hit_name;
 pub mod keys;
+pub mod returned;
 mod route;
 
 use mzlab_core::budget::sha256_hex;
@@ -15,7 +19,8 @@ use mzlab_core::json::Out;
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
-use crate::tp_block::{ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED};
+use crate::tp_block::status_word;
+use crate::view::Order;
 use decide::Decisions;
 
 pub const SCHEMA: &str = "attrib/1";
@@ -48,17 +53,17 @@ pub(crate) struct Ident {
     pub(crate) name: String,
     pub(crate) alternatives: Vec<String>,
     pub(crate) polarity: String,
+    /// The rival compounds of the best hit and why each lost (`rivals` of `annot/1`), as the step wrote them.
+    pub(crate) rivals: Vec<Rival>,
 }
 
-fn tp_word(code: u8) -> &'static str {
-    match code {
-        ST_TP => "tp",
-        ST_CONTROL => "control",
-        ST_ISF => "in-source fragment",
-        ST_UNEXPLAINED => "unexplained",
-        ST_PARENT => "parent",
-        _ => "none",
-    }
+/// One rival: its name, score, the gates it fails and the reason (`lower_score` or `gates`).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Rival {
+    pub(crate) name: String,
+    pub(crate) score: Option<f64>,
+    pub(crate) failed: Vec<String>,
+    pub(crate) why: String,
 }
 
 fn mean_area(t: &Aligned, r: usize, files: &[usize]) -> Option<f64> {
@@ -143,6 +148,8 @@ struct Views<'a> {
     blanks: Vec<usize>,
     real: Vec<usize>,
     active: usize,
+    /// The rows in the order of the answer.
+    order: Vec<usize>,
 }
 
 impl Views<'_> {
@@ -158,7 +165,7 @@ impl Views<'_> {
     /// The Overview: one entry per row.
     fn overview(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
+        for (i, &r) in self.order.iter().enumerate() {
             let who = self.ident_of(r);
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
@@ -167,7 +174,7 @@ impl Views<'_> {
                 (Some(b), Some(s)) if s > 0.0 => Some(b / s),
                 _ => None,
             };
-            o.raw(if r > 0 { "," } else { "" })
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"row_uid\":")
@@ -223,7 +230,7 @@ impl Views<'_> {
                 .raw(",\"ms2\":");
             ms2_of(t, r, o);
             o.raw(",\"tp\":")
-                .str(t.tp.status.get(r).map_or("none", |&c| tp_word(c)))
+                .str(t.tp.status.get(r).map_or("none", |&c| status_word(c)))
                 .raw(",\"evidence\":")
                 .str(&self.evid[r])
                 .raw("}");
@@ -233,8 +240,8 @@ impl Views<'_> {
     /// The Measures: one cell per file in every row.
     fn measures(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
-            o.raw(if r > 0 { "," } else { "" })
+        for (i, &r) in self.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"cells\":[");
@@ -272,11 +279,31 @@ impl Views<'_> {
         }
     }
 
+    /// The rivals of the best hit of a row and why each lost.
+    fn rivals(&self, r: usize, o: &mut Out) {
+        o.raw(",\"rivals\":[");
+        for (i, v) in self.ident_of(r).rivals.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"name\":")
+                .str(&v.name)
+                .raw(",\"score\":")
+                .opt(v.score)
+                .raw(",\"why\":")
+                .str(&v.why)
+                .raw(",\"failed\":[");
+            for (k, g) in v.failed.iter().enumerate() {
+                o.raw(if k > 0 { "," } else { "" }).str(g);
+            }
+            o.raw("]}");
+        }
+        o.raw("]");
+    }
+
     /// The Evidence of each row.
     fn evidence(&self, o: &mut Out) {
         let t = self.t;
-        for r in 0..t.len() {
-            o.raw(if r > 0 { "," } else { "" })
+        for (i, &r) in self.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"neutral_mass\":")
@@ -297,6 +324,7 @@ impl Views<'_> {
                     .num(f64::from(m.iso_m1))
                     .raw("}");
             }
+            self.rivals(r, o);
             o.raw(",\"detected_by_peak_finding\":")
                 .raw(
                     if t.ident
@@ -358,14 +386,36 @@ impl Views<'_> {
     }
 }
 
+/// The notices: the decisions dropped because their evidence changed, and the splits and merges that ask for a review.
+fn notices(o: &mut Out, dropped: &[String], review: &[(String, &str)]) {
+    let mut first = true;
+    let mut sep = || if std::mem::take(&mut first) { "" } else { "," };
+    for u in dropped {
+        o.raw(sep())
+            .raw("{\"code\":\"decision.dropped\",\"row_uid\":")
+            .str(u)
+            .raw("}");
+    }
+    for (u, kind) in review {
+        o.raw(sep())
+            .raw("{\"code\":\"decision.review\",\"kind\":")
+            .str(kind)
+            .raw(",\"row_uid\":")
+            .str(u)
+            .raw("}");
+    }
+}
+
 /// `attrib/1` of a table. `who`: the identification of each row id; `decisions`: those of the run file (the ones whose evidence changed are dropped and
-/// named in `notices`); `active`: the file whose area the Overview shows. The table is not changed.
+/// named in `notices`); `active`: the file whose area the Overview shows; `order`: the order of
+/// the rows in Overview, Measures and Evidence. The table is not changed.
 pub(crate) fn document(
     t: &Aligned,
     samples: &[Sample],
     who: &[(u32, Ident)],
     decisions: &mut Decisions,
     active: usize,
+    order: Order,
 ) -> String {
     let uids: Vec<String> = samples.iter().map(keys::file_uid).collect();
     let (rows_uid, collisions) = keys::row_uids(t, &uids);
@@ -382,6 +432,7 @@ pub(crate) fn document(
         blanks: kind("blank"),
         real: kind("sample"),
         active,
+        order: order.all(t),
     };
     v.evid = (0..t.len())
         .map(|r| evidence_of(t, r, &v.ident_of(r)))
@@ -392,6 +443,7 @@ pub(crate) fn document(
         .cloned()
         .zip(v.evid.iter().cloned())
         .collect();
+    let (history, review) = history::links(t, &uids, &v.rows_uid, decisions);
     let dropped = decisions.reconcile(&now);
     let mut o = Out::default();
     o.raw("{\"schema\":").str(SCHEMA).raw(",\"states\":[");
@@ -418,14 +470,20 @@ pub(crate) fn document(
     o.raw("],\"review\":[");
     v.review(&mut o, decisions);
     o.raw("],\"notices\":[");
-    for (n, u) in dropped.iter().enumerate() {
-        o.raw(if n > 0 { "," } else { "" })
-            .raw("{\"code\":\"decision.dropped\",\"row_uid\":")
-            .str(u)
-            .raw("}");
-    }
-    o.raw("],\"decisions\":").raw(&decisions.to_json());
+    notices(&mut o, &dropped, &review);
+    o.raw("],\"history\":")
+        .raw(&history)
+        .raw(",\"decisions\":")
+        .raw(&decisions.to_json());
     v.keys(&mut o);
+    if order != Order::Table {
+        // where each entry of `rows` sits in the table (from 0), for documents that name a row by its position
+        o.raw(",\"order\":[");
+        for (i, r) in v.order.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" }).int(*r as i64);
+        }
+        o.raw("]");
+    }
     o.raw("}");
     o.0
 }

@@ -19,6 +19,7 @@ pub const DEFAULT_ELEMENTS: &str = "C:0-50,H:0-100,N:0-8,O:0-15,P:0-2,S:0-3";
 /// Candidates within this score of the best one are alternatives.
 const ALT_MARGIN: f64 = 0.15;
 
+#[derive(Clone)]
 pub struct Opts {
     /// Ion type of the m/z (`[M+H]+`, `[M-H]-`, ...). Above charge 1 the formulas are those of the ion itself.
     pub ion: String,
@@ -33,6 +34,8 @@ pub struct Opts {
     pub max_results: usize,
     /// Each candidate also carries its score as a weighted sum of named terms (`score_terms`); the scores do not change.
     pub score_terms: bool,
+    /// Resolving power at m/z 200 of the spectrum, for the isotope pattern (default: the one of `compose`).
+    pub r200: f64,
     pub finder: Config,
 }
 
@@ -47,6 +50,7 @@ impl Default for Opts {
             rdb_min: 0.0,
             max_results: 10,
             score_terms: false,
+            r200: ComposeOpts::default().r200,
             finder: Config::default(),
         }
     }
@@ -229,6 +233,7 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
         nitrogen: o.nitrogen.as_str(),
         max_results: o.max_results.max(1),
         obs,
+        r200: o.r200,
         ..ComposeOpts::default()
     };
     let text = compose(mz, &co)?;

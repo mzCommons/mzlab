@@ -21,6 +21,7 @@ usage: mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json]
   --dry-run     print pfas-plan/1 and compute nothing
   --out PATH    write there instead of the standard output
 
+An ion that may be an internal standard labelled with 13C has `labelled` (its evidence, the labelled formula when the unlabelled compound is in the table) and `formula` null.
 Evidence only: a count of matched fragments and losses with their ppm error; nothing says what an ion is. Every default taken is in `params`, every automatic choice in `choices`.
 Exit codes: 0 ok; 2 usage (bad option, bad --set, ion or elements the search refuses); 4 table or mzML missing or unreadable; 1 the table has no feature; 6 --out cannot be written.";
 

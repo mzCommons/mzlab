@@ -16,6 +16,8 @@ r = Run(port=8830 + 160, wd="/tmp/wd_taccuino_flush")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        if not pg.evaluate("typeof navigator.storage?.getDirectory === 'function'"):
+            raise AssertionError("Notebook recovery requires navigator.storage.getDirectory (OPFS), unavailable in this browser context")
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
         pg.wait_for_function("typeof nbEnsure === 'function'", timeout=60000)
         def quick_reload(mark):
@@ -49,18 +51,70 @@ try:
               NB.ket = 'synthetic'; NB.drawName = 'edited'; nbSave();
             }""")
             pg.wait_for_selector("#nb-lost", timeout=10000)
-            pg.evaluate("NB.drawName = 'latest'")
+            pg.evaluate("""() => {
+              NB.drawName = 'latest';
+              NB.mappaPunti = {'A||1': [{rt:1, mz:100, shape:'circle', note:'pending'}]};
+            }""")
             with pg.expect_download() as download:
                 pg.locator("#nb-lost button").nth(1).click()
             data = json.loads(download.value.path().read_text(encoding="utf-8"))
             assert data["ket"] == "synthetic" and data["drawName"] == "latest"
+            assert data["mappaPunti"]["A||1"][0]["note"] == "pending"
             assert pg.is_visible("#nb-lost")
             worker.evaluate("restorePut()")
             pg.locator("#nb-lost button").first.click()
             pg.wait_for_selector("#nb-lost", state="detached")
             pg.reload(); pg.wait_for_function("typeof nbEnsure === 'function'"); pg.evaluate("nbEnsure()")
             assert pg.evaluate("NB.drawName") == "latest"
+            assert pg.evaluate("NB.mappaPunti['A||1'][0].note") == "pending"
         step("quota in the worker and the pending copy: export, retry and reload", quota)
+        def storage_paths(engine_full, pending_full):
+            # Two revisions, no retry. Closing the tab discards RAM. Only the
+            # last durable revision can come back if both stores refused the edit.
+            page = r.b.new_page()
+            try:
+                url = f"http://127.0.0.1:{r.port}/"
+                page.goto(url)
+                page.wait_for_selector("#start:not([hidden])", timeout=60000)
+                page.evaluate("nbEnsure()")
+                page.evaluate("() => { NB.drawName = 'saved'; return nbSave(true); }")
+                assert page.evaluate("async () => (await (await fetch('api/notebook')).json()).drawName") == "saved"
+                worker = next(w for w in page.workers if "rust-worker.js" in w.url)
+                if engine_full:
+                    worker.evaluate("""() => {
+                      const p = IDBObjectStore.prototype, put = p.put;
+                      p.put = function(v,k) {
+                        if (k === 'notebook') { self.refused = true; throw new DOMException('test','QuotaExceededError'); }
+                        return put.apply(this, arguments);
+                      };
+                    }""")
+                if pending_full:
+                    page.evaluate("""() => {
+                      const p = Storage.prototype, set = p.setItem;
+                      p.setItem = function(k,v) {
+                        if (k === 'mzlab.nbpending') { window.refused = true; throw new DOMException('test','QuotaExceededError'); }
+                        return set.apply(this, arguments);
+                      };
+                    }""")
+                page.evaluate("() => { NB.drawName = 'edited'; return nbSave(true); }")
+                assert not engine_full or worker.evaluate("self.refused")
+                assert not pending_full or page.evaluate("window.refused")
+                assert page.evaluate("NB.drawName") == "edited"
+                both = engine_full and pending_full
+                if both:
+                    page.wait_for_selector("#nb-lost", timeout=10000)
+                else:
+                    assert not page.is_visible("#nb-lost")
+                assert page.evaluate("!!localStorage.getItem('mzlab.nbpending')") == (engine_full and not pending_full)
+                page.reload()
+                page.wait_for_function("typeof nbEnsure === 'function'", timeout=60000)
+                page.evaluate("nbEnsure()")
+                assert page.evaluate("NB.drawName") == ("saved" if both else "edited")
+            finally:
+                page.close()
+        step("worker quota alone recovers the pending edit", lambda: storage_paths(True, False))
+        step("pending copy quota alone recovers the worker save", lambda: storage_paths(False, True))
+        step("two refusals without retry reopen only the durable revision", lambda: storage_paths(True, True))
         def with_file():
             stage(pg, [mzf]); pg.click("#opbtn"); ready(pg)
             assert quick_reload("with-file") == "with-file"
@@ -120,12 +174,17 @@ try:
             site = ROOT / "site"
             staged, interrupted = threading.Event(), threading.Event()
 
+            unavailable, refused = threading.Event(), threading.Event()
+
             class Update(SimpleHTTPRequestHandler):
                 def log_message(self, *args):
                     pass
 
                 def do_GET(self):
-                    if staged.is_set() and self.path == "/sw.js":
+                    if unavailable.is_set() and self.path.startswith("/static/wasm-lettori/agilent/"):
+                        refused.set()
+                        self.send_error(503)
+                    elif staged.is_set() and self.path == "/sw.js":
                         # Only change the version, so the real install handler must fill a different cache.
                         script = re.sub(rb'APPV = "\w+"', b'APPV = "interrupted"', (site / "sw.js").read_bytes())
                         self.send_response(200)
@@ -177,15 +236,47 @@ try:
                     page.wait_for_selector("#start:not([hidden])", timeout=60000)
                     page.evaluate("nbEnsure()")
                     assert page.evaluate("({ket: NB.ket, mappaPunti: NB.mappaPunti})") == edited
+                    def evicted_reader():
+                        # A cache eviction is not a notebook reset. Block the reader
+                        # on the server too, so the background fill cannot undo it.
+                        reader = "/static/wasm-lettori/agilent/mzlab_lettori_wasm_bg.wasm"
+                        fetch_reader = """async path => {
+                          try {
+                            const r = await fetch(path, {cache: 'no-store'});
+                            return r.ok && WebAssembly.validate(await r.arrayBuffer());
+                          } catch { return false; }
+                        }"""
+                        assert page.evaluate(fetch_reader, reader)
+                        page.wait_for_function("async path => !!(await caches.match(path))", arg=reader)
+                        unavailable.set()
+                        try:
+                            assert page.evaluate("""async path => {
+                              for (const k of await caches.keys()) await (await caches.open(k)).delete(path);
+                              return !(await caches.match(path));
+                            }""", reader)
+                            assert not page.evaluate(fetch_reader, reader)
+                            assert refused.is_set()
+                            page.reload()
+                            page.wait_for_selector("#start:not([hidden])", timeout=60000)
+                            page.evaluate("nbEnsure()")
+                            assert page.evaluate("({ket: NB.ket, mappaPunti: NB.mappaPunti})") == edited
+                        finally:
+                            unavailable.clear()
+                        assert page.evaluate(fetch_reader, reader)
+                        page.wait_for_function("async path => !!(await caches.match(path))", arg=reader)
+                    step("evict and restore an optional reader without losing the notebook", evicted_reader)
                 finally:
                     ctx.close()
                     server.shutdown()
                     thread.join()
         step("a drawing and annotation edited during a failed service worker install survive reopening", interrupted_update)
+        if not any(name.startswith("evict and restore") for name, _ in steps):
+            steps.append(("optional reader eviction", "FAIL service worker setup did not reach eviction"))
         pg.close()
 finally:
     r.close()
 bad = [s for s in steps if s[1] != "ok"]
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -> " + s))
+print("UNCOVERED: real OS folder drops and physical disk exhaustion (synthetic browser tests only)")
 if bad: r.report(); sys.exit(1)
 print("OK")

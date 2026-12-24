@@ -135,6 +135,12 @@ pub struct Member {
     pub sha1: Option<String>,
 }
 
+/// Is `name` a `._NAME`, which macOS writes beside NAME on a disk that is not its own (exFAT, network shares)? It holds no data of the run.
+pub fn is_mac_companion(name: &str) -> bool {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    file.starts_with("._")
+}
+
 /// The files that make one dataset: `X.wiff` + `X.wiff.scan`, the members of a `.raw` or `.D` folder, or a single file. The names are logical (relative to the dataset).
 #[derive(Default)]
 pub struct FileSet {
@@ -151,12 +157,12 @@ impl FileSet {
             .unwrap_or_default();
         Error::new("err.file.notAccepted").with("name", name)
     }
-    /// Index of the member whose name ends with `suffisso`, ignoring case.
+    /// Index of the member whose name ends with `suffisso`, ignoring case; never a companion file of macOS.
     pub fn find(&self, suffisso: &str) -> Option<usize> {
         let s = suffisso.to_ascii_lowercase();
         self.members
             .iter()
-            .position(|m| m.name.to_ascii_lowercase().ends_with(&s))
+            .position(|m| m.name.to_ascii_lowercase().ends_with(&s) && !is_mac_companion(&m.name))
     }
     /// The first `n` bytes of member `i` (fewer when it is shorter): what `riconosci` looks at, never the extension alone.
     pub fn testa(&mut self, i: usize, n: usize) -> Vec<u8> {
@@ -223,11 +229,16 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
-    cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH, BRUKER_CUT_BIN,
-    BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT,
-    MEMBER_MISSING, RAW_DAMAGED, RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
+    cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
+    BRUKER_CUT_BIN, BRUKER_NO_CALIBRATION, BRUKER_RECALIBRATION, CHECKSUM, CYCLES, DAMAGED,
+    EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, NO_TIMES, RAW_DAMAGED,
+    RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
+pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
+pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
@@ -240,6 +251,8 @@ pub trait Reader {
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]>;
     /// The rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
+    /// Joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
+    #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) }
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
     #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { 0 }
@@ -258,21 +271,21 @@ pub trait Reader {
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>>;
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram>;
     /// Optical DAD / PDA 2D map JSON for sample `c`, if present.
-    fn dad_map(&mut self, _c: usize) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        optical::map(self, c)
     }
     /// UV spectrum JSON of the DAD / PDA of sample `c` between the times `rt0` and `rt1`, if it has the optical matrix.
-    fn dad_spectrum(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        optical::spectrum(self, c, rt0, rt1)
     }
     /// Trace of the DAD / PDA of sample `c` at the wavelengths `nm0`..`nm1` (JSON `{rt, y, nm0, nm1, n}`), if it has the optical matrix.
-    fn dad_wavelength(&mut self, _c: usize, _nm0: f64, _nm1: f64) -> Result<Option<String>> {
-        Ok(None)
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        optical::wavelength(self, c, nm0, nm1)
     }
     /// The XWC band proposed from the DAD / PDA of sample `c` (JSON `{nm, bw, rt, n}`, `wiff::dad_uv::dad_propose_json`), if it has the optical matrix.
-    #[rustfmt::skip]    fn dad_propose(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> { Ok(None) }
+    #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { optical::propose(self, c, rt0, rt1) }
     /// The optical (DAD / PDA) matrix of sample `c` as the reader holds it, for `convert.mzml` with `dad`; `None` when the sample has none.
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, _c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         Ok(None)
     }
@@ -296,8 +309,9 @@ pub trait Reader {
     /// What the format holds and the mzML of the conversion does not carry, as (field, reason) with the reasons of `conv`: the account `conversion/1` gives.
     #[rustfmt::skip]    fn not_carried(&self) -> &'static [(&'static str, &'static str)] { &[] }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize) -> Result<()> { Ok(()) } // a scan of sample `c` decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize, _k: usize, _s: &Spectrum) -> Result<()> { Ok(()) } // scan `k` of sample `c`, decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here and forwards it, a reader that notes something of its scans takes it from `s`
     #[rustfmt::skip]    fn listing(&mut self) -> Listing { Listing::default() } // `unindexed`: data sections the index lacks (an incomplete copy): (recovered, left out); `listing`: what `list_samples` adds, from the index alone; a wrapper forwards it
+    #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
     /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. Default: the rows of `index_without_tic` plus `missing`.
@@ -408,11 +422,13 @@ pub fn tic_ms1_rows<I: Iterator<Item = (f64, f64, u8)> + Clone>(rows: I) -> (Vec
 
 pub mod label;
 mod listing;
+mod optical;
 mod outcome;
 pub mod plausible;
 pub mod ranges;
 pub mod report;
 pub mod selection;
+pub(crate) mod sim;
 mod skips;
 
 #[cfg(test)]

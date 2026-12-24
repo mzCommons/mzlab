@@ -63,7 +63,7 @@ async function isoFits(p, x, hrp) {
   if (p._isoFit && p._isoFit.key === key) return p._isoFit.val;
   const val = [], ask = async (/** @type {any} */ r) => { const fit = await isoEngine(r.text); ISO_SPAN.set(r.head, [fit.window.mz0, fit.window.mz1]); return fit; };
   for (const r of reqs) { const fit = await ask(r.c), prof = r.w ? await ask(r.w) : null; val.push({ ad: r.c.ad, fit, prof, fwhm: prof ? prof.kind.fwhm_da : null }); }
-  p._isoFit = { key, val };
+  p._isoFit = { key, val, asked: reqs.map((/** @type {any} */ r) => r.c.text) };
   return val;
 }
 /** Sets the pattern of a panel and zooms on the window the engine answers (one undo step); without a spectrum drawn yet, the pattern alone. @param {any} p @param {any} iso */

@@ -1,7 +1,7 @@
 //! The files of the disk the page asks for: the system file dialog, a folder dialog for a dataset folder (an Agilent `.D`), and the files dropped on
 //! the window. Each path is registered with the engine (`State::pick`) and the page gets only its number, name and size, never the path.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mzlab_desktop::dropped::Dropped;
@@ -19,9 +19,6 @@ pub(crate) struct PickedFile {
     err: Option<String>,
 }
 
-/// The files of the paths the page gave. A `.zip` is inflated first (`State::pick_zip`); one that cannot be opened is a stand-in of its own name with `err`
-/// (id 0), so the page tells it in its own notice like any other file that failed (`zip-open.js`).
-
 impl PickedFile {
     pub(crate) fn new(id: u32, name: String, size: u64) -> Self {
         Self {
@@ -31,55 +28,61 @@ impl PickedFile {
             err: None,
         }
     }
+
+    /// The stand-in of a path that could not be opened (id 0): the page tells the error in its own notice, like any other file that failed (`zip-open.js`).
+    fn failed(p: &Path, e: &mzlab_core::Error) -> Self {
+        Self {
+            id: 0,
+            name: p
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            size: 0,
+            err: Some(e.to_json()),
+        }
+    }
 }
 
+fn gone(p: &Path) -> mzlab_core::Error {
+    let name = p.file_name().unwrap_or_default().to_string_lossy();
+    mzlab_core::Error::new("err.file.gone").with("name", name)
+}
+
+fn files(v: Vec<(u32, String, u64)>) -> Vec<PickedFile> {
+    v.into_iter()
+        .map(|(id, name, size)| PickedFile::new(id, name, size))
+        .collect()
+}
+
+/// Every file under the folder `dir`, those of its `.zip` archives too (`State::pick_tree`).
+fn folder(state: &State, dir: &Path) -> mzlab_core::Result<Vec<PickedFile>> {
+    let all = state.pick_tree(dir)?.into_iter().map(|r| match r {
+        Ok((id, name, size)) => PickedFile::new(id, name, size),
+        Err((zip, e)) => PickedFile::failed(&zip, &e),
+    });
+    Ok(all.collect())
+}
+
+/// The files of the paths the page gave. A folder gives every file under it, named from the folder's parent (the page groups the datasets, `CartCarica.give`); a `.zip`
+/// is inflated first (`State::pick_zip`). A path that cannot be opened is a stand-in of its own name with `err`: nothing the user gave goes without an answer.
+/// Slow on a network disk or a large archive: call it off the thread of the window (`blocking.rs`).
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();
     for p in paths {
-        if p.is_dir() {
-            // a dataset folder of the last session (an Agilent or Bruker `.D`): its files, named from the folder's parent
-            match state.pick_folder(&p) {
-                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile {
-                    id,
-                    name,
-                    size,
-                    err: None,
-                })),
-                Err(e) => out.push(PickedFile {
-                    id: 0,
-                    name: p
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default(),
-                    size: 0,
-                    err: Some(e.to_json()),
-                }),
-            }
+        let got = if p.is_dir() {
+            folder(state, &p)
         } else if opening::is_zip(&p) {
-            match state.pick_zip(&p) {
-                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile {
-                    id,
-                    name,
-                    size,
-                    err: None,
-                })),
-                Err(e) => out.push(PickedFile {
-                    id: 0,
-                    name: p
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default(),
-                    size: 0,
-                    err: Some(e.to_json()),
-                }),
-            }
-        } else if let Ok((id, f)) = state.pick(p) {
-            out.push(PickedFile {
-                id,
-                name: f.name,
-                size: f.size,
-                err: None,
-            });
+            state.pick_zip(&p).map(files)
+        } else {
+            state
+                .pick(p.clone())
+                .map(|(id, f)| files(vec![(id, f.name, f.size)]))
+        };
+        match got {
+            Ok(v) => out.extend(v),
+            // moved, deleted, or its disk is away
+            Err(_) if !p.exists() => out.push(PickedFile::failed(&p, &gone(&p))),
+            Err(e) => out.push(PickedFile::failed(&p, &e)),
         }
     }
     out
@@ -108,8 +111,12 @@ pub(crate) async fn pick_files(
         .into_iter()
         .filter_map(|f| f.into_path().ok())
         .collect();
-    crate::recent_cmd::note(&app, &paths, Kind::File);
-    Ok(register(&state, paths))
+    let st = state.inner().clone();
+    crate::blocking::blocking(move || {
+        crate::recent_cmd::note(&app, &paths, Kind::File);
+        register(&st, paths)
+    })
+    .await
 }
 
 /// System folder dialog for a dataset folder (the reference MS2 of the Flow parent card, an Agilent `.D`): every file under it, named by its path
@@ -128,31 +135,25 @@ pub(crate) async fn pick_folder(
     };
     crate::recent_cmd::note(&app, std::slice::from_ref(&dir), Kind::Folder);
     let st = state.inner().clone();
-    let files = crate::blocking::blocking(move || st.pick_folder(&dir))
+    crate::blocking::blocking(move || folder(&st, &dir))
         .await?
-        .map_err(|e| e.to_json())?;
-    Ok(files
-        .into_iter()
-        .map(|(id, name, size)| PickedFile {
-            id,
-            name,
-            size,
-            err: None,
-        })
-        .collect())
+        .map_err(|e| e.to_json())
 }
 
 /// Files dropped on the window (the webview gives paths, not `File` objects): only the paths the native drop event noted (`Dropped`), each once.
 #[tauri::command]
-pub(crate) fn register_paths(
+pub(crate) async fn register_paths(
     app: tauri::AppHandle,
     state: tauri::State<'_, Arc<State>>,
     dropped: tauri::State<'_, Dropped>,
     paths: Vec<String>,
-) -> Vec<PickedFile> {
-    let paths = dropped.take(paths);
-    crate::recent_cmd::note(&app, &paths, Kind::File);
-    register(&state, paths)
+) -> Result<Vec<PickedFile>, String> {
+    let (paths, st) = (dropped.take(paths), state.inner().clone());
+    crate::blocking::blocking(move || {
+        crate::recent_cmd::note(&app, &paths, Kind::File);
+        register(&st, paths)
+    })
+    .await
 }
 
 /// The native drop event of any window: its paths are the only ones `register_paths` takes.

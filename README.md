@@ -16,21 +16,19 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 - Testing changes from `main`? The [preview builds](DOWNLOAD.md#preview-builds) use a separate download page and change between releases.
 - Your files never leave your computer: the page sends them to no server and collects no visitor data (GitHub, which hosts the site, keeps its own request logs: [`docs/users/privacy.md`](docs/users/privacy.md)). Session, drawings and progress stay in the browser's storage and are restored when you reopen the page (same computer, same browser).
 - Drag the `.mzML` files (and, if you like, the method `.dam`) onto any part of the window, or use "Load more files"; check times and types in the file table. With no files: "Try example files".
-- Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` timsTOF/TSF folders) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. Reading a file is not yet proof that every number is right: which instruments and acquisitions were tried on public files, and which were compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md). Most have been opened but not yet compared; check your own results against the instrument software. What has an independent check, function by function, is on one page: [`docs/users/validation.md`](docs/users/validation.md).
+- Thermo `.raw`, SCIEX `.wiff` (with its `.wiff.scan`) and Agilent `.D` folders also open directly, in the site and in the desktop app. Waters (`.raw` folders), Shimadzu (`.qgd`/`.lcd`) and Bruker (`.d` folders: timsTOF, TSF, BAF; MALDI samples of the flex series) files are read by dedicated native Rust reader modules (`crates/mzlab-lettori/`), fetched on demand in the browser or built into the desktop app. [`docs/reader-coverage.md`](docs/reader-coverage.md) lists the instruments and acquisitions tried on public files, and which ones were compared with an independent converter. Most have been opened but not compared yet: if yours is one of them, compare a few m/z and areas with the instrument software. [`docs/users/validation.md`](docs/users/validation.md) lists how each function was checked.
 - AI agents and scripts: every function is also in the command line, `mzlab-cli` (`--json` output, stable exit codes). `mzlab-cli mcp` serves the same commands as MCP tools for Claude Desktop and other assistants without a shell ([`docs/agenti/mcp.md`](docs/agenti/mcp.md)); no app is needed: [use mzLab from Claude in 5 minutes](docs/use-with-claude.md). Multi-step plans (Flow) run from the command line with `mzlab-cli flow`, and in the Flow view of the site and the app.
 - New to MRM quantification? A [15-minute tutorial](docs/users/tutorial-mrm.md) walks through it on the example files, in the browser and from the command line.
 - Work in a QTRAP lab? A [30-minute trial](docs/users/trial.md) and a report form help us find what does not work yet.
 - Questions and ideas: [GitHub Discussions](https://github.com/mzCommons/mzlab/discussions). A file mzLab cannot read: [offer it](docs/users/send-files.md) so the next version can. Bugs: [issues](https://github.com/mzCommons/mzlab/issues/new/choose).
-- Data, Drawing and Flow need a computer or a tablet: they are not supported on smartphones. The interface is English only.
+- Data, Flow and Drawing need a computer or a tablet: they are not supported on smartphones. The interface is English only.
 
 ## The tabs
 
 - Data: chromatograms (TIC, BPC, XIC, MRM), spectra, RT×m/z map, separate Full Scan / MS2 / MRM tabs, high-resolution files (Orbitrap, Q-TOF) and DDA; peak integration with a table exportable to Excel (.xlsx), calibration lines from the standards, background correction, m/z calculator, periodic table, adducts, neutral losses, comparison of MS2 with spectral libraries.
+- Flow: chains of steps that run on your files, such as building a feature table or looking for transformation products, with ready-made templates.
 - Drawing: Ketcher chemical editor for molecules, fragments and transformation pathways, with formula and mass under each structure and Δm above each arrow; the visible tools are chosen in "Editor tools"; export to PNG, JPEG, SVG, MOL, SDF and .ket.
-- Flow: chains of steps that run on your files, such as building a feature table or looking for transformation products, with ready-made templates. Its results are still being validated: check them.
 - The "i" at the top opens the information.
-
-With unit resolution an m/z is a candidate, not an identification.
 
 ## Development
 
@@ -50,7 +48,7 @@ Repository layout:
 
 ## Use of artificial intelligence
 
-The code, the tests and the technical documentation are developed with the assistance of generative AI tools (Claude Code, Anthropic), directed by the author; commits written with that assistance list it as co-author. What enters `main` is decided by the maintainer, and only after the mandatory automated tests. The program has an optional assistant (`crates/mzlab-llm`). It is opt-in and off by default: nothing runs and no request is sent unless you turn it on in Settings and give consent. All the calculation happens in the browser (or in the desktop app) with the rules written in the code.
+The code, the tests and the technical documentation are developed with the assistance of generative AI tools (Claude Code, Anthropic), directed by the author; commits written with that assistance list it as co-author. What enters `main` is decided by the maintainer, and only after the mandatory automated tests. The program has an optional assistant (`crates/mzlab-llm`). It is off by default and sends a request only after you turn it on in Settings and give consent. All the calculation happens in the browser (or in the desktop app) with the rules written in the code.
 
 ## Licenses and credits
 
@@ -71,7 +69,8 @@ If you use mzLab in a publication or a report, cite the software with the data o
 
 ## Known limits
 
-- Not yet validated against the instrument software on several compounds.
+- MRM areas, library searches and feature tables have not been compared with other programs on public data yet ([what is validated](docs/users/validation.md)). Before you publish, compare a few values with your instrument software.
+- At unit resolution, different compounds can have the same m/z. Confirm a name with a standard.
 - Tested thoroughly with Chromium; Firefox and Safari only with the essential automated tests.
 
 ## Intended use, warranty and trademarks

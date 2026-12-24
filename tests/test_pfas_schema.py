@@ -29,3 +29,4 @@ def test_the_output_respects_the_schema(tmp_path):
         v.validate(doc)
         assert doc["features"][0]["formula"] == "C8F15O2"
         assert (doc["features"][0]["ms2"] is None) == (not extra)
+        assert doc["features"][2]["formula"] is None and doc["features"][2]["labelled"]["formula"] == "[13C]4C4F15O2"

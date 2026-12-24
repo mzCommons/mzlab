@@ -6,14 +6,17 @@
 //! `t0` `T0` `t=0` `t 0` `t30` (minutes), a number with a unit `0h` `3h` `3 h` `3hr` `8hrs` `3 hours` `30min` `30 min` `15 mins` `90s` `1d` `2 days` `1,5h`
 //! (units `s sec secs second(s)`, `min mins minute(s)`, `h hr hrs hour(s) ore`, `d day(s) gg giorno giorni`; `m` only after a `t`), `t=3h`, a day written
 //! before its number `d1` (only when the name has no other time) and hours with minutes `1 h 30`, `1h30`, `1h 30min`. The LAST one wins (`Smp_01_30h_2` is 30 h).
-//! A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
+//! A series `C0` `C2` `C5` is read from the whole set (`letter_times.rs`). A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
+use super::json::role_alias;
+use super::letter_times::letter_times;
 use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
 use super::{minutes_per, number_replicates, Sample};
 use crate::project::{guess_conc, guess_sample as guess_stem, guess_type};
+use crate::readers::label::without_tie;
 
 /// `project::guess_sample` plus the blank words of `data/blank-names.json` (`MQ_Wash_1`), which the parity with `project.py` does not carry.
 /// The stem and the type of a name (`blank`, `standard`, `sample`) without reading its time, with the blank words of `blank-names.json`.
@@ -25,8 +28,10 @@ fn guess_kind(name: &str) -> (String, &'static str) {
     (stem, guess)
 }
 
-fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
-    let (stem, time, guess) = guess_stem(name);
+/// `guess_stem` with the blank words, on the name of the sample alone (`without_tie`): what the file list of the page and the sample table read.
+#[inline(never)]
+pub(crate) fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
+    let (stem, time, guess) = guess_stem(&without_tie(name));
     if guess == "sample" && is_blank_name(&stem.to_lowercase()) {
         return (stem, None, "blank");
     }
@@ -117,6 +122,7 @@ fn base_kind(low: &str, stem: &[char], guess: &str, time_min: Option<f64>) -> &'
 
 /// The role a name gets in the table model of mzlab-feat, which has no infusion role: the one `propose` would give without the infusion words.
 pub fn table_kind_of_name(name: &str) -> &'static str {
+    let name = &without_tie(name);
     let (stem, time, guess) = guess_sample(name);
     let stem: Vec<char> = stem.to_lowercase().chars().collect();
     base_kind(&name.to_lowercase(), &stem, guess, time)
@@ -288,6 +294,7 @@ fn assign_matrix(out: &mut [Sample]) {
 
 /// The role (`propose` names) and the time of one name as `(minutes, start, end)`, the span in characters of the file stem: what `variables` needs.
 pub(crate) fn role_and_time(name: &str) -> (&'static str, Option<(f64, usize, usize)>) {
+    let name = &without_tie(name);
     let (stem, guess) = guess_kind(name);
     let lowc: Vec<char> = stem.to_lowercase().chars().collect();
     let time = (guess == "sample").then(|| time_of(&lowc)).flatten();
@@ -335,6 +342,66 @@ pub fn propose_with_words(
     (p.into_iter().map(|p| p.sample).collect(), uses)
 }
 
+/// Takes away what the name says against a role that comes from the user, not from a word of the name (the empty span of its `Hit`).
+fn settle(c: &mut Sample) {
+    let unit = c.time_unit.clone();
+    match c.kind.as_str() {
+        "t0" => c.set_time(Some(0.0), &unit),
+        "sample" if c.time_min == Some(0.0) => c.set_time(None, &unit),
+        "blank" if c.blank_kind.as_deref() == Some("wash") => c.blank_kind = None,
+        _ => {}
+    }
+}
+
+/// The time the user gave a file, in minutes, over the one of its name (None: it has none). Only a sample and a time zero have one: a sample at 0 is the time zero.
+pub fn give_time(c: &mut Sample, minutes: Option<f64>) {
+    if matches!(c.kind.as_str(), "sample" | "t0") {
+        c.kind = if minutes == Some(0.0) { "t0" } else { "sample" }.into();
+        c.set_time(minutes, "min");
+    }
+}
+
+/// `propose_explained` with the role the user gave each file (`roles`, one per file; empty: the name decides). It wins over the name, and what the name says
+/// against it goes: a time zero is at 0 minutes, a sample is not, a blank is no wash.
+pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) -> Vec<Proposal> {
+    let given = |name: &str| {
+        let i = files.iter().position(|f| f.0 == name)?;
+        let role = role_alias(roles.get(i)?)?;
+        Some(Hit {
+            role,
+            start: 0,
+            end: 0,
+        })
+    };
+    explained(files, given).0
+}
+
+/// The names (lower case, without extension) that say no time and no role of their own; None for the others.
+fn plain_names(files: &[(String, String, String)]) -> Vec<Option<Vec<char>>> {
+    let of = |(name, _, file_kind): &(String, String, String)| {
+        let (stem, _, guess) = guess_sample(name);
+        let low: Vec<char> = stem.to_lowercase().chars().collect();
+        let all = without_tie(name).to_lowercase();
+        let kind = kind_of(&all, &low, guess, None, file_kind == "msn");
+        (kind == "sample" && time_of(&low).is_none()).then_some(low)
+    };
+    files.iter().map(of).collect()
+}
+
+/// Each sample with the places of its fields in the name; `written` is the replicate of the name.
+fn with_positions(
+    samples: Vec<Sample>,
+    spans: Vec<positions::Spans>,
+    written: Vec<Option<(usize, usize, u32)>>,
+) -> Vec<Proposal> {
+    let mut out = Vec::with_capacity(samples.len());
+    for ((sample, sp), w) in samples.into_iter().zip(spans).zip(written) {
+        let positions = sp.finish(&sample, w.map(|(a, b, _)| (a, b)));
+        out.push(Proposal { sample, positions });
+    }
+    out
+}
+
 /// The one loop of the proposals; `word` is the role word of a name (none for the built-in rules alone, which then compile as before).
 fn explained<F: Fn(&str) -> Option<Hit>>(
     files: &[(String, String, String)],
@@ -345,15 +412,21 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     let mut prefixes = Vec::with_capacity(files.len());
     let mut written = Vec::with_capacity(files.len());
     let mut spans = Vec::with_capacity(files.len());
+    let mut letters = letter_times(&plain_names(files));
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
+        let bare = without_tie(name);
         let (stem, _, guess) = guess_sample(name);
         let lowc: Vec<char> = stem.to_lowercase().chars().collect();
-        let low = name.to_lowercase();
+        let low = bare.to_lowercase();
         let mut time = if guess == "sample" {
             time_of(&lowc)
         } else {
             None
         };
+        let letter = letters[i].take().map(|(t, rest)| {
+            time = Some(t);
+            rest
+        });
         let mut c = Sample::new(name, sha, i as u32 + 1);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
@@ -378,7 +451,10 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         if c.kind == "blank" {
             c.blank_kind = blank_kind(&low);
         }
-        if let (Some((v, u)), "standard") = (guess_conc(name), guess) {
+        if hit.as_ref().is_some_and(|h| h.end == 0) {
+            settle(&mut c);
+        }
+        if let (Some((v, u)), "standard") = (guess_conc(&bare), guess) {
             c.conc = Some(v);
             c.unit = u;
         }
@@ -387,7 +463,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             sp.set_kind(h.start, h.end);
         }
         spans.push(sp);
-        prefixes.push(time.map(|t| prefix_of(&stem, &lowc, t.start)));
+        prefixes.push(time.map(|t| letter.unwrap_or_else(|| prefix_of(&stem, &lowc, t.start))));
         written.push(written_replicate_at(&stem.chars().collect::<Vec<_>>()));
         out.push(c);
     }
@@ -399,17 +475,5 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             c.replicate = *n;
         }
     }
-    let p = out
-        .into_iter()
-        .zip(spans)
-        .zip(written)
-        .map(|((c, sp), w)| {
-            let positions = sp.finish(&c, w.map(|(a, b, _)| (a, b)));
-            Proposal {
-                sample: c,
-                positions,
-            }
-        })
-        .collect();
-    (p, uses)
+    (with_positions(out, spans, written), uses)
 }

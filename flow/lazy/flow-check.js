@@ -43,7 +43,7 @@
   const observed = v => ({ resolution: (v && v.resolution || []).filter((/** @type {any} */ x) => typeof x === "string"), polarity: (v && v.polarity || []).filter(Number.isFinite), ms_levels: (v && v.ms_levels || []).filter(Number.isFinite) });
 
   const ROOT = ["format", "program", "profile", "inputs", "steps", "operations", "final_table"], INPUT = ["name", "sha256", "bytes", "type", "facets"];
-  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params"];
+  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params", "user"];
   /** @param {string} path @param {string} expected */
   const shape = (path, expected) => fail("err.flow.shape", { path, expected });
   const isObj = (/** @type {any} */ x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -64,7 +64,10 @@
         for (const [k, x] of members(st, path, STEP)) {
           const at = `${path}.${k}`;
           if (k === "params" && !isObj(x)) throw shape(at, "object");
-          else if (k === "in") {
+          else if (k === "user") {
+            if (!Array.isArray(x)) throw shape(at, "array");
+            x.forEach((y, j) => needText(y, `${at}[${j}]`));
+          } else if (k === "in") {
             for (const [port, r] of members(x, at, Object.keys(isObj(x) ? x : {}))) {
               const p = `${at}.${port}`;
               if (Array.isArray(r)) r.forEach((y, j) => needText(y, `${p}[${j}]`));
@@ -149,6 +152,15 @@
     return null;
   };
 
+  /** the problems of the parameters an instance writes, in their order (check_params.rs param_problems) @param {{ id: string, params: [string, any][] }} i @param {any} step */
+  F.paramProblems = (i, step) => {
+    const known = F.declared(step, F.effective(i, step).algorithm);
+    return i.params.flatMap(([name, v]) => {
+      const p = known.find((/** @type {any} */ x) => x[0] === name), key = p ? paramError(p[1], v) : "err.flow.param.unknown";
+      return key ? [{ instance: i.id, port: "", key, params: { param: name } }] : [];
+    });
+  };
+
   /** the facets of the data an instance reads, from its input files and the instances before it */
   function observedBy(/** @type {any} */ plan, /** @type {any} */ i, /** @type {any[]} */ seen) {
     const o = { resolution: /** @type {any[]} */ ([]), polarity: /** @type {any[]} */ ([]), ms_levels: /** @type {any[]} */ ([]) };
@@ -176,6 +188,10 @@
     const base = (/** @type {string} */ f) => f.split(":")[0], fits = (/** @type {string} */ w, /** @type {string} */ r) => w === r || (!w.includes(":") && w === base(r)) || (!r.includes(":") && r === base(w));
     return s.format && reads.length && !reads.some((/** @type {string} */ r) => fits(s.format, r)) ? { ref: s.text, writes: s.format, reads: reads.join(" / ") } : null;
   };
+  /** may the page wire the output `out` to the port by itself? Not when the format is one the port does not read, nor when a report taken in place of the type of the port does not say what it holds,
+   * nor when a document of the TP steps has another name (`transform` is the type of the hypotheses, the sites, the network and the review)
+   * @param {FlowPort} out @param {FlowPort} port */
+  F.wireable = (out, port) => !formatMiss(port, { ty: out.type, format: out.format || F.defaultFormat(out.type), text: "" }) && (out.type === port.type || !!out.format || !port.formats.length || out.type !== "report") && (port.type !== "transform" || out.name === port.name);
   /** check.rs aligned_here: whether the table of `r` was aligned in this plan, an output flagged lineage whose table inputs were too; a file never is, a source the check cannot follow is left to its own problems
    * @param {any} plan @param {Function} stepOf @param {any} r @param {number} depth */
   const alignedHere = (plan, stepOf, r, depth) => {
@@ -209,13 +225,7 @@
       return known;
     };
     const paramsOf = (/** @type {any} */ i, /** @type {any} */ step) => {
-      const known = F.declared(step, F.effective(i, step).algorithm);
-      for (const [name, v] of i.params) {
-        const p = known.find((/** @type {any} */ x) => x[0] === name);
-        if (!p) { add(i, "", "err.flow.param.unknown", { param: name }); continue; }
-        const key = paramError(p[1], v);
-        if (key) add(i, "", key, { param: name });
-      }
+      for (const p of F.paramProblems(i, step)) add(i, "", p.key, p.params);
     };
     /** the type a reference gives: of an input file or of an output of another instance; null when it cannot be known */
     const sourceType = (/** @type {any} */ i, /** @type {FlowPort} */ port, /** @type {any} */ r) => {
@@ -276,7 +286,7 @@
       ["", "import.raw export.mztab msn.library_export msn.figure report.methods"], [".mzML", "convert.mzml spectra.centroid"], [".mzidx", "index.mzidx"],
       [".mzfeatf", "features.detect"], [".mzfeat", "features.align features.gapfill tp.suspects"], [".json .mzfeat", "qc.mass_accuracy"],
       [".json .features.mzfeat", "table.kinetic_class"], [".mzfeat .pairing.json", "tp.link"], [".mgf", "spectra.ms2 spectra.chimeric spectra.lookup"],
-      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"],
+      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"], [".csv .svg", "tp.scheme"],
       [".semi.csv .semi.json", "quant.semi_estimate"], [".fbmn.quant.csv .fbmn.mgf .fbmn.pairs.csv", "export.fbmn_bundle"],
       [".csv", "features.table export.table_csv export.inclusion export.annotations msn.table_export quant.calibrate chrom.uv_peaks chrom.transitions structure.moiety"],
     ]) for (const id of ids.split(" ")) out[id] = ends ? ends.split(" ") : [];

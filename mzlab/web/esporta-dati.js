@@ -1,9 +1,9 @@
 // @ts-strict
-// The copy of the user's work: the notice at the old address (tools/moved_stub) makes one, importa-dati.js makes one before it replaces anything. It gathers what the user made in THIS browser (settings and views in localStorage, notebook, lists
+// The copy of the user's work: importa-dati.js makes one before it replaces anything. It gathers what the user made in THIS browser (settings and views in localStorage, notebook, lists
 // and molecules in IndexedDB, saved libraries in OPFS), adds manifesto.json (what is in, what is left out and why) and downloads one mzlab-dati-<date>.zip.
 // The ZIP is written by Rust (esporta-dati-worker.js); nothing leaves the computer. Format and inventory: docs/agenti/export-data.md.
 
-import { lab, openOldDatabase, DB_NAME, DB_OLD } from "./qqq-db.js";
+import { lab } from "./qqq-db.js";
 
 /** @type {any} */
 const W = window;
@@ -75,31 +75,19 @@ function withPending(rows) {
   return [...rows.filter(r => r.key !== "notebook"), { key: "notebook", value: raw }];
 }
 
-/** Adds to `rows` the records that the legacy database holds and `rows` lacks. @param {{ key: any, value: any }[]} rows @param {IDBDatabase | null} old @param {string} store */
-async function withLegacy(rows, old, store) {
-  const from = store === "user_lists" ? "liste_utente" : store;
-  if (!old || !old.objectStoreNames.contains(from)) return rows;
-  const more = /** @type {{ key: any, value: any }[] | null} */ (await allOf(old, from)); if (!more) throw new Error("unreadable");
-  const have = new Set(rows.map(r => r.key));
-  return [...rows, ...more.filter(r => !have.has(r.key))];
-}
-
-/** The records of the stores of mzlab_lab, one JSON per store. `look`: only read, as the notice at the old address must (no upgrade, no migration: the legacy database, if any, is read where it is). @param {Entry[]} files @param {Left[]} left @param {boolean} look */
-async function indexed(files, left, look) {
+/** The records of the stores of mzlab_lab, one JSON per store. @param {Entry[]} files @param {Left[]} left */
+async function indexed(files, left) {
   if (!W.indexedDB) return;
   try {
-    const db = /** @type {IDBDatabase | null} */ (look ? await openOldDatabase(DB_NAME) : await lab()()), old = /** @type {IDBDatabase | null} */ (look ? await openOldDatabase(DB_OLD) : null);
-    // a database that is there and does not open is told, not taken for an empty one
-    if (look && indexedDB.databases) for (const d of await indexedDB.databases()) if ((d.name === DB_NAME && !db) || (d.name === DB_OLD && !old)) left.push({ item: `indexeddb/${d.name}`, reason: "unreadable" });
+    const db = /** @type {IDBDatabase | null} */ (await lab()());
     for (const s of IDB_STORES) {
       let rows = /** @type {{ key: any, value: any }[] | null} */ (db && db.objectStoreNames.contains(s) ? await allOf(db, s) : []);
-      if (rows) rows = await withLegacy(rows, old, s).catch(() => null);
       if (rows === null) { left.push({ item: `indexeddb/${s}`, reason: "unreadable" }); continue; }
       if (s === "kv") rows = withPending(rows.filter(r => KV_KEEP.includes(r.key)));
       if (rows.length) files.push({ name: `indexeddb/${s}.json`, bytes: text(jsonSafe(rows)), what: `IndexedDB mzlab_lab/${s}` });
     }
     for (const s of ["files", "manifest"]) if (db?.objectStoreNames.contains(s)) left.push({ item: `indexeddb/${s}`, reason: s === "files" ? "copies of the loaded files" : "rebuilt from the files" });
-    db?.close(); old?.close();
+    db?.close();
   } catch (_) { left.push({ item: "indexeddb", reason: "unreadable" }); }
 }
 
@@ -122,12 +110,12 @@ async function libraries(files, left) {
   } catch (_) { left.push({ item: "opfs/librerie", reason: "unreadable" }); }
 }
 
-/** Everything to export: the entries (without the manifest) and what is left out. `libs` false: without the saved libraries; `look`: nothing is written or moved. @param {{ libs?: boolean, look?: boolean }} [opt] */
-export async function collect({ libs = true, look = false } = {}) {
+/** Everything to export: the entries (without the manifest) and what is left out. `libs` false: without the saved libraries. @param {{ libs?: boolean }} [opt] */
+export async function collect({ libs = true } = {}) {
   /** @type {Entry[]} */ const files = [];
   const { kept, left } = localKeys();
   if (Object.keys(kept).length) files.push({ name: "localStorage.json", bytes: text(JSON.stringify(kept, null, 1)), what: "settings and views (localStorage)" });
-  await indexed(files, left, look);
+  await indexed(files, left);
   if (libs) await libraries(files, left); else left.push({ item: "opfs/librerie", reason: "not asked for" });
   left.push({ item: "sessionStorage", reason: "state of this run only" }, { item: "cache of the app and service worker", reason: "offline copy of the program" });
   return { files, left };

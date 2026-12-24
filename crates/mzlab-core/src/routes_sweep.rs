@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use crate::error::{Error, Result};
+use crate::idxcycle::join_points;
 use crate::idxread::ReadAt;
 use crate::routes::{next_tick, trace, Query, Routes};
 
@@ -116,7 +117,7 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Sweep> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok(Sweep {
                 rt: Vec::new(),
                 y: vec![Vec::new(); centres.len()],
@@ -157,6 +158,7 @@ impl<R: ReadAt> Routes<R> {
                 }
             }
         }
+        let joins = self.idx.trace_joins(level, self.pol);
         // back to the order given, then the filter of each column
         let mut y: Vec<Vec<f64>> = vec![Vec::new(); centres.len()];
         for (k, mut col) in sorted.into_iter().enumerate() {
@@ -164,13 +166,17 @@ impl<R: ReadAt> Routes<R> {
             if col.is_empty() {
                 col = vec![0.0; n];
             }
+            if let Some(c) = &joins {
+                col = join_points(c, &col, false);
+            }
             y[order[k]] = match smooth {
                 Some(s) => crate::peak1d::smooth(&col, s),
                 None => col,
             };
         }
+        let rt = &self.idx.arrays(si)?.rt;
         Ok(Sweep {
-            rt: self.idx.arrays(si)?.rt.clone(),
+            rt: joins.map_or_else(|| rt.clone(), |c| join_points(&c, rt, true)),
             y,
         })
     }
@@ -183,8 +189,12 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Vec<String>> {
-        let m = self.sweep_matrix(centres, tols, level, smooth)?;
-        Ok(m.y.iter().map(|y| trace(&m.rt, y)).collect())
+        let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        let one = |i: usize| {
+            let (rt, y) = m.column(i);
+            trace(&rt, &y)
+        };
+        Ok((0..centres.len()).map(one).collect())
     }
 
     /// `/api/xic?sweep=LO:HI:STEP[&tol][&level][&smooth]`: `trace-set/1` of the engine, one `{"id","mz","tolerance_da","rt","y"}` per centre (`tol` defaults to STEP/2).

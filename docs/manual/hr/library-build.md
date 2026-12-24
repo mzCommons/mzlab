@@ -1,6 +1,6 @@
 # How the mzLab libraries are built
 
-The window "Spectral libraries" offers four libraries made by mzLab: **mzLab · ESI+ · MS²**, **mzLab · ESI− · MS²**, **mzLab · GC-EI** and **mzLab · MoNA LC-MS/MS**. The last two are optional. They are not new measurements. They are copies of free public libraries, filtered, merged and packed in one format. This page says from what, under which license, and how to build them again.
+The window "Spectral libraries" offers four libraries made by mzLab: **mzLab ESI+ MS²**, **mzLab ESI− MS²**, **mzLab GC-EI** and **mzLab MoNA LC-MS/MS**. The last two are optional. They are copies of free public libraries and a few lab standards, filtered, merged and packed in one format. This page gives the sources, the licenses and the commands to build them again.
 
 ## Sources and licenses
 
@@ -32,7 +32,7 @@ Sources and their release or version:
 
 ## What stays out
 
-mzLab keeps a record only if its own license is CC0, CC BY, CC BY-SA or the German "Data licence Germany – attribution – Version 2.0". The rule fails closed: a record with no license, with a non-commercial license, or with a text mzLab cannot read is left out. Libraries with such terms (for example NIST and Wiley) are not part of the packages. You can still load your own copy in the window; mzLab reads it on your computer and sends nothing.
+mzLab keeps a record only if its own license is CC0, CC BY, CC BY-SA or the German "Data licence Germany – attribution – Version 2.0". A record with no license, with a non-commercial license, or with a license text mzLab cannot read is left out. Libraries with such terms (for example NIST and Wiley) are not part of the packages. You can still load your own copy in the window; mzLab reads it on your computer and sends nothing.
 
 Other filters:
 

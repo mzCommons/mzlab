@@ -46,16 +46,10 @@ fn file_floors<R: ReadAt>(
     if n < 2 || !(r.detect.axis.is_da() || r.floor_basis.is_some()) {
         return Ok(());
     }
-    let floors = (0..n)
-        .map(|k| {
-            Ok(
-                super::recipe_of_layers_levels(&mut open(k)?, layers, measured)?
-                    .fill
-                    .floor,
-            )
-        })
-        .collect::<Result<Vec<f64>>>()?;
-    r.screen.set_file_floors(floors);
+    let own = (0..n)
+        .map(|k| super::recipe_of_layers_levels(&mut open(k)?, layers, measured))
+        .collect::<Result<Vec<Recipe>>>()?;
+    r.screen.set_file_levels(own);
     Ok(())
 }
 
@@ -129,7 +123,12 @@ fn proof_of(k: &str, base: &Recipe, proof: &Value, lump: &str) -> Value {
             num("sigma", sigma),
         ]),
         ("min_height", Some((mode, sigma)), _) => {
-            let f = mzlab_feat::params_height::MIN_HEIGHT_FACTOR;
+            use mzlab_feat::params_height::{MIN_HEIGHT_FACTOR, UNIT_HEIGHT_FACTOR};
+            let f = if base.detect.axis.is_da() {
+                UNIT_HEIGHT_FACTOR
+            } else {
+                MIN_HEIGHT_FACTOR
+            };
             Value::Obj(vec![
                 basis(),
                 num("factor", f),
@@ -349,6 +348,16 @@ pub fn job_meta_series<R: ReadAt>(
     budget_mb: f64,
 ) -> Result<Meta> {
     let l = lineage_from_text(lineage)?;
+    #[cfg(feature = "detect")]
+    if l.step == "features.estimate" {
+        return Ok(Meta {
+            estimates: crate::run::feat::run_estimate::decided_of(own, &l.params)?,
+            mem: None,
+            preset: None,
+            file: None,
+            warnings: Vec::new(),
+        });
+    }
     let detect = l.step == "features.detect";
     let base = if detect {
         recipe_for_detection(&l.params, own)?

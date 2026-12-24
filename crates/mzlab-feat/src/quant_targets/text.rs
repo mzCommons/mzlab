@@ -1,14 +1,16 @@
 //! The texts of `quant.targets`: the long table (one row per file and target, flags `;`-joined, `ok` when none), the log
 //! (`quant-targets-log/1`: parameters, the offset of every file and polarity with its evidence, the automatic choices, the warnings) and the plan.
 
+use mzlab_core::ion_judge::{Judged, IONRATIO_HEAD};
 use mzlab_core::json::Out;
 
 use super::gates;
-use super::ions::{self, HEADER_IONS};
+use super::ions::HEADER_IONS;
 use super::params::{Params, RtRef};
+use super::ratio;
 use super::rtref::RtShift;
 use super::run::{Choice, FileLog, Row};
-use super::targets::{Role, Target};
+use super::targets::{Ion, Role, Target};
 
 pub const HEADER: &str = "file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da";
 /// The extra last column when `rt_ref` is on: the minutes the window of that row was moved in its file (`rt` stays the measured apex).
@@ -47,6 +49,7 @@ pub(crate) fn table(
     targets: &[Target],
     rt_on: bool,
     ions_on: bool,
+    ratios: Option<&[Judged]>,
 ) -> String {
     let mut s = String::with_capacity(64 * (rows.len() + 1));
     s.push_str(HEADER);
@@ -58,8 +61,11 @@ pub(crate) fn table(
         s.push(',');
         s.push_str(HEADER_IONS);
     }
+    if ratios.is_some() {
+        s.push_str(IONRATIO_HEAD);
+    }
     s.push('\n');
-    for r in rows {
+    for (i, r) in rows.iter().enumerate() {
         let flag = if r.flags.is_empty() {
             "ok".to_string()
         } else {
@@ -81,7 +87,7 @@ pub(crate) fn table(
             None => (",,,".to_string(), ",,,".to_string()),
         };
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}{}\n",
             cell(&names[r.file]),
             cell(&targets[r.target].id),
             nums,
@@ -96,7 +102,8 @@ pub(crate) fn table(
             } else {
                 String::new()
             },
-            r.ions.as_ref().map_or(String::new(), |i| i.csv())
+            r.ions.as_ref().map_or(String::new(), |i| i.csv()),
+            ratios.map_or(String::new(), |j| j[i].cells())
         ));
     }
     s
@@ -112,6 +119,9 @@ fn params_json(o: &mut Out, p: &Params) {
     o.raw(",\"max_asym\":").num(p.max_asym);
     o.raw(",\"offset\":").str(&p.offset_text());
     o.raw(",\"blank_pattern\":").str(&p.blank_pattern);
+    if !p.standards.is_empty() {
+        o.raw(",\"standards\":").str(&p.standards);
+    }
     o.raw(",\"ms_level\":").int(p.ms_level as i64);
     o.raw(",\"smooth_half\":").int(p.smooth_half as i64);
     o.raw(",\"valley\":").num(p.valley_pct);
@@ -150,8 +160,8 @@ fn strings(o: &mut Out, list: &[String]) {
 }
 
 /// The evidence of every row that is not `detected`: a peak that missed a check (state `forced`) with each check, its value and its limit, so a
-/// threshold can be judged from the log without rerunning, and a row with no peak (`absent`) with its reason (`no_peak` or `no_scans`) and no
-/// checks. The detected rows are summarized per file (`detected_min`); their numbers are in the table.
+/// threshold can be judged from the log without rerunning, and a row with no peak with its reason (`no_peak`, state `absent`, or `no_scans`, state `na`) and
+/// no checks. The detected rows are summarized per file (`detected_min`); their numbers are in the table.
 fn decisions(o: &mut Out, p: &Params, rows: &[Row], names: &[String], targets: &[Target]) {
     o.raw("[");
     let mut first = true;
@@ -265,7 +275,7 @@ fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
                 .raw("{\"polarity\":")
                 .str(pol_text(*pol))
                 .raw(",")
-                .raw(&ions::members(s))
+                .raw(&s.members())
                 .raw("}");
         }
         o.raw("]");
@@ -319,8 +329,13 @@ pub(crate) fn plan(p: &Params, names: &[String], targets: &[Target]) -> String {
     for (i, n) in names.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).raw("{\"file\":").str(n);
         o.raw(",\"blank\":")
-            .raw(if p.is_blank(n) { "true" } else { "false" })
-            .raw("}");
+            .raw(if p.is_blank(n) { "true" } else { "false" });
+        if !p.standards.is_empty() {
+            let standard = p.is_standard(n);
+            o.raw(",\"standard\":")
+                .raw(if standard { "true" } else { "false" });
+        }
+        o.raw("}");
     }
     o.raw("],\"targets\":[");
     for (i, t) in targets.iter().enumerate() {
@@ -334,13 +349,20 @@ pub(crate) fn plan(p: &Params, names: &[String], targets: &[Target]) -> String {
             .raw(",\"rt_max\":")
             .num(t.rt_max);
         o.raw(",\"polarity\":").str(pol_text(t.polarity));
-        o.raw(",\"role\":")
-            .str(if t.role == Role::Reference {
-                "reference"
-            } else {
-                "target"
-            })
-            .raw("}");
+        o.raw(",\"role\":").str(if t.role == Role::Reference {
+            "reference"
+        } else {
+            "target"
+        });
+        if let Some(ion) = t.ion {
+            let word = match ion {
+                Ion::Quantifier => "quantifier",
+                Ion::Qualifier => "qualifier",
+            };
+            o.raw(",\"compound\":").str(&t.compound);
+            o.raw(",\"ion\":").str(word);
+        }
+        o.raw("}");
     }
     o.raw("],\"rows\":")
         .int((names.len() * targets.len()) as i64)
@@ -357,6 +379,7 @@ pub(crate) fn json(
     log: &str,
     rt_on: bool,
     ions_on: bool,
+    ratios: Option<&[Judged]>,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets/1\",\"rows\":[");
@@ -404,8 +427,11 @@ pub(crate) fn json(
         if rt_on {
             o.raw(",\"rt_shift_min\":").raw(&format!("{}", r.rt_shift));
         }
-        if let (true, Some(i)) = (ions_on, &r.ions) {
-            i.json(&mut o);
+        if let (true, Some(x)) = (ions_on, &r.ions) {
+            x.json(&mut o);
+        }
+        if let Some(j) = ratios {
+            ratio::json(&mut o, &j[i]);
         }
         o.raw("}");
     }

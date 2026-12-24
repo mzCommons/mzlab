@@ -60,8 +60,10 @@ pub fn card_docs<R: ReadAt>(
 ) -> Result<String> {
     let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     let slots = mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links, "")?;
+    let change = mzlab_feat::interp_read::changes(r, size, &[id])?;
     Ok(mzlab_feat::card::docs(
         &slots,
+        change.first().map_or("", |c| c.1.as_str()),
         &row::row_with(&t, &s, id, links)?,
         &mzlab_feat::kin_series::kin_series(&t, &s, id, output)?,
         &recipe,
@@ -69,7 +71,7 @@ pub fn card_docs<R: ReadAt>(
     ))
 }
 
-/// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msnfigura`): `traces` is its
+/// The `feature-card/1` page of the row with `id` (the app and the CLI; the site draws the same `card_docs` with the `.wasm` `msngrafo`): `traces` is its
 /// `row_traces/2` (empty: none), `uv` its `feature-uv/1` (empty: none), `decisions` the user's `feature-decisions/1` with its picture drawn
 /// (`chem::card_draw::drawn`; empty: none) and `table_sha256` the SHA-256 of the table's bytes, which the caller holds; `build` is its display version (`cite::build_version`).
 #[allow(clippy::too_many_arguments)]
@@ -100,6 +102,18 @@ pub fn tags_json<R: ReadAt>(
 ) -> Result<String> {
     let (t, _) = load(r, size, samples_json)?;
     mzlab_feat::tags::route(&t, request)
+}
+
+/// The mobility and the CCS of the rows (`request`: `mzlab_feat::row_mobility::route`): what to read in each file, or the `row-mobility/1` made from the
+/// answers of the files. The `.mzfeat` is never changed.
+pub fn mobility_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+) -> Result<String> {
+    let (t, s) = load(r, size, samples_json)?;
+    mzlab_feat::row_mobility::route(&t, &s, request)
 }
 
 /// The `attrib/1` of the table (`request`: `mzlab_feat::attrib::route`): the four views, the keys and the decisions of the run file. The `.mzfeat` is never changed.

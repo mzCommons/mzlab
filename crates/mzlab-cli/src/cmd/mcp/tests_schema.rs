@@ -82,6 +82,31 @@ fn the_tool_list_stays_under_100_kb() {
     assert!(n < 100_000, "{n} bytes");
 }
 
+/// What is the same in every tool is said once, in the instructions of the server: the usage line starts after the words of the command, and an empty
+/// `required` is left out.
+#[test]
+fn a_tool_does_not_repeat_its_name_or_an_empty_list() {
+    let list = super::tools::list();
+    for t in list.arr() {
+        let of = |k: &str| t.get(k).and_then(Value::str).unwrap();
+        let words = format!("mzlab-cli {}", of("name").replace('_', " "));
+        assert!(!of("description").contains(&words), "{words}");
+        let schema = t.get("inputSchema").unwrap();
+        assert!(schema.get("required").is_none_or(|r| !r.arr().is_empty()));
+    }
+    let text = |n: &str| {
+        let t = list
+            .arr()
+            .iter()
+            .find(|t| t.get("name").and_then(Value::str) == Some(n));
+        t.and_then(|t| t.get("description"))
+            .and_then(Value::str)
+            .unwrap()
+    };
+    assert!(text("ion_mz").ends_with(" Usage: TEXT [--adduct A]"));
+    assert!(!text("ion_elements").contains("Usage"));
+}
+
 /// `--share summary` promises an answer under 32 KB: every tool called with no arguments (most answer with their usage error, a few with a
 /// big catalog) stays under it, and a cut says so and says how to get the rest.
 #[test]
@@ -121,4 +146,45 @@ fn a_summary_answer_stays_under_the_cap_and_says_when_it_was_cut() {
         .contains("--share tables"));
     // a small document is not cut and carries no note
     assert!(!text_of(&call(&mut s, "ion_mz", "{}")).contains("truncated"));
+}
+
+/// `spectrum match --spectrum FILE` takes no argument, so the schema must not ask for one.
+#[test]
+fn a_command_with_a_form_without_arguments_does_not_require_them() {
+    let m = tool("spectrum_match");
+    let args = m.get("properties").and_then(|p| p.get("args")).unwrap();
+    assert!(args.get("minItems").is_none());
+    let required = m.get("required").map_or(&[][..], Value::arr);
+    assert!(!required.iter().any(|r| r.str() == Some("args")));
+}
+
+/// A client sees only what the schema lists: every flag that the command's own help writes in its usage is there, with its type.
+#[test]
+fn a_tool_lists_every_flag_of_its_command() {
+    let list = super::tools::list();
+    for (e, t) in super::tools::tool_entries().zip(list.arr()) {
+        let u = crate::catalog::usage_of(e);
+        let all = crate::catalog::full::flags(e, &u);
+        if all.is_empty() {
+            continue;
+        }
+        let schema = t.get("inputSchema").unwrap();
+        for f in all {
+            let one = flag(schema, f.name.trim_start_matches('-'));
+            assert!(one.get("type").is_some(), "{} {}", e.name, f.name);
+        }
+    }
+    // the options of the Flow button that the table line has no room for
+    let batch = tool("flow_batch");
+    for name in ["preset", "tp", "tp-adduct", "workers", "max-runtime"] {
+        assert_eq!(
+            flag(&batch, name).get("type").and_then(Value::str),
+            Some("string"),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        flag(&batch, "dry-run").get("type").and_then(Value::str),
+        Some("boolean")
+    );
 }

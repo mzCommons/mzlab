@@ -6,7 +6,7 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::{round, Out};
-use crate::rawms2::{Ask, Tol, TolUsed, HR_WORDS, TOL_DA};
+use crate::rawms2::{high_resolution, Ask, Tol, TolUsed, TOL_DA};
 use crate::rawscan::ScanOut;
 use crate::routes::Routes;
 
@@ -17,10 +17,7 @@ pub const NOISE_FACTOR: f64 = 3.0;
 
 /// The tolerance of the question, else 5 ppm for a high-resolution analyzer, else 0.5 Da.
 fn tolerance(ask: &Ask, analyzer: Option<String>) -> TolUsed {
-    let hr = analyzer.as_deref().is_some_and(|a| {
-        let a = a.to_ascii_lowercase();
-        HR_WORDS.iter().any(|w| a.contains(w))
-    });
+    let hr = high_resolution(analyzer.as_deref());
     let (tol, source) = match (ask.tol, hr) {
         (Some(t), _) => (t, "user"),
         (None, true) => (Tol::Ppm(WHERE_PPM), "analyzer"),
@@ -94,7 +91,7 @@ impl<R: ReadAt> Routes<R> {
         Ok(answer(mz, &tol, &t, &ms2))
     }
 
-    /// The MS2 scans whose precursor is within `half` of `mz`: their number, first RT and the one nearest to `apex` (RT, precursor; the first without an apex).
+    /// The MS2 scans whose precursor is within `half` of `mz`, or whose DIA window holds it: their number, first RT and the one nearest to `apex` (RT, precursor; the first without an apex).
     fn ms2_near(&mut self, mz: f64, half: f64, apex: Option<f64>) -> Result<Ms2> {
         let mut o = Ms2 {
             n: 0,
@@ -106,10 +103,15 @@ impl<R: ReadAt> Routes<R> {
         };
         let (ar, scans) = self.idx.arrays_scans(si)?;
         for (j, &t) in ar.rt.iter().enumerate() {
-            let p = scans
-                .get(ar.scan_ids[j] as usize)
-                .map_or(f64::NAN, |s| s.ion(f64::NAN));
-            if !p.is_finite() || (p - mz).abs() > half {
+            let Some(s) = scans.get(ar.scan_ids[j] as usize) else {
+                continue;
+            };
+            let p = s.ion(f64::NAN);
+            let fragmented = match s.wide_window() {
+                Some((a, b)) => mz >= a && mz <= b,
+                None => (p - mz).abs() <= half,
+            };
+            if !p.is_finite() || !fragmented {
                 continue;
             }
             o.n += 1;
@@ -173,7 +175,7 @@ fn answer(mz: f64, tol: &TolUsed, t: &Trace, ms2: &Ms2) -> ScanOut {
         .raw(",\"apex_rt\":")
         .opt(apex.map(|a| round(a.0, 4)))
         .raw(",\"apex_intensity\":")
-        .opt(apex.map(|a| round(a.1, 1)))
+        .opt(apex.map(|a| crate::smallint::rounded_one(a.1)))
         .raw(",\"n_scans_above\":")
         .int(above as i64)
         .raw(",\"n_ms1_scans\":")

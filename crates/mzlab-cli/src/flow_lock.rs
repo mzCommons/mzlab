@@ -92,6 +92,8 @@ impl Drop for RunLock {
 }
 
 /// The refusal of a second run on the folder: the code, the message and the hint that names the owner.
+pub(crate) const NOT_WRITABLE: &str = "--out must be a folder that can be written";
+
 pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
     match b {
         Busy::Owner(pid) => {
@@ -102,17 +104,17 @@ pub(crate) fn busy_error(work: &Path, b: Busy) -> (Error, String, String) {
                 format!("owned by {who}; wait for it to end or give another --out (the lock is released when that run ends or dies)"),
             )
         }
-        Busy::Io(e) => (
-            Error::new("err.cli.out").with("path", work.join("cache").join("run.lock").display()),
-            format!("cache/run.lock: {e}"),
-            "--out must be a folder that can be written".to_string(),
-        ),
+        Busy::Io(e) => {
+            let err = crate::emit::output_error(&work.join("cache").join("run.lock"), e);
+            let said = crate::error_text::human_error(&err);
+            (err, said, NOT_WRITABLE.to_string())
+        }
     }
 }
 
 /// Writes an output of a step whole (temporary name, then rename): a run that dies leaves the old file or none, never half of one.
 pub(crate) fn put(path: &Path, bytes: impl AsRef<[u8]>) -> mzlab_core::error::Result<()> {
-    crate::emit::write_whole(path, bytes.as_ref()).map_err(crate::flow::io)
+    crate::emit::save(path, bytes.as_ref())
 }
 
 /// The name a streamed output is written under until it is whole.
@@ -131,7 +133,7 @@ pub(crate) fn finish_part<T>(
     let done = done.and_then(|v| {
         std::fs::rename(part, path)
             .map(|_| v)
-            .map_err(crate::flow::io)
+            .map_err(|e| crate::emit::output_error(path, e))
     });
     if done.is_err() {
         let _ = std::fs::remove_file(part);

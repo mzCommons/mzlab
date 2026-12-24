@@ -240,3 +240,50 @@ fn a_level_without_scans_has_no_data_and_bad_asks_are_refused() {
         "err.adduct.unknown"
     );
 }
+
+/// An infusion: M, M+1 and M+2 are there in every scan and only flicker, so no side of the window is a background.
+#[test]
+fn a_signal_that_never_stops_is_counted_over_the_window_with_nothing_subtracted() {
+    let flicker = |i: usize| [1000.0, 1040.0, 990.0, 1010.0, 960.0][i % 5] as f32;
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(200).unwrap();
+    for i in 0..200 {
+        let y = flicker(i) * if (60..66).contains(&i) { 1.1 } else { 1.0 };
+        w.spectrum(&Spectrum {
+            index: i,
+            id: format!("scan={}", i + 1),
+            level: 1,
+            rt: 1.0 + i as f64 * 0.02,
+            polarity: 1,
+            mz: vec![181.07, 182.07, 183.07],
+            intensity: vec![y, y * 0.07, y * 0.01],
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    w.close_spectra().unwrap();
+    let b = w.finish().unwrap();
+    let mut src = b.clone();
+    let p = crate::upload::prepare(&mut src, b.len() as u64, "r.mzML").unwrap();
+    let idx = crate::mzidx::build_mzml_to_vec(&p.table, &b, 64 << 20)
+        .unwrap()
+        .0;
+    let v = answer(idx, "mz=181.07&rt=2.0,2.8").unwrap();
+    let r = v.get("result").unwrap();
+    let flags: Vec<_> = r
+        .get("flags")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert!(flags.contains(&"continuous_signal"), "{flags:?}");
+    assert_eq!(
+        r.get("region").unwrap().get("source").unwrap().str(),
+        Some("window")
+    );
+    let ions = r.get("ions").unwrap().arr();
+    assert_eq!(f(&ions[0], &["net"]), f(&ions[0], &["gross"]));
+    let r1 = f(r, &["observed", "r1", "r"]).unwrap();
+    assert!((r1 - 0.07).abs() < 0.001, "{r1}");
+}

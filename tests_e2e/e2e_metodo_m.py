@@ -1,4 +1,4 @@
-"""An Agilent method folder *.m loaded with «Load a folder» next to a .D run (cartella-carica.js, agilent-d.js, metodo-m.js, Rust engine agilent_m_metodo): it is recognised (not
+"""An Agilent method folder *.m loaded with «Load a folder» next to a .D run (cartella-carica.js, agilent-d.js, metodo-m.js, lazy .wasm agilentm): it is recognised (not
 «ignored», not «no compatible file») and the Method window shows its compounds (expected RT, qualifier ions with their response, calibration levels) from the engine's method/1.
 METHOD-LOAD-AGILENT-M: the window checks the folder against the run (the run records the same method file name: ions against its SIM list), and «Load a .m folder» there picks
 another folder (another name: one «cannot be checked» row).

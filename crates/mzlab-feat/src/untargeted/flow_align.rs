@@ -6,10 +6,11 @@
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
-use super::gapfill::{fill_file, GapParams};
+use super::gapfill::{fill_ranges, Gap, GapParams};
 use super::join::{align, JoinParams};
 use super::Feature;
 use crate::align_mzmine::{JoinAlign, PeakFinder};
+use crate::gapfill::{Rival, Rivals};
 use crate::prog::Prog;
 use crate::recipe::Recipe;
 use crate::table::{Aligned, FileFeatures, CELL_ABSENT, CELL_FILLED};
@@ -64,7 +65,7 @@ pub fn join_table(files: &[&FileFeatures], r: &Recipe, j: &JoinAlign) -> Result<
                 items.push((k as u32, f.apex));
             }
         }
-        crate::align::push_group(files, &items, &mut out, None, false);
+        crate::align::push_group(files, &items, &mut out, None, r.align.ion.cell_snr);
     }
     Ok(out)
 }
@@ -81,6 +82,20 @@ pub fn gap_params(r: &Recipe, f: &PeakFinder) -> GapParams {
         noise: r.fill.floor,
         polarity: r.detect.polarity,
     }
+}
+
+/// The range of RT of an empty cell expected at `centre`, cut halfway to each other ion of its m/z: without it the most intense peak of the range, which
+/// can be that of an isomer, would fill the cell of a compound that the file does not have.
+fn own_range((mut lo, mut hi): (f32, f32), centre: f64, rivals: &[Rival]) -> (f32, f32) {
+    for r in rivals {
+        let mid = ((r.rt + centre) / 2.0) as f32;
+        if r.rt > centre {
+            hi = hi.min(mid);
+        } else {
+            lo = lo.max(mid);
+        }
+    }
+    (lo, hi)
 }
 
 /// Fills the empty cells of `table` with the peak finder, one file after the other (`open(k)` = the index of file `k`) at the m/z and RT of the row.
@@ -104,11 +119,20 @@ pub(crate) fn peak_finder<R: ReadAt>(
         let d = r.screen.offsets.get(k);
         // and their RT is in the `rt_ref` frame: this file's peak is looked for at the row RT + its shift (0 without `rt_ref`)
         let late = r.screen.rt_shifts.get(k);
-        let gaps: Vec<(f64, f64)> = rows
+        let rivals = Rivals::new(table, k, |row| Some(table.rt[row] + late), |rt| rt + late);
+        let mut near = Vec::new();
+        let gaps: Vec<Gap> = rows
             .iter()
-            .map(|&row| (table.mz[row] + d, table.rt[row] + late))
+            .map(|&row| {
+                let (mz, rt) = (table.mz[row], table.rt[row] + late);
+                rivals.of(row, mz, rt, -p.mz_half(mz), &mut near);
+                Gap {
+                    mz: mz + d,
+                    rt: own_range(p.rt_range(rt), rt, &near),
+                }
+            })
             .collect();
-        for (&row, found) in rows.iter().zip(fill_file(&mut open(k)?, &gaps, &p)?) {
+        for (&row, found) in rows.iter().zip(fill_ranges(&mut open(k)?, &gaps, &p)?) {
             let Some(c) = found else { continue };
             let at = row * nf + k;
             table.area[at] = c.area * MIN_TO_S;
@@ -121,4 +145,20 @@ pub(crate) fn peak_finder<R: ReadAt>(
         prog.tick(1);
     }
     Ok(filled)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_range_of_a_cell_ends_halfway_to_the_ions_of_its_mz() {
+        let at = |rt: f64, held: bool| Rival { rt, held };
+        let cut = |rivals: &[Rival]| own_range((4.8, 5.2), 5.0, rivals);
+        assert_eq!(cut(&[]), (4.8, 5.2));
+        assert_eq!(cut(&[at(5.15, true)]), (4.8, 5.075));
+        assert_eq!(cut(&[at(4.9, false), at(5.3, true)]), (4.95, 5.15));
+        // a far ion does not widen the range
+        assert_eq!(cut(&[at(6.0, true)]), (4.8, 5.2));
+    }
 }

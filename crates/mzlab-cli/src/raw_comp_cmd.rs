@@ -32,7 +32,8 @@ usage: mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--li
   --mz M      the ion; its bin is round(M), each bin +-0.5 Da   --rt A,B  the window, min; the peak of M inside it is the region
   --mz-range  the whole masses searched (at most 1500)          --limit N rows per file (default 50, 0 = all; `n_rows`, `truncated`)
   --list PATH a liste/1 of kind transformations (JSON or CSV: name;delta, a formula change; a negative change is a loss): it replaces the adducts and
-              losses of the table (isotopes and dimers stay). The ESI- table (Cl, formate, acetate, 2M+1) is used with --polarity -
+              losses of the table (isotopes and dimers stay). The ESI- table (Cl, formate, acetate, 2M+1) is used with
+              --polarity -, or when every scan is negative. An EI file (GC-MS, by its scan filters) has isotopes and losses only
   --set       min_r=0.8, weak_r=0.6, max_shift_scans=1, iso_min_corr=0.5, min_sn, min_points, alpha, side_min, gap_min (as raw xic)
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
 exit 0 answered (any verdict), 1 a file could not be read (its entry has `error`), 2 usage, 4 a file is missing, 5 unknown sample, 6 --out not writable";
@@ -160,6 +161,7 @@ fn flag_warnings(file: &str, sample: Option<u32>, result: &str) -> Vec<String> {
         .unwrap_or_default();
     let key = |fl: &str| match fl {
         "no_peak_region" => Some("warn.raw.companions.noPeak"),
+        "continuous_signal" => Some("warn.raw.companions.continuous"),
         "m_outside_range" => Some("warn.raw.companions.mOutside"),
         _ => None,
     };
@@ -342,13 +344,17 @@ fn render(p: &Parsed, a: &CompAsk, command: &[String], mut g: Gathered) -> Outco
         g.choices.push(choice(
             "mz_range",
             &format!("[{},{}]", a.ask.lo, a.ask.hi),
-            "no --mz-range was given: M - 100 to 2M + 50 (whole masses), the dimers of M included",
+            if a.ask.dimers() {
+                "no --mz-range was given: M - 100 to 2M + 50 (whole masses), the dimers of M included"
+            } else {
+                "no --mz-range was given: the 1500 whole masses from M - 100, the dimers of M are beyond them"
+            },
         ));
     }
     g.choices.push(choice(
         "relations",
         &jstr(if a.list.is_some() { "list" } else { "default" }),
-        "isotopes and dimers always; the adducts and losses of --list, else the default table of the polarity (ESI- with --polarity -), shared with features.companions",
+        "isotopes and dimers always; the adducts and losses of --list, else the default table of the polarity (ESI- with --polarity - or when every scan is negative), shared with features.companions; no adducts and no dimers when the scan filters say EI",
     ));
     g.choices.push(choice(
         "region",

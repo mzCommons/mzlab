@@ -1,7 +1,7 @@
 //! The two `.mzidx` of a sample whose scans may be profile (as they are, and centroided) from one decoding of its scans, with the fingerprints of the
 //! members asked for at the end, as `index_reader_with`.
 
-use super::{sample_of, sorgente, table, with_lost, Fingerprint};
+use super::{sample_of, sorgente, table_without_rows, with_centroids, with_lost, Fingerprint};
 use crate::error::Result;
 use crate::mzidx_reader;
 use crate::readers::Reader as _;
@@ -30,9 +30,8 @@ pub fn index_reader_twice(
     let mut first_cen = crate::mzidx::First::new(meta, m1.as_mut().map(|m| m as &mut dyn Spill));
     let (t, t_cen) = mzidx_reader::rows_before_double(l, c, &mut before, &mut first_cen)?;
     let sample = sample_of(l.simple(), c)?;
-    let none = String::new;
-    let p = table(t, l.simple(), c, none(), none(), none())?;
-    let mut p_cen = table(t_cen, l.simple(), c, none(), none(), none())?;
+    let (mut t, mut t_cen) = (t, t_cen);
+    let (p, mut p_cen) = (table_without_rows(&t), table_without_rows(&t_cen));
     phase(3);
     let n = l.index(c)?.len();
     // as `index_reader_with`: the members are asked for once, where the first source is written; the second index has the same
@@ -46,7 +45,7 @@ pub fn index_reader_twice(
         Ok(source)
     };
     let st = crate::mzidx::build_after(
-        &p.table,
+        &p,
         before,
         &mut |on| {
             (0..n).try_for_each(|k| {
@@ -57,16 +56,26 @@ pub fn index_reader_twice(
         meta,
         true,
         Some(&mut late),
+        Some(&mut |out, off| {
+            mzidx_reader::write_rows(&mut t, cell.borrow_mut().simple().index(c)?, out, off)
+        }),
     )?;
-    p_cen.table.source_json = src;
+    p_cen.source_json = with_centroids(src, cell.borrow().centroids_note(c));
     let st_cen = crate::mzidx::build_after(
-        &p_cen.table,
+        &p_cen,
         first_cen,
-        &mut |on| (0..n).try_for_each(|k| mzidx_reader::spettro(l, c, k).map(&mut *on)),
+        &mut |on| {
+            (0..n).try_for_each(|k| {
+                mzidx_reader::spettro(&mut **cell.borrow_mut(), c, k).map(&mut *on)
+            })
+        },
         out_cen,
         meta,
         true,
         None,
+        Some(&mut |out, off| {
+            mzidx_reader::write_rows(&mut t_cen, cell.borrow_mut().simple().index(c)?, out, off)
+        }),
     )?;
     Ok(((st, sha256.clone()), (st_cen, sha256)))
 }

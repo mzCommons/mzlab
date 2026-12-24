@@ -56,7 +56,8 @@ pub fn exposed(pos: &[[f64; 3]], rad: &[f64]) -> Vec<f64> {
                 }
                 sum += s;
             }
-            sum / POINTS as f64
+            // the smooth step also widens the sphere: its radial integral is R² + w²/5, not R²
+            sum / POINTS as f64 * (1.0 + w * w / (5.0 * rad[i] * rad[i]))
         })
         .collect()
 }

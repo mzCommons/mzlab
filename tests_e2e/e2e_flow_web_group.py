@@ -28,6 +28,8 @@ COMPOUNDS = [(300.1100, 1.0), (356.2000, 1.6), (414.3000, 2.2), (522.4400, 2.8)]
 GAIN = np.random.default_rng(7).uniform(0.3, 2.0, (len(NAMES), len(COMPOUNDS)))  # each compound rises and falls on its own over the files
 CYCLE, RT_FROM, RT_TO, SIGMA = 0.01, 0.6, 3.4, 0.04
 
+RARE = {(3, 1)}   # (compound, ion): this 13C isotope is in three files only, so a filter on min_detected 4 drops its row whatever levels the detection takes from the files
+
 def ions(m):
     """The three ions of one compound: m/z and height at gain 1."""
     return [(m + PROTON, 1.0e6), (m + PROTON + C13, 2.0e5), (m + NA, 4.0e5)]
@@ -41,7 +43,8 @@ def write_mzml(path, k, seed):
         mz = [rng.uniform(100, 900, 60)]; it = [rng.lognormal(np.log(8e3), 0.7, 60)]
         for c, (m, r0) in enumerate(COMPOUNDS):
             shape = GAIN[k, c] * np.exp(-0.5 * ((rt - r0) / SIGMA) ** 2)
-            for x, h in ions(m):
+            for j, (x, h) in enumerate(ions(m)):
+                if (c, j) in RARE and k < 3: continue
                 y = h * shape * rng.normal(1, 0.01)
                 if y >= 2e3: mz.append(np.array([x * (1 + rng.normal(0, 0.8e-6))])); it.append(np.array([y]))
         mz, it = np.concatenate(mz), np.concatenate(it); o = np.argsort(mz, kind="stable")

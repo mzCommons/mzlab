@@ -1,7 +1,7 @@
 //! `/api/specpeak` (`spectrum get --peak auto`): the apex of the product-ion chromatogram of a level (and precursor), the window of `factor` x FWHM around it, the
 //! two side windows next to the peak, and the window's summed spectrum minus the mean spectrum of the sides, per nominal mass. Every choice is in the answer:
 //! the numbers behind the apex, the window, the sides, the background level and the rule of the verdict. Without an apex no spectrum is made (`no_apex`).
-//! Read from the index only, in the lazy `specpeak` `.wasm`, so the site, the app and the CLI answer the same bytes.
+//! Read from the index only, in the lazy `raw` `.wasm`, so the site, the app and the CLI answer the same bytes.
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
@@ -16,6 +16,8 @@ use crate::specsum::fill_of;
 mod cells;
 #[path = "specpeak_floor.rs"]
 mod floor;
+#[path = "specions.rs"]
+mod ions;
 #[path = "specpeak_out.rs"]
 mod out;
 use cells::Cells;
@@ -113,7 +115,7 @@ fn rd(v: f64) -> f64 {
 impl<R: ReadAt> Routes<R> {
     /// The chromatogram of the product-ion (or survey) scans of a level: time and summed intensity of each scan, for the precursor when the level has one.
     fn level_trace(&mut self, level: u8, precursor: Option<f64>) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_cycles(level, self.pol) else {
             return Ok((Vec::new(), Vec::new()));
         };
         let want = if level > 1 { precursor } else { None };
@@ -140,13 +142,14 @@ impl<R: ReadAt> Routes<R> {
         precursor: Option<f64>,
         cells: Cells,
     ) -> Result<(Vec<f64>, Vec<f64>, usize)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let Some(si) = self.idx.trace_section(level, self.pol) else {
             return Ok((Vec::new(), Vec::new(), 0));
         };
         let want = if level > 1 { precursor } else { None };
+        let joins = self.idx.trace_joins(level, self.pol);
         let (ar, scans) = self.idx.arrays_scans(si)?;
         let mut ok = vec![false; ar.rt.len()];
-        let mut n = 0;
+        let (mut n, mut last) = (0, None);
         for (j, hit) in ok.iter_mut().enumerate() {
             let s = &scans[ar.scan_ids[j] as usize];
             if ar.rt[j] >= lo
@@ -154,7 +157,10 @@ impl<R: ReadAt> Routes<R> {
                 && want.is_none_or(|p| (s.prec(-1.0) - p).abs() <= 0.6)
             {
                 *hit = true;
-                n += 1;
+                // the scans of one cycle of voltages are one point of the trace
+                let at = joins.as_ref().map(|c| c.0[j]);
+                n += usize::from(at.is_none() || at != last);
+                last = at;
             }
         }
         if n == 0 {
@@ -163,6 +169,7 @@ impl<R: ReadAt> Routes<R> {
         // cells come in order because the peaks do
         let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
         let (mut cm, mut cy) = (Vec::new(), Vec::new());
+        let mut together = crate::linejoin::Together::default();
         let total = self.idx.sections[si].n_peaks;
         self.idx.each_peak(si, 0, total, |pos, m, v| {
             if !ok[pos] {
@@ -177,6 +184,9 @@ impl<R: ReadAt> Routes<R> {
                 (cell, acc) = (c, Default::default());
             }
             acc.add(v, m);
+            if matches!(cells, Cells::Hr(_)) {
+                together.see(pos, cm.len());
+            }
         })?;
         if cell != i64::MIN {
             cm.push(acc.mz());
@@ -185,6 +195,9 @@ impl<R: ReadAt> Routes<R> {
         if matches!(cells, Cells::Nominal) {
             let (mz, y) = per_nominal(&cm, &cy);
             return Ok((mz, y, n));
+        }
+        if let Cells::Hr(ppm) = cells {
+            (cm, cy) = together.join(&cm, &cy, ppm);
         }
         Ok((cm, cy, n))
     }
@@ -220,8 +233,13 @@ impl<R: ReadAt> Routes<R> {
         let (Some(rt0), Some(rt1)) = (q.num("rt0")?, q.num("rt1")?) else {
             return Ok(None);
         };
-        let (level, fill, precursor, p) = (q.level(), fill_of(q)?, q.num("precursor")?, set_of(q)?);
         let win = (rt0.min(rt1), rt0.max(rt1));
+        let keep = self.type_in(q.level(), win)?;
+        self.in_type(q.level(), keep, |r| r.spec_peak(q, win))
+    }
+
+    fn spec_peak(&mut self, q: &Query, win: (f64, f64)) -> Result<Option<String>> {
+        let (level, fill, precursor, p) = (q.level(), fill_of(q)?, q.num("precursor")?, set_of(q)?);
         let (rt, y) = self.level_trace(level, precursor)?;
         let in_range = scans_in(&rt, win);
         let cells = self.cells_of(level, &p)?;

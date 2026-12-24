@@ -47,7 +47,11 @@ impl<R: ReadAt> Routes<R> {
         let level = q.level();
         let (mz0, mz1, prec) = (q.num("mz0")?, q.num("mz1")?, q.num("prec")?);
         let filt = q.some("filt");
-        let Some(si) = self.idx.section_of(level, self.pol) else {
+        let si = match filt {
+            Some(_) => self.idx.section_of(level, self.pol),
+            None => self.idx.trace_cycles(level, self.pol),
+        };
+        let Some(si) = si else {
             return Ok(Some((Vec::new(), Vec::new(), Vec::new())));
         };
         let mut mz = Vec::new();
@@ -86,6 +90,10 @@ impl<R: ReadAt> Routes<R> {
                 ar.bp_inten.clone()
             }
         };
+        if let (None, Some(t)) = (filt, self.turns(level)?) {
+            let rt = &self.idx.arrays(si)?.rt;
+            return Ok(Some(crate::scanturn::one_type_mz(&t, rt, &y, &mz)));
+        }
         if filt.is_none() && !(prec.is_some() && level > 1) {
             return Ok(Some((self.idx.arrays(si)?.rt.clone(), y, mz)));
         }

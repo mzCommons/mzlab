@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json trace`. Every command also has `--json
 
 ## `trace chrom`
 
-Channel trace, JSON or CSV.
+Channel trace.
 
 ```
 mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]
@@ -22,7 +22,7 @@ mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format js
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points per extreme |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--out` | path | output file |
 | `--whole` | bool | every point, no cap |
 | `--background` | string | background SPEC |
@@ -49,25 +49,26 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | Flag | Type | Meaning |
 |---|---|---|
 | `--mz` | string | m/z |
-| `--sweep` | string | LO:HI:STEP; --tol STEP/2 |
+| `--sweep` | string | --tol is STEP/2 |
 | `--ppm` | string | ppm |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--tol` | string | 10ppm or 0.2da |
-| `--smooth` | string | 3 or 5 points |
+| `--smooth` | string | points |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points per extreme |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 | `--out` | path | output file |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
 | `--whole` | bool | every point, no cap |
+| `--id` | string | step or channel id |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
-| `--rt-ref` | string | RT ref: off, auto, id |
+| `--rt-ref` | string | RT reference |
 | `--background` | string | background SPEC |
 
 Output: JSON, schema `trace/1`.
@@ -92,7 +93,7 @@ mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
-| `--blank` | path | blank columns/trace |
+| `--blank` | path | blank |
 | `--blank-sample` | string | blank's sample |
 | `--out` | path | output file |
 
@@ -100,9 +101,42 @@ Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
 
+## `trace mobility`
+
+Mobility map or mobilogram.
+
+```
+mzlab-cli trace mobility FILE ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rt` | string | min: A,B or A |
+| `--mz` | string | m/z |
+| `--da` | string | Da |
+| `--ppm` | string | ppm |
+| `--mz-range` | string | m/z range |
+| `--set` | set | NAME=VALUE |
+| `--ms-level` | string | MS level (1) |
+| `--polarity` | string | + or - |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | format |
+| `--out` | path | output file |
+
+Output: JSON, schema `mobility-map/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
+
 ## `trace cascade`
 
-Trace per strong m/z.
+Strong m/z traces.
 
 ```
 mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]

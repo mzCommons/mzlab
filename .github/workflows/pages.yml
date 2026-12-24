@@ -289,7 +289,7 @@ jobs:
       - name: Fingerprint the package builder, inputs and locked dependencies
         id: bundle
         run: |
-          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
+          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
           test -n "$key"
           # GNPS URLs are mutable. Refresh both the filtered sources and the finished bundle each ISO week.
           epoch=$(date -u +%G-W%V)
@@ -353,6 +353,9 @@ jobs:
         with:
           path: .libextra-cache
           key: libextra-${{ steps.pin.outputs.extra }}-${{ steps.bundle.outputs.epoch }}
+      - name: Install RDKit (InChIKeys of the GNPS records that have only a SMILES; build time only)
+        if: steps.cached.outputs.hit != 'true' && steps.reuse.outputs.hit != 'true'
+        run: python -m pip install --require-hashes -r tools/requirements-libraries.txt
       - name: Build the packages and the catalog (a network failure only warns, the site is published without packages)
         if: steps.cached.outputs.hit != 'true' && steps.reuse.outputs.hit != 'true'
         run: |
@@ -634,7 +637,7 @@ jobs:
           cp -r parts/. site/static/
           tools/build_feat_wasm.sh site/static manifest
       - name: Record the .wasm modules in static/build.json (they are in place now)
-        run: python3 tools/build_site.py --build-json
+        run: python3 tools/build_site.py --build-json --packs
       # the desktop app refuses an update whose file differs from its manifest entry: check the published bytes, build.json included
       - name: The manifest matches the site, byte for byte
         run: |

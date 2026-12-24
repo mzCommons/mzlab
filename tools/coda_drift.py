@@ -75,9 +75,11 @@ def findings(prs, queue):
         if info:
             tracked = any(number in queue.numbers for _, number in info["refs"])      # `Refs #N` names an issue: the ID is only a label for it
             for task in set(info["ids"]) - queue.known:
-                if not tracked:
+                if not tracked and not merged:      # the body of a merged PR is history: nobody can act on it
                     out.append(f"#{n}: unknown queue ID `{task}`, verify the issue or ID")
             for verb, number in info["refs"]:
+                if merged and not verb.startswith("ref") and number in queue.opened - queue.groups:
+                    out.append(f"Merged #{n} closes #{number}, which is still open: verify and close it")
                 if number in queue.groups:
                     if not verb.startswith("ref"):
                         out.append(f"#{n} targets group #{number} for closure, verify every item")
@@ -89,7 +91,10 @@ def findings(prs, queue):
                     out.append(f"Check follow-up `{task}` promised by #{n} ({where})")
                 elif task not in info["prompts"]:
                     out.append(f"Open #{n}: `Add: {task}` has no issue or prompt block")
+        linked_to = {number for _, number in info["refs"]} if info else set()
         for task in tasks:
+            if merged and queue.active.get(task) in linked_to:
+                continue      # `Refs` says that part of the issue is left, `Closes` is reported above
             if merged and task in queue.active:
                 out.append(f"Verify `{task}` in #{queue.active[task]} after merge #{n}")
             elif not merged and task in queue.known and task not in queue.active:

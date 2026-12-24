@@ -1,4 +1,4 @@
-"""`file method` in the site: the lazy .wasm `filemethod` (mzlab-filemethod-wasm, through Node: `file_method(sample, method, items)` and the lazy .wasm `methodview` (mzlab-methodview-wasm) `attach_view(head, method)`, the two calls rust-filemethod.js
+"""`file method` in the site: the lazy .wasm `filemethod` (mzlab-filemethod-wasm, through Node: `file_method(sample, method, items)`, the call rust-filemethod.js
 makes with the `method/1` and `items/1` texts the page holds) gives byte for byte what `mzlab-cli file method` prints, on a synthetic .wiff converted to mzML
 (`tools/wiff_riferimento.py` `dispersione`: product ion 253.1, CE 35, CES 15, DP 60, a sample named for 237.1); a synthetic mzML (precursors 229.1 and 305.0) named
 for 237.1 gives the name warning with no method. A file with no method and a broken items text give the engine's error. The desktop answers the same op (`crates/mzlab-desktop/tests/parity_filemethod.rs`).
@@ -19,10 +19,18 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, sample, methodPath, itemsPath] = process.argv.slice(2);
-const { file_method } = require(dir + '/mzlab_filemethod_wasm.js'), { attach_view } = require(dir + '/view/mzlab_methodview_wasm.js'), fs = require('fs');
+const { file_method } = require(dir + '/mzlab_filemethod_wasm.js'), fs = require('fs');
 const text = p => p === '-' ? '' : fs.readFileSync(p, 'utf8');
-let out; try { out = { s: attach_view(file_method(Number(sample), text(methodPath), text(itemsPath)), text(methodPath)) }; } catch (x) { out = { e: String(x) }; }
+let out; try { out = { s: file_method(Number(sample), text(methodPath), text(itemsPath)) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
+
+LABS = """const [dir, ...files] = process.argv.slice(2);
+const { Labs, gradient_make } = require(dir + '/mzlab_filemethod_wasm.js'), fs = require('fs'), path = require('path');
+const labs = new Labs(), item = '{"kind":"full","lab":[],"lab_pick":null}';
+for (const f of [...files, files[0]]) labs.put(path.basename(f), new Uint8Array(fs.readFileSync(f)));
+let bad; try { gradient_make('csv', 'x'); } catch (x) { bad = JSON.parse(String(x)); }
+process.stdout.write(JSON.stringify({ list: JSON.parse(labs.list()), warnings: JSON.parse(labs.warnings('["full"]')).warnings, method: labs.method(item, 'run.mzML'), none: new Labs().method(item, 'run.mzML'), item,
+  document: JSON.parse(labs.document(item, 'scan.mzML')), gradient: labs.gradient(item, 'scan.mzML'), made: JSON.parse(gradient_make('csv', '0,5\\n10,95')), bad }));"""
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +48,6 @@ def work(tmp_path_factory):
     build("-p", "mzlab-cli")
     cli("file", "convert", str(w / "wiff" / "dispersione.wiff"), "--out", str(w / "conv"), "--json")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-filemethod-wasm")))
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg" / "view"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-methodview-wasm")))
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 
@@ -101,3 +108,21 @@ def test_a_file_with_no_method_has_null_and_a_reason_and_a_broken_text_has_the_e
     assert doc["format"] is None and doc["segments"] == [] and doc["unavailable"]["ce_eV"] == "not_in_file"
     bad = wasm(work, f, method="", items="{")
     assert "e" in bad and "error_key" in bad["e"], bad
+
+
+def test_the_loaded_methods_of_the_session(work):
+    """`Labs`, what `rust-worker-lab.js` keeps while a method is loaded: a method loaded again goes last, a cut file stays with the reason, the text the engine gives with no method takes the methods in."""
+    import exp_sintetico
+    d = exp_sintetico.write(work / "exp")
+    (work / "labs.js").write_text(LABS, encoding="utf-8")
+    files = [d / n for n in ("scan.EXP", "mrm.EXP", "cut.EXP")]
+    p = subprocess.run(["node", str(work / "labs.js"), str(work / "pkg"), *map(str, files)], capture_output=True, encoding="utf-8", check=True)
+    got = json.loads(p.stdout)
+    assert [(m["name"], m["size"]) for m in got["list"]] == [(f.name, f.stat().st_size) for f in (files[1], files[2], files[0])]
+    assert got["list"][1]["info"]["key"] == "load.method.unreadable"
+    assert [w["method"] for w in got["warnings"]] == ["mrm.EXP"]
+    m = json.loads(got["method"])
+    assert m["kind"] == "full" and [x["name"] for x in m["lab"]] == ["mrm.EXP", "cut.EXP", "scan.EXP"] and m["lab_pick"] == 2
+    assert got["method"].count('"lab":') == 1 and got["none"] == got["item"]
+    assert got["document"]["origin"]["format"] == "waters-exp" and got["gradient"] == "null"
+    assert len(got["made"]["points"]) == 2 and "error_key" in got["bad"]

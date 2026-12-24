@@ -3,15 +3,19 @@
 
 use super::measure::Trace;
 
+#[cfg(test)]
+#[path = "istd_tests.rs"]
+mod known;
+
 /// The retention and the size of one standard in one file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Istd {
     pub r: usize,
     /// RT of the most intense scan, minutes.
     pub rt: f64,
-    /// Peak area of the summed window over the scans above the intensity floor, counts x seconds (trapezoids).
+    /// Peak area of the summed window over the scans above the intensity floor, counts x seconds (trapezoids; a scan with nothing above it counts as zero).
     pub area: f64,
-    /// Full width at half maximum, minutes; `None` when the trace does not fall to half on both sides.
+    /// Full width at half maximum, minutes; `None` when the trace does not fall to half on both sides, or falls below a floor that is higher than half.
     pub fwhm: Option<f64>,
 }
 
@@ -23,21 +27,39 @@ fn cross(a: (f64, f64), b: (f64, f64), level: f64) -> f64 {
     a.0 + (level - a.1) / (b.1 - a.1) * (b.0 - a.0)
 }
 
-pub fn of_trace(t: &Trace) -> Option<Istd> {
-    let top = (0..t.sum.len()).max_by(|&i, &j| t.sum[i].total_cmp(&t.sum[j]).then(j.cmp(&i)))?;
-    let area =
-        t.rt.windows(2)
-            .zip(t.sum.windows(2))
-            .map(|(x, y)| (x[1] - x[0]) * 60.0 * (y[0] + y[1]) / 2.0)
-            .sum();
+/// The RT where the trace falls to half its top, walking from `top` to the first scan (`back`) or to the last. A scan without an entry is below `floor`,
+/// taken as zero; it says nothing of the half when the floor is higher.
+fn half_at(t: &Trace, top: usize, back: bool, floor: f64) -> Option<f64> {
     let half = t.sum[top] / 2.0;
-    let left = (0..top)
-        .rev()
-        .find(|&i| t.sum[i] <= half)
-        .map(|i| cross((t.rt[i], t.sum[i]), (t.rt[i + 1], t.sum[i + 1]), half));
-    let right = (top + 1..t.sum.len())
-        .find(|&i| t.sum[i] <= half)
-        .map(|i| cross((t.rt[i - 1], t.sum[i - 1]), (t.rt[i], t.sum[i]), half));
+    let mut i = top;
+    loop {
+        let (beside, next) = if back {
+            (t.beside[i].0, i.checked_sub(1))
+        } else {
+            (t.beside[i].1, Some(i + 1).filter(|&k| k < t.rt.len()))
+        };
+        let here = (t.rt[i], t.sum[i]);
+        match next.filter(|&k| t.rt[k] == beside) {
+            Some(k) if t.sum[k] <= half => return Some(cross((t.rt[k], t.sum[k]), here, half)),
+            Some(k) => i = k,
+            // the end of the run or of the window is not a fall
+            None if beside == t.rt[i] || floor > half => return None,
+            None => return Some(cross((beside, 0.0), here, half)),
+        }
+    }
+}
+
+/// The standard of the trace `t`, made of the peaks of at least `floor` counts.
+pub fn of_trace(t: &Trace, floor: f64) -> Option<Istd> {
+    let top = (0..t.sum.len()).max_by(|&i, &j| t.sum[i].total_cmp(&t.sum[j]).then(j.cmp(&i)))?;
+    // the trapezoids of the whole run: each scan weighs half the time from the scan before it to the one after
+    let area = t
+        .sum
+        .iter()
+        .zip(&t.beside)
+        .map(|(y, (before, after))| y * (after - before) * 60.0 / 2.0)
+        .sum();
+    let (left, right) = (half_at(t, top, true, floor), half_at(t, top, false, floor));
     Some(Istd {
         r: t.r,
         rt: t.rt[top],

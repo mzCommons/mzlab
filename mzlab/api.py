@@ -103,7 +103,8 @@ def _r_ms2tr(app, q):      # precursor > fragment pairs of the MS2 scans (the MS
 def _r_qaqc(app, q):      # QA/QC measures of one ion over the series (standards, blanks, mass accuracy, sample / blank): numbers only
     return _json(app.qaqc_ion([int(x) for x in q["k"].split(",") if x], [x for x in q.get("roles", "").split(",")],
                               float(q["mz"]), float(q["rt"]), float(q.get("win", 0.5)), float(q.get("tol", 0.5)), q.get("unit", "da"),
-                              int(q.get("level", 1)), float(q.get("thr", 3)), q.get("ratio") == "1"))
+                              int(q.get("level", 1)), float(q.get("thr", 3)), q.get("ratio") == "1",
+                              [[float(v) for v in x.split(",")] if x else None for x in q["lines"].split(";")] if "lines" in q else None))   # `lines`: only of the reference
 
 
 @_get("/api/filters")
@@ -158,13 +159,17 @@ def _r_mrm(app, q):
         return _json(app.mrm(_ks(q)))
     o = _diff_opts(q)
     ref_all = app._item(o["ref"]).mrm()
-    ref = {f"{t['q1']}>{t['q3']}": t for t in ref_all}
+    ref = {}                      # the n-th channel of a pair of masses (one per time window) goes with the n-th of the reference
+    for t in ref_all:
+        ref.setdefault((t["q1"], t["q3"]), []).append(t)
     trs_all = {k: app._item(k).mrm() for k in _ks(q)}
     files = []
     for k in _ks(q):
-        trs = []
+        trs, seen = [], {}
         for t in trs_all[k]:
-            r = ref.get(f"{t['q1']}>{t['q3']}")
+            pair = (t["q1"], t["q3"])
+            seen[pair] = seen.get(pair, 0) + 1
+            r = next(iter(ref.get(pair, [])[seen[pair] - 1:]), None)
             if r is None:         # the reference lacks this transition: nothing to take away
                 trs.append({**t, "nodiff": True})
                 continue
@@ -208,7 +213,7 @@ def _r_spectrum(app, q):
     bg = None
     if q.get("bgk") not in (None, ""):
         bg = {"k": int(q["bgk"]), "rt0": float(q["bgrt0"]), "rt1": float(q["bgrt1"]), "factor": float(q.get("bgf", 1.0)),
-              "tol": float(q.get("bgtol", 5.0)), "clip": q.get("bgclip", "1") == "1"}
+              "tol": float(q["bgtol"]) if "bgtol" in q else None, "clip": q.get("bgclip", "1") == "1"}
     return _json(app.spectrum(int(q["k"]), float(q["rt0"]), float(q["rt1"]), int(q.get("level", 1)),
                               float(pr) if pr not in (None, "") else None, float(q.get("bin", 0.1)), bg, _MERGE.get(q.get("merge")), q.get("hr") != "0", q.get("filt") or None))
 

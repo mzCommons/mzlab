@@ -1,8 +1,8 @@
 """3D viewer of the RT x m/z map (mappa3d.js, WebGL2): opened from the «Apri in 3D» button of the 2D panel on a low resolution file and on a high
 resolution one: it draws, turns, changes representation, points and reads RT / m/z / intensity coherent with the 2D map, fixes a point that shows up in
 the table of the 2D map, Esc closes and the focus goes back to the button."""
-# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js, mzlab/web/grafici.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/mappa3d-data.js, mzlab/web/mappa3d-png.js, mzlab/web/grafici.js
+import base64, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -116,6 +116,16 @@ def helpers(pg):
     assert c["200"][1] < 90 and c["200"][3] == "right" and c["400"][1] < 90 and c["m/z"][1] < c["200"][1] - 18, c       # ticks point left: labels left of the tick ends, the title past the labels
     assert c["5"][2] > 110 and c["5"][3] == "center" and c["10"][2] > 110 and "6" not in c and c["RT"][2] > c["5"][2] + 8, c  # ticks point down; a label too close to its neighbour is dropped
     assert r_["base"] == "alphabetic", r_
+    # the smoothing adds the same products in the same order as its plain definition, on a grid with empty rows; the contour lines are closed around one peak
+    ok = pg.evaluate("""(async()=>{const m=await import('./static/mappa3d-data.js'),nx=23,ny=31,Z=new Float32Array(nx*ny);for(let i=0;i<Z.length;i++)if(Math.floor(i/ny)%4)Z[i]=((i*7919)%97)/97*(i%5?1:-1);
+      const plain=s=>{const r=Math.ceil(3*s),k=new Float32Array(2*r+1),t=new Float32Array(Z.length),o=new Float32Array(Z.length),c=(v,n)=>Math.min(n-1,Math.max(0,v));let sum=0;
+        for(let i=-r;i<=r;i++){k[i+r]=Math.exp(-i*i/(2*s*s));sum+=k[i+r]}for(let i=0;i<k.length;i++)k[i]/=sum;
+        for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){let a=0;for(let d=-r;d<=r;d++)a+=k[d+r]*Z[i*ny+c(j+d,ny)];t[i*ny+j]=a}
+        for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){let a=0;for(let d=-r;d<=r;d++)a+=k[d+r]*t[c(i+d,nx)*ny+j];o[i*ny+j]=a}return o};
+      const blur=[0.5,1,2.5,4].every(s=>{const a=plain(s),b=m.blur(Z,nx,ny,s);return a.every((v,i)=>Object.is(v,b[i]))});
+      const P=new Float32Array(25);P[12]=1;const L=m.floorLines(P,5,5,null,1),ends={};for(let i=0;i<L.length;i+=6){const q=L[i].toFixed(5)+','+L[i+2].toFixed(5);ends[q]=(ends[q]||0)+1}
+      return {blur,points:L.length/6,twice:Object.values(ends).every(n=>n===2)}})()""")
+    assert ok == {"blur": True, "points": 6 * 8, "twice": True}, ok
 
 
 def viewer(pg, tag, hr):
@@ -222,6 +232,27 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')")
             pg.evaluate("localStorage.removeItem('mzlab.map')")
         step("lr: comparison A - B (signed heights) and constant background removed", diff)
+        # the PNG from a dark page: white, with a caption of the file chosen in the viewer; the viewer stays dark
+        def png():
+            pg.evaluate("document.documentElement.dataset.theme='dark'"); pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); pg.locator(BTN).click()
+            pg.wait_for_function("window.__m3d && window.__m3d.V.g", timeout=60000)
+            f = pg.evaluate(f"(()=>{{const f=E.files.find(f=>f.kind==='full'&&f.k!==window.__m3d.V.k);return [f.k,f.label]}})()")
+            pg.evaluate("window.__m3d.V.g=null"); pg.select_option("dialog.m3d [data-m=file]", str(f[0])); pg.wait_for_function("window.__m3d.V.g", timeout=60000)
+            assert f[1] in pg.inner_text(".m3d-read"), "the read-out names the file chosen in the viewer"
+            view = "(()=>{const c=document.querySelector('.m3d-gl');window.__m3d.frame();const o=document.createElement('canvas');o.width=o.height=1;const g=o.getContext('2d');g.drawImage(c,0,0);return [c.width,c.height,...g.getImageData(0,0,1,1).data]})()"
+            before = pg.evaluate(view); assert max(before[2:5]) < 100, before
+            if not pg.evaluate("document.querySelector('dialog.m3d [data-m=more]').open"): pg.click("dialog.m3d [data-m=more] > summary")
+            with pg.expect_download() as d: pg.click("dialog.m3d [data-m=png]")
+            assert d.value.suggested_filename == f"{f[1]}_3d.png", d.value.suggested_filename
+            path = SH + "m3d_png_dark.png"; d.value.save_as(path)
+            got = pg.evaluate("""async (b64)=>{const V=window.__m3d.V,i=await createImageBitmap(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))])),o=document.createElement('canvas');o.width=i.width;o.height=i.height;
+              const g=o.getContext('2d');g.drawImage(i,0,0);const w=i.width,k=w/V.W,strip=g.getImageData(0,0,w,Math.round(20*k)).data;let ink=0;for(let n=0;n<strip.length;n+=4)if(strip[n]<120)ink++;
+              return {corners:[[0,0],[w-1,0],[0,i.height-1],[w-1,i.height-1]].map(([x,y])=>[...g.getImageData(x,y,1,1).data]),ink,more:i.height/k-V.H}}""", base64.b64encode(open(path, "rb").read()).decode())
+            assert all(c == [255, 255, 255, 255] for c in got["corners"]), got
+            assert got["ink"] > 50 and got["more"] > 20, got
+            assert pg.evaluate(view) == before, "the viewer keeps its size and theme"
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.m3d')"); pg.evaluate("delete document.documentElement.dataset.theme")
+        step("lr: the PNG of a dark page is white, with its caption and the name of the chosen file", png)
         # old keys of the previous 3D view are ignored without errors
         def oldkeys():
             pg.evaluate("localStorage.setItem('mzlab.map', JSON.stringify({t3pal:'cividis',t3sig:2,t3thr:.1}))"); pg.reload(); ready(pg)

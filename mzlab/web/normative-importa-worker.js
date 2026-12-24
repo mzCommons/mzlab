@@ -7,10 +7,18 @@ const hex = (/** @type {ArrayBuffer} */ b) => [...new Uint8Array(b)].map(x => x.
 
 async function load(/** @type {string} */ base) {
   if (normative) return normative;
-  const m = (await (await fetch(base + "manifest.json")).json()).normative;
-  const bytes = await (await fetch(base + m.wasm)).arrayBuffer();
-  if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });
-  const x = await import(base + m.js);
+  let m = (await (await fetch(base + "manifest.json")).json()).normative;
+  let bytes = await (await fetch(base + m.wasm)).arrayBuffer();
+  let refreshed = false;
+  if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) {
+    refreshed = true;
+    m = (await (await fetch(base + "manifest.json", { cache: "no-cache" })).json()).normative;
+    bytes = await (await fetch(base + m.wasm, { cache: "no-cache" })).arrayBuffer();
+    if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== m.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });
+  }
+  const js = new URL(base + m.js, location.href);
+  if (refreshed) js.searchParams.set("sha", String(m.sha256).slice(0, 12));
+  const x = await import(js.href);
   await x.default({ module_or_path: bytes });
   return (normative = x);
 }
@@ -18,7 +26,19 @@ async function load(/** @type {string} */ base) {
 async function put(/** @type {string} */ name, /** @type {Uint8Array | string} */ body) {
   const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("normative-imported", { create: true });
   const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
-  try { const u = typeof body === "string" ? new TextEncoder().encode(body) : body; h.truncate(0); h.write(u, { at: 0 }); h.flush(); } finally { h.close(); }
+  const u = typeof body === "string" ? new TextEncoder().encode(body) : body;
+  let incomplete = false;
+  try {
+    h.truncate(0);
+    incomplete = true;
+    if (h.write(u, { at: 0 }) !== u.length) throw new Error("storage full");
+    h.flush();
+    if (h.getSize() !== u.length) throw new Error("storage full");
+    incomplete = false;
+  } finally {
+    h.close();
+    if (incomplete) await d.removeEntry(name).catch(() => {});
+  }
 }
 
 self.onmessage = async (/** @type {MessageEvent<any>} */ ev) => {

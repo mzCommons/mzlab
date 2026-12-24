@@ -4,27 +4,22 @@
 
 use std::cell::RefCell;
 
+use super::cut_end::unclosed;
+use super::mzxml_entry::entry;
+use super::mzxml_header::{self as header, Cabin};
+use super::mzxml_index::{self, Row};
+use super::mzxml_precursors::{ascending, precursors_of};
+use super::mzxml_scan::{self as scan, attr, each, Head, Tag};
+use super::mzxml_window::{peak_sums, Window};
 use mzlab_core::error::{Error, Result};
-
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::readers::{
-    damages_one, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Reader, ReaderEntry,
-    Sample, ScanEntry, CONTRATTO,
-};
-
 use mzlab_core::method::sha1_hex;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
-
-use super::mzxml_entry::entry;
-use super::mzxml_index::{self, Row};
-use super::mzxml_precursors::precursors_of;
-use super::mzxml_window::{peak_sums, Window};
-
-use super::mzxml_scan::{self as scan, attr, each, Head, Tag};
-
-use super::mzxml_header::{self as header, Cabin};
+use mzlab_core::readers::{
+    damages_one, losses_if_cut, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses,
+    Reader, ReaderEntry, Sample, ScanEntry, CONTRATTO,
+};
 
 /// The bytes of the start of the file that `riconosci` looks at.
 const HEAD: usize = 4096;
@@ -77,7 +72,7 @@ impl MzxmlReader {
     /// Scan `k`: its attributes and its peaks, and the extra of its mzML spectrum.
     fn spectrum(&mut self, k: usize) -> Result<(Spectrum, SpectrumExtra)> {
         let byte = self.byte(k)?;
-        let text = String::from_utf8_lossy(&byte);
+        let text = scan::text(&byte);
         let t = scan::head(&text, CAP)?;
         if let Some(why) = t.broken.or_else(|| scan::odd_level(t.scan)) {
             return Err(Error::new("err.file.xml").with("detail", why));
@@ -118,7 +113,7 @@ impl MzxmlReader {
             mz: p.mz,
         };
         crate::order::sort_points(&mut s, &mut []);
-        Ok((s, extra_di(&t, &self.indice)))
+        Ok((s, extra_di(&t, (&self.indice, self.ascending))))
     }
 }
 
@@ -239,6 +234,10 @@ impl Reader for MzxmlReader {
             .max(self.discarded)
     }
 
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        losses_if_cut(self.cut, self, c)
+    }
+
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.one(c)?;
         self.complete(true)?;
@@ -255,7 +254,7 @@ impl Reader for MzxmlReader {
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
         let byte = self.byte(k)?;
-        let text = String::from_utf8_lossy(&byte);
+        let text = scan::text(&byte);
         let t = scan::head(&text, CAP)?;
         let mut out = Vec::new();
         let add = |out: &mut Vec<Field>, pre: &str, g: Tag| {
@@ -345,7 +344,7 @@ impl MzxmlReader {
                     (r.end - r.start).min(n),
                 )?;
                 if b.windows(6).any(|w| w == b"<peaks") || n >= r.end - r.start || n >= SCAN_HEAD {
-                    let text = String::from_utf8_lossy(b);
+                    let text = scan::text(b);
                     let t = scan::head(&text, CAP)?;
                     break (
                         number(t.scan, "totIonCurrent").is_some(),
@@ -359,6 +358,7 @@ impl MzxmlReader {
             self.bpi.push(bpi);
             self.indice.push(v);
         }
+        self.ascending = ascending(&self.indice);
         Ok(())
     }
 }
@@ -371,12 +371,15 @@ pub struct MzxmlReader {
     samples: Vec<Sample>,
     rows: Vec<Row>,
     indice: Vec<ScanEntry>,
+    ascending: bool,
     /// Whether the file says the TIC / the base peak intensity of each scan (`false`: computed from the peaks when asked).
     known_tic: Vec<bool>,
     bpi: Vec<Option<f64>>,
     /// The scans the file says it has (`scanCount`, the `<offset>`s of its index) and those the pass left out as damaged, to count those a damaged copy lacks.
     declared: usize,
     discarded: usize,
+    /// The file ends before its root element closes.
+    cut: bool,
     cabin: Cabin,
     sha1: Option<Option<String>>,
     /// The extra of the spectrum `scansione` read last (the writer asks for it right after).
@@ -404,7 +407,7 @@ pub(super) fn number(t: Tag, n: &str) -> Option<f64> {
 }
 
 /// The `userParam`s, the window and the precursors of a scan for the mzML we write.
-fn extra_di(t: &Head, index: &[ScanEntry]) -> SpectrumExtra {
+fn extra_di(t: &Head, index: (&[ScanEntry], bool)) -> SpectrumExtra {
     let mut e = SpectrumExtra {
         sim: attr(t.scan, "scanType").eq_ignore_ascii_case("SIM"),
         observed: number(t.scan, "lowMz").is_some() && number(t.scan, "highMz").is_some(),
@@ -455,7 +458,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .unwrap_or("x.mzXML")
         .to_string();
     let dim = m.dim;
+    let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    let cut = unclosed(&mut *data, dim, "mzXML")?;
     let mzxml_index::Pass {
         rows: righe,
         discarded,
@@ -472,12 +477,14 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         samples: Vec::new(),
         rows: righe,
         indice: Vec::new(),
+        ascending: true,
         known_tic: Vec::new(),
         bpi: Vec::new(),
         declared: indicizzate,
         discarded,
+        cut,
         cabin: Cabin::default(),
-        sha1: None,
+        sha1,
         last: RefCell::new(None),
     };
     l.read_head()?;

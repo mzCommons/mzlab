@@ -20,7 +20,8 @@ pub struct FileQc {
 }
 
 /// Agreement of the replicates of one condition (same type, time, concentration and group): the median over the rows with a peak in every replicate
-/// of the coefficient of variation (standard deviation over mean, population) of their areas.
+/// of the coefficient of variation (standard deviation over mean, sample or population: `View::cv_ddof`) of their areas. A row whose mean is not above 0
+/// (all taken off by the blank) or that has no factor in a file has no CV and is not counted.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupQc {
     pub kind: String,
@@ -84,7 +85,7 @@ pub fn groups(t: &Aligned, samples: &[Sample], view: Option<&View>) -> Vec<Group
                     .iter()
                     .map(|&j| view.map_or_else(|| measured(t, r as usize, j), |v| v.area_at(t, r as usize, j)))
                     .collect();
-                vals.map(|v| cv(&v, ddof))
+                vals.map(|v| cv(&v, ddof)).filter(|x| x.is_finite())
             })
             .collect();
         out.push(GroupQc { kind: s.kind.clone(), group: s.group.clone(), time_min: s.time_min, files, rows: cvs.len(), cv_median: median(cvs) });

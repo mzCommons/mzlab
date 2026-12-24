@@ -6,8 +6,10 @@ use mzlab_desktop::assoc::{Applied, Standing};
 use mzlab_desktop::assoc_os;
 use mzlab_desktop::libraries;
 use mzlab_desktop::opening::{self, NoticeAnswer, Pending};
+use mzlab_desktop::recent::Kind;
 use mzlab_desktop::State;
 use serde::Serialize;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -66,11 +68,13 @@ fn read_drawing(p: &std::path::Path) -> Drawing {
 
 /// The page empties the queue when it is ready (`desktop-shim.js`): the files get their numbers like those of the system dialog.
 #[tauri::command]
-pub fn take_opened(
-    app: AppHandle,
-    state: tauri::State<'_, Arc<State>>,
-    pending: tauri::State<'_, Pending>,
-) -> Opened {
+pub async fn take_opened(app: AppHandle) -> Result<Opened, String> {
+    super::blocking::blocking(move || opened(&app)).await
+}
+
+/// Reads the disk (an archive is inflated here), so never on the thread of the window.
+fn opened(app: &AppHandle) -> Opened {
+    let (state, pending) = (app.state::<Arc<State>>(), app.state::<Pending>());
     // one queue and one path for everything: data files and folders go where File > Open and drag and drop put them, drawings to the editor
     let (draw, data): (Vec<PathBuf>, Vec<PathBuf>) = pending
         .take()
@@ -78,13 +82,14 @@ pub fn take_opened(
         .partition(|p| opening::is_drawing(p));
     let refused = pending.take_refused();
     let drawings: Vec<Drawing> = draw.iter().map(|p| read_drawing(p)).collect();
+    crate::recent_cmd::note(app, &data, Kind::File); // like a drop; a drawing is not a data file
     let files = register(&state, data);
     let ask = !(files.is_empty() && drawings.is_empty())
-        && data_dir(&app).is_ok_and(|d| {
+        && data_dir(app).is_ok_and(|d| {
             let mut c = libraries::read_config(&d);
             let ask = opening::record_opening(&mut c);
             let _ = libraries::write_config(&d, &c);
-            ask && standing(&app) != Standing::Default
+            ask && standing(app) != Standing::Default
         });
     Opened {
         files,
@@ -94,18 +99,14 @@ pub fn take_opened(
     }
 }
 
-/// Queues files from outside and tells the page (which may not be loaded yet: then it takes them at start); the window comes to the front.
+/// Queues files from outside and tells the page (which may not be loaded yet: then it takes them at start). The window comes to the front even with nothing to
+/// open: starting the app again is how a user looks for a window that is minimised or behind the others.
 fn hand_over(app: &AppHandle, plan: opening::Plan) {
-    let paths = plan.files;
-    if !plan.refused.is_empty() {
+    if !plan.refused.is_empty() || !plan.files.is_empty() {
         app.state::<Pending>().push_refused(plan.refused);
+        app.state::<Pending>().push(plan.files);
         let _ = app.emit("mzlab-open", ());
     }
-    if paths.is_empty() {
-        return;
-    }
-    app.state::<Pending>().push(paths);
-    let _ = app.emit("mzlab-open", ());
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -181,7 +182,7 @@ pub fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
 /// A file given on the command line (Windows, Linux: double click with the app closed) waits for the page.
 pub fn queue_command_line(app: &AppHandle) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect(); // `args` panics on a name that is not UTF-8
     let plan = opening::plan_from_args(&args, None);
     app.state::<Pending>().push_refused(plan.refused);
     app.state::<Pending>().push(plan.files);
@@ -190,7 +191,6 @@ pub fn queue_command_line(app: &AppHandle) {
 /// macOS gives the files of a double click (or «Open with») as events, also with the app already open.
 #[allow(unused_variables)]
 pub fn run_event(app: &AppHandle, event: &tauri::RunEvent) {
-    super::selfupdate_quit::run_event(app, event);
     #[cfg(target_os = "macos")]
     if let tauri::RunEvent::Opened { urls } = event {
         hand_over(

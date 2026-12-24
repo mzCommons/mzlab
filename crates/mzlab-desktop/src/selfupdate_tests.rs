@@ -17,6 +17,7 @@ fn setup(tmp: &Path) -> (PathBuf, Trial) {
         unit,
         backup,
         quit: false,
+        staged: None,
     };
     begin(&dir, &t).unwrap();
     (dir, t)
@@ -186,6 +187,7 @@ fn a_bundle_folder_is_copied_and_restored_whole() {
         unit: unit.clone(),
         backup,
         quit: false,
+        staged: None,
     };
     restore(&t).unwrap();
     assert_eq!(fs::read(bin.join("mzlab")).unwrap(), b"old");
@@ -202,6 +204,20 @@ fn a_bundle_folder_is_copied_and_restored_whole() {
 }
 
 #[test]
+fn the_next_start_removes_a_copy_without_a_trial_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = setup(tmp.path());
+    sweep(&dir);
+    assert!(
+        t.backup.exists(),
+        "a trial is open: the copy is the way back"
+    );
+    fs::remove_file(dir.join(TRIAL)).unwrap();
+    sweep(&dir);
+    assert!(!dir.join(PREV).exists());
+}
+
+#[test]
 fn confirm_only_with_an_open_trial_and_once() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join(DIR);
@@ -211,36 +227,6 @@ fn confirm_only_with_an_open_trial_and_once() {
     assert!(!confirm(&dir));
     abandon(&dir);
     assert!(trial(&dir).is_none() && !confirmed(&dir) && !dir.join(PREV).exists());
-}
-
-#[test]
-fn install_unit_per_system() {
-    let tmp = tempfile::tempdir().unwrap();
-    let img = tmp.path().join("mzlab.AppImage");
-    fs::write(&img, b"x").unwrap();
-    let exe = Path::new("/Applications/mzlab.app/Contents/MacOS/mzlab");
-    let got = install_unit(exe, Some(&img));
-    if cfg!(target_os = "macos") {
-        assert_eq!(got, Some(PathBuf::from("/Applications/mzlab.app")));
-    } else if cfg!(windows) {
-        assert_eq!(got, Some(exe.to_path_buf()));
-    } else {
-        assert_eq!(got, Some(img.clone()));
-        // a .deb install or a binary run from target/: no AppImage, nothing to replace
-        assert_eq!(install_unit(exe, None), None);
-        assert_eq!(
-            install_unit(exe, Some(&tmp.path().join("missing.AppImage"))),
-            None
-        );
-    }
-}
-
-#[test]
-fn macos_app_installs_in_place_although_the_bundler_stamps_nothing() {
-    // the first macOS releases carried the unstamped placeholder, so the updater was off there
-    assert!(bundle_installs(true, ""));
-    assert!(bundle_installs(false, "appimage") && bundle_installs(false, "nsis"));
-    assert!(!bundle_installs(false, "") && !bundle_installs(false, "deb"));
 }
 
 fn quit_trial(tmp: &Path) -> (PathBuf, Trial) {
@@ -368,4 +354,76 @@ fn the_guard_rolls_back_a_new_version_that_hangs() {
     .unwrap();
     assert_eq!(v, Verdict::Rollback);
     assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
+}
+
+/// A trial whose new program still lies beside the old one (the portable copy).
+fn staged(tmp: &Path) -> (PathBuf, Trial) {
+    let (dir, mut t) = setup(tmp);
+    fs::write(&t.unit, b"old binary").unwrap();
+    let new = t.unit.with_extension("new");
+    fs::write(&new, b"new binary").unwrap();
+    t.staged = Some(new);
+    begin(&dir, &t).unwrap();
+    (dir, t)
+}
+
+fn watch_staged(dir: &Path, confirm: bool) -> (Verdict, Fake) {
+    let mut run = Fake {
+        dir: dir.to_path_buf(),
+        confirm,
+        exit_at_once: false,
+        launched: vec![],
+        stopped: 0,
+    };
+    let v = watch(
+        dir,
+        &mut io::empty(),
+        &mut run,
+        Duration::from_millis(300),
+        Duration::from_millis(20),
+    );
+    (v.unwrap(), run)
+}
+
+#[test]
+fn a_staged_program_goes_in_place_once_the_old_one_has_ended() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = staged(tmp.path());
+    let (v, run) = watch_staged(&dir, true);
+    assert_eq!(v, Verdict::Keep);
+    assert_eq!(run.launched, vec![b"new binary".to_vec()]);
+    assert!(!t.staged.unwrap().exists());
+}
+
+#[test]
+fn a_staged_program_that_does_not_start_goes_back() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = staged(tmp.path());
+    assert_eq!(watch_staged(&dir, false).0, Verdict::Rollback);
+    assert_eq!(fs::read(&t.unit).unwrap(), b"old binary");
+}
+
+#[test]
+fn a_staged_program_that_cannot_go_in_place_starts_the_old_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, t) = staged(tmp.path());
+    fs::remove_file(t.staged.as_ref().unwrap()).unwrap();
+    let (v, run) = watch_staged(&dir, true);
+    assert_eq!(v, Verdict::Rollback);
+    assert_eq!(run.launched, vec![b"old binary".to_vec()]);
+    assert_eq!(rolled(&dir).unwrap().version, "1.1.0");
+    assert!(trial(&dir).is_none() && !dir.join(PREV).exists());
+}
+
+#[test]
+fn a_version_is_tried_alone_only_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join(DIR);
+    assert!(!tried(&dir, "1.1.0"));
+    note_tried(&dir, "1.1.0");
+    assert!(tried(&dir, "1.1.0") && !tried(&dir, "1.2.0"));
+    let (dir, _) = setup(tmp.path());
+    note_tried(&dir, "1.1.0");
+    abandon(&dir);
+    assert!(tried(&dir, "1.1.0"), "a failed install leaves the mark");
 }

@@ -55,7 +55,7 @@ pub(crate) fn offset_note(answer: &str) -> String {
             num("peaks").unwrap_or(0.0),
             num("corr").unwrap_or(0.0)
         ),
-        Some("none") => "dad: offset auto: no UV peak matches the TIC, 0 min used (warning delay_unmatched)\n".to_string(),
+        Some("none") => "dad: offset auto: too few UV peaks match the TIC, 0 min used (warning delay_unmatched)\n".to_string(),
         _ => format!("dad: offset {min} min (given)\n"),
     }
 }

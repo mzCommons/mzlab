@@ -235,3 +235,27 @@ def test_optional_transport_requires_both_representations(tmp_path, libraries):
     assert ci.valid(tmp_path)
     (tmp_path / path).write_bytes(b"oops")
     assert not ci.valid(tmp_path)
+
+
+def test_the_release_zips_keep_one_complete_form_of_each_package(tmp_path, libraries):
+    assert ci.one_form(tmp_path) == 0                       # nothing to leave out: the catalog is not rewritten
+    data, path = b"wire", "mzlab-pos/zstd/000.bin"
+    (tmp_path / path).parent.mkdir()
+    (tmp_path / path).write_bytes(data)
+    libraries[0]["transport"] = {"format": "mzlt/1", **metadata(data), "pieces": [{"file": path, **metadata(data)}]}
+    save(tmp_path, libraries)
+    slim = {p: p.read_bytes() for p in tmp_path.rglob("*.bin") if p.parent.name != "zstd"}
+    assert ci.one_form(tmp_path) == len(data)
+    catalog = json.loads((tmp_path / "catalogo.json").read_text(encoding="utf-8"))
+    assert ci.valid(tmp_path) and all("transport" not in lib for lib in catalog["libraries"])
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*.bin")} == slim
+    assert ci.one_form(tmp_path / "missing") == 0
+
+
+def test_the_release_drops_the_second_form_after_the_cache_and_before_the_manifest():
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    steps = ["Save the packages in the cache", "ci_pages_lib.py one-form", "build_site.py --build-json", "Zip of the site"]
+    where = [text.index(s) for s in steps]
+    assert where == sorted(where)
+    pages = (Path(__file__).resolve().parents[1] / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    assert "one-form" not in pages

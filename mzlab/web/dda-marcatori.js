@@ -7,11 +7,12 @@ const THIN = 3;                            // px: an isolation window narrower t
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 /** A DIA file (the engine's `acq`): its MS2 are isolation windows fragmented cycle after cycle, not ions picked from the Full Scan. @param {Bag | undefined} f */
 export const dia = f => !!(f && Array.isArray(f.acq) && f.acq.includes("DIA"));
-/** The MS2 among `js` whose isolation window holds m/z `m`: the narrowest, then the one centred closest. @param {Bag} D @param {Iterable<number>} js @param {number} m */
-function holding(D, js, m) {
+/** The MS2 among `js` whose isolation window holds m/z `m`: the narrowest, then the one centred closest, last an all-ion one. @param {Bag} I @param {Bag} D @param {Iterable<number>} js @param {number} m */
+function holding(I, D, js, m) {
   let k = -1, kw = Infinity, kc = Infinity;
   for (const j of js) {
-    const a = D.lo[j], b = D.hi[j]; if (a == null || b == null || m < a || m > b) continue;
+    const a = D.lo[j], b = D.hi[j]; if (k < 0 && I.allIons(D, j)) k = j;
+    if (a == null || b == null || m < a || m > b) continue;
     const w = b - a, c = Math.abs((a + b) / 2 - m);
     if (w < kw || (w === kw && c < kc)) { k = j; kw = w; kc = c; }
   }
@@ -131,8 +132,8 @@ export function full(I, p, g, X, Y, W, c) {
   if (here != null && D.parent[here] === d0.sid && D.lo[here] != null) {          // band of the isolation window of the chosen MS2 when its parent is this scan
     isoBand(p, g, X, W, D.lo[here], D.hi[here], D.tgt[here] ?? D.prec[here]);
   }
-  autoPick(I, p, s2, d0, kids);
   const near = nearby(I, p, D, d0, f, kids);
+  autoPick(I, p, s2, d0, kids, near);
   p._a.markN = kids.length + near.size;
   const lvl = markLvl(p), seen = (/** @type {number | string} */ k, /** @type {number} */ need = 1) => lvl >= need || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on (▼ from state 1, ▽ from state 2)
   g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
@@ -186,14 +187,21 @@ export function full(I, p, g, X, Y, W, c) {
 }
 /** The MS2 panel follows the Full Scan like the other linked panels: when the scan shown changes it opens the MS2 of the first precursor of that scan (flag 1),
  * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 empties
- * an automatic panel, so it says why instead of keeping the MS2 of another scan. @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids */
-function autoPick(I, p, s2, d0, kids) {
-  if (p._auto === d0.sid) return; p._auto = d0.sid;
+ * an automatic panel, so it says why instead of keeping the MS2 of another scan. Only the scan the file opens on takes, with no MS2 of its own, that of its tallest ion fragmented nearby (the ▽), the nearest in time.
+ * @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids @param {Map<number, number[]>} near */
+function autoPick(I, p, s2, d0, kids, near) {
+  if (p._auto === d0.sid) return;
+  const opening = p._auto == null; p._auto = d0.sid;
   const empty = s2.sid == null && !(s2.avg && s2.avg.length);
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;
   if (kids.length) { I.selectMs2(s2, D.sid[kids[0]], { parent: false, zoom: false, auto: true }); return; }
-  if (s2.auto) { s2.sid = null; s2.auto = false; s2.title = "MS2"; drawSoon(s2); }
+  if (opening && near.size) {
+    const top = [...near.keys()].reduce((a, b) => (d0.y[b] > d0.y[a] ? b : a)), rt = D.ms1.rt[D.ms1pos.get(d0.sid)];
+    const j = /** @type {number[]} */ (near.get(top)).reduce((a, b) => (Math.abs(D.rt[b] - rt) < Math.abs(D.rt[a] - rt) ? b : a));
+    I.selectMs2(s2, D.sid[j], { parent: false, zoom: false, auto: true }); return;
+  }
+  if (s2.auto) { Object.assign(s2, { sid: null, auto: false, title: "MS2", r0: null, r1: null }); ctl(s2); drawSoon(s2); }      // the header too: no ion and no time of the MS2 that went
 }
 /** The isolation window of the MS2 shown, as a band over the Full Scan of a DIA file (any scan: every cycle has the same windows).
  * @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} D @param {Bag} s2 */
@@ -244,7 +252,7 @@ function nearby(I, p, D, d0, f, kids) {
 function why0(I, p, D, d0, f) {
   if (!D || !d0) return T("dda.click");
   if (!D.sid.length) return T("dda.why.file");
-  if (dia(f)) return T("dda.dia.why");
+  if (dia(f)) return T(D.sid.every((/** @type {unknown} */ _, /** @type {number} */ j) => I.allIons(D, j)) ? "dda.dia.all" : "dda.dia.why");
   if (d0.scans !== 1 || d0.sid == null) {                    // an average: how many MS2 started from the Full Scans of its window
     const lo = I.lowerBound(D.ms1.rt, p.r0 - 1e-9), hi = I.lowerBound(D.ms1.rt, p.r1 + 1e-9); let m = 0;
     for (let i = lo; i < hi; i++) m += (D.byParent.get(D.ms1.sid[i]) || []).length;
@@ -303,12 +311,23 @@ export function peak(I, p, m) {
  * @param {Bag} I @param {Bag} p @param {Bag} D @param {Bag} d0 @param {number} m @returns {{ j: number, near: boolean, keep: boolean, rt: number } | null} */
 function diaPeak(I, p, D, d0, m) {
   if (d0.scans !== 1 || d0.sid == null) {
-    const q = p._dw && p._dw.groups.find((/** @type {Bag} */ g) => holding(D, g.sid.map((/** @type {number} */ s) => D.idx.get(s)).filter((/** @type {number | undefined} */ j) => j != null), m) >= 0); if (!q) return null;
+    const q = p._dw && p._dw.groups.find((/** @type {Bag} */ g) => holding(I, D, g.sid.map((/** @type {number} */ s) => D.idx.get(s)).filter((/** @type {number | undefined} */ j) => j != null), m) >= 0); if (!q) return allAveraged(I, p, D, m);
     const best = q.sid[q.pint.reduce((/** @type {number} */ b, /** @type {number | null} */ v, /** @type {number} */ i) => ((v ?? -1) > (q.pint[b] ?? -1) ? i : b), 0)], j = D.idx.get(best);
     return j == null ? null : { j, near: false, keep: true, rt: D.rt[j] };
   }
-  const k = holding(D, D.byParent.get(d0.sid) || [], m);
+  const k = holding(I, D, D.byParent.get(d0.sid) || [], m);
   return k < 0 ? null : { j: k, near: false, keep: false, rt: D.ms1.rt[D.ms1pos.get(d0.sid)] };
+}
+/** The all-ion MS2 closest to the middle of an averaged Full Scan (the engine groups the MS2 by precursor, and these have none). @param {Bag} I @param {Bag} p @param {Bag} D @param {number} m
+ * @returns {{ j: number, near: boolean, keep: boolean, rt: number } | null} */
+function allAveraged(I, p, D, m) {
+  const mid = (p.r0 + p.r1) / 2; let k = -1;
+  for (let i = 0; i < D.ms1.rt.length; i++) {
+    if (D.ms1.rt[i] < p.r0 - 1e-9 || D.ms1.rt[i] > p.r1 + 1e-9) continue;
+    const j = holding(I, D, D.byParent.get(D.ms1.sid[i]) || [], m);
+    if (j >= 0 && (k < 0 || Math.abs(D.rt[j] - mid) < Math.abs(D.rt[k] - mid))) k = j;
+  }
+  return k < 0 ? null : { j: k, near: false, keep: true, rt: D.rt[k] };
 }
 /** ‹ i/N › in the header of the MS2 panel (dda-naviga.js, loaded on the first MS2 drawn). @param {Bag} I @param {Bag} p */
 function nav(I, p) {

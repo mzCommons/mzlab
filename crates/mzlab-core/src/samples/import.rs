@@ -3,7 +3,7 @@
 //! automatic choice is logged. Nothing is refused for a finding: the user decides from the report.
 
 use super::csv::{detect, field_of, sep_of};
-use super::csv_fields::records;
+use super::csv_fields::read_fields;
 use super::json::role_alias;
 use super::order::{base, stem};
 use super::{files_of, propose, table_from_value, table_to_json, Sample, Table};
@@ -35,18 +35,35 @@ fn role_of(word: &str) -> Option<(&'static str, Option<&'static str>)> {
 /// A matching rule: its name and whether a file name fits the key.
 type Rule<'a> = (&'static str, &'a dyn Fn(&str) -> bool);
 
+fn short_name(name: &str) -> &str {
+    stem(base(name).trim().split('#').next().unwrap_or_default())
+}
+
 /// The files a key may mean, from the strictest rule that finds any: (rule, indices).
 fn candidates(key: &str, files: &[String]) -> (&'static str, Vec<usize>) {
     let key = base(key);
-    let rules: [Rule; 4] = [
+    let clean = key.trim();
+    let rules: [Rule; 3] = [
         ("exact", &|f| base(f) == key),
-        ("case", &|f| base(f).eq_ignore_ascii_case(key)),
-        ("stem", &|f| stem(f) == stem(key)),
-        ("stem-case", &|f| stem(f).eq_ignore_ascii_case(stem(key))),
+        ("trim", &|f| base(f).trim() == clean),
+        ("stem", &|f| {
+            short_name(f).eq_ignore_ascii_case(short_name(clean))
+        }),
     ];
     for (rule, same) in rules {
         let hit: Vec<usize> = (0..files.len()).filter(|&i| same(&files[i])).collect();
         if !hit.is_empty() {
+            // Case and extension are evidence of how a unique fallback was found,
+            // never tie breakers between two different files.
+            if let ("stem", [i]) = (rule, hit.as_slice()) {
+                let file = base(&files[*i]).trim();
+                if file.eq_ignore_ascii_case(clean) {
+                    return ("case", hit);
+                }
+                if short_name(file) != short_name(clean) {
+                    return ("stem-case", hit);
+                }
+            }
             return (rule, hit);
         }
     }
@@ -96,7 +113,7 @@ fn quoted(items: &[String]) -> String {
 
 /// Reads the rows and logs the columns that are not used.
 fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec<Row>> {
-    let recs = records(text, sep.unwrap_or_else(|| detect(text)))?;
+    let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
     let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
@@ -115,7 +132,8 @@ fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec
     }
     let cell = |r: &super::csv_fields::Cells, i: Option<usize>| {
         i.and_then(|i| r.get(i))
-            .map_or(String::new(), |c| c.0.trim().to_string())
+            .map_or("", |c| crate::csv_safe::strip_guard(c.0.trim()))
+            .to_string()
     };
     Ok(recs[1..]
         .iter()
@@ -123,7 +141,10 @@ fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec
         .filter(|(_, r)| r.iter().any(|c| !c.0.trim().is_empty()))
         .map(|(k, r)| Row {
             n: k + 2,
-            key: cell(r, Some(file)),
+            key: r
+                .get(file)
+                .map_or("", |c| crate::csv_safe::strip_guard(&c.0))
+                .to_string(),
             name: cell(r, name),
             role: cell(r, role),
             group: cell(r, group),

@@ -413,3 +413,36 @@ fn kind_and_type_are_aliases_of_role_and_a_miss_names_the_roles() {
         e.text
     );
 }
+
+#[test]
+fn missing_roles_do_not_become_absence_or_zero() {
+    let mut data = rows();
+    data[1].1[0] = f64::NAN;
+    data[2].1[1..6].fill(f64::NAN);
+    data[3].1[6..].fill(f64::NAN);
+    let doc = run(&names(), &data, None, &opts());
+    for (i, reason) in [
+        (1, "missing_reference"),
+        (2, "missing_treated"),
+        (3, "missing_blank"),
+    ] {
+        assert_eq!(
+            class(&doc, data[i].0),
+            ("unavailable".into(), vec![reason.into()])
+        );
+    }
+    for (i, k) in [
+        (1, "ref_level"),
+        (1, "absent_in_reference"),
+        (1, "ratio_ref"),
+        (2, "max_file"),
+        (2, "max_treated"),
+        (3, "blank_level"),
+    ] {
+        assert!(row(&doc, data[i].0).get(k).unwrap().is_null(), "{k}");
+    }
+    assert_eq!(
+        doc.get("counts").unwrap().get("unavailable").unwrap().f64(),
+        Some(3.0)
+    );
+}

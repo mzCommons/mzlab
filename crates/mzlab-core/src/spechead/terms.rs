@@ -111,7 +111,11 @@ impl Stage {
         self.ion.float("MS:1000042")
     }
     pub fn energy(&self) -> Option<f64> {
-        self.activation.float("MS:1000045")
+        // OpenMS keeps the energy it was given as a userParam
+        self.activation.float("MS:1000045").or_else(|| {
+            let v = self.activation.user("collision energy")?;
+            v.trim().parse().ok().filter(|v: &f64| v.is_finite())
+        })
     }
     /// The short name of the dissociation method (`activations::ACTIVATIONS` order).
     pub fn method(&self) -> Option<&'static str> {

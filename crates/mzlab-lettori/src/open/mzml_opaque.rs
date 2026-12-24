@@ -1,8 +1,10 @@
 //! The `contact` and `scanSettingsList` blocks of the header of an mzML, taken as text for `mzml_header::header_from` and written back unchanged
-//! (`mzlab_core::mzmlwrite::opaque`). Each block is checked as XML before it is kept; one that is not well formed, is too large, uses a prefix
+//! (`mzlab_core::mzmlwrite::opaque`) but for the terms whose name changed. Each block is checked as XML before it is kept; one that is not well formed, is too large, uses a prefix
 //! or a vocabulary the writer does not declare, or points at a group or a source the writer does not have, is left out whole.
 
 use mzlab_core::mzmlwrite::opaque::Opaque;
+
+use super::mzml_terms::current_name;
 
 /// The most bytes of one block.
 const BLOCK_MAX: usize = 64 * 1024;
@@ -189,13 +191,26 @@ fn checked(block: &str, sources: &[String]) -> Option<String> {
             }
             continue;
         }
-        out.push_str(&rest[..used]);
+        push_tag(&mut out, &rest[..used], &attr);
         rest = &rest[used..];
         if !empty {
             stack.push(name);
         }
     }
     (stack.is_empty() && roots == 1).then_some(out)
+}
+
+/// `tag` appended to `out`, its term with the name of today (`current_name`): the check of the written file refuses an older one.
+fn push_tag(out: &mut String, tag: &str, attr: &[(&str, &str)]) {
+    let get = |k: &str| attr.iter().find(|(n, _)| *n == k).map(|(_, v)| *v);
+    let (Some(acc), Some(name)) = (get("accession"), get("name")) else {
+        return out.push_str(tag);
+    };
+    // the value is a slice of the tag: its place is the distance between the two
+    let at = name.as_ptr() as usize - tag.as_ptr() as usize;
+    out.push_str(&tag[..at]);
+    out.push_str(current_name(acc, name));
+    out.push_str(&tag[at + name.len()..]);
 }
 
 /// The blocks of `head`; `sources` are the ids of its `sourceFile` elements.

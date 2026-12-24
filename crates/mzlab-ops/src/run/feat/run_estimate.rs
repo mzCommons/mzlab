@@ -100,23 +100,33 @@ pub fn recipe_of<R: ReadAt>(
     Ok((recipe, estimates))
 }
 
+/// The parameters the plan writes that choose the recipe: without the cuts of the nominal note and the width of the bands, which only shape the text.
+fn recipe_params(given: &[(String, Value)]) -> Vec<(String, Value)> {
+    let (_, given) = split_cuts(given);
+    given
+        .into_iter()
+        .filter(|(k, _)| k != "band_width")
+        .collect()
+}
+
+/// What the file decides for its `features.estimate` (the estimates of `estimate_of`), without measuring it: what the record of a run made in the page says.
+pub fn decided_of<R: ReadAt>(index: &mut Index<R>, given: &[(String, Value)]) -> Result<Estimates> {
+    Ok(recipe_of(index, &recipe_params(given))?.1)
+}
+
 /// `features.estimate` of one file named `name` (the name of its source): the `estimates/1` text and what the file decided.
 pub fn estimate_of<R: ReadAt>(
     index: &mut Index<R>,
     name: &str,
     given: &[(String, Value)],
 ) -> Result<(String, Estimates)> {
-    let (cuts, given) = split_cuts(given);
+    let cuts = split_cuts(given).0;
     let width = given
         .iter()
         .find(|(k, _)| k == "band_width")
         .and_then(|(_, v)| v.f64())
         .filter(|w| *w >= 1.0);
-    let given: Vec<_> = given
-        .into_iter()
-        .filter(|(k, _)| k != "band_width")
-        .collect();
-    let (recipe, estimates) = recipe_of(index, &given)?;
+    let (recipe, estimates) = recipe_of(index, &recipe_params(given))?;
     let p = banded_preview(index, &recipe, width)?;
     let notices = note_of(&recipe, index).notices;
     let nominal = member_of(index, &recipe, cuts)?;
@@ -134,11 +144,10 @@ fn banded_preview<R: ReadAt>(
     width: Option<f64>,
 ) -> Result<String> {
     let mut p = r.detect.clone();
-    if let Some(si) = index.section_of(1, p.polarity) {
-        let h = mzlab_feat::params::intensity_hist(index, si)?;
-        if let Some(n) = mzlab_feat::params::noise_from_hist(&h) {
-            p.floor = n.floor;
-        }
+    if let Some(si) = index.survey_of(p.polarity)
+        && let Some(n) = mzlab_feat::params_height::section_noise(index, si)?
+    {
+        p.floor = n.floor;
     }
     preview_banded(index, &p, width)
 }

@@ -191,6 +191,43 @@ fn xic_judges_each_product_and_correlates_it_with_the_precursor() {
 }
 
 #[test]
+fn the_points_of_a_trace_are_those_of_the_precursors_scans_inside_the_window() {
+    let q = format!("op=xic&precursor={P1}&product=232.3,206.3&rt=3.6,4.4&da=0.0004");
+    let plain = route(&q).unwrap();
+    assert!(plain.get("points").is_none());
+    let v = route(&format!("{q}&points=1")).unwrap();
+    let list = |v: &Value| -> Vec<f64> { v.arr().iter().filter_map(Value::f64).collect() };
+    let p = v.get("points").unwrap();
+    let rt = list(p.get("rt").unwrap());
+    let want: Vec<(f64, f64)> = (0..200)
+        .map(|i| (1.0 + i as f64 * 0.03 + 0.01, ions(i)))
+        .filter(|(t, _)| *t >= 3.6 && *t <= 4.4)
+        .collect();
+    assert_eq!(rt.len(), want.len());
+    let y: Vec<Vec<f64>> = p.get("y").unwrap().arr().iter().map(list).collect();
+    assert_eq!(y.len(), 2);
+    for (k, (t, n)) in want.iter().enumerate() {
+        assert!((rt[k] - t).abs() < 1e-3);
+        assert_eq!((y[0][k], y[1][k]), (n * 400.0, n * 200.0));
+    }
+    // the MS1 trace of the precursor, then the one of the ion named
+    let ms1 = |v: &Value| {
+        list(
+            v.get("points")
+                .unwrap()
+                .get("ms1")
+                .unwrap()
+                .get("y")
+                .unwrap(),
+        )
+    };
+    assert!(ms1(&v).iter().any(|&a| a >= 11_000.0));
+    let named = route(&format!("{q}&points=1&ion=150.3")).unwrap();
+    assert_eq!(num(&named, "ion"), 150.3);
+    assert!(ms1(&named).iter().all(|&a| a == 200.0));
+}
+
+#[test]
 fn an_unknown_precursor_names_the_nearest_and_bad_values_are_refused() {
     let e = route("op=spectrum&precursor=400").unwrap_err();
     assert_eq!(e.key, "err.raw.ms2.precursor");
@@ -261,4 +298,54 @@ fn where_lists_a_flat_trace_and_an_empty_mass_as_not_found() {
     assert!(r.get("apex_rt").unwrap().is_null());
     assert!((num(r, "ms2_nearest_rt") - 1.02).abs() < 1e-9, "{r:?}");
     assert_eq!(route("op=where").unwrap_err().key, "err.raw.ms2.param");
+}
+
+/// Precursors each close to the next (a dense DDA run) do not chain into one group: no group is wider than twice the tolerance, and each precursor is found.
+#[test]
+fn a_chain_of_close_precursors_is_cut_into_groups() {
+    // 40 precursors 0.3 apart (tolerance 0.5), with a wider step of 0.45 after every fourth
+    let mut p = 400.0;
+    let ps: Vec<(f64, usize)> = (0..40)
+        .map(|i| {
+            p += if i % 4 == 0 { 0.45 } else { 0.3 };
+            (p, i)
+        })
+        .collect();
+    let tol = Tol::Da(0.5);
+    let mut a = 0;
+    let mut n = 0;
+    while a < ps.len() {
+        let b = cut(&ps, a, ps.len(), tol);
+        assert!(ps[b - 1].0 - ps[a].0 <= 1.0 + 1e-9);
+        assert_eq!(b - a, 4, "cut at the widest step");
+        (a, n) = (b, n + 1);
+    }
+    assert_eq!(n, 10);
+}
+
+/// `op=list` on the file of `mzidx` with the analyzer code `an` on every scan.
+fn list_on(an: &str) -> Value {
+    let idx = mzidx();
+    let n = idx.len() as u64;
+    let mut ix = Index::open(idx, n).unwrap();
+    for s in std::sync::Arc::make_mut(&mut ix.scans) {
+        s.an = Some(an.into());
+    }
+    let q = Query::parse("op=list");
+    let t = crate::rawinfo::handle(&mut Routes::new(ix), "/api/rawms2", &q);
+    parse(t.unwrap().unwrap().as_bytes()).unwrap()
+}
+
+#[test]
+fn every_high_resolution_code_of_the_index_groups_in_ppm() {
+    for an in ["FTMS", "TOFMS", "ASTMS", "HRMS"] {
+        let v = list_on(an);
+        let tol = v.get("tolerance").unwrap();
+        assert_eq!(tol.get("source").unwrap().str(), Some("analyzer"), "{an}");
+        // the two values of the wandering precursor are two ions here
+        assert_eq!(v.get("rows").unwrap().arr().len(), 3, "{an}");
+    }
+    for an in ["ITMS", "TQMS"] {
+        assert_eq!(list_on(an).get("rows").unwrap().arr().len(), 2, "{an}");
+    }
 }

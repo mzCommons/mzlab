@@ -1,6 +1,6 @@
 //! The opt-in table output of `table.kinetic_class@1` (`columns` = `on`): the same `.mzfeat` with the class and the numbers of every condition as columns
 //! (`kin_block`), so the table view can sort and filter by class. Same rows, same order, nothing removed; an absent number is NaN, never 0.
-//! Bytes in, bytes out, so `flow run` and the browser module `flowkinclass` write the same bytes.
+//! Bytes in, bytes out, so `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_kinetic_class::{classify, Classified};
 use crate::kin_block::{KinBlock, KIN_CLASSES};

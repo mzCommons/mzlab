@@ -16,13 +16,13 @@ const waiting = new Map();
 export const available = () => !!(typeof Worker !== "undefined" && navigator.storage && navigator.storage.getDirectory);
 function start() {
   if (worker) return worker;
-  worker = new Worker("static/export-worker.js", { type: "module" });
+  const me = worker = new Worker("static/export-worker.js", { type: "module" });
   worker.onmessage = ev => {
     const m = ev.data, w = waiting.get(m.id); if (!w) return;
     waiting.delete(m.id);
     if (m.op === "fail") w.ko(Object.assign(new Error(m.message), { name: m.name || "Error" })); else w.ok(m);
   };
-  worker.onerror = () => { for (const w of waiting.values()) w.ko(new Error("export worker")); waiting.clear(); worker = null; };
+  worker.onerror = () => { for (const w of waiting.values()) w.ko(new Error("export worker")); waiting.clear(); me.terminate(); worker = null; };
   return worker;
 }
 /** @param {any} msg @returns {Promise<any>} */
@@ -67,6 +67,11 @@ export async function parts(source) {
 }
 /** Saves the source as a download named `name`; true when it went through OPFS, false when it was small (or OPFS is missing) and was saved from memory. @param {string} name @param {Parameters<typeof pieces>[0]} source @param {string} type */
 export async function save(name, source, type) {
+  const jobs = /** @type {any} */ (window).LAVORI, off = jobs ? jobs.hold("convert") : () => {};      // leaving the page now loses the export: the browser asks first
+  try { return await saveAll(name, source, type); } finally { off(); }
+}
+/** @param {string} name @param {Parameters<typeof pieces>[0]} source @param {string} type @returns {Promise<boolean>} */
+async function saveAll(name, source, type) {
   const save1 = /** @type {any} */ (window).saveBlob, it = pieces(source), got = /** @type {Piece[]} */ ([]);
   let size = 0, done = false;
   while (size < MIN_STREAM) {                          // a short export never needs OPFS

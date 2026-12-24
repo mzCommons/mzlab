@@ -20,12 +20,14 @@ use mzlab_core::readers::{
     Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO, SPECTRUM_DAMAGED,
 };
 
-use mzlab_core::mzmlwrite::{Header, Precursore, SpectrumExtra};
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use traces::maximum;
 
 /// Cause of the spectra whose frames lie past the end of a `*_bin` cut short (`Reader::losses`).
 pub const CUT_BIN: &str = mzlab_core::readers::BRUKER_CUT_BIN;
 
+#[path = "extra.rs"]
+mod extra;
 #[path = "traces.rs"]
 mod traces;
 
@@ -59,7 +61,7 @@ impl BrukerReader {
         let Some(db_m) = take(&mut fs, base) else {
             return Err(match fs.find(&bin) {
                 Some(_) => absent(&first_one, base),
-                None => Error::new(legacy_key(&fs).unwrap_or("err.file.brukerBaf")),
+                None => legacy_key(&fs).map_or_else(|| fs.not_accepted(), Error::new),
             });
         };
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;
@@ -82,13 +84,19 @@ impl BrukerReader {
         let uncalibrated = keep_calibrated(&mut desc, &data)?;
         let mut header = BrukerHeader::read(&data, tsf);
         header.uncalibrated = uncalibrated;
+        header.no_mobility = if tsf { 0 } else { data.without_mobility() };
         header.left_out = std::mem::take(&mut db.left_out);
         let unlisted = super::tables::unlisted(&header.left_out, &data.frames);
         let (compression, guessed) = match tsf {
             true => (2, None),
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
         };
-        header.compression_guess = guessed;
+        let newer = (!tsf).then(|| guess::schema(&data)).flatten();
+        header.guesses = newer.into_iter().chain(guessed).collect();
+        // how the database of an unverified version is made, for the user who wants to share it
+        for g in &mut header.guesses {
+            g.head = mzlab_core::version_guess::head::tables(db.layout());
+        }
         let samples = vec![Sample {
             id: 0,
             name: cartella(&db_m.name).unwrap_or("").to_string(),
@@ -112,7 +120,8 @@ impl BrukerReader {
             known_tic: false,
             maxima: Vec::new(),
             cache: None,
-            sha1: None,
+            sha1: db_m.sha1.map(Some),
+            bin_sha1: bin_m.sha1,
             compressione: compression,
             missing_ones,
             uncalibrated,
@@ -123,16 +132,18 @@ impl BrukerReader {
     }
 
     fn build_index(&mut self) {
-        for d in &self.desc {
+        self.indice.reserve_exact(self.desc.len());
+        for d in &mut self.desc {
             let f = &self.data.frames[d.frame];
+            let (id, filtro) = d.names.take().map_or_else(Default::default, |n| *n);
             self.indice.push(ScanEntry {
-                id: d.id.clone(),
+                id,
                 rt: f.moment / 60.0,
                 livello: d.livello,
                 polarita: f.polarity,
                 tic: if d.livello == 1 { f.raw_sum() } else { 0.0 },
                 base_peak: None,
-                filtro: d.filter.clone(),
+                filtro,
                 precursore: d.mz_prec,
                 position: None,
             });
@@ -283,7 +294,10 @@ impl Reader for BrukerReader {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        crate::not_carried::BRUKER
+        match self.testata.no_mobility {
+            0 => crate::not_carried::BRUKER,
+            _ => crate::not_carried::BRUKER_NO_MOBILITY,
+        }
     }
 
     fn samples(&self) -> &[Sample] {
@@ -321,6 +335,26 @@ impl Reader for BrukerReader {
         Ok(&self.indice)
     }
 
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        self.one(c)?;
+        // the joining reads the names, which the index holds, and gives new ones
+        for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+            let names = (std::mem::take(&mut e.id), std::mem::take(&mut e.filtro));
+            d.names = Some(Box::new(names));
+        }
+        let joined = super::sweep::join(&mut self.desc);
+        if joined.is_some() {
+            self.indice.clear();
+            self.build_index();
+            self.campioni[0].scansioni = self.desc.len();
+        } else {
+            for (d, e) in self.desc.iter_mut().zip(&mut self.indice) {
+                (e.id, e.filtro) = d.names.take().map_or_else(Default::default, |n| *n);
+            }
+        }
+        Ok(joined)
+    }
+
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.one(c)?;
         self.spectrum(k)
@@ -342,6 +376,14 @@ impl Reader for BrukerReader {
             let r: Vec<String> = d.scan.iter().map(|s| format!("{}-{}", s.0, s.1)).collect();
             o.push(field("mobility scans [begin-end)", r.join(","), None, None));
             o.push(field("accumulation scans", f.scans.to_string(), None, None));
+            if let Some((a, b)) = self.k0_range(d) {
+                o.push(field(
+                    "inverse reduced ion mobility range",
+                    format!("{a:.4}-{b:.4}"),
+                    Some("V·s/cm²"),
+                    None,
+                ));
+            }
         }
         if let Some(w) = d.iso {
             o.push(field(
@@ -405,52 +447,25 @@ impl Reader for BrukerReader {
         self.one(c)?;
         let (f, mut names) = self.file();
         // every source of the mzML carries its checksum (PSI mapping rule); only the conversion pays for reading the whole `*_bin`
-        names[1].1 = mzlab_core::method::sha1_dyn(&mut *self.bin, self.dim_bin).ok();
+        let known = self.bin_sha1.clone();
+        names[1].1 =
+            known.or_else(|| mzlab_core::method::sha1_dyn(&mut *self.bin, self.dim_bin).ok());
         let doc = self.testata.document(f);
         let folder = cartella(&self.name).unwrap_or(&self.name).to_string();
         Ok(Some(self.testata.header(&folder, &names, doc)))
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
-        let num = |k: &str| self.data.meta.get(k).and_then(|v| v.parse::<f64>().ok());
-        let mut params = Vec::new();
-        let mut precursors = Vec::new();
-        if let Some(d) = self.desc.get(s.index) {
-            if !self.tsf {
-                let r: Vec<String> = d.scan.iter().map(|x| format!("{}-{}", x.0, x.1)).collect();
-                params.push(("mzLab mobility scans".to_string(), r.join(",")));
-            }
-            if let Some(w) = d.iso {
-                params.push((
-                    "mzLab isolation width (m/z)".to_string(),
-                    w.width.to_string(),
-                ));
-                params.push(("mzLab collision energy (eV)".to_string(), w.ce.to_string()));
-                // the window the instrument isolated (its centre is `IsolationMz`, not the selected ion) and the energy it applied; the dissociation method is not said in the file
-                let meta = w.width / 2.0;
-                let charge = d
-                    .load
-                    .filter(|&z| z != 0)
-                    .and_then(|z| i32::try_from(z).ok());
-                precursors.extend(s.precursor.map(|mz| Precursore {
-                    selected_mz: Some(mz),
-                    charge,
-                    iso_target: Some(w.mz),
-                    iso_lower: Some(meta),
-                    iso_upper: Some(meta),
-                    energy: (w.ce > 0.0).then(|| ("MS:1000045".to_string(), w.ce)),
-                    ..Precursore::default()
-                }));
-            }
-        }
-        SpectrumExtra {
-            sim: false,
-            observed: false,
-            window: num("MzAcqRangeLower").zip(num("MzAcqRangeUpper")),
-            params,
-            precursors,
-            ..SpectrumExtra::default()
-        }
+        self.header_extra(s)
+    }
+
+    fn scan_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.whole_extra(s)
+    }
+
+    // no row reads the points of the frame
+    fn row_extra(&mut self, _c: usize, _k: usize, s: &Spectrum) -> SpectrumExtra {
+        self.header_extra(s)
     }
 }
 
@@ -489,7 +504,10 @@ pub struct BrukerReader {
     /// The base peak intensity of every spectrum already decoded: the BPC after a full pass (index, mzML) decodes no frame again.
     maxima: Vec<Option<f64>>,
     cache: Option<(usize, Peaks)>,
+    /// SHA-1 of the database: the one the caller has (`Member::sha1`), else computed once.
     sha1: Option<Option<String>>,
+    /// The same for `*_bin`, when the caller has it.
+    bin_sha1: Option<String>,
     compressione: u32,
     /// Spectra of frames whose block lies past the end of `*_bin`: not in the index.
     missing_ones: usize,

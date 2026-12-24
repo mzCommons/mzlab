@@ -5,6 +5,7 @@ On Windows the script runs through Git's bash.exe: the sandbox bin holds one-lin
 no DLL next to a copied .exe) and every path handed to the script is the POSIX form Git Bash reads (`/c/...`)."""
 from __future__ import annotations
 
+import gzip
 import hashlib
 import http.server
 import os
@@ -22,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import note_release  # noqa: E402
 
 CLI = [note_release.nomi("1.0.0")[k] for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win")]
-TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat"]
+TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat", "gzip"]
 WINDOWS = os.name == "nt"
 
 
@@ -104,9 +105,13 @@ class Server:
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}/latest/download"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
-    def release(self, sums: dict[str, str] | None = None, drop: tuple[str, ...] = ()):
-        self.files = {f"latest/download/{n}": fake_binary(n) for n in CLI if n not in drop}
-        lines = sums if sums is not None else {n: hashlib.sha256(fake_binary(n)).hexdigest() for n in CLI}
+    def release(self, sums: dict[str, str] | None = None, drop: tuple[str, ...] = (), packed: bool = False):
+        """`packed`: the release also has the NAME.gz files (older ones do not)."""
+        body = {n: fake_binary(n) for n in CLI}
+        if packed:
+            body |= {f"{n}.gz": gzip.compress(fake_binary(n), mtime=0) for n in CLI if not n.endswith(".exe")}
+        self.files = {f"latest/download/{n}": b for n, b in body.items() if n not in drop}
+        lines = sums if sums is not None else {n: hashlib.sha256(b).hexdigest() for n, b in body.items()}
         self.files["latest/download/SHA256SUMS"] = "".join(f"{h}  {n}\n" for n, h in lines.items()).encode()
 
 
@@ -144,6 +149,7 @@ def run(tmp: Path, server: Server, *args: str, system="Linux", machine="x86_64",
     return subprocess.run([*sh, px(SCRIPT), *args], env=e, capture_output=True, text=True, timeout=60)
 
 
+@pytest.mark.parametrize("packed", [False, True])
 @pytest.mark.parametrize("downloader", ["curl", "wget"])
 @pytest.mark.parametrize(
     "system,machine,sysctl,asset",
@@ -156,17 +162,17 @@ def run(tmp: Path, server: Server, *args: str, system="Linux", machine="x86_64",
         ("Darwin", "x86_64", None, "mzlab-cli-macos-x86_64"),  # Intel Mac too old for sysctl.proc_translated
     ],
 )
-def test_installs_the_verified_binary_of_the_platform(tmp_path, server, downloader, system, machine, sysctl, asset):
+def test_installs_the_verified_binary_of_the_platform(tmp_path, server, downloader, system, machine, sysctl, asset, packed):
     assert tool(downloader), f"{downloader} is needed by this test: install it (the CI runners have curl and wget)"
     assert asset in CLI
-    server.release()
+    server.release(packed=packed)
     r = run(tmp_path, server, system=system, machine=machine, downloader=downloader, sysctl=sysctl)
     assert r.returncode == 0, r.stderr
     dest = tmp_path / "home" / ".local" / "bin" / "mzlab-cli"
     assert dest.read_bytes() == fake_binary(asset) and os.access(dest, os.X_OK)
     assert r.stdout.splitlines() == [px(dest), f"mzlab-cli 9.9.9 ({asset})"]
     assert "matches SHA256SUMS" in r.stderr and "not in PATH" in r.stderr
-    assert server.requests == [f"/latest/download/{asset}", "/latest/download/SHA256SUMS"]
+    assert server.requests == ["/latest/download/SHA256SUMS", f"/latest/download/{asset}" + (".gz" if packed else "")]
     assert [p.name for p in dest.parent.iterdir()] == ["mzlab-cli"]
 
 
@@ -196,6 +202,32 @@ def test_checksum_differs_exits_7_and_keeps_the_installed_binary(tmp_path, serve
     assert r.returncode == 7, r.stderr
     assert "checksum differs for mzlab-cli-linux-x86_64" in r.stderr and "nothing installed" in r.stderr
     assert old.read_bytes() == b"old" and [p.name for p in old.parent.iterdir()] == ["mzlab-cli"]
+
+
+def test_without_gzip_the_plain_binary_is_installed(tmp_path, server):
+    server.release(packed=True)
+    r = run(tmp_path, server, drop=("gzip",))
+    assert r.returncode == 0, r.stderr
+    assert server.requests[-1] == "/latest/download/mzlab-cli-linux-x86_64"
+
+
+@pytest.mark.parametrize("wrong", ["mzlab-cli-linux-x86_64.gz", "mzlab-cli-linux-x86_64"])
+def test_packed_binary_is_checked_before_and_after_unpacking(tmp_path, server, wrong):
+    n = "mzlab-cli-linux-x86_64"
+    right = {n: fake_binary(n), f"{n}.gz": gzip.compress(fake_binary(n), mtime=0)}
+    server.release(packed=True, sums={k: "0" * 64 if k == wrong else hashlib.sha256(b).hexdigest() for k, b in right.items()})
+    r = run(tmp_path, server)
+    assert r.returncode == 7 and f"checksum differs for {wrong}:" in r.stderr
+    assert not (tmp_path / "home" / ".local").exists()
+
+
+def test_packed_file_that_does_not_unpack_exits_8(tmp_path, server):
+    n = "mzlab-cli-linux-x86_64"
+    server.release(packed=True, sums={n: "0" * 64, f"{n}.gz": hashlib.sha256(b"not gzip").hexdigest()})
+    server.files[f"latest/download/{n}.gz"] = b"not gzip"
+    r = run(tmp_path, server)
+    assert r.returncode == 8 and f"cannot unpack {n}.gz" in r.stderr
+    assert not (tmp_path / "home" / ".local").exists()
 
 
 def test_asset_missing_from_sha256sums_exits_7(tmp_path, server):

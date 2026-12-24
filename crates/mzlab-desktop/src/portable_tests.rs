@@ -47,3 +47,64 @@ fn unwritable_stick_falls_back_to_the_system_folder() {
     );
     assert_eq!(pick(None, sys.clone(), |_| true), sys);
 }
+
+#[test]
+fn the_runtime_is_the_folder_that_holds_its_program() {
+    let h = tmp("runtime");
+    assert_eq!(runtime_in(&h), None);
+    let top = h.join(RUNTIME);
+    std::fs::create_dir_all(&top).unwrap();
+    // an empty folder, or a copy cut short, must not hide the web view of the PC
+    assert_eq!(runtime_in(&h), None);
+    for v in ["Fixed.157.x64", "Fixed.159.x64"] {
+        std::fs::create_dir_all(top.join(v)).unwrap();
+        std::fs::write(top.join(v).join(RUNTIME_EXE), "").unwrap();
+    }
+    std::fs::create_dir_all(top.join("Zebra")).unwrap();
+    assert_eq!(runtime_in(&h), Some(top.join("Fixed.159.x64")));
+    std::fs::write(top.join(RUNTIME_EXE), "").unwrap();
+    assert_eq!(runtime_in(&h), Some(top));
+}
+
+#[test]
+fn a_network_path_is_told_from_a_local_one() {
+    assert!(on_network(r"\\server\stick\mzLab"));
+    assert!(on_network(r"\\?\UNC\server\stick"));
+    assert!(!on_network(r"\\?\E:\mzLab"));
+    assert!(!on_network(r"E:\mzLab"));
+}
+
+#[test]
+fn both_groups_of_app_packages_may_read_the_runtime() {
+    let a = grant_args(Path::new("E:/mzLab/webview2"));
+    let a: Vec<_> = a.iter().map(|s| s.to_str().unwrap()).collect();
+    let want = [
+        "E:/mzLab/webview2",
+        "/grant",
+        "*S-1-15-2-1:(OI)(CI)(RX)",
+        "/grant",
+        "*S-1-15-2-2:(OI)(CI)(RX)",
+        "/Q",
+        "/C",
+    ];
+    assert_eq!(a, want);
+}
+
+#[test]
+fn disconnected_drive_does_not_redirect_settings_to_the_host() {
+    let t = tempfile::tempdir().unwrap();
+    let data = t.path().join("data");
+    let host = Some(t.path().join("host"));
+    let choice = std::sync::OnceLock::new();
+    assert_eq!(
+        settings(&choice, Some(data.clone()), host.clone()),
+        Some(data.clone())
+    );
+    std::fs::remove_dir(&data).unwrap();
+    assert_eq!(settings(&choice, None, host.clone()), None);
+    std::fs::write(&data, b"cannot create directory here").unwrap();
+    assert_eq!(
+        settings(&std::sync::OnceLock::new(), Some(data), host.clone()),
+        host
+    );
+}

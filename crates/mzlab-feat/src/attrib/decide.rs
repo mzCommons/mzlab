@@ -20,6 +20,8 @@ pub struct Decision {
     pub reason: String,
     pub date: String,
     pub actor: Actor,
+    /// The founding peaks of the row when it was decided (`keys::founding_peaks`); empty for a decision made before they were kept.
+    pub peaks: Vec<String>,
 }
 
 /// The decisions of a run, in the order they were made (one per row; a new one replaces the old).
@@ -54,9 +56,25 @@ impl Decisions {
                 reason: s("reason")?,
                 date: s("date")?,
                 actor: actor::of(d)?.ok_or_else(bad)?,
+                peaks: d
+                    .get("peaks")
+                    .map_or(&[][..], Value::arr)
+                    .iter()
+                    .filter_map(|p| p.str().map(String::from))
+                    .collect(),
             });
         }
         Ok(Decisions(out))
+    }
+
+    /// Only the user changes a decision of the user (`err.flow.review.user_decision`), as in the review of the Flow and in the Banco.
+    fn may(&self, row_uid: &str, by: Actor) -> Result<()> {
+        match self.of(row_uid) {
+            Some(d) if d.actor == Actor::User && by != Actor::User => {
+                Err(Error::new("err.flow.review.user_decision"))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Records `d`; a row has one decision, the last. The level must be one of `LEVELS` (`err.attrib.level`).
@@ -64,16 +82,18 @@ impl Decisions {
         if !LEVELS.contains(&d.level.as_str()) {
             return Err(Error::new("err.attrib.level").with("level", d.level));
         }
+        self.may(&d.row_uid, d.actor)?;
         self.0.retain(|x| x.row_uid != d.row_uid);
         self.0.push(d);
         Ok(())
     }
 
     /// Takes away the decision of `row_uid`; true when there was one.
-    pub fn clear(&mut self, row_uid: &str) -> bool {
+    pub fn clear(&mut self, row_uid: &str, by: Actor) -> Result<bool> {
+        self.may(row_uid, by)?;
         let n = self.0.len();
         self.0.retain(|x| x.row_uid != row_uid);
-        n != self.0.len()
+        Ok(n != self.0.len())
     }
 
     pub fn of(&self, row_uid: &str) -> Option<&Decision> {
@@ -105,6 +125,17 @@ impl Decisions {
                 ("date", &d.date),
                 ("evidence", &d.evidence),
                 ("level", &d.level),
+            ] {
+                j.raw(",").str(k).raw(":").str(v);
+            }
+            if !d.peaks.is_empty() {
+                j.raw(",\"peaks\":[");
+                for (i, p) in d.peaks.iter().enumerate() {
+                    j.raw(if i > 0 { "," } else { "" }).str(p);
+                }
+                j.raw("]");
+            }
+            for (k, v) in [
                 ("proposed", &d.proposed),
                 ("reason", &d.reason),
                 ("row_uid", &d.row_uid),

@@ -157,7 +157,7 @@ try:
             pg.add_init_script(PICK_ALL); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
             pg.set_input_files("#pick", [str(D / "rifiutato.wiff"), str(D / "rifiutato.wiff.scan")])
-            told = r"Array.from(document.querySelectorAll('.fi')).filter(e => /rifiutato_s3/.test(e.innerText) && /(code|codice) 12\b/.test(e.innerText)).length"
+            told = r"Array.from(document.querySelectorAll('.fi')).filter(e => /rifiutato_s3/.test(e.innerText) && /(code|codice) 16\b/.test(e.innerText)).length"
             got = "[ST.files.map(f => [f.name, f.kind || '']), Array.from(document.querySelectorAll('.fi')).map(e => e.innerText.slice(0, 200))]"
             try: pg.wait_for_function(told + " > 0 && UPBUSY === 0", timeout=60000)
             except Exception: raise AssertionError(pg.evaluate(got))
@@ -213,10 +213,10 @@ try:
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
-            pg.set_input_files("#pick", [str(D / "er.wiff"), str(D / "er.wiff.scan")])
-            pg.wait_for_function(r"document.querySelector('#unopen') && /(code|codice) 12\b/.test(document.querySelector('#unopen').innerText)", timeout=120000)   # the page speaks Italian or English
+            pg.set_input_files("#pick", [str(D / "emc.wiff"), str(D / "emc.wiff.scan")])
+            pg.wait_for_function(r"document.querySelector('#unopen') && /(code|codice) 16\b/.test(document.querySelector('#unopen').innerText)", timeout=120000)   # the page speaks Italian or English
             told = pg.evaluate("document.querySelector('#unopen').innerText")
-            assert "er.wiff" in told and "er.mzML" not in told, told
+            assert "emc.wiff" in told and "emc.mzML" not in told, told
             assert not errs, errs
             c6.close()
         step("a pair the module refuses is named by its .wiff in the notice", rejected_named)

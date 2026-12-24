@@ -1,5 +1,5 @@
-"""Draw side cards (disegno-riquadri.js). Search and export stay visible, with Structure selected.
-The controls in Fragments and Scheme open on selection. Individual cards respond to click, Enter and Space.
+"""Draw side cards (disegno-riquadri.js). Search and export stay visible, with Molecule selected.
+Canvas tools reveal their controls on demand. Individual cards respond to click, Enter and Space.
 Folds survive reload, including <details>. Check tooltips and hidden descriptions, opening on a result,
 hiding the sidebar, and restoring the labels card after the Draw tour."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,24 +18,25 @@ try:
         pg = r.page(p, draw_cards=True); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready()) && !!document.querySelector('#chk-card .rq-tg') && !!document.querySelector('#cip-card .rq-tg')", timeout=60000)
+        wait_for_js(pg, "document.querySelector('#anal-card').hidden")
         def defaults():
             st = pg.evaluate(STATE); ids = [s[0] for s in st]
             opened = [s[0] for s in st if s[1]]; rest = [s for s in st if not s[1]]
-            assert opened == ["exp-card"] and ids[0] == "anal-card", st
-            assert {"lb-card", "prop-card", "cut-card", "mech-card", "chk-card", "cip-card", "anal-card", "keys-card", "tools-card"} <= {s[0] for s in rest}, st
+            assert opened == ["exp-card"] and "anal-card" not in ids, st
+            assert {"lb-card", "prop-card", "cut-card", "mech-card", "chk-card", "cip-card", "keys-card", "tools-card"} <= {s[0] for s in rest}, st
             assert all(s[2] < 60 for s in rest), st                                       # a folded card is its title row
             grp = pg.evaluate("[...document.querySelectorAll('#an-grp > .card:not([hidden])')].map(c => c.id)")
-            assert grp[:2] == ["anal-card", "prop-card"] and not {"cip-card", "chk-card", "sub-card"} & set(grp), grp   # the rare cards are in the Editor menu
+            assert grp[:1] == ["prop-card"] and not {"cip-card", "chk-card", "sub-card"} & set(grp), grp   # the rare cards are in the Editor menu
             assert pg.get_by_role("tablist", name="Analyze the structure").is_visible()
-            assert pg.get_by_role("tab", name="Structure", selected=True).is_visible()
-            assert pg.is_visible("#anal-card") and not pg.is_visible("#lb-card")
+            assert pg.get_by_role("tab", name="Molecule", selected=True).is_visible()
+            assert not pg.is_visible("#anal-card") and not pg.is_visible("#lb-card")
             assert not pg.is_visible("#cut-card") and not pg.is_visible("#mech-card")
             want = ["keys-card", "tools-card", "lb-card", "sub-card", "chk-card", "cip-card", "exp-card"]
             assert [i for i in ids if i in want] == [i for i in want if i in ids] and ids[-1] == "exp-card", ids   # the Editor menu, then export, in tab order
             assert pg.is_visible("#ex-smi") and pg.is_visible("#ex-open") and not pg.is_visible("#cut-line") and not pg.is_visible("#lb-f")
             assert pg.locator("#quick-card .rq-tg, #quick-card h2").count() == 0 and "Quick draw" not in pg.inner_text("#quick-card"), "the compound search has no header and no fold"
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
-        step("first visit: the compound search without a header, export visible, the analysis tools a folded list", defaults)
+        step("first visit: the compound search without a header, export visible, the analysis hidden on an empty canvas", defaults)
         def footer():
             pg.click("#draw-editor")
             assert pg.is_visible("#tools-card summary") and pg.is_visible("#lb-card .rq-tg") and not pg.is_visible("#lb-f")
@@ -55,9 +56,9 @@ try:
                 assert pg.get_attribute(f"#{cid} .rq-h", "title").startswith(txt), cid
                 d = pg.get_attribute(f"#{cid} .rq-tg", "aria-describedby").split()[0]
                 assert pg.evaluate(f"document.getElementById('{d}').textContent") == txt and pg.evaluate(f"getComputedStyle(document.getElementById('{d}')).clip") != "auto", cid
-            assert "not the answer" in pg.get_attribute("#cut-card .rq-h", "title") and "does not say whether the mechanism" in pg.get_attribute("#mech-card .rq-h", "title")
-            for section, cid in (("fragments", "cut-card"), ("scheme", "mech-card")):
-                pg.click(f"#draw-{section}")
+            assert "appear under each piece" in pg.get_attribute("#cut-card .rq-h", "title") and "looks at the form" in pg.get_attribute("#mech-card .rq-h", "title")
+            for cid in ("cut-card", "mech-card"):
+                pg.evaluate("id => document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.getElementById(id)}))", cid)
                 assert pg.is_visible(f"#{cid}-b") and exp(pg, cid) == "true"
                 assert not pg.locator(f"#{cid}-b p:visible").count()
                 toggle = pg.locator(f"#{cid} .rq-tg")
@@ -67,7 +68,7 @@ try:
                 assert exp(pg, cid) == "false" and not pg.is_visible(f"#{cid}-b")
         step("the explanations are header tooltips and hidden descriptions, never visible paragraphs", no_prose)
         def click():
-            pg.click("#draw-fragments")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))")
             pg.click("#cut-card .rq-tg")
             assert exp(pg, "cut-card") == "false"
             pg.click("#cut-card .rq-tg")
@@ -75,10 +76,10 @@ try:
             pg.click("#cut-card .rq-tg")
             assert exp(pg, "cut-card") == "false" and not pg.is_visible("#cut-line")
             pg.click("#draw-structure")
-            pg.click("#anal-card summary"); wait_for_js(pg, "document.getElementById('anal-card').open")
-        step("a click opens and folds a card; a <details> card opens from its title", click)
+            assert pg.locator("#anal-card > summary").is_hidden()
+        step("a click opens and folds a card; inline analysis has no fold", click)
         def keyboard():
-            pg.click("#draw-scheme")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#mech-card')}))")
             pg.focus("#mech-card .rq-tg"); pg.keyboard.press("Enter")
             assert exp(pg, "mech-card") == "false" and not pg.is_visible("#mech-arrow")
             pg.keyboard.press("Enter")
@@ -92,14 +93,14 @@ try:
             pg.click("#prop-card .rq-tg"); assert exp(pg, "prop-card") == "false"
             pg.reload(); wait_for_js(pg, "!!document.querySelector('#v-draw aside[data-rq]')", timeout=60000)
             assert exp(pg, "prop-card") == "false" and exp(pg, "mech-card") == "true" and exp(pg, "cut-card") == "false" and pg.is_visible("#ex-smi")
-            assert pg.evaluate("document.getElementById('anal-card').open") and pg.is_visible("#anal-card")
+            assert pg.locator("#anal-card > summary").is_hidden()
             assert pg.get_attribute("#prop-card .rq-tg", "aria-label").startswith("Expand")
             pg.click("#prop-card .rq-tg")
-            pg.click("#draw-scheme")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#mech-card')}))")
             assert pg.is_visible("#mech-arrow")
             pg.click("#mech-card .rq-tg")
             pg.click("#draw-structure")
-            pg.click("#anal-card summary"); wait_for_js(pg, "!document.getElementById('anal-card').open")
+            assert pg.locator("#anal-card > summary").is_hidden()
         step("the choice is remembered after a reload", reload)
         def result():
             pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
@@ -143,7 +144,7 @@ try:
         def english():
             pg.goto(f"http://127.0.0.1:{r.port}/#/draw"); wait_for_js(pg, "!!document.querySelector('#v-draw aside[data-rq]')", timeout=60000)
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
-            assert "not the answer" in pg.get_attribute("#cut-card .rq-h", "title")
+            assert "appear under each piece" in pg.get_attribute("#cut-card .rq-h", "title")
         step("English labels and tooltips", english)
         def substructure():
             wait_for_js(pg, "window.TPDraw?.ready()", timeout=60000)

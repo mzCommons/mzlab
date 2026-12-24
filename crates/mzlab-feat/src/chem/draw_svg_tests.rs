@@ -43,8 +43,8 @@ fn svg_is_one_deterministic_document() {
 #[test]
 fn only_other_atoms_than_carbon_are_labelled_with_their_hydrogens_on_the_free_side() {
     assert_eq!(texts(&wrapped("CCO", "svg", ""), "atom"), ["OH"]);
-    // the bond comes from the right: the hydrogens go to the left
-    assert_eq!(texts(&wrapped("OCC", "svg", ""), "atom"), ["HO"]);
+    // on the left end the bond comes from the right: the hydrogens go to the left
+    assert_eq!(texts(&wrapped("OCCO", "svg", ""), "atom"), ["HO", "OH"]);
     assert_eq!(texts(&wrapped("C[NH3+]", "svg", ""), "atom"), ["NH3+"]);
     assert_eq!(texts(&wrapped("[13CH4]", "svg", ""), "atom"), ["13CH4"]);
     assert_eq!(

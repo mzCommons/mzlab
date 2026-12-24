@@ -223,3 +223,95 @@ fn extent_only_is_the_whole_answer_without_the_map() {
         }
     }
 }
+
+/// The map in steps: cells below the m/z reached have their final values, the others are empty, and the last answer is the plain one, byte by byte.
+#[test]
+fn steps_fill_the_map_from_the_low_masses_and_end_on_the_plain_answer() {
+    use base64::Engine;
+    let cells = |s: &str| {
+        let v: serde_json::Value = serde_json::from_str(s).unwrap();
+        let b = base64::engine::general_purpose::STANDARD
+            .decode(v["data"].as_str().unwrap())
+            .unwrap();
+        let data: Vec<f32> = b
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        (
+            v["share"].as_f64(),
+            v["nmz"].as_u64().unwrap() as usize,
+            data,
+        )
+    };
+    for hr in [false, true] {
+        for q in ["k=1&level=1", "k=1&level=1&bg=1"] {
+            let (mut files, items) = session(hr, true);
+            let mut plain = session(hr, true).0;
+            let want = map_route("/api/map", &items, &mut plain, &Query::parse(q))
+                .unwrap()
+                .unwrap();
+            let (none, nmz, whole) = cells(&want);
+            assert_eq!(none, None);
+            files.get_mut(&1).unwrap().set_cells_step(3000);
+            let (mut last, mut parts) = (0.0, 0);
+            loop {
+                let ask = Query::parse(&format!("{q}&steps=1"));
+                let got = map_route("/api/map", &items, &mut files, &ask)
+                    .unwrap()
+                    .unwrap();
+                let (share, _, part) = cells(&got);
+                let Some(share) = share else {
+                    assert_eq!(got, want, "hr={hr} {q}: the last answer");
+                    break;
+                };
+                parts += 1;
+                assert!(
+                    share > last && share < 1.0,
+                    "hr={hr} {q}: {share} after {last}"
+                );
+                last = share;
+                let v: serde_json::Value = serde_json::from_str(&got).unwrap();
+                let of = |k: &str| v[k].as_f64().unwrap();
+                let top = ((of("reached") - of("mz0")) / of("dmz")) as usize;
+                let filled = part
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, v)| **v != 0.0)
+                    .map(|(i, _)| i % nmz)
+                    .max()
+                    .unwrap();
+                assert!(
+                    filled <= top,
+                    "hr={hr} {q}: cell {filled} beyond the m/z reached"
+                );
+                for (i, (a, b)) in part.iter().zip(&whole).enumerate() {
+                    let j = i % nmz;
+                    assert!(j >= top || a == b, "hr={hr} {q}: cell {i} is not final");
+                    assert!(j <= top || *a == 0.0);
+                }
+            }
+            assert!(parts >= 3, "hr={hr} {q}: {parts} parts");
+        }
+    }
+}
+
+#[test]
+fn a_plain_request_ends_a_map_begun_in_steps() {
+    let (mut files, items) = session(false, true);
+    let mut plain = session(false, true).0;
+    files.get_mut(&1).unwrap().set_cells_step(3000);
+    let ask = |f: &mut HashMap<u32, Routes<Vec<u8>>>, q: &str| {
+        map_route("/api/map", &items, f, &Query::parse(q))
+            .unwrap()
+            .unwrap()
+    };
+    let warm = ask(&mut files, "k=1&level=1&warm=1&steps=1");
+    assert!(warm.starts_with("{\"warm\":true,\"share\":0."), "{warm}");
+    assert!(ask(&mut files, "k=1&level=1&steps=1").contains("\"share\""));
+    let q = "k=1&level=1&rt0=0&rt1=12&mz0=100&mz1=1000&nrt=300&nmz=300";
+    assert_eq!(ask(&mut files, q), ask(&mut plain, q));
+    assert_eq!(
+        ask(&mut files, "k=1&level=1&steps=1"),
+        ask(&mut plain, "k=1&level=1")
+    );
+}

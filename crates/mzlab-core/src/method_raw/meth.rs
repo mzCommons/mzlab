@@ -49,7 +49,8 @@ fn document(blocks: &[String], src: &Source, dropped: usize) -> String {
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
     let mut warn = Vec::new();
     let (exps, settings) = experiments_of(blocks, &items, &mut warn);
-    warn.extend(block_warnings(blocks));
+    // a method alone holds no spectra: nothing is missing
+    warn.extend(block_warnings(blocks, Some(true)));
     if dropped > 0 {
         warn.push(obj(vec![
             ("key", Some(V::s("meta.notDecoded"))),

@@ -35,18 +35,25 @@ const TIC_COUNTS: f64 = 16.0;
 /// second test counts only when most scans of the function pass it, so a function whose TIC means something else is read as it is.
 pub(super) fn damaged(scans: &[(Vec<f64>, f32)]) -> Vec<bool> {
     let absurd = |v: &[f64]| v.iter().any(|x| *x > COUNTS_MAX);
-    let off = |v: &[f64], tic: f32| {
-        let (sum, tic) = (v.iter().sum::<f64>(), f64::from(tic));
-        let d = (sum - tic).abs();
-        !d.is_finite() || (d > TIC_COUNTS && d > TIC_PART * sum.max(tic))
-    };
-    let fail: Vec<bool> = scans.iter().map(|(v, t)| off(v, *t)).collect();
-    let trust = 2 * fail.iter().filter(|x| **x).count() < fail.len();
+    let sums: Vec<_> = scans.iter().map(|(v, t)| (v.iter().sum(), *t)).collect();
     scans
         .iter()
-        .zip(fail)
-        .map(|((v, _), f)| absurd(v) || (trust && f))
+        .zip(off_tic(&sums, TIC_PART))
+        .map(|((v, _), off)| absurd(v) || off)
         .collect()
+}
+
+/// Which scans (sum of the intensities, TIC of the index) do not add up to their TIC within `part` of it: none when half of them or more do not, because
+/// the TIC of that function is then something else.
+pub(super) fn off_tic(scans: &[(f64, f32)], part: f64) -> Vec<bool> {
+    let off = |&(sum, tic): &(f64, f32)| {
+        let tic = f64::from(tic);
+        let d = (sum - tic).abs();
+        !d.is_finite() || (d > TIC_COUNTS && d > part * sum.max(tic))
+    };
+    let fail: Vec<bool> = scans.iter().map(off).collect();
+    let trust = 2 * fail.iter().filter(|x| **x).count() < fail.len();
+    fail.into_iter().map(|f| trust && f).collect()
 }
 
 #[cfg(test)]

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Calibration view of the card «Manual integrations» (Data tab): per analyte the calibration line of the integrated peaks, with the roles and
+// Calibration view of the card «Integrations» (Data tab): per analyte the calibration line of the integrated peaks, with the roles and
 // concentrations of the sample table (SAMPLES_DOC) as standards. Every number is the Rust's (POST api/curve, mzlab_ops curve_route: the bytes of
 // `mzlab-cli flow run` with quant.curve@1); the page only draws them. Model, weighting, origin, internal standard and exclusions are the user's
 // and go to the engine as the step's parameters, so the log of the answer says every choice. Loaded by integrazioni-manuali.js on the first click.
@@ -8,13 +8,29 @@ const t = (k, p = {}) => G.I18N.t(k, p);
 const live = () => E.files.filter(f => f && !f.gone);
 const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.reduce((m, v) => (v < m ? v : m), Infinity);
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
-const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(d).replace(/\.?0+$/, "");
-const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
+/** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001). */
+const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/\.?0+$/, "");
+const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", istds: {}, exclude: [], src: 0, why: "" };
+const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
+/** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */
+const keep = () => { const { why, ...q } = S; NB.qcal = structuredClone(q); nbSave(); };
+/** The saved choices, field by field: a notebook of another version may hold anything. */
+function recall() {
+  const q = NB.qcal; if (!q || typeof q !== "object") return;
+  if (["linear", "quadratic"].includes(q.model)) S.model = q.model;
+  if (WEIGHTS.includes(q.weight)) S.weight = q.weight;
+  if (["area", "height"].includes(q.signal)) S.signal = q.signal;
+  S.zero = q.zero === true; S.istd = typeof q.istd === "string" ? q.istd : "";
+  S.istds = Object.fromEntries(Object.entries(q.istds && typeof q.istds === "object" ? q.istds : {}).filter(([, v]) => typeof v === "string"));
+  S.src = q.src === 1 ? 1 : 0;
+  S.exclude = (Array.isArray(q.exclude) ? q.exclude : []).filter(e => e && [e.a, e.s, e.why].every(v => typeof v === "string" && v)).map(({ a, s, why }) => ({ a, s, why }));
+}
 let tables = [], last = null, revision = 0, sampleRevision = 0;
 document.addEventListener("samples", () => { sampleRevision++; });
 
-/** The rows of a CSV of the engine (quotes as written by `Out` and the curve). */
+/** The rows of a CSV of the engine (quotes as written by `Out` and the curve), without the `'` it puts before a name that starts like a formula. */
 function csvRows(text) {
+  const plain = v => /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v;
   const out = []; let row = [], cur = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -22,27 +38,51 @@ function csvRows(text) {
     if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; } else if (c === "\n") { row.push(cur); out.push(row); row = []; cur = ""; } else if (c !== "\r") cur += c;
   }
   if (cur || row.length) { row.push(cur); out.push(row); }
-  return out;
+  return out.map(r => r.map(plain));
 }
 
-/** The analytes of a peak table (the curve's order: `label`, else `channel`), for the internal standard choice. */
-function analytes(text) {
+/** The [analyte, sample] of every row of a peak table that is not a total (the curve's analyte: `label`, else `channel`). */
+function peaks(text) {
   const all = csvRows(text), head = all[0] || [], iL = head.indexOf("label"), iC = head.indexOf("channel"), iS = head.indexOf("sample");
   const bounds = ["start_min", "end_min"].map(k => head.indexOf(k));
   const total = r => r[iS] === "sum" && bounds.every(i => i >= 0 && !r[i]?.trim());
-  return [...new Set(all.slice(1).filter(r => r[iS] && !total(r)).map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
+  return all.slice(1).filter(r => r[iS] && !total(r)).map(r => [(iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : ""), r[iS]]).filter(([a]) => a);
+}
+/** The analytes of a peak table in the curve's order, for the internal standard choice. */
+const analytes = text => [...new Set(peaks(text).map(([a]) => a))];
+
+/** The internal standard of one analyte: its own choice (`S.istds`, "" = none), else the one of the whole table. */
+const istdOf = a => S.istds[a] ?? S.istd;
+
+/** The step's parameters. A choice that names an analyte, or a standard of it, the table does not hold now (a closed file) is kept for later and not sent: the engine refuses it. */
+function params() {
+  const held = peaks(tables[S.src] || ""), names = new Set(held.map(([a]) => a)), out = S.exclude.filter(e => held.some(([a, s]) => a === e.a && s === e.s));
+  const own = Object.entries(S.istds).filter(([a, v]) => names.has(a) && a !== v && (!v || names.has(v))), all = names.has(S.istd);
+  const istd = own.length ? [...(all ? [["", S.istd]] : []), ...own] : all ? { literal: S.istd } : null;
+  return { model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(istd ? { istd } : {}),
+    ...(out.length ? { exclude: out.map(e => [e.a, e.s, e.why]) } : {}) };
 }
 
-const params = () => ({ model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(S.istd ? { istd: { literal: S.istd } } : {}),
-  ...(S.exclude.length ? { exclude: S.exclude.map(e => [e.a, e.s, e.why]) } : {}) });
+/** The sample table of the open files with the «Dilution factor» column (columns-samples.js) as the free value `dilution` the engine multiplies the amount by. */
+function samplesDoc() {
+  const files = live(), doc = SAMPLES_DOC.doc(files), typed = NB.sampleEx || {};
+  doc.samples.forEach((s, i) => {
+    const v = typed[fileBase(files[i].file)]?.dil;
+    if (v != null && v !== "") s.extra = { dilution: +v };
+  });
+  return doc;
+}
 
 /** The engine's answer for the table chosen: {calibration, concentrations, warnings} or {error_key}. */
 async function ask() {
-  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(SAMPLES_DOC.doc(live())) });
+  const body = JSON.stringify({ params: params(), responses: tables[S.src], standards: JSON.stringify(samplesDoc()) });
   const r = await fetch("api/curve", { method: "POST", body });
   const j = JSON.parse(await r.text());
   return r.ok ? { cal: JSON.parse(j.calibration), csv: j.concentrations, warnings: j.warnings || [] } : { error: j.error_key || "err", params: j.params || {} };
 }
+
+/** Why a standard is out of the line, in words: the user's own reason, else the note of the engine. */
+const whyOut = (a, s, reason) => (reason === "excluded_by_user" && (last.cal.log || []).find(l => l.reason === reason && l.analyte === a && l.sample === s)?.note) || (reason ? t(`qcal.note.${reason}`) : "");
 
 /** The line of a curve as SVG: standards used (filled), left out (hollow, reason on hover), the fit from a, b, c only. */
 function plot(c) {
@@ -58,7 +98,7 @@ function plot(c) {
   const X = x => L + (x / x1) * (W - L - 12), Y = y => H - B - ((y - y0) / (y1 - y0 || 1)) * (H - B - 12);
   const line = c.error ? "" : `<path class="qcal-fit" style="fill:none;stroke:var(--accent);stroke-width:1.5" d="${Array.from({ length: 41 }, (_, i) => { const x = x1 * i / 40; return `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`; }).join("")}"/>`;
   const dots = pts.map(p => h`<g class="${p.used ? "qcal-pt" : "qcal-pt qcal-out"}" transform="translate(${X(+p.x).toFixed(1)} ${Y(+p.y).toFixed(1)})" style="cursor:pointer" data-go="${p.sample}" role="button" tabindex="0">
-    <title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${p.reason || ""})`}</title>
+    <title>${p.sample}: x ${fx(p.x)}, y ${fx(p.y)}${p.used ? "" : ` (${t("qcal.left.out")}: ${whyOut(c.analyte, p.sample, p.reason)})`}</title>
     <rect x="-12" y="-12" width="24" height="24" fill="transparent"/>
     <circle r="4" style="${p.used ? "fill:var(--ink);stroke:none" : "fill:none;stroke:var(--muted);stroke-width:1.5"}"/></g>`).join("");
   return `<svg class="qcal-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="${h`${t("qcal.plot.aria", { a: c.analyte })}`}">`
@@ -66,24 +106,44 @@ function plot(c) {
     + line + dots + "</svg>";
 }
 
+/** The choice of the internal standard of one analyte beside its name (isotope dilution: each analyte over its own labelled standard); "" when the table holds too few analytes to choose. */
+function istdPick(a) {
+  const names = analytes(tables[S.src] || "").filter(n => n !== a), cur = istdOf(a);
+  return names.length < 2 ? "" : h`<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-is="${a}">${raw(opt("", cur, t("qcal.istd.none")) + names.map(n => opt(n, cur, n)).join(""))}</select></label>`;
+}
+
 /** The caption of a curve: equation, R², n, range and the ICH limits (the method names stay on hover). */
 function caption(c) {
   if (c.error) return h`<p class="qcal-err">${t(c.error)}</p>`;
-  const eq = `y = ${fx(c.a)} + ${fx(c.b)}·x` + (+c.c ? ` + ${fx(c.c)}·x²` : "");
+  const term = v => (+v < 0 ? ` − ${fx(-v)}` : ` + ${fx(v)}`);
+  const eq = `y = ${fx(c.a)}${term(c.b)}·x` + (+c.c ? `${term(c.c)}·x²` : "");
   const lim = (arr, k) => (arr || []).filter(l => l.value != null).map(l => h`<span title="${l.method}">${t(k)} (${t(l.method.startsWith("sn_") ? "qcal.sn" : "qcal.ich")}) ${fx(l.value, 3)}</span>`).join(" · ");
-  return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
+  return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd && !istdPick(c.analyte) ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
 }
 
 /** The results of one analyte: every sample of the concentrations CSV; a standard has its «use» box (unticked = left out with the reason). */
 function results(c, rows, head) {
   const i = n => head.indexOf(n), mine = rows.filter(r => r[i("analyte")] === c.analyte);
   const ex = s => S.exclude.some(e => e.a === c.analyte && e.s === s);
+  const diluted = s => {
+    const l = (last.cal.log || []).find(e => e.reason === "dilution" && e.sample === s && (!e.analyte || e.analyte === c.analyte));
+    return l ? h` <span class="muted sm">${t("qcal.dilution", { n: l.note })}</span>` : "";
+  };
+  const ratio = r => {
+    const value = r[i("ion_ratio")], ref = r[i("ion_ratio_ref")], tol = r[i("ion_ratio_tol")];
+    const label = key => {
+      const v = r[i(key)];
+      return v === "fail" ? t("canali.manint.ir.fail") : v === "pass" ? t("canali.manint.ir.pass") : t("qcal.unchecked");
+    };
+    if (!value || !(Number(ref) > 0)) return h`${t("qcal.unchecked")}`;
+    return h`${t("qcal.ratio.values", { value, ref })} · ${tol ? "±" + fx(+tol * 100, 2) + "%" : "–"} ${label("ion_ratio_eu")} · ±40% ${label("ion_ratio_40")}`;
+  };
   const trs = mine.map(r => {
     const s = r[i("sample")], std = r[i("role")] === "standard";
     const box = std ? h`<input type="checkbox" data-use="${s}" data-a="${c.analyte}" aria-label="${t("qcal.use.aria", { s })}"${raw(ex(s) ? "" : " checked")}>` : "";
-    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}</td><td>${r[i("unit")]}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td>${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
+    return h`<tr><td>${raw(box)}</td><th scope="row"><button type="button" class="qcal-go" data-go="${s}" title="${t("qcal.go")}">${s}</button></th><td>${t(`qcal.role.${r[i("role")] || "sample"}`)}</td><td class="num">${fx(r[i("signal")], 2)}</td><td class="num">${fx(r[i("response")])}</td><td class="num">${fx(r[i("concentration")])}${raw(diluted(s))}</td><td>${r[i("unit")]}</td><td>${raw(ratio(r))}</td><td class="num">${fx(r[i("accuracy_pct")], 1)}</td><td title="${r[i("note")] === "excluded_by_user" ? whyOut(c.analyte, s, r[i("note")]) : ""}">${t(`qcal.note.${r[i("note")] || "ok"}`)}</td></tr>`;
   }).join("");
-  return h`<table class="qq-tab qcal-tab"><thead><tr><th scope="col"><span class="sr-only">${t("qcal.h.use")}</span></th><th scope="col">${t("qcal.h.sample")}</th><th scope="col">${t("qcal.h.role")}</th><th scope="col">${t("qcal.h.signal")}</th><th scope="col" title="${t("qcal.h.resp.tip")}">${t("qcal.h.resp")}</th><th scope="col">${t("qcal.h.conc")}</th><th scope="col">${t("qcal.h.unit")}</th><th scope="col">${t("qcal.h.acc")}</th><th scope="col">${t("qcal.h.note")}</th></tr></thead><tbody>${raw(trs)}</tbody></table>`;
+  return h`<table class="qq-tab qcal-tab"><thead><tr><th scope="col"><span class="sr-only">${t("qcal.h.use")}</span></th><th scope="col">${t("qcal.h.sample")}</th><th scope="col">${t("qcal.h.role")}</th><th scope="col">${t("qcal.h.signal")}</th><th scope="col" title="${t("qcal.h.resp.tip")}">${t("qcal.h.resp")}</th><th scope="col">${t("qcal.h.conc")}</th><th scope="col">${t("qcal.h.unit")}</th><th scope="col">${t("qcal.ratio")}</th><th scope="col">${t("qcal.h.acc")}</th><th scope="col">${t("qcal.h.note")}</th></tr></thead><tbody>${raw(trs)}</tbody></table>`;
 }
 
 const opt = (v, cur, label) => h`<option value="${v}"${raw(v === cur ? " selected" : "")}>${label}</option>`;
@@ -92,22 +152,24 @@ function controls() {
   const names = analytes(tables[S.src] || "");
   const src = tables.length > 1 ? h`<label>${t("qcal.src")} <select data-k="src">${raw(tables.map((_, k) => opt(String(k), String(S.src), t(k ? "canali.manint.xlsx.traces" : "int.xlsx.sheet"))).join(""))}</select></label>` : "";
   return h`<div class="qcal-ctl" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px">${raw(src)}<label title="${t("qcal.model.tip")}">${t("qcal.model")} <select data-k="model">${raw(opt("linear", S.model, t("qcal.model.linear")) + opt("quadratic", S.model, t("qcal.model.quadratic")))}</select></label>
-<label title="${t("qcal.weight.tip")}">${t("qcal.weight")} <select data-k="weight">${raw(["1", "1/x", "1/x2", "1/y", "1/y2"].map(w => opt(w, S.weight, w)).join(""))}</select></label>
+<label title="${t("qcal.weight.tip")}">${t("qcal.weight")} <select data-k="weight">${raw(WEIGHTS.map(w => opt(w, S.weight, w)).join(""))}</select></label>
 <label title="${t("qcal.zero.tip")}"><input type="checkbox" data-k="zero"${raw(S.zero ? " checked" : "")}> ${t("qcal.zero")}</label>
 <label>${t("qcal.signal")} <select data-k="signal">${raw(opt("area", S.signal, t("qcal.signal.area")) + opt("height", S.signal, t("qcal.signal.height")))}</select></label>
-<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-k="istd">${raw(opt("", S.istd, t("qcal.istd.none")) + names.map(n => opt(n, S.istd, n)).join(""))}</select></label>
-<label title="${t("qcal.why.tip")}">${t("qcal.why")} <input type="text" data-k="why" maxlength="80" size="22" value="${S.why}"></label></div>`;
+<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-k="istd">${raw(opt("", S.istd, t("qcal.istd.none")) + names.map(n => opt(n, S.istd, n)).join("") + (S.istd && !names.includes(S.istd) ? opt(S.istd, S.istd, t("qcal.istd.gone", { a: S.istd })) : ""))}</select></label>
+<label title="${t("qcal.why.tip")}" style="display:flex;align-items:center;gap:6px">${t("qcal.why")} <input type="text" data-k="why" maxlength="80" size="22" value="${S.why}"></label></div>`;
 }
 
 /** The Excel file: the results, the lines and the log, the engine's numbers as numbers. */
 function xlsx() {
   if (!last || last.error) return;
   const num = v => v !== "" && Number.isFinite(+v) ? +v : v, all = csvRows(last.csv);
-  const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || ""].map(v => v == null ? "" : v));
+  const { model, weight, zero } = last.cal, limit = (l, k) => (l || []).find(v => v.method.startsWith(k))?.value;
+  const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || "",
+    model, weight, String(!!zero), limit(c.lod, "ich_"), limit(c.loq, "ich_"), limit(c.lod, "sn_"), limit(c.loq, "sn_")].map(v => v == null ? "" : v));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note]);
   G.dlx(t("qcal.xlsx.file"), [
-    { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
-    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error"], rows: curves, widths: Array(12).fill(14) },
+    { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn", "ion_ratio", "ion_ratio_ref", "ion_ratio_tol"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
+    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn"], rows: curves, widths: Array(19).fill(14) },
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note"], rows: log, widths: [14, 16, 20, 24, 30] },
   ], { table: "calibration" });
 }
@@ -128,7 +190,7 @@ async function draw(d) {
   const body = last.error ? h`<p class="qcal-err">${t(last.error, last.params)}</p>` : (() => {
     const all = csvRows(last.csv), head = all[0] || [], rows = all.slice(1), cs = last.cal.curves || [];
     const warn = last.warnings.length ? h`<p class="qcal-warn">${last.warnings.map(w => t(w)).join(" ")}</p>` : "";
-    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><h4>${c.analyte}</h4>${raw(caption(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1;min-width:320px;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") : h`<p>${t("qcal.none")}</p>`);
+    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline"><h4>${c.analyte}</h4>${raw(istdPick(c.analyte))}</div>${raw(caption(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1 1 810px;min-width:0;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") : h`<p>${t("qcal.none")}</p>`);
   })();
   // Follow the current control even if the user moved on while the request was pending.
   const focus = document.activeElement === document.body ? pendingFocus :
@@ -136,6 +198,7 @@ async function draw(d) {
   d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
   if (focus && d.open) {
     const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) :
+      focus.is ? [...d.querySelectorAll("[data-is]")].find(el => el.dataset.is === focus.is) :
       [...d.querySelectorAll("[data-use]")].find(el => el.dataset.a === focus.a && el.dataset.use === focus.use);
     target?.focus();
   }
@@ -147,8 +210,14 @@ async function draw(d) {
   });
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
-    if (k === "src") { S.istd = ""; S.exclude = []; }
-    if (k !== "why") draw(d);
+    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; }
+    if (k !== "why") { keep(); draw(d); }
+  }));
+  d.querySelectorAll("[data-is]").forEach(el => el.addEventListener("change", () => {
+    if (request !== revision) return;
+    const { [el.dataset.is]: _, ...rest } = S.istds;
+    S.istds = el.value === S.istd ? rest : { ...rest, [el.dataset.is]: el.value };
+    keep(); draw(d);
   }));
   d.querySelectorAll("[data-use]").forEach(el => el.addEventListener("change", () => {
     if (request !== revision) return;
@@ -156,7 +225,7 @@ async function draw(d) {
     if (el.checked) S.exclude = S.exclude.filter(e => !(e.a === a && e.s === s));
     else if (!S.why.trim()) { el.checked = true; const w = d.querySelector('[data-k="why"]'); w.focus(); w.setCustomValidity(t("qcal.why.need")); w.reportValidity(); w.addEventListener("input", () => w.setCustomValidity(""), { once: true }); return; }
     else S.exclude.push({ a, s, why: S.why.trim() });
-    draw(d);
+    keep(); draw(d);
   }));
   d.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => {
     if (request !== revision) return;
@@ -188,12 +257,12 @@ function sampleIndex(sample) {
 
 /** Opens the dialog on the CSV texts of the card (`list`: the engine's tables, empty ones left out). */
 async function open(list) {
-  const previous = tables[S.src];
+  recall();
   tables = list.filter(Boolean); if (S.src >= tables.length) S.src = 0;
-  if (previous !== tables[S.src]) { S.istd = ""; S.exclude = []; last = null; }
+  last = null;
   if (!tables.length) { revision++; return; }
   let d = document.getElementById("qcal-dlg");
-  if (!d) { d = document.createElement("dialog"); d.id = "qcal-dlg"; d.className = "carry-dlg qcal-dlg"; d.style.width = "min(980px, 94vw)"; d.style.maxWidth = "94vw"; d.setAttribute("aria-labelledby", "qcal-h"); document.body.append(d); }
+  if (!d) { d = document.createElement("dialog"); d.id = "qcal-dlg"; d.className = "carry-dlg qcal-dlg"; d.style.width = "min(1320px, 94vw)"; d.style.maxWidth = "94vw"; d.setAttribute("aria-labelledby", "qcal-h"); document.body.append(d); }
   if (await draw(d) && !d.open) d.showModal();
 }
 

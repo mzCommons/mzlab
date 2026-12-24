@@ -7,11 +7,15 @@ use mzlab_core::readers::Limits;
 
 const A: usize = 22;
 const B: usize = 30;
-/// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions,
-/// 0x4C centroid scans the acquisition stored already calibrated. Only whole bytes were seen, no single bit is decoded.
-const MARKS: [u8; 3] = [0x18, 0x4c, 0x08];
-/// The mark of the scans whose m/z the acquisition already calibrated: the polynomial of `_HEADER.TXT` is not applied again.
-pub(super) const CALIBRATED: u8 = 0x4c;
+/// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions and the centroid scans of a quadrupole,
+/// 0x4C centroid scans the acquisition stored already calibrated, 0x5C the same for the MS2 scans of a Fast DDA run.
+const MARKS: [u8; 4] = [0x18, 0x4c, 0x08, 0x5c];
+/// The bit of the mark that says the acquisition already calibrated the m/z: the polynomial of `_HEADER.TXT` is not applied again. The other bits do not
+/// change the m/z.
+const CALIBRATED: u8 = 0x40;
+/// The bit of every mark an acquisition writes, and the one of a continuum scan: a quadrupole that stores peaks sets the first alone.
+const WRITTEN: u8 = 0x08;
+const CONTINUUM: u8 = 0x10;
 /// Low bits of the word at byte 4: the records of the scan (the bits above are flags).
 const COUNT: u32 = 0x003F_FFFF;
 
@@ -25,6 +29,25 @@ pub(super) struct Row {
     pub(super) tic: f32,
     /// Minutes.
     pub(super) rt: f32,
+    /// A scan past the end of a DAT cut short: `cuts` sets its `count` to 0, so 0 records alone do not say the acquisition found nothing.
+    pub(super) lost: bool,
+}
+
+impl Row {
+    pub(super) fn calibrated(&self) -> bool {
+        self.mark & CALIBRATED != 0
+    }
+
+    /// Whether the row says its points are peaks. A row with no mark (a converter wrote it) says nothing.
+    pub(super) fn centroid(&self) -> bool {
+        self.mark & (WRITTEN | CONTINUUM) == WRITTEN
+    }
+
+    /// Whether the row is a scan of the acquisition: with records, or written with none (the instrument found no peak). A row lost with a cut DAT is not,
+    /// nor one never written (no mark, no time).
+    pub(super) fn acquired(&self) -> bool {
+        self.count > 0 || (!self.lost && self.mark != 0 && self.rt.is_finite() && self.rt >= 0.0)
+    }
 }
 
 /// Whether the rows `(offset, records)` fit a DAT of `dat_len` bytes: offsets never go back, the last one is inside the DAT, and some scan has an extent
@@ -132,12 +155,13 @@ pub(super) fn read(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<Vec
                 mark: r[7],
                 tic: f32_at(r, 8),
                 rt: f32_at(r, 12),
+                lost: false,
             })
             .collect(),
     ))
 }
 
-/// A notice for each mark of `rows` that is none of `MARKS`, with how many scans carry it: their m/z keep the polynomial, as the 0x18 scans.
+/// A notice for each mark of `rows` that is none of `MARKS`, with how many scans carry it and what its calibration bit did to their m/z.
 pub(super) fn mark_notes(name: &str, k: u32, rows: &[Row]) -> Vec<(String, String)> {
     let mut v: Vec<(u8, usize)> = Vec::new();
     for r in rows.iter().filter(|r| !MARKS.contains(&r.mark)) {
@@ -148,7 +172,14 @@ pub(super) fn mark_notes(name: &str, k: u32, rows: &[Row]) -> Vec<(String, Strin
     }
     v.into_iter()
         .map(|(m, n)| {
-            let a = format!("{name}: function {k}: unknown calibration flag 0x{m:02X} in {n} scans, polynomial applied as for 0x18");
+            let done = if m & CALIBRATED != 0 {
+                "m/z kept as stored, as for 0x4C"
+            } else {
+                "polynomial applied as for 0x18"
+            };
+            let a = format!(
+                "{name}: function {k}: unknown calibration flag 0x{m:02X} in {n} scans, {done}"
+            );
             ("meta.notDecoded".to_string(), a)
         })
         .collect()

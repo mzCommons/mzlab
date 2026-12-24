@@ -23,7 +23,7 @@ details[open]>:not(summary){animation:tr-fade var(--t-med) var(--ease-out)}
 /* file-drop highlight eases in and out (0ms under reduced motion through the tokens) */
 #drop{transition:background-color var(--t-fast),border-color var(--t-fast),box-shadow var(--t-fast)}
 /* the side panel while it slides out (transizioni.js keeps it on screen for one animation) */
-#dfiles.sb-leaving{display:flex!important;position:fixed!important;margin:0;pointer-events:none}
+aside.sb-leaving{display:flex!important;position:fixed!important;margin:0;pointer-events:none}
 #v-workspace.tr-clip{overflow-x:clip}   /* while the bars slide after the side panel closes (transizioni.js) */
 /* reduced motion or no animation on the first paint: nothing moves */
 @media (prefers-reduced-motion:reduce){#v-data.opn-rev :is(#tools,#dpanels,#sb-panels),#stmenu,#fpop,#colpop,#helppop,.sp-pop,.subpop,.cpop,.hmore,.corrm,dialog[open],dialog[open]::backdrop,#calcdlg,#paletta,#paletta .pal-b,section[id^="v-"],.pnl:not(.flash),details[open]>*{animation:none!important}}

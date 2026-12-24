@@ -12,12 +12,12 @@ const MIN_STRONG: usize = 5;
 /// Strongest rows that give the typical width.
 const STRONG: usize = 80;
 
-/// Sets the gate named `name` (`min_width` or `min_snr`) of `p`.
+/// Sets the gate named `name` (`min_width`, `min_snr` or `min_sigma`) of `p`.
 pub(crate) fn set_gate(p: &mut Params, name: &str, value: f64) {
-    if name == "min_width" {
-        p.min_width = value;
-    } else {
-        p.min_snr = value;
+    match name {
+        "min_width" => p.min_width = value,
+        "min_snr" => p.min_snr = value,
+        _ => p.min_sigma = value,
     }
 }
 
@@ -36,6 +36,11 @@ pub fn reject(f: &mut FileFeatures, multi: &mut Vec<Multi>, p: &Params) {
     let keep: Vec<bool> = (0..f.len())
         .map(|i| f64::from(f.fwhm[i]) >= narrow && f64::from(f.snr[i]) >= p.min_snr)
         .collect();
+    retain(f, multi, &keep);
+}
+
+/// Leaves in `f` the rows marked in `keep` and moves the rows named by `multi` to their new places.
+pub(crate) fn retain(f: &mut FileFeatures, multi: &mut Vec<Multi>, keep: &[bool]) {
     if keep.iter().all(|&k| k) {
         return;
     }

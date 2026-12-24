@@ -1,9 +1,19 @@
-//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
+//! The Bruker timsTOF reader (TDF with MS1 and PASEF frames, TSF line spectra), the ones of `analysis.baf` and `analysis.yep`, the one of the flex samples and the one of `.uimf` files (the same SQLite reader) against the mutations of the shared bench of `mzlab-core`: no panic, hang or
 //! allocation out of proportion to the folder, and every error a key of the catalogue whose text does not show the reader's raw detail (it stays after the key
 //! for scripts). Synthetic folders only.
-#![cfg(feature = "bruker")]
+#![cfg(all(
+    feature = "bruker",
+    feature = "brukerbaf",
+    feature = "brukerflex",
+    feature = "brukeryep",
+    feature = "uimf"
+))]
 
+mod common_baf;
+mod common_flex;
 mod common_sqlite;
+mod common_uimf;
+mod common_yep;
 #[path = "../../mzlab-core/tests/robustness/mod.rs"]
 mod robustness;
 
@@ -111,6 +121,18 @@ fn hunt(name: &str, seed: &Members) {
     verify(name, cases, &failures);
 }
 
+#[test]
+fn uimf_runs_in_both_layouts() {
+    for old in [false, true] {
+        let mut run = common_uimf::run();
+        run.old = old;
+        // long enough for the pages its scan overflows to, short enough for the bench
+        run.scans[2].points.truncate(1200);
+        let seed = vec![("x.uimf".to_string(), common_uimf::file(&run))];
+        hunt(if old { "uimf columns" } else { "uimf rows" }, &seed);
+    }
+}
+
 fn tdf_seed() -> Members {
     vec![
         ("x.d/analysis.tdf".into(), minimal_tdf(3)),
@@ -150,12 +172,45 @@ fn tsf_seed() -> Members {
     ]
 }
 
+/// A BAF with a spectrum of each kind and coding, and its recalibration.
+fn baf_seed() -> Members {
+    let mut run = common_baf::every_kind();
+    for s in &mut run.spectra {
+        // short profiles: the bench flips every part of the file
+        if let Some((y, _)) = &mut s.profile {
+            y.drain(..1980);
+        }
+    }
+    let ami = common_baf::ami(&common_baf::tof10(common_baf::EASY, 0.0, None));
+    vec![
+        ("x.d/analysis.baf".into(), run.bytes()),
+        ("x.d/Calibrator.ami".into(), ami),
+    ]
+}
+
+/// The MS and LIFT spectra of a flex sample, cut short: the bench flips every part of the files.
+fn flex_seed() -> Members {
+    let mut shots = common_flex::plate();
+    for s in &mut shots {
+        s.counts.truncate(100);
+    }
+    shots.iter().flat_map(|s| s.files("x")).collect()
+}
+
+/// Profiles, lines and every stage of isolation of an ion trap.
+fn yep_seed() -> Members {
+    common_yep::members("x.d", common_yep::file(&common_yep::run()))
+}
+
 #[test]
 fn the_seeds_read_whole() {
     for (name, seed) in [
         ("tdf", tdf_seed()),
         ("pasef", pasef_seed()),
         ("tsf", tsf_seed()),
+        ("baf", baf_seed()),
+        ("flex", flex_seed()),
+        ("yep", yep_seed()),
     ] {
         MET.lock().unwrap().clear();
         assert!(
@@ -181,4 +236,19 @@ fn pasef_mutated() {
 #[test]
 fn tsf_mutated() {
     hunt("bruker tsf", &tsf_seed());
+}
+
+#[test]
+fn baf_mutated() {
+    hunt("bruker baf", &baf_seed());
+}
+
+#[test]
+fn flex_mutated() {
+    hunt("bruker flex", &flex_seed());
+}
+
+#[test]
+fn yep_mutated() {
+    hunt("bruker yep", &yep_seed());
 }

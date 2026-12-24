@@ -95,7 +95,7 @@ const AVVIO = (function () {
       btn.className = "btn sec sm";
       btn.id = "avvio-fase-reset";
       btn.style.marginLeft = "auto";
-      btn.textContent = typeof window !== "undefined" && window.I18N ? window.I18N.t("reset.all.btn") : "Full reset";
+      btn.textContent = typeof window !== "undefined" && window.I18N ? window.I18N.t("reset.all.btn") : "Delete everything";
       btn.onclick = () => {
         if (typeof window !== "undefined") {
           if (typeof window.qqHardReset === "function") window.qqHardReset();
@@ -273,7 +273,7 @@ const AVVIO = (function () {
     return R.join("\n");
   }
 
-  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Full reset»; the page stays visible */
+  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Delete everything»; the page stays visible */
   function mostraBanner() {
     if (typeof document === "undefined" || !document.body) return;
     let b = document.getElementById("avvio-errore");
@@ -291,7 +291,7 @@ const AVVIO = (function () {
     };
     b.appendChild(c);
     const r = document.createElement("button");
-    r.type = "button"; r.id = "avvio-reset"; r.className = "btn sec sm"; r.textContent = lab("reset.all.btn", "Full reset");
+    r.type = "button"; r.id = "avvio-reset"; r.className = "btn sec sm"; r.textContent = lab("reset.all.btn", "Delete everything");
     r.onclick = () => {
       r.disabled = true;
       const w = /** @type {any} */ (window);

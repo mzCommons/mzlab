@@ -20,7 +20,7 @@ pub(crate) mod tsq;
 mod warnings;
 #[cfg(test)]
 use warnings::scan_warnings;
-use warnings::{block_warnings, file_warnings, skipped_warnings};
+use warnings::{block_warnings, device_log_warning, file_warnings, guessed_head, skipped_warnings};
 
 use crate::agilent;
 use crate::method::{self, lc_sections, num, obj, text, Source, V};
@@ -42,7 +42,10 @@ pub(crate) fn source_type<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
 ) -> Option<&'static str> {
-    let f = raw.scan_filter(source, raw.run_header.sample_info.first_scan_number)?;
+    // a run without scan events names its source in the method: the one full scan of a GC instrument, the transitions of a recent TSQ
+    let f = raw
+        .scan_filter(source, raw.run_header.sample_info.first_scan_number)
+        .or_else(|| raw.method_scan.as_ref()?.ionization.clone())?;
     ["ESI", "NSI", "APCI", "APPI", "MALDI", "EI", "CI"]
         .into_iter()
         .find(|t| f.split_whitespace().any(|w| w == *t))
@@ -323,6 +326,19 @@ fn lc_with_script_values(mut v: V, pairs: &[script::Pair]) -> V {
     v
 }
 
+/// The names of the computer and the paths of the file, which mark a field as `identity`.
+fn ident_of(raw: &RawFileReader) -> Ident {
+    let s = &raw.seq_row;
+    Ident {
+        computer: raw.raw_file_info.computer_name.clone(),
+        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
+            .iter()
+            .map(|p| (*p).clone())
+            .collect(),
+        ..Default::default()
+    }
+}
+
 pub fn from_raw<R: Read + Seek>(
     raw: &RawFileReader,
     source: &mut R,
@@ -332,15 +348,10 @@ pub fn from_raw<R: Read + Seek>(
     let s = &raw.seq_row;
     let path = crate::method_origin::join_path(&s.path, &s.file_name);
     let path = Some(path).filter(|p| !p.is_empty());
-    let (trailer, voci) = trailer_pass(raw, source);
-    let ident = Ident {
-        computer: raw.raw_file_info.computer_name.clone(),
-        paths: [&s.path, &s.file_name, &s.inst_method, &s.proc_method]
-            .iter()
-            .map(|p| (*p).clone())
-            .collect(),
-        ..Default::default()
-    };
+    let (trailer, mut voci) = trailer_pass(raw, source);
+    let devices = raw.device_logs(source);
+    voci.extend(series::device_index(&devices.status));
+    let ident = ident_of(raw);
     let (blocks, mut warn) = method_blocks(raw, source);
     let (traces, unread) = raw.analog_traces_counted(source);
     let by = |b: Block| blocks.iter().find(|t| script::classify(t) == b);
@@ -351,11 +362,16 @@ pub fn from_raw<R: Read + Seek>(
         .unwrap_or_default();
     let (lc, _) = script::lc_of(script_text).map_or((None, None), |l| lc_sections(&l));
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
-    warn.extend(file_warnings(raw, notes));
-    warn.extend(skipped_warnings(&unread));
+    warn.extend(file_warnings(raw, notes, &guessed_head(raw, source)));
+    warn.extend(skipped_warnings(&unread, ""));
+    warn.extend(device_log_warning(devices.unread));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
-    warn.extend(block_warnings(&blocks));
+    warn.extend(block_warnings(
+        &blocks,
+        raw.pda_field(source).ok().map(|f| f.is_some()),
+    ));
     let lock = lock::section(raw, source, &blocks);
+    let tune = raw.tune_data(source);
     let doc = obj(vec![
         ("schema", Some(V::s(method::SCHEMA))),
         (
@@ -385,10 +401,16 @@ pub fn from_raw<R: Read + Seek>(
         (
             "fields",
             Some(V::Arr(fields::fields(
-                raw, trailer, &traces, &pairs, &items, &ident,
+                raw,
+                trailer,
+                &tune,
+                (&traces, &devices.status),
+                &pairs,
+                &items,
+                &ident,
             ))),
         ),
-        ("log", Some(V::Arr(registry::entries(&raw.error_log)))),
+        ("log", registry::section(&raw.error_log, &devices.errors)),
         ("log_series", Some(V::Arr(series::sezione(&voci)))),
         ("raw", Some(V::Arr(raw_texts(&blocks)))),
         (

@@ -8,6 +8,31 @@ const fp = /** @type {any} */ (window);
 if (/^#\/(?!data(\/|$))\w/.test(location.hash)) { const vd = document.getElementById("v-data"); if (vd) vd.hidden = true; }
 // a tab of the tools (Flow) clicked before tpmine-loader.js has run: kept here and replayed by the loader, so a fast click is not lost
 { const nav = document.getElementById("nav"); if (nav) nav.addEventListener("click", ev => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest("[data-late]")); if (b && !fp.QTOOLS) fp.MZLAB_LATE_CLICK = b.dataset.v || null; }); }
+// Files given before the scripts that open them (seconds on a slow network): the browser would leave the page for a dropped file, a click would
+// do nothing. They are kept here and drop-unico.js opens them. Not in the desktop app, which has its scripts on disk.
+if (!fp.MZLAB_PHONE && !fp.__TAURI__) {
+  const early = fp.MZLAB_EARLY = { on: true, drops: /** @type {any[]} */ ([]), demo: false };
+  const mine = (/** @type {DragEvent} */ e) => early.on && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  /** «n files waiting» under the drop area, whose Cancel forgets them @param {number} n @param {HTMLInputElement} [input] */
+  const wait = (n, input) => { for (; n > 0; n--) fp.AVVIO?.pronto().then((/** @type {boolean} */ ok) => { if (!ok && early.on) { early.drops = []; if (input) input.value = ""; } }); };
+  /** @type {const} */ (["dragenter", "dragover"]).forEach(t => addEventListener(t, e => { if (mine(e)) e.preventDefault(); }));
+  addEventListener("drop", e => {
+    const dt = e.dataTransfer;
+    if (!dt || !mine(e)) return;
+    e.preventDefault();
+    // the store of the drag is empty after the event: files and folder entries are read now
+    const items = [...dt.items].filter(i => i.kind === "file").map(i => { const file = i.getAsFile(), entry = i.webkitGetAsEntry?.(); return { kind: "file", getAsFile: () => file, webkitGetAsEntry: () => entry }; });
+    early.drops.push({ types: ["Files"], files: [...dt.files], items });
+    wait(dt.files.length);
+  });
+  addEventListener("change", e => { const i = /** @type {HTMLInputElement} */ (e.target); if (early.on && !i.onchange && /^pick/.test(i.id)) wait(i.files?.length || 0, i); });
+  addEventListener("click", e => {
+    const b = early.on && e.target instanceof Element && /** @type {HTMLElement | null} */ (e.target.closest("#drop, #cartpick, #demobtn"));
+    if (!b || b.onclick) return;
+    if (b.id === "demobtn") early.demo = true;
+    else document.getElementById(b.id === "drop" ? "pick" : "pickdir")?.click();      // the files chosen stay in the input until then
+  });
+}
 if (!fp.MZLAB_PHONE) {
   fp.QQ_FIRST_PAINT = true;
   ["features", "icons-modi", "barra"].forEach(n => document.write('<script src="static/' + n + '.js"><\/script>'));
@@ -16,7 +41,7 @@ if (!fp.MZLAB_PHONE) {
 // Disegno: the Ketcher bundle (about 29 MB of script) is what makes the editor late. A direct address (#/draw) starts its frame now, while the
 // page scripts are still loading (draw.js adopts it and the "ketcher-ready" message seen here). Any other page has ONE policy: the bundle is
 // hinted with low-priority <link rel=prefetch> (never read into memory, so nothing is aborted or copied), once the page has been loaded for
-// 3 s and no file is being loaded (event mzlab-index quiet for 3 s), then at an idle moment; skipped with data saving on or when offline.
+// 3 s and no file is being loaded (UPBUSY of shell.js at 0, event mzlab-index quiet for 3 s), then at an idle moment; skipped with data saving on or when offline.
 // The pointer or focus on "Disegno" (shell.js) calls MZLAB_WARM_KETCHER at once. Not on a smartphone, which has no Disegno.
 // Opening Disegno then finds the bundle in the HTTP cache.
 if (!fp.MZLAB_PHONE) {
@@ -25,19 +50,39 @@ if (!fp.MZLAB_PHONE) {
   const fr = /** @type {HTMLIFrameElement | null} */ (document.getElementById("kframe"));
   let warmed = false;
   const light = () => !!(/** @type {any} */ (window).LEGGERA && /** @type {any} */ (window).LEGGERA.on());
+  const idle = (/** @type {() => void} */ f) => (window.requestIdleCallback || setTimeout)(f);
   const warm = () => {
     if (warmed || navigator.onLine === false) return;
     warmed = true;
     fetch(base + "index.html", { priority: "low" }).then(r => r.text()).then(html => {
+      const seen = new Set();
       new DOMParser().parseFromString(html, "text/html").querySelectorAll("script[src], link[rel=stylesheet][href], link[rel=prefetch][href]").forEach(el => {
         const link = document.createElement("link");
         link.rel = "prefetch";
         link.setAttribute("fetchpriority", "low");
         const cors = el.getAttribute("crossorigin");
         if (cors !== null) link.crossOrigin = cors;
-        link.href = new URL(el.getAttribute("src") || el.getAttribute("href") || "", new URL(base, location.href)).href;
+        const href = new URL(el.getAttribute("src") || el.getAttribute("href") || "", new URL(base, location.href)).href;
+        seen.add(href);
+        link.href = href;
         document.head.appendChild(link);
       });
+      // Warm dynamically imported chunks (not listed in index.html) after the others, only while idle and no file is loading.
+      const busy = () => typeof UPBUSY !== "undefined" && UPBUSY > 0;
+      const extra = () => {
+        if (navigator.onLine === false) return;
+        if (busy()) { setTimeout(extra, 3000); return; }
+        fetch("static/ketcher-files.json", { priority: "low" }).then(r => (r.ok ? r.json() : [])).then((/** @type {string[]} */ list) => {
+          const rest = (Array.isArray(list) ? list : []).map(p => new URL(p, new URL(base, location.href)).href).filter(u => !seen.has(u));
+          const step = (/** @type {number} */ i) => {
+            if (i >= rest.length || navigator.onLine === false) return;
+            if (busy()) { setTimeout(() => step(i), 3000); return; }
+            fetch(rest[i], { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {}).finally(() => idle(() => step(i + 1)));
+          };
+          step(0);
+        }).catch(() => { /* raw checkout without build manifest */ });
+      };
+      idle(extra);
     }).catch(() => { warmed = false; /* a failed hint changes nothing: the editor loads its own files; the next trigger may retry */ });
   };
   fp.MZLAB_WARM_KETCHER = warm;
@@ -58,14 +103,15 @@ if (!fp.MZLAB_PHONE) {
   }
   };
   // Ketcher focuses its clipboard textarea while it mounts; in a sandboxed frame Chromium reports that without a gesture as a policy violation
-  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture). It must be in place before
+  // (console.error). Until the first gesture in the frame that call is skipped (Ketcher focuses it again on the gesture), and while the editor loads it never takes the focus from a control in use. It must be in place before
   // the bundle runs: a direct #/draw address starts the frame here, before draw.js exists, so whoever starts the frame calls this on the frame window.
   fp.MZLAB_FOCUS_GUARD = (/** @type {any} */ w) => {
     const P = w && w.HTMLElement && w.HTMLElement.prototype, orig = P && P.focus;
     if (!orig || orig.mzGuard) return;
     const guarded = /** @this {Element} */ function (/** @type {any} */ o) {
       const ua = w.navigator.userActivation;
-      if (ua && !ua.hasBeenActive && this.matches(".cliparea,[data-cliparea]")) return;
+      const host = w.frameElement, busy = host && host.ownerDocument.activeElement;      // the editor still loads and a control of the page is in use (a field: what is typed stays there; a button: a dialog just gave it the focus back). The view switch in #nav does not count: who opens Drawing goes to the editor
+      if (this.matches(".cliparea,[data-cliparea]") && ((ua && !ua.hasBeenActive) || (host && host.classList.contains("kwait") && busy && busy !== host && !busy.matches("body,#nav *")))) return;
       return orig.call(this, o);
     };
     guarded.mzGuard = true; P.focus = guarded;
@@ -87,8 +133,8 @@ if (!fp.MZLAB_PHONE) {
     if (!(nav && nav.saveData)) {
       let loadedAt = 0, lastIndex = 0;
       addEventListener("mzlab-index", () => { lastIndex = Date.now(); });
-      const idle = (/** @type {() => void} */ f) => (window.requestIdleCallback || setTimeout)(f);
-      const when = () => Math.max(loadedAt, lastIndex) + QUIET - Date.now();
+      // UPBUSY (shell.js): the loads under way. A load tells nothing while the reader downloads: on a slow line the bundle would take the line from it
+      const when = () => { if (typeof UPBUSY !== "undefined" && UPBUSY > 0) lastIndex = Date.now(); return Math.max(loadedAt, lastIndex) + QUIET - Date.now(); };
       const attempt = () => {
         const wait = when();
         if (wait > 0) setTimeout(attempt, wait);

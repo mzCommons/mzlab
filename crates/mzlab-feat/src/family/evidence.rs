@@ -7,6 +7,11 @@
 
 use super::rel::{RKind, Reading, Tables};
 
+/// Reading of a loss that no table lists (`Rules::unlisted`).
+pub const UNLISTED: &str = "ms2";
+/// Smallest unlisted loss, Da: below a methyl the two peaks are isotopologues isolated together (the MS2 of a 13C peak holds the monoisotopic ion).
+const MIN_UNLISTED_LOSS: f64 = 10.0;
+
 impl Default for Rules {
     fn default() -> Self {
         Rules {
@@ -17,7 +22,7 @@ impl Default for Rules {
             min_samples: 3,
             skeleton_min: 0.5,
             max_peaks: 40,
-            unlisted: "ms2",
+            unlisted: UNLISTED,
             fragment_without_ratio: true,
         }
     }
@@ -286,6 +291,7 @@ fn readings_of(t: &Tables, r: &Rules, p: &Pair) -> Vec<Reading> {
         .filter(|x| x.kind != RKind::Isotope)
         .collect();
     if readings.is_empty()
+        && p.mz_up - p.mz_lo >= MIN_UNLISTED_LOSS
         && p.ms2_up
             .is_some_and(|s| r.near(s, p.mz_lo, p.mz_up).is_some())
     {

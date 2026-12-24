@@ -5,7 +5,7 @@
 
 pub mod grammar;
 
-use crate::elements::{mass_of, nuclide, parse_with, Formula};
+use crate::elements::{mass_of, normalize_formula, nuclide, parse_with, Formula};
 use crate::error::Result;
 
 /// Lenient element counts of a formula text, for reading what other tools wrote (`C9H10N2O` and `N2OC9H10` are equal).
@@ -36,11 +36,43 @@ pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64>
     d
 }
 
-/// `parse_formula` that also reads every two-letter element of the nuclide table (`Zn`, `Fe`, `Co`, `Cu`, `Ni`, `Ca`, `Cd`, `Hg`...) when typed capital + lowercase.
+/// The elements of one letter outside the small table.
+const RARE: [char; 5] = ['B', 'V', 'W', 'U', 'Y'];
+
+/// `parse_formula` that also reads every two-letter element of the nuclide table (`Zn`, `Fe`, `Co`, `Cu`, `Ni`, `Ca`, `Cd`, `Hg`...) when typed capital + lowercase,
+/// the one-letter elements of `RARE` in a text that only a formula can be, and `Ac` as acetyl (`Zn(OAc)2`, `Ac2O`; actinium is `[227Ac]`).
 pub fn parse_formula_any(s: &str) -> Result<Formula> {
+    let rare = with_rare(&normalize_formula(s));
     parse_with(s, &|e| {
-        mass_of(e).is_some() || (e.len() > 1 && nuclide(e, None).is_some())
+        mass_of(e).is_some() || ((rare || e.len() > 1) && nuclide(e, None).is_some())
     })
+}
+
+/// A formula with an element of `RARE` counts an atom that carbon chemistry has (`C6H7BO2`, `UO2`, `B(OH)3`); `PCB153`, `UV328`, `BP3` and `PFBS` are names and
+/// stay unread.
+fn with_rare(s: &str) -> bool {
+    let c: Vec<char> = s.chars().collect();
+    let (mut rare, mut count, mut partner, mut i) = (false, false, false, 0);
+    while i < c.len() {
+        let two = c.get(i + 1).is_some_and(char::is_ascii_lowercase);
+        if RARE.contains(&c[i]) && !two {
+            rare = true;
+            i += 1;
+            while c.get(i).is_some_and(char::is_ascii_digit) {
+                i += 1;
+            }
+            continue;
+        }
+        count |= c[i].is_ascii_digit();
+        partner |= match (c[i], two) {
+            ('C' | 'H' | 'N' | 'O' | 'F' | 'S', false) => true,
+            ('C', true) => c[i + 1] == 'l',
+            ('B', true) => c[i + 1] == 'r',
+            _ => false,
+        };
+        i += 1 + usize::from(two);
+    }
+    rare && count && partner
 }
 
 /// Mass of an element of the small table, else of the most abundant isotope of the nuclide table (`Zn` 63.9291).
@@ -49,79 +81,4 @@ pub fn mono_any(e: &str) -> Option<f64> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::elements::{mass, parse_formula};
-
-    #[test]
-    fn a_metal_and_nested_groups_are_read() {
-        let f = parse_formula_any("zn(hcoo)(ch3cn)2").unwrap();
-        assert_eq!(f[0], ("Zn".to_string(), 1));
-        assert!(parse_formula_any("Xx2").is_err() && parse_formula_any("(").is_err());
-        // a group left open while typing is closed at the end
-        assert_eq!(
-            parse_formula_any("Zn(HCOO").unwrap(),
-            parse_formula_any("Zn(HCOO)").unwrap()
-        );
-        assert_eq!(
-            parse_formula_any("(ZnO").unwrap(),
-            parse_formula_any("ZnO").unwrap()
-        );
-        assert_eq!(
-            parse_formula("C(OH").unwrap(),
-            parse_formula("C(OH)").unwrap()
-        );
-        assert!((mass(&f) - 190.9799).abs() < 1e-3);
-        // the strict reading (the Python one) is unchanged for the elements outside its table; Zn and Mn joined it (metal complexes of the catalogue)
-        assert!(parse_formula("Fe").is_err());
-        assert_eq!(parse_formula("Zn").unwrap()[0], ("Zn".to_string(), 1));
-        // a real symbol outside its table is refused, never read as other elements: `Co` as C + O gave a wrong mass with no error
-        for f in ["Co", "C10H10Ni", "C12H28Sn", "CdCl2", "C63H88CoN14O14P"] {
-            assert_eq!(
-                parse_formula(f).unwrap_err().key,
-                "err.formula.element",
-                "{f}"
-            );
-        }
-        assert_eq!(parse_formula("co").unwrap(), parse_formula("CO").unwrap());
-    }
-
-    #[test]
-    fn metals_whose_first_letter_is_an_element_are_read() {
-        for (t, el) in [
-            ("Fe", "Fe"),
-            ("Co", "Co"),
-            ("Cu", "Cu"),
-            ("Ni", "Ni"),
-            ("Ca", "Ca"),
-            ("Cd", "Cd"),
-            ("Hg", "Hg"),
-        ] {
-            let f = parse_formula_any(&format!("{t}Cl2")).unwrap();
-            assert_eq!(f[0], (el.to_string(), 1), "{t}");
-            assert!(mono_any(el).unwrap() > 39.0);
-        }
-        let f = parse_formula_any("Fe(C5H5)2").unwrap();
-        assert_eq!(
-            f,
-            vec![("Fe".into(), 1), ("C".into(), 10), ("H".into(), 10)]
-        );
-    }
-
-    #[test]
-    fn uppercase_pairs_and_lower_case_spellings_read_as_before() {
-        for t in [
-            "CO", "CH3OH", "HCN", "NO", "CO2", "co", "NO2", "CH3CN", "(CH3)2CO",
-        ] {
-            assert_eq!(
-                parse_formula_any(t).unwrap(),
-                parse_formula(t).unwrap(),
-                "{t}"
-            );
-        }
-        assert_eq!(
-            parse_formula_any("CO").unwrap(),
-            vec![("C".into(), 1), ("O".into(), 1)]
-        );
-    }
-}
+mod tests;

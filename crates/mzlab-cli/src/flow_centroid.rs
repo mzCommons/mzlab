@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Over};
+use mzlab_core::centroids::{mzml_to_centroids_with, Estimate, Note, Over};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::json::Value;
@@ -103,21 +103,24 @@ pub(crate) fn job_with(
     let src = read.path;
     let mut pace = Pace::new(step);
     let out = crate::flow_out::lock::part_of(&target);
-    let written = File::create(&out).map_err(io).and_then(|f| {
-        let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
-        let used = mzml_to_centroids_with(
-            || {
-                let f = File::open(&src).map_err(io)?;
-                Ok(BufReader::new(Stopping::new(f, stop.clone())))
-            },
-            &mut w,
-            &name,
-            over,
-            &mut |d, t| pace.at(d, t),
-        )?;
-        w.flush().map_err(io)?;
-        Ok(used)
-    });
+    let written = File::create(&out)
+        .map_err(|e| crate::emit::output_error(&target, e))
+        .and_then(|f| {
+            let mut w = BufWriter::new(Stopping::new(f, stop.clone()));
+            let used = mzml_to_centroids_with(
+                || {
+                    let f = File::open(&src).map_err(io)?;
+                    Ok(BufReader::new(Stopping::new(f, stop.clone())))
+                },
+                &mut w,
+                &name,
+                over,
+                &mut |d, t| pace.at(d, t),
+            )?;
+            w.flush()
+                .map_err(|e| crate::emit::output_error(&target, e))?;
+            Ok(used)
+        });
     let written = written.and_then(|used| {
         if used.is_none() {
             std::fs::copy(&src, &out).map_err(io)?;
@@ -135,7 +138,13 @@ pub(crate) fn job_with(
         }
     };
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
-    made(r, job, target, name, used, read.lost)
+    let mut made = made(r, job, target, name, used, read.lost)?;
+    if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
+        let n = |x: usize| Value::Num(x as f64);
+        let counts = vec![("spectra".into(), n(from)), ("joined_to".into(), n(to))];
+        file.push(("moving_windows".into(), Value::Obj(counts)));
+    }
+    Ok(made)
 }
 
 /// The record of the centroid mzML `out` of the file `name`.
@@ -148,10 +157,13 @@ fn made(
     lost: Option<Losses>,
 ) -> Result<Made> {
     let a = r.keep(out, DataType::Mzml)?;
+    let input = &job.inputs[0].1[0];
     r.trace(
         &a,
         Lineage {
             name,
+            // the first file of a chain of copies; a file of centroids goes on with the same bytes, so it is no copy
+            original: r.original_of(input).unwrap_or_else(|| input.sha256.clone()),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()
@@ -190,7 +202,7 @@ fn vendor(
     if crate::flow_pace::reads_as_mzml(path) {
         return Ok(None);
     }
-    let (reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (reader, sample, source) = crate::flow_base::open_label(path, label)?;
     if matches!(
         reader.format(),
         Format::Mzml | Format::Altro("mzml-numpress" | "mzxml" | "mzdata")
@@ -203,7 +215,7 @@ fn vendor(
     }
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut reader, sample, path, target, how, step, stop)?;
+        crate::flow_base::write_reader(&mut reader, sample, source, target, how, step, stop)?;
     Ok(Some((reader.used(sample).cloned(), written.3)))
 }
 
@@ -211,6 +223,8 @@ fn vendor(
 struct Source {
     path: PathBuf,
     lost: Option<Losses>,
+    /// The spectra before and after `Reader::join_moving_windows`, when the isolation window of the file moves at every mobility scan.
+    joined: Option<(usize, usize)>,
 }
 
 /// `path` as mzML text. A dataset only the readers open (vendor file or folder, `.mzML.gz`, numpress) is written beside `target` with the points the file
@@ -226,31 +240,23 @@ fn as_mzml(
         return Ok(Source {
             path: path.to_path_buf(),
             lost: None,
+            joined: None,
         });
     }
     let copy = target.with_extension("source.mzML");
-    let (mut reader, sample) = crate::flow_base::open_label(path, label)?;
+    let (mut reader, sample, source) = crate::flow_base::open_label(path, label)?;
+    let joined = reader.join_moving_windows(sample)?;
     let how = as_the_reader();
     let written =
-        crate::flow_base::write_reader(&mut *reader, sample, path, &copy, how, step, stop)?;
+        crate::flow_base::write_reader(&mut *reader, sample, source, &copy, how, step, stop)?;
     Ok(Source {
         path: copy,
         lost: Some(written.3),
+        joined,
     })
 }
 
-/// Where the width used comes from: given in the plan, measured on the file, or the fallback (too few isolated peaks).
-fn width_basis(given: bool, e: &Estimate) -> &'static str {
-    match (given, e.peaks) {
-        (true, _) => "given",
-        (false, 0) => "fallback",
-        _ => "measured",
-    }
-}
-
-/// The file made and what the record says of it: `centroided` (with the values used, where the width comes from, the FWHM(m) model or `single` when one
-/// width holds for every m/z, and the centroids flagged merged or saturated), or `passthrough` when the file had no profile scan. Only a measured width is an
-/// estimate; a fallback width is never called estimated and raises `warn.centroid.widthFallback`; a merged centroid raises `warn.centroid.merged` (a notice).
+/// The file made and what the record says of it: the note of its centroids (`centroids::Note`), or `passthrough` when the file had no profile scan.
 fn made_of(job: &Job, a: Artifact, used: Option<Estimate>) -> Made {
     let mut made = Made::new("mzml", a);
     let Some(e) = used else {
@@ -260,37 +266,10 @@ fn made_of(job: &Job, a: Artifact, used: Option<Estimate>) -> Made {
         )]));
         return made;
     };
-    let basis = width_basis(number(job, "fwhm").is_some(), &e);
-    match basis {
-        "measured" => made.estimates.push((
-            "fwhm".into(),
-            Value::Num(e.params.w),
-            Value::Str(format!(
-                "median FWHM of {} isolated peaks of the profile scans of the file",
-                e.peaks
-            )),
-        )),
-        "fallback" => made.warnings.push("warn.centroid.widthFallback".into()),
-        _ => {}
-    }
-    if e.merged > 0 {
-        made.warnings.push("warn.centroid.merged".into());
-    }
-    let model = match e.params.wm {
-        Some((a, b)) => Value::Obj(vec![
-            ("a".into(), Value::Num(a)),
-            ("b".into(), Value::Num(b)),
-        ]),
-        None => Value::Str("single".into()),
-    };
-    made.file = Some(Value::Obj(vec![
-        ("via".into(), Value::Str("centroided".into())),
-        ("fwhm".into(), Value::Num(e.params.w)),
-        ("fwhm_basis".into(), Value::Str(basis.into())),
-        ("fwhm_model".into(), model),
-        ("threshold".into(), Value::Num(e.params.k)),
-        ("merged".into(), Value::Num(e.merged as f64)),
-        ("saturated".into(), Value::Num(e.saturated as f64)),
-    ]));
+    let note = Note::of(&e, number(job, "fwhm").is_some());
+    made.estimates = note.estimates;
+    made.warnings
+        .extend(note.warnings.into_iter().map(String::from));
+    made.file = Some(note.file);
     made
 }

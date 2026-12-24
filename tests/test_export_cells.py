@@ -60,6 +60,38 @@ console.log(JSON.stringify([s.sid, s.spec.sid]));"""
     assert node(code) == [want, want]
 
 
+@pytest.mark.parametrize("scan,want", [("{ rt: 1, prec: 400.2, ion: 401.2 }", 401.2), ("{ rt: 1, prec: 400.2 }", 400.2)])
+def test_an_exported_spectrum_carries_the_isolated_ion(scan, want):
+    code = f"""globalThis.window = globalThis;
+require({str(WEB / 'workflow.js')!r});
+const s = WORKFLOW.extractSpecData({{ k: 0, sid: 9, _a: {{ data: [{{ f: {{ file: "a.mzML", polarity: "positive" }}, prec: null, d: {{ mz: [100], y: [5], scan: {scan} }} }}] }} }});
+console.log(JSON.stringify(s.spec.prec));"""
+    assert node(code) == want
+
+
+def test_the_export_of_a_panel_writes_every_spectrum_with_its_precursor():
+    """A low-resolution file with no precursor chosen: one spectrum for each precursor, a mean of the window, one of them with no peak."""
+    code = f"""globalThis.window = globalThis; globalThis.I18N = {{ t: k => k }}; let seen = null;
+globalThis.LIB = {{ call: async (_c, m) => {{ seen = JSON.parse(m.spectra).spectra; return {{ text: '{{"text":"T","warnings":[]}}' }}; }} }};
+globalThis.dl = (name, text) => console.log(JSON.stringify([name, text, seen.map(s => [s.sid, s.prec, s.peaks.length])]));
+require({str(WEB / 'workflow.js')!r});
+// the scan table: 24 scans between 1 and 2 min, the two precursors in turn; the export names the scans each mean holds
+const row = [...Array(24).keys()]; globalThis.J = async () => ({{ rt: row.map(i => 1 + i / 24), no: row.map(i => i + 1), prec: row.map(i => (i % 2 ? 400 : 200)) }});
+const f = {{ k: 0, file: "a.mzML", polarity: "positive" }}, s = (prec, y, scans) => ({{ f, prec, multi: true, d: {{ mz: [100, 120], y, scans }} }});
+WORKFLOW.exportSpectrumMgf({{ k: 0, level: 2, prec: "", r0: 1, r1: 2, _a: {{ data: [s(200, [5, 0], 12), s(300, [0, 0], 12), s(400, [1, 2], 12)] }} }});"""
+    assert node(code) == ["a.mzML_2_spectra.mgf", "T", [["1-23", 200, 1], ["2-24", 400, 2]]]
+
+
+def test_the_mean_of_a_window_states_the_precursor_and_charge_of_its_scans():
+    """High resolution: the menu names the precursor with one decimal, the record keeps the mass and the charge of the scan table."""
+    code = f"""globalThis.window = globalThis; globalThis.HR = {{ isHr: () => true }};
+globalThis.J = async u => (/scanlist/.test(u) ? {{ sid: [0, 1, 2], rt: [1, 1.1, 1.2], no: [1, 2, 3], prec: [250.1734, 250.1734, 260.4] }} : {{ sid: [0, 1, 2], z: [2, 2, 1] }});
+require({str(WEB / 'workflow.js')!r});
+const f = {{ k: 0, file: "a.mzML", polarity: "positive" }}, of = (d, p) => WORKFLOW.windowSpecData({{ k: 0, level: 2, prec: 250.2, ...p, _a: {{ data: [{{ f, prec: 250.2, d: {{ mz: [100], y: [1], ...d }} }}] }} }});
+Promise.all([of({{ scans: 2 }}, {{ r0: 0.9, r1: 1.3 }}), of({{ scans: 1, sid: 1 }}, {{}})]).then(l => console.log(JSON.stringify(l.map(x => [x.sid, x.spec.prec, x.spec.charge]))));"""
+    assert node(code) == [["1-2", 250.1734, 2], [2, 250.1734, 2]]
+
+
 def test_the_export_of_all_ms2_carries_the_scan_numbers_of_the_file():
     code = f"""globalThis.window = globalThis; const seen = [];
 globalThis.LIB = {{ call: async (_c, m) => {{ seen.push(...JSON.parse(m.spectra).spectra.map(s => s.sid)); return {{ text: '{{"text":"","warnings":[]}}' }}; }} }};

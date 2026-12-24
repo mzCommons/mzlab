@@ -19,6 +19,10 @@
    "minimum": 1,
    "description": "id of the row of the parent"
   },
+  "parent_mz": {
+   "type": "number",
+   "description": "m/z of the ion of the parent when it is a member of its row (the reference ion of the row is a fragment of it, stronger in the source); absent when the parent is the reference ion"
+  },
   "params": {
    "type": "object",
    "description": "the thresholds that were used",
@@ -78,6 +82,21 @@
     "dropped_by_dark": {
      "type": "integer",
      "description": "rows dropped by gate 1 because of the dark control (present only when the roles of the files were given)"
+    }
+   }
+  },
+  "network": {
+   "description": "the arc that explains each row of the bit `network` of `tp_via`, a source before the rows it explains; absent when no row is explained that way",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["row", "from", "rule", "delta"],
+    "additionalProperties": false,
+    "properties": {
+     "row": {"type": "integer", "minimum": 1, "description": "row of the table, from 1"},
+     "from": {"type": "integer", "minimum": 1, "description": "the row it comes from: the parent or a product"},
+     "rule": {"type": "string", "description": "id of the rule (`regole_tp/3`)"},
+     "delta": {"type": "string", "description": "the change of formula of the rule, as the rule writes it"}
     }
    }
   },
@@ -145,6 +164,67 @@
          "type": "number",
          "minimum": 0,
          "maximum": 3
+        },
+        "score": {
+         "type": "number",
+         "description": "score of the formula as a product of the parent (tp.link, parameter min_score); the keys below are its parts"
+        },
+        "cuts": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "bonds of the parent to cut for the nearest piece with these heavy atoms; null = no piece within two cuts or no structure given"
+        },
+        "d_o": {
+         "type": "integer"
+        },
+        "d_h": {
+         "type": "integer"
+        },
+        "shared": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 1
+        },
+        "losses": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 1
+        },
+        "explained": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 1
+        },
+        "m1": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "shape": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 1
+        },
+        "group": {
+         "type": "string",
+         "description": "conjugation group added whole to the rest of the formula, when the formula needed one"
         }
        }
       }

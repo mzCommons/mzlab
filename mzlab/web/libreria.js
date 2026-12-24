@@ -5,31 +5,106 @@
 // This stub stays at start-up: the menu actions, the synchronous helpers (query of a spectrum, levels, grouping, mirror plot) and LIB, whose other members
 // load libreria-corpo.js on first use (worker supervisor, «Librerie» window, low-resolution results window). «What is it?» and «Identify all the MS2» are libreria-finestra.js.
 // Nothing here touches drawSpec: the mirror is a canvas of its own.
+function libraryMirrorCaptions(/** @type {CanvasRenderingContext2D} */ g, /** @type {HTMLCanvasElement} */ cv, /** @type {Bag} */ r, /** @type {number} */ width) {
+  const exp = I18N.t("lib.plot.exp"), shared = window.mirrorShared(cv, r);
+  g.font = fpx(12);
+  const split = g.measureText(exp).width + g.measureText(shared).width + 16 > width;
+  return { exp, shared, split };
+}
+function libraryMirrorTable(/** @type {HTMLCanvasElement} */ cv, /** @type {Bag} */ q, /** @type {Bag} */ r) {
+  // description and table: the experimental peaks above, the library ones below
+  if (window.TDATI) {
+    cv.setAttribute("aria-label", I18N.t("lr.mirror.aria")); TDATI.describe(cv, I18N.t("lr.mirror.desc", { n: q.mz.length, m: r.mz.length, name: r.name || "" }));
+    TDATI.addButton(cv, () => ({ title: I18N.t("lr.mirror.aria"), head: [I18N.t("lr.mirror.col.src"), "m/z", I18N.t("tdati.col.rel")], rowHeader: true,
+      rows: [...q.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.exp"), TDATI.num(m, 4), TDATI.num(q.it[i], 4)]), ...r.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.lib"), TDATI.num(m, 4), TDATI.num(r.it[i], 4)])] }));
+  }
+}
+const libraryWindow = (() => {
+  function isolationQuery(/** @type {Bag} */ f, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number|undefined} */ prec, /** @type {number|null} */ picked = null) {
+    const dia = f?.acq?.includes("DIA");
+    if (!(lo > 0 && hi > lo) || (!dia && !f?.acq?.includes("DDA"))) return null;
+    return { acquisition: dia ? "DIA" : "DDA", lo, hi, source: dia ? picked == null ? "window_center" : "ms1_peak" : "file",
+      search_mz: dia ? picked ?? lo + (hi - lo) / 2 : prec };
+  }
+  function queryOf(/** @type {Bag} */ p) {
+    const a = p._a, d0 = a && a.data && a.data[0]; if (!d0 || !d0.d) return null;
+    const d = d0.d, y = d.y0 || d.y, f = d0.f, peaks = d.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, y[i]]).filter((/** @type {number[]} */ q) => q[1] > 0);
+    const sc = d.scan || {};      // ion: the isolated ion, given only when the file's precursor is another one
+    const prec = globalThis.TITOLI?.fixedScan(f) ? undefined : [d.ion, sc.ion, d.prec, p._prec, p.prec, sc.prec].map(Number).find(v => Number.isFinite(v) && v > 0);
+    const pol = f && f.polarity === "positive" ? 1 : f && f.polarity === "negative" ? -1 : 0;
+    const rt = p.r0 != null ? (p.r0 + p.r1) / 2 : null;
+    const sid = p.sid ?? sc.sid, D = !p.avg?.length && sid != null && f?.k != null ? window.DDA?.ready(f.k) : null;
+    const j = D?.idx.get(sid), lo = D?.lo?.[j], hi = D?.hi?.[j], dia = f?.acq?.includes("DIA");
+    const picked = dia && sid != null && p.diaPeak?.sid === sid ? p.diaPeak.mz : null;
+    const isolation = D ? isolationQuery(f, lo, hi, prec, picked) : null;
+    return { peaks, isolation, prec: isolation?.search_mz ?? prec ?? picked, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
+  }
+
+  // A DIA isolation interval is not evidence that the instrument picked its centre.
+  const t = (/** @type {string} */ k) => I18N.t(k);
+
+  /** @param {Bag} q */
+  function windowNote(q) {
+    const w = q.isolation;
+    if (!w) return "";
+    const source = w.source === "file" ? t("lw.dia.file") : w.source === "ms1_peak" ? t("lw.dia.picked") : t("lw.dia.center");
+    return ` · ${w.acquisition} · m/z ${w.lo}–${w.hi} · ${source}`;
+  }
+
+  /** @param {Bag} q */
+  function windowMeta(q) {
+    const w = q.isolation;
+    return w ? { acquisition: w.acquisition, window_lo: w.lo, window_hi: w.hi, precursor_source: w.source,
+      search_mz: w.search_mz, precursor: w.source === "window_center" ? "" : w.search_mz } : {};
+  }
+
+  // Open only on demand. The extraction has no channel filter: it must never be labelled as window-specific.
+  /** @param {HTMLElement} box @param {Bag} q @param {number} tol */
+  function fragmentTrace(box, q, tol) {
+    const peak = q.peaks.reduce((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] > a[1] ? b : a);
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = `${t("lw.dia.trace")} · m/z ${peak[0]} ± ${tol} Da`;
+    details.append(summary);
+    box.append(details);
+    details.ontoggle = async () => {
+      if (!details.open) return;
+      details.ontoggle = null;
+      try {
+        const { rt, y } = await getXic(q.f.k, peak[0], tol, 2);
+        if (!details.isConnected) return;
+        if (!rt.length || rt.length !== y.length) throw Error();
+        const cv = document.createElement("canvas"), g = cv.getContext("2d");
+        if (!g) throw Error();
+        cv.width = 640; cv.height = 84; cv.style.width = "100%";
+        const end = rt[rt.length - 1], span = end - rt[0] || 1;
+        let max = 0;
+        for (const v of y) max = Math.max(max, v);
+        const caption = `${rt[0]}–${end} min · NL ${max.toPrecision(4)}`;
+        cv.setAttribute("aria-label", summary.textContent + " · " + caption);
+        g.strokeStyle = getComputedStyle(summary).color;
+        for (let i = 0; i < y.length; i++) g.lineTo(1 + 638 * (rt[i] - rt[0]) / span, 82 - 80 * y[i] / (max || 1));
+        g.stroke();
+        details.append(cv, caption);
+      } catch (_) { details.append(t("lw.dia.empty")); }
+    };
+  }
+
+  return { queryOf, isolationQuery, windowMeta, windowNote, fragmentTrace };
+})();
 const LIB = (() => {
+  const { queryOf, isolationQuery } = libraryWindow;
   // tolerances: the profile of hr.js when it exists, otherwise 10 ppm for a high resolution instrument and 0.5 Da
   function profOf(/** @type {Bag} */ f) {
     try { if (window.HR && HR.prof) { const q = HR.prof(f, 2); if (q) return { hr: !!q.hr, v: q.hr ? q.tol : 0.5, unit: q.hr ? "ppm" : "Da" }; } } catch (e) { /* the fallback below */ }
     const hr = /orbitrap|exploris|fusion|q.?exactive|tof|ft-?icr|astral/i.test(String((f && f.instrument) || ""));
     return hr ? { hr: true, v: 10, unit: "ppm" } : { hr: false, v: 0.5, unit: "Da" };
   }
-  function queryOf(/** @type {Bag} */ p) {
-    const a = p._a, d0 = a && a.data && a.data[0]; if (!d0 || !d0.d) return null;
-    const d = d0.d, y = d.y0 || d.y, f = d0.f, peaks = d.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, y[i]]).filter((/** @type {number[]} */ q) => q[1] > 0);
-    const prec = [d.prec, p._prec, p.prec, d.scan && d.scan.prec].map(Number).find(v => Number.isFinite(v) && v > 0);
-    const pol = f && f.polarity === "positive" ? 1 : f && f.polarity === "negative" ? -1 : 0;
-    const rt = p.r0 != null ? (p.r0 + p.r1) / 2 : null;
-    return { peaks, prec, pol, f, rt, title: `${(f && f.label) || ""}${rt != null ? " · RT " + rt.toFixed(2) + " min" : ""}` };
-  }
-
   // ------------------------------------------------------------ the results window
   function mirror(/** @type {HTMLCanvasElement} */ cv, /** @type {Bag} */ q, /** @type {Bag} */ r) {
-    // description and table: the experimental peaks above, the library ones below
-    if (window.TDATI) {
-      cv.setAttribute("aria-label", I18N.t("lr.mirror.aria")); TDATI.describe(cv, I18N.t("lr.mirror.desc", { n: q.mz.length, m: r.mz.length, name: r.name || "" }));
-      TDATI.addButton(cv, () => ({ title: I18N.t("lr.mirror.aria"), head: [I18N.t("lr.mirror.col.src"), "m/z", I18N.t("tdati.col.rel")], rowHeader: true,
-        rows: [...q.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.exp"), TDATI.num(m, 4), TDATI.num(q.it[i], 4)]), ...r.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [I18N.t("lr.mirror.lib"), TDATI.num(m, 4), TDATI.num(r.it[i], 4)])] }));
-    }
-    const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 56, mr = 14, mt = q.loss ? 50 : 14, mb = 34, tu = mt + (q.loss ? 32 : 18), tb = H - mb - 26, mid = (tu + tb) / 2, half = (tb - tu) / 2;   // room above the tallest bar for the caption and the label row, below for the label row and the caption
+    libraryMirrorTable(cv, q, r);
+    const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 56, mr = 14, mb = 34;
+    const { exp, shared, split } = libraryMirrorCaptions(g, cv, r, W - ml - mr);
+    const mt = (q.loss ? 50 : 14) + (split ? 16 : 0), tu = mt + (q.loss ? 32 : 18), tb = H - mb - 26, mid = (tu + tb) / 2, half = (tb - tu) / 2;   // room above the tallest bar for the caption and the label row, below for the label row and the caption
     const all = [...q.mz, ...r.mz], lo = Math.floor(minOf(all) / 10) * 10 - 5, hi = Math.ceil(maxOf(all, r.prec) / 10) * 10 + 5, X = (/** @type {number} */ m) => ml + (m - lo) / (hi - lo) * (W - ml - mr);
     const acc = css("--accent"), ink = css("--ink"), mut = css("--muted"), line = css("--line"), shc = css("--ok");
     g.clearRect(0, 0, W, H); g.fillStyle = css("--panel"); g.fillRect(0, 0, W, H);
@@ -61,9 +136,9 @@ const LIB = (() => {
     g.fillStyle = mut; g.textAlign = "center"; g.beginPath(); g.strokeStyle = mut; g.moveTo(ml, H - mb + 6); g.lineTo(W - mr, H - mb + 6); g.stroke();
     const step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (hi - lo) / v <= 9) || 500;
     for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.beginPath(); g.moveTo(X(v), H - mb + 6); g.lineTo(X(v), H - mb + 10); g.stroke(); g.fillText(String(v), X(v), H - mb + 22); }
-    g.fillStyle = ink; g.textAlign = "left"; g.fillText(I18N.t("lib.plot.exp"), ml + 4, mid - half - 20); g.fillText(r.name || I18N.t("lib.plot.lib"), ml + 4, mid + half + 27);
+    g.fillStyle = ink; g.textAlign = "left"; g.fillText(exp, ml + 4, mid - half - 20); g.fillText(r.name || I18N.t("lib.plot.lib"), ml + 4, mid + half + 27);
     g.save(); g.fillStyle = mut; g.textAlign = "center"; g.translate(14, mid); g.rotate(-Math.PI / 2); g.fillText(I18N.t("lib.plot.rel"), 0, 0); g.restore();
-    g.fillStyle = acc; g.textAlign = "right"; g.fillText(window.mirrorShared(cv, r), W - mr - 4, mid - half - 20);
+    g.fillStyle = acc; g.textAlign = "right"; g.fillText(shared, W - mr - 4, split ? 12 : mid - half - 20, Math.max(1, W - mr - 8));
     // geometry and peaks of the last drawing: the hover of libreria-finestra.js finds the peak under the pointer
     /** @type {Bag} */ (cv)._mg = { X, mid, half, q, r, lblq, lbll, shq, shl, nlq, nll, lo, hi, W, H };
   }
@@ -98,6 +173,8 @@ const LIB = (() => {
   // the level of a group of scans of one precursor: its best candidate, the best one of ANOTHER structure (`alt`, from the worker) and the number of scans
   function groupAssess(/** @type {Bag} */ g) {
     const b = g.best && g.best.name ? g.best : null;
+    // the whole window of a DIA scan was searched: a similarity, no level (`weak`: under the entropy threshold)
+    if (b?.whole) return { proposed: "", decided: null, best: b, gates: [], lines: [], decisive: I18N.t("lw.dia.choose"), weak: !(b.ent >= LIVELLI.thresholds().entropy_min) };
     return assess(b ? [b, b.alt].filter(Boolean) : [], { nScans: g.n });
   }
   // the body loads once, on the first member that needs it; the worker is created later still, on the first call
@@ -108,11 +185,13 @@ const LIB = (() => {
   const body = () => loading || (loading = loadScript("libreria-corpo.js").then(() => /** @type {Bag} */ (window).LIBCORE({ queryOf, profOf, mirror, whatIs })).catch((/** @type {unknown} */ e) => { loading = null; throw e; }));
   /** @type {Bag} */ let core = /** @type {any} */ (null);
   const fwd = (/** @type {string} */ name) => async (/** @type {unknown[]} */ ...a) => { core = core || await body(); return core[name](...a); };
-  const searchFrom = fwd("searchFrom");
+  /** the search needs its window, its worker and its .wasm: «Loading…» (carica.js) until they are in @template T @param {Promise<T>} job @returns {Promise<T>} */
+  const told = job => window.sayLoading(job);
+  const searchFrom = (/** @type {unknown[]} */ ...a) => told(fwd("searchFrom")(...a));
   // «What is it?» and «Identify all the MS2»: the master/detail window of libreria-finestra.js, loaded on first use
   const win = async () => { await loadScript("m:libreria-finestra.js"); return /** @type {Bag} */ (window).LIBWIN; };
-  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = async (p, q0) => (await win()).whatIs(p, q0);
-  const identifyAll = async (/** @type {number} */ k) => (await win()).identifyAll(k);
+  /** @param {Pannello | Bag} p @param {Bag} [q0] */ const whatIs = (p, q0) => told(win().then(w => w.whatIs(p, q0)));
+  const identifyAll = async (/** @type {number} */ k) => (await told(win())).identifyAll(k);
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level >= 2 && !c.p.uv,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
@@ -132,7 +211,7 @@ const LIB = (() => {
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
-  return { hasLib, open: fwd("open"), addFiles: fwd("addFiles"), queryOf, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
+  return { hasLib, open: (/** @type {unknown[]} */ ...a) => told(fwd("open")(...a)), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
 

@@ -6,6 +6,7 @@ Run from the repo root: python3 tests_e2e/e2e_flow_msn.py"""
 import json, re, shutil, subprocess, sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
+from lib_flow import template
 from lib_hr import synth, load
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
@@ -26,8 +27,9 @@ def cli_text():
     if _cli.returncode: raise AssertionError("msn graph reference failed (exit %d): %s" % (_cli.returncode, err[-3000:]))
     return out
 mask = lambda t: re.sub(r'"sha256_idx":"[0-9a-f]*"', '"sha256_idx":""', t)
+# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too
 RUN = """async (patch) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], on = e => ev.push(e.detail);
+  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), on = e => { if (ids.has(e.detail.passo)) ev.push(e.detail); };
   for (const inst of S.plan.steps) if (inst.step.startsWith('spectra.msn_graph')) inst.params = Object.assign({}, inst.params, patch);
   document.addEventListener('flow:web-step', on);
   let err = null, res = null;
@@ -50,7 +52,7 @@ try:
         wait_for_js(pg, "E.panels.some(p=>p.type==='spec' && p._a && p._a.data && p.filt && p.filt.startsWith('msn:'))", 60000)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web", timeout=120000)
-        (None if pg.locator('.flx-tpl.show').count() else pg.click('button:is([title="Start from template"],[data-tip="Start from template"])')); pg.click('.flx-tc[data-tpl="msn"]')   # the button toggles the cards: open on the first screen
+        template(pg, "msn")   # the button toggles the cards: open on the first screen
         wait_for_js(pg, "document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow && document.querySelector('.flx-list').__flow.plan.steps.length === 3")
         got = {}
         def runs():
@@ -81,6 +83,15 @@ try:
             cli = cli_text()
             assert mask(t) == mask(cli), (len(t), len(cli))
         step("the graph is the text of mzlab-cli msn graph --interpret (the template starts with the interpretation on)", graph)
+        def options():
+            smi = "CNC(=O)c1cnc(N)nc1C"
+            x = pg.evaluate(REF, {"formula": ION, "smiles": smi, "rules": True, "cutoff_q": 0.4, "breaks": True, "max_bonds": 1})
+            pg.evaluate("for (const n of ['smiles', 'rules', 'cutoff_q', 'breaks', 'max_bonds']) delete document.querySelector('.flx-list').__flow.plan.steps[0].params[n]")
+            assert x["err"] is None, x["err"]
+            j = json.loads(x["files"][0]["text"])
+            assert j["rules"] and j["breaks"] and j["options"]["smiles"] == smi, list(j)
+            assert x["files"][2]["text"].splitlines()[0].endswith(",bond_break_explained"), x["files"][2]["text"][:300]
+        step("the rules and the bond breaks of the step reach the engine of the page", options)
         def molecule_box():
             pg.evaluate("""() => { const S = document.querySelector('.flx-list').__flow, inst = S.plan.steps[0]; inst.params = { interpret: true };
               const box = FLOW.form(inst, FLOW.stepOf(S.reg, inst), () => {}); box.id = 'tmpform'; document.body.append(box); }""")
@@ -106,7 +117,9 @@ try:
               try { const r = await FLOW.runners.web.run(S); return { text: r.files.find(f => f.id === 'srch').text } } catch (e) { return { key: e.key } } finally { S.plan.steps.pop(); S.plan.inputs.pop() } }""")
             assert "text" in x, x
             j = json.loads(x["text"])
-            assert j["schema"] == "msn-search/1" and j["options"]["min_evidence"] == 3 and j["candidates"], x["text"][:300]
+            assert j["schema"] == "msn-search/1" and j["candidates"], x["text"][:300]
+            o = j["options"]     # the defaults of the step, those of the command line
+            assert (o["precursor_ppm"], o["tol_mz"], o["min_evidence"], o["top"]) == (10, 0.02, 1, 5), o
         step("the library search of spectra.match (tree) posts the library of the card and gives msn-search/1", search)
         def library():
             t = got["r"]["files"][1]["text"]
@@ -116,6 +129,8 @@ try:
             t = got["r"]["files"][2]["text"]
             assert t.startswith("from,from_mz,from_formula,to,to_mz,to_formula,loss_mass,loss_formula,loss_ppm"), t[:200]
             assert len(t.splitlines()) > 1, t
+            # the template interprets the losses: their names are columns of the table, as for the command line
+            assert t.splitlines()[0].endswith(",loss_name,loss_confidence"), t.splitlines()[0]
         step("the table is the CSV of the modifications", table)
         def graph_view():
             g = json.loads(got["r"]["files"][0]["text"])
@@ -145,14 +160,14 @@ try:
             pg.evaluate("document.querySelector('.flx-res').remove()")
         step("the graph view draws one box per ion and «Use» writes the choice in pick", graph_view)
         def cards():
-            # Raw files → Fragmentation graph → {Export, View graph}; no id on a card; the view card is on once the run made the graph
+            # Data files → Fragmentation graph → {Save as library, Save as tables, View graph}, each in its column; no id on a card; the view card is on once the run made the graph
             names = pg.evaluate("[...document.querySelectorAll('.fln .fln-t')].map(n => n.textContent).sort()")
-            assert {"Export", "Fragmentation graph", "Raw files", "View graph"} <= set(names), names
-            assert pg.locator(".fl-lines path").count() >= 3, "an arc from Raw files, one to Export, one to View graph"
+            assert {"Data files", "Fragmentation graph", "Save as library", "Save as tables", "View graph"} <= set(names), names
+            assert pg.locator(".fl-lines path").count() >= 3, "an arc from Data files, two to the exports, one to View graph"
             shown = pg.inner_text("#flx-root")
             assert not any(i in shown for i in ("spectra.msn_graph", "msn.library_export", "msn.table_export")), "no step id on the page"
             pos = pg.evaluate("Object.fromEntries([...document.querySelectorAll('.fln')].map(n => [n.querySelector('.fln-t').textContent, n.offsetLeft]))")
-            assert pos["Raw files"] < pos["Fragmentation graph"] < pos["Export"] == pos["View graph"], pos
+            assert pos["Data files"] < pos["Fragmentation graph"] < pos["Save as library"] == pos["Save as tables"] == pos["View graph"], pos
             assert pg.locator('.fln[data-key^="view:"]:not([aria-disabled])').count() == 1, "the view is on after the run"
             pg.locator('.fln[data-key^="view:"]').click()
             pg.wait_for_selector(".flx-res .ig-node", timeout=30000)

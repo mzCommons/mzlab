@@ -6,9 +6,10 @@ mod analogue;
 mod evidence;
 mod filter;
 pub mod installed;
+mod ion;
 mod json;
 mod lookup;
-mod resolution;
+pub mod resolution;
 mod rival;
 mod set;
 
@@ -170,6 +171,8 @@ pub(crate) struct Cand {
     pub(crate) terms: Option<ScoreTerms>,
     /// the best hit of another compound that `top_n` cut away (`rival.rs`)
     pub(crate) rival: Option<rival::Rival>,
+    /// the position of its query in the file: the queries of one row are ranked together (`ion.rs`)
+    pub(crate) query: usize,
 }
 
 /// Pairs named one by one in the terms of a score.
@@ -275,6 +278,7 @@ fn exact(
             matched,
             terms: t,
             rival: None,
+            query: 0,
         });
     }
     Ok(out)
@@ -377,6 +381,39 @@ pub fn match_text(job: &MatchJob, query: Named, library: Named) -> Result<String
     match_text_set(job, query, &[library])
 }
 
+/// The retention time difference of a hit: query, library, entry.
+type RtDeltas = std::collections::HashMap<(usize, u16, u32), f64>;
+
+/// The hits of all the ions of a row (`ion::rows`), each with the position of its query, and their retention time differences.
+fn hits_of_row(
+    lib: &Libs,
+    spectra: &[Spectrum],
+    queries: &[Option<Query>],
+    ions: &[ion::Ion],
+    job: &MatchJob,
+    alg: &str,
+    filters: &Filters,
+) -> Result<(Vec<Cand>, RtDeltas)> {
+    let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
+    let (mut c, mut deltas) = (Vec::new(), RtDeltas::new());
+    for k in ions.iter().map(|i| i.query) {
+        let Some(q) = &queries[k] else {
+            continue;
+        };
+        let rt = spectra[k].rt;
+        let keep = |l, i| filters.admits(lib, l, i, rt);
+        let mut mine = exact(lib, q, job, alg, terms, &keep)?;
+        if alg == "modified_cosine" {
+            mine.extend(analogues(lib, q, job, terms, &keep)?);
+        }
+        let found = filters.apply(lib, &mut mine, rt);
+        deltas.extend(found.into_iter().map(|((l, i), d)| ((k, l, i), d)));
+        mine.iter_mut().for_each(|h| h.query = k);
+        c.extend(mine);
+    }
+    Ok((c, deltas))
+}
+
 /// `match_text` against several libraries at once (`table.match`, at most `libset::MAX_LIBS`): the same spectrum found in more than one file is one candidate,
 /// named after the first file that holds it, with the others in `also_in`. With one file the text is the one of `match_text`.
 pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Result<String> {
@@ -390,7 +427,6 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     if decoys && alg == "tree" {
         return Err(Error::new("err.flow.match.decoysAlgorithm"));
     }
-    let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
     if alg == "tree" {
         // the tree search reads msn-lib/1 texts, not spectra: it is the wrapper's (`mzlab-cli`)
         return Err(Error::new("err.flow.match.algorithm"));
@@ -402,6 +438,14 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     o.raw("{\"format\":\"candidates/1\",\"step\":")
         .str(&format!("{}@1", job.step));
     o.raw(",\"algorithm\":").str(&alg);
+    if job.step == "table.match" {
+        // the files the hits come from: a hit names its own only when there are several
+        for (i, (name, _)) in libraries.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { ",\"libraries\":[" })
+                .str(name);
+        }
+        o.raw("]");
+    }
     if decoys {
         o.raw(",\"decoys\":\"spectrum\",\"fdr_note\":")
             .str(fdr_note());
@@ -418,17 +462,8 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         None
     };
     let mut first = true;
-    for (k, s) in spectra.iter().enumerate() {
-        let qid = query_id(k, s);
-        let Some(q) = &queries[k] else {
-            continue;
-        };
-        let keep = |l, i| filters.admits(&lib, l, i, s.rt);
-        let mut c = exact(&lib, q, job, &alg, terms, &keep)?;
-        if alg == "modified_cosine" {
-            c.extend(analogues(&lib, q, job, terms, &keep)?);
-        }
-        let rt_delta = filters.apply(&lib, &mut c, s.rt);
+    for (qid, ions) in ion::rows(job.step, &spectra) {
+        let (mut c, rt_delta) = hits_of_row(&lib, &spectra, &queries, &ions, job, &alg, &filters)?;
         if decoys {
             // the decoys are scored to count the errors, never listed
             c.retain(|h| {
@@ -444,14 +479,18 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 o.raw(",");
             }
             first = false;
+            // the title of a row of `table.match` is the scans of its spectrum
+            let spectrum = Some(&spectra[h.query])
+                .filter(|s| job.step == "table.match" && !s.meta.name.is_empty());
             json::write_cand(
                 &mut o,
                 &lib,
-                &qid,
+                (&qid, spectrum),
                 &alg,
                 h,
-                fdr.as_ref().map(|f| &f[k]),
-                rt_delta.get(&(h.lib, h.index)).copied(),
+                fdr.as_ref().map(|f| &f[h.query]),
+                rt_delta.get(&(h.query, h.lib, h.index)).copied(),
+                ions.iter().find(|i| i.query == h.query),
             )?;
         }
     }

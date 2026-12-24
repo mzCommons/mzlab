@@ -1,7 +1,7 @@
-//! `check_against` and `method_kind` of `mzlab/reader/methodinfo.py`: a method (`.dam`) against what an mzML says about its own acquisition.
+//! `check_against` and `method_kind` of `mzlab/reader/methodinfo.py`: a method (`.dam`, `.meth`, `.EXP`) against what an mzML says about its own acquisition.
 
 use crate::json::{fmt_g, Out, Value};
-use crate::methodinfo::{Kind, Method};
+use crate::methodinfo::{Experiment, Kind, Lc, Method};
 
 /// A text of a row: plain, or an i18n message `{"key", "params"}`.
 pub enum Cell {
@@ -29,7 +29,11 @@ fn s(x: impl Into<String>) -> Cell {
     Cell::S(x.into())
 }
 
+/// The label of a transition; of a SIM ion (no Q3) its m/z alone.
 fn transition(q1: f64, q3: f64) -> Cell {
+    if q3.is_nan() {
+        return Cell::M("chk.ion", vec![("q1", Param::S(fmt_g(q1)))]);
+    }
     Cell::M("chk.transition", vec![("q1", Param::S(fmt_g(q1))), ("q3", Param::S(fmt_g(q3)))])
 }
 
@@ -83,6 +87,8 @@ fn mrm_rows(rows: &mut Vec<Row>, m_tr: &[&crate::methodinfo::Transition], data: 
     for t in m_tr {
         let hit = (0..d_tr.len()).find(|&i| match (g(d_tr[i], "q1"), g(d_tr[i], "q3")) {
             (Some(a), Some(b)) => !used[i] && (a - t.q1).abs() <= 0.2 && (b - t.q3).abs() <= 0.2,
+            // a SIM ion: neither side has a Q3
+            (Some(a), None) => !used[i] && t.q3.is_nan() && (a - t.q1).abs() <= 0.2,
             _ => false,
         });
         let mtxt = match t.ce {
@@ -100,6 +106,7 @@ fn mrm_rows(rows: &mut Vec<Row>, m_tr: &[&crate::methodinfo::Transition], data: 
         let ok = ce.is_none_or(|c| t.ce.is_none_or(|m| (c.abs() - m.abs()).abs() < 0.5)) && dwell.is_none_or(|d| (d - t.dwell).abs() < 1.0);
         let got = match (ce, dwell) {
             (Some(c), Some(d)) => s(format!("CE {} eV, dwell {} ms", fmt_g(c), fmt_g(d))),
+            (None, Some(d)) if t.q3.is_nan() => s(format!("dwell {} ms", fmt_g(d))),
             _ => msg("chk.present"),
         };
         rows.push(Row { what: transition(t.q1, t.q3), method: s(mtxt), data: got, status: if ok { "ok" } else { "diff" } });
@@ -111,6 +118,23 @@ fn mrm_rows(rows: &mut Vec<Row>, m_tr: &[&crate::methodinfo::Transition], data: 
     }
 }
 
+/// The run time, and the diode array of a method that describes one.
+fn lc_rows(rows: &mut Vec<Row>, lab: &Method, lc: &Lc, data: &Value) {
+    if let (Some(rt), Some(mx)) = (lc.run_time.filter(|r| *r != 0.0), truthy_num(data.get("rt_max"))) {
+        rows.push(Row {
+            what: msg("chk.runTime"),
+            method: s(fmt_g(rt)),
+            data: Cell::M("chk.reachesTo", vec![("t", Param::S(format!("{mx:.1}")))]),
+            status: if mx <= rt + 0.1 { "ok" } else { "diff" },
+        });
+    }
+    // only a `.dam` describes the LC stack: the run time of another format says nothing about a diode array
+    let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
+    if lab.maker.is_empty() || lc.pda.start.is_some() || !lc.channels.is_empty() {
+        rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
+    }
+}
+
 /// Rows `{what, method, data, status}` (`ok`, `diff`, `na`) comparing the method `lab` with `data`, the `Item.method()` of the file.
 pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
     let mut rows = Vec::new();
@@ -118,7 +142,10 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         return rows;
     }
     let kind = data.get("kind").and_then(Value::str).unwrap_or("");
-    let m_mrm = lab.experiments.iter().all(|e| matches!(e.kind, Kind::Mrm(_)));
+    // a method that mixes transitions and scans is compared with the part of it this item is made of
+    let is_mrm = |e: &&Experiment| matches!(e.kind, Kind::Mrm(_));
+    let m_mrm = if kind == "mrm" { lab.experiments.iter().any(|e| is_mrm(&e)) } else { lab.experiments.iter().all(|e| is_mrm(&e)) };
+    let scans: Vec<&Experiment> = lab.experiments.iter().filter(|e| !is_mrm(e)).collect();
     let d_name = match kind {
         "full" => msg("chk.type.full"),
         "ms2" => msg("chk.type.ms2"),
@@ -136,7 +163,7 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
             mrm_rows(&mut rows, &m_tr, data);
         }
     } else if (kind == "full" || kind == "ms2") && !m_mrm {
-        let rngs: Vec<Option<[f64; 2]>> = lab.experiments.iter().map(|e| if let Kind::Scan { range, .. } = &e.kind { *range } else { None }).collect();
+        let rngs: Vec<Option<[f64; 2]>> = scans.iter().map(|e| if let Kind::Scan { range, .. } = &e.kind { *range } else { None }).collect();
         let win = data.get("scan_window").filter(|w| !w.is_null()).map(|w| nums(Some(w)));
         let all = rngs.iter().all(Option::is_some);
         let w = win.as_ref().filter(|w| w.len() >= 2);
@@ -164,24 +191,15 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
                 let list = prec.iter().map(|x| fmt_g(*x)).collect::<Vec<_>>().join(", ");
                 rows.push(Row {
                     what: msg("chk.experiments"),
-                    method: s(lab.experiments.len().to_string()),
+                    method: s(scans.len().to_string()),
                     data: Cell::M("chk.precursorsN", vec![("n", Param::I(prec.len() as i64)), ("list", Param::S(list))]),
-                    status: if prec.len() == lab.experiments.len() { "ok" } else { "diff" },
+                    status: if prec.len() == scans.len() { "ok" } else { "diff" },
                 });
             }
         }
     }
     if let Some(lc) = &lab.lc {
-        if let (Some(rt), Some(mx)) = (lc.run_time.filter(|r| *r != 0.0), truthy_num(data.get("rt_max"))) {
-            rows.push(Row {
-                what: msg("chk.runTime"),
-                method: s(fmt_g(rt)),
-                data: Cell::M("chk.reachesTo", vec![("t", Param::S(format!("{mx:.1}")))]),
-                status: if mx <= rt + 0.1 { "ok" } else { "diff" },
-            });
-        }
-        let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
-        rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
+        lc_rows(&mut rows, lab, lc, data);
     }
     if let Some(row) = polarity_row(&lab.polarity, data.get("polarity").and_then(Value::str).unwrap_or("")) {
         rows.push(row);
@@ -208,9 +226,11 @@ fn polarity_row(declared: &[&str], file: &str) -> Option<Row> {
 
 /// Words an instrument name of a maker carries (ProteoWizard writes the model, often with no maker name). The default maker is SCIEX (`.dam`, `.wiff`);
 /// a new method format sets `Method::maker` and adds its words here.
-const MAKERS: [(&str, &[&str]); 2] = [
+const MAKERS: [(&str, &[&str]); 4] = [
     ("SCIEX", &["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"]),
     ("Thermo", &["thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"]),
+    ("Waters", &["waters", "micromass", "xevo", "synapt", "quattro", "acquity", "vion", "tqd", "tq-s", "tq-xs", "zspray", "select series", "lct premier", "q-tof micro", "q-tof premier", "q-tof ultima"]),
+    ("Shimadzu", &["shimadzu", "lcms-", "lcms 80", "gcms-", "nexera", "labsolutions"]),
 ];
 
 /// The instrument row: the maker of the method against the (named) instrument of the file.
@@ -251,13 +271,13 @@ pub fn method_kind(lab: &Method) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::methodinfo::{Experiment, Transition};
+    use crate::methodinfo::Transition;
 
     /// The transition row (after the scan-type row): a negative-mode method (energy stored as -20) agrees with data that carry the magnitude (20); a different magnitude still differs.
     #[test]
     fn a_negative_mode_energy_matches_its_magnitude() {
         let t = Transition { q1: 364.1, q3: 194.1, dwell: 25.0, ce: Some(-20.0), ..Default::default() };
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: vec![] };
         let status = |ce: f64| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[{{"q1":364.1,"q3":194.1,"ce":{ce},"dwell":0.025}}]}}"#).as_bytes()).unwrap();
             check_against(&data, &lab)[1].status
@@ -269,7 +289,7 @@ mod tests {
     /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument (or no `instrument` key) has no row.
     #[test]
     fn the_instrument_row_compares_the_maker() {
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: vec![] };
         let last = |inst: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
             check_against(&data, &lab).last().map(|r| r.status)
@@ -292,7 +312,7 @@ mod tests {
     /// The polarity row: a method that declares one polarity agrees with a file of it, differs from the other, and says nothing when it declares none.
     #[test]
     fn the_polarity_row_compares_declared_and_file() {
-        let lab = |pol: Vec<&'static str>| Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: pol };
+        let lab = |pol: Vec<&'static str>| Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![], fill: None }], lc: None, maker: "", polarity: pol };
         let last = |pol: Vec<&'static str>, file: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"polarity":"{file}"}}"#).as_bytes()).unwrap();
             let rows = check_against(&data, &lab(pol));

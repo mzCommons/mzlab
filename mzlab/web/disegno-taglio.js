@@ -1,6 +1,6 @@
 // @ts-check
 // The cut tool of the Drawing: a cut line drawn across bonds, or the selected bonds, breaks them the way the student chooses: homolytic (default, a
-// radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the grafo .wasm, `cut/1`)
+// radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the molkit .wasm, `cut/1`)
 // says which atoms change and how far each piece moves; the page writes that into the .ket (one undo step) and the labels under each piece follow.
 import { loadWasm, cutsOf, cutsTable } from "./disegno-frammenti.js";
 import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
@@ -70,11 +70,11 @@ export function piecesGained(/** @type {any} */ st, /** @type {number[]} */ bids
 const KINDS = /** @type {Record<string, string>} */ ({ neutral: "draw.cut.kind.neutral", radical: "draw.cut.kind.radical", cation: "draw.cut.kind.cation",
   anion: "draw.cut.kind.anion", radicalCation: "draw.cut.kind.radicalCation", radicalAnion: "draw.cut.kind.radicalAnion" });
 
-/** one line per piece for the status line and the screen reader: «C6H4F• radical · exact mass 95.0297» */
+/** One line per piece for the status line and screen reader. Only a radical has a dot. */
 export function pieceLine(/** @type {Label} */ l, /** @type {Helpers} */ h) {
   const dot = dots(l), q = l.charge ? (Math.abs(l.charge) > 1 ? Math.abs(l.charge) : "") + (l.charge > 0 ? "+" : "−") : "";
   const kind = h.t(KINDS[l.kind] || KINDS.neutral), mass = l.mz != null ? `m/z ${h.num(l.mz)}` : `${h.t("draw.labels.exactMass")} ${h.num(l.mass)}`;
-  return `${l.formula}${q}${dot} ${kind} · ${mass}`;
+  return `${l.formula}${q}${dot} ${kind}, ${mass}`;
 }
 
 /**
@@ -100,15 +100,7 @@ export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bid
   })));
 }
 
-/**
- * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
- * bonds it crosses are cut on release. A line released with Shift held (or while the «Add lines» toggle is on, for touch) only MARKS its bonds; the next
- * line released without Shift cuts the marked bonds and its own together (a second cut with the first, as ChemDraw does with a key). Esc clears the
- * marks, then leaves the tool; the button turns it off.
- * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number, gained: number) => void }} o
- */
-export function mountCutLine(o) {
-  const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
+function mountCutOverlay(/** @type {HTMLElement} */ layer, /** @type {HTMLElement} */ host) {
   const addBtn = document.getElementById("cut-add"), noteBox = document.getElementById("cut-note");
   /** the status line says how many bonds are marked (and clears only its own text) */
   const marked = (/** @type {number} */ n) => {
@@ -120,6 +112,19 @@ export function mountCutLine(o) {
   layer.innerHTML = '<svg width="100%" height="100%"><g class="cut-hit"></g><line stroke-dasharray="6 4" stroke-width="2.5" stroke-linecap="round" visibility="hidden"/></svg>';
   host.appendChild(layer);
   const line = /** @type {SVGLineElement} */ (layer.querySelector("line")), hits = /** @type {SVGGElement} */ (layer.querySelector(".cut-hit"));
+  return {addBtn, marked, line, hits};
+}
+
+/**
+ * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
+ * bonds it crosses are cut on release. A line released with Shift held (or while the «Add lines» toggle is on, for touch) only MARKS its bonds; the next
+ * line released without Shift cuts the marked bonds and its own together (a second cut with the first, as ChemDraw does with a key). Esc clears the
+ * marks, then leaves the tool; the button turns it off.
+ * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number, gained: number) => void }} o
+ */
+export function mountCutLine(o) {
+  const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
+  const {addBtn, marked, line, hits} = mountCutOverlay(layer, host);
   // preview before anything changes: the bonds the line crosses so far are marked (a thick halo under the line) and counted; nothing is written until release
   /** bonds marked by earlier lines (Ketcher ids), cut together with the next plain line */
   const pending = new Set(/** @type {number[]} */ ([]));
@@ -140,6 +145,8 @@ export function mountCutLine(o) {
   const clearMarks = () => { pending.clear(); hits.textContent = ""; marked(0); };
   /** @type {{ x: number, y: number } | null} */ let from = null;
   const d = o.frame.contentDocument, tool = d?.querySelector('[data-tp="bond-cuts"]');
+  const palette = d?.querySelector('[data-palette="draw.cut.heading"]');
+  const group = palette?.closest(".tpb-g");
   const fit = () => {
     if (layer.hidden) return;
     const f = o.frame.getBoundingClientRect(), hb = host.getBoundingClientRect();
@@ -160,8 +167,15 @@ export function mountCutLine(o) {
   const local = (/** @type {PointerEvent} */ e) => { const f = layer.getBoundingClientRect(); return { x: e.clientX - f.left, y: e.clientY - f.top }; };
   const toggle = () => set(layer.hidden);
   o.button.addEventListener("click", toggle);
-  tool?.addEventListener("click", toggle);
-  d?.addEventListener("click", e => { if (!layer.hidden && (!tool || !e.composedPath().includes(tool))) set(false); }, true);
+  if (!palette) tool?.addEventListener("click", toggle);
+  d?.addEventListener("click", e => {
+    // The palette button forwards its click to the same tool. Do not clear
+    // marks or switch off in capture before that command has run.
+    if (layer.hidden) return;
+    const path = e.composedPath();
+    if ((tool && path.includes(tool)) || (group && path.includes(group))) return;
+    set(false);
+  }, true);
   layer.addEventListener("pointerdown", e => { from = local(e); layer.setPointerCapture(e.pointerId); ["x1", "x2"].forEach(k => line.setAttribute(k, String(from && from.x))); ["y1", "y2"].forEach(k => line.setAttribute(k, String(from && from.y))); line.setAttribute("visibility", "visible"); e.preventDefault(); });
   layer.addEventListener("pointermove", e => { if (!from) return; const p = local(e); line.setAttribute("x2", String(p.x)); line.setAttribute("y2", String(p.y)); if (from) preview(from, p); });
   layer.addEventListener("pointerup", e => {
@@ -197,7 +211,7 @@ export function fragmentPreview(editor, h, /** @type {(bids:number[], at:{x:numb
   let sequence = 0;
   const refresh = async () => {
     const run = ++sequence, k = editor();
-    button.hidden = box.hidden = true;
+    button.hidden = box.hidden = true; box.classList.remove("on");   // on: more than the hint, so it shows beside the molecule too
     if (panel.hidden || !k?.editor) return;
     const sel = k.editor.selection() || {}, st = k.editor.struct();
     const bonds = sel.bonds || [], b = bonds.length === 1 && st.bonds.get(bonds[0]);
@@ -214,10 +228,10 @@ export function fragmentPreview(editor, h, /** @type {(bids:number[], at:{x:numb
       const cuts = await cutsOf(mf);
       if (run !== sequence) return;
       if (Array.isArray(cuts) && cuts.length) h.table(cutsTable(cuts, names, h.num, h.t));
-      else list.textContent = h.t(cuts ? "draw.cut.none" : "draw.frag.off");
+      else box.classList.add("on"), list.textContent = h.t(cuts ? "draw.cut.none" : "draw.frag.off");
     };
     if (!b || !ids.includes(b.begin) || !ids.includes(b.end)) return;
-    button.hidden = false;
+    button.hidden = false; box.classList.add("on");
     button.onclick = async () => {
       const current = k.editor.selection()?.bonds;
       if (run !== sequence || current?.length !== 1 || current[0] !== bonds[0] || h.pieceMolfile(ids) !== mf) return;

@@ -4,14 +4,16 @@
 //! point left out or kept with a doubtful response, a unit that differs, the range, a limit not computed) is a line of `log`; outliers only on the
 //! user's `exclude`. Bytes in, text out: `flow run` and `flowcal`.
 
+#[path = "curve_ratio.rs"]
+pub(super) mod ratio;
+
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::value_state::under_loq;
 
-use super::curve_read::{
-    bad_param, parse_responses, settings, standards_of, Resp, Settings, Skipped, Std,
-};
+use super::curve_params::{bad_param, settings, Settings};
+use super::curve_read::{parse_responses, standards_of, Resp, Skipped, Std};
 use super::curve_write::{
     accuracy, limits, opt_csv, opt_str, sn_limit, write_log, write_points, Log, Point,
 };
@@ -25,7 +27,7 @@ const LOQ_SN: f64 = 10.0;
 pub const ROLES: [&str; 4] = ["standard", "qc", "sample", "blank"];
 /// The header of the concentrations CSV.
 pub const CSV_HEAD: &str =
-    "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn\n";
+    "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n";
 /// What a sample absent from the standards table is: an unknown, without level or dilution.
 static UNLISTED: Std = Std {
     sample: String::new(),
@@ -79,8 +81,8 @@ impl<'a> Run<'a> {
             }
         }
         for (a, is) in &set.istd {
-            if !analytes.contains(&is.as_str()) || !(a.is_empty() || analytes.contains(&a.as_str()))
-            {
+            let known = is.is_empty() || analytes.contains(&is.as_str());
+            if !known || !(a.is_empty() || analytes.contains(&a.as_str())) {
                 return Err(bad_param("istd", &format!("{a}|{is}")));
             }
         }
@@ -98,33 +100,18 @@ impl<'a> Run<'a> {
             log: Vec::new(),
             warn: [false; 3],
         };
-        for (a, line, why) in skipped {
-            let sample = if *why == "sum_row" { "sum" } else { "" };
+        for (a, sample, line, why) in skipped {
             run.note(a, sample, "skipped", why, &format!("line {line}"));
         }
-        for r in resp {
-            match r.peak.as_deref() {
-                Some("edge") => {
-                    run.note(&r.analyte, &r.sample, "kept", "peak_at_window_edge", "edge")
-                }
-                Some(p) => run.note(
-                    &r.analyte,
-                    &r.sample,
-                    "treated_as_no_response",
-                    "peak_status",
-                    p,
-                ),
-                None => {}
-            }
-            if let Some(v) = r.bad_snr {
-                run.note(
-                    &r.analyte,
-                    &r.sample,
-                    "snr_not_used",
-                    "snr_not_positive",
-                    &format!("{v}"),
-                );
-            }
+        run.note_peaks();
+        for t in stds.iter().filter(|t| t.dilution != 1.0) {
+            run.note(
+                &t.analyte,
+                &t.sample,
+                "applied",
+                "dilution",
+                &format!("{}", t.dilution),
+            );
         }
         for s in run.samples.clone() {
             if !stds.iter().any(|t| t.sample == s) {
@@ -177,12 +164,13 @@ impl<'a> Run<'a> {
     }
 
     /// The value state of the analyte's number in a sample and its S/N (as the responses give it, also when the peak is not used): `na` when
-    /// the responses have no row for the pair (nothing was measured), `absent` when the row is not a peak (`peak` is not `ok` or `edge`), else `detected`.
+    /// the responses have no row for the pair (nothing was measured), `absent` when the row is not a peak (`peak` is not `ok` or `edge`), else `detected`
+    /// (also several peaks, which give no number).
     fn value(&self, a: &str, s: &str) -> (&'static str, Option<f64>) {
         match self.peak(a, s) {
             None => ("na", None),
             Some(r) => (
-                if r.signal.is_some() {
+                if r.signal.is_some() || r.several > 0 {
                     "detected"
                 } else {
                     "absent"
@@ -194,8 +182,14 @@ impl<'a> Run<'a> {
 
     fn response(&self, a: &str, istd: Option<&str>, s: &str) -> Response {
         let sig = self.peak(a, s).and_then(|r| r.signal);
+        let many = |a: &str| self.peak(a, s).is_some_and(|r| r.several > 0);
+        let none = if many(a) || istd.is_some_and(many) {
+            "several_peaks"
+        } else {
+            "no_response"
+        };
         let Some(is) = istd else {
-            return (sig, None, sig.ok_or("no_response"));
+            return (sig, None, sig.ok_or(none));
         };
         // an internal-standard peak the user left out gives no ratio
         let isig = (self
@@ -203,7 +197,8 @@ impl<'a> Run<'a> {
             .filter(|_| self.set.user_excluded(is, s).is_none()))
         .and_then(|r| r.signal);
         let y = match (sig, isig) {
-            (None, _) => Err("no_response"),
+            (None, _) => Err(none),
+            (_, None) if none == "several_peaks" => Err(none),
             (_, Some(i)) if i <= 0.0 => Err("no_istd"),
             (_, None) => Err("no_istd"),
             (Some(v), Some(i)) => Ok(v / i),
@@ -303,6 +298,7 @@ impl<'a> Run<'a> {
             .collect();
         self.limits(o, a, f, &sn_pts);
         write_points(o, &points, f.map(|f| (f, range)));
+        self.write_ratios(o, a);
         o.raw("}");
         for s in self.samples.clone() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
@@ -330,6 +326,7 @@ impl<'a> Run<'a> {
         }
         let (sig, isig, y) = self.response(a, istd, s);
         let back = match (f, y) {
+            (_, Err("several_peaks")) => Err("several_peaks"), // what to correct, also when the line then has too few standards
             (None, _) => Err("no_curve"),
             (_, Err(r)) => Err(r),
             (Some(f), Ok(y)) => f.inverse_on(y, range.0, range.1).ok_or("no_root"),
@@ -339,8 +336,7 @@ impl<'a> Run<'a> {
             .find(|p| p.std.sample == s)
             .and_then(|p| p.out);
         // a QC or unknown the user left out (even with no standards row): the number stays, the note and the log say it
-        let why = self.set.user_excluded(a, s);
-        let why = why.filter(|_| t.role != "standard");
+        let why = (self.set.user_excluded(a, s)).filter(|_| t.role != "standard");
         if let Some(why) = &why {
             self.note(a, s, "excluded", "excluded_by_user", why);
         }
@@ -389,6 +385,7 @@ impl<'a> Run<'a> {
         csv.push_str(state);
         csv.push(',');
         csv.push_str(&opt_csv(sn));
+        self.ratio(a, s).csv(csv);
         csv.push('\n');
     }
 }
@@ -446,49 +443,15 @@ pub fn curve_text(
     o.raw("],\"log\":");
     write_log(&mut o, &run.log);
     o.raw("}\n");
-    Ok((o.0, csv, warnings(&run)))
-}
-
-fn warnings(run: &Run<'_>) -> Vec<String> {
-    let excluded = run.log.iter().any(|l| l.choice == "excluded");
-    let unlisted = run.log.iter().any(|l| l.reason == "not_in_standards");
-    let reason = |r: &str| run.log.iter().any(|l| l.reason == r);
-    let not_positive = reason("response_not_positive");
-    let (edge, unit) = (reason("peak_at_window_edge"), reason("unit_differs"));
-    let keys = [
-        "warn.flow.curve.failed",
-        "warn.flow.curve.excluded",
-        "warn.flow.curve.range",
-        "warn.flow.curve.noResponse",
-        "warn.flow.curve.unlisted",
-        "warn.flow.curve.missingConcentration",
-        "warn.flow.curve.notPositive",
-        "warn.flow.curve.edge",
-        "warn.flow.curve.unit",
-        "warn.flow.curve.ambiguous",
-    ];
-    let on = [
-        run.warn[0],
-        excluded,
-        run.warn[1],
-        run.warn[2],
-        unlisted,
-        reason("missing_concentration"),
-        not_positive,
-        edge,
-        unit,
-        reason("ambiguous_root"),
-    ];
-    keys.iter()
-        .zip(on)
-        .filter(|(_, on)| *on)
-        .map(|(k, _)| k.to_string())
-        .collect()
+    Ok((o.0, csv, limits_of_run::warnings(&run)))
 }
 
 #[cfg(test)]
 #[path = "curve_area_tests.rs"]
 mod area_tests;
+#[cfg(test)]
+#[path = "curve_guard_tests.rs"]
+mod guard_tests;
 #[path = "curve_limits.rs"]
 mod limits_of_run;
 #[cfg(test)]
@@ -497,3 +460,7 @@ mod state_tests;
 #[cfg(test)]
 #[path = "curve_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "curve_ratio_tests.rs"]
+mod ratio_tests;

@@ -5,5 +5,5 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 385024
-misura = 369021
-nota = "zlib-rs +30 KB, measured rounded to 256 B"
+misura = 396021
+nota = "with the IT-TOF reader 396,021 B locally, inside the 5 % tolerance"

@@ -89,13 +89,17 @@ fn table_filter_1_keeps_the_filled_blank_cells_and_2_is_left_alone() {
 }
 
 #[test]
-fn transitions_1_keeps_the_edge_line_and_2_measures_from_zero() {
+fn transitions_1_keeps_the_edge_line_and_2_keeps_zero() {
     let edges = ("baseline".to_string(), Value::Str("edges".to_string()));
     let (v, out, _) = migrate_params("chrom.transitions", 1, &p(&[("snr_min", 3.0)])).unwrap();
-    assert_eq!(v, 2);
+    assert_eq!(v, 3);
     assert!(out.contains(&edges));
-    // a version 2 plan that leaves the baseline out takes the default of the step (zero)
-    assert!(migrate_params("chrom.transitions", 2, &p(&[("snr_min", 3.0)])).is_none());
+    // version 2 measured from zero: its plan keeps it, a version 3 plan takes the default of the step (edges)
+    let zero = ("baseline".to_string(), Value::Str("zero".to_string()));
+    let (v, out, _) = migrate_params("chrom.transitions", 2, &p(&[("snr_min", 3.0)])).unwrap();
+    assert_eq!(v, 3);
+    assert!(out.contains(&zero) && !out.contains(&edges));
+    assert!(migrate_params("chrom.transitions", 3, &p(&[("snr_min", 3.0)])).is_none());
     // a version 1 plan that chose zero keeps it
     let given = vec![("baseline".to_string(), Value::Str("zero".to_string()))];
     let (_, out, _) = migrate_params("chrom.transitions", 1, &given).unwrap();
@@ -103,7 +107,11 @@ fn transitions_1_keeps_the_edge_line_and_2_measures_from_zero() {
 }
 
 #[test]
-fn features_detect_1_counts_max_gap_as_missed_scans_and_2_is_left_alone() {
+fn features_detect_1_counts_max_gap_as_missed_scans_and_a_saved_plan_keeps_its_areas() {
+    let zero = |mut v: Params| {
+        v.push(("area_base".to_string(), Value::Str("zero".to_string())));
+        v
+    };
     // the scan distance N of version 1 is N - 1 missed scans, never below 0
     for (old, new) in [(0.0, 0.0), (1.0, 0.0), (2.0, 1.0), (3.0, 2.0), (6.0, 5.0)] {
         let (v, out, m) = migrate_params(
@@ -112,15 +120,20 @@ fn features_detect_1_counts_max_gap_as_missed_scans_and_2_is_left_alone() {
             &p(&[("floor", 5e3), ("max_gap", old)]),
         )
         .unwrap();
-        assert_eq!((v, m.from, m.to), (2, 1, 2));
-        assert_eq!(out, p(&[("floor", 5e3), ("max_gap", new)]));
+        assert_eq!((v, m.from, m.to), (3, 1, 3));
+        assert_eq!(out, zero(p(&[("floor", 5e3), ("max_gap", new)])));
         assert!(m.renamed.is_empty());
     }
     // left out, the default of the step applies (2 at version 1, 1 at version 2: the same traces)
     let (v, out, _) = migrate_params("features.detect", 1, &p(&[("floor", 5e3)])).unwrap();
-    assert_eq!((v, out), (2, p(&[("floor", 5e3)])));
-    // a version 2 plan is not converted again
-    assert!(migrate_params("features.detect", 2, &p(&[("max_gap", 3.0)])).is_none());
+    assert_eq!((v, out), (3, zero(p(&[("floor", 5e3)]))));
+    // version 2 already counted the missed scans, but measured the areas down to zero
+    let (v, out, _) = migrate_params("features.detect", 2, &p(&[("max_gap", 3.0)])).unwrap();
+    assert_eq!((v, out), (3, zero(p(&[("max_gap", 3.0)]))));
+    // a base that is written stays, and a version 3 plan is left alone
+    let foot = vec![("area_base".to_string(), Value::Str("foot".to_string()))];
+    assert_eq!(migrate_params("features.detect", 2, &foot).unwrap().1, foot);
+    assert!(migrate_params("features.detect", 3, &p(&[("max_gap", 3.0)])).is_none());
     // the name of a `--set` is not changed
     assert_eq!(migrate_name("features.detect", 1, "max_gap"), None);
 }

@@ -11,6 +11,9 @@ use mzlab_wasm::external::{ExternalReader, Module};
 
 mod common;
 use common::shimadzu::*;
+use common::shimadzu_ittof::{lcd_ittof, lcd_ittof_of, MS};
+use common::shimadzu_pda::pda;
+use common::shimadzu_qtof::*;
 
 /// The session of the module as the `Module` the engine sees (what `JsModule` does through the JS functions).
 struct ViaSession {
@@ -28,6 +31,8 @@ impl Module for ViaSession {
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> { self.s.scan_header(self.h, c, k) }
     fn chromatograms(&mut self, c: usize) -> Result<String> { self.s.chromatograms(self.h, c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> { self.s.dad_map(self.h, c) }
+    fn dad_data(&mut self, c: usize) -> Result<Option<Vec<u8>>> { self.s.dad_data(self.h, c) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
 }
@@ -92,6 +97,12 @@ fn same(name: &str, b: &[u8]) -> (String, String) {
     );
     let (ta, td) = (traces(&mut ext), traces(&mut *direct));
     assert_eq!(ta, td, "{name}: the chromatograms differ");
+    let map = |l: &mut dyn Reader| l.dad_map(0).unwrap();
+    assert_eq!(
+        map(&mut ext),
+        map(&mut *direct),
+        "{name}: the UV map differs"
+    );
     (a, ta)
 }
 
@@ -118,4 +129,28 @@ fn an_lc_ms_lcd_is_the_same_through_the_session() {
 fn a_triple_quadrupole_lcd_is_the_same_through_the_session() {
     let (_, t) = same("q.lcd", &lcd_tlm(5));
     assert!(t.contains("SRM SIC Q1=176.1 Q3=159.1"), "{t}");
+}
+
+#[test]
+fn a_qtof_lcd_is_the_same_through_the_session() {
+    let (a, t) = same("t.lcd", &lcd_qtof_run(RUN));
+    assert!(a.contains("<spectrumList count=\"8\""));
+    assert!(t.starts_with("TIC "), "{t}");
+}
+
+#[test]
+fn an_it_tof_lcd_is_the_same_through_the_session() {
+    let (a, t) = same("i.lcd", &lcd_ittof(4));
+    assert!(a.contains("<spectrumList count=\"12\""));
+    assert!(t.starts_with("TIC "), "{t}");
+}
+
+#[test]
+fn the_uv_of_an_lcd_is_the_same_through_the_session() {
+    let ittof = lcd_ittof_of(3, &[MS], pda(5), "");
+    for b in [lcd2020_with(3, pda(5)), lcd_qtof_with(RUN, pda(5)), ittof] {
+        let (_, t) = same("u.lcd", &b);
+        assert!(t.contains("DAD TWC "), "{t}");
+        assert!(open("u.lcd", &b).dad_map(0).unwrap().is_some());
+    }
 }

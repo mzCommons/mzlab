@@ -5,6 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::rawms2_checks::is_own;
 
 /// The old path of `attributio::review::window::ms1_window_metrics`, which needs the review settings of the attribution engine.
 #[cfg(feature = "attributio")]
@@ -159,6 +160,33 @@ pub fn fill_purity<R: ReadAt>(
     fill_purity_with(ix, polarity, scans, &LinkParams::default())
 }
 
+/// The places in the section `si` of the survey scans just before and just after each MS2 scan, of its own FAIMS voltage when it has one: the ions that pass
+/// at another voltage are not in its window.
+pub(crate) fn beside<R: ReadAt>(
+    ix: &mut Index<R>,
+    si: usize,
+    scans: &[Ms2Scan],
+) -> Result<Vec<(Option<usize>, Option<usize>)>> {
+    let (rt, ids) = {
+        let a = ix.arrays(si)?;
+        (a.rt.clone(), a.scan_ids.clone())
+    };
+    let volt = |g: usize| ix.scans.get(g).and_then(|s| s.voltage());
+    let same = |p: usize, v: Option<&str>| {
+        let of = ids.get(p).and_then(|&g| usize::try_from(g).ok());
+        v.is_none() || of.and_then(volt) == v
+    };
+    let find = |s: &Ms2Scan| {
+        let (after, v) = (rt.partition_point(|&t| t <= s.rt), volt(s.scan));
+        let first = (after.checked_sub(1), (after < rt.len()).then_some(after));
+        (
+            (0..after).rev().find(|&p| same(p, v)).or(first.0),
+            (after..rt.len()).find(|&p| same(p, v)).or(first.1),
+        )
+    };
+    Ok(scans.iter().map(find).collect())
+}
+
 /// `fill_purity` with the thresholds of `p`.
 pub fn fill_purity_with<R: ReadAt>(
     ix: &mut Index<R>,
@@ -166,21 +194,30 @@ pub fn fill_purity_with<R: ReadAt>(
     scans: &mut [Ms2Scan],
     p: &LinkParams,
 ) -> Result<()> {
-    let Some(si) = ix.section_of(1, Some(polarity)) else {
+    let Some(si) = ix.own_of(1, Some(polarity)) else {
         return Ok(());
     };
+    let near = beside(ix, si, scans)?;
     let rt = ix.arrays(si)?.rt.clone();
     let mut asks: Vec<(f64, f64, usize, bool, u32)> = Vec::new();
-    for (i, s) in scans.iter().enumerate() {
-        let after = rt.partition_point(|&t| t <= s.rt);
-        if after > 0 {
-            asks.push((s.iso.0, s.iso.1, i, true, (after - 1) as u32));
+    for (i, (s, n)) in scans.iter().zip(&near).enumerate() {
+        if let Some(p) = n.0 {
+            asks.push((s.iso.0, s.iso.1, i, true, p as u32));
         }
-        if after < rt.len() {
-            asks.push((s.iso.0, s.iso.1, i, false, after as u32));
+        if let Some(p) = n.1 {
+            asks.push((s.iso.0, s.iso.1, i, false, p as u32));
         }
     }
     asks.sortc_by(|a, b| a.0.total_cmp(&b.0));
+    let charge: Vec<u32> = scans
+        .iter()
+        .map(|s| ix.scans.get(s.scan).and_then(|x| x.charge))
+        .map(|z| {
+            z.map_or(1, |z| {
+                u32::try_from(z.unsigned_abs().clamp(1, 100)).unwrap_or(1)
+            })
+        })
+        .collect();
     let ranges: Vec<(f64, f64)> = asks.iter().map(|a| (a.0, a.1)).collect();
     // purity before / after each scan; the first window found for a scan stays
     let mut before_v: Vec<Option<f64>> = vec![None; scans.len()];
@@ -192,7 +229,7 @@ pub fn fill_purity_with<R: ReadAt>(
         let (mut own, mut total) = (0.0, 0.0);
         for j in (a..b).filter(|&j| slab.pos[j] == pos) {
             total += slab.it[j];
-            if (slab.mz[j] - prec).abs() <= tol {
+            if is_own(slab.mz[j] - prec, tol, charge[i], true) {
                 own += slab.it[j];
             }
         }
@@ -208,8 +245,7 @@ pub fn fill_purity_with<R: ReadAt>(
     })?;
     for (i, s) in scans.iter_mut().enumerate() {
         let at = |before: bool| {
-            let p = rt.partition_point(|&t| t <= s.rt);
-            let pos = if before { p.checked_sub(1) } else { Some(p) };
+            let pos = if before { near[i].0 } else { near[i].1 };
             let v = (if before { before_v[i] } else { after_v[i] })?;
             pos.and_then(|p| rt.get(p)).map(|&t| (t, v))
         };

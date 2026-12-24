@@ -6,20 +6,25 @@ use mzlab_core::error::Result;
 use mzlab_core::json::{self, round, Out, Value};
 use mzlab_lib::flowmatch::{query_id, read_spectra, Named};
 
-use crate::attributio::ms2_engine::rearrange::attribute;
+use crate::attributio::ms2_engine::rearrange::{attribute, PENALTY};
 use crate::attributio::review::explain::{
-    explain, fmt_formula, match_adduct, parse_formula, prep_ms2, too_many_subformulas, Formula,
+    explain, fmt_formula, match_adduct, parse_formula, prep_ms2, too_many_subformulas,
+    without_metal, Formula,
 };
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
+mod rank;
+use rank::{fit, scores, Evidence};
+
 /// The warning of a candidate whose ion has more sub-formulas than `max_subformulas`: kept, with no fragment explained.
 pub const WARN_SUB: &str = "warn.flow.formula.subformulas";
 
-/// One candidate formula of a `formulas/1` file with the feature it belongs to.
+/// One candidate formula of a `formulas/1` file with the feature it belongs to and its score there (mass error and isotope pattern), when the file has one.
 struct Cand {
     feature: String,
     formula: String,
+    ms1: Option<f64>,
 }
 
 fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
@@ -39,6 +44,10 @@ fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
                     all.push(Cand {
                         feature: id.to_string(),
                         formula: formula.to_string(),
+                        ms1: c
+                            .get("score")
+                            .and_then(Value::f64)
+                            .filter(|m| (0.0..=1.0).contains(m)),
                     });
                 }
             }
@@ -54,11 +63,16 @@ struct Explained {
     ppm: f64,
     frac: f64,
     decoy: Option<f64>,
+    fit: f64,
     score: f64,
     too_many: bool,
     // m/z and intensity of the peak, formula, theoretical m/z, ppm, loss, hydrogens moved
-    frags: Vec<(f64, f64, String, f64, f64, String, i32)>,
+    frags: Vec<Frag>,
+    no_metal: Vec<Frag>,
 }
+
+/// m/z, intensity, formula, theoretical m/z, ppm, loss, hydrogen shift
+type Frag = (f64, f64, String, f64, f64, String, i32);
 
 /// A candidate whose ion fits but whose sub-formula grid is over `max_subformulas`: kept with no fragment and the warning, as `subformula`
 /// does, never dropped in silence; any other reason `attribute` gives nothing stays a candidate that is not listed.
@@ -73,9 +87,11 @@ fn over_the_limit(fd: &Formula, prec: f64, pol: &str, s: &ReviewSettings) -> Opt
         ppm: am.ppm,
         frac: 0.0,
         decoy: None,
+        fit: 0.0,
         score: 0.0,
         too_many: true,
         frags: vec![],
+        no_metal: vec![],
     })
 }
 
@@ -116,10 +132,13 @@ fn run_candidate(
             ion: a.ion_formula,
             ppm,
             frac: a.frac_explained,
-            decoy: None,
-            score: a.score,
+            // the shifted peaks are assigned without moving hydrogens
+            decoy: Some(explain(Some(&fd), prec, pol, peaks, s).decoy_frac),
+            fit: 0.0,
+            score: 0.0,
             too_many: false,
             frags,
+            no_metal: vec![],
         });
     }
     let e = explain(Some(&fd), prec, pol, peaks, s);
@@ -151,10 +170,34 @@ fn run_candidate(
         ppm: e.ion_ppm,
         frac: e.frac_expl,
         decoy: Some(e.decoy_frac),
-        score: e.frac_expl,
+        fit: 0.0,
+        score: 0.0,
         too_many: e.too_many,
         frags,
+        no_metal: vec![],
     })
+}
+
+/// `rank::fit` of the peaks a candidate explains; a hydrogen moved costs as in `rearrange`.
+fn fit_of(x: &Explained, peaks: (&[f64], &[f64]), ppm_frag: f64) -> f64 {
+    let hits: Vec<_> = peaks
+        .0
+        .iter()
+        .zip(peaks.1)
+        .map(|(m, y)| {
+            let f = x.frags.iter().find(|f| f.0 == *m);
+            (*y, f.map(|f| (f.4, 1.0 - PENALTY * f64::from(f.6.abs()))))
+        })
+        .collect();
+    fit(&hits, ppm_frag)
+}
+
+fn evidence_of(c: &Cand, x: &Explained) -> Evidence {
+    Evidence {
+        fit: x.fit,
+        decoy: x.decoy.unwrap_or(0.0),
+        ms1: c.ms1,
+    }
 }
 
 fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
@@ -174,13 +217,28 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
         .num(round(x.frac, 4));
     o.raw(",\"decoy_frac\":")
         .opt(x.decoy.map(|d| round(d, 4)))
+        .raw(",\"fit\":")
+        .num(round(x.fit, 4))
+        .raw(",\"ms1_score\":")
+        .opt(c.ms1.map(|m| round(m, 4)))
         .raw(",\"score\":")
         .num(round(x.score, 4));
     if x.too_many {
         o.raw(",\"warning\":").str(WARN_SUB);
     }
     o.raw(",\"fragments\":[");
-    for (k, f) in x.frags.iter().enumerate() {
+    write_fragments(o, &x.frags);
+    o.raw("]");
+    if !x.no_metal.is_empty() {
+        o.raw(",\"fragments_without_metal\":[");
+        write_fragments(o, &x.no_metal);
+        o.raw("]");
+    }
+    o.raw("}");
+}
+
+fn write_fragments(o: &mut Out, frags: &[Frag]) {
+    for (k, f) in frags.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"mz\":")
             .num(round(f.0, 5))
@@ -198,7 +256,33 @@ fn write_explained(o: &mut Out, c: &Cand, x: &Explained) {
             .int(f.6 as i64)
             .raw("}");
     }
-    o.raw("]}");
+}
+
+/// The peaks no fragment explains that fit an ion without the Na or K of the precursor: listed apart, not counted in the score.
+fn add_no_metal(
+    x: &mut Explained,
+    fd: &Formula,
+    prec: f64,
+    pol: &str,
+    peaks: (&[f64], &[f64]),
+    s: &ReviewSettings,
+) {
+    let Some(am) = match_adduct(fd, prec, pol).filter(|_| !x.too_many) else {
+        return;
+    };
+    let (mz, it): (Vec<f64>, Vec<f64>) = peaks
+        .0
+        .iter()
+        .zip(peaks.1)
+        .filter(|(m, _)| !x.frags.iter().any(|f| f.0 == **m))
+        .map(|(m, y)| (*m, *y))
+        .unzip();
+    let hits = without_metal(&am.ion, &am.adduct, &mz, s.ppm_frag, s.max_subformulas);
+    x.no_metal = hits
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, h)| h.map(|h| (mz[i], it[i], h.formula, h.mz_th, h.ppm, h.loss, 0)))
+        .collect();
 }
 
 /// `formula.ms2`: every candidate formula whose ion fits the precursor of a spectrum explains its cleaned peaks with sub-formulas.
@@ -231,8 +315,24 @@ pub fn ms2_text(
         let mut found: Vec<(&Cand, Explained)> = cands
             .iter()
             .filter(|_| !m.is_empty())
-            .filter_map(|c| run_candidate(alg, c, sp.prec, pol, (&m, &y), &s).map(|x| (c, x)))
+            .filter_map(|c| {
+                let mut x = run_candidate(alg, c, sp.prec, pol, (&m, &y), &s)?;
+                x.fit = fit_of(&x, (&m, &y), s.ppm_frag);
+                add_no_metal(
+                    &mut x,
+                    &parse_formula(&c.formula),
+                    sp.prec,
+                    pol,
+                    (&m, &y),
+                    &s,
+                );
+                Some((c, x))
+            })
             .collect();
+        let evidence: Vec<Evidence> = found.iter().map(|(c, x)| evidence_of(c, x)).collect();
+        for ((_, x), score) in found.iter_mut().zip(scores(&evidence, m.len())) {
+            x.score = score;
+        }
         found.sortc_by(|a, b| {
             b.1.score
                 .total_cmp(&a.1.score)

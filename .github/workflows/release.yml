@@ -146,7 +146,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       # A bundle saved while a source failed is dropped here and rebuilt (LIB-PACK-PARTIAL).
       - name: Validate the restored library files
         id: cached
@@ -178,6 +178,9 @@ jobs:
         with:
           path: .libextra-cache
           key: libextra-${{ steps.pin.outputs.extra }}
+      - name: Install RDKit (InChIKeys of the GNPS records that have only a SMILES; build time only)
+        if: steps.cached.outputs.hit != 'true'
+        run: python -m pip install --require-hashes -r tools/requirements-libraries.txt
       - name: Build the packages and the catalog (a network failure only warns, the site is published without packages)
         if: steps.cached.outputs.hit != 'true'
         run: |
@@ -225,7 +228,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       - name: Restore the suspect index from the cache (pinned CC BY sources, never committed)
         id: suscache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -304,6 +307,9 @@ jobs:
         with:
           path: site/static/insilico
           key: insilico-${{ steps.pin.outputs.fonti }}-${{ hashFiles('crates/mzlab-cli/src/insilico_pack.rs', 'crates/mzlab-feat/src/flow_insilico.rs', 'crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs', 'tools/pubchemlite_pacchetto.py', 'Cargo.lock') }}
+      # after the caches are saved and before the manifest: only the zips of the release lose the second copy, the published site keeps it
+      - name: One form of each library in the zips (SITE-ZIP-LIB-ONCE)
+        run: python tools/ci_pages_lib.py one-form
       - name: Record the .wasm modules in static/build.json (they are in place now)
         run: python3 tools/build_site.py --build-json
       # The same steps as pages.yml (build job): a release ships exactly the site that would be published.
@@ -576,6 +582,8 @@ jobs:
           one mzlab-cli-macos-x86_64 'mzlab-cli-*-macos-x86_64' mzlab-cli-macos-x86_64
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one mzlab-cli-windows-aarch64 'mzlab-cli-*-windows-aarch64.exe' mzlab-cli-windows-aarch64.exe
+          # a compressed copy of each (less than half the download); the plain names stay for scripts that already fetch them
+          python3 tools/package_indexes.py pack --dist dist
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
           # The libraries for an app with no internet: the folder static/librerie/ of the site, stored (the pieces are already compressed).
           mkdir lib-zip && unzip -q "dist/${p}sito.zip" 'static/librerie/*' -d lib-zip
@@ -592,6 +600,8 @@ jobs:
             one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"
             one mzlab-desktop-Windows-arm64 '*.exe.sig' "${p}Windows-ARM64.exe.sig"
             one mzlab-desktop-Linux '*.AppImage.sig' "${p}Linux.AppImage.sig"
+            one mzlab-desktop-Linux '*.deb.sig' "${p}Linux.deb.sig"
+            cp "$(find pezzi/mzlab-desktop-Windows -type f -name 'mzlab-portable.zip.sig')" "dist/${p}Windows-portable.zip.sig"
             python3 tools/updater_manifest.py --tag "$TAG" --repo "$GITHUB_REPOSITORY" --dist dist > dist/latest.json
           else
             echo "::warning::no updater signatures: the installers of this release cannot install new versions by themselves"

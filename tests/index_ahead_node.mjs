@@ -43,7 +43,7 @@ function world({ two = false } = {}) {
       try {
         const r = await Promise.race([g.p.then(() => "go"), new Promise(res => pending.set(j.name, () => res("cut")))]);
         if (r === "cut") { idx.delete(j.part); return { ok: false, reason: "cancelled" }; }
-        j.onProgress({ frac: 1 }); return { ok: true, stats: { missing: 0, cause: "" } };
+        j.onProgress({ frac: 1 }); return { ok: true, stats: { missing: 0, cause: "" }, told: "traces" };
       } finally { live--; pending.delete(j.name); }
     },
     cancel: name => { cancels++; const c = pending.get(name); if (c) c(); },
@@ -88,7 +88,7 @@ const nothing = (w, key = "k") => {      // everything of dataset `key` is freed
   assert.deepStrictEqual([...w.idx.keys()], ["nat~k~1~pre.mzidx"], "built before Open");
   const before = w.idx.get("nat~k~1~pre.mzidx");
   const got = await w.ahead.adopt("S (FILE _1).mzML", w.stub(1));
-  assert.deepStrictEqual(got, { missing: 0, cause: "" });
+  assert.deepStrictEqual(got, { missing: 0, cause: "", told: "traces" });
   assert.deepStrictEqual([...w.idx.keys()], ["S (FILE _1).mzML.mzidx"], "moved to the final name, nothing left under the neutral one");
   assert.strictEqual(w.idx.get("S (FILE _1).mzML.mzidx"), before, "the very same bytes, not rebuilt or copied");
   assert.strictEqual(w.builds(), 1, "one build in all"); assert.deepStrictEqual(w.ahead.stats, { built: 1, adopted: 1, missed: 0, atOpen: 0, opened: 1, rebound: 1 });
@@ -254,7 +254,7 @@ const noSlots = (w, why) => { assert.strictEqual(w.eng.slots.size, 0, why + ": n
   const w = world(); const r = w.run(1); await tick(); w.gate("nat~k~1~pre").go(); await r; w.fail.promote = "any";
   assert.strictEqual(await w.ahead.adopt("F.mzML", w.stub(1)), null); noSlots(w, "move failed"); assert.strictEqual(w.idx.size, 0);
 }
-{ // a new session ("reset": close_all + gate clear) between the build and Open: the slot is gone, the rename frees what is left and says no; lrOpen opens the index as before
+{ // a new session ("reset": `newSession`) between the build and Open: the slot is gone, the rename frees what is left and says no; lrOpen opens the index as before
   const w = world(); const r = w.run(1); await tick(); w.gate("nat~k~1~pre").go(); await r; w.eng.slots.clear(); w.openGate.clear();
   assert.ok(await w.ahead.adopt("R.mzML", w.stub(1)), "the index is still adopted"); assert.strictEqual(w.ahead.stats.rebound, 0); noSlots(w, "reset");
   assert.strictEqual(w.aheadSlots.taken(1000001, false), false);

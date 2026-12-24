@@ -119,7 +119,12 @@ fn three_libraries_are_the_union_of_the_three_searches() {
 fn more_than_sixteen_libraries_are_refused() {
     let one = synth_set(1, 3, 6);
     let libs: Vec<_> = (0..17).map(|_| open(&one)).collect();
-    assert_eq!(LibSet::new(libs).err().unwrap().key, "lib.err.tooLarge");
+    let e = LibSet::new(libs).err().unwrap();
+    assert_eq!(e.to_string(), "err.lib.tooMany n=17 max=16");
+    // the files are counted before any is opened: these do not exist
+    let paths = vec![std::path::PathBuf::from("none.mzlib"); 17];
+    let e = mzlab_lib::libmatch_req::match_files(&paths, "{}").unwrap_err();
+    assert_eq!(e.to_string(), "err.lib.tooMany n=17 max=16");
 }
 
 #[test]
@@ -153,4 +158,40 @@ fn the_sidecar_groups_the_same_spectrum_found_in_two_libraries() {
     let (_, plain) = three();
     let hits = plain.identity(&q, &IDO, frag, plain.all()).unwrap();
     assert_eq!(hits.iter().filter(|h| h.hit.prec == s.prec).count(), 2);
+}
+
+/// A filter that few spectra pass: the analogues are chosen among those it admits, so the cut of the candidates never hides one behind the spectra it excludes.
+#[test]
+fn a_filter_is_applied_before_the_cut_of_the_analogue_candidates() {
+    let base = synth_set(11, 40, 14)
+        .into_iter()
+        .find(|s| s.pol > 0 && s.mz.len() >= 10)
+        .unwrap();
+    // thirty close relatives and three weaker ones (two peaks moved): only the weaker ones are of the adduct that the filter asks for
+    let spectra: Vec<Spectrum> = (0..33)
+        .map(|k| {
+            let mut s = base.clone();
+            s.prec += 14.0 + 0.5 * k as f64;
+            s.meta.adduct = if k < 30 { "[M+H]+" } else { "[M+NH4]+" }.into();
+            if k >= 30 {
+                s.mz[0] += 0.31;
+                s.mz[1] += 0.31;
+            }
+            s
+        })
+        .collect();
+    let set = LibSet::new(vec![open(&spectra)]).unwrap();
+    let q = Query::new(base.prec, 1, &base.mz, &base.it).unwrap();
+    let rare = |lib: u16, i: u32| {
+        let meta = set.lib(lib as usize).unwrap().meta(i).unwrap();
+        meta.adduct == "[M+NH4]+"
+    };
+    let o = AnalogOpts {
+        candidates: 10,
+        ..AnalogOpts::default()
+    };
+    assert_eq!(set.analogs(&q, &o, set.all()).unwrap().len(), 10);
+    let got = set.analogs_where(&q, &o, set.all(), &rare).unwrap();
+    assert_eq!(got.len(), 3);
+    assert!(got.iter().all(|h| rare(h.lib, h.index)));
 }

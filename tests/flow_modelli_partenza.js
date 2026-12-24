@@ -16,7 +16,13 @@ eq(F.TEMPLATES.filter(t => !t.more).map(t => t.id), ["tp", "table", "lrtable", "
 eq(F.TEMPLATES.filter(t => t.more).map(t => t.id), ["bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"]);
 {
   const by = id => F.templatePlan(reg, F.TEMPLATES.find(t => t.id === id));
-  eq(["formula.ms1", "spectra.match", "annot.level"].every(x => F.findStep(by("identify"), x)), true);
+  eq(["formula.ms1", "table.match", "annot.level"].every(x => F.findStep(by("identify"), x)), true);
+  // the level step takes the formulas of the plan, in either order of adding (the port is optional, Level 4 needs it)
+  for (const id of ["identify", "targeted"]) { const p = by(id); eq(F.findStep(p, "annot.level").in.formulas, F.findStep(p, "formula.ms1").id + ".formulas"); }
+  for (const order of [["formula.ms1", "annot.level"], ["annot.level", "formula.ms1"]]) {
+    const p = F.basePlan(reg); for (const s of ["spectra.match", ...order]) F.addStep(p, reg, s);
+    eq(F.findStep(p, "annot.level").in.formulas, F.findStep(p, "formula.ms1").id + ".formulas");
+  }
   eq(["tp.generate", "tp.link"].every(x => F.findStep(by("tp"), x)), true);
   eq(F.hasAddons(by("table")), false);
   const series = by("tpseries");

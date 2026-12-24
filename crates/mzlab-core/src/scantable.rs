@@ -1,6 +1,6 @@
 //! The scan table of an mzML: what `mzlab/reader/mzml.py` (`Run._index`, `_read_header`, `_link_parents`) reads from the headers of the
-//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. The data arrays are never decoded: only the
-//! header of each spectrum (up to `<binaryDataArrayList`) is read. Text is searched as the Python regular expressions do, without a
+//! spectra, written as the compact JSON rows of `SCAN_COLUMNS` that the `.mzidx` stores. Only the
+//! header of each spectrum (up to `<binaryDataArrayList`) is read; a file that names no analyzer also has a few spectra decoded (`resolution`). Text is searched as the Python regular expressions do, without a
 //! regex engine (it would cost size in the WASM).
 
 use std::sync::Arc;
@@ -11,6 +11,10 @@ use crate::estimate;
 use crate::idxread::ReadAt;
 use crate::readers::Position;
 use head_read::read_head;
+
+mod resolution;
+pub use resolution::FROM_DATA;
+pub(crate) use resolution::{reader_names_it, IMAGE_CURRENT};
 
 const ANALYZERS: [&str; 6] = ["FTMS", "ITMS", "TOFMS", "ASTMS", "TQMS", "SQMS"];
 
@@ -95,7 +99,7 @@ pub struct Row {
     pub profile: bool,
     parent: Option<usize>,
     res: Option<f64>,
-    /// The analyzer: one of `ANALYZERS`, or `?`.
+    /// The analyzer: one of `ANALYZERS`, `FROM_DATA`, or `?`.
     pub an: &'static str,
     /// The native id, the same allocation as the key of `Rows::level_of`.
     pub native: Arc<str>,
@@ -139,6 +143,10 @@ pub struct Table {
     pub window: Option<(f64, f64)>,
     /// Scans the file declares in `<spectrumList count>` less the optical (DAD) spectra it holds (0 when it does not say); a short count may also be a closed file with an incorrect count.
     pub declared: usize,
+    /// Where the optical (DAD) spectra of the list start and end: they are not rows.
+    pub optical: Vec<(u64, u64)>,
+    /// No scan of the file states a retention time: every `rt` is a 0 that stands for "not stated".
+    pub no_times: bool,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -168,8 +176,9 @@ impl Table {
             format!(",\"scan_window\":[{a:?},{b:?}]")
         });
         let list = crate::chromlist::run_part(self.chromatograms.as_deref());
+        let untimed = ["", ",\"no_times\":true"][usize::from(self.no_times)];
         format!(
-            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}}}",
+            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}}}",
             self.nce, self.hr1, self.n_chromatograms
         )
     }
@@ -178,7 +187,7 @@ impl Table {
 /// The scan type of a spectrum, from the CV term of its header (`MS:1000341` precursor ion, `MS:1000326` constant neutral loss, `MS:1000325`
 /// constant neutral gain, `MS:1000789` enhanced multiply charged `EMC`, `MS:1000790` time-delayed fragmentation `TDF`, `MS:1000791` enhanced resolution `ER`) or, when the
 /// header says nothing, from a Thermo filter token (`pr`, `cnl`, `cng`). Never from a name.
-pub(crate) fn kind_of(has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
+fn kind_of(has: impl Fn(&str) -> bool, filter: &str) -> Option<&'static str> {
     const TERMS: [(&str, &str); 6] = [
         ("MS:1000341", "PREC"),
         ("MS:1000326", "NL"),
@@ -242,7 +251,7 @@ fn precursor_of(st: &crate::spechead::Stage, refer: Option<Arc<str>>) -> Prec {
 }
 
 /// `_filter_path`: `(\d+\.\d+)@([a-z]+)(\d+\.\d+)` (case-insensitive) in a Thermo filter string.
-fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
+pub(crate) fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
     if !f.contains('@') {
         return None;
     }
@@ -344,6 +353,9 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         .map(|n| n.to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join(" ");
+    if names.iter().any(|n| n == FROM_DATA) {
+        return FROM_DATA;
+    }
     let n_q = low.matches("quadrupole").count();
     // an FT-ICR cell (MS:1000079 "fourier transform ion cyclotron resonance mass spectrometer") is high resolution like the Orbitrap,
     // also behind a quadrupole (Q-FT-ICR) or a linear trap
@@ -351,6 +363,8 @@ fn analyzer_from_components(names: &[String]) -> &'static str {
         "FTMS"
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS"
+    } else if low.contains(IMAGE_CURRENT) {
+        "FTMS"
     } else if n_q >= 2 {
         "TQMS"
     } else if low.contains("ion trap") {
@@ -387,7 +401,7 @@ pub(crate) fn hr_of(rows: &[(&'static str, Option<f64>)]) -> bool {
         }
     }
     match best.0 {
-        "FTMS" | "TOFMS" | "ASTMS" => true,
+        "FTMS" | "TOFMS" | "ASTMS" | FROM_DATA => true,
         "?" => {
             let mut res: Vec<f64> = rows
                 .iter()
@@ -486,21 +500,17 @@ mod listed_check;
 mod rows;
 #[cfg(test)]
 mod tests_activations;
+mod undeclared;
 
 pub use guess::HrGuess;
 pub use json::Columns;
 use rows::Head;
 pub(crate) use rows::Rows;
 
-/// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
+/// The terms of a spectrum of the optical detector: `MS:1000804` and its children emission and absorption.
+const OPTICAL: [&str; 3] = ["MS:1000804", "MS:1000805", "MS:1000806"];
+
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"]
-        .iter()
-        .any(|t| find(h, t).is_some())
-    {
-        rows.optical_spectrum();
-        return;
-    }
     // a header is nearly always valid UTF-8: the plain check first, the lossy copy only for a damaged one
     match std::str::from_utf8(h) {
         Ok(text) => rows.spectrum(a, b, text),
@@ -657,13 +667,23 @@ pub fn read<R: ReadAt>(r: &mut R, size: u64) -> Result<Table> {
     read_in(r, size, None)
 }
 
+/// `read` as the headers are written, without the two looks at the peaks (`undeclared`): for a reader that only takes the spans and the header fields; with what it lost.
+pub fn read_written<R: ReadAt>(r: &mut R, size: u64) -> Result<Counted> {
+    let mut src = Source {
+        r,
+        size,
+        spare: Vec::new(),
+    };
+    counted(&mut src, None)
+}
+
 /// `read` that refuses in order (`error.memoryBudget`, phase `table`) when the rows would not fit in `budget`: the estimate (`stima`) is made from the
 /// count of the spectra in the index of offsets before the first row is kept, or from the progress of the walk when the file has no index.
 pub fn read_in<R: ReadAt>(r: &mut R, size: u64, budget: Option<&MemBudget>) -> Result<Table> {
     Ok(read_counted(r, size, budget)?.0)
 }
 
-pub(crate) type Counted = (Table, crate::readers::Losses);
+pub type Counted = (Table, crate::readers::Losses);
 
 /// Preserve the reason for a short count for both immediate and deferred upload metadata.
 pub(crate) fn read_counted<R: ReadAt>(
@@ -676,7 +696,17 @@ pub(crate) fn read_counted<R: ReadAt>(
         size,
         spare: Vec::new(),
     };
-    let mut rows = Rows::with(read_head(&mut src)?);
+    let (mut table, losses) = counted(&mut src, budget)?;
+    undeclared::mark_lock_mass(&mut src, &mut table);
+    undeclared::name_functions(&mut table.rows);
+    resolution::from_data(&mut src, &mut table);
+    Ok((table, losses))
+}
+
+/// The table of the headers alone, and what the read lost.
+fn counted<R: ReadAt>(src: &mut Source<'_, R>, budget: Option<&MemBudget>) -> Result<Counted> {
+    let size = src.size;
+    let mut rows = Rows::with(read_head(src)?);
 
     // the spans of the spectra
     let offs = src.offsets()?;
@@ -688,7 +718,7 @@ pub(crate) fn read_counted<R: ReadAt>(
     }
     // each header becomes its row as soon as it is read: keeping the headers of every spectrum (about 1.5 KB each) would hold hundreds of MB
     let listed = match &offs {
-        Some(o) => read_listed(&mut src, o, &mut rows)?,
+        Some(o) => read_listed(src, o, &mut rows)?,
         None => None,
     };
     let last_end = match listed {
@@ -696,14 +726,14 @@ pub(crate) fn read_counted<R: ReadAt>(
         None => {
             // a list set aside (`listed_check`) may have filled rows already
             if offs.is_some() {
-                rows = Rows::with(read_head(&mut src)?);
+                rows = Rows::with(read_head(src)?);
             }
-            read_walked(&mut src, &mut rows, budget)?
+            read_walked(src, &mut rows, budget)?
         }
     };
     // the tail follows the last complete spectrum: the headers it holds go to the index (`chromlist`), and the table counts them
     let chroms = crate::mzmlhead::Mzml::new(&mut *src.r, size).chromatograms(last_end)?;
-    let odd = rows.odd;
+    let odd = rows.odd_rows();
     let (table, damaged) = finished(rows.finish(chroms.len(), Some(chroms)));
     let read = table.rows.len();
     let cause = if read < table.declared && src.mzml_closed(last_end)? {
@@ -711,8 +741,9 @@ pub(crate) fn read_counted<R: ReadAt>(
     } else {
         crate::readers::TRUNCATED
     };
-    let losses =
-        crate::readers::Losses::of(table.declared, read, cause).with_damaged(damaged + odd, 0);
+    let losses = crate::readers::Losses::of(table.declared, read, cause)
+        .with_damaged(damaged + odd, 0)
+        .with_no_times(table.no_times);
     Ok((table, losses))
 }
 
@@ -737,6 +768,8 @@ fn finished(mut t: Table) -> (Table, usize) {
 mod tests_header;
 #[cfg(test)]
 mod tests_listed;
+#[cfg(test)]
+pub(crate) mod tests_undeclared;
 #[cfg(test)]
 mod tests_variants;
 #[cfg(test)]

@@ -29,6 +29,8 @@ const TIME_WORDS: [(&str, &str); 22] = [
 
 /// Words that make a neighbouring duration something else than a sampling time: `30min_gradient`, `gradient_30min`, `rt_5min`.
 const NOT_SAMPLING: [&str; 6] = ["gradient", "grad", "method", "runtime", "rt", "retention"];
+/// Extensions of the files of the makers that stay in a sample name when two files of the folder share the rest of it.
+const MAKER_EXTENSIONS: [&str; 6] = ["wiff", "wiff2", "raw", "d", "dam", "cdf"];
 /// Words that say the name holds a plate position, so `d1` is a well and not a day.
 const WELL_CONTEXT: [&str; 3] = ["plate", "well", "wells"];
 
@@ -105,12 +107,20 @@ fn number_ends(s: &[char], i: usize, p_point: bool) -> impl Iterator<Item = usiz
 }
 
 /// The start of the name and every position after a separator or an opening parenthesis (`RET (3h)`).
-fn after_prefix(s: &[char]) -> impl Iterator<Item = usize> + '_ {
+pub(super) fn after_prefix(s: &[char]) -> impl Iterator<Item = usize> + '_ {
     std::iter::once(0).chain(
         (0..s.len())
             .filter(|&i| is_sep(s[i]) || s[i] == '(')
             .map(|i| i + 1),
     )
+}
+
+/// True when the rest of the name from `i` is one maker extension: `t5.wiff.mzML` is shown as `t5.wiff`, and its time is still 5 min.
+fn is_extension(s: &[char], i: usize) -> bool {
+    s.get(i) == Some(&'.')
+        && MAKER_EXTENSIONS
+            .iter()
+            .any(|x| s.len() == i + 1 + x.len() && starts(s, i + 1, x))
 }
 
 /// What follows the number of a time: its unit, where the time ends, whether the unit is written and the minutes written after hours (`1 h 30`).
@@ -146,7 +156,8 @@ fn minutes_after_hours(s: &[char], j: usize, term: &dyn Fn(usize) -> bool) -> Op
 /// The unit of the time that ends at `e` (`min` when none is written), where the time ends and whether a unit is written, or None when what follows is not a time.
 fn time_tail(s: &[char], e: usize, after_t: bool) -> Option<Tail> {
     // `(` ends a time too: `t30min(2)` is the second replicate of 30 min; `)` closes `(3h)`
-    let term = |j: usize| j >= s.len() || is_sep(s[j]) || s[j] == '(' || s[j] == ')';
+    let term =
+        |j: usize| j >= s.len() || is_sep(s[j]) || s[j] == '(' || s[j] == ')' || is_extension(s, j);
     let k = skip_ws(s, e);
     for (w, unit) in TIME_WORDS {
         if w == "m" && !after_t {

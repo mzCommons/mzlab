@@ -45,7 +45,7 @@ async function isotZoom(p, tr) {
 function isotReqs(p, format) {
   const x = p._a.data[0], rt = /** @type {HTMLElement | null} */ (p.el.querySelector(".rtl"));
   const label = [String((x.f && x.f.label) || ""), rt ? String(rt.textContent).trim() : ""].filter(Boolean).join(" · ");
-  return String(p._isoFit.key).split("\n").map(r => `${r.slice(0, -1)},"format":"${format}","label":${JSON.stringify(label)}}`);
+  return p._isoFit.asked.map((/** @type {string} */ r) => `${r.slice(0, -1)},"format":"${format}","label":${JSON.stringify(label)}}`);
 }
 /** The CSV of the comparison as the engine writes it: one table per ion, a blank line between two. @param {any} p */
 async function isotCsv(p) {
@@ -54,11 +54,12 @@ async function isotCsv(p) {
   for (const r of isotReqs(p, "csv")) out.push(await ISOOVER.text(r));
   return out.join("\n");
 }
-/** Downloads the engine's workbook (`xlsx`) or figure (`svg`) of the first ion drawn; false when no comparison is drawn. @param {any} p @param {"xlsx" | "svg"} format */
+/** Downloads the engine's workbook (`xlsx`) or figure (`svg`), one file per ion drawn, named after the adduct when they are several; false when no comparison is drawn. @param {any} p @param {"xlsx" | "svg"} format */
 async function isotFile(p, format) {
-  if (!isotList(p)) return false;
-  const b = await ISOOVER.bytes(isotReqs(p, format)[0]);
-  await dl(plotName(p) + "_" + isotT("iso.tab.file", null) + "." + format, b, format === "svg" ? "image/svg+xml" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", false);
+  const list = isotList(p); if (!list) return false;
+  const name = plotName(p) + "_" + isotT("iso.tab.file", null), ions = list.map((/** @type {any} */ q) => String(q.fit.adduct).replace(/[^\w+-]/g, "")), reqs = isotReqs(p, format);
+  const files = []; for (const r of reqs) files.push(await ISOOVER.bytes(r));       // all of them before the first save: the panel may change in between
+  for (const [i, b] of files.entries()) await dl(`${name}${files.length > 1 ? "_" + ions[i] : ""}.${format}`, b, format === "svg" ? "image/svg+xml" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", false);
   return true;
 }
 /** Downloads the CSV, named like the other downloads of the panel; false when no comparison is drawn. @param {any} p */

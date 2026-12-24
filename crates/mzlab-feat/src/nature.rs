@@ -8,7 +8,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{write_value, Out, Value};
 use mzlab_core::scantable::Table;
 
-use crate::facts::file_facts;
+use crate::facts::{facts_in, file_facts};
 
 /// `Some(±1)` when the MS1 scans of the files lean one way, None for no files or an even mix; `unit` is true when every file is unit resolution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,27 +62,32 @@ pub fn one_kind(files: &[(String, i8, bool)]) -> Result<()> {
     Ok(())
 }
 
-/// `one_kind` of the series of `indexes`, each named after the file it was made from; `features.align` of `flow run` and of the browser call it.
-pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>]) -> Result<()> {
+/// `one_kind` of the series of `indexes` for a table of `polarity` (`None` = not said; `facts_in`), each named after the file it was made from; `features.align` of `flow run` and of the browser call it.
+pub fn one_kind_of<R: ReadAt>(indexes: &[Index<R>], polarity: Option<i8>) -> Result<()> {
     let files: Vec<(String, i8, bool)> = indexes
         .iter()
         .map(|ix| {
             let name = ix.source.get("name").and_then(Value::str).unwrap_or("");
-            (name.to_string(), file_facts(ix).polarity, ix.hr1())
+            (name.to_string(), facts_in(ix, polarity).polarity, ix.hr1())
         })
         .collect();
     one_kind(&files)
 }
 
+/// The MS1 scans that state a positive and a negative polarity. The `+` and `-` sections of the index cannot be counted for this: a scan with no polarity
+/// is in both, so a GC-MS file that states none would look like a file of two polarities (#7564).
+pub fn stated_polarities<R: ReadAt>(index: &Index<R>) -> (usize, usize) {
+    let of = |p: i8| {
+        let ms1 = index.scans.iter().filter(|s| s.level == 1);
+        ms1.filter(|s| s.polarity.signum() == p).count()
+    };
+    (of(1), of(-1))
+}
+
 /// `features.detect` with polarity 0 (`None`) on a file that has MS1 scans of both polarities would interleave them in one trace (runs reset, areas
 /// halve, positive adducts named on negative ions): `err.flow.detect.polarity` names the two counts and the user picks 1 or -1.
 pub fn one_polarity<R: ReadAt>(index: &Index<R>, polarity: Option<i8>) -> Result<()> {
-    let scans = |p: i8| {
-        index
-            .section_of(1, Some(p))
-            .map_or(0, |si| index.sections[si].n_scans)
-    };
-    let (pos, neg) = (scans(1), scans(-1));
+    let (pos, neg) = stated_polarities(index);
     if polarity.is_none() && pos > 0 && neg > 0 {
         return Err(Error::new("err.flow.detect.polarity")
             .with("positive", pos)

@@ -1,6 +1,6 @@
 //! `mzlab-cli file list DIR --json`: what «Open folder» lists in a pointed folder (`folder/1`). ONE scan for the CLI and the desktop app (the site's twin is
 //! `CartPP.collect` in `mzlab/web/cartella-puntata.js`, proved equal on a synthetic tree by `tests/test_cartella_puntata.py`): the compatible files, plus the
-//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders and Waters `.raw` folders (with `_FUNC001.DAT`).
+//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders Waters `.raw` folders (with `_FUNC001.DAT`) and Bruker flex samples.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -21,9 +21,9 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
   --out PATH     write there instead of the standard output
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
-items in the order of their paths. kind: data (.mzML .raw .wiff and the folders below), method (.dam), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
+items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
-loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT; members = files inside a bundle (null for a file); size = bytes of
+loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
 
@@ -36,7 +36,7 @@ pub struct Item {
     /// folder of the item relative to the root, empty or ending with `/`
     pub dir: String,
     pub kind: &'static str,
-    /// `Some("d")` or `Some("waters-raw")` for a directory-based format
+    /// `Some("d")`, `Some("waters-raw")` or `Some("bruker-flex")` for a directory-based format
     pub bundle: Option<&'static str>,
     pub members: Option<u64>,
     pub size: u64,
@@ -68,14 +68,28 @@ impl Item {
     }
 }
 
+// Use the reader registry mirrored by lettori-famiglie.js. A folder, a method
+// and a scan companion are not standalone runs. Wrapped mzML is native only.
+fn run_extensions() -> &'static [&'static str] {
+    static RUNS: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
+    RUNS.get_or_init(|| {
+        mzlab_lettori::registry()
+            .into_iter()
+            .filter(|r| r.id != "mzml-wrapped")
+            .flat_map(|r| r.estensioni.iter().copied())
+            .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan"))
+            .collect()
+    })
+}
+
 pub fn kind_of(name: &str) -> Option<&'static str> {
     let n = name.to_lowercase();
     let ends = |s: &[&str]| s.iter().any(|e| n.ends_with(e));
     if n.ends_with(".wiff.scan") {
         Some("scan")
-    } else if ends(&[".mzml", ".raw", ".wiff"]) {
+    } else if ends(run_extensions()) {
         Some("data")
-    } else if ends(&[".dam"]) {
+    } else if ends(&[".dam", ".exp", ".lcm"]) {
         Some("method")
     } else if ends(&[".msp", ".msl", ".mgf", ".mzlib", ".jsonl", ".ndjson"]) {
         Some("library")
@@ -86,8 +100,9 @@ pub fn kind_of(name: &str) -> Option<&'static str> {
     }
 }
 
-fn hidden(name: &str) -> bool {
-    name.starts_with('.') || name == "__MACOSX"
+/// Names no command that looks through a folder shows or reads.
+pub(crate) fn hidden(name: &str) -> bool {
+    name.starts_with('.') || name.eq_ignore_ascii_case("__MACOSX")
 }
 
 fn mtime_ms(m: &fs::Metadata) -> u64 {
@@ -97,7 +112,7 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside.
+/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside; a Bruker flex sample by its spots.
 fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     let n = name.to_lowercase();
     if n.ends_with(".d") && n.len() > 2 {
@@ -111,7 +126,7 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
         });
         return has.then_some("waters-raw");
     }
-    None
+    mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).
@@ -143,7 +158,14 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
         if hidden(&name) {
             continue;
         }
-        let Ok(meta) = e.metadata() else { continue };
+        let Ok(mut meta) = e.metadata() else { continue };
+        if meta.is_symlink() {
+            // a linked file or acquisition has the size of what it leads to; a link to another folder is not followed (it may go round)
+            match fs::metadata(e.path()) {
+                Ok(real) if real.is_file() || bundle_of(&name, &e.path()).is_some() => meta = real,
+                _ => continue,
+            }
+        }
         if meta.is_dir() {
             if let Some(b) = bundle_of(&name, &e.path()) {
                 let mut acc = (0, 0, mtime_ms(&meta));
@@ -247,6 +269,10 @@ pub fn run(args: Vec<String>) -> Outcome {
             mzlab_core::error::Error::new("err.session.fileNotFound").with("name", name)
         };
         return Outcome::fail_error(&e).with_hint("pass the folder to list");
+    }
+    // a folder that cannot be read is not an empty one
+    if let Err(e) = fs::read_dir(&dir) {
+        return Outcome::fail_error(&crate::error_text::file_error(dir.display(), &e));
     }
     crate::emit(to_json(&dir, &list(&dir)), &out)
 }

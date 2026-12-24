@@ -14,7 +14,7 @@ pub const HELP: &str = "mzlab-cli method check: a method file against a data fil
 
 usage: mzlab-cli method check METHOD FILE [--sample ID] [--json] [--out PATH]
 
-  METHOD      a method file the program reads (.dam, or a Thermo .meth), or an Agilent method folder (.m): its ions are checked against the run when the run names that method file
+  METHOD      a method file the program reads (SCIEX .dam, Thermo .meth, Waters MassLynx .EXP, Shimadzu .lcm), or an Agilent method folder (.m): its ions are checked against the run when the run names that method file
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --sample ID the sample of a file with several (.wiff), by its id from `sample list`; default the first; an id the file does not have: exit 5
   --json      accepted for scripts: the output is always JSON

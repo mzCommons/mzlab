@@ -96,9 +96,9 @@ impl<W: Write> MzmlWriter<W> {
         res.and(w)
     }
 
-    /// Every trace of a reader: the mass-spectrometer kinds with their term, the other ones (pressure, detector, device) as `chromatogram type` with the unit in a userParam.
+    /// Every trace of a reader: the mass-spectrometer kinds with their term, the other ones (pressure, detector, device) as `chromatogram type` (a temperature or a flow rate as such) with the unit in a userParam.
     pub fn chromatogram(&mut self, c: &Chromatogram) -> Result<()> {
-        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), chromatogram_kind(c));
+        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
         if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
@@ -110,8 +110,7 @@ impl<W: Write> MzmlWriter<W> {
         }
         s += "<binaryDataArrayList count=\"2\">\n";
         self.enc.array(&mut s, "time", "time", Data::F64(&c.time))?;
-        // a pressure in pascal is a `pressure array` with its unit (the term PSI-MS gives the unit to); every other trace keeps the counts and its unit in `unit`
-        let (kind, unit) = if c.kind == ChromKind::Pressure && c.unit == "pascal" { ("pressure", "pascal") } else { ("intensity", "counts") };
+        let (kind, unit) = content::values(c.kind, &c.unit);
         self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
         self.chroms += 1;
@@ -211,7 +210,7 @@ fn step_methods(_: &Header) -> String {
 }
 
 /// What a spectrum has besides `Spectrum`: kept apart so that the readers that do not need it do not change.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SpectrumExtra {
     /// `MS:1000582` selected-ion-monitoring spectrum.
     pub sim: bool,
@@ -238,17 +237,22 @@ pub struct SpectrumExtra {
     /// `MS:1000285` total ion current as the maker reports it (a `.wiff` takes the header of the block, in every build); `None`: summed from the points.
     pub tic: Option<f64>,
     /// `MS:1000504` / `MS:1000505` base peak (m/z, intensity) as the maker reports it; `None`: found in the points.
-    #[cfg(feature = "precursori")]
     pub base_peak: Option<(f64, f64)>,
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// `MS:1000927` ion injection time (ms) of a scan of an ion trap, written in `<scan>` in every build like `declustering`.
+    pub fill_ms: Option<f64>,
+    /// `MS:1000616` preset scan configuration: the number of the experiment of a `.wiff` scan, written in `<scan>` in every build like `declustering`.
+    pub preset: Option<u32>,
     /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
     pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
     pub combination: Option<u16>,
     /// Start time (minutes) of the last scan of a combined spectrum: the end of its time range, written as a second `<scan>`. `Spectrum::rt` is the start.
     pub rt_end: Option<f64>,
+    /// The file states no retention time in any scan: no scan start time is written (the `rt` of the spectrum is a 0 that stands for "not stated").
+    pub untimed: bool,
     /// cvParams of `<scan>` (ion injection time, FAIMS voltage, ...) and of `<spectrum>` (any other term with an accession).
     #[cfg(feature = "precursori")]
     pub scan_params: Vec<CvPar>,
@@ -256,6 +260,9 @@ pub struct SpectrumExtra {
     pub cv_params: Vec<CvPar>,
     /// Extra per-peak arrays (charge, signal-to-noise, named ones) written after intensity, each with one value per peak: what the reader keeps as `mzml::Item::Extra`.
     pub arrays: Vec<crate::mzml::Extra>,
+    /// The points of the spectrum before they were added over the ion mobility: written, with their mobility array, in place of its own (`Frame::belongs`).
+    #[cfg(feature = "mobility")]
+    pub frame: Option<Frame>,
 }
 
 /// The start tag of an indexed file (PSI `mzML1.1.2_idx.xsd`), on its own line.
@@ -348,19 +355,6 @@ fn sim_window(c: &Chromatogram, q1: f64) -> String {
     format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>", mz_cv("MS:1000827", "isolation window target m/z", q1))
 }
 
-/// The kind element of a chromatogram: the PSI-MS term of its kind, `chromatogram type` for a trace without a more precise one.
-pub(crate) fn chromatogram_kind(c: &Chromatogram) -> String {
-    match c.kind {
-        ChromKind::Tic => cv("MS:1000235", "total ion current chromatogram", ""),
-        ChromKind::Bpc => cv("MS:1000628", "basepeak chromatogram", ""),
-        ChromKind::Srm => cv("MS:1001473", "selected reaction monitoring chromatogram", ""),
-        ChromKind::Sic => cv("MS:1000627", "selected ion current chromatogram", ""),
-        ChromKind::Pda => cv("MS:1000812", "absorption chromatogram", ""),
-        ChromKind::Pressure => cv("MS:1003019", "pressure chromatogram", ""),
-        ChromKind::Analog | ChromKind::Other => cv("MS:1000626", "chromatogram type", ""),
-    }
-}
-
 /// The `sourceFileList` of the header; the schema wants at least one child, so no source means no list.
 fn source_list(h: &Header) -> String {
     if h.sources.is_empty() {
@@ -381,6 +375,8 @@ fn source_list(h: &Header) -> String {
     s + "</sourceFileList>"
 }
 
+mod content;
+pub(crate) use content::file_content;
 mod cvparam;
 use cvparam::{cv, cv_into, mz_cv, mz_cv_into, unit_cv_into, window_into};
 #[cfg(feature = "precursori")]
@@ -388,10 +384,14 @@ use cvparam::unit_cv_str_into;
 mod encoding;
 pub mod opaque;
 mod source_terms;
+/// The terms of the sources whose name says what they are, for the readers of a header (`scantable`).
+pub(crate) fn terms_by_name(names: &[String]) -> impl Iterator<Item = &'static str> {
+    source_terms::by_name(names).into_iter().flatten().map(|(a, _)| *a)
+}
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-#[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+#[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
 mod thread;
 pub use thread::default_threads;
@@ -399,7 +399,7 @@ use encoding::{Encoding, Data};
 #[cfg(not(target_family = "wasm"))]
 mod pool;
 mod head;
-pub(crate) use head::{spectrum_head, spectrum_head_into};
+pub(crate) use head::{spectrum_head, spectrum_head_into, LEVEL_UNKNOWN};
 mod head_terms;
 pub(crate) use head_terms::spectrum_terms;
 #[cfg(feature = "precursori")]
@@ -423,9 +423,17 @@ pub fn combination_name(n: u16) -> Option<&'static str> {
 fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     #[cfg(feature = "precursori")]
     params_into(s, &extra.scan_params);
+    if let Some(v) = extra.preset {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000616\" name=\"preset scan configuration\" value=\"{v}\"/>");
+    }
     if let Some(v) = extra.declustering {
         use std::fmt::Write;
         let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000875\" name=\"declustering potential\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000218\" unitName=\"volt\"/>");
+    }
+    if let Some(v) = extra.fill_ms {
+        use std::fmt::Write;
+        let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000927\" name=\"ion injection time\" value=\"{v}\" unitCvRef=\"UO\" unitAccession=\"UO:0000028\" unitName=\"millisecond\"/>");
     }
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);
@@ -437,6 +445,12 @@ mod index;
 mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
+#[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
+pub(crate) use frame::unit_of;
+#[cfg(feature = "mobility")]
+pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS, DRIFT as DRIFT_ARRAY};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
@@ -460,3 +474,5 @@ mod tests_xmlchar;
 mod tests_head_terms;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests_pool;
+#[cfg(test)]
+mod tests_units;

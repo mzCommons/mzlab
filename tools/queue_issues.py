@@ -39,6 +39,7 @@ class Queue:
     known: set[str] = field(default_factory=set)
     singles: dict[int, str] = field(default_factory=dict)
     numbers: set[int] = field(default_factory=set)      # every issue, open or closed, of any title
+    opened: set[int] = field(default_factory=set)      # the open ones
     groups: set[int] = field(default_factory=set)
     waiting: set[str] = field(default_factory=set)
     dependencies: dict[str, set[str]] = field(default_factory=dict)
@@ -54,6 +55,8 @@ def backlog(issues):
         queue.numbers.add(n)
         body = issue.get("body") or ""
         opened = issue["state"].upper() == "OPEN"
+        if opened:
+            queue.opened.add(n)
         if GROUP.match(title):
             if opened:      # a closed group has nothing left to verify: a PR that closes it is not drift
                 queue.groups.add(n)

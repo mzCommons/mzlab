@@ -5,11 +5,12 @@
 use super::folder::{damage, u16_at, u32_at};
 use mzlab_core::error::Result;
 
-/// The `Cal Function N` polynomial of `_HEADER.TXT`. `T0` is no correction.
+/// The `Cal Function N` polynomial of `_HEADER.TXT`: of the m/z itself (`T0`, the quadrupoles) or of its square root (`T1`, the times of flight, whose
+/// result is then squared).
 #[derive(Debug, Clone, Default)]
 pub(super) struct Calibration {
     pub(super) coef: Vec<f64>,
-    pub(super) t1: bool,
+    pub(super) root: bool,
 }
 
 impl Calibration {
@@ -23,13 +24,13 @@ impl Calibration {
         let coef: Option<Vec<f64>> = parts.iter().map(|p| p.parse().ok()).collect();
         Some(Calibration {
             coef: coef?,
-            t1: kind == "T1",
+            root: kind == "T1",
         })
     }
 
-    /// The calibration of a scan with index mark `mark`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
-    pub(super) fn for_mark(&self, mark: u8) -> Calibration {
-        if mark == super::idx::CALIBRATED {
+    /// The calibration of the scan `row`: none for the scans the acquisition stored already calibrated (the polynomial is not applied twice).
+    pub(super) fn for_row(&self, row: &super::idx::Row) -> Calibration {
+        if row.calibrated() {
             Calibration::default()
         } else {
             self.clone()
@@ -39,27 +40,36 @@ impl Calibration {
     /// What the header of a scan says of its m/z calibration.
     pub(super) fn label(&self, stored: bool) -> &'static str {
         if stored {
-            "as stored by the acquisition (index mark 0x4C: already calibrated)"
-        } else if self.t1 {
+            "as stored by the acquisition (bit 0x40 of the index mark, as in 0x4C: already calibrated)"
+        } else if self.gives() {
             "polynomial of _HEADER.TXT applied by mzLab"
         } else {
             "none (no Cal Function line for this function)"
         }
     }
 
+    /// Whether there is a correction: an instrument never calibrated writes a lone 0, or nothing.
+    fn gives(&self) -> bool {
+        self.coef.len() > 1
+    }
+
     pub(super) fn apply(&self, mz: f64) -> f64 {
-        if !self.t1 || self.coef.is_empty() || mz <= 0.0 {
+        if !self.gives() || mz <= 0.0 {
             return mz;
         }
-        let t = mz.sqrt();
+        let t = if self.root { mz.sqrt() } else { mz };
         let v = self.coef.iter().rev().fold(0.0, |acc, &c| acc * t + c);
-        v * v
+        if self.root {
+            v * v
+        } else {
+            v
+        }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Encoding {
-    /// 6 bytes: ion count (`u16`) and the m/z word.
+    /// 6 bytes: ion count (`u16` times a power of 4) and the m/z word.
     A,
     /// 8 bytes: intensity word (21-bit mantissa, 5-bit exponent) and the m/z word.
     D,
@@ -85,9 +95,9 @@ impl Encoding {
         }
     }
 
-    /// Whether the points are a profile (the 12-byte records of a centroided acquisition are peaks).
-    pub(super) fn profilo(self) -> bool {
-        self != Encoding::E
+    /// Whether the points of an index row are a profile. The 12-byte records are peaks; the shorter ones hold both, and the row says which.
+    pub(super) fn profilo(self, row: &super::idx::Row) -> bool {
+        self != Encoding::E && !row.centroid()
     }
 }
 
@@ -104,10 +114,29 @@ fn mz_d(u: u32) -> Result<f64> {
     Ok(f64::from(u & 0x07FF_FFFF) / f64::from(1u32 << 27) * pow2((u >> 27) as i32))
 }
 
+/// The largest power of 4 of an ion count that is read: a count of 32 bits. The runs seen reach 6; a count is written with a power only when it does not fit
+/// 15 bits.
+const POWER_MAX: u8 = 8;
+
+/// The power of 4 of the ion count of a 6-byte record: the low nibble of the byte whose high nibble is the exponent of the m/z.
+pub(super) fn power(r: &[u8]) -> u8 {
+    r[2] & 0x0F
+}
+
+/// The ion count of a 6-byte record.
+fn count(r: &[u8]) -> f64 {
+    f64::from(u16_at(r, 0)) * pow2(2 * i32::from(power(r)))
+}
+
+/// The sum of the ion counts of a scan of 6-byte records: the TIC of its index row (`scans::ready`).
+pub(super) fn sum_a(b: &[u8]) -> f64 {
+    b.chunks_exact(Encoding::A.width()).map(count).sum()
+}
+
 /// m/z of the 4 bytes of the encoding A (from byte 2): high nibble the exponent, then a normalised 24-bit mantissa.
-fn mz_a(r: &[u8]) -> Result<f64> {
+pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
     let m = u32::from_le_bytes([r[3], r[4], r[5], 0]);
-    if r[2] & 0x0F != 0 || m & 0x80_0000 == 0 {
+    if m & 0x80_0000 == 0 {
         return Err(damage("m/z word of the 6-byte record"));
     }
     Ok(f64::from(m) * pow2(i32::from(r[2] >> 4) - 24))
@@ -117,11 +146,14 @@ fn mz_a(r: &[u8]) -> Result<f64> {
 fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
     Ok(match c {
         Encoding::A => {
-            let n = u16_at(r, 0);
-            if n == 0 {
+            let n = count(r);
+            if n == 0.0 {
                 return Ok(None);
             }
-            Some((mz_a(r)?, f32::from(n)))
+            if power(r) > POWER_MAX {
+                return Err(damage("ion count of the 6-byte record"));
+            }
+            Some((mz_a(r)?, n as f32))
         }
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
@@ -141,7 +173,7 @@ fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
 /// Whether `point` would read record `r`: the same tests on its words, without the numbers (the check of a whole scan does no arithmetic).
 fn sound(c: Encoding, r: &[u8]) -> bool {
     match c {
-        Encoding::A => u16_at(r, 0) == 0 || (r[2] & 0x0F == 0 && r[5] & 0x80 != 0),
+        Encoding::A => u16_at(r, 0) == 0 || (power(r) <= POWER_MAX && r[5] & 0x80 != 0),
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
             word & 0x001F_FFFF == 0

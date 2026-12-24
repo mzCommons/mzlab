@@ -1,6 +1,6 @@
 uscita = "wasm-feat/cascadefig"
 pacchetto = "mzlab-cascadefig-wasm"
-chiavi = { cascadefig = 62 }
+chiavi = { cascadefig = 9 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 69632

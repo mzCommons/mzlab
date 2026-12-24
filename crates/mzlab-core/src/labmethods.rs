@@ -1,22 +1,41 @@
-//! The methods (`.dam`) a student uploaded, as `App.methods`, `App.lab_methods`, `App.method` and `App.method_warnings` of `mzlab/app.py` use them.
+//! The methods (`.dam`, Waters `.EXP`, Shimadzu `.lcm`) a student uploaded, as `App.methods`, `App.lab_methods`, `App.method` and `App.method_warnings` of `mzlab/app.py` use them.
 //! Nothing is assumed when none is loaded.
 
 use crate::error::{Error, Result};
 use crate::json::{self, fmt_g, Out, Value};
+use crate::method::{from_dam, Source, SrcFile};
 use crate::methodcheck::{check_against, method_kind, write_rows};
 use crate::methodinfo::{read_methods, Kind, Method};
 
 // a Thermo `.meth`: the bytes are read on the `thermo` feature (app, CLI); the engine (mzlab-wasm) leaves it off and takes the `method/1` document
 // the readers module made of the file (`Lab::read_doc`)
+mod exp;
+mod lcm;
 mod meth;
+pub use lcm::transitions as shimadzu_transitions;
+
+/// The extensions of the methods that are read from their bytes alone, so the page and the app keep the file and read it again (lower case).
+pub const KEPT: [&str; 3] = [".dam", ".exp", ".lcm"];
+
+/// True for the name of a method the program keeps with the data files.
+pub fn is_kept(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    KEPT.iter().any(|e| low.ends_with(e))
+}
 
 impl Lab {
-    /// Reads a `.dam` (or a Thermo `.meth`); a broken file never breaks the page (the reason is kept).
+    /// Reads a `.dam`, a Waters `.EXP`, a Shimadzu `.lcm` (or a Thermo `.meth`); a broken file never breaks the page (the reason is kept).
     pub fn read(name: &str, data: Vec<u8>) -> Lab {
         #[cfg(feature = "thermo")]
         if name.to_lowercase().ends_with(".meth") {
             let res = meth::read(name, data).map_err(|e| why(&e));
             return Lab { name: name.to_string(), res };
+        }
+        if name.to_lowercase().ends_with(".exp") {
+            return Lab { name: name.to_string(), res: exp::read(name, &data).map_err(|e| why(&e)) };
+        }
+        if name.to_lowercase().ends_with(".lcm") {
+            return Lab { name: name.to_string(), res: lcm::read(name, data).map_err(|e| why(&e)) };
         }
         let res = match read_methods(data, name) {
             Ok(mut v) if !v.is_empty() => {
@@ -157,8 +176,18 @@ pub fn pick(data: &str, labs: &[Lab], file: &str) -> Result<Option<usize>> {
     Ok(pick_index(labs, &statuses(&v, labs), v.get("kind").and_then(Value::str).unwrap_or(""), file))
 }
 
-/// `/api/method`: the JSON of `Item.method()` (`data`) with the loaded methods, each with its check, and the one preselected for this file.
+/// What `method_json` adds to an item when no method is loaded.
+const NO_LABS: &str = ",\"lab\":[],\"lab_pick\":null}";
+
+/// `/api/method` with no method loaded (the same bytes as `method_json` with an empty list): the engine of the site answers it without the readers of the methods.
+pub fn without_labs(data: &str) -> String {
+    [data.strip_suffix('}').unwrap_or(data), NO_LABS].concat()
+}
+
+/// `/api/method`: the JSON of `Item.method()` (`data`, also as `without_labs` gives it) with the loaded methods, each with its check, and the one preselected for this file.
 pub fn method_json(data: &str, labs: &[Lab], file: &str) -> Result<String> {
+    let whole = data.strip_suffix(NO_LABS).map(|d| [d, "}"].concat());
+    let data = whole.as_deref().unwrap_or(data);
     let v = json::parse(data.as_bytes())?;
     let mut o = Out::default();
     o.raw(data.strip_suffix('}').unwrap_or(data)).raw(",\"lab\":[");
@@ -173,6 +202,20 @@ pub fn method_json(data: &str, labs: &[Lab], file: &str) -> Result<String> {
     };
     o.raw("}");
     Ok(o.0)
+}
+
+/// `method/1` of the loaded method preselected for `file` (`""` when there is none, or it cannot be read); `data` is the JSON of `Item.method()`.
+pub fn document(data: &str, labs: &[Lab], file: &str) -> Result<String> {
+    let Some(lab) = pick(data, labs, file)?.and_then(|i| labs.get(i)) else { return Ok(String::new()) };
+    let Ok(m) = &lab.res else { return Ok(String::new()) };
+    let format = match m.maker {
+        "Waters" => "waters-exp",
+        "Thermo" => "thermo-meth",
+        "Shimadzu" => "shimadzu-lcm",
+        _ => "sciex-dam",
+    };
+    let src = Source { format, files: vec![SrcFile { name: lab.name.clone(), ..Default::default() }], ..Default::default() };
+    Ok(from_dam(m, &src))
 }
 
 /// `/api/method_warnings`: the loaded methods whose experiment type is not among the types of the open files (`have`, sorted).

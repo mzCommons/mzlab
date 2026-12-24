@@ -1,6 +1,6 @@
 uscita = "wasm-feat/zip"
 pacchetto = "mzlab-zip-wasm"
-chiavi = { zip = 52 }
+chiavi = { zip = 12 }
 wasm_opt = "@motore"
 parte = "b"
 tetto = 98304

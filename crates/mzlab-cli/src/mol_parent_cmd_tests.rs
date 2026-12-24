@@ -1,4 +1,4 @@
-//! `mzlab-cli mol parent`: the bytes of `tests/dati/parent_card.json` (the engine, the app and the parentcard `.wasm` are held to the same file), the plain text,
+//! `mzlab-cli mol parent`: the bytes of `tests/dati/parent_card.json` (the engine, the app and the molkit `.wasm` are held to the same file), the plain text,
 //! the reference MS2 link and the exit codes.
 use crate::execute;
 
@@ -63,6 +63,15 @@ fn the_plain_form_is_a_card_and_the_choices_go_to_standard_error() {
 }
 
 #[test]
+fn a_labelled_parent_has_its_card() {
+    // 13.0033548 + 4 x 1.0078250, by hand
+    let o = run(&["mol", "parent", "smiles:[13CH4]"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert!(text.contains("M = 17.034655 Da"), "{text}");
+}
+
+#[test]
 fn out_writes_the_file_and_leaves_standard_output_empty() {
     let p = std::env::temp_dir().join(format!("mol_parent_out_{}.json", std::process::id()));
     let o = run(&[
@@ -123,7 +132,7 @@ fn errors_have_their_exit_codes_and_a_json_error_under_json() {
         ),
         (vec!["mol", "parent", "/no/such/x.mol"], 4),
         (vec!["mol", "parent", "name:caffeine"], 2),
-        (vec!["mol", "parent", "smiles:[13CH4]"], 1),
+        (vec!["mol", "parent", "smiles:[99Tc]"], 1),
         (
             vec![
                 "mol",

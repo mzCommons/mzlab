@@ -24,7 +24,7 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         wait_for_js(pg, "!!document.getElementById('mech-layer')", 60000)                   # the mechanism tools are mounted
-        pg.click("#draw-scheme")
+        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#mech-card')}))")
         def px(i):                                                        # page point of the i-th atom, or of the middle of atoms i and j
             return pg.evaluate(f"""(i=>{{const K={KJ},R=K.editor.render,o1=R.page2obj({{clientX:0,clientY:0}}),o2=R.page2obj({{clientX:100,clientY:100}});
               const f=document.querySelector('#kframe').getBoundingClientRect(),A=[...K.editor.struct().atoms.values()],a=i.map(k=>A[k].pp),x=a.reduce((s,q)=>s+q.x,0)/a.length,y=a.reduce((s,q)=>s+q.y,0)/a.length;

@@ -1,6 +1,6 @@
 //! `mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height]` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how a mass
 //! changes with time in each series. The rows are those of `raw xic` (its `gather`, never measured again); the order, the series and the shape
-//! class come from `mzlab_core::rawprofile::profile`, the function the app (op `rawprofile`) and the lazy `.wasm` `rawprofile` call.
+//! class come from `mzlab_core::rawprofile::profile`, the function the app (op `rawprofile`) and the lazy `.wasm` `raw` call.
 
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Out};
@@ -21,7 +21,8 @@ decay, rise_fall, irregular) with the numbers and thresholds that decided it (`s
 usage: mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--da D] [--ms-level N] [--polarity +|-] [--mz-offset DA|auto:MZ[@RT]] [--set NAME=VALUE,...] [--sample ID] [--figure PATH] [--dry-run] [--out PATH]
 
   --mz M         one mass (the window of raw xic: +-D Da, default 0.5)
-  --samples PATH a samples/1 document (sample table, sample import): role, series and time of each file; a file not in it is left out (warning)
+  --samples PATH a samples/1 document (sample table, sample import): role, series and time of each file; a file not in it, or
+                 whose name fits several samples with no SHA-256 to tell them apart, is left out (warning)
   --quantity     area (default) or height: the value profiled; sigma (counts_sigma x ion quantum x scan time) and the upper limit are for area
   --set          the raw xic keys (min_sn, min_points, alpha, side_min, gap_min, min_half, max_fwhm, max_asym) and the shape thresholds:
                  rho_min=0.8 (|Spearman rho| of a rise or decay), end_frac=0.2 (the last value of a rise, the first of a decay, within this share of
@@ -150,7 +151,7 @@ fn figure_member(fig: Option<&str>, body: &str) -> std::result::Result<String, O
     };
     let svg = mzlab_core::rawprofile_fig::figure_text(&format!("{{{body}}}"))
         .map_err(|e| Outcome::fail_error(&e))?;
-    std::fs::write(path, &svg).map_err(|e| {
+    crate::emit::write_whole(path.as_ref(), svg.as_bytes()).map_err(|e| {
         Outcome::fail_error(
             &Error::new("err.cli.out")
                 .with("path", path)
@@ -190,6 +191,7 @@ fn answer(
             let members = e.get("samples")?.at(0)?;
             Some(In {
                 file: name,
+                sha256: e.get("sha256").and_then(|h| h.str()),
                 members,
                 row: rows.first()?,
             })

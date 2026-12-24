@@ -125,7 +125,14 @@ fn noise_of(rt: &[f64], ys: &[f64], y: &[f64], ia: usize, rt_tol: f64) -> (f64, 
         let m = quiet.iter().sum::<f64>() / n;
         noise = (quiet.iter().map(|v| (v - m).powi(2)).sum::<f64>() / n).sqrt();
     }
-    (base, if noise == 0.0 { 1.0 } else { noise })
+    (
+        base,
+        if noise == 0.0 {
+            crate::smallint::least_noise(y)
+        } else {
+            noise
+        },
+    )
 }
 
 /// Edges of the peak: walk down until the signal is under `thr` or goes up again (ripples in the upper half are ignored).
@@ -182,10 +189,12 @@ pub fn area_against(
     f: &Found,
     base: crate::baseline::Baseline,
 ) -> Option<(f64, f64)> {
-    base.at(0.0)?;
+    base.line_at(0.0)?;
     let n = rt.len().min(y.len());
     let (l, r) = (near_idx(&rt[..n], f.left), near_idx(&rt[..n], f.right));
-    let v = crate::baseline::integrate(rt, y, l, r, |t| base.at(t).unwrap_or(0.0));
+    let z = crate::baseline::floor(&y[..n]);
+    let line = |t| base.at(t, z).unwrap_or(0.0);
+    let v = crate::baseline::integrate_held(rt, y, l, r, line, base.corner(z));
     Some((v.area * 60.0, v.below * 60.0))
 }
 

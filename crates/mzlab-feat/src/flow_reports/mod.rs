@@ -1,8 +1,21 @@
 //! Readiness and evidence for opt-in reports. No inference from area alone.
 //! Engines consume this contract separately from report/2 and run-report/2.
+//! Maps and sets are filled with `extend` or `insert`: `collect` puts a copy of the std sort in the .wasm for every type.
+mod emerging_isotopes;
+mod emerging_map;
+mod emerging_spectra;
+mod follow_list;
 mod input;
+mod payload;
+pub use emerging_map::run as emerging_map;
+#[cfg(feature = "flow_formula")]
+pub mod search;
+mod tables;
+pub use follow_list::inclusion;
+pub use payload::{with_payloads, with_progress, PayloadCache};
 #[cfg(test)]
 mod tests;
+mod validate;
 
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
@@ -10,20 +23,42 @@ use mzlab_core::flow::value_text;
 use mzlab_core::json::{parse, Out, Value};
 
 const VERSION: &str = "flow-reports/1";
-const REPORTS: &[(&str, &[&str])] = &[
-    ("blank", &["blank", "order"]),
-    ("quality", &["order", "qc"]),
-    ("occurrence", &["sample", "limits", "blank"]),
-    ("paired", &["sample", "pair", "group", "limits"]),
-    ("coverage", &["sample", "limits", "threshold"]),
-    ("emerging", &["sample", "campaign", "history"]),
-    ("mixtures", &["sample", "limits"]),
-    ("fingerprint", &["sample", "group"]),
-    ("campaigns", &["sample", "campaign", "limits", "history"]),
-    ("follow_up", &["sample"]),
-    ("libraries", &["library_before", "library_after"]),
-    ("agreement", &["sample", "aliquot", "methods", "limits"]),
-];
+// Keep dispatch separate from readiness. The browser registry must not retain
+// function pointers to the optional statistical engines in the flowtab binary.
+macro_rules! reports {
+    ($($name:ident => $needs:expr),+ $(,)?) => {
+        $(mod $name;)+
+        const REPORTS: &[(&str, &[&str])] = &[$((stringify!($name), $needs)),+];
+
+        /// Evaluate one engine on the projected inputs of a readiness response.
+        /// Null denotes a registered engine without a payload. Never cache an error.
+        pub fn report_payload(id: &str, inputs: &Value, settings: &Value) -> Result<Value> {
+            if !matches!(inputs, Value::Obj(_)) || !matches!(settings, Value::Obj(_)) {
+                return Err(bad());
+            }
+            validate::settings(id, settings)?;
+            match id {
+                $(stringify!($name) => $name::evaluate(inputs, settings),)+
+                _ => Err(bad()),
+            }
+        }
+    };
+}
+
+reports! {
+    blank => &["blank", "order"],
+    quality => &["order", "qc"],
+    occurrence => &["sample", "limits", "blank"],
+    paired => &["sample", "pair", "group", "limits"],
+    coverage => &["sample", "limits", "threshold"],
+    emerging => &["sample", "campaign", "history"],
+    mixtures => &["sample", "limits"],
+    fingerprint => &["sample", "group"],
+    campaigns => &["sample", "campaign", "limits", "history"],
+    follow_up => &["sample"],
+    libraries => &["library_before", "library_after"],
+    agreement => &["sample", "aliquot", "methods", "limits"],
+}
 
 fn bad() -> Error {
     Error::new("error.badView")
@@ -86,15 +121,15 @@ impl Cache {
         if !matches!(nodes, Value::Obj(_)) {
             return Err(bad());
         }
-        for (id, _) in nodes.entries() {
-            if !REPORTS.iter().any(|r| r.0 == id) {
-                return Err(bad());
-            }
+        for (id, options) in nodes.entries() {
+            validate::settings(id, options)?;
         }
         let mut o = Out::default();
         o.raw(r#"{"schema":"#).str(VERSION).raw(r#","registry":"#);
         registry(&mut o);
         if !nodes.entries().is_empty() {
+            validate::filenames(array(field(&req, "samples")?, "samples")?)?;
+            validate::filenames(array(field(&req, "attrib")?, "files")?)?;
             let data = input::prepare(&req)?;
             o.raw(r#","inputs":"#).raw(&data.json);
             self.selected(&mut o, &data, nodes);
@@ -124,6 +159,17 @@ impl Cache {
             src.raw(r#","source":"#).str(&data.source);
             if needs.contains(&"limits") {
                 src.raw(r#","limits":"#).str(&data.limits);
+            }
+            for (field, digest) in &data.sources {
+                let uses = match id {
+                    "blank" => matches!(*field, "method" | "known_background"),
+                    "quality" => matches!(*field, "method" | "instrument" | "qc_kind"),
+                    "agreement" => *field == "tables",
+                    _ => false,
+                };
+                if uses {
+                    src.raw(",").str(field).raw(":").str(digest);
+                }
             }
             let hash = sha256_hex(src.0.as_bytes());
             let slot = &mut self.slots[i];
@@ -157,16 +203,23 @@ fn evaluate(o: &mut Out, data: &input::Prepared, needs: &[&str], settings: &Valu
                     || s.str().is_none_or(|x| x.trim().is_empty())
             })
     });
+    // Only a report that names other tables depends on what they hold.
+    let (available, incomplete) = match &data.tables {
+        Some((common, incomplete)) if settings.get("tables").is_some() => {
+            (common, data.incomplete || *incomplete)
+        }
+        _ => (&data.available, data.incomplete),
+    };
     let missing: Vec<_> = needs
         .iter()
         .copied()
-        .filter(|k| !data.available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
+        .filter(|k| !available.contains(k) && sources.and_then(|v| v.get(k)).is_none())
         .collect();
     let status = if invalid || !matches!(settings, Value::Obj(_)) {
         "failed"
     } else if !data.usable || missing.contains(&"sample") || missing.len() == needs.len() {
         "unavailable"
-    } else if !missing.is_empty() || data.incomplete {
+    } else if !missing.is_empty() || incomplete {
         "partial"
     } else {
         "ready"

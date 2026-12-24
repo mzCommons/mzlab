@@ -222,7 +222,7 @@ pub(super) fn filter() -> Step {
     Step {
         version: 2,
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),
         ],
         outs: vec![Port::new("table", DataType::Table, "Table view with the rows kept").lineage()],
@@ -290,6 +290,10 @@ fn filter_tail_params() -> Vec<Param> {
             .default_num(0.1)
             .unit("min")
             .doc("RT distance under which two rows may be duplicates; used with the duplicate m/z window only"),
+        Param::choice("order", "Row order", &["table", "evidence"])
+            .default_str("table")
+            .doc("table keeps the order of the table; evidence puts the rows detected in two or more files first and the ones detected in one file at the end, the highest first in both; no row is removed, and a table of one file keeps its order")
+            .tip("With evidence, the rows detected in one file go to the end and none is removed."),
         Param::boolean("require_ms2", "Require MS2").doc("An MS2 is linked to the peak; left empty, the rule is off"),
         Param::choice("normalize", "Normalisation", &["none", "sum", "median", "pqn", "istd", "istd_nearest", "istd_windows", "istd_propose"])
             .default_str("none")
@@ -374,7 +378,7 @@ pub(super) fn export_csv() -> Step {
         .doc("full and full_mzmine: adds qc_rsd_area, qc_rsd_height, qc_rsd_norm (with a normalisation) and qc_n over the qc files; off: unchanged")];
     Step {
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),
         ],
         outs: vec![Port::new("report", DataType::Report, "Table as CSV").format("csv")],
@@ -387,7 +391,7 @@ pub(super) fn export_csv() -> Step {
         errors: vec!["error.badView", "error.badSamples", "error.newerFormat"],
         ..Step::core(
             "export.table_csv",
-            "Export table as CSV",
+            "Export CSV",
             "Writes the feature table, under the view of the filter step when one is wired, as a CSV file; the column names carry the file names, so equal names give equal bytes.",
         )
     }
@@ -438,6 +442,10 @@ pub(super) fn export_annotations() -> Step {
 
 /// `export.mztab`: the table as mzTab-M 2.0 (`export_mztab`), a format that other programs read.
 pub(super) fn export_mztab() -> Step {
+    let optional = |p: Port| Port {
+        optional: true,
+        ..p
+    };
     let params = vec![Param::boolean("cell_state", "State of each cell")
         .default_bool(false)
         .doc("Adds the optional columns opt_assay[n]_cell_state: the state word of every abundance cell (detected, forced, filled, absent, na); off: the file is unchanged")
@@ -447,6 +455,8 @@ pub(super) fn export_mztab() -> Step {
         ins: vec![
             Port::new("table", DataType::Table, "Feature table"),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),
+            optional(Port::new("annot", DataType::Annot, "Names and levels (annot/1 of annot.level) of the same table")),
+            optional(Port::new("candidates", DataType::Candidates, "Library candidates (candidates/1 of table.match) of the same table: the evidence section").many()),
         ],
         outs: vec![Port::new("report", DataType::Report, "Table as mzTab-M").format("mztab")],
         runs_in: RunsIn {
@@ -454,11 +464,11 @@ pub(super) fn export_mztab() -> Step {
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
-        errors: vec!["error.badView", "error.badSamples", "error.newerFormat"],
+        errors: vec!["error.badView", "error.badSamples", "error.newerFormat", "err.flow.export.evidence"],
         ..Step::core(
             "export.mztab",
-            "Export table as mzTab-M",
-            "Writes the feature table, under the view of the filter step when one is wired, as an mzTab-M 2.0 file: one small molecule and one feature per row, areas per file and per group, and an evidence for a row whose identity names a hypothesis. Every row is reliability 4 (unknown compound): the export adds no identity and raises no level.",
+            "Export mzTab-M",
+            "Writes the feature table, under the view of the filter step when one is wired, as an mzTab-M 2.0 file: one small molecule and one feature per row, areas per file and per group. With the library candidates and the levels of the plan a row has the name and the level annot.level gave, and the evidence section has one row per library match with the file and the scan of its spectrum; a name without such a match is not written. Without them every row is reliability 4 (unknown compound). The export adds no identity and raises no level.",
         )
     }
 }

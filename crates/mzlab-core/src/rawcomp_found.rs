@@ -4,9 +4,9 @@
 
 use crate::massdiff::Rel;
 use crate::rawcomp::Ask;
-use crate::rawiso_found::{pearson, scans_of};
-use crate::rawxic::{judge, tallest, SMOOTH_HALF, VALLEY_PCT};
-use crate::rawxic_judge::count_stats;
+use crate::rawiso_found::{continuous, pearson, scans_of};
+use crate::rawxic::{tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::rawxic_judge::{count_stats, judge_filled};
 
 /// One kept bin.
 pub(crate) struct Row {
@@ -56,6 +56,9 @@ pub(crate) struct Found {
     pub nets: Nets,
 }
 
+/// The ion quantum and the weights of the scans (`Counting::by`).
+type By<'a> = (Option<f64>, Option<&'a [f64]>);
+
 /// The scan of the highest value of `y` among `at` (the first one on a tie).
 fn apex(y: &[f64], at: &[usize]) -> Option<usize> {
     at.iter().copied().fold(None, |b, i| match b {
@@ -64,17 +67,17 @@ fn apex(y: &[f64], at: &[usize]) -> Option<usize> {
     })
 }
 
-/// The net counts of `y` over `inside` against `sides` (ions with the quantum `q`, else intensity units) with sigma, L_D and z when they are counts.
+/// The net counts of `y` over `inside` against `sides` (ions with a quantum, else intensity units) with sigma, L_D and z when they are counts.
 fn net_of(
     y: &[f64],
     inside: &[usize],
     sides: &[usize],
-    q: Option<f64>,
+    by: By,
     ask: &Ask,
 ) -> (f64, Option<(f64, f64, f64)>) {
-    match q {
+    match by.0 {
         Some(q) => {
-            let c = count_stats(y, inside, sides, q, None, &ask.p.x);
+            let c = count_stats(y, inside, sides, (q, by.1), None, &ask.p.x);
             (c.net, Some((c.sigma, c.l_d, c.z)))
         }
         None => {
@@ -121,9 +124,9 @@ fn row_of(
     at: &Scans,
     (m_bin, bin, m_net): (i64, i64, f64),
     rels: &[(Rel, &'static str)],
-    q: Option<f64>,
+    by: By,
 ) -> (f64, Option<Row>) {
-    let (net, cs) = net_of(col, at.inside, at.sides, q, ask);
+    let (net, cs) = net_of(col, at.inside, at.sides, by, ask);
     let r = pearson(col, my, at.inside);
     let shift = apex(col, at.inside)
         .zip(at.m_apex)
@@ -155,12 +158,45 @@ fn row_of(
     (net, Some(row))
 }
 
+/// The region of M (its peak, else the window), its scans, those of the sides and the flags it adds to `flags`.
+fn region_of(
+    ask: &Ask,
+    rt: &[f64],
+    my: &[f64],
+    mut flags: Vec<&'static str>,
+) -> (Region, Vec<usize>, Vec<usize>, Vec<&'static str>) {
+    let hit = tallest(rt, my, ask.rt.0, ask.rt.1, SMOOTH_HALF, VALLEY_PCT).0;
+    let span = hit.as_ref().map_or(ask.rt, |h| (h.start_rt, h.end_rt));
+    if hit.is_none() {
+        flags.push("no_peak_region");
+    }
+    let (mut inside, mut sides) = scans_of(rt, span, ask.rt, &ask.p.x);
+    let steady = continuous(my, &inside, &sides);
+    let (hit, span) = if steady { (None, ask.rt) } else { (hit, span) };
+    if steady {
+        // an infusion: the sides hold the ion itself, so the whole window is read and nothing is subtracted
+        (inside, sides) = (scans_of(rt, ask.rt, ask.rt, &ask.p.x).0, Vec::new());
+        flags = vec!["continuous_signal"];
+    } else if sides.is_empty() {
+        flags.push("no_background");
+    }
+    let region = Region {
+        source: if hit.is_some() { "peak" } else { "window" },
+        lo: span.0,
+        hi: span.1,
+        apex: hit.as_ref().map(|h| h.rt),
+        n: inside.len(),
+        n_side: sides.len(),
+    };
+    (region, inside, sides, flags)
+}
+
 pub(crate) fn found_of(
     ask: &Ask,
     rt: &[f64],
     y: &[Vec<f64>],
     rels: &[(Rel, &'static str)],
-    q: Option<f64>,
+    by: By,
 ) -> Found {
     let m_bin = ask.mz.round() as i64;
     let mi = (m_bin - ask.lo) as usize;
@@ -182,31 +218,16 @@ pub(crate) fn found_of(
         f.m_rule = "the bin of --mz is outside --mz-range".into();
         return f;
     };
-    let j = judge(rt, my, ask.rt, q, &ask.p.x);
+    let j = judge_filled(rt, my, ask.rt, by, &ask.p.x);
     f.m_verdict = j.verdict;
     f.m_rule = j.rule.clone();
     f.flags = j.flags.clone();
     if j.verdict == "no_data" {
         return f;
     }
-    let hit = tallest(rt, my, ask.rt.0, ask.rt.1, SMOOTH_HALF, VALLEY_PCT).0;
-    let span = hit.as_ref().map_or(ask.rt, |h| (h.start_rt, h.end_rt));
-    if hit.is_none() {
-        f.flags.push("no_peak_region");
-    }
-    let (inside, sides) = scans_of(rt, span, ask.rt, &ask.p.x);
-    if sides.is_empty() {
-        f.flags.push("no_background");
-    }
-    f.region = Some(Region {
-        source: if hit.is_some() { "peak" } else { "window" },
-        lo: span.0,
-        hi: span.1,
-        apex: hit.as_ref().map(|h| h.rt),
-        n: inside.len(),
-        n_side: sides.len(),
-    });
-    let (m_net, _) = net_of(my, &inside, &sides, q, ask);
+    let (region, inside, sides, flags) = region_of(ask, rt, my, std::mem::take(&mut f.flags));
+    (f.region, f.flags) = (Some(region), flags);
+    let (m_net, _) = net_of(my, &inside, &sides, by, ask);
     f.m_net = Some(m_net);
     f.nets.m_peak = j.verdict == "peak";
     f.nets.m_net = m_net;
@@ -221,7 +242,7 @@ pub(crate) fn found_of(
         if bin == m_bin {
             continue;
         }
-        let (net, row) = row_of(ask, col, my, &at, (m_bin, bin, m_net), rels, q);
+        let (net, row) = row_of(ask, col, my, &at, (m_bin, bin, m_net), rels, by);
         f.nets.bins.push((bin, net));
         f.n_tested += 1;
         match row {

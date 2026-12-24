@@ -70,8 +70,9 @@ fn rules_path(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops.
-pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000}"#;
+/// The levels of the unit profile written in the plan (an explicit value wins over the measured one): the Dig looks for weak products, which a measured height drops,
+/// and the evidence gate with them.
+pub(crate) const LEVELS: &str = r#","params":{"floor":3000,"min_height":7000,"min_sigma":3}"#;
 
 fn plan(tail: &str) -> String {
     let raw: Vec<String> = NAMES
@@ -82,7 +83,7 @@ fn plan(tail: &str) -> String {
     format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}},{{"name":"parent.json","type":"structure"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}{levels}}},
+        {{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}}{levels}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
         {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}}{tail}]}}"#,
         raw.join(","),

@@ -2,7 +2,7 @@
 //! does (`wiff::Wiff::to_mzml_progress`): the parameters of each sample come from at most 64 equally spaced scans of its index (`centroids::estimate`).
 //! Everything else is the reader's.
 
-use crate::centroids::{self, Buf, Estimate, Over, Params};
+use crate::centroids::{self, Buf, Estimate, Note, Over, Params};
 use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
@@ -205,6 +205,16 @@ impl Reader for Centroidato {
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         self.l.index_without_tic(c)
     }
+    // the scans change: what was worked out on the old ones goes
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        let joined = self.l.join_moving_windows(c)?;
+        if joined.is_some() {
+            self.params[c] = None;
+            self.counted[c] = 0;
+            self.last = None;
+        }
+        Ok(joined)
+    }
     // Centroid estimation is serial and must never pass through an uncentroided worker result.
     fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> {
         None
@@ -232,6 +242,10 @@ impl Reader for Centroidato {
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.l.chromatograms(c)
+    }
+    fn centroids_note(&self, c: usize) -> Option<String> {
+        let given = self.over.fwhm.is_some();
+        self.used(c).map(|e| Note::of(e, given).json())
     }
     fn missing(&mut self, c: usize) -> usize {
         self.l.missing(c)
@@ -277,7 +291,7 @@ impl Reader for Centroidato {
         self.l.dad_wavelength(c, nm0, nm1)
     }
     #[rustfmt::skip]    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { self.l.dad_propose(c, rt0, rt1) }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex", feature = "mappa-dad"))]
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.l.dad_data(c)
     }
@@ -285,7 +299,7 @@ impl Reader for Centroidato {
         self.l.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize) -> Result<()> { self.l.decoded_elsewhere(c) }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.l.decoded_elsewhere(c, k, s) }
     #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.l.listing() }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

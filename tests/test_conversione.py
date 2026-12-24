@@ -119,12 +119,16 @@ def test_a_label_of_the_engine_names_the_mzml_of_a_sample_of_a_file_with_several
     assert got == ["S (a _1).mzML", "S (a _1).wiff.mzML", "T.mzML", "T.wiff.mzML", "S.mzML"]
 
 
-def test_a_hash_in_a_file_name_becomes_an_underscore():
+def test_a_sign_the_list_cannot_hold_becomes_an_underscore():
     # "#" separates a file from its items in the list: the name the file enters under; both files of a pair alike; another file takes a free name
-    got = run("""console.log(JSON.stringify([c.hashFree("Q.mzML", []), c.hashFree("P#1.mzML", []), c.hashFree("P#1.mzML", ["p_1.mzml"]),
-        c.hashFree("P#1.mzML", ["p_1.mzml", "P_1_2.mzML"]), c.hashFree("A#1.wiff", ["a_1.wiff"]), c.hashFree("A#1.WIFF.SCAN", []), c.hashFree("x#.mzML.gz", ["x_.mzml.gz"]),
+    got = run("""console.log(JSON.stringify([c.signFree("Q.mzML", []), c.signFree("P#1.mzML", []), c.signFree("P#1.mzML", ["p_1.mzml"]),
+        c.signFree("P#1.mzML", ["p_1.mzml", "P_1_2.mzML"]), c.signFree("A#1.wiff", ["a_1.wiff"]), c.signFree("A#1.WIFF.SCAN", []), c.signFree("x#.mzML.gz", ["x_.mzml.gz"]),
         c.wiffName("S", 1, false, [], "Run #3")]))""")
     assert got == [None, "P_1.mzML", "P_1_2.mzML", "P_1_3.mzML", "A_1.wiff", "A_1.WIFF.SCAN", "x__2.mzML.gz", "Run _3.mzML"]
+    # the other signs macOS and Linux allow in a file name, a control character, spaces at the ends; an accent or a percent sign stays
+    names = ["a:b.mzML", 'q"?*<>|.raw', "a\\b.mzML", "a\tb.mzML", " a.mzML", "é 50% (2).mzML"]
+    got = run(f"console.log(JSON.stringify({json.dumps(names)}.map(n => c.signFree(n, []))))")
+    assert got == ["a_b.mzML", "q______.raw", "a_b.mzML", "a_b.mzML", "a.mzML", None]
 
 
 def test_a_download_of_a_module_sample_follows_the_compression():
@@ -214,3 +218,29 @@ def test_a_failed_last_file_leaves_no_unfinished_count():
       const said=[el.textContent];R.rows=[];R.add('c.mzML','index');R.ready();R.drop('c.mzML');said.push(el.textContent);
       console.log(JSON.stringify(said));process.exit(0)""")
     assert got == ["1 of 1", ""]
+
+
+def test_cancel_of_the_loading_stops_the_conversion_under_way():
+    """«Cancel» over the list aborted the loading but not the conversion of an mzXML, which went on to its end."""
+    got = run("""
+  const all=new AbortController(),g=c.ConvUI.group(all.signal),one=g.start(1,"a.mzML"),two=g.start(2,"b.mzML");
+  c.ConvUI.stop("a.mzML");const first=[g.signal.aborted,one.signal.aborted,two.signal.aborted];
+  all.abort();const late=c.ConvUI.group(all.signal);
+  console.log(JSON.stringify([first,[g.signal.aborted,two.signal.aborted],late.signal.aborted,c.ConvUI.group().signal.aborted]))""")
+    assert got == [[False, True, False], [True, True], True, False]
+
+
+def test_preview_moves_off_cancelled_and_failed_files_before_late_scans_arrive():
+    got = run(LIVE + """
+      const shown = [];
+      globalThis.window = { TICPROV: { sync() {
+        shown.push(R.running()[0]?.name ?? null);
+      } } };
+      for (const name of ['a', 'b', 'c']) R.add(name, 'index');
+      R.finish('a', 'cancel');
+      R.finish('a', 'fail');
+      R.finish('b', 'fail');
+      R.finish('c', 'done');
+      console.log(JSON.stringify(shown));
+    """)
+    assert got == ["b", "c"]

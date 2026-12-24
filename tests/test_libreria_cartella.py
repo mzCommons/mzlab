@@ -127,9 +127,65 @@ const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]),
     assert all(v[1] != "pronta" for v in r["v"]), r
 
 
+def test_an_install_record_lost_or_left_behind_is_rebuilt_from_the_catalog():
+    """A tab closed between the swap of the file and the write of its record: the library is whole, and it works offline and can be updated again."""
+    r = run(FAKE + """
+const bytes = "MZLB" + "x".repeat(40), sha = await C.sha256Of(new Blob([bytes])), old = JSON.stringify({ id: "p", version: "1", sha256: "aa", size: 9, mtime: 5 });
+const pkg = { id: "p", version: "2", polarity: 1, spectra: 7, peaks: 8, sha256: "slim", size: 20, full: { size: 44, sha256: sha } }, cat = { libraries: [pkg] };
+const seen = async (side, c = cat, body = bytes) => {
+  const d = mk({ "p.mzlib": F(body), ...(side == null ? {} : { ".mzlab/p.mzlib.pkg.json": F(side) }) });
+  const v = (await C.scan(d, c)).voci[0], kept = d.files[".mzlab/p.mzlib.pkg.json"], again = (await C.scan(d, null)).voci[0];
+  return [v.stato, v.versione || null, v.info && v.info.pos, kept ? new TextDecoder().decode(kept.data).includes(sha) : false, again.stato, again.versione || null];
+};
+return { behind: await seen(old), lost: await seen(null), broken: await seen('{"id":"p","ver'), nocat: await seen(old, null),
+  other: await seen(old, cat, bytes.slice(0, -1) + "y"), mine: await seen(null, cat, bytes.slice(0, -1) + "y"), cut: await seen(null, cat, bytes.slice(0, 40)) };""")
+    whole = ["pronta", "2", 7, True, "pronta", "2"]
+    assert r["behind"] == r["lost"] == r["broken"] == whole, r
+    # no catalog, or other bytes: nothing is claimed
+    assert r["nocat"][0] == r["other"][0] == "danneggiata" and not r["other"][3], r
+    assert r["mine"][:4] == ["pronta", None, 0, False] and r["cut"][:4] == ["pronta", None, 0, False], r
+
+
 def test_the_import_refuses_a_sidecar_over_the_reader_cap_before_writing():
     """The worker needs a browser to run: check the cap is exported (16 MiB) and the refusal comes before the first write of the import."""
     assert run("return C.MAX_SIDE") == 16 << 20
     src = (JS.parent / "libreria-worker.js").read_text(encoding="utf-8")
     at = src.index("side.length > CARTELLA.MAX_SIDE")
     assert src.index('key + ".mzlib.tmp", blob') > at
+
+
+# a FileSystemDirectoryHandle with sync handles only (no createWritable), on a disk that takes `room` bytes
+HANDLES = """
+const files = new Map(); let room = Infinity;
+const fh = n => ({ kind: "file", name: n, async getFile() { return new Blob([files.get(n)]); }, async createSyncAccessHandle() { return { truncate(k) { files.set(n, files.get(n).slice(0, k)); },
+  write(u, { at }) { const k = Math.min(u.length, room), v = new Uint8Array(Math.max(files.get(n).length, at + k)); room -= k; v.set(files.get(n)); v.set(u.subarray(0, k), at); files.set(n, v); return k; }, flush() {}, close() {} }; },
+  ...(MOVE === "none" ? {} : { async move(d, to) { if (MOVE === "fails") throw new Error("move failed"); files.set(to, files.get(n)); files.delete(n); } }) });
+const root = { name: "librerie", async getFileHandle(n, o) { if (!files.has(n)) { if (!(o && o.create)) throw Object.assign(new Error("none"), { name: "NotFoundError" }); files.set(n, new Uint8Array(0)); } return fh(n); }, async removeEntry(n) { files.delete(n); } };
+const dir = C.handleDir(root, "opfs"), text = n => files.has(n) ? new TextDecoder().decode(files.get(n)) : null, put = (n, s) => files.set(n, new TextEncoder().encode(s));
+const go = async (r, f) => { files.clear(); put("lib.mzlib", "old!"); put("tmp", "new file"); room = r; const e = await f().then(() => null, e => e.name); return [e, text("lib.mzlib"), [...files.keys()].filter(n => n !== "lib.mzlib").sort()]; };
+const both = async r => [await go(r, () => dir.write("lib.mzlib", "new file")), await go(r, () => dir.replace("tmp", "lib.mzlib"))];
+"""
+
+
+def test_a_library_that_cannot_be_written_leaves_the_one_of_before():
+    """#6948: a full disk removed the old file, in the write and in the replacement without move()."""
+    for move in ("works", "none", "fails"):
+        r = run(f"const MOVE = {move!r};" + HANDLES + "return { whole: await both(Infinity), full: await both(0) };")
+        assert r["whole"] == [[None, "new file", ["tmp"]], [None, "new file", []]], (move, r)
+        write, replace = r["full"]
+        assert write == ["QuotaExceededError", "old!", ["tmp"]], (move, r)
+        assert replace == ([None, "new file", []] if move == "works" else ["QuotaExceededError", "old!", ["tmp"]]), (move, r)
+
+
+def test_a_stream_that_finds_no_room_leaves_no_empty_file():
+    """A stream (createWritable) makes the file first and swaps it in on close: a failed close removes only a file that was not there."""
+    stream = """
+const plain = root.getFileHandle; let aborted = 0;
+root.getFileHandle = async (n, o) => { const h = await plain(n, o); return { ...h, async createWritable() { let d = null; return { async write(x) { d = new Uint8Array(typeof x === "string" ? new TextEncoder().encode(x) : await x.arrayBuffer()); },
+  async close() { if (d.length > room) throw Object.assign(new Error("full"), { name: "QuotaExceededError" }); files.set(n, d); }, async abort() { aborted++; } }; } }; };
+const bare = async f => { files.clear(); put("tmp", "new file"); room = 0; const e = await f().then(() => null, e => e.name); return [e, [...files.keys()]]; };
+return { full: await both(0), write: await bare(() => dir.write("lib.mzlib", "new file")), replace: await bare(() => dir.replace("tmp", "lib.mzlib")), whole: await both(Infinity), aborted };"""
+    r = run("const MOVE = 'none';" + HANDLES + stream)
+    full = ["QuotaExceededError", "old!", ["tmp"]]
+    assert r == {"full": [full, full], "write": ["QuotaExceededError", ["tmp"]], "replace": ["QuotaExceededError", ["tmp"]],
+                 "whole": [[None, "new file", ["tmp"]], [None, "new file", []]], "aborted": 4}, r

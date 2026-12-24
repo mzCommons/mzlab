@@ -159,5 +159,49 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
 - **`librerie` had no LTO.** Its build line in the site workflows and in `tools/prepara_sito.py` lacked `MZLAB_WASM_CDYLIB=1` (section 10). As the cdylib alone: 732,666 -> 663,395 B (-9.5 %). More units grow it (2: +0.8 %, 16: +3.6 %), so it stays at one. `desktop.yml` still uses a plain `cargo build` without `wasm-opt`.
 - Check in Node, both builds: 6,000 synthetic spectra, import, verify, identity, best, analogues and match, 8 alternated rounds. Same answers. The best time of every job is 5 to 15 % lower with LTO; the medians move both ways within the noise. No browser timing.
 - **Discarded: four units on `search`, `calc`, `ion`.** On one commit they were 5 to 6 % smaller than with two; 20 commits later they were 1.2 to 1.6 % larger. The sizes move by about 13 kB with the way the code splits into units. Measure a unit count on two different commits before adopting it.
-- **Discarded: a lower `opt-level` for `mzlab-core`.** With `z` calc, search and ion are 22 % smaller but up to 20 % slower; with `s` 12 % smaller and about 8 % slower. Same answers in both.
-- **Still over the cap, inside the tolerance:** `chem` (233 kB are data tables that the results need) and `lettori-aperti` (a split would add a module of about 480 kB to save 20 kB). Local sizes. No cap is changed here; the caps follow the CI lines.
+- **Discarded: a lower `opt-level` for `mzlab-core`** (adopted later for `calc`, section 14). With `z` calc, search and ion are 22 % smaller but up to 20 % slower; with `s` 12 % smaller and about 8 % slower. Same answers in both.
+- **Still over the cap, inside the tolerance:** `chem` (233 kB are data tables that the results need). Local sizes. No cap is changed here; the caps follow the CI lines.
+
+## 14. `mzlab-core` at `z` in `textread` and `calc` (WASM-NEAR-CAP, #7064, 22 Dec 2026)
+- Both were over their cap and inside the tolerance; `textread` had 3 kB left. Local builds, `mzlab-core` at 3 -> `z`: `textread` 177,558 -> 150,503 B, `calc` 290,108 -> 239,667 B. No cap is changed.
+- Time in Node, median of 41, same answers. Filter over 20,000 rows: 17-24 -> 29-34 ms. One ion: 0.015 -> 0.025 ms. One calculation of the search box: 0.1 -> 0.14 ms. Section 13 discarded `z` because it is slower; the ratio is real, but on one short text it is under 0.1 ms.
+- `s` gives less room (167,350 and 268,745 B). Not adopted for `rolewords` (228,147 -> 192,210 B): it is under its cap, and 1,000 sample names take twice as long (7 -> 14 ms). No browser timing.
+
+## 15. `mzlab-core` at `z` in `flowplan` and `flowtp` (FLOWPLAN-UNDER-CAP, 22 Dec 2026)
+- `flowplan` passed its tolerance on `main` (357,498 B, 356,966 allowed) after a longer message of `flow auto` (#7154, +906 B). `flowtp`, the same package with the feature `tp`, was inside the tolerance.
+- Local builds, 3 -> `z`: `flowplan` 357,498 -> 271,461 B (cap 339,968), `flowtp` 406,064 -> 311,615 B (cap 393,216). No cap is changed.
+- Time in Node, median of 41 (9 for the long lists), same answers. Plan of 3 files: 3-4 -> 4-5 ms. 300 files: 23 -> 30 ms. 1,000 files: 42 -> 57 ms. With a molecule, 3 files: 4.4 -> 5.5 ms. The plan runs once per press of the button. `FlowBatch` was not timed. No browser timing.
+
+## 16. `mzlab-core` at `z` in two reader modules (READERS-WASM-ROOM, 23 Dec 2026)
+- Local builds of one commit, 3 -> `z`: `lettori-shimadzu` 396,648 -> 348,394 B (cap 385,024), `lettori-sciexmetodo` 225,914 -> 190,562 B (cap 221,184). No cap is changed.
+- Time in Node on the private real files, best of 4 to 7 runs, sum over the files. Shimadzu to mzML, 16 files (15 convert, one is refused by both builds): 3.61 -> 3.83 s (+6 %), same mzML. Method of a SCIEX file, 88 files: 407 -> 433 ms (+6 %), same documents. No browser timing.
+- No gain on `flowstat` (525,815 -> 525,511 B). `flowtab` goes from 598,116 (CI) to 559,112 B; not adopted, its time was not measured.
+- To try a level by hand, edit the `case` of `tools/cargo_wasm.sh`. A `--config` written after the subcommand makes cargo drop the one that `cargo_wasm.sh` sets before it, and the size comes out too large.
+
+## 17. `mzlab-core` at `s` in the two Thermo readers (THERMO-WASM-CAP, 23 Dec 2026)
+- `lettori-thermo` and `lettori-thermo-cold` passed their tolerance on `main` after #7338 and #7326. Local builds of one commit, 3 -> `s`: 792,045 -> 734,556 B (cap 741,376) and 927,140 -> 856,473 B (cap 876,544). No cap is changed. `z` gives 679,592 B for the first.
+- Same answers on 24 private real files (index, every scan, method, header, traces) and the same mzML.
+- Time in Node, sum over the files, best of 4 runs, `s` (`z`): every scan +46 % (+41 %), about 1.5 microseconds each; method +4 % (+43 %); file header +4 % (+26 %); open -4 % (+6 %). Conversion to mzML +4.5 % with `s`, best of 2.
+- Time in Chromium with `s`, from the choice of the file to the open page, median of 4: 3.4 -> 3.5 s, 4.1 -> 4.2 s and 2.7 -> 2.8 s for three files, inside the spread of the runs. `z` was not timed there.
+
+## 18. Std sorts taken out of the engine (WASM-ENGINE-ROOM, 23 Dec 2026)
+- The engine with #7440 was 2,302,751 B, 3 kB under its tolerance. Five copies of the std sort and one map are gone: 2,274,789 B (-27,962 B, local builds of one commit). No cap is changed.
+- The median of a map column selects instead of sorting; the difference of two spectra uses `order_by_f64`; the tile keys use `sortc`; two small `BTreeMap` are not built with `collect`, which brings a sort of its own.
+- Same results. Native time, best of 9 to 15: median of 1,000 columns of 1,000 values 17.9 -> 3.6 ms, difference of 100,000 lines 5.8 -> 4.3 ms, 4,000 tile keys 0.09 -> 0.35 ms. No browser timing.
+- **Discarded: a shared hasher for the `HashMap`s.** The growth code of a map is about 1.6 kB per type with or without SipHash inside; the engine grew by 5 kB.
+
+## 19. `mzlab-core` at `s` in the HDF5 reader (WASM-CAPS-ROUND, 23 Dec 2026)
+- `lettori-hdf5` passed its tolerance on `main` by 351 B after three merges of one day. Local builds of one commit, 3 -> `s`: 645,471 -> 609,005 B (cap 614,400). No cap is changed.
+- Same mzML from six synthetic files and two public examples (mzMLb and mz5). Conversion in Node, best of 5 rounds of 60: not slower on any of them.
+
+## 20. `mzlab-core` at `s` in the Agilent reader (READ-AGILENT-IMS, 23 Dec 2026)
+- With the ion-mobility runs the module passed its tolerance. Local builds of one commit, 3 -> `s`: 643,545 -> 590,655 B (cap 606,208). No cap is changed.
+- Same mzML from two ion-mobility test runs and a public DDA run. Conversion in Node, best of 5: 40 -> 42 ms, 50 -> 54 ms, 1,572 -> 1,571 ms.
+
+## 21. `mzlab-core` at `s` in four more modules (WASM-CAPS-ROUND, 23 Dec 2026)
+- All were over their cap and inside the tolerance, and #7454 leaves them apart. No cap is changed. Local builds of one commit, 3 -> `s`: `lettori-waters` 404,533 -> 384,664 B, `hr` 1,999,421 -> 1,951,292, `formula` 521,681 -> 508,574, `mobility` 294,604 -> 283,053. `lettori-waters` and `formula` are back under their caps; `hr` (+0.3 %) and `mobility` (+0.2 %) stay just over, inside the tolerance.
+- `formula` also builds three maps of the isotope ladder without `collect` (-7 kB); its two sizes above both have that.
+- Same answers in Node: `lettori-waters` on private real files (index, scans, method, traces, mzML), the others on the calls below.
+- Time in Node, `s` over 3, best of 3 to 9: `lettori-waters` 1.04 (scans 1.13); `hr` detection 0.96 on two real files; a mobility map 1.06; the formulas of 120 ions 1.10 (0.83 -> 0.92 s with wide limits). No browser timing.
+- **Measured before the joins of #7454, not adopted here** (size at `s`, time in Node over 3): `bruker` -5 % (1.03), `mzpeak` -5 % (0.99), `sciex-cold` -6 % (1.03), `flowtab` -3 %, `flowstat` -4 %, `rolewords` -9 % (1,000 names 19 -> 23 ms), `manions` -7 % (not timed). Same answers. A joined module must be measured again.
+- **Not adopted:** `lettori-sciex` (scans 1.87), so a module joined with it stays at 3; `z` for `formula` (1.40). `flowreports` grows with both levels; `flowpkg` stays 942 B over with `s`. `chem` is #7222.

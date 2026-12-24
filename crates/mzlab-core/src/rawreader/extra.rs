@@ -4,9 +4,10 @@ use opentfraw::extra::scan_extras_with;
 use opentfraw::mzml::scan_metadata_with;
 use opentfraw::{Activation, ExtraFields, ScanParams};
 
+use super::damage::{damaged_known, empty_fields, screen, DAMAGED_HEADER};
 use super::{header_fields, raw_error, Field, RawReader, Stream};
 use crate::error::Result;
-use crate::mzml::Spectrum;
+use crate::mzml::{Extra, Spectrum};
 use crate::mzmlwrite::{CvPar, Precursore, SpectrumExtra};
 use crate::readers::ScanEntry;
 use opentfraw::RawFileReader;
@@ -33,8 +34,9 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         Activation::PQD => &[("MS:1000599", "pulsed q dissociation")],
         Activation::UVPD => &[("MS:1003246", "ultraviolet photodissociation")],
         Activation::SID => &[("MS:1000136", "surface-induced dissociation")],
-        // msconvert writes an empty activation for these (no PSI-MS term for proton transfer)
-        Activation::PD | Activation::PTR | Activation::NETD | Activation::NPTR => &[],
+        Activation::NETD => &[("MS:1003247", "negative electron transfer dissociation")],
+        // msconvert writes an empty activation for these (PSI-MS has proton transfer only as an ionization)
+        Activation::PD | Activation::PTR | Activation::NPTR => &[],
     };
     t.iter()
         .map(|(a, n)| (a.to_string(), n.to_string()))
@@ -70,8 +72,8 @@ const SPS_ROUNDING: f64 = 0.006;
 
 /// The precursors of a scan. Several isolated together (MSX, multi-band): one per reaction, each with its own target, window and energy. An MSn
 /// chain, laid out as msconvert does: the SPS ions of the final step from the last the trailer lists to the first, the final step, then the earlier
-/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`); the trailer's selected ion and charge on the first step
-/// only. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
+/// steps back to the MS2 precursor, each with the level it was isolated at (`ms level`) and its own width; the trailer's selected ion and charge
+/// on the step they belong to, never on the other SPS ions. The SPS ion that is the final target itself is written once, as the final step with the target's own digits (msconvert drops the first of
 /// the list instead, which loses an ion when the list is sorted by m/z). A single step: the trailer's selected ion (`fallback`: the spectrum's own
 /// when the trailer gives none).
 fn precursors(
@@ -104,6 +106,7 @@ fn precursors(
                 out.push(Precursore {
                     selected_mz: Some(mz),
                     iso_target: Some(mz),
+                    charge: None,
                     ..end.clone()
                 });
             }
@@ -191,57 +194,12 @@ fn user_params(
         }
         return out;
     }
-    screen(scan_extras_with(raw, params, m, &ExtraFields::All).into_iter())
-}
-
-/// Name of the userParam that lists the fields of a scan whose trailer value no instrument writes (`SILENT-DAMAGE-CHECKS`).
-pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
-
-/// Smallest nonzero magnitude a trailer value can have. A real Orbitrap, ion trap or TSQ trailer gave 4e-6 at the lowest over 54 files from every
-/// family; junk bytes read as a 4-byte float give 1e-12 (a repeated 0xAB) or a power of two anywhere in the range, so this one limit finds about
-/// half of the junk floats of a record, and a record has dozens (`SILENT-DAMAGE-CHECKS`, `tools/recovery_cases.py` case J1).
-const TRAILER_MIN: f64 = 1e-9;
-
-/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below `TRAILER_MIN`.
-fn impossible_number(v: f64) -> bool {
-    !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < TRAILER_MIN)
-}
-
-/// `impossible_number` of a trailer value written as text (text that is no number is not judged).
-pub(super) fn impossible(text: &str) -> bool {
-    text.parse::<f64>().is_ok_and(impossible_number)
-}
-
-/// The labels, in file order, of the float fields of the trailer fields a row reads (`scan_params_known`) that hold a value no instrument writes.
-fn damaged_known(p: &ScanParams<'_>) -> Vec<String> {
-    use opentfraw::generic_data::GenericValue::{Float32, Float64};
-    p.record()
-        .values
-        .iter()
-        .filter(|(_, v)| match v {
-            Float32(x) => impossible_number(f64::from(*x)),
-            Float64(x) => impossible_number(*x),
-            _ => false,
-        })
-        .map(|(label, _)| format!("trailer.{}", label.trim_end_matches(':').replace(' ', "_")))
-        .collect()
-}
-
-/// The userParams of a scan without the values that cannot be real: each such field is left out and the scan carries `mzLab damaged header` with
-/// the names of the fields (in the key order of the map they come from, `opentfraw.` removed), so a damaged trailer is no longer read as true.
-fn screen(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
-    let (mut kept, mut bad) = (Vec::new(), Vec::new());
-    for (k, v) in all {
-        if impossible(&v) {
-            bad.push(k.trim_start_matches("opentfraw.").to_string());
-        } else {
-            kept.push((k, v));
-        }
-    }
-    if !bad.is_empty() {
-        kept.push((DAMAGED_HEADER.to_string(), bad.join(",")));
-    }
-    kept
+    let empty = params.as_ref().map(empty_fields).unwrap_or_default();
+    let all = scan_extras_with(raw, params, m, &ExtraFields::All);
+    screen(all.into_iter().filter(|(k, _)| {
+        !k.strip_prefix("opentfraw.")
+            .is_some_and(|n| empty.iter().any(|e| e == n))
+    }))
 }
 
 /// The row of the parent of every row: the last row before it whose level is one below (none for level 1 or when no such row came before). One pass,
@@ -319,15 +277,11 @@ pub(super) fn named_parent(
 /// (checked against its output on ion trap and Orbitrap files, profile and centroid parents).
 const PRECURSOR_SUM_HALF: f64 = 1.5;
 
-/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the selected ion, as msconvert
-/// writes it. The last parent read is kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
-fn precursor_intensity(
-    l: &mut RawReader,
-    j: usize,
-    k: usize,
-    selected: Option<f64>,
-) -> Option<f64> {
-    let mz = selected?;
+/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the isolation `target`,
+/// as msconvert writes it; not of the selected ion, the monoisotopic peak of the trailer, which can lie an isotope or more below. The last parent read is
+/// kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
+fn precursor_intensity(l: &mut RawReader, j: usize, k: usize, target: Option<f64>) -> Option<f64> {
+    let mz = target?;
     if l.indice.get(j)?.livello != 1 || l.indice.get(k)?.livello != 2 || l.damaged.contains(&j) {
         return None;
     }
@@ -395,7 +349,8 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         observed: true,
         ..SpectrumExtra::default()
     };
-    e.ic = super::header::config_of(l, &s.filter);
+    // from the metadata: the site hands over a scan without its filter (`scan_data`)
+    e.ic = super::header::config_of(l, m.filter.as_deref().unwrap_or(&s.filter));
     e.scan_params = scan_terms(
         params.as_ref().and_then(|p| p.orbitrap_resolution()),
         m.has_event.then_some(m.scan_event),
@@ -412,14 +367,28 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
         if let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
-            one.intensity = precursor_intensity(l, j, k, one.selected_mz);
+            one.intensity = precursor_intensity(l, j, k, one.iso_target.or(one.selected_mz));
         }
     }
     e.params = user_params(&l.raw, params, &m, row);
+    if !row && !s.profile {
+        e.arrays.extend(charges(l, first + idx, s.mz.len()));
+    }
     if e.params.iter().any(|(n, _)| n == DAMAGED_HEADER) {
         l.headers.insert(k);
     }
     Some(e)
+}
+
+/// The charge the instrument gave each of the `n` centroids of a scan (`MS:1000516`, 0 where it gave none); `None` when no peak has one.
+fn charges(l: &mut RawReader, scan: u32, n: usize) -> Option<Extra> {
+    let z = l.raw.read_scan_labels(&mut l.src, scan).ok()?.charges;
+    (z.len() == n && z.iter().any(|z| *z > 0.0)).then(|| Extra {
+        index: 0,
+        cv: "MS:1000516".to_string(),
+        name: "charge array".to_string(),
+        values: z.into_iter().map(f64::from).collect(),
+    })
 }
 
 fn median(mut v: Vec<f32>) -> f32 {

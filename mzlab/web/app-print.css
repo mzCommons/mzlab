@@ -1,0 +1,16 @@
+/* Printing the Data view (print-page.js sets the classes): the panels only, one under the other, each whole on its page */
+@media print{
+@page{margin:12mm}
+html.print-panels{background:#fff}
+html.print-panels :is(body>*,#v-data>*,#v-workspace>*):not(#v-data,#v-workspace,#dpanels){display:none!important}
+html.print-panels :is(body,#v-data,#v-workspace,#dpanels){display:block!important;position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;overflow:visible!important;background:none!important}
+html.print-panels #dpanels{display:flex!important;flex-flow:row wrap;justify-content:space-between;align-items:flex-start}
+html.print-panels #dpanels>:not(.pnl){display:none!important}
+/* a panel keeps the size it has on screen, so its canvases, legends and labels keep their places, and is scaled as a whole to the paper (--print-k) */
+html.print-panels .pnl{order:var(--print-i,0);zoom:var(--print-k,1);width:var(--print-pw)!important;height:var(--print-ph)!important;position:relative!important;left:auto!important;top:auto!important;margin:20px 0 0!important;border-color:transparent!important;box-shadow:none!important;background:none!important;animation:none!important;transition:none!important;flex:none;transform:none!important;translate:none!important;scale:none!important;break-inside:avoid}
+html.print-panels.print-flip .pnl canvas{filter:invert(1) hue-rotate(180deg)}
+html.print-panels .pnl .hd{height:var(--print-h)!important;box-sizing:border-box}
+html.print-panels .pnl .hd>*,html.print-panels .pnl :is(.cl,.pgrip,.arrange-grip,.hmore){display:none!important}
+html.print-panels .pnl::before,html.print-panels .pnl::after{display:none!important}
+html.print-panels .pnl .hd::before{content:attr(data-print);font-weight:600;font-size:16px}
+}

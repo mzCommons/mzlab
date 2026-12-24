@@ -18,8 +18,8 @@ try:
         U = f"http://127.0.0.1:{r.port}/"
         def desktop():
             assert not pg.evaluate("document.documentElement.classList.contains('phone')")
-            # Three tabs and the guided action next to Drawing.
-            assert pg.evaluate("[...document.querySelectorAll('#nav button')].filter(b => b.offsetParent !== null).map(b => b.dataset.v || b.id)") == ["data", "draw", "flow-start", "flow"] and pg.is_hidden("#phone")
+            # Flow sits between Data and Drawing; the canvas is inside it.
+            assert pg.evaluate("[...document.querySelectorAll('#nav button')].filter(b => b.offsetParent !== null).map(b => b.dataset.v || b.id)") == ["data", "flow", "draw"] and pg.is_hidden("#phone")
         for width in (1280, 1440):
             pg.set_viewport_size({"width": width, "height": 900})
             step(f"computer {width}: three tabs, no phone card", desktop)

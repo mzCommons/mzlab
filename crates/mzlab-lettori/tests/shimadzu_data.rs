@@ -104,6 +104,33 @@ fn qqq_mrm_gives_srm_chromatograms() {
     }
 }
 
+/// The TIC the instrument wrote is the sum of the transitions of each record, the records at the ceiling of the detector included (their top bit is a mark).
+#[test]
+fn qqq_mrm_adds_up_to_the_tic() {
+    for f in [
+        "lcms8060_mrm_MTBLS7425/MTBLS7425_1_16S_Negative.lcd",
+        "lcms8040_aa_MTBLS14423/MTBLS14423_10-D1.lcd",
+        "lcms8030_lcd_zenodo18256551/1_2024-05-21_2.lcd",
+        "gcms_tq8040_MTBLS5383/MTBLS5383_GC0270_AtD01_20170530_17.qgd",
+    ] {
+        let Some(mut l) = open(f) else { return };
+        let mut sum = std::collections::BTreeMap::<u64, f64>::new();
+        let mut tic = sum.clone();
+        for c in l.chromatograms(0).unwrap() {
+            let to = match c.tipo {
+                ChromKind::Tic => &mut tic,
+                ChromKind::Srm => &mut sum,
+                _ => continue,
+            };
+            let c = l.chromatogram(0, &c.id).unwrap();
+            for (t, y) in c.time.iter().zip(&c.intensity) {
+                *to.entry(t.to_bits()).or_default() += y;
+            }
+        }
+        assert!(!tic.is_empty() && sum == tic, "{f}");
+    }
+}
+
 /// The product-ion scans among the MRM events: the file is read whole, and the TIC the instrument wrote is the sum of the samples from the start of the
 /// method range on (1 m/z after the first sample), which proves the counts and the m/z axis.
 #[test]

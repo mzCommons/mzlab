@@ -39,6 +39,10 @@ raw[68 + 10 * 64 + 32:68 + 10 * 64 + 40] = struct.pack("<d", float("nan")); pk.w
 badrec = agilent_sintetico.write(top, "guasto.D", 30)
 ix = badrec / "AcqData/MSScan.bin"; raw = bytearray(ix.read_bytes())
 at = 160 + 5 * agilent_sintetico.REC.size + 12; raw[at:at + 8] = struct.pack("<d", float("nan")); ix.write_bytes(bytes(raw))      # index record 6 has no time
+mixed = agilent_sintetico.write_lcms(top, "misto.D", "mixed", 20)
+(mixed / "AcqData/MSPeak.bin").unlink()      # its MRM visits are gone, its profile scans are there
+noindex = agilent_sintetico.write(top, "senza.D", 30)
+(noindex / "AcqData/MSScan.bin").unlink()
 synth.write_full(top / "mix.mzML", 5, seed=1)
 agilent_sintetico.write_old(top)
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -57,16 +61,24 @@ try:
         pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
         def folder():
             pg.set_input_files("#pickdir", str(top))
-            try: pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 6", timeout=120000)
+            try: pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 7", timeout=120000)
             except Exception as e:      # say why a row is missing (a failed conversion keeps its message in CONVROWS and in the loading box)
                 st = pg.evaluate("() => ({ files: ST.files.map(f => f.name), conv: CONVROWS.rows.map(r => r.name + ':' + r.state + (r.msg ? ' [' + r.msg + ']' : '')), up: (document.querySelector('#up') || {}).innerText })")
                 raise AssertionError(f"{str(e)[:120]} | {st}") from None
-            n = sorted(names(pg)); assert n == ["danno", "due", "guasto", "mix", "uno", "vecchia"], n
-        step("a folder with four .D runs (one with a scan that does not decode, one with a damaged index record), an older .D with only data.ms and an mzML lists six files", folder)
+            n = sorted(names(pg)); assert n == ["danno", "due", "guasto", "misto", "mix", "uno", "vecchia"], n
+        step("a folder with five .D runs (one with a scan that does not decode, one with a damaged index record, one without MSPeak.bin), an older .D with only data.ms and an mzML lists seven files", folder)
         def notice():
-            t = pg.inner_text("#up")
-            assert "rotto.D" in t, t
-        step("the .D without MSPeak.bin gets a notice", notice)
+            # the rows are in the list before the last folder is read: its notice and the state of the rows come at the end of the load
+            wait_for_js(pg, "UPBUSY === 0 && !CONVROWS.running().length", 120000)
+            t = pg.inner_text("#unopen")
+            assert "rotto.D" in t and "AcqData/MSPeak.bin" in t, t
+            assert "senza.D" in t and "AcqData/MSScan.bin is missing" in t, t
+        step("a .D without its spectra and one without its index get a notice that names the missing file", notice)
+        def halfMixed():
+            r = pg.evaluate("() => { const r = CONVROWS.rows.find(r => r.name.startsWith('misto')); return r && { s: r.state, t: CONVROWS.label(r) }; }")
+            assert r and r["s"] == "done", r
+            assert "10 of 20 scans, AcqData/MSPeak.bin is missing" in r["t"], r
+        step("the .D of visits and profiles without MSPeak.bin loads its profiles, its row names the missing file", halfMixed)
         def damaged():
             r = pg.evaluate("() => { const r = CONVROWS.rows.find(r => r.name.startsWith('danno')); return r && { s: r.state, t: CONVROWS.label(r) }; }")
             assert r and r["s"] == "done", r

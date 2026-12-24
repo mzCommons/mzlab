@@ -168,7 +168,7 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
-      # test files that rust.yml runs on the same diff (rust-det; rust-wasm-guardie on main) are left out here (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
+      # slow test files that rust.yml runs on main (rust-det, rust-wasm-guardie) are left out here, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
       - id: doppi
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
@@ -244,7 +244,7 @@ jobs:
           echo "MZLAB_PREBUILT_MISSES=$RUNNER_TEMP/prebuilt-misses.txt" >> "$GITHUB_ENV"
       # the tests spread over the 4 CPUs of the runner; --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once);
       # the slowest files go first (tools/ci_pytest_ordine.py). The `rest` shard skips tools/pytest_solo_311.txt: tests where Python only drives the Rust
-      # binaries and .wasm and compares their output, identical on every Python; the 3.11 `solo311` shard runs only them, minus the files that rust-wasm runs on the same diff.
+      # binaries and .wasm and compares their output, identical on every Python; the 3.11 `solo311` shard runs only them, minus the files of tools/ci_pytest_doppi.py.
       - name: Unit tests
         if: steps.solo.outputs.solo != 'true'
         timeout-minutes: 30
@@ -260,13 +260,13 @@ jobs:
             # --ignore does not drop a file named on the command line, so the files rust-wasm already runs are left out of the list here
             alvo=()
             while read -r t; do case "$ign" in *" --ignore=${t%%::*} "*) ;; *) alvo+=("$t") ;; esac; done < tools/pytest_solo_311.txt
-            if [ ${#alvo[@]} -eq 0 ]; then echo "every solo311 test is run by rust-wasm"; exit 0; fi
+            if [ ${#alvo[@]} -eq 0 ]; then echo "no solo311 test is left for this diff"; exit 0; fi
           else
             while read -r t; do skip+=(--deselect "$t"); done < tools/pytest_solo_311.txt
           fi
           # the `rest` shard runs in two halves (rest-a, rest-b: tools/ci_pytest_meta.py); solo311 runs whole
           if [ "$PARTE" != solo311 ]; then export CI_PYTEST_MITA="${PARTE#rest-}"; fi
-          python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta -p ci_pytest_tempi --durations=50 --junitxml="junit-${{ matrix.python }}-${{ matrix.parte }}.xml" "${skip[@]}" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "${alvo[@]}"
+          python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta -p ci_pytest_tempi -p ci_pytest_hang --durations=50 --junitxml="junit-${{ matrix.python }}-${{ matrix.parte }}.xml" "${skip[@]}" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "${alvo[@]}"
       - name: Builds the tests ran themselves
         if: ${{ !cancelled() && steps.prebuilt.outcome == 'success' }}
         run: python3 tools/ci_prebuilt.py misses "$RUNNER_TEMP/prebuilt-misses.txt"
@@ -501,12 +501,12 @@ jobs:
       - name: Smoke tests
         if: steps.solo.outputs.solo != 'true'
         run: python tools/verifica.py --browser chromium --smoke --part ${{ matrix.parte }}/2
-      # the site above has no feature modules (tools/prepara_sito.py does not build them): build molkit, flowcompare, flowkinclass, flowtrend, quanttargets and quantions with wasm-opt (tools/build_misura_ci.sh) so the size step below measures them; strict: no wasm-opt, no unoptimised figure
-      - name: Build molkit, flowcompare, flowkinclass, flowtrend, quanttargets and quantions with wasm-opt (for the size step)
+      # the site above has no feature modules (tools/prepara_sito.py does not build them): build molkit and flowtab with wasm-opt (tools/build_misura_ci.sh) so the size step below measures them; strict: no wasm-opt, no unoptimised figure
+      - name: Build molkit and flowtab with wasm-opt (for the size step)
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.parte == 2 }}
         env:
           MZLAB_WASM_OPT_STRICT: "1"
-        run: tools/build_misura_ci.sh molkit flowcompare flowkinclass flowtrend quanttargets quantions
+        run: tools/build_misura_ci.sh molkit flowtab
       # size of every built .wasm against its cap, for tools/ci_metrics.py (small, kept 3 days)
       - name: Size of the .wasm
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.parte == 2 }}
@@ -536,23 +536,37 @@ jobs:
           if-no-files-found: ignore
 
   # Gate with the name of the required check: green only when both shards are green (a skipped or cancelled shard is not), or when the pull request changes documents only
-  # (tools/ci_solo_doc.py, read by a green `browser-site`) and the shards were skipped for that reason.
+  # (tools/ci_solo_doc.py, read by a green `browser-site`) and the shards were skipped for that reason; and only when `e2e-cambiati` is green or had nothing to run, and
+  # desktop.yml is green on the same commit (tools/ci_other_run.py). GitHub merges when the required checks are green: a red that no required check reads is merged.
   browser:
     name: browser (ubuntu-latest, chromium)
-    needs: [browser-site, browser-shard]
+    needs: [browser-site, browser-shard, e2e-cambiati]
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 90   # the wait for desktop.yml: seconds, unless the pull request changes the desktop app
+    permissions:
+      contents: read
+      actions: read
     steps:
       - env:
           ESITO: ${{ needs.browser-shard.result }}
           SITE: ${{ needs.browser-site.result }}
+          CHANGED: ${{ needs.e2e-cambiati.result }}
           DOC: ${{ needs.browser-site.outputs.doc }}
         run: |
-          echo "browser-site: $SITE (doc=$DOC); browser-shard: $ESITO"
+          echo "browser-site: $SITE (doc=$DOC); browser-shard: $ESITO; e2e changed files: $CHANGED"
+          case "$CHANGED" in success|skipped) ;; *) echo "::error::e2e changed files is $CHANGED"; exit 1 ;; esac
           if [ "$DOC" = doc ]; then [ "$SITE" = success ] && [ "$ESITO" = skipped ]; else [ "$ESITO" = success ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+      - name: desktop.yml is green on this commit
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/ci_other_run.py desktop.yml "$HEAD"
 
-  # Pull requests only, NOT a required check: the e2e of the changed files (tools/ci_e2e_cambiati.py, the map of tools/verifica.py) minus the smoke round of `browser`
+  # Pull requests only, read by the required check `browser`: the e2e of the changed files (tools/ci_e2e_cambiati.py, the map of tools/verifica.py) minus the smoke round of `browser`
   # and the tests of sito-e2e and the night. A core file selects every e2e: this job then runs the e2e the pull request names (those it adds or changes, those that cover its other
   # files) and the safety set, notte.yml runs them all. Three parts split by the nightly seconds (--shard): a short choice is all in part 1. Caches are restored, never saved.
   e2e-cambiati:

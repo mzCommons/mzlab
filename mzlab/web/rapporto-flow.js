@@ -17,6 +17,8 @@ window.RAPPORTO_FLOW = (() => {
 .rf h3{margin:1em 0 .3em;font-size:1em}
 .rf table{border-collapse:collapse;width:100%;margin:.4em 0}
 .rf th,.rf td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+.rf td{overflow-wrap:anywhere;min-width:5em}
+.rf tbody th{overflow-wrap:anywhere;min-width:10em}
 .rf td.n,.rf th.n{text-align:right;font-variant-numeric:tabular-nums}
 .rf .h{font-family:ui-monospace,monospace;font-size:.85em;word-break:break-all}
 .rf .bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 0}
@@ -28,7 +30,12 @@ window.RAPPORTO_FLOW = (() => {
 .rf .bk.err{fill:var(--bad);stroke-dasharray:4 2}
 .rf .tx{fill:var(--ink);font-size:calc(11px*var(--tz,1))}
 .rf [hidden]{display:none}
-@media print{.rf .bar{display:none}.rf{max-width:none;padding:0;color:#000}.rf h2,.rf h3{break-after:avoid}.rf table,.rf svg{break-inside:avoid}.rf .bk{fill:#888}.rf .bk.err{fill:#fff}}
+@media (forced-colors:active){.rf{--ink:CanvasText;--line:CanvasText;--accent:Highlight;--bad:Canvas}}
+#rf-print{display:none}
+@media print{.rf .bar{display:none}.rf{max-width:none;padding:0;color:#000}.rf h2,.rf h3,.rf h3+p,.rf caption{break-after:avoid}.rf tr,.rf svg{break-inside:avoid}.rf .bk{fill:#888}.rf .bk.err{fill:#fff}
+html.rf-printing,html.rf-printing body{display:block!important;position:static!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+html.rf-printing body>*{display:none!important}
+html.rf-printing #rf-print{--ink:#000;--line:#999;display:block!important}}
 `;
 
   /** @param {unknown} s */
@@ -55,7 +62,7 @@ window.RAPPORTO_FLOW = (() => {
     const by = /** @type {Record<string,number>} */ ({});
     for (const s of c.steps) by[s.status] = (by[s.status] || 0) + 1;
     const ok = Object.keys(by).sort().map(k => `${by[k]} ${esc(k)}`).join(", ") || "none";
-    const eng = Object.keys(c.engine).map(k => `${esc(k)} ${esc(c.engine[k])}`).join(" · ");
+    const eng = Object.keys(c.engine).map(k => `${esc(k)} ${esc(val(c.engine[k]))}`).join(" · ");
     return table(["Item", "Value"], [
       ["Engine", esc(eng)], ["Plan SHA-256", c.plan_sha256 ? `<span class="h">${esc(c.plan_sha256)}</span>` : "not recorded"],
       ["Input files", String(c.inputs.length)], ["Lists", String(c.lists.length)], ["Steps", `${c.steps.length} (${ok})`], ["Total time", fmtMs(c.total_ms)],
@@ -81,7 +88,7 @@ window.RAPPORTO_FLOW = (() => {
   function timing(c) {
     // No numeri.js here (this file is loaded alone, lazily): a plain loop, no spread into Math.max.
     let max = 1; for (const s of c.steps) if (s.ms > max) max = s.ms;
-    const row = 22, left = 150, w = 520;
+    const row = 22, left = Math.max(150, c.steps.reduce((n, s) => Math.max(n, s.instance.length), 0) * 7 + 12), w = left + 370;      // the longest name fits
     const bars = c.steps.map((s, i) => {
       const bw = Math.max(1, Math.round((s.ms / max) * (w - left - 70)));
       return `<text class="tx" x="${left - 6}" y="${i * row + 15}" text-anchor="end">${esc(s.instance)}</text><rect class="bk${s.status === "error" ? " err" : ""}" x="${left}" y="${i * row + 3}" width="${bw}" height="${row - 8}"/>` +
@@ -156,6 +163,16 @@ window.RAPPORTO_FLOW = (() => {
     btn("json")?.addEventListener("click", () => download(corsa));
     btn("print")?.addEventListener("click", () => window.print());
   }
+
+  // A print, from the button or from the browser, holds the whole report and nothing else: the page around it (sidebar, scrolling boxes, dark theme) would cut or hide it.
+  addEventListener("beforeprint", () => {
+    const art = [...document.querySelectorAll(".rf")].find(e => /** @type {HTMLElement} */ (e).offsetWidth);
+    if (!art || document.getElementById("rf-print")) return;
+    const copy = document.createElement("div"); copy.id = "rf-print"; copy.append(art.cloneNode(true));
+    for (const e of copy.querySelectorAll("[id]")) e.removeAttribute("id");
+    document.body.append(copy); document.documentElement.classList.add("rf-printing");
+  });
+  addEventListener("afterprint", () => { document.getElementById("rf-print")?.remove(); document.documentElement.classList.remove("rf-printing"); });
 
   /** @param {Corsa} corsa */
   function download(corsa) {

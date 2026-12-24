@@ -341,7 +341,7 @@
             "attributio",
             "tabui"
           ],
-          "description": "module family of the Flow palette: core (reading, features, table), attributio (identification, regulatory lists, ecotox), tabui (transformation products, positions, drawing); a family groups steps on the palette, it is not a separate app"
+          "description": "module family of the Flow palette: core (reading, features, table), attributio (identification, regulatory lists), tabui (transformation products, positions, drawing); a family groups steps on the palette, it is not a separate app"
         },
         "in": {
           "type": "object",
@@ -517,6 +517,13 @@
         "params": {
           "type": "object",
           "description": "only the values that differ from the defaults; the canonical form fills the rest"
+        },
+        "user": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the names in params whose value a person gave (`--set`, the Flow form), in alphabetical order; whoever made the plan wrote the others"
         },
         "label": {
           "type": "string"
@@ -726,6 +733,18 @@
                       "proof": {}
                     }
                   }
+                }
+              },
+              "origin": {
+                "type": "object",
+                "description": "parameter -> who gave its value: user (a `--set` or an edit in the page), plan (whoever made the plan), preset, default; a parameter the step measured is in estimates or by_file and not here",
+                "additionalProperties": {
+                  "enum": [
+                    "user",
+                    "plan",
+                    "preset",
+                    "default"
+                  ]
                 }
               },
               "states": {

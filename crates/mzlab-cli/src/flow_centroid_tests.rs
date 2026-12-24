@@ -428,7 +428,7 @@ fn features_of(d: &Path, name: &str, work: &str) -> (Vec<u8>, Vec<String>) {
         r#"{{"format":"mzflow/2","inputs":[{{"name":"{name}","type":"raw"}}],"steps":[
         {{"id":"cen","step":"spectra.centroid@1","in":{{"source":["file:{name}"]}}}},
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":["cen.mzml"]}}}},
-        {{"id":"det","step":"features.detect@2","in":{{"index":["idx.index"]}},"params":{{"polarity":1}}}}]}}"#
+        {{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}},"params":{{"polarity":1}}}}]}}"#
     );
     let (done, prov) = run(d, &plan, work);
     assert!(done.skipped.is_empty(), "{name}: {prov}");
@@ -481,3 +481,6 @@ fn a_gzip_mzml_gives_the_centroids_of_the_plain_file() {
 
 #[path = "flow_centroid_zeros_tests.rs"]
 mod zeros;
+
+#[path = "flow_centroid_sweep_tests.rs"]
+mod sweep;

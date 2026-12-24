@@ -6,21 +6,26 @@ use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
 use mzlab_core::specwrite::{intensity_decimals, proton_ion, sirius_feature, SiriusFeature};
 
-/// The MS2 spectrum chosen for a row.
+/// The MS2 spectrum chosen for a row. Its precursor is the m/z of the row, the value measured over the whole peak.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ms2 {
-    /// m/z of the precursor as the scan declares it (centre of the isolation window).
-    pub prec: f64,
     pub mz: Vec<f64>,
     pub it: Vec<f64>,
     /// Files in which the row has an MS2.
     pub files: u32,
+    /// The charge its scans declare, without sign; 0: none, or not the same one.
+    pub charge: u64,
+    /// The scans it was made from: the file (its position in the table) and the native id.
+    pub from: Vec<(u32, String)>,
 }
 
-/// The charge of a row without its sign: the one its isotopes gave, else 1.
-fn charge(c: &Ctx, r: usize) -> u64 {
+/// The charge of a row without its sign: the one its isotopes gave, else the one its MS2 scans declare, else 1.
+fn charge(c: &Ctx, r: usize, s: &Ms2) -> u64 {
     let known = (!c.table.meta.is_empty()).then(|| c.table.meta.get(r).charge.unsigned_abs());
-    known.map_or(1, |z| u64::from(z).max(1))
+    match known {
+        Some(z) if z > 0 => u64::from(z),
+        _ => s.charge.max(1),
+    }
 }
 
 fn peaks(out: &mut Lines, s: &Ms2) {
@@ -63,7 +68,7 @@ pub fn mgf(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
 
 /// `mgf` in pieces through `emit`.
 pub fn mgf_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
-    mgf_with(c, spectra, None, emit);
+    mgf_with(c, spectra, None, false, emit);
 }
 
 /// The MGF of a unit-resolution table: the same blocks, with a comment that tells the destination the masses are nominal (chosen explicitly, never by default).
@@ -73,15 +78,40 @@ pub fn mgf_unit(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
 
 /// `mgf_unit` in pieces through `emit`.
 pub fn mgf_unit_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
-    mgf_with(
-        c,
-        spectra,
-        Some("# unit resolution, tolerance 0.5 Da"),
-        emit,
-    );
+    mgf_with(c, spectra, Some(UNIT_NOTE), false, emit);
 }
 
-fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn FnMut(&str)) {
+const UNIT_NOTE: &str = "# unit resolution, tolerance 0.5 Da";
+
+/// The MGF a library search reads (`table.match`): the id of the row is the `ACCESSION`, the name of a query, and the `TITLE` says the scans of the spectrum,
+/// `FILE:NATIVE ID` joined by `|`.
+pub fn rows_to(c: &Ctx, spectra: &[Option<Ms2>], unit: bool, emit: &mut dyn FnMut(&str)) {
+    mgf_with(c, spectra, unit.then_some(UNIT_NOTE), true, emit);
+}
+
+/// The longest title that `mzlab-lib` keeps whole (its `MAX_FIELD_BYTES`).
+const MAX_TITLE: usize = 2048;
+
+/// The scans of a spectrum as one text; empty when one of them has no native id or when it is too long.
+fn scans(c: &Ctx, s: &Ms2) -> String {
+    let one = |(k, id): &(u32, String)| {
+        let file = &c.samples.get(*k as usize)?.file;
+        (!id.is_empty()).then(|| format!("{file}:{id}"))
+    };
+    let all: Option<Vec<String>> = s.from.iter().map(one).collect();
+    // a reader cuts a longer title, and half an id is another scan
+    Some(all.unwrap_or_default().join("|"))
+        .filter(|t| t.len() <= MAX_TITLE)
+        .unwrap_or_default()
+}
+
+fn mgf_with(
+    c: &Ctx,
+    spectra: &[Option<Ms2>],
+    note: Option<&str>,
+    rows: bool,
+    emit: &mut dyn FnMut(&str),
+) {
     let (sign, ionmode) = if c.polarity < 0 {
         ('-', "Negative")
     } else {
@@ -98,16 +128,17 @@ fn mgf_with(c: &Ctx, spectra: &[Option<Ms2>], note: Option<&str>, emit: &mut dyn
             continue;
         };
         let id = c.table.id(r);
-        let prec = if s.prec > 0.0 { s.prec } else { c.table.mz[r] };
         out.many([
             "BEGIN IONS".to_string(),
-            format!("FEATURE_ID={id}"),
-            format!("PEPMASS={prec:.4}"),
+            format!("{}={id}", if rows { "ACCESSION" } else { "FEATURE_ID" }),
+            format!("PEPMASS={:.4}", c.table.mz[r]),
             format!("SCANS={id}"),
         ]);
+        let from = if rows { scans(c, s) } else { String::new() };
+        out.many((!from.is_empty()).then(|| format!("TITLE={from}")));
         out.many([
             format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0),
-            format!("CHARGE={}{sign}", charge(c, r)),
+            format!("CHARGE={}{sign}", charge(c, r, s)),
             "MSLEVEL=2".to_string(),
             format!("IONMODE={ionmode}"),
         ]);
@@ -143,8 +174,8 @@ pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
             &mut out.buf,
             &SiriusFeature {
                 name: &format!("feature_{}", c.table.id(r)),
-                mass: if s.prec > 0.0 { s.prec } else { c.table.mz[r] },
-                ion: &proton_ion(c.polarity < 0, charge(c, r)),
+                mass: c.table.mz[r],
+                ion: &proton_ion(c.polarity < 0, charge(c, r, s)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],
                 ms2: &peaks,

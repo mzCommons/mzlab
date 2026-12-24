@@ -25,6 +25,7 @@ function scGet(k, lv, pr, i) {
   return v;
 }
 function scFetch(k, lv, pr, i0, i1) {
+  if (E.files[k]?._pre) return Promise.resolve();      // no index yet: scData asks the one scan (tic-provvisorio.js)
   const b = scBase(k, lv, pr), n = SC.n.get(b);
   i0 = Math.max(0, Math.floor(i0)); i1 = Math.floor(i1); if (n != null) i1 = Math.min(i1, n - 1);
   while (i0 <= i1 && SC.m.has(b + "|" + i0)) i0++;
@@ -32,7 +33,9 @@ function scFetch(k, lv, pr, i0, i1) {
   if (i0 > i1) return Promise.resolve();
   if (i1 - i0 > 59) i1 = i0 + 59;
   const fk = `${b}|${i0}|${i1}`; if (SC.fl.has(fk)) return SC.fl.get(fk);
-  const f = E.files[k], q = `k=${k}&i0=${i0}&i1=${i1}&level=${lv}&prec=${prSplit(pr)[0]}${FT(prSplit(pr)[1])}` + MERGE();
+  // the block holds centroids only: a level with profile scans (all, or some of them: "mixed") comes from its window request
+  const f = E.files[k], md = f?.spectrum_mode === "mixed" ? (lv > 1 ? f.mode2 : f.mode1) : f?.spectrum_mode; if (window.HR && md === "profile" && HR.isHr(f, lv)) return Promise.resolve();
+  const q = `k=${k}&i0=${i0}&i1=${i1}&level=${lv}&prec=${prSplit(pr)[0]}${FT(prSplit(pr)[1])}` + MERGE();
   // high resolution: a binary block (m/z float64, intensity float32), not a JSON text of 1-3 MB; any other file keeps the JSON of always
   const pm = (window.HR && f && HR.isHr(f, lv) ? scBin(`api/scanbin?${q}`) : J(`api/spectra?${q}`)).then(j => {
     SC.n.set(b, j.n);
@@ -170,7 +173,10 @@ const KEY = { dir: 0, n: 1, t0: 0, t: 0, raf: 0, p: null };
 const walkTarget = (play) => {
   const fp = fsPanel();
   let ap = fp || E.active;                                          // full screen: only that panel can walk
-  if (!fp && ap && ap.type === "spec" && ap.link != null) ap = E.panels.find(q => q.id === ap.link) || ap;
+  if (!fp && ap && ap.type === "spec" && ap.link != null) {
+    const s = ap; ap = E.panels.find(q => q.id === s.link) || s;
+    if (ap !== s && ap.cur == null && !ap.sel && s.r0 != null) ap.cur = (s.r0 + s.r1) / 2;      // the spectrum of the opening or of a reload has a scan, its chromatogram no cursor yet: the walk starts there
+  }
   return ap && E.panels.includes(ap) && ap._a && ap._a.sr && (ap.cur != null || (play && ap.sel)) ? ap : null;
 };
 function playStop() { FRAME.cancel(PLAY.raf); PLAY.raf = 0; PLAY.p = null; }
@@ -209,6 +215,8 @@ document.addEventListener("keydown", e => {
   if (!E.files.length || typingNow() || e.ctrlKey || e.metaKey || e.altKey) return;
   // the arrows on a divider between side-by-side panels resize them
   if (/** @type {Element} */ (e.target).closest?.(".arrange-sep")) return;
+  // the two toolbars walk their buttons with the arrows; a key already used by its control is not a scan step
+  if (e.key !== " " && (e.defaultPrevented || /** @type {Element} */ (e.target).closest?.("#stbar, #pbar"))) return;
   // a table box that scrolls sideways (.qq-scroll, focusable) keeps the arrows: they scroll it
   if (/** @type {Element} */ (e.target).closest?.(".qq-scroll")) return;
   if (e.key === " ") {
@@ -223,7 +231,8 @@ document.addEventListener("keydown", e => {
   if (window.DDA && DDA.key(e, dir)) return;
   e.preventDefault();
   // active panel with a cursor: arrows = previous/next scan; otherwise arrows change file
-  const ap = walkTarget(false);
+  const ap = walkTarget(false), on = fsPanel() || E.active, sp = on?.type === "spec" ? on : on && !ap ? E.panels.find(q => q.type === "spec" && q.link === on.id) : null;
+  if (sp && sp.dda == null && E.files[sp.k]?.no_times) { loadScript("m:banco-scans.js").then(() => /** @type {any} */ (window).BENCH_SCANS.step(sp, dir * (e.shiftKey ? 5 : 1))); return; }
   if (!ap) { if (!fsPanel()) goFile(dir); return; }
   // the automatic repeat of the system is ignored: the loop below paces a held key
   if (e.repeat) return;

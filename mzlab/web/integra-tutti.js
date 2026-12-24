@@ -4,7 +4,7 @@
 // finds the peaks on a smoothed copy, splits touching ones at the valley and integrates the raw trace above its baseline (ends never raised to zero, never above
 // the trace); high resolution keeps autoAll (peakq_auto.rs). Every choice the engine made goes on each record (`auto`, areas in counts x s) and in the
 // notice; the baseline is always the engine's line, never the dialog's baseline setting. Loaded by picchi.js (intAll); `runFiles` by the menu of the automatic tool.
-import { captureLr, isExcluded, originalOf, protectedPeak, recalculate } from "./integra-originale.js";
+import { captureLr, isExcluded, originalOf, protectedPeak, recalculate, shapeOf } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -43,13 +43,13 @@ async function signalId(s) {
 function records(p, s, r, search, signal, replacement = undefined) {
   const mrm = ESP.mrm(p), q = r.params, f = E.files[s.k];
   const metadata = { engine: "lr_auto_integrate", version: G.MZLAB_VERSION ?? null, commit: G.MZLAB_COMMIT ?? null,
-    file: f?.file, search, signal, method: q, unit: p.kind === "pda" ? "mAU·s" : "counts x s", noise: r.definitions?.sn ?? null };
+    file: f?.file, search, signal, method: q, unit: CANALI.areaUnitOf(p, s), noise: r.definitions?.sn ?? null };
   const peaks = replacement ? [replacement.peak] : r.peaks;
   return peaks.map((/** @type {Bag} */ k, /** @type {number} */ index) => {
     const i = replacement ? r.peaks.indexOf(k) : index;
     // Recalculating one MRM original never allocates a new ID or copies a pending live measurement.
     const it = replacement ? {...replacement.original, a:k.t0, b:k.t1} : intRec(p, s, k.t0, k.t1);
-    if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); }
+    if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); it.found = shapeOf(it); }
     else { delete it.zero; delete it.base; it.bm = "line"; it.bl = [k.t0, k.b0, k.t1, k.b1]; }
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,
@@ -148,6 +148,9 @@ function eligible(p, staged) {
   return {add, skip, note};
 }
 
+/** a file came or went while the peaks were being found: the result is dropped, and said */
+const dropped = () => nearMsg(T("int.autoStale"));
+
 /** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p @param {number[]} [range] the selection [from, to]: the peaks whose apex lies in it, each integrated over its own full width (the engine's ends are never cut at the selection); else the stretch shown */
 export const run = (/** @type {Bag} */ p, /** @type {number[] | undefined} */ range = undefined, /** @type {"view" | "run" | "method"} */ scope = "view") => (typeof HISTORY !== "undefined" && HISTORY ? HISTORY.group(() => runAll(p, range, scope)) : runAll(p, range, scope));   // the high-resolution traces and the low-resolution batch are one undo step
 // scope: "view" = the stretch shown (or the selection), "run" = the whole run on the traces shown, "method" = the whole run on every trace of the panel, hidden ones too.
@@ -168,12 +171,12 @@ async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ 
     const [signal, txt] = await Promise.all([ESP.mrm(p) ? signalId(s) : null, QUALITA.lrAuto(s.x, s.y, x0, x1, ep)]);
     if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
-    if (files !== E.files || files[s.k] !== order[s.k]) return; // A file index may now name another source.
+    if (files !== E.files || files[s.k] !== order[s.k]) return dropped(); // A file index may now name another source.
     for (const it of records(p, s, r, [x0, x1], signal)) staged.push(it);
   }
   // Earlier results are still staged while later traces run. A reorder can invalidate any of them.
   if (order.length !== files.length || order.some((/** @type {Bag} */ f, /** @type {number} */ k) => files[k] !== f) ||
-      lr.some((/** @type {Bag} */ s) => files[s.k]?.gone || files[s.k]?.sha256 !== hashes[s.k])) return;
+      lr.some((/** @type {Bag} */ s) => files[s.k]?.gone || files[s.k]?.sha256 !== hashes[s.k])) return dropped();
   const {add, skip, note} = eligible(p, staged);
   if (!add.length) return;
   pushIh(p);
@@ -201,24 +204,25 @@ export async function runFiles(p, extra = {}) {
   // manauto addresses a sample by its position in ks. Check the same sources
   // after both awaits, before resolving a transition or allocating record IDs.
   const files = E.files, sources = ks.map(k => ({ k, file: files[k], hash: files[k]?.sha256 }));
-  const current = () => files === E.files && E.panels.some((/** @type {Bag} */ panel) => panel === p) &&
+  const open = () => E.panels.some((/** @type {Bag} */ panel) => panel === p);      // a closed panel needs no notice
+  const current = () => files === E.files && open() &&
     sources.every(({ k, file, hash }) => file && !file.gone && files[k] === file && file.sha256 === hash);
   if (!current()) return;
   const pk = engineParams(PK), q = { half: pk.lrHalf, valley: pk.lrValley, sn: pk.lrSn, split: pk.lrSplit ? "valley" : "drop", ...(pk.gates || {}), ...extra };
   let r, bad = ""; try { const res = await fetch(`api/manauto?k=${ks.join(",")}&p=${encodeURIComponent(JSON.stringify(q))}`), txt = await res.text(); if (res.ok) r = JSON.parse(txt); else bad = engErr(txt); } catch (_) { r = null; }
-  if (!current()) return;
+  if (!current()) return open() ? dropped() : undefined;
   if (!r) { nearMsg(bad || T("int.autoOff")); return; }
   const lists = await Promise.all(ks.map(k => getMrm(k))).catch(error => {
     if (!current()) return null;
     throw error;
   });
-  if (!lists || !current()) return;
+  if (!lists || !current()) return open() ? dropped() : undefined;
   const trace = (/** @type {number} */ file, /** @type {number} */ tr) => { const k = ks[file], id = lists[file][tr] && lists[file][tr].id; return shown.find((/** @type {Bag} */ s) => s.k === k && s.key === `m|${k}|${id}`); };
   /** @type {Bag[]} */ const staged = [];
   for (const w of r.windows) {
     const s = trace(w.file, w.tr); if (!s) continue;
     const it = intRec(p, s, w.a, w.b); it.snap = { a: "man", b: "man" }; it.my = { a: w.line[1], b: w.line[3] }; snapBase(s, it);
-    it.grp = w.grp; it.org = w.origin; it.sn = w.sn;
+    it.grp = w.grp; it.org = w.origin; it.sn = w.sn; it.found = shapeOf(it);
     const why = missed(w); if (why) it.gate = { state: w.state, checks: w.shape_checks, why, rt: `${I18N.num(w.a, 2)}–${I18N.num(w.b, 2)}` };
     staged.push(it);
   }
@@ -229,9 +233,11 @@ export async function runFiles(p, extra = {}) {
     const f = E.files[l.s.k], c = l.s.name;
     return l.peaks.length ? T("canali.manint.log.line", { f: f.label, c, n: l.peaks.length, rt: l.peaks.map((/** @type {number} */ v) => +v.toFixed(2)).join(", ") }) : T("canali.manint.log.none", { f: f.label, c }); });
   const grp = new Set(add.map(it => it.key.replace(/^m\|\d+\|/, "") + "|" + it.grp)).size, un = add.filter(it => it.org === "unmatched").length;
-  const msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
+  let msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
     sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "")
     + (note ? ". " + note : "") + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
+  const part = /** @type {Bag[]} */ (r.partial || []).map(x => E.files[ks[x.file]].label).join(", ");
+  if (part) msg += ". " + T("canali.manint.auto.partial", { files: part });
   draw(p); uiSave();
   if (!G.MANINT) await loadScript("m:integrazioni-manuali.js");
   if (!current()) return;

@@ -21,6 +21,8 @@ use stream::Stream;
 #[cfg(test)]
 use stream::{SKIP_WINDOW, WINDOW};
 
+mod chroms;
+mod damage;
 mod early;
 mod extra;
 use extra::field;
@@ -28,6 +30,7 @@ mod first;
 mod header;
 #[cfg(not(target_arch = "wasm32"))]
 mod memory;
+mod pda;
 mod stream;
 
 const MAGIC: [u8; 18] = *b"\x01\xA1F\0i\0n\0n\0i\0g\0a\0n\0";
@@ -63,6 +66,10 @@ pub struct RawReader {
     sha1: Option<Option<String>>,
     /// The traces of the analog controllers (pressure, temperatures, UV channels), read the first time they are asked for.
     analogiche: Option<Vec<(String, ChromKind, opentfraw::AnalogTrace)>>,
+    /// The axes and the total of the diode-array field, read the first time they are asked for (`pda::field`).
+    pda: Option<Option<opentfraw::PdaField>>,
+    /// Detectors found unreadable when `analogiche` and `pda` were read (`chroms::lost_detectors`).
+    lost_detectors: usize,
     /// What the metadata of the scans leave to a notice, counted while the index is built.
     notes: crate::raw::ScanNotes,
     /// Rows whose packet cannot be read: the ones the open found pointing past the end of the file, then any whose decoding fails. Each gives its row with
@@ -103,7 +110,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         m.dim,
     );
     let sha1 = m.sha1.take().map(Some);
-    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::thermo_error(&e))?;
+    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::open_error(&e, &mut src))?;
     limits.ok_entries(u64::from(raw.num_scans))?;
     let mut notes = crate::raw::ScanNotes::default();
     let index: Vec<ScanEntry> = (0..raw.num_scans)
@@ -140,6 +147,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         parents,
         sha1,
         analogiche: None,
+        pda: None,
+        lost_detectors: 0,
         notes,
         damaged,
         headers,
@@ -180,116 +189,6 @@ fn entry(raw: &RawFileReader, m: &ScanMetadata) -> ScanEntry {
             length,
         }),
     }
-}
-
-/// The kind of an analog channel: the UV channels of a Dionex detector (`UV_VIS_1`) are PDA traces, a channel with a pressure unit or a pump pressure is a pressure,
-/// the rest (temperatures) are analog. A spectrum of the UV field is never a trace of this list: it is not decoded (`method/1.warnings`).
-fn analog_kind(t: &opentfraw::AnalogTrace) -> ChromKind {
-    let n = t.name.to_ascii_lowercase();
-    if n.starts_with("uv_vis") || n.starts_with("pda") {
-        ChromKind::Pda
-    } else if crate::pressure_unit::is_pressure(&t.name, &t.unit) {
-        ChromKind::Pressure
-    } else {
-        ChromKind::Analog
-    }
-}
-
-/// A pressure channel in pascal, as msconvert writes it (and the mzML says so with `UO:0000110`); any other channel as the file gives it.
-fn in_pascal(kind: ChromKind, mut t: opentfraw::AnalogTrace) -> opentfraw::AnalogTrace {
-    if let (ChromKind::Pressure, Some(k)) = (kind, crate::pressure_unit::pascal_per(&t.unit)) {
-        t.values.iter_mut().for_each(|v| *v *= k);
-        t.unit = "pascal".into();
-    }
-    t
-}
-
-/// Id, kind and samples of every analog channel; two channels with the same name get the number of their controller after it.
-fn analogiche(l: &mut RawReader) -> &[(String, ChromKind, opentfraw::AnalogTrace)] {
-    if l.analogiche.is_none() {
-        // a controller that cannot be read is left out; `method/1.warnings` counts it (`method_raw::from_raw`)
-        let (traces, _) = l.raw.analog_traces_counted(&mut l.src);
-        let mut out: Vec<(String, ChromKind, opentfraw::AnalogTrace)> = Vec::new();
-        for t in traces {
-            let double = out.iter().any(|(id, ..)| *id == t.name);
-            let id = if double {
-                format!("{} #{}", t.name, t.controller)
-            } else {
-                t.name.clone()
-            };
-            let kind = analog_kind(&t);
-            out.push((id, kind, in_pascal(kind, t)));
-        }
-        l.analogiche = Some(out);
-    }
-    l.analogiche.as_deref().unwrap_or_default()
-}
-
-/// The TIC, then the analog channels.
-fn chromatogram_list(l: &mut RawReader) -> Vec<ChromatogramEntry> {
-    let mut v = Vec::new();
-    if !l.indice.is_empty() {
-        v.push(ChromatogramEntry {
-            id: "TIC".into(),
-            tipo: ChromKind::Tic,
-            unita: "number of detector counts".into(),
-        });
-    }
-    v.extend(analogiche(l).iter().map(|(id, tipo, t)| ChromatogramEntry {
-        id: id.clone(),
-        tipo: *tipo,
-        unita: t.unit.clone(),
-    }));
-    v
-}
-
-/// A series of the instrument log (status log or trailer, `method_raw/series.rs`): not in the list above, so neither the mzML nor the `.mzidx` carry it; computed here when asked for.
-fn log_of(l: &mut RawReader, id: &str) -> Option<Chromatogram> {
-    let s = crate::method_raw::series::series(&l.raw, &mut l.src, id)?;
-    Some(Chromatogram {
-        index: 0,
-        id: id.into(),
-        kind: ChromKind::Analog,
-        q1: None,
-        q3: None,
-        unit: s.unita,
-        time: s.t,
-        intensity: s.y,
-    })
-}
-
-fn cromatogramma_di(l: &mut RawReader, id: &str) -> Result<Chromatogram> {
-    if let Some(c) = log_of(l, id) {
-        return Ok(c);
-    }
-    if id != "TIC" {
-        let (index, (id, kind, t)) = analogiche(l)
-            .iter()
-            .enumerate()
-            .find(|(_, (n, ..))| n == id)
-            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
-        return Ok(Chromatogram {
-            index: index + 1,
-            id: id.clone(),
-            kind: *kind,
-            q1: None,
-            q3: None,
-            unit: t.unit.clone(),
-            time: t.time_min.clone(),
-            intensity: t.values.clone(),
-        });
-    }
-    let (time, intensity): (Vec<f64>, Vec<f64>) = l.raw.tic_chromatogram().into_iter().unzip();
-    Ok(Chromatogram {
-        index: 0,
-        id: "TIC".into(),
-        kind: ChromKind::Tic,
-        q1: None,
-        q3: None,
-        unit: "number of detector counts".into(),
-        time,
-        intensity,
-    })
 }
 
 impl RawReader {
@@ -394,12 +293,18 @@ impl Reader for RawReader {
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
-        Ok(chromatogram_list(self))
+        Ok(chroms::list(self))
     }
 
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
-        cromatogramma_di(self, id)
+        chroms::one(self, id)
+    }
+
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.one(c)?;
+        pda::matrix(self)
     }
 
     fn missing(&mut self, _c: usize) -> usize {
@@ -412,6 +317,7 @@ impl Reader for RawReader {
         self.one(c)?;
         let (n, cut) = (self.indice.len(), crate::raw::cut_scans(&self.raw));
         let bad = self.damaged.len();
+        let detectors = chroms::lost_detectors(self);
         Ok(if cut > 0 {
             Losses::of(n + cut + bad, n, TRUNCATED)
         } else if bad > 0 {
@@ -422,7 +328,8 @@ impl Reader for RawReader {
             Losses::complete(n)
         }
         .with_headers(self.headers.len())
-        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw)))
+        .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw))
+        .with_detectors(detectors))
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;

@@ -33,10 +33,11 @@ usage: mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT
   --sample ID one sample of a file with several (.wiff); default the first; an id the file does not have: exit 5
   --probe N   scans looked at for the grid, the quantum and the spectrum type, equally spaced over the lowest MS level (default 64, at most 4096)
   --offset-ion MZ[@RT] measure the m/z offset on this known ion (near RT min): `mass_offset` carries the evidence; default not measured
-  --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone
+  --tic       only the TIC each file declares (raw-tic/1), without an index or a hash: a Thermo .raw from its scan index and events alone,
+              an mzML from its scan table
   --scan W    with --tic, also one scan of each file (`scan`: the early_scan/1 head, `mz`, `intensity`), still without an index: apex (the first
-              highest point of the TIC), K (number in the index) or @RT (nearest in the trace, minutes); a .raw reads that scan alone
-              child:apex|child:K|child:@RT also requests the first verified adjacent Thermo MS2 in child. K is zero-based.
+              highest point of the TIC), K (number in the index) or @RT (nearest in the trace, minutes); a .raw and an mzML read that scan alone
+              child:apex|child:K|child:@RT also requests the first MS2 of that scan in child (Thermo .raw, mzML). K is zero-based.
               Exit 5 if unavailable (child null, raw-tic/1 in error/1.report or --out).
   --dry-run   the resolved query and each file with its cache status (raw-plan/1); reads no peak
   --out PATH  write there instead of the standard output
@@ -242,8 +243,32 @@ struct Answer {
     choices: Vec<String>,
 }
 
+fn partial_warnings(
+    seen: usize,
+    file: &str,
+    sample: Option<u32>,
+    warnings: &mut Vec<String>,
+    note: &mut String,
+) {
+    // Keep the engine sample unchanged. A cached index can report the same loss as a fresh read.
+    for lost in crate::partial_read::since(seen) {
+        warnings.push(format!(
+            r#"{{"key":{},"params":{{"file":{},"sample":{},"declared":{},"read":{}}}}}"#,
+            jstr(&lost.cause),
+            jstr(file),
+            sample.map_or("null".into(), |id| id.to_string()),
+            lost.declared,
+            lost.read
+        ));
+        if !lost.printed {
+            *note += &format!("warning: {}\n", lost.message);
+        }
+    }
+}
+
 fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         let members = s.routes.raw_info(a.probe, a.offset)?;
         let sha = s
@@ -302,7 +327,8 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
             ));
         }
         let prov = prov_file(&s.name, &sha, size, s.sample);
-        let note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        let mut note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        partial_warnings(seen, &s.name, s.sample, &mut warnings, &mut note);
         Ok((
             Answer {
                 entry: o.0,
@@ -427,7 +453,11 @@ pub fn info_run(args: Vec<String>) -> Outcome {
             Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
             Err(e) => {
                 bad = true;
-                notes += &format!("error: {}\n", crate::error_text::human_error(&e));
+                notes += &format!(
+                    "error: {}: {}\n",
+                    f.display(),
+                    crate::error_text::human_error(&e)
+                );
                 entries.push(error_entry(f, &e, "raw info"));
             }
         }

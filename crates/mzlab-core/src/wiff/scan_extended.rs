@@ -5,7 +5,7 @@
 mod base;
 pub use base::*;
 
-use super::chromatograms::Mrm;
+use super::chromatograms::{nonzero, Mrm};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 
@@ -15,7 +15,7 @@ fn count(x: f64) -> usize {
     x as usize
 }
 
-/// The transitions of an MRM block: `width` transitions in the experiment, and the `(transition, cps)` the block holds.
+/// The transitions of an MRM block: `width` transitions in the experiment, and the nonzero `(transition, cps)` of the block; the others measured zero.
 pub struct Cols {
     pub width: usize,
     pub points: Vec<(usize, f64)>,
@@ -26,7 +26,7 @@ const WIDTH_MAX: usize = 100_000;
 
 /// The MRM block of `bytes` bytes starting at `at`. A dense block is one f32 (cps) per transition, negative noise included. A sparse block starts with `-(N + 0.01)` (`sparse_head`), N being the
 /// transitions of the experiment, and goes on with the cps of consecutive transitions and `-(k + 0.01)` for a run of k transitions that measured zero, in
-/// order: every transition gets its point, zeros included, as the vendor library gives them. A block that is neither (a negative or non-finite count, a
+/// order (`chromatograms::Experiment` puts the zeros back). A block that is neither (a negative or non-finite count, a
 /// sparse block that does not add up to N, a NaN or infinite cps) is `Mrm::Damaged`: the reader leaves that cycle out and counts it, the others are read.
 pub(crate) fn mrm_cols<R: ReadAt>(
     scan: &mut R,
@@ -47,7 +47,7 @@ fn cols_of(v: Vec<f64>) -> Option<Cols> {
     let Some(&first) = v.first().filter(|x| base::sparse_head(**x)) else {
         return Some(Cols {
             width: v.len(),
-            points: v.into_iter().enumerate().collect(),
+            points: nonzero(v).collect(),
         });
     };
     let width = (-first).floor();
@@ -61,10 +61,11 @@ fn cols_of(v: Vec<f64>) -> Option<Cols> {
             if pos.saturating_add(run) > count(width) {
                 return None;
             }
-            points.extend((pos..pos + run).map(|j| (j, 0.0)));
             pos += run;
         } else {
-            points.push((pos, x));
+            if x.to_bits() != 0 {
+                points.push((pos, x));
+            }
             pos = pos.saturating_add(1);
         }
     }
@@ -96,12 +97,12 @@ mod tests {
         }
     }
 
-    // 4 transitions: a cps, a run of two zeros, a cps; every transition gets its point
+    // 4 transitions: a cps, a run of two zeros, a cps; the zeros only move the position
     #[test]
-    fn sparse_block_fills_the_zero_runs() {
+    fn sparse_block_keeps_the_place_after_a_zero_run() {
         assert_eq!(
             cols(&[-4.01, 7.0, -2.01, 9.0]),
-            Some((4, vec![(0, 7.0), (1, 0.0), (2, 0.0), (3, 9.0)]))
+            Some((4, vec![(0, 7.0), (3, 9.0)]))
         );
         // a block that ends short of its transitions, a width below one and a dense block
         assert_eq!(cols(&[-4.01, 7.0, -1.01]), None);

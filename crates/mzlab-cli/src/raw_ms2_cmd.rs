@@ -27,7 +27,7 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
   spectrum  the mean product spectrum of one precursor's scans only, per bin, highest first: share of the base peak, loss from the precursor
             with its name (17 NH3, 18 H2O, 28 CO, 42 C2H2O, 44 CO2, 46 HCOOH), scans holding the bin, ion counts; `sum_evidence` is spectrum get --sum's
   xic       the trace of each product inside the precursor's scans, judged as raw xic does (peak, trace, nothing), with r_to_precursor (Pearson with
-            the MS1 trace of the precursor over --rt, null without MS1 scans or under 3 points)
+            the MS1 trace of the precursor over --rt, null without MS1 scans, under 3 points or for a DIA window without --ion)
   find      the MS2 scans that hold a fragment (--product) and/or lose a neutral mass (--loss): a peak within the tolerance, at least min_rel % of
             the scan's base peak; every target must be in the scan; rows by their weakest peak, highest first, with the error in Da and ppm;
             several files: their rows one after the other, in the order given (each row tagged with its file and sample)
@@ -36,7 +36,7 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
 
 usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
-       mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--ion M] [--points] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 find FILE... [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
@@ -46,7 +46,8 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
                   a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
-  --da D        product window, Da (default 0.5)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
+  --da D        product window, Da (default 0.5; 10 ppm at high resolution, as raw xic)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
+  --ion M       xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too
   --limit N     most rows printed (default 50); `n_total`, `truncated` say what was cut
 exit 0 answered, 1 a file could not be read (its entry has `error`), 2 usage, 4 the file is missing, 5 unknown sample or a precursor that matches
 no group (the hint names the nearest three), 6 --out not writable";
@@ -89,6 +90,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
         ("--bin", "bin"),
         ("--product", "product"),
         ("--da", "da"),
+        ("--ion", "ion"),
         ("--loss", "loss"),
         ("--formula", "formula"),
     ] {
@@ -120,6 +122,9 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
                 })?;
             query += &format!("&{k}={}", enc(val));
         }
+    }
+    if p.flag("--points") {
+        query += "&points=1";
     }
     if op == "find" {
         // every match comes back from the route; `--limit` cuts the rows and `n_total` counts them all
@@ -192,6 +197,12 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
                 .floats(&x.mz)
                 .raw(",\"da\":")
                 .num(x.da);
+            crate::raw_xic_cmd::hr_param(&mut o, x);
+            o.raw(",\"ion\":").opt(k.mz).raw(if k.points {
+                ",\"points\":true"
+            } else {
+                ",\"points\":false"
+            });
             let t = &x.t;
             o.raw(",\"set\":{\"min_sn\":")
                 .num(t.min_sn)
@@ -262,7 +273,7 @@ fn one(f: &Path, sample: Option<u32>, a: &Ms2Ask) -> Result<One> {
     extract::with_tmp("raw", |tmp| {
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
-        // `checks` is the route `/api/rawchecks` (the lazy `rawchecks` module on the site), not `raw_ms2`
+        // `checks` is the route `/api/rawchecks` (the lazy `raw` module on the site), not `raw_ms2`
         let out = if a.ask.op == mzlab_core::rawms2::Op::Checks {
             s.routes.ms2_checks(&a.ask)?
         } else {
@@ -387,6 +398,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--bin",
         "--product",
         "--da",
+        "--ion",
         "--loss",
         "--formula",
         "--set",
@@ -395,7 +407,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--limit",
         "--out",
     ];
-    let p = match extract::parse(args, &valued, &["--dry-run"]) {
+    let p = match extract::parse(args, &valued, &["--dry-run", "--points"]) {
         Ok(Some(p)) => p,
         Ok(None) => return Outcome::ok(format!("{MS2_HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),

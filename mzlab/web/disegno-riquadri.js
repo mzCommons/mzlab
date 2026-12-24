@@ -97,6 +97,14 @@ function opener(/** @type {MutationRecord[]} */ ms, /** @type {MutationObserver}
   if (side) tips(side);
 }
 
+/** The Reactivity tab computes only while it is open; its module comes with the first visit. */
+let visited = false;
+function reactivity(/** @type {HTMLElement} */ panel, /** @type {boolean} */ open) {
+  if (!open && !visited) return;
+  visited = true;
+  import("./disegno-fukui.js").then(m => m.showReactivity(panel, open && !panel.hidden)).catch(() => toast(t("draw.fukui.failed")));
+}
+
 /** Move between tool groups without recreating cards or changing the drawing. */
 function mountSections(/** @type {Element} */ side) {
   const tabs = [...side.querySelectorAll("#draw-sections [role=tab]")];
@@ -113,10 +121,13 @@ function mountSections(/** @type {Element} */ side) {
         const tool = p.querySelector("#cut-line[aria-pressed=true], #mech-card button[aria-pressed=true]");
         if (tool instanceof HTMLButtonElement) tool.click();
       }
+      const was = p && !p.hidden;
       if (p) p.hidden = i !== index;
+      if (p?.id === "fk-grp" && was !== (i === index)) reactivity(p, i === index);
     });
     const active = tabs[index];
     if (move && active instanceof HTMLElement) active.focus();
+    active?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (index) setOpen(panels[index]?.querySelector(".card") || null, true);
   }
   tabs.forEach((tab, i) => {
@@ -183,14 +194,16 @@ function mountFooter(/** @type {Element} */ side) {
   const showEditor = (/** @type {boolean} */ show) => {
     body.hidden = !show;
     editor.setAttribute("aria-expanded", String(show));
+    // open, the menu takes its place in the column: on a short screen it would stay below the edge
+    if (show) editor.closest("#draw-footer")?.scrollIntoView({ block: "end" });
   };
   editor.addEventListener("click", () => showEditor(body.hidden));
-  // A press on another footer button closes the menu after its click: closing at the press moves the footer and the click is lost.
+  // A press elsewhere in the panel closes the menu after its click: closing at the press moves the panel and the click is lost.
   let afterClick = false;
   document.addEventListener("pointerdown", e => {
     afterClick = false;
     if (body.hidden || !(e.target instanceof Element) || e.target.closest("#ed-grp")) return;
-    if (e.target.closest("#draw-footer")) afterClick = true; else showEditor(false);
+    if (side.contains(e.target)) afterClick = true; else showEditor(false);
   });
   document.addEventListener("click", () => { if (afterClick) { afterClick = false; showEditor(false); } });
   document.addEventListener("mzlab-card-open", e => {

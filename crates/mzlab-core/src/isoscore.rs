@@ -7,6 +7,9 @@ use crate::error::{Error, Result};
 use crate::pysum::pysum;
 use crate::subformulas::submasses;
 
+mod resolve;
+pub use resolve::resolve;
+
 /// Silicon `(exact mass, IUPAC abundance)`: also the pattern of `composition::isotope_ratios`.
 pub(crate) const SI: [(f64, f64); 3] = [
     (27.9769265350, 0.92223),
@@ -52,9 +55,27 @@ fn extra() -> std::slice::Iter<'static, (&'static str, &'static [(f64, f64)])> {
 fn extra() -> std::slice::Iter<'static, (&'static str, &'static [(f64, f64)])> {
     [].iter()
 }
-/// Natural isotopes of an element as `(exact mass, abundance)`, the most abundant NOT necessarily first; `None` for an element outside the table.
+/// The isotopes a molecule is labelled with, as `parse_formula` names them: one mass, no natural pattern (a label is taken as complete).
+const LABELS: [(&str, &[(f64, f64)]); 13] = [
+    ("D", &[(2.01410177812, 1.0)]),
+    ("2H", &[(2.01410177812, 1.0)]),
+    ("T", &[(3.0160492779, 1.0)]),
+    ("3H", &[(3.0160492779, 1.0)]),
+    ("13C", &[(13.00335483507, 1.0)]),
+    ("14C", &[(14.0032419884, 1.0)]),
+    ("15N", &[(15.00010889888, 1.0)]),
+    ("17O", &[(16.99913175650, 1.0)]),
+    ("18O", &[(17.99915961286, 1.0)]),
+    ("33S", &[(32.9714589098, 1.0)]),
+    ("34S", &[(33.967867004, 1.0)]),
+    ("37Cl", &[(36.965902602, 1.0)]),
+    ("81Br", &[(80.9162897, 1.0)]),
+];
+/// Natural isotopes of an element as `(exact mass, abundance)`, by mass, the most abundant NOT necessarily first; the one mass of a label (`13C`, `D`);
+/// `None` for an element outside the tables.
 pub fn isotopes_of(el: &str) -> Option<&'static [(f64, f64)]> {
     ISO.iter()
+        .chain(&LABELS)
         .chain(extra())
         .find(|(e, _)| *e == el)
         .map(|(_, p)| *p)
@@ -191,30 +212,12 @@ pub fn fine_pattern_cut(counts: &Counts, z: i32, min_rel: f64, cut: f64) -> Resu
         .collect())
 }
 
-/// Fuse the peaks that the instrument does not resolve; `r200 <= 0` keeps the fine structure.
+/// The peaks an instrument of resolving power `r200` (at m/z 200, falling with the square root of m/z) shows; `r200 <= 0` keeps the fine structure.
 pub fn merge_res(pat: Vec<Peak>, r200: f64) -> Vec<Peak> {
-    if !(r200 > 0.0) || pat.is_empty() {
+    if !(r200 > 0.0) {
         return pat;
     }
-    let mut out: Vec<[f64; 3]> = vec![];
-    for r in &pat {
-        let fw = r.mz / (r200 * (200.0 / r.mz).sqrt());
-        match out.last_mut() {
-            Some(l) if r.mz - l[2] <= fw => {
-                l[0] += r.mz * r.rel;
-                l[1] += r.rel;
-                l[2] = r.mz;
-            }
-            _ => out.push([r.mz * r.rel, r.rel, r.mz]),
-        }
-    }
-    let top = out.iter().map(|c| c[1]).fold(f64::MIN, f64::max);
-    out.iter()
-        .map(|c| Peak {
-            mz: c[0] / c[1],
-            rel: 100.0 * c[1] / top,
-        })
-        .collect()
+    resolve(&pat, |mz| mz / (r200 * (200.0 / mz).sqrt()))
 }
 
 pub struct IsoOpts<'a> {
@@ -224,6 +227,13 @@ pub struct IsoOpts<'a> {
     pub min_rel: f64,
     pub noise_rel: f64,
     pub norm: &'a str,
+}
+
+/// The peaks where the pattern may lie: a wide window (Br6 runs to M+12) must not bring in another ion as the highest peak of a narrow pattern.
+fn in_span(obs: &[(f64, f64)], first: Option<&Peak>, span: f64) -> Vec<(f64, f64)> {
+    let at = first.map_or(f64::NAN, |p| p.mz);
+    let near = |x: &&(f64, f64)| (at - 0.5..=at + span).contains(&x.0);
+    obs.iter().filter(near).copied().collect()
 }
 
 /// Score of the isotope pattern of `counts` against the observed peaks (m/z, intensity).
@@ -243,7 +253,10 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         t: 0.0,
         w: 0.0,
     };
-    if th.is_empty() || obs.is_empty() {
+    let zf = (z.abs()) as f64;
+    let span = pattern_span(counts);
+    let mut ob = in_span(obs, th.first(), span / zf);
+    if th.is_empty() || ob.is_empty() {
         return Ok(IsoScore {
             score: 0.0,
             peaks: th.iter().map(blank).collect(),
@@ -251,7 +264,6 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
             n_missing: th.len(),
         });
     }
-    let mut ob = obs.to_vec();
     sort_pairs(&mut ob);
     let omax = ob.iter().map(|x| x.1).fold(f64::MIN, f64::max);
     let ob: Vec<(f64, f64)> = ob
@@ -320,8 +332,6 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
             }
         }
     }
-    let zf = (z.abs()) as f64;
-    let span = pattern_span(counts);
     let mut extra: Vec<Extra> = vec![];
     if let Some(sc) = scale.filter(|s| *s != 0.0) {
         for (j, (m, i)) in ob.iter().enumerate() {

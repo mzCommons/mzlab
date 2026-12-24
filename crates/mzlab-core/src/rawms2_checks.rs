@@ -9,9 +9,11 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::isoscore::{isotope_score, IsoOpts};
 use crate::json::{round, Out};
-use crate::rawms2::{bad, Ask, Tol, TolUsed, HR_WORDS, LEVEL, TOL_DA};
+use crate::rawms2::{bad, high_resolution, Ask, Tol, TolUsed, LEVEL, TOL_DA};
 use crate::rawscan::ScanOut;
 use crate::routes::{Query, Routes};
+
+mod peaks;
 
 /// Purity below which a scan is chimeric (the `PURITY_MIN` of `tp.link`), and the precursor window of the purity at high resolution (ppm).
 pub const PURITY_MIN: f64 = 0.8;
@@ -20,6 +22,8 @@ pub const PURITY_PPM: f64 = 5.0;
 pub const ASSUMED_HALF: f64 = 0.5;
 /// MS1 peaks from this far below the precursor to this far above it (Da) are scored against the pattern of a formula.
 const SPAN: (f64, f64) = (1.0, 10.0);
+/// Profile points read past the isolation window (Da), so that a peak at its edge is seen whole.
+const EDGE: f64 = 0.1;
 /// Most product-ion scans read (the nearest to the middle of `rt`).
 const MAX_SCANS: usize = 50;
 
@@ -51,11 +55,7 @@ impl Checks {
 
 /// The tolerance of the question, else 5 ppm at high resolution, else 0.5 Da. A tolerance asked in ppm says the data are high resolution.
 fn tolerance(ask: &Ask, analyzer: Option<String>) -> (TolUsed, bool) {
-    let hr = matches!(ask.tol, Some(Tol::Ppm(_)))
-        || analyzer.as_deref().is_some_and(|a| {
-            let a = a.to_ascii_lowercase();
-            HR_WORDS.iter().any(|w| a.contains(w))
-        });
+    let hr = matches!(ask.tol, Some(Tol::Ppm(_))) || high_resolution(analyzer.as_deref());
     let (tol, source) = match (ask.tol, hr) {
         (Some(t), _) => (t, "user"),
         (None, true) => (Tol::Ppm(PURITY_PPM), "analyzer"),
@@ -80,11 +80,13 @@ struct Pick {
     window: (f64, f64),
     assumed: bool,
     ms1: usize,
+    /// The charge the file gives the precursor.
+    charge: Option<i64>,
 }
 
 impl<R: ReadAt> Routes<R> {
     /// `/api/rawchecks?precursor=P[&rt=A,B][&formula=F1,F2][&z=N][&tol=DA|&ppm=P]`: the members, summary and rows of `raw-ms2/1` with `op=checks`.
-    /// Not part of `raw_ms2_route`: the isotope code stays out of the `rawms2` module and goes in the module `rawchecks`, which loads at the first request.
+    /// A route of its own beside `raw_ms2_route`, which carries no isotope code.
     pub fn raw_checks_route(&mut self, q: &Query) -> Result<Option<String>> {
         let mut x = Query(q.0.clone());
         x.0.retain(|(k, _)| k != "op");
@@ -98,6 +100,19 @@ impl<R: ReadAt> Routes<R> {
         )))
     }
 
+    /// The polarity of each MS1 scan of the section (a mixed file must pair an MS2 with an MS1 of its own sign) and whether it is a profile.
+    fn ms1_kinds(&mut self, s1: Option<usize>) -> Result<(Vec<i8>, Vec<bool>)> {
+        let Some(si) = s1 else {
+            return Ok(Default::default());
+        };
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let kinds = ar.scan_ids.iter().map(|&k| {
+            let s = scans.get(k as usize);
+            s.map_or((0, false), |s| (s.polarity, s.profile))
+        });
+        Ok(kinds.unzip())
+    }
+
     /// The answer of `op=checks` for this sample.
     pub fn ms2_checks(&mut self, ask: &Ask) -> Result<ScanOut> {
         let prec = ask.precursor.unwrap_or(f64::NAN);
@@ -105,11 +120,10 @@ impl<R: ReadAt> Routes<R> {
             formulas: vec![],
             z: None,
         });
-        // read here and not in `Checks::of`, so that `rawms2`, which parses the question, does not link the formula reader
+        // read here and not in `Checks::of`, so that the parser of the question, which `raw_ms2_route` shares, does not link the formula reader
         if let Some(f) = want.formulas.iter().find(|f| ion_of(f, 1).is_none()) {
             return Err(bad("formula", f));
         }
-        let z = want.z.unwrap_or(i32::from(self.pol.unwrap_or(1)));
         let s1 = self.idx.section_of(1, self.pol);
         let analyzer = match s1 {
             Some(si) => {
@@ -127,24 +141,18 @@ impl<R: ReadAt> Routes<R> {
             Some(si) => self.idx.arrays(si)?.rt.clone(),
             None => vec![],
         };
-        // polarity of each MS1 scan: a mixed file must pair an MS2 with an MS1 of its own sign
-        let ms1_pol: Vec<i8> = match s1 {
-            Some(si) => {
-                let (ar, scans) = self.idx.arrays_scans(si)?;
-                ar.scan_ids
-                    .iter()
-                    .map(|&k| scans.get(k as usize).map_or(0, |s| s.polarity))
-                    .collect()
-            }
-            None => vec![],
-        };
+        let (ms1_pol, profile) = self.ms1_kinds(s1)?;
         let (picks, n_ms2) = self.ms2_picks(ask, (prec, half), (&ms1_rt, &ms1_pol))?;
+        // the charge asked, else the one the file gives the precursor: the isotopes of a doubly charged ion are half a Da apart
+        let sign = i32::from(self.pol.filter(|p| *p != 0).unwrap_or(1));
+        let stated = picks.iter().find_map(|p| p.charge);
+        let z = want.z.or(stated.map(|c| c as i32 * sign)).unwrap_or(sign);
         let peaks = match s1 {
-            Some(si) => self.ms1_peaks(si, &picks, prec, ms1_rt.len())?,
+            Some(si) => self.ms1_peaks(si, &picks, prec, &profile)?,
             None => Vec::new(),
         };
         let of = |pos: usize| peaks.iter().find(|p| p.0 == pos).map(|p| &p.1);
-        let pur = purities(&picks, &peaks, prec, half, z.unsigned_abs().max(1));
+        let pur = purities(&picks, &peaks, prec, half, z.unsigned_abs().max(1), hr);
         // the isotope fit on the MS1 scan of the first scan of the list
         let iso_pos = picks.first().map(|p| p.ms1);
         let obs: Vec<(f64, f64)> = iso_pos
@@ -224,6 +232,7 @@ impl<R: ReadAt> Routes<R> {
                     window,
                     assumed,
                     ms1,
+                    charge: s.charge.map(i64::abs).filter(|c| (1..=100).contains(c)),
                 });
             }
         }
@@ -241,18 +250,19 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The peaks of the MS1 scans the picks read, around the precursor and their windows, in one pass: (position of the scan, (m/z, intensity)).
+    /// The points of a scan that is a profile (`profile`, one flag per scan of the section) become peaks first.
     fn ms1_peaks(
         &mut self,
         si: usize,
         picks: &[Pick],
         prec: f64,
-        n_scans: usize,
+        profile: &[bool],
     ) -> Result<Vec<Ms1Peaks>> {
         let mut peaks: Vec<Ms1Peaks> = Vec::new();
         if picks.is_empty() {
             return Ok(peaks);
         }
-        let mut lut = vec![u32::MAX; n_scans];
+        let mut lut = vec![u32::MAX; profile.len()];
         let mut order: Vec<usize> = picks.iter().map(|p| p.ms1).collect();
         crate::sortc::slice_ord(&mut order);
         order.dedup();
@@ -261,26 +271,48 @@ impl<R: ReadAt> Routes<R> {
             peaks.push((j, Vec::new()));
         }
         let (lo, hi) = picks.iter().fold((f64::MAX, f64::MIN), |a, p| {
-            (a.0.min(p.window.0), a.1.max(p.window.1))
+            (a.0.min(p.window.0 - EDGE), a.1.max(p.window.1 + EDGE))
         });
         let (lo, hi) = (lo.min(prec - SPAN.0), hi.max(prec + SPAN.1));
+        // the zeros of a profile part its peaks
         self.idx.each_peak_for(si, &lut, |c, mz, v| {
-            if mz >= lo && mz <= hi && v > 0.0 {
+            if mz >= lo && mz <= hi && (v > 0.0 || profile[order[c]]) {
                 peaks[c].1.push((mz, v));
             }
         })?;
+        for (_, v) in peaks.iter_mut().filter(|p| profile[p.0]) {
+            *v = peaks::pick(std::mem::take(v));
+        }
         Ok(peaks)
     }
 }
 
-/// How many isotope peaks above the precursor count as the target itself (spacing: `elements::C13_STEP / z`).
+/// How far above the precursor (Da) its isotope peaks count as the target itself (spacing: `elements::C13_STEP / z`).
 const ISO_PEAKS: u32 = 3;
 /// Half-width (Da) around each isotope peak: wide enough for its fine structure (13C, 2H, 15N, 34S, 18O differ by a few mDa to 10 mDa).
 const ISO_TOL: f64 = 0.012;
+/// The same at unit resolution (Da): the centroids of an ion trap or a quadrupole are not good to a few mDa.
+const ISO_TOL_UNIT: f64 = 0.3;
 
-/// Purity of each scan: the intensity on the precursor and on its own isotope peaks (up to `ISO_PEAKS` above it, spaced by `C13_STEP / z`) over all of its
+/// Yes when a peak `d` m/z above the precursor is the precursor (within `half`) or one of its isotope peaks at charge `z`; `hr` for high resolution.
+pub fn is_own(d: f64, half: f64, z: u32, hr: bool) -> bool {
+    let iso_tol = if hr { ISO_TOL } else { ISO_TOL_UNIT };
+    (0..=ISO_PEAKS * z).any(|k| {
+        let at = f64::from(k) * crate::elements::C13_STEP / f64::from(z);
+        (d - at).abs() <= if k == 0 { half } else { iso_tol }
+    })
+}
+
+/// Purity of each scan: the intensity on the precursor and on its own isotope peaks (up to `ISO_PEAKS` Da above it, spaced by `C13_STEP / z`) over all of its
 /// isolation window, in the MS1 scan read for it. A wide window that takes in the target's own isotopes is not read as co-isolation.
-fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64, z: u32) -> Vec<f64> {
+fn purities(
+    picks: &[Pick],
+    peaks: &[Ms1Peaks],
+    prec: f64,
+    half: f64,
+    z: u32,
+    hr: bool,
+) -> Vec<f64> {
     let mut pur = Vec::new();
     for p in picks {
         let Some(v) = peaks.iter().find(|x| x.0 == p.ms1).map(|x| &x.1) else {
@@ -290,11 +322,8 @@ fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64, z: u32) ->
             .iter()
             .filter(|(m, _)| *m >= p.window.0 && *m <= p.window.1)
             .fold((0.0, 0.0), |a, (m, i)| {
-                let target = (0..=ISO_PEAKS).any(|k| {
-                    (m - prec - f64::from(k) * crate::elements::C13_STEP / f64::from(z)).abs()
-                        <= if k == 0 { half } else { ISO_TOL }
-                });
-                (a.0 + if target { *i } else { 0.0 }, a.1 + i)
+                let own = is_own(m - prec, half, z, hr);
+                (a.0 + if own { *i } else { 0.0 }, a.1 + i)
             });
         if total > 0.0 {
             pur.push(own / total);

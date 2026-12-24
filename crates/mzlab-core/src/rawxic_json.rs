@@ -3,7 +3,6 @@
 use crate::ionscale::Factor;
 use crate::json::{round, Out};
 use crate::mzcal::Offset;
-use crate::rawinfo::{quantum_json, Probe};
 use crate::rawxic::{z_of, Ask, Judged, SMOOTH_HALF, SN_ESTIMATOR, VALLEY_PCT};
 
 fn opt3(o: &mut Out, v: Option<f64>) {
@@ -24,7 +23,23 @@ fn upper_limit(
     o.raw(",\"ul_counts\":");
     opt3(o, ul);
     o.raw(",\"ul_area\":");
-    opt3(o, ul.zip(q).map(|(u, q)| u * q * dt_s));
+    opt3(
+        o,
+        ul.zip(q)
+            .zip(c)
+            .map(|((u, q), c)| u * q * dt_s / c.exposure),
+    );
+}
+
+/// The window a question with no `da` took from a high-resolution analyzer (`tolerance`, as `raw ms2`); nothing in any other case.
+pub(crate) fn window_json(o: &mut Out, ask: &Ask) {
+    if let Some(a) = &ask.analyzer {
+        o.raw(",\"tolerance\":{\"value\":")
+            .num(crate::rawms2::TOL_PPM)
+            .raw(",\"unit\":\"ppm\",\"source\":\"analyzer\",\"analyzer\":")
+            .str(a)
+            .raw("}");
+    }
 }
 
 /// One row (JSON): the mass, its windows, the verdict with its rule and every number behind it.
@@ -107,18 +122,22 @@ pub(crate) fn members_json(
     ask: &Ask,
     n: usize,
     dt_s: f64,
-    probe: &Probe,
+    // `ion_quantum` (`ionfill::Counting`)
+    quantum: &str,
     off: Option<&Offset>,
     // opt-in (`ions=1`): the factor (None: no method time and no quantum), the scan type and whether the caller named it
     scale: Option<(Option<&Factor>, crate::ionscale::ScanKind, bool)>,
+    // the FAIMS voltages each point adds up (`idxcycle::voltages`), empty when it adds none
+    voltages: &str,
 ) -> String {
     let mut o = Out::default();
     o.raw("\"ms_level\":")
         .int(i64::from(ask.level))
         .raw(",\"n_scans\":")
-        .int(n as i64);
+        .int(n as i64)
+        .raw(voltages);
     o.raw(",\"scan_time_s\":").num(round(dt_s, 4));
-    o.raw(",\"ion_quantum\":").raw(&quantum_json(Some(probe)));
+    o.raw(",\"ion_quantum\":").raw(quantum);
     o.raw(",\"mz_offset\":");
     match (&ask.offset, off) {
         (Some(s), Some(of)) => o
@@ -131,6 +150,7 @@ pub(crate) fn members_json(
             .raw("}"),
         _ => o.raw("null"),
     };
+    window_json(&mut o, ask);
     let t = &ask.t;
     o.raw(",\"thresholds\":{\"min_sn\":")
         .num(t.min_sn)
@@ -184,8 +204,8 @@ pub(crate) fn ions_row_json(j: &Judged, seconds: f64) -> String {
         ("ions_l_d", c.map(|c| c.l_d)),
         ("ions_z", c.map(|c| c.z)),
         ("sn_ions", c.and_then(|c| c.sn_floor)),
-        ("cps_net", c.map(|c| c.net / seconds)),
-        ("cps_l_d", c.map(|c| c.l_d / seconds)),
+        ("cps_net", c.map(|c| c.net / seconds / c.exposure)),
+        ("cps_l_d", c.map(|c| c.l_d / seconds / c.exposure)),
     ] {
         o.raw(",\"").raw(k).raw("\":");
         opt3(&mut o, v);

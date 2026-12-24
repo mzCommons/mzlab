@@ -20,9 +20,17 @@ try:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
         pg.wait_for_timeout(2500)
+        def linked_titles():
+            labels = pg.evaluate("""(()=>{const {s1,s2}=""" + TRIO + """;
+                const title = s1.el.querySelector('.ttl');
+                return [title.getAttribute('aria-label'), title.querySelector('sup')?.textContent,
+                        s2.el.querySelector('.ttl').textContent, s2.title]})()""")
+            assert labels[:2] == ["MS level 1", "1"], labels
+            assert labels[2] == labels[3].replace("MS2", "MS²", 1), labels
         def layout():
             c, s1, s2 = pg.evaluate(GEO); print(c, s1, s2)
             assert s2 is not None, "no MS2 panel"
+            linked_titles()
             assert s1[1] == c[1] + c[3], (c, s1)                           # Full Scan touches the chromatogram
             assert s1[0] == 0 and abs(s1[2] - c[2]) <= 2, (c, s1)          # MS1 has the whole width
             assert s2[0] == 0 and abs(s2[2] - c[2]) <= 2 and s2[1] >= s1[1] + s1[3], (c, s1, s2)       # MS2 under it, as wide
@@ -93,6 +101,7 @@ try:
             n0 = pg.evaluate("E.panels.length")
             pg.evaluate("(()=>{const t=" + TRIO + ";t.s2.el.querySelector('.x').click()})()"); pg.wait_for_timeout(800)
             assert pg.evaluate("E.panels.find(p=>p.dda!=null)") is None and pg.evaluate("E.panels.length") == n0 - 1
+            assert pg.evaluate("(()=>{const {s1}=" + TRIO + ";return s1.el.querySelector('.ttl').textContent})()") == "Spectrum"
             geo = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full'),s1=E.panels.find(p=>p.link===c.id);return [c.y+c.h,s1.y,s1.w,hostWidth()]})()"); print(geo)
             assert geo[2] > geo[3] - 5, geo                                      # the Full Scan has the whole width again
             pos = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');c.el.scrollIntoView({block:'center'});const r=c.cv.getBoundingClientRect();return {x:r.left+300,y:r.top+150}})()")
@@ -138,6 +147,7 @@ try:
             try: wait_for_js(pg, "(()=>{try{const t=" + TRIO + ";return !!t.s2&&t.s2.sid!=null&&t.s1.y===t.c.y+t.c.h&&t.s2.y>=t.s1.y+t.s1.h}catch(e){return false}})()", 20000)
             except Exception: pass
             c, s1, s2 = pg.evaluate(GEO); sid = pg.evaluate("(()=>{const t=" + TRIO + ";return t.s2.sid})()"); print(c, s1, s2, sid)
+            linked_titles()
             assert s2 and s1[1] == c[1] + c[3] and s2[1] >= s1[1] + s1[3] and sid == selected
         step("after a reload the trio and the chosen MS2 are back", reload)
     r.close()

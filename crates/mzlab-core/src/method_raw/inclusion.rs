@@ -110,8 +110,14 @@ pub fn parse(t: &str) -> Option<Vec<Entry>> {
     })?;
     let mut out = Vec::new();
     for l in lines.iter().skip(head + 1) {
-        let c = cells(l);
-        if !(l.contains('|') || l.contains('\t')) || c.len() < cols.len() {
+        let mut c = cells(l);
+        if !(l.contains('|') || l.contains('\t')) {
+            break;
+        }
+        if c.len() + 1 == cols.len() {
+            c.push(""); // an empty last cell without a closing bar (tabs)
+        }
+        if c.len() < cols.len() {
             break;
         }
         let mut e = Entry::default();

@@ -40,6 +40,11 @@ fn an_unknown_value_with_a_readable_layout_is_read_and_said() {
                 && doc.contains("compression 2 layout"),
             "{value}: {doc}"
         );
+        // how the database is made, for the user who wants to share it: tables and columns, no value
+        assert!(
+            doc.contains("\"head\":\"") && doc.contains("Frames: Id, "),
+            "{doc}"
+        );
         // the spectra are those of the declared codec 2
         let got = mzml(set(tdf, bin));
         let spectra = |x: &str| {

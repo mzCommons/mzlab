@@ -8,11 +8,12 @@ const MAPCURSORE = (() => {
   /** @param {any} g @param {any} ecss @param {any} s @param {string} key @param {number} [w] @param {boolean} [dash] */
   const line = (g, ecss, s, key, w = 1, dash = true) => { g.strokeStyle = ecss("--muted"); g.lineWidth = w; g.globalAlpha = 1; g.setLineDash(dash ? [4, 3] : []); (s.cm || (s.cm = {}))[key] = { w, c: g.strokeStyle }; };
   /** The two decorative elements, in the grid of the map: absolute, pointer-events none (app.css), hidden until the cursor is over the map.
-   * @param {HTMLElement} grid @returns {{ chip: HTMLElement, live: HTMLElement }} */
+   * @param {HTMLElement} grid @returns {{ chip: HTMLElement, live: HTMLElement, said: HTMLElement }} */
   const dom = grid => {
     const chip = document.createElement("div"); chip.className = "mzchip"; chip.hidden = true; chip.setAttribute("aria-hidden", "true"); grid.appendChild(chip);
     const live = document.createElement("div"); live.className = "mzlive"; live.hidden = true; live.setAttribute("aria-hidden", "true"); live.innerHTML = '<i class="mzlive-l"></i><i class="mzlive-d"></i>'; grid.appendChild(live);
-    return { chip, live };
+    const said = document.createElement("div"); said.className = "sr-only"; said.setAttribute("role", "status"); grid.appendChild(said);      // where the keys moved the sight
+    return { chip, live, said };
   };
 
   /** The label of the peak under the cursor: beyond the bar tip when it fits, else above the bar, inside the panel; returns its box.
@@ -36,7 +37,7 @@ const MAPCURSORE = (() => {
     const inside = !!q && q.rt >= a.x0 && q.rt <= a.x1 && q.mz >= a.y0 && q.mz <= a.y1;
     chip.hidden = !inside; if (!inside) { live.hidden = true; return; }
     const cv = p.cv, ox = cv.offsetLeft + cv.clientLeft, oy = cv.offsetTop + cv.clientTop, x = ox + a.X(q.rt), y = oy + a.Y(q.mz), pk = c.point(p) === q && s.curPk ? s.curPk : null;
-    chip.textContent = c.T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(c.mzd(p)) }) + (pk ? " · " + c.T("mappa.live.peak", { mz: pk }) : "");
+    chip.textContent = (a.pda ? c.T("mappa.live.chipUv", { rt: q.rt.toFixed(2), nm: q.mz.toFixed(1) }) : c.T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(c.mzd(p)) })) + (pk ? " · " + c.T("mappa.live.peak", { mz: pk }) : "");
     const w = chip.offsetWidth, h = chip.offsetHeight, xr = ox + a.W - 2, yb = oy + a.H - 2;
     chip.style.left = Math.round(Math.max(ox + 2, x + 14 + w > xr ? x - 14 - w : x + 14)) + "px"; chip.style.top = Math.round(Math.max(oy + 2, y + 16 + h > yb ? y - 14 - h : y + 16)) + "px";
     const g = s.xg, xc = s.xc;      // the trace value at the cursor RT, linearly between its two nearest points

@@ -4,7 +4,7 @@ mod common;
 
 use common::shimadzu::*;
 use mzlab_core::mzml::ChromKind;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, SHIMADZU_PROFILE, SPECTRUM_DAMAGED};
 
 fn open(name: &str, b: Vec<u8>) -> mzlab_core::error::Result<Box<dyn Reader>> {
     mzlab_lettori::open_bare(
@@ -77,6 +77,17 @@ fn lcd_tlm_srm_chromatograms() {
 }
 
 #[test]
+fn the_mark_of_a_point_at_the_detector_ceiling_is_not_counts() {
+    let mut l = open("m.lcd", lcd_tlm_marked()).unwrap();
+    let c = l.chromatograms(0).unwrap();
+    let id = |k| c.iter().find(|v| v.tipo == k).unwrap().id.clone();
+    let tic = l.chromatogram(0, &id(ChromKind::Tic)).unwrap();
+    assert_eq!(tic.intensity, vec![907.0, 5007.0, 1107.0]);
+    let srm = l.chromatogram(0, &id(ChromKind::Srm)).unwrap();
+    assert_eq!(srm.intensity, vec![900.0, 5000.0, 1100.0]);
+}
+
+#[test]
 fn the_method_keeps_the_operator_apart() {
     let mut l = open("a.qgd", qgd(3)).unwrap();
     let m = l.method(0).unwrap();
@@ -95,22 +106,43 @@ fn the_method_keeps_the_operator_apart() {
 }
 
 #[test]
-fn qtof_and_pda_only_are_refused_with_a_key() {
-    let e = open("t.lcd", lcd_qtof()).err().expect("refused");
-    assert_eq!(e.key, "err.file.shimadzu");
-    let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
-    assert_eq!(e.key, "err.file.shimadzu");
+fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
+    let (triple, single) = (
+        "Shimadzu GC-MS, triple quadrupole",
+        "Shimadzu GC-MS, single quadrupole",
+    );
+    for (configuration, firmware, name) in [
+        (None, "TQ8030 9.99", triple),
+        (None, "GCMS-QP20109.99", single),
+        (None, "XX9999 9.99", "Shimadzu"),
+        (
+            Some(("DetectorMS", "GCMS-TQ8050NX")),
+            "TQ8030 9.99",
+            "GCMS-TQ8050NX",
+        ),
+        (Some(("System", "TQ-8050")), "TQ8030 9.99", "GCMS-TQ8050"),
+        (Some(("System", "TQ-80501")), "TQ8030 9.99", triple),
+        (
+            Some(("System", "GCMS-QP2020NX")),
+            "GCMS-QP20109.99",
+            "GCMS-QP2020NX",
+        ),
+    ] {
+        let mut l = open("a.qgd", qgd_named(configuration, firmware)).unwrap();
+        let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
+        assert!(
+            x.contains(&format!("value=\"{name}\"")),
+            "{configuration:?} {firmware}: {name}"
+        );
+        let told = l.method(0).unwrap().contains(firmware);
+        assert_eq!(told, !firmware.starts_with("XX"), "{firmware}");
+    }
 }
 
 #[test]
-fn a_qtof_with_the_empty_storages_of_every_lcd_is_told_as_qtof() {
-    let e = open("q.lcd", lcd_qtof_real_layout())
-        .err()
-        .expect("refused");
+fn pda_only_is_refused_with_a_key() {
+    let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");
-    let detail = format!("{:?}", e.params);
-    assert!(detail.contains("Q-TOF"), "{detail}");
-    assert!(!detail.contains("no mass spectrometer data"), "{detail}");
 }
 
 #[test]
@@ -184,6 +216,41 @@ fn channels_of_one_transition_in_several_events_stay_apart() {
 }
 
 #[test]
+fn the_method_of_the_run_names_its_channels() {
+    let ids = |events: &[(&str, &[(u32, i32)])]| -> Vec<String> {
+        let mut l = open("e.lcd", lcd_tlm_method(3, events)).unwrap();
+        let c = l.chromatograms(0).unwrap();
+        c.into_iter()
+            .filter(|v| v.tipo == ChromKind::Srm)
+            .map(|v| v.id)
+            .collect()
+    };
+    let q3 = 1_502_000;
+    let at = "sample=1 period=1";
+    assert_eq!(
+        ids(&[
+            ("Alfa beta", &[(q3, -18_000), (q3, -27_000)]),
+            ("Gamma", &[(q3, -20_000)]),
+            ("Delta", &[(q3, 21_500)]),
+        ]),
+        [
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=18 dwell=12.5 {at} experiment=1 transition=0 polarity=positive name=Alfa beta"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=27 dwell=12.5 {at} experiment=1 transition=1 polarity=positive name=Alfa beta"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=20 dwell=12.5 {at} experiment=2 transition=2 polarity=positive name=Gamma"),
+            format!("SRM SIC Q1=300.1 Q3=150.2 ce=21.5 dwell=12.5 {at} experiment=3 transition=3 polarity=negative name=Delta"),
+        ]
+    );
+    // a transition of other masses, or a method without the event, gives no name
+    let other = ids(&[("Alfa", &[(1_602_000, -18_000)])]);
+    assert!(
+        other
+            .iter()
+            .all(|i| !i.contains("name=") && !i.contains("ce=")),
+        "{other:?}"
+    );
+}
+
+#[test]
 fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
     let mut l = open("k.lcd", lcd2020_kinds()).unwrap();
     let ix = l.index(0).unwrap().to_vec();
@@ -195,7 +262,20 @@ fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
     assert_eq!(l.scan(0, 2).unwrap().intensity, vec![90_000_000.0; 2]);
     let x = l.losses(0).unwrap();
     assert_eq!((x.declared, x.read), (4, 3));
+    // the file is whole: its cause is not the one of a damaged spectrum
+    assert_eq!(x.cause, SHIMADZU_PROFILE);
     let m = l.method(0).unwrap();
     assert!(m.contains("1 profile scans not read"), "{m}");
     assert!(!m.contains("records not decoded"), "{m}");
+}
+
+#[test]
+fn a_damaged_record_beside_a_profile_scan_keeps_the_cause_of_a_damaged_file() {
+    let mut b = lcd2020_kinds();
+    let samples = b.windows(200).position(|w| w == [1u8; 200]).unwrap();
+    // the record before the profile one (64 + 12 bytes) says far more points than it holds
+    let points = samples - 64 - 76 + 54;
+    b[points..points + 2].copy_from_slice(&u16::MAX.to_le_bytes());
+    let x = open("k.lcd", b).unwrap().losses(0).unwrap();
+    assert_eq!((x.declared, x.read, x.cause), (4, 2, SPECTRUM_DAMAGED));
 }

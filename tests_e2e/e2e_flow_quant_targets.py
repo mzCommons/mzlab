@@ -1,4 +1,4 @@
-"""Flow «This browser» quant.targets@1 (flow/lazy/flow-web-quanttargets.js, `flow_quant_targets` of the `quanttargets` .wasm): over the three synthetic unit-resolution files of
+"""Flow «This browser» quant.targets@1 (flow/lazy/flow-web-quanttargets.js, `flow_quant_targets` of the `flowtab` .wasm): over the three synthetic unit-resolution files of
 tools/lr_synthetic.py the browser writes the long table and the log that `mzlab-cli flow run` writes of the same plan, byte for byte; the module is fetched only when the step runs;
 a second run takes both texts from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_quant_targets.py"""
@@ -75,18 +75,18 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
-        pg.on("request", lambda r: asked.append(r.url) if "/quanttargets/" in r.url else None)
+        pg.on("request", lambda r: asked.append(r.url) if "/flowtab/" in r.url else None)
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         pg.evaluate(PUT, STEMS)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
-        assert not asked, ("the quanttargets module was fetched before the step ran", asked)
+        assert not asked, ("the flowtab module was fetched before the step ran", asked)
 
         def first():
             r = pg.evaluate(RUN, [PLAN, TARGETS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert any(e["passo"] == "qt" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), r["ev"][-6:]
-            assert asked, "the quanttargets module was not fetched when quant.targets ran"
+            assert asked, "the flowtab module was not fetched when quant.targets ran"
             kept = pg.evaluate(KEPT, ["qt.csv", "qt.log.json"])
             for name in ("qt.csv", "qt.log.json"):
                 assert name in kept, (name, list(kept))
@@ -105,14 +105,14 @@ try:
             # with ions on (method values given) the card of the step carries one line per file and polarity: 5 ms = 0.005 ions per cps; without ions the card has none
             off = [e for e in pg.evaluate(RUN, [PLAN, TARGETS])["ev"] if e["passo"] == "qt"]
             assert off and not any("Ion scale" in e.get("note", "") for e in off), off
-            on = json.loads(json.dumps(PLAN)); on["steps"][1]["params"].update({"ions": True, "scan_type": "ems", "fill_ms": 5})
+            on = json.loads(json.dumps(PLAN)); on["steps"][1]["params"].update({"ions": True, "scan_type": "sim", "dwell_ms": 5})
             r = pg.evaluate(RUN, [on, TARGETS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             done = [e for e in r["ev"] if e["passo"] == "qt" and e["stato"] == "done"]
             assert done and "note" in done[-1], r["ev"][-4:]
             lines = done[-1]["note"].splitlines()
             assert len(lines) == len(STEMS), lines
             for stem, line in zip(STEMS, lines):
-                assert line.startswith("Ion scale, " + stem) and "0.005 ions per cps from the method, ems scan" in line, line
+                assert line.startswith("Ion scale, " + stem) and "0.005 ions per cps from the method, sim scan" in line, line
         step("with ions on the card lists the factor of each file and polarity", ions)
         b.close()
 finally:

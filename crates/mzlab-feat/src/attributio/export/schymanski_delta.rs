@@ -60,6 +60,18 @@ pub const FRONT: [&str; 28] = [
     "gnps_network_component",
 ];
 
+/// The entry nearest to `a` within the tolerance: SO3 and HPO3 are 9.5 mDa apart, so both can be inside it.
+fn nearest(table: &[(f64, &'static str)], a: f64) -> Option<&'static str> {
+    let mut best: Option<(f64, &'static str)> = None;
+    for (m, n) in table {
+        let d = (a - m).abs();
+        if d <= DELTA_TOL && best.is_none_or(|(b, _)| d < b) {
+            best = Some((d, n));
+        }
+    }
+    best.map(|(_, n)| n)
+}
+
 /// `_interpret_delta`: `(hypothesis, putative class)` from the mass difference (sample neutral mass minus library).
 pub fn interpret_delta(dm: f64) -> (String, &'static str) {
     let a = dm.abs();
@@ -70,10 +82,7 @@ pub fn interpret_delta(dm: f64) -> (String, &'static str) {
             "near-isobaric",
         );
     }
-    if let Some((_, n)) = DELTA_ARTIFACTS
-        .iter()
-        .find(|(m, _)| (a - m).abs() <= DELTA_TOL)
-    {
+    if let Some(n) = nearest(&DELTA_ARTIFACTS, a) {
         return (
             format!("likely artifact: {n} (not a real transformation)"),
             "artifact",
@@ -89,10 +98,7 @@ pub fn interpret_delta(dm: f64) -> (String, &'static str) {
             "homolog",
         );
     }
-    if let Some((_, n)) = DELTA_TRANSFORM
-        .iter()
-        .find(|(m, _)| (a - m).abs() <= DELTA_TOL)
-    {
+    if let Some(n) = nearest(&DELTA_TRANSFORM, a) {
         return (
             format!("putative transformation: sample {sign}{n} vs library hit"),
             "transformation",
@@ -102,4 +108,21 @@ pub fn interpret_delta(dm: f64) -> (String, &'static str) {
         format!("unassigned (delta {sign}{a:.4} Da; analog, relationship unknown)"),
         "unassigned",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every mass of the tables is read as itself; the first entry within the tolerance called each phosphorylation a sulfation.
+    #[test]
+    fn a_listed_mass_is_its_own_reading() {
+        for (m, n) in DELTA_TRANSFORM.iter().chain(&DELTA_ARTIFACTS) {
+            let (h, _) = interpret_delta(*m);
+            assert!(h.contains(n), "{m}: {h}");
+        }
+        assert!(interpret_delta(-79.9655).0.contains("-HPO3"));
+        assert!(interpret_delta(79.9575).0.contains("+SO3"));
+        assert_eq!(interpret_delta(79.99).1, "unassigned");
+    }
 }

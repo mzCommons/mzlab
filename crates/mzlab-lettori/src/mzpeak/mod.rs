@@ -1,15 +1,19 @@
 //! mzPeak (HUPO-PSI, draft 0.9): a ZIP (or folder) of Parquet files and `mzpeak_index.json`. Read only. The reader turns the metadata tables into an mzML text and
 //! hands the arrays to `fill::Fill`, which reads them from the signal files one spectrum at a time, so the mzML reader of `open` does the rest and the file is never expanded.
+//! A member that is missing or fails its checksum leaves the archive open with what can be read, counted in `Reader::losses` and named in the same note (`damage.rs`).
 //! The draft is pinned in `DRAFT`: another version is opened with what can be read and the problem is written in the file content (`mzPeak note`).
 //! Written from the specification (hupo-psi.github.io/mzPeak-specification); the Parquet side is the crate `mzlab-parquet`.
+mod auxiliary;
+mod child;
 mod chroms;
 mod container;
+mod damage;
 mod fill;
-mod frames;
 mod grid;
 mod head;
 mod names;
 mod nulls;
+mod optical;
 mod second;
 mod signal;
 mod spectra;
@@ -21,7 +25,9 @@ use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRAT
 use mzlab_parquet::ParquetFile;
 
 use crate::open::mzml_numpress::open_data;
+use auxiliary::Aux;
 use container::{Archive, Part};
+use damage::Damage;
 use signal::Signal;
 use spectra::{Inputs, Mapped};
 use table::Table;
@@ -204,43 +210,48 @@ struct Ctx {
     a: Archive,
     index: Value,
     rows: u64,
+    damage: Damage,
 }
 
 impl Ctx {
     fn table(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Table>> {
-        table(
-            &self.a,
-            &member(&self.index, entity, kind, default),
-            self.rows,
-        )
+        let name = member(&self.index, entity, kind, default);
+        self.damage
+            .tolerate(&name, table(&self.a, &name, self.rows))
     }
 
     fn signal(&self, entity: &str, kind: &str, default: &str) -> Result<Option<Signal>> {
-        signal(&self.a, &member(&self.index, entity, kind, default), entity)
+        let name = member(&self.index, entity, kind, default);
+        self.damage.tolerate(&name, signal(&self.a, &name, entity))
     }
 
-    /// The spectra as mzML text, and the spacing model of each (null marking).
+    /// Adds the spectra to the mzML text and gives the spacing model of each (null marking).
     fn spectra(
         &self,
         data: Option<&Signal>,
         peaks: Option<&Signal>,
-    ) -> Result<(String, Vec<Vec<f64>>)> {
+        aux: &mut Aux,
+        xml: &mut String,
+    ) -> Result<Vec<Vec<f64>>> {
         let sm = member(
             &self.index,
             "spectrum",
             "metadata",
             "spectra_metadata.parquet",
         );
-        let Some(m) = table(&self.a, &sm, self.rows)? else {
-            return Ok((String::new(), Vec::new()));
+        let Some(mut m) = self.damage.tolerate(&sm, table(&self.a, &sm, self.rows))? else {
+            return Ok(Vec::new());
         };
+        *aux = Aux::take(&mut m);
         let scan_name = member(
             &self.index,
             "spectrum",
             "scans",
             "spectra_metadata_scans.parquet",
         );
-        let scans = table(&self.a, &scan_name, self.rows)?;
+        let scans = self
+            .damage
+            .tolerate(&scan_name, table(&self.a, &scan_name, self.rows))?;
         let prec = self.table(
             "spectrum",
             "precursors",
@@ -258,18 +269,32 @@ impl Ctx {
             ions: ions.as_ref(),
             meta_cols: mappings(&self.index, &sm, spectra::standard_meta()),
             scan_cols: mappings(&self.index, &scan_name, spectra::standard_scans()),
-            data_arrays: data.map(|s| s.kinds().len()),
-            peak_arrays: peaks.map(|s| s.kinds().len()),
+            data_arrays: data.map(kinds),
+            peak_arrays: peaks.map(kinds),
         };
-        let s = spectra::build(&inputs);
-        Ok((s.xml, s.models))
+        Ok(spectra::build(&inputs, aux, xml))
     }
 
-    fn chromatograms(&self, chrom: Option<&Signal>) -> Result<String> {
-        let Some(m) = self.table("chromatogram", "metadata", "chromatograms_metadata.parquet")?
+    /// The optical spectra as mzML text, after the `first` scans, with their count; none when the archive has no arrays for them.
+    fn optical(&self, uv: Option<&Signal>, first: usize, aux: &mut Aux) -> Result<(String, usize)> {
+        let kind = "wavelength_spectrum";
+        let meta = self.table(kind, "metadata", "wavelength_spectra_metadata.parquet")?;
+        let (Some(mut m), Some(_)) = (meta, uv) else {
+            return Ok((String::new(), 0));
+        };
+        *aux = Aux::take(&mut m);
+        aux.leave("of an optical spectrum");
+        let scans = self.table(kind, "scans", "wavelength_spectra_metadata_scans.parquet")?;
+        Ok((optical::build(&m, scans.as_ref(), first), m.rows))
+    }
+
+    fn chromatograms(&self, chrom: Option<&Signal>, aux: &mut Aux) -> Result<String> {
+        let Some(mut m) =
+            self.table("chromatogram", "metadata", "chromatograms_metadata.parquet")?
         else {
             return Ok(String::new());
         };
+        *aux = Aux::take(&mut m);
         let prec = self.table(
             "chromatogram",
             "precursors",
@@ -278,9 +303,20 @@ impl Ctx {
         Ok(chroms::build(
             &m,
             prec.as_ref(),
-            chrom.map(|s| s.kinds().len()),
+            chrom.map(kinds).as_deref(),
+            aux,
         ))
     }
+}
+
+/// The types of the arrays of a signal file.
+fn kinds(s: &Signal) -> Vec<&str> {
+    s.kinds().iter().map(|d| &*d.array_type).collect()
+}
+
+/// How many entities the rows of a signal file belong to; none when it cannot be read.
+fn entities(s: Option<&mut Signal>) -> usize {
+    s.and_then(|s| s.entities().ok()).unwrap_or(0)
 }
 
 fn file_name(fs: &FileSet) -> String {
@@ -300,32 +336,67 @@ fn read(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let index =
         json::parse(&idx.bytes(64 << 20)?).map_err(|_| bad("mzpeak_index.json is not JSON"))?;
     let meta = index.get("metadata").cloned().unwrap_or(Value::Null);
+    let damage = Damage::of(&a, &index);
     let mut xml = head::head(&meta);
-    xml.push_str(&head::run_open(&meta, note_of(&meta).as_deref()));
     let cx = Ctx {
         a,
         index,
         rows: limits.entries as u64,
+        damage,
     };
-    let data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
-    let peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
-    let (spectra_xml, models) = cx.spectra(data.as_ref(), peaks.as_ref())?;
-    xml.push_str(&spectra_xml);
+    let mut data = cx.signal("spectrum", "data_arrays", "spectra_data.parquet")?;
+    let mut peaks = cx.signal("spectrum", "peaks", "spectra_peaks.parquet")?;
+    let run = xml.len();
+    let [mut aux, mut uv_aux, mut chrom_aux] = <[Aux; 3]>::default();
+    let models = cx.spectra(data.as_ref(), peaks.as_ref(), &mut aux, &mut xml)?;
+    let uv = cx.signal(
+        "wavelength_spectrum",
+        "data_arrays",
+        "wavelength_spectra_data.parquet",
+    )?;
+    let (uv_xml, n_uv) = cx.optical(uv.as_ref(), models.len(), &mut uv_aux)?;
+    // the table of the spectra is gone: the arrays say how many there were
+    let lost = if models.is_empty() && cx.damage.any() {
+        entities(data.as_mut()).max(entities(peaks.as_mut()))
+    } else {
+        0
+    };
+    let n = models.len() + n_uv + lost;
+    if n > 0 {
+        xml.push_str(&uv_xml);
+        xml.push_str("</spectrumList>");
+    }
     let chrom = cx.signal("chromatogram", "data_arrays", "chromatograms_data.parquet")?;
-    xml.push_str(&cx.chromatograms(chrom.as_ref())?);
+    let traces = cx.chromatograms(chrom.as_ref(), &mut chrom_aux)?;
+    if n == 0 && traces.is_empty() {
+        cx.damage.nothing_read()?;
+    }
+    let left = Aux::note([&aux, &uv_aux, &chrom_aux]);
+    let note = [note_of(&meta), cx.damage.note(), left];
+    let note = note.into_iter().flatten().collect::<Vec<_>>().join("; ");
+    let mut open = head::run_open(&meta, (!note.is_empty()).then_some(note.as_str()));
+    if n > 0 {
+        open.push_str(&format!("<spectrumList count=\"{n}\">"));
+    }
+    // the text of a long run is tens of MB: it is written once, in place
+    xml.insert_str(run, &open);
+    xml.push_str(&traces);
     xml.push_str("</run></mzML>\n");
     let dim = xml.len() as u64;
     let fill = fill::Fill {
         data,
         peaks,
         chrom,
+        uv,
         models,
+        aux: (aux, chrom_aux),
+        damaged: cx.damage.count(),
     };
     open_data(
         name,
         Box::new(xml.into_bytes()),
         dim,
         limits,
-        Some((Box::new(fill), "mzpeak")),
+        Some((Box::new(fill), "mzpeak", false)),
     )
 }

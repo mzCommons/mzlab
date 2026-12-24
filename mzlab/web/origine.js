@@ -35,7 +35,7 @@ const OG_COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4
 function ogDialog() {
   /** @type {any} */ let d = document.getElementById("ogdlg"); if (d) return d;
   d = document.createElement("dialog"); d.id = "ogdlg";
-  d.innerHTML = `<div class="ogh"><h3>${I18N.t("og.title")}</h3><button id="og-x" title="${I18N.t("common.close")}">&times;</button></div>
+  d.innerHTML = `<div class="ogh"><h3>${I18N.t("og.title")}</h3><button id="og-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
 <div class="ogb"><p class="why">${I18N.t("og.intro")}</p>
 <div class="ogf">
 <label><span>${I18N.t("og.lbl.ion")}</span><input id="og-mz" class="mzf" data-num=">0 v"></label>
@@ -133,7 +133,7 @@ async function ogEvidence(R, box) {
     const ev = await window.TPCALL("origin_evidence", { report: Object.fromEntries(["mz", "parent_mz", "profile", "ratio", "ratio_constancy", "kinetics", "ms2_peaks"].map(k => [k, R[k]])), pol: R.pol || 1 });
     if (R !== OG.res || !ev || !ev.length) return;
     const mark = { evidence: "+", against: "-", hint: "~", info: "·" };
-    box.innerHTML = `<h4>Proofs</h4><p class="why">What the data say about the link between the two ions, one proof per line (+ supports, - against, ~ only a hint). They are measurements for you to weigh, not a conclusion.</p><ul>${ev.map(e => `<li><b aria-hidden="true">${mark[e.strength] || "·"}</b> ${EH(e.text)}</li>`).join("")}</ul>`;
+    box.innerHTML = `<h4>Proofs</h4><p class="why">What the data say about the link between the two ions, one proof per line (+ supports, - against, ~ weak).</p><ul>${ev.map(e => `<li><b aria-hidden="true">${mark[e.strength] || "·"}</b> ${EH(e.text)}</li>`).join("")}</ul>`;
     box.hidden = false;
   } catch (_) { /* mzFinder not ready: the report stays as it is */ }
 }

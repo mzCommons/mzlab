@@ -10,9 +10,11 @@ use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, EVENTS_REFUSED,
-    HEADER_REBUILT, RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
+    cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
+    BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
+    SPECTRUM_DAMAGED, TRUNCATED,
 };
+use mzlab_core::readers::{DETECTOR_LOST, WIFF_NO_MASSES};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
@@ -34,6 +36,11 @@ pub trait Module {
     /// build has none and answers the whole of it.
     fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> {
         self.scan_extra(c, k)
+    }
+    /// The profile points of scan `k` kept apart from its peaks (`Reader::scan_profile`, `transport::encode_scan`); `None`: the scan has none, or the
+    /// module (an older build) has no such function.
+    fn scan_profile(&mut self, _c: usize, _k: usize) -> Result<Option<Vec<u8>>> {
+        Ok(None)
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String>;
     fn chromatograms(&mut self, c: usize) -> Result<String>;
@@ -356,6 +363,18 @@ impl<M: Module> ExternalReader<M> {
     }
 }
 
+impl<M: Module> ExternalReader<M> {
+    /// The scan with the id and the filter of its row of the index; the filter of an Agilent SIM scan also names its ions, as its linked reader writes it.
+    fn named(&mut self, c: usize, k: usize, s: Spectrum) -> Result<Spectrum> {
+        self.index(c)?;
+        let mut s = ScanReplies::scan(s, self.indexes.get(&c).and_then(|v| v.get(k)));
+        if self.format == Format::AgilentD {
+            s.filter = mzlab_core::readers::filter_with_ions(&s.filter, &s.mz);
+        }
+        Ok(s)
+    }
+}
+
 impl<M: Module> Reader for ExternalReader<M> {
     fn format(&self) -> Format {
         self.format
@@ -372,11 +391,13 @@ impl<M: Module> Reader for ExternalReader<M> {
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let s = self.m.scan_spectrum(c, k)?;
-        self.index(c)?;
-        Ok(ScanReplies::scan(
-            s,
-            self.indexes.get(&c).and_then(|v| v.get(k)),
-        ))
+        self.named(c, k, s)
+    }
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        let Some(b) = self.m.scan_profile(c, k)? else {
+            return Ok(None);
+        };
+        self.named(c, k, decode_scansione(k, &b)?).map(Some)
     }
     /// The extras the reader of the module gives for its scan `k` (precursors, activation, isolation window, the maker's totals): the header and the
     /// row of the index are then the ones of the app and the CLI. An answer that does not decode leaves the plain precursor, as a scan that cannot be read.
@@ -415,7 +436,13 @@ impl<M: Module> Reader for ExternalReader<M> {
             EVENTS_REFUSED => Losses::of(n, n.saturating_sub(lacking), EVENTS_REFUSED),
             RAW_DAMAGED => Losses::of(n, n.saturating_sub(lacking), RAW_DAMAGED),
             HEADER_REBUILT => Losses::complete(n).with_rebuilt_header(true),
+            DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
+            BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
+            WIFF_NO_MASSES => Losses::complete(n).with_unnamed(lacking),
+            // the module counts the members (`read_report`); the cause is what crosses, so the read stays partial here too
+            CHECKSUM => Losses::of(n + lacking, n, CHECKSUM).with_members(1, CHECKSUM),
+            MEMBER_MISSING if lacking == 0 => Losses::complete(n).with_members(1, MEMBER_MISSING),
             k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),
         })
     }

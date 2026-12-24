@@ -1,5 +1,5 @@
 //! The decisions of the user applied over the automatic links, in their order: an unlink takes away the links of a row to a file (at one CE or all),
-//! a link puts in their place the MS2 of that file at that precursor inside the RT window. A decision that finds nothing is kept with `applied: false`
+//! a link puts in their place the MS2 of that file at that precursor inside the peak or the RT window. A decision that finds nothing is kept with `applied: false`
 //! and the reason, so the report shows it.
 
 use super::decide::Decision;
@@ -16,15 +16,17 @@ fn same_ce(want: Option<f64>, got: Option<f64>) -> bool {
     want.is_none() || ce_key(want) == ce_key(got)
 }
 
-/// The scans of `f` at the precursor and CE of `d`, inside the window around `centre`.
-fn scans_for(f: &File, d: &Decision, centre: f64, rt_window: f64) -> Vec<usize> {
+/// The scans of `f` at the precursor and CE of `d`, inside the window around the RT of the decision or, when it gives none, those the row reaches.
+fn scans_for(f: &File, d: &Decision, row: &Row, rt_window: f64) -> Vec<usize> {
     let w = f.window(d.precursor);
+    let near = |rt: f64| match d.rt {
+        Some(centre) => (rt - centre).abs() <= rt_window,
+        None => row.reaches(rt, rt_window),
+    };
     (0..f.scans.len())
         .filter(|&i| {
             let s = &f.scans[i];
-            (s.prec - d.precursor).abs() <= w
-                && (s.rt - centre).abs() <= rt_window
-                && same_ce(d.ce, s.ce)
+            (s.prec - d.precursor).abs() <= w && near(s.rt) && same_ce(d.ce, s.ce)
         })
         .collect()
 }
@@ -55,7 +57,7 @@ fn one(
     d: &Decision,
     rt_window: f64,
 ) -> (bool, &'static str) {
-    let Some(row) = rows.iter().position(|r| i64::from(r.0) == d.row) else {
+    let Some(row) = rows.iter().position(|r| i64::from(r.id) == d.row) else {
         return (false, "no such row in the table");
     };
     let Some(fi) = files.iter().position(|f| f.name == d.file) else {
@@ -77,7 +79,7 @@ fn one(
             (false, "no such link")
         };
     }
-    let scans = scans_for(f, d, d.rt.unwrap_or(rows[row].2), rt_window);
+    let scans = scans_for(f, d, &f.row(rows, row), rt_window);
     if scans.is_empty() {
         return (
             false,

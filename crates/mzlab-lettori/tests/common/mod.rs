@@ -209,4 +209,7 @@ pub mod mzxml;
 pub mod np_groups;
 pub mod ole;
 pub mod shimadzu;
+pub mod shimadzu_ittof;
+pub mod shimadzu_pda;
+pub mod shimadzu_qtof;
 pub mod thermo;

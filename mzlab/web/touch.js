@@ -80,9 +80,9 @@ const TOUCH = (() => {
       if (g.mode === "long") menuUp = lastUp;                                            // the click that may follow the lift must not close that menu
       if (g.mode !== "wait") return;                                                     // a long press already opened the menu
       const dbl = Date.now() - lastTap.t < DTAP && lastTap.el === el && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 28;
-      const sn = hooks.snap ? hooks.snap(g.x0, g.y0) : null, X = sn ? sn.x : g.x0, Y = sn ? sn.y : g.y0, t = tgt(g.S, X, Y);
+      const sn = hooks.snap ? hooks.snap(g.x0, g.y0) : null, X = sn ? sn.x : g.x0, Y = sn ? sn.y : g.y0; let t = tgt(g.S, X, Y);
       if (sn) mouse("mousemove", t, X, Y, { buttons: 0 });                              // Ketcher highlights the atom it is about to act on
-      mouse("mousedown", t, X, Y); mouse("mouseup", t, X, Y);                            // a tap = a click
+      mouse("mousedown", t, X, Y); if (!t.isConnected) t = tgt(g.S, X, Y); mouse("mouseup", t, X, Y);      // a tap = a click; the editor can draw the atom again on mousedown: a release on the old element is lost
       mouse("click", t, X, Y);                                                           // and «click» too: the editor's charge tool, the contaminant diamonds of a spectrum
       if (dbl) { mouse("dblclick", t, g.x0, g.y0, { detail: 2 }); lastTap = { t: 0, x: 0, y: 0, el: null }; }
       else lastTap = { t: Date.now(), x: g.x0, y: g.y0, el };

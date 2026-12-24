@@ -8,6 +8,10 @@
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 
+#[path = "pairs.rs"]
+mod pairs;
+use pairs::pairs;
+
 pub const PAYLOAD_SKIP: u64 = 44;
 pub const MARKER: [u8; 4] = [0xfe, 0xff, 0xff, 0xff];
 
@@ -17,6 +21,8 @@ pub struct Points {
     pub intensity: Vec<f64>,
     /// The version of the block's head (1 to 3): a 3200 writes 2 for survey scans and 3 for enhanced product ion scans; another one marks the sample.
     pub version: usize,
+    /// The ranges `[start, end, step, scale]` of the block's head (none for a TOF block): the fill time of a trap scan comes from them.
+    pub ranges: Vec<[f64; 4]>,
 }
 
 struct Nibbles<'a> {
@@ -142,7 +148,7 @@ fn u32_at(b: &[u8], at: usize) -> usize {
 }
 
 /// Highest block version verified on real files.
-const VERIFIED_MAX: usize = 3;
+pub const VERIFIED_MAX: usize = 3;
 
 /// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, each start above the last.
 fn ranges_plausible(r: &[[f64; 4]]) -> bool {
@@ -206,6 +212,17 @@ fn head(scan: &mut dyn ReadAt, scan_len: u64, at: u64, end: u64) -> Result<Shape
     Ok(Ok(Some(Head { ranges, n, len })))
 }
 
+/// The version the head of the block of `r` states for a scan with points; `None` for any other block. The points are not read, so a damaged stream is not seen.
+#[cfg(feature = "sciex")]
+pub(in crate::wiff) fn stated_version(
+    scan: &mut dyn ReadAt,
+    scan_len: u64,
+    r: &crate::wiff::Record,
+) -> Result<Option<usize>> {
+    let h = head(scan, scan_len, r.at, r.data_end())?.ok().flatten();
+    Ok(h.filter(|h| h.n > 0).map(|h| h.ranges.len()))
+}
+
 /// Most bytes a block keeps after its points: the 3200 QTRAP files pad a stream of `u` bytes to `u + 4 - u % 4` (1 to 4), the reference writer adds none.
 const PADDING: usize = 4;
 
@@ -267,6 +284,12 @@ pub struct Tally {
 }
 
 impl Tally {
+    /// Some block of the sample can be read.
+    #[cfg(feature = "sciex")]
+    pub(in crate::wiff) fn usable(&self) -> bool {
+        self.usable
+    }
+
     /// The count of damaged blocks, or the refusal of a sample that has nothing else.
     pub fn check(self) -> Result<usize> {
         match self.first {
@@ -312,7 +335,14 @@ fn read_block_with(
     let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize, keep)? {
         Ok(Some(Scanned::Points(p))) => Block::Scan(p),
         Ok(Some(Scanned::Counted { n, version })) => Block::Counted { n, version },
-        Ok(None) => Block::Other,
+        Ok(None) => match pairs(scan, scan_len, r)? {
+            Some(p) if keep => Block::Scan(p),
+            Some(p) => Block::Counted {
+                n: p.mz.len(),
+                version: p.version,
+            },
+            None => Block::Other,
+        },
         Err(c) => {
             if let Some(t) = tally {
                 t.damaged += 1;
@@ -402,6 +432,7 @@ fn read_sized(
         mz,
         intensity,
         version: h.ranges.len(),
+        ranges: h.ranges,
     }))))
 }
 

@@ -1,7 +1,7 @@
 //! The text of `table.trend@1` (`trend/1`): how every feature changes across ordered samples (time points, or before and after a treatment) and a
 //! priority score from its trend, its intensity and, with an `annot/1` document, its identification level. Each part and its weight is printed, with the
 //! number of points behind the trend, so a two-point change is never read as a curve. It sorts (`rank`): no row is removed. Bytes in, text out, so
-//! `flow run` and the browser module `flowcompare` write the same bytes.
+//! `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_compare::{load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{columns, duplicate_names, mean_of, Col};
@@ -65,6 +65,7 @@ fn opts_of(params: &[(String, Value)]) -> Result<Opts> {
 struct Series {
     name: String,
     points: Vec<(f64, Vec<usize>)>,
+    has_t0: bool,
 }
 
 fn series_of(cols: &[Col]) -> Vec<Series> {
@@ -112,10 +113,15 @@ fn series_of(cols: &[Col]) -> Vec<Series> {
                     .collect(),
                 v => v,
             };
-            if !t0.is_empty() && times.first() != Some(&0.0) {
+            let has_t0 = !t0.is_empty() && times.first() != Some(&0.0);
+            if has_t0 {
                 points.insert(0, (0.0, t0));
             }
-            Series { name, points }
+            Series {
+                name,
+                points,
+                has_t0,
+            }
         })
         .collect()
 }
@@ -131,6 +137,17 @@ struct Cell {
     direction: &'static str,
     trend: f64,
     max: f64,
+}
+
+fn best_condition(cs: &[Cell]) -> usize {
+    let score = |i: usize| {
+        if cs[i].direction == "unavailable" {
+            -1.0
+        } else {
+            cs[i].trend
+        }
+    };
+    (1..cs.len()).fold(0, |k, i| if score(i) > score(k) { i } else { k })
 }
 
 /// Least squares of `y` on `t`: slope and r².
@@ -156,23 +173,30 @@ fn line(t: &[f64], y: &[f64]) -> Option<(f64, f64)> {
 }
 
 fn cell(a: &[f64], s: &Series, o: &Opts, pc: f64) -> Cell {
-    let times: Vec<f64> = s.points.iter().map(|p| p.0).collect();
-    let mean: Vec<f64> = s.points.iter().map(|p| mean_of(a, &p.1)).collect();
-    let n = s.points.iter().map(|p| p.1.len() as i64).collect();
+    let (mut times, mut mean, mut n) = (Vec::new(), Vec::new(), Vec::new());
+    for (time, cols) in &s.points {
+        if let Some((v, count)) = mean_of(a, cols) {
+            times.push(*time);
+            mean.push(v);
+            n.push(count);
+        }
+    }
     let k = mean.len();
     // 0 over 0 (pseudocount 0, no peak at either end) is no fold, not a full one
-    let log2fc = (k >= 2)
+    let available = k >= 2 && (!s.has_t0 || times.first() == Some(&0.0));
+    let log2fc = available
         .then(|| libm::log2((mean[k - 1] + pc) / (mean[0] + pc)))
         .filter(|f| !f.is_nan());
     let rho = spearman(&times, &mean);
     let logs: Vec<f64> = mean.iter().map(|v| libm::log2(v + pc)).collect();
-    let fit = if k >= o.min_fit {
+    let fit = if available && k >= o.min_fit {
         line(&times, &logs)
     } else {
         None
     };
     let cut = libm::log2(o.min_fold);
     let direction = match log2fc {
+        _ if !available => "unavailable",
         Some(f) if f >= cut => "rising",
         Some(f) if f <= -cut => "falling",
         _ => "flat",
@@ -210,7 +234,7 @@ fn level_part(level: Option<&str>) -> f64 {
 }
 
 /// `id -> level` of an `annot/1` text.
-fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
+pub(crate) fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
     let bad = |d: &str| Error::new("err.compare.input").with("detail", format!("levels: {d}"));
     let v = parse(b).map_err(|e| bad(&e.to_string()))?;
     if v.get("format").and_then(Value::str) != Some("annot/1") {
@@ -245,7 +269,8 @@ fn build(
     levels: Option<&[u8]>,
 ) -> Result<Built> {
     let o = opts_of(params)?;
-    let l = load(table, name, &o.quantity, None)?;
+    let mut l = load(table, name, &o.quantity, None)?;
+    l.note_by_name(samples)?;
     duplicate_names(&l)?;
     let cols = columns(&l, samples)?;
     let series: Vec<Series> = series_of(&cols)
@@ -297,7 +322,7 @@ pub fn trend_text(
         .iter()
         .enumerate()
         .map(|(f, cs)| {
-            let best = (1..cs.len()).fold(0, |k, i| if cs[i].trend > cs[k].trend { i } else { k });
+            let best = best_condition(cs);
             let lv = b.levels.as_ref().and_then(|v| {
                 v.iter()
                     .find(|(id, _)| *id == b.l.ids[f])

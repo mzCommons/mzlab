@@ -10,12 +10,16 @@ use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
 
 use crate::execute;
 
+/// The cps of the ion at `rt`.
+fn peak(rt: f64) -> f64 {
+    (40.0 * (-0.5 * ((rt - 3.0) / 0.15).powi(2)).exp()).round() * 20.0
+}
+
 /// Scans every 3 s of counts (whole numbers of 20 cps) with an ion at 241.3 peaking at 3 min, and the same peak as one SRM channel. `kind` is the
-/// SCIEX experiment the scans name (`None`: no name, the scan type is `other`).
-fn fullscan(kind: Option<&str>) -> Vec<u8> {
+/// SCIEX experiment the scans name (`None`: no name, the scan type is `other`), `fill` the fill time (ms) of each scan.
+fn fullscan(kind: Option<&str>, fill: impl Fn(usize) -> Option<f64>) -> Vec<u8> {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     let n = 120;
-    let peak = |rt: f64| (40.0 * (-0.5 * ((rt - 3.0) / 0.15).powi(2)).exp()).round() * 20.0;
     w.open_spectra(n).unwrap();
     for i in 0..n {
         let rt = 0.5 + 0.05 * i as f64;
@@ -38,6 +42,7 @@ fn fullscan(kind: Option<&str>) -> Vec<u8> {
             wide: None,
         };
         let extra = SpectrumExtra {
+            fill_ms: fill(i),
             params: kind
                 .map(|k| ("analyst scan type".to_string(), k.to_string()))
                 .into_iter()
@@ -69,7 +74,7 @@ fn setup(tag: &str, kind: Option<&str>) -> (PathBuf, PathBuf, PathBuf) {
     let d = std::env::temp_dir().join(format!("mzlab_cli_fullscan_{tag}_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let (f, w) = (d.join("a.mzML"), d.join("w.json"));
-    std::fs::write(&f, fullscan(kind)).unwrap();
+    std::fs::write(&f, fullscan(kind, |_| None)).unwrap();
     std::fs::write(&w, "[{\"file\":0,\"tr\":0,\"a\":2.5,\"b\":3.5}]").unwrap();
     (d, f, w)
 }
@@ -109,8 +114,8 @@ fn trace_factor(f: &Path, extra: &[&str]) -> (f64, String) {
 
 /// (experiment named by the scans, scan type, flags, factor in ions per cps).
 const CASES: [(Option<&str>, &str, &[&str], f64); 4] = [
-    (Some("EMS"), "ems", &["--set", "fill_ms=100"], 0.1),
-    (Some("EPI"), "epi", &["--set", "fill_ms=250"], 0.25),
+    (Some("EMS"), "ems", &["--set", "fill_ms=100"], 0.05),
+    (Some("EPI"), "epi", &["--set", "fill_ms=250"], 0.05),
     (
         Some("Q1"),
         "q1",
@@ -174,7 +179,88 @@ fn a_named_scan_type_decides_over_the_one_the_scans_name() {
     let (d, f, w) = setup("named", Some("EMS"));
     let o = table(&f, &w, &["--scan-type", "epi", "--set", "fill_ms=250"]);
     assert_eq!(cell(&o, "ion_scan_type"), "epi");
-    assert_eq!(cell(&o, "ions_per_cps"), "0.25");
+    assert_eq!(cell(&o, "ions_per_cps"), "0.05");
     assert!(o.stderr.contains("scan type given"), "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// Scans filled for 20, 40 and 80 ms: one ion is 20 cps in the first, 10 and 5 in the others. The table of the file, that of its traces and `quant targets`
+/// count the ions of each scan.
+#[test]
+fn scans_filled_for_different_times_are_counted_one_by_one() {
+    let (d, f, w) = setup("fill", Some("EMS"));
+    let times = |i: usize| [1.0, 2.0, 4.0][i % 3];
+    std::fs::write(&f, fullscan(Some("EMS"), |i| Some(20.0 * times(i)))).unwrap();
+    let rt = |i: usize| 0.5 + 0.05 * i as f64;
+    let window = || (0..120).filter(|&i| rt(i) > 2.499 && rt(i) < 3.501);
+    let num = |o: &crate::Outcome, c: &str| cell(o, c).parse::<f64>().unwrap();
+    let close = |got: f64, want: f64, what: &str| {
+        assert!((got / want - 1.0).abs() < 0.01, "{what}: {got} for {want}");
+    };
+    // the ions of a trace with `more` cps under the peak; the area of the table is that of the cps
+    let mean = |more: f64| {
+        let y = |i: usize| peak(rt(i)) + more;
+        window().map(|i| y(i) * times(i)).sum::<f64>() / window().map(y).sum::<f64>()
+    };
+    let apex = times(50);
+    let o = table(&f, &w, &[]);
+    close(num(&o, "ions_per_cps"), apex / 20.0, "factor of the apex");
+    let cycle = 3.0;
+    let cps = num(&o, "area") / cycle;
+    close(num(&o, "area_ions"), cps * mean(20.0) / 20.0, "area");
+    close(
+        num(&o, "height_ions"),
+        num(&o, "height") * apex / 20.0,
+        "height",
+    );
+
+    let run = |a: &[&str]| {
+        let o = execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        o
+    };
+    let file = f.display().to_string();
+    let traces = d.join("t.json");
+    let t = run(&[
+        "trace", "xic", &file, "--mz", "241.3", "--da", "0.4", "--ions",
+    ]);
+    std::fs::write(&traces, &t.stdout).unwrap();
+    let (traces, windows) = (traces.display().to_string(), w.display().to_string());
+    let o = run(&[
+        "peak",
+        "table",
+        "--traces",
+        &traces,
+        "--windows",
+        &windows,
+        "--ions",
+    ]);
+    let held: f64 = window().map(|i| peak(rt(i)) / 20.0 * times(i)).sum();
+    close(num(&o, "area_ions"), held, "traces");
+    assert_eq!(cell(&o, "ion_scan_type"), "ems");
+
+    let targets = d.join("targets.csv");
+    std::fs::write(
+        &targets,
+        "id,mz,rt_min,rt_max,polarity\nion,241.3,2.0,4.0,+\n",
+    )
+    .unwrap();
+    let targets = targets.display().to_string();
+    let o = run(&["quant", "targets", "--targets", &targets, &file, "--ions"]);
+    close(num(&o, "area_ions"), held, "quant targets");
+    close(num(&o, "height_ions"), 40.0 * apex, "quant targets");
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// Some scans do not state their time: no count, and the log says so.
+#[test]
+fn scans_that_cannot_be_counted_leave_the_ion_cells_empty() {
+    let (d, f, w) = setup("part", Some("EMS"));
+    let fill = |i: usize| (!i.is_multiple_of(7)).then(|| [20.0, 40.0, 80.0][i % 3]);
+    std::fs::write(&f, fullscan(Some("EMS"), fill)).unwrap();
+    let o = table(&f, &w, &[]);
+    assert_eq!(cell(&o, "area_ions"), "");
+    assert_eq!(cell(&o, "ions_per_cps"), "");
+    assert!(o.stderr.contains("no count can be given"), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(d);
 }

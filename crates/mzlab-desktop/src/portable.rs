@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 pub const MARKER: &str = "portable";
 /// Folder beside the program with a fixed WebView2 runtime (optional, Windows).
 pub const RUNTIME: &str = "webview2";
+/// The program of that runtime.
+const RUNTIME_EXE: &str = "msedgewebview2.exe";
 /// Folder beside the program that holds everything in portable mode.
 pub const DATA: &str = "data";
 
@@ -37,6 +39,11 @@ pub fn data_root(home: &Path, flag: Option<&str>) -> Option<PathBuf> {
 
 /// The portable data folder of this process, if any.
 pub fn active() -> Option<PathBuf> {
+    static ROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    ROOT.get_or_init(detect).clone()
+}
+
+fn detect() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
     let home = home_of(&exe, appimage.as_deref())?;
@@ -48,13 +55,88 @@ pub fn runtime() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let home = home_of(&exe, None)?;
     data_root(&home, std::env::var("MZLAB_PORTABLE").ok().as_deref())?;
-    let d = home.join(RUNTIME);
-    d.is_dir().then_some(d)
+    runtime_in(&home)
+}
+
+/// The folder with `msedgewebview2.exe`: `webview2` itself or a folder inside it (the package of Microsoft unpacks into a folder of its own; the last by name
+/// wins). `None` for a copy without the program, or on a network path, where a fixed runtime does not start: the web view of the PC is used then.
+pub fn runtime_in(home: &Path) -> Option<PathBuf> {
+    if on_network(&home.to_string_lossy()) {
+        return None;
+    }
+    let top = home.join(RUNTIME);
+    let has = |d: &PathBuf| d.join(RUNTIME_EXE).is_file();
+    if has(&top) {
+        return Some(top);
+    }
+    let inside = std::fs::read_dir(&top).ok()?.flatten().map(|e| e.path());
+    inside.filter(has).max()
+}
+
+/// A path of another computer (`\\server\...`); `\\?\C:\...` is a local one.
+fn on_network(path: &str) -> bool {
+    match path.strip_prefix(r"\\?\") {
+        Some(rest) => rest.starts_with(r"UNC\"),
+        None => path.starts_with(r"\\"),
+    }
+}
+
+/// The rights that Windows 10 wants on a fixed runtime from version 120 on (its page process runs in an app container): the two groups of
+/// app packages may read the folder. A stick without rights (FAT, exFAT) refuses, which changes nothing. Done once for each place of the folder.
+pub fn grant_args(runtime: &Path) -> Vec<std::ffi::OsString> {
+    let mut a = vec![runtime.as_os_str().to_owned()];
+    for group in ["*S-1-15-2-1", "*S-1-15-2-2"] {
+        a.push("/grant".into());
+        a.push(format!("{group}:(OI)(CI)(RX)").into());
+    }
+    a.extend(["/Q".into(), "/C".into()]);
+    a
+}
+
+/// Gives the runtime its rights (`grant_args`), unless `data/webview2-rights` says that this place has them.
+#[cfg(windows)]
+pub fn grant_runtime(runtime: &Path) {
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let note = active().map(|d| d.join("webview2-rights"));
+    let place = runtime.to_string_lossy();
+    let known = note.as_ref().and_then(|n| std::fs::read_to_string(n).ok());
+    if known.as_deref() == Some(&*place) {
+        return;
+    }
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let done = std::process::Command::new(Path::new(&root).join("System32").join("icacls.exe"))
+        .args(grant_args(runtime))
+        .creation_flags(NO_WINDOW)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+    if let (Ok(s), Some(n)) = (done, note) {
+        if s.success()
+            && n.parent()
+                .is_some_and(|d| std::fs::create_dir_all(d).is_ok())
+        {
+            let _ = std::fs::write(n, &*place);
+        }
+    }
 }
 
 /// Where the settings go: the portable folder (made on the way) or the system's one given by `system`.
 pub fn settings_dir(system: Option<PathBuf>) -> Option<PathBuf> {
-    pick(active(), system, |d| std::fs::create_dir_all(d).is_ok())
+    static SETTINGS: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    settings(&SETTINGS, active(), system)
+}
+
+fn settings(
+    choice: &std::sync::OnceLock<Option<PathBuf>>,
+    root: Option<PathBuf>,
+    system: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let selected = choice.get_or_init(|| pick(root, None, |d| std::fs::create_dir_all(d).is_ok()));
+    match selected {
+        Some(dir) => dir.is_dir().then(|| dir.clone()),
+        None => system,
+    }
 }
 
 /// Where the engine cache goes: `cache/` inside the portable folder, else the system's cache folder.

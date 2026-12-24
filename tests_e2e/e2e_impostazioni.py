@@ -43,6 +43,7 @@ try:
             pg.reload(); ready(pg); pg.wait_for_timeout(1500); assert not pg.is_visible("#tour-invito"), "does not come back on reload"
             # fake timers (still running in real time) only now: installed earlier they stall the loading, and a reload on them breaks the page; the invitation opens again on them
             pg.evaluate("TOUR.chiudiInvito()"); pg.clock.install(); pg.evaluate("TOUR.mostraInvito()")
+            pg.wait_for_selector("#tour-invito", timeout=8000)   # tour-dopo.js is fetched on this call: its 30 s start when the invitation is there
             pg.clock.run_for(28000); assert pg.is_visible("#tour-invito"), "still there before 30 s"
             pg.clock.run_for(3000); assert not pg.is_visible("#tour-invito"), "dismissed by itself after 30 s"
             assert pg.locator("#tour-later").count() == 1, "the dismissal is a «Not now»: the bubble on the gear says where the tour is"
@@ -63,7 +64,7 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             t = pg.inner_text("#uipset")
             for bad in ("Storage in the browser", "Remove files and indexes", "Free the derived files"): assert bad not in t, bad
-            assert pg.locator("#uip-arch-all").count() == 0 and "Full reset" not in t
+            assert pg.locator("#uip-arch-all").count() == 0 and "Delete everything" not in t
             assert pg.locator("#uip-arch-rm").count() == 0 and pg.locator("#uip-arch-der").count() == 0
             assert pg.evaluate("document.querySelectorAll('#uipset details').length") == 0 and pg.is_visible("#uip-hc"), "readability controls are flat: no fold"
             assert pg.evaluate("[...document.querySelectorAll('#uip-list input[name=uip-font], #uip-list #uip-hc, #uip-list #uip-pal')].length") == 5

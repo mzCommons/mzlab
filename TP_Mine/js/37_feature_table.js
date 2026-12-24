@@ -16,7 +16,7 @@
 
   const num = (/** @type {HTMLInputElement} */ el) => (el.value.trim() === "" ? null : +el.value);
   /** the parameters of the view from the form and the chips (the text `normalize`/`filter` is the language of the engine) */
-  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set(), /** @type {Record<string, string[]>} */ tags = {}) {
+  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set(), /** @type {Record<string, string[]>} */ tags = {}, /** @type {any} */ mobility = null) {
     const filter = [], rule = (/** @type {any} */ o) => filter.push(o);
     const det = Math.max(num(q("#ft-det")) || 0, chips.has("det") ? DETECTED_CHIP : 0), area = num(q("#ft-area")), blank = num(q("#ft-blank")) || (chips.has("blank") ? BLANK_CHIP : null);
     const mz = [num(q("#ft-mz0")), num(q("#ft-mz1"))], rt = [num(q("#ft-rt0")), num(q("#ft-rt1"))];
@@ -29,12 +29,19 @@
     // the tags of the rows (PIPETAG) ride in the spec; the filter «with / without the tag» is the rule `tag`
     const tw = q("#ft-tagw"), th = q("#ft-tagh");
     if (tw && tw.value) rule({ rule: "tag", word: tw.value, has: !th || th.value !== "not" });
-    return JSON.stringify({ normalize: { method: q("#ft-norm").value }, filter, ...(Object.keys(tags).length ? { tags } : {}) });
+    return JSON.stringify({ normalize: { method: q("#ft-norm").value }, filter, ...(Object.keys(tags).length ? { tags } : {}), ...(mobility ? { mobility } : {}) });
   }
+  /** the spec of the rows on screen: the ones detected in one file at the end, none removed; the exports keep the spec, and with it the order of the table @param {string} spec */
+  const byEvidence = spec => JSON.stringify({ ...JSON.parse(spec), order: "evidence" });
+  /** how many rows have a peak found in one file only; "" for a table of one file, where it says nothing @param {FtRow[]} rows @param {number} n */
+  const singles = (rows, n) => {
+    const k = n < 2 ? 0 : rows.filter(r => r.states.filter(s => s === "detected").length < 2).length;
+    return k ? ` · ${k.toLocaleString("en")} detected in one file only, at the end` : "";
+  };
   const html = () => `<details open><summary>Table</summary><div class="tp"><div class="ft-bar">
     <button type="button" class="tpt-chip" data-fc="blank" aria-pressed="false" data-tt="ft.chip.noblank">Not in blank</button><button type="button" class="tpt-chip" data-fc="det" aria-pressed="false" data-tt="ft.chip.det2">Detected in ≥ ${DETECTED_CHIP} files</button>
     <button type="button" class="tpt-chip" data-fc="ms2" aria-pressed="false" data-tt="ft.chip.ms2">With MS2</button><button type="button" class="tpt-chip" id="ft-moreb" aria-expanded="false" aria-controls="ft-more" data-tt="ft.more.filters">More filters</button>
-    <label data-tt="ft.norm">Normalisation<select id="ft-norm"><option value="none">none</option><option value="sum">sum of the areas</option><option value="median">median of the areas</option></select></label>${G.PIPETAG ? G.PIPETAG.barHtml() : ""}${G.PIPEDIFF ? G.PIPEDIFF.barHtml() : ""}</div>
+    <label data-tt="ft.norm">Normalisation<select id="ft-norm"><option value="none">none</option><option value="sum">sum of the areas</option><option value="median">median of the areas</option></select></label>${G.PIPETAG ? G.PIPETAG.barHtml() : ""}${G.PIPEDIFF ? G.PIPEDIFF.barHtml() : ""}${G.PIPEMOB ? G.PIPEMOB.barHtml() : ""}</div>
     <div class="ft-more" id="ft-more" hidden><label>Detected in at least (files)<input id="ft-det" type="number" min="0" step="1"></label><label>Area at least<input id="ft-area" type="number" min="0" step="any"></label>
     <label>Blank ratio (area over blank)<input id="ft-blank" type="number" min="0" step="any"></label><label><i>m/z</i> from<input id="ft-mz0" type="number" step="any"></label><label>to<input id="ft-mz1" type="number" step="any"></label>
     <label>RT from (min)<input id="ft-rt0" type="number" step="any"></label><label>to<input id="ft-rt1" type="number" step="any"></label></div>
@@ -42,7 +49,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -51,8 +58,8 @@
     const at = head.indexOf("qc_rsd_area"), nm = head.indexOf("qc_rsd_norm");
     const qc = at < 0 ? null : { area: r[at] ?? null, height: r[at + 1] ?? null, norm: nm < 0 ? null : r[nm] ?? null, n: r[head.indexOf("qc_n")] ?? 0 };
     // the user tags (PIPETAG) come as the last column `tags`, words joined by `;`, only when the view has tags
-    const tg = head.indexOf("tags");
-    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), qc };
+    const tg = head.indexOf("tags"), mb = head.findIndex(h => /^mobility_(k0|ms)$/.test(h));      // the mobility (PIPEMOB): its column, then width and CCS
+    return { id: r[0], mz: r[1], rt: r[2], lo: r[3] ?? null, hi: r[4] ?? null, charge: r[5] ?? null, areas, states, tags: tg < 0 ? "" : String(r[tg] ?? ""), mob: mb < 0 ? null : [r[mb] ?? null, r[mb + 1] ?? null, r[mb + 2] ?? null], qc };
   }
 
   /** the groups of rows of one RT from `roots` (row id -> the end of its chain of companion_of, F.rtGroups): each row of a group of two or more gets its number (by the RT of
@@ -89,6 +96,8 @@
       { key: "qcrsdn", label: "QC RSD norm (%)", help: "ft.col.qcrsdn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc && r.qc.norm != null ? r.qc.norm : null), cell: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1), text: (/** @type {FtRow} */ r) => f2(r.qc && r.qc.norm, 1) },
       { key: "qcn", label: "QC files", help: "ft.col.qcn", num: true, off: true, sort: (/** @type {FtRow} */ r) => (r.qc ? r.qc.n : null), cell: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : ""), text: (/** @type {FtRow} */ r) => (r.qc ? String(r.qc.n) : "") },
       { key: "tags", label: "Tags", help: "ft.col.tags", off: true, sort: (/** @type {FtRow} */ r) => r.tags, cell: (/** @type {FtRow} */ r) => esc(r.tags.split(";").join(" · ")), text: (/** @type {FtRow} */ r) => r.tags },
+      ...[["mobility", "Mobility", 4], ["mobwidth", "Mobility width", 4], ["ccs", "CCS (Å²)", 1]].map(([key, label, d], i) => { const v = (/** @type {FtRow} */ r) => (r.mob ? r.mob[i] : null), text = (/** @type {FtRow} */ r) => f2(v(r), +d);
+        return { key, label, help: "ft.col." + key, num: true, off: true, sort: v, text, cell: (/** @type {FtRow} */ r) => (i === 2 && r.mob && v(r) == null && o.mobWhy && o.mobWhy(r.id) ? `<span title="${esc(o.mobWhy(r.id))}">–</span>` : text(r)) }; }),
       { key: "edges", label: "Peak edges", help: "ft.peak.borders", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.lo, cell: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`), text: (/** @type {FtRow} */ r) => (r.lo == null || r.hi == null ? "" : `${r.lo.toFixed(2)}-${r.hi.toFixed(2)}`) },
     ];
 
@@ -110,7 +119,7 @@
     const loadRow = (/** @type {number} */ id) => { const e = entry(id); return e.rowP || (e.rowP = Promise.all([Promise.resolve(o.session.row(id)).then((/** @type {any} */ v) => { e.row = v; }, (/** @type {any} */ x) => { e.rowErr = msg(x); }), loadInterp(e, id)]).then(() => undefined)); };
     /** the `interp/1` row of the series (`session.interp`, when the series has the block); a failure leaves the tab with its reason */
     const loadInterp = (/** @type {any} */ e, /** @type {number} */ id) => (o.session.interp ? Promise.resolve(o.session.interp(id)).then((/** @type {any} */ v) => { e.interp = v; }, (/** @type {any} */ x) => { e.interpErr = msg(x); }) : Promise.resolve());
-    const loadTr = (/** @type {number} */ id) => { const e = entry(id); return e.trP || (e.trP = Promise.resolve(o.session.traces(id, 0)).then((/** @type {any} */ v) => { e.tr = v; }, (/** @type {any} */ x) => { e.trErr = msg(x); })); };
+    const loadTr = (/** @type {number} */ id) => { const e = entry(id); return e.trP || (e.trP = Promise.resolve(o.session.traces(id, 0)).then((/** @type {any} */ v) => { e.tr = v; }, (/** @type {any} */ x) => { e.trErr = msg(x); e.trP = undefined; })); };   // a failed read (the index was busy) is asked again the next time the row opens
     /** the `feature-slots/1` of the row (`session.slots`): the states and sources are the engine's; a failure leaves the tab with its reason */
     const loadSlots = (/** @type {number} */ id) => { const e = entry(id); return e.slP || (e.slP = o.session.slots ? Promise.resolve(o.session.slots(id)).then(async (/** @type {any} */ v) => { const k = v.slots.find((/** @type {any} */ s) => s.slot === "kinetics"); if (k && k.state === "filled" && o.session.kinetics) v.kin = await o.session.kinetics(id); e.slots = v; }, (/** @type {any} */ x) => { e.slotsErr = msg(x); }) : Promise.resolve()); };
     /** the cells of the row (typed and timed) by file @param {FtRow} r @param {any} e */
@@ -132,7 +141,7 @@
         summary: [{ label: "Identity", value: identText(r), help: "ft.col.identity" }, { label: "m/z", value: r.mz.toFixed(4), help: "ft.col.mz" }, { label: "RT", value: r.rt == null ? "" : (+r.rt).toFixed(2) + " min", help: "ft.col.rt" }, { label: "Found by", value: sources.replace(/^Found by /, "") }],
         open: { xic: () => showInData(o.names[best], r.mz) },
         ...(t ? G.PIPEQC.traceModel(t, samples, r.mz) : { xic: [], spectrum: null, spectrum2: null }),
-        apexRt: r.rt, lo: w ? w.rt_lo : r.lo, hi: w ? w.rt_hi : r.hi,
+        ...(w ? G.PIPEQC.peakOf(w) : { apexRt: r.rt, lo: r.lo, hi: r.hi }),
         composition: t && t.ms1 && t.ms1.mz.length && o.session.composition ? { run: () => o.session.composition(t.ms1.mz, t.ms1.y, r.mz, JSON.stringify({ ion: ii && ii.adduct ? ii.adduct : ((o.pol ? o.pol() : 1) < 0 ? "[M-H]-" : "[M+H]+"), tol_ppm: o.ppm() })) } : undefined,
         xicTip: w ? lineOf(w) : "",
         identity: w ? { neutral: ii ? ii.neutral : null, adduct: ii && ii.adduct ? ii.adduct : "", candidates: idents.map((/** @type {any} */ x) => ({ formula: x.formula, source: "hypothesis", level: x.level, proofs: (x.proofs || []).map((/** @type {any} */ p) => ({ ok: p.segno !== "against", text: `${p.tipo}: ${p.punti} points` })) })) } : null,
@@ -177,7 +186,7 @@
   function compare(panel, r, m, o, cmp) {
     if (!document.getElementById("ft-cmp-css")) { const c = document.createElement("style"); c.id = "ft-cmp-css"; c.textContent = `.ft-cmp{margin:8px 0;width:100%;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:6px}.ft-cmp[hidden],.ft-cmp button[hidden]{display:none}.ft-cmp button{min-height:28px;min-width:28px;align-self:flex-start;text-align:left}.ft-cmp-p{display:flex;gap:6px;flex-wrap:wrap}.ft-cmp-b[aria-pressed=true]{outline:2px solid var(--accent);font-weight:600}.ft-cmp canvas{max-width:100%}@media (pointer:coarse){.ft-cmp button{min-height:40px}}`; document.head.appendChild(c); }
     const sp = m.spectrum2, L = G.LIB;
-    if (!L || !sp || !sp.mz || !sp.mz.length) return;
+    if (!L || !sp || sp.other || !sp.mz || !sp.mz.length) return;
     const box = document.createElement("div"); box.className = "ft-cmp"; panel.appendChild(box);
     const st = cmp.get(r.id) || { sel: 0 }; cmp.set(r.id, st);
     const say = (/** @type {string} */ t) => { const el = box.querySelector(".ft-cmp-m"); if (el) el.textContent = t; };
@@ -205,7 +214,11 @@
   }
 
   function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids, /** @type {((r: FtRow) => boolean) | null} */ hide = null) {
-    const base = (grouped ? rows.filter(x => x.grp == null || x.ghead) : rows).filter(x => !(hide && hide(x)));
+    const kept = hide ? rows.filter(x => !hide(x)) : rows, top = (/** @type {FtRow} */ x) => Math.max(0, ...x.areas);
+    // one row per group: its tallest ion, or the tallest one left when that ion is hidden (a background ion must not take the rest of its group away)
+    /** @type {Map<number, FtRow>} */ const lead = new Map();
+    if (grouped) for (const x of kept) { const l = x.grp == null ? null : lead.get(x.grp); if (x.grp != null && (!l || x.ghead || (!l.ghead && top(x) > top(l)))) lead.set(x.grp, x); }
+    const base = grouped ? kept.filter(x => x.grp == null || lead.get(x.grp) === x) : kept;
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 
@@ -254,16 +267,18 @@
       markers = visibleRows(last, chips.has("grp"), only, bg && bg.hides);
       T.setRows(markers);
       window.dispatchEvent(new Event("featmap"));
-      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + groupNote + (bg ? bg.note(last) : "");
+      q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + singles(markers, n) + groupNote + (bg ? bg.note(last) : "");
     };
     const bg = G.PIPEBG ? G.PIPEBG.mount(box, o, chips, () => show()) : null;      // the chip «Known background ions» and its count (37_feature_bg.js)
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
-    const spec = () => specOf(q, chips, tg ? tg.tags() : {});
+    const mob = G.PIPEMOB ? G.PIPEMOB.mount(box, { session: o.session, names: o.names, host: q("#ft-host"), err: (/** @type {any} */ e) => String((e && e.message) || e), changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
+    if (mob) o.mobWhy = mob.why;
+    const spec = () => specOf(q, chips, tg ? tg.tags() : {}, mob ? mob.doc() : null);
     const update = async () => {
       const mine = ++seq;
       try {
-        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(s), rows = sheet.slice(1);
+        const s = spec(), v = await o.session.view(s), c = v.counts, rej = (await o.session.qc(s)).discarded, sheet = await o.session.rows(byEvidence(s)), rows = sheet.slice(1);
         if (mine !== seq) return;
         last = rows.map((/** @type {any[]} */ r) => rowOf(r, n, sheet[0]));
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker

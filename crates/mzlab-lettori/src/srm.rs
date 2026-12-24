@@ -1,8 +1,8 @@
 //! SRM/MRM stored as scans: a level-2 scan with an SRM (or CRM) filter whose points are the products of one precursor becomes, per transition, a chromatogram
 //! with the id `SRM SIC Q1=<q1> Q3=<q3>` (`mzmlhead::srm_id` reads it), followed by ` ce=<eV>` when the collision energy is known and ` polarity=positive`
-//! or ` polarity=negative` when the polarity is known. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same), the collision energy comes from the
+//! or ` polarity=negative` when the polarity is known, then ` name=<compound>` when the method names it. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same), the collision energy comes from the
 //! `@cid25.0` of the filter or, when the filter has none (the TSQ filters never have), from the transition table of `method/1` (`ms…transitions`), which also
-//! gives the polarity of the transition (a TSQ scan carries a fixed polarity).
+//! gives the polarity of the transition (a TSQ scan carries a fixed polarity) and the name of its compound.
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
@@ -12,6 +12,8 @@ use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Samp
 pub const Q3_TOLERANCE: f64 = 0.005;
 /// A row of the method table closer than this (m/z) to the Q1 of a transition describes it.
 pub const Q1_TOLERANCE: f64 = 0.005;
+/// Rows of the method table this close (m/z) to the nearest one are the same transition listed again.
+const SAME_ROW: f64 = 2e-4;
 const UNITS: &str = "number of detector counts";
 
 fn srm_filter(f: &str) -> bool {
@@ -29,8 +31,39 @@ fn ce_of_the_filter(f: &str) -> Option<f64> {
     n.get(..fine)?.parse().ok().filter(|v: &f64| *v > 0.0)
 }
 
-/// A transition of the table of the method: `(q1, q3, collision energy, polarity)`.
-type FromMethod = (f64, f64, Option<f64>, i8);
+/// A transition of the table of the method: `(q1, q3, collision energy, polarity, compound)`.
+type FromMethod = (f64, f64, Option<f64>, i8, String);
+
+/// The string after `"name":` in `seg`, its escapes undone; blanks for control characters (the id of a chromatogram is one line). Empty when absent.
+fn name_of(seg: &str) -> String {
+    let mut out = String::new();
+    let Some(rest) = seg
+        .find("\"name\":")
+        .and_then(|k| seg.get(k + 7..)?.trim_start().strip_prefix('"'))
+    else {
+        return out;
+    };
+    let mut c = rest.chars();
+    while let Some(x) = c.next() {
+        out.push(match x {
+            '"' => return out.trim().to_string(),
+            '\\' => match c.next() {
+                Some('u') => {
+                    let hex: String = c.by_ref().take(4).collect();
+                    u32::from_str_radix(&hex, 16)
+                        .ok()
+                        .and_then(char::from_u32)
+                        .filter(|v| !v.is_control())
+                        .unwrap_or(' ')
+                }
+                Some(e @ ('"' | '\\' | '/')) => e,
+                _ => ' ',
+            },
+            x => x,
+        });
+    }
+    String::new()
+}
 
 /// The number after `"key":` in `seg` (the document is written by `method.rs`, so keys are quoted and followed by a colon and, at most, one blank).
 fn number_of(seg: &str, key: &str) -> Option<f64> {
@@ -70,7 +103,7 @@ fn transitions_of_the_method(m: &str) -> Vec<FromMethod> {
             Some(r) if r.trim_start().starts_with("\"negative\"") => -1,
             _ => 0,
         };
-        out.push((q1, q3, number_of(seg, "\"ce_eV\":"), pol));
+        out.push((q1, q3, number_of(seg, "\"ce_eV\":"), pol, name_of(seg)));
     }
     out
 }
@@ -80,6 +113,7 @@ struct Transition {
     q3: f64,
     ce: Option<f64>,
     polarity: i8,
+    name: String,
     time: Vec<f64>,
     intensity: Vec<f64>,
 }
@@ -120,9 +154,14 @@ impl SrmFromScans {
         {
             return Ok(Vec::new());
         }
-        let rows: Vec<ScanEntry> = self.inner.index_without_tic(c)?.to_vec();
+        // a copy of the SRM scans only: the whole index of a run of a million scans weighs hundreds of MB
+        let index = self.inner.index_without_tic(c)?.iter().enumerate();
+        let rows: Vec<(usize, ScanEntry)> = index
+            .filter(|(_, r)| scan_srm(r))
+            .map(|(k, r)| (k, r.clone()))
+            .collect();
         let mut tr = transitions_from_the_scans(&mut *self.inner, c, &rows)?;
-        if tr.iter().any(|t| t.ce.is_none())
+        if !tr.is_empty()
             && let Ok(m) = self.inner.method(c)
         {
             complete_from_method(&m, &mut tr);
@@ -136,16 +175,16 @@ fn milli(v: f64) -> i64 {
     (v * 1e3).round() as i64
 }
 
-/// One transition for every distinct (Q1, Q3, polarity, collision energy) of the SRM scans of `righe`.
+/// One transition for every distinct (Q1, Q3, polarity, collision energy) of `rows`, the SRM scans with their numbers.
 fn transitions_from_the_scans(
     inner: &mut dyn Reader,
     c: usize,
-    rows: &[ScanEntry],
+    rows: &[(usize, ScanEntry)],
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
-    for (k, r) in rows.iter().enumerate().filter(|(_, r)| scan_srm(r)) {
-        let q1 = r.precursore.unwrap_or(0.0);
-        let s = inner.scan(c, k)?;
+    for (k, r) in rows {
+        let q1 = as_written(r.precursore.unwrap_or(0.0));
+        let s = inner.scan(c, *k)?;
         let ce = ce_of_the_filter(&r.filtro);
         for (i, &q3) in s.mz.iter().enumerate() {
             let y = s.intensity_f64(i);
@@ -164,6 +203,7 @@ fn transitions_from_the_scans(
                         q3: (q3 * 1e3).round() / 1e3,
                         ce,
                         polarity: r.polarita,
+                        name: String::new(),
                         time: Vec::new(),
                         intensity: Vec::new(),
                     });
@@ -190,17 +230,33 @@ fn chromatogram_of((index, t): (usize, Transition)) -> Chromatogram {
     }
 }
 
-/// The collision energy and the polarity of the transitions that the scans do not give, from the table of the method. Transitions that the
-/// table has under two polarities (or none) keep what the scans say.
+/// The collision energy, the polarity and the name of the transitions that the scans do not give, from the rows of the method table nearest to each: two transitions
+/// 0.001 apart take their own row, and a transition the table lists several times takes what all its rows say. Where they differ the scans' own values stay.
 fn complete_from_method(m: &str, tr: &mut [Transition]) {
     let table = transitions_of_the_method(m);
     for t in tr.iter_mut() {
-        let mut rows = table.iter().filter(|(q1, q3, _, _)| {
-            (q1 - t.q1).abs() <= Q1_TOLERANCE && (q3 - t.q3).abs() <= Q3_TOLERANCE
-        });
-        let (Some(&(_, _, ce, pol)), None) = (rows.next(), rows.next()) else {
+        let gap = |r: &FromMethod| {
+            let (a, b) = ((r.0 - t.q1).abs(), (r.1 - t.q3).abs());
+            (a <= Q1_TOLERANCE && b <= Q3_TOLERANCE).then_some(a + b)
+        };
+        let best = table.iter().filter_map(gap).fold(f64::INFINITY, f64::min);
+        let mut found: Option<(Option<f64>, i8, &str)> = None;
+        for r in &table {
+            if gap(r).is_some_and(|g| g <= best + SAME_ROW) {
+                found = Some(match found {
+                    None => (r.2, r.3, r.4.as_str()),
+                    Some((ce, pol, name)) => (
+                        ce.filter(|v| r.2 == Some(*v)),
+                        if r.3 == pol { pol } else { 0 },
+                        if r.4 == name { name } else { "" },
+                    ),
+                });
+            }
+        }
+        let Some((ce, pol, name)) = found else {
             continue;
         };
+        t.name = name.to_string();
         t.ce = t.ce.or(ce);
         if pol != 0 {
             t.polarity = pol;
@@ -208,7 +264,25 @@ fn complete_from_method(m: &str, tr: &mut [Transition]) {
     }
 }
 
-/// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=positive` or ` polarity=negative` when they are known (msconvert writes both).
+/// `v` with the fewest decimals that give its single-precision value back: 89.113, not 89.11299896240234 (the older TSQ events hold Q1 so).
+fn as_written(v: f64) -> f64 {
+    let single = v as f32;
+    if f64::from(single) != v {
+        return v;
+    }
+    let mut unit = 1.0;
+    for _ in 0..8 {
+        let short = (v * unit).round() / unit;
+        if short as f32 == single {
+            return short;
+        }
+        unit *= 10.0;
+    }
+    v
+}
+
+/// `SRM SIC Q1=… Q3=…`, then ` ce=…` and ` polarity=positive` or ` polarity=negative` when they are known (msconvert writes both),
+/// then ` name=…`, last because it runs to the end of the line.
 fn id_di(t: &Transition) -> String {
     let mut id = format!("SRM SIC Q1={} Q3={}", t.q1, t.q3);
     if let Some(ce) = t.ce {
@@ -218,6 +292,10 @@ fn id_di(t: &Transition) -> String {
         -1 => id.push_str(" polarity=negative"),
         1 => id.push_str(" polarity=positive"),
         _ => {}
+    }
+    if !t.name.is_empty() {
+        id.push_str(" name=");
+        id.push_str(&t.name);
     }
     id
 }
@@ -244,6 +322,9 @@ impl Reader for SrmFromScans {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.inner.losses(c)
     }
+    fn join_moving_windows(&mut self, c: usize) -> Result<Option<(usize, usize)>> {
+        self.inner.join_moving_windows(c)
+    }
     // The account `conversion/1` gives of the mzML is the reader's own: the wrapper adds traces, not gaps.
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         self.inner.not_carried()
@@ -259,6 +340,9 @@ impl Reader for SrmFromScans {
     }
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
         self.inner.worker_scan(c, k, limit)
+    }
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> {
+        self.inner.decoded_elsewhere(c, k, s)
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.inner.scan(c, k)
@@ -301,7 +385,16 @@ impl Reader for SrmFromScans {
     fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
         self.inner.dad_propose(c, rt0, rt1)
     }
-    #[cfg(any(not(target_family = "wasm"), feature = "sciex"))]
+    #[cfg(any(
+        not(target_family = "wasm"),
+        feature = "agilent",
+        feature = "sciex",
+        feature = "thermo",
+        feature = "waters",
+        feature = "aperti",
+        feature = "hdf5",
+        feature = "mzpeak"
+    ))]
     fn dad_data(&mut self, c: usize) -> Result<Option<mzlab_core::wiff::dad::DadData>> {
         self.inner.dad_data(c)
     }

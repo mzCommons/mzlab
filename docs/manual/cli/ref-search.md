@@ -21,7 +21,7 @@ mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
 | `--table` | path | feature table |
 | `--set` | set | NAME=VALUE |
 | `--spectrum` | path | peaks file |
-| `--file` | string | MS2 file name |
+| `--file` | string | file name |
 | `--out` | path | output file |
 
 Output: JSON, schema `search/1`.
@@ -29,3 +29,25 @@ Output: JSON, schema `search/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
 
 See also: `ion match`, `ion mz`, `ion pattern`.
+
+## `search commands`
+
+Command search.
+
+```
+mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TEXT` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--items` | path | commands JSON |
+| `--recent` | string | ids, newest first |
+| `--out` | path | output file |
+
+Output: JSON, schema `cmd-fuzzy/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).

@@ -53,15 +53,27 @@ def test_only_open_tasks_are_actionable_and_their_ids_are_exact():
     assert d.findings([pr(6, "", title="ROW-ONE-EXTRA")], queue) == []
     assert d.findings([pr(7, "", title="ROW-ONE")], queue)
     assert "inactive" in d.findings([pr(8, "Queue IDs: OLD", False)], queue)[0]
-    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID")], queue)[0]
-    assert d.findings([pr(9, "Queue IDs: NEW-ID\nCloses #15")], queue) == []      # the PR names an issue (here a plain one): the ID is a label
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID", False)], queue)[0]
+    assert d.findings([pr(9, "Queue IDs: NEW-ID\nCloses #15", False)], queue) == []      # the PR names an issue (here a plain one): the ID is a label
     assert d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #13")], queue) == []        # a closed issue counts too
-    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #999")], queue)[0]      # no such issue
-    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #16")], queue)[0]       # #16 is a pull request
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #999", False)], queue)[0]      # no such issue
+    assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\nRefs #16", False)], queue)[0]       # #16 is a pull request
     for example in ("<!--\nRefs #13\n-->", "```\nRefs #13\n```", "~~~\nCloses #13\n~~~", "<!-- Refs #13 -->"):      # an example is no link
-        assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\n" + example)], queue)[0], example
+        assert "unknown" in d.findings([pr(9, "Queue IDs: NEW-ID\n" + example, False)], queue)[0], example
     assert d.findings([pr(9, "Queue IDs: NEW-ID\n```\nx\n```\nRefs #13")], queue) == []      # a real link after an example still counts
     assert "closure" in d.findings([pr(10, "Closes #11", False)], queue)[0]
+
+
+def test_a_merged_pr_is_reported_only_when_someone_can_act_on_it():
+    queue = q.backlog([issue(11, "[Queue] Group", "- [ ] `ROW-ONE`"), issue(12, "[AUDIT] Single"), issue(15, "Plain issue"), issue(16, "Done", state="CLOSED")])
+    assert d.findings([pr(1, "Queue IDs: AUDIT\nRefs #12")], queue) == []                   # partial work, said so
+    assert d.findings([pr(1, "Queue IDs: ROW-ONE\nRefs #11")], queue) == []
+    assert d.findings([pr(1, "Queue IDs: NEW-ID")], queue) == []                             # nobody edits a merged body
+    assert d.findings([pr(1, "Closes #16")], queue) == []
+    for n in (12, 15):                                                                      # GitHub did not close it: with or without an ID
+        assert d.findings([pr(1, f"Closes #{n}")], queue) == [f"Merged #1 closes #{n}, which is still open: verify and close it"]
+    assert d.findings([pr(1, "Closes #12", False)], queue) == []
+    assert d.findings([pr(1, "Queue IDs: AUDIT\nRefs #15")], queue) == ["Verify `AUDIT` in #12 after merge #1"]      # the ID and the issue differ
 
 
 def test_a_closed_group_is_not_a_target_for_closure():

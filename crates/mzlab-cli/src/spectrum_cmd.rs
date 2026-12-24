@@ -24,6 +24,8 @@ mod deconv_cmd;
 mod export_cmd;
 #[path = "spectrum_header.rs"]
 mod header_cmd;
+#[path = "spectrum_ions.rs"]
+mod ions_cmd;
 #[path = "spectrum_level.rs"]
 mod level;
 #[path = "spectrum_list.rs"]
@@ -40,9 +42,12 @@ mod pick;
 mod residual_cmd;
 #[path = "spectrum_sum.rs"]
 mod sum;
+#[path = "spectrum_window.rs"]
+mod window;
 pub use compare_cmd::compare;
 pub use export_cmd::export;
 pub use header_cmd::header;
+pub use ions_cmd::ions;
 pub use list_cmd::list;
 pub use match_cmd::run as match_run;
 pub use residual_cmd::residual;
@@ -136,12 +141,12 @@ fn scalar_members(text: &str) -> Result<String> {
     Ok(ans.0)
 }
 
-/// The `scan` member of the evidence: the scan the request resolved to.
-fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan) -> String {
+/// The `scan` member of the evidence: the scan the request resolved to, at the time `rt` (NaN: the file states none).
+fn scan_json(i: usize, sc: &mzlab_core::idxread::Scan, rt: f64) -> String {
     format!(
         "{{\"scan_id\":{i},\"scan_no\":{},\"rt_min\":{},\"ms_level\":{}}}",
         sc.number(i),
-        extract::jnum(sc.rt),
+        extract::jnum(rt),
         sc.level
     )
 }
@@ -186,7 +191,7 @@ pub(crate) fn asked(
             if let (true, Some(p)) = (sc.level > 1, sc.precursor) {
                 pairs.push(("precursor", p.to_string()));
             }
-            resolved = scan_json(i, sc);
+            resolved = scan_json(i, sc, s.routes.idx.stated(sc.rt));
             // the time of a frame of ion mobility is the time of all its scans: a scan given by number is read alone
             if !matches!(at, At::Nearest(_)) && pick::shares_time(s, i) {
                 pairs.push(("sid", i.to_string()));
@@ -207,6 +212,9 @@ pub(crate) fn asked(
     );
     if let Some(c) = chan {
         pairs.push(("channel", c.into()));
+    }
+    if let (None, Some(p)) = (sid, s.precursor) {
+        pairs.push(("precursor", p.to_string()));
     }
     Ok(Asked {
         level,
@@ -238,6 +246,9 @@ fn get_one(
     // the apex search of `--peak auto` makes its own window and background from the range given
     if let Some(o) = peak {
         return peak::run(s, level, (lo, hi), o, (csv, auto.as_deref()));
+    }
+    if sid.is_none() {
+        s.note += &window::note(s, level, (lo, hi));
     }
     // the evidence of a sum reads the window as the spectrum does, before `mode` joins the query
     let sum_ev = (sum.as_ref())
@@ -402,9 +413,10 @@ pub fn get(args: Vec<String>) -> Outcome {
             (sum, peak),
             bin,
             profile,
+            p.num("--precursor")?,
         ))))
     };
-    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile) = match go() {
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile, prec) = match go() {
         Ok(Ok(Ok(a))) => a,
         Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
@@ -413,6 +425,7 @@ pub fn get(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("spectrum", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
+            s.precursor = prec;
             let mut m = match &blank {
                 Some((f, id, w)) => Some(minus::open(f, *id, *w, tmp)?),
                 None => None,

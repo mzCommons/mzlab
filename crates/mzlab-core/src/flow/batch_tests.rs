@@ -30,9 +30,14 @@ fn file(name: &str, acquisition: &str) -> Facts {
         resolution: "lr".into(),
         polarity: vec![1],
         lc: "inst".into(),
+        mixed: false,
         windows_ok: false,
         samples: 1,
         sample: String::new(),
+        functions: String::new(),
+        role: String::new(),
+        time_min: None,
+        polarity_from: String::new(),
     }
 }
 
@@ -113,6 +118,43 @@ fn every_file_lost_or_a_failure_of_the_whole_group_ends_it() {
     assert_eq!(states(&d), ["not processed", "not processed"]);
     let g = &d.get("groups").unwrap().arr()[0];
     assert_eq!(text(g, &["problem", "instance"]), "ali");
+}
+
+#[test]
+fn a_step_the_table_does_not_need_leaves_the_group_partial_with_its_table() {
+    let fail = |step: &str| {
+        let mut b = Batch::new(
+            vec![Facts {
+                resolution: "hr".into(),
+                mixed: false,
+                windows_ok: true,
+                ..file("a.mzML", "dia")
+            }],
+            Options::default(),
+            registry(),
+            vec![],
+        )
+        .unwrap();
+        let mut pass = Pass::default();
+        let problem = Problem {
+            instance: step.into(),
+            error_key: "error.memoryBudget".into(),
+            params: vec![("budget_mb".into(), "900".into())],
+        };
+        b.failed(0, &mut pass, problem);
+        assert!(!b.report(0, pass));
+        doc(&b).get("groups").unwrap().arr()[0].clone()
+    };
+    let g = fail("ms2");
+    assert_eq!(text(&g, &["state"]), "partial");
+    assert!(g.get("table").unwrap().get("csv").is_some());
+    assert_eq!(text(&g, &["problem", "instance"]), "ms2");
+    // the memory of this computer is not in the document
+    assert!(!text(&g, &["problem", "error_key"]).is_empty());
+    assert!(g.get("problem").unwrap().get("params").is_none());
+    for step in ["det", "gap", "csv"] {
+        assert_eq!(text(&fail(step), &["state"]), "failed", "{step}");
+    }
 }
 
 #[test]

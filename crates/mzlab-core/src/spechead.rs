@@ -18,6 +18,17 @@ pub use rtunit::RtUnit;
 mod terms;
 pub use terms::{Stage, Term, Terms};
 
+/// Whether an element of a header is a cvParam with a changed byte: an accession that is missing or holds a character none has, or the accession of a
+/// term on an element of another name (only a cvParam has one).
+fn broken(name: &str, acc: Option<&str>) -> bool {
+    let sound = |a: &str| {
+        !a.is_empty()
+            && a.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b":_.-".contains(&c))
+    };
+    (name == "cvParam") != acc.is_some_and(sound)
+}
+
 /// One `<binaryDataArray>`: its terms, `arrayLength` and the text of its `<binary>` (only when the reader keeps it).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ArrayHead {
@@ -46,14 +57,26 @@ pub struct Head {
     pub precursors: Vec<Stage>,
     pub products: Vec<Stage>,
     pub arrays: Vec<ArrayHead>,
+    /// A tag of the item is malformed, or a param broken (`broken`): what it said is lost.
+    pub broken: bool,
 }
 
 impl Head {
-    /// The level (`MS:1000511`), 1 when absent.
+    /// The level (`MS:1000511`); without one 1, or 2 for a spectrum that says it is an MSn one (`msn`). A level of 0 states no level
+    /// (some converted Shimadzu files carry it on ordinary scans): it reads as 2 when the spectrum has a precursor, else 1.
     #[inline(never)]
     pub fn level(&self) -> u8 {
         // a level is a small integer; `as` saturates
-        self.terms.float("MS:1000511").map_or(1, |v| v as u8)
+        let none = 1 + u8::from(self.msn());
+        match self.terms.float("MS:1000511").map(|v| v as u8) {
+            Some(0) => 1 + u8::from(!self.precursors.is_empty()),
+            Some(l) => l,
+            None => none,
+        }
+    }
+    /// Whether something other than the level says that the spectrum is an MSn one: a precursor or the term.
+    fn msn(&self) -> bool {
+        !self.chromatogram && (self.terms.has("MS:1000580") || !self.precursors.is_empty())
     }
     /// Whether the header states a level or a total ion current that is no number of that kind (changed bytes): what is read in its place is not the
     /// file's, so the spectrum counts as damaged. An empty value states nothing. A retention time that is no number is a NaN (`rt`), counted by
@@ -68,6 +91,8 @@ impl Head {
         bad("MS:1000511", |v| {
             (0.0..=MAX_LEVEL).contains(&v) && v.fract() == 0.0
         }) || bad("MS:1000285", |_| true)
+            || self.broken
+            || self.msn() && !self.terms.has("MS:1000511")
     }
     /// The points the item declares: the `arrayLength` its two main arrays both state (it overrides the default one), else `defaultArrayLength`.
     #[inline(never)]
@@ -79,7 +104,7 @@ impl Head {
                 .and_then(|a| a.length)
         };
         own(&["MS:1000514", "MS:1000595"])
-            .filter(|n| own(&["MS:1000515", "MS:1000821"]) == Some(*n))
+            .filter(|n| own(&["MS:1000515", "MS:1000820", "MS:1000821", "MS:1000822"]) == Some(*n))
             .or(self.length)
     }
     /// +1, -1 or 0 (not said).
@@ -125,6 +150,15 @@ impl Head {
             .rfind(|t| t.acc == "MS:1000016")
             .filter(|_| self.scans > 1 && n == self.scans)?;
         Some(t.float().unwrap_or(0.0) * RtUnit::of(t).minutes())
+    }
+    /// Whether the header states a retention time (mzML does not require one); an empty value states nothing.
+    pub fn states_time(&self) -> bool {
+        (self.terms.get("MS:1000016")).is_some_and(|t| !t.value.is_empty())
+    }
+    /// Whether the header says something of its scan but not its retention time: a gap in a file whose other scans state one. An empty
+    /// `<spectrum/>` says nothing, and a spectrum that declares no point has no data to place in time: nothing of them is lost.
+    pub fn lacks_time(&self) -> bool {
+        self.rt().is_none() && !self.terms.0.is_empty() && self.declared() != Some(0)
     }
     /// The retention time in minutes (0 when absent).
     #[inline(never)]
@@ -187,6 +221,9 @@ impl<'g> Reader<'g> {
         let name = legacy::name(name);
         let get = |k: &str| attrs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.as_ref());
         let top = self.stack.last().copied();
+        if let Some(h) = self.cur.as_mut() {
+            h.broken |= broken(name, get("accession"));
+        }
         let ctx = match name {
             "mzML" => {
                 self.big = legacy::big_endian(get("version"));
@@ -345,11 +382,14 @@ impl<'g> Reader<'g> {
         self.stack.last() == Some(&Ctx::Binary)
     }
 
-    /// Character data: kept inside `<binary>` when `keep_binary`.
+    /// Character data: kept inside `<binary>` when `keep_binary`. An item has none elsewhere: there it is a tag that lost its `<`.
     pub fn text(&mut self, t: &str) {
-        if self.keep_binary
-            && self.stack.last() == Some(&Ctx::Binary)
-            && let Some(a) = self.cur.as_mut().and_then(|h| h.arrays.last_mut())
+        let binary = self.in_binary();
+        let Some(h) = self.cur.as_mut() else { return };
+        if !binary {
+            h.broken |= !t.trim_ascii().is_empty();
+        } else if self.keep_binary
+            && let Some(a) = h.arrays.last_mut()
         {
             a.text.push_str(t);
         }
@@ -379,15 +419,20 @@ impl<'g> Reader<'g> {
         for it in tags::items(text) {
             match it {
                 tags::Item::Text(t) => self.text(&t),
-                tags::Item::Tag(t) => match t.kind {
-                    tags::Kind::Open => self.start(t.name, &t.attrs, false),
-                    tags::Kind::Empty => self.start(t.name, &t.attrs, true),
-                    tags::Kind::Close => {
-                        if let Some(h) = self.end(t.name) {
-                            each(h);
+                tags::Item::Tag(t) => {
+                    match t.kind {
+                        tags::Kind::Open => self.start(t.name, &t.attrs, false),
+                        tags::Kind::Empty => self.start(t.name, &t.attrs, true),
+                        tags::Kind::Close => {
+                            if let Some(h) = self.end(t.name) {
+                                each(h);
+                            }
                         }
                     }
-                },
+                    if let Some(h) = self.cur.as_mut() {
+                        h.broken |= t.broken;
+                    }
+                }
             }
         }
     }

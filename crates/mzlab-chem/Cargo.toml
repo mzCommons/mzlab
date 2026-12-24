@@ -18,7 +18,7 @@ mzlab-mol = { path = "../mzlab-mol", optional = true }
 nalgebra = { version = "0.35", default-features = false, features = ["std"] }
 # the layers of sci-form 3 used here, not the `sci-form` umbrella (it also links the spectroscopy and dynamics layers: +40 kB of .wasm)
 sci-form-core = { version = "=3.3.0", default-features = false }
-sci-form-conformer = { version = "=3.3.0", default-features = false }
+sci-form-embed = { path = "../../vendor/sci-form-embed" }
 sci-form-ff = { version = "=3.3.0", default-features = false }
 sci-form-qm = { version = "=3.3.0", default-features = false }
 
@@ -28,7 +28,7 @@ record = ["mzlab-feat/record", "dep:mzlab-mol"]
 
 [dev-dependencies]
 # the tests of this crate alone see the same `mzlab-core` as the CLI (the Thermo reader on); the library itself leaves it off
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader", "wiff-method"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp", "thermo", "agilent-d", "wiff-reader"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [[test]]

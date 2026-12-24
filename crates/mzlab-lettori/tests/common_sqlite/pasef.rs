@@ -87,10 +87,11 @@ fn frame_row(id: i64, ms1: bool, pos: i64, summed: u64, np: u64) -> Vec<V<'stati
 
 /// `analysis.tdf`: the rows of the frames, precursors and PASEF windows, one calibration, codec 2, and `extra` rows of `GlobalMetadata`.
 fn database(
-    frames: Vec<Vec<V<'static>>>,
+    mut frames: Vec<Vec<V<'static>>>,
     prec: Vec<Vec<V<'static>>>,
     pasef: Vec<Vec<V<'static>>>,
     extra: &[(&'static str, &'static str)],
+    tims: Option<i64>,
 ) -> Vec<u8> {
     let cal = vec![vec![
         V::N,
@@ -109,18 +110,43 @@ fn database(
     ]];
     let mut meta = vec![vec![V::T("TimsCompressionType"), V::T("2")]];
     meta.extend(extra.iter().map(|(k, v)| vec![V::T(k), V::T(v)]));
-    super::db_rows(&[
+    let mut create = String::from("CREATE TABLE Frames (Id INTEGER PRIMARY KEY, Time REAL, Polarity TEXT, ScanMode INTEGER, MsMsType INTEGER, TimsId INTEGER, SummedIntensities INTEGER, MaxIntensity INTEGER, NumScans INTEGER, NumPeaks INTEGER, MzCalibration INTEGER, T1 REAL, T2 REAL, AccumulationTime REAL");
+    if tims.is_some() {
+        create.push_str(", TimsCalibration INTEGER");
+        frames.iter_mut().for_each(|f| f.push(V::I(1)));
+    }
+    create.push(')');
+    let law = tims.map(|m| {
+        let mut r = vec![V::N, V::I(m)];
+        r.extend(TIMS.map(V::R));
+        r
+    });
+    let mut tables = vec![
         ("GlobalMetadata", "CREATE TABLE GlobalMetadata (Key TEXT, Value TEXT)", meta),
-        ("Frames", "CREATE TABLE Frames (Id INTEGER PRIMARY KEY, Time REAL, Polarity TEXT, ScanMode INTEGER, MsMsType INTEGER, TimsId INTEGER, SummedIntensities INTEGER, MaxIntensity INTEGER, NumScans INTEGER, NumPeaks INTEGER, MzCalibration INTEGER, T1 REAL, T2 REAL, AccumulationTime REAL)", frames),
+        ("Frames", create.as_str(), frames),
         ("Precursors", "CREATE TABLE Precursors (Id INTEGER PRIMARY KEY, MonoisotopicMz REAL, LargestPeakMz REAL, Charge INTEGER, Intensity REAL)", prec),
         ("PasefFrameMsMsInfo", "CREATE TABLE PasefFrameMsMsInfo (Frame INTEGER, Precursor INTEGER, ScanNumBegin INTEGER, ScanNumEnd INTEGER, IsolationMz REAL, IsolationWidth REAL, CollisionEnergy REAL)", pasef),
         ("MzCalibration", "CREATE TABLE MzCalibration (Id INTEGER PRIMARY KEY, ModelType INTEGER, DigitizerTimebase REAL, DigitizerDelay REAL, C0 REAL, C1 REAL, C2 REAL, C3 REAL, C4 REAL, T1 REAL, T2 REAL, dC1 REAL, dC2 REAL)", cal),
-    ])
+    ];
+    if let Some(r) = law {
+        tables.push(("TimsCalibration", "CREATE TABLE TimsCalibration (Id INTEGER PRIMARY KEY, ModelType INTEGER, C0 REAL, C1 REAL, C2 REAL, C3 REAL, C4 REAL, C5 REAL, C6 REAL, C7 REAL, C8 REAL, C9 REAL)", vec![r]));
+    }
+    super::db_rows(&tables)
 }
 
 /// `analysis.tdf` and `analysis.tdf_bin` of `cicli` cycles of one MS1 frame (`n1` points) and 10 PASEF frames (`n2` points).
 pub fn folder(cycles: usize, n1: usize, n2: usize) -> (Vec<u8>, Vec<u8>) {
     folder_with(cycles, n1, n2, &[])
+}
+
+/// Invented constants of a `TimsCalibration` row, `C0`..`C9`: 0.1 V a scan down from 200 V at scan 31, `K0 = 0.01 + 120 / V`.
+pub const TIMS: [f64; 10] = [
+    1.0, 918.0, 200.0, 108.2, 30.0, 1.0, 0.01, 120.0, 10.0, 2000.0,
+];
+
+/// `folder` whose frames name a `TimsCalibration` row of this model with the constants `TIMS`.
+pub fn folder_mobility(cycles: usize, n1: usize, n2: usize, model: i64) -> (Vec<u8>, Vec<u8>) {
+    build(cycles, n1, n2, &[], Some(model))
 }
 
 /// `folder` with `extra` rows of `GlobalMetadata` (`AcquisitionSoftware`, ...).
@@ -129,6 +155,16 @@ pub fn folder_with(
     n1: usize,
     n2: usize,
     extra: &[(&'static str, &'static str)],
+) -> (Vec<u8>, Vec<u8>) {
+    build(cycles, n1, n2, extra, None)
+}
+
+fn build(
+    cycles: usize,
+    n1: usize,
+    n2: usize,
+    extra: &[(&'static str, &'static str)],
+    tims: Option<i64>,
 ) -> (Vec<u8>, Vec<u8>) {
     let mut c = Case(0x9E37_79B9_7F4A_7C15);
     let mut bin = Vec::new();
@@ -175,5 +211,5 @@ pub fn folder_with(
             }
         }
     }
-    (database(frames, prec, pasef, extra), bin)
+    (database(frames, prec, pasef, extra, tims), bin)
 }

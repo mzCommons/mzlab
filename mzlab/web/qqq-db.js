@@ -199,7 +199,7 @@ export function lab(onblocked) {
  * folder handle (kv), the parts of the notebook that name files (open-files list, panels, sample roles). Everything else stays: drawing, saved lists
  * (user_lists), molecules (store molecules), the rest of the notebook.
  */
-export const RESET_FILES = Object.freeze({ stores: ["files", "manifest"], kv: ["cartella.puntata"], notebook: ["session", "ui", "sampleCols", "sampleEx"] });
+export const RESET_FILES = Object.freeze({ stores: ["files", "manifest"], kv: ["cartella.puntata"], notebook: ["session", "ui", "sampleCols", "sampleEx", "qcal"] });
 
 /**
  * Applies RESET_FILES to an open database. Resolves true when done, false when it could not be done (a broken notebook, a failed transaction).

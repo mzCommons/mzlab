@@ -19,6 +19,8 @@ pub struct Resolved {
     /// For a step that measures the values the plan leaves out (an `estimate` parameter): the canonical text of what the plan writes (the algorithm, the
     /// preset named, the parameters). Its run starts from the measured values, not from the defaults, so two plans with the same `params` can differ.
     pub written: Option<String>,
+    /// Parameter, who gave its value: `user`, `plan`, `preset` or `default`. Not part of the fingerprint.
+    pub origin: Vec<(String, &'static str)>,
 }
 
 fn write(o: &mut Out, v: &Value) {
@@ -188,6 +190,10 @@ pub fn canonical(inst: &Instance, step: &Step) -> Result<Resolved> {
         set(&mut params, k, v.clone());
     }
     crate::sortc::slice_by(&mut params, |a, b| a.0.cmp(&b.0));
+    let origin = params
+        .iter()
+        .map(|(k, _)| (k.clone(), origin_of(inst, preset, k)))
+        .collect();
     let written = declared(step, algorithm)
         .any(|p| p.estimate)
         .then(|| written_text(inst, step));
@@ -200,7 +206,23 @@ pub fn canonical(inst: &Instance, step: &Step) -> Result<Resolved> {
             .map(|p| p.name.to_string())
             .collect(),
         params,
+        origin,
     })
+}
+
+/// Who gave the value of the parameter `name`: the last writer in the order of `canonical`.
+fn origin_of(inst: &Instance, preset: Option<&Preset>, name: &str) -> &'static str {
+    if inst.params.iter().any(|p| p.0 == name) {
+        if inst.user.iter().any(|u| u == name) {
+            "user"
+        } else {
+            "plan"
+        }
+    } else if preset.is_some_and(|p| p.params.iter().any(|(k, _)| *k == name)) {
+        "preset"
+    } else {
+        "default"
+    }
 }
 
 /// What the plan writes for `inst`, as canonical JSON: the algorithm and the preset named, the parameters (rule of `written` in mzlab-feat-wasm).

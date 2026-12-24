@@ -13,25 +13,41 @@ async function writeWhole(dir, name, bytes) {
   const h = await (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
   try {
     h.truncate(0);
-    for (let at = 0; at < bytes.length;) { const n = h.write(bytes.subarray(at), { at }); if (!n) throw new Error("storage full"); at += n; }
+    for (let at = 0; at < bytes.length;) {
+      const n = h.write(bytes.subarray(at), { at });
+      // A quota error can be returned as an unsigned count larger than the buffer.
+      if (!Number.isInteger(n) || n <= 0 || n > bytes.length - at) throw new Error("storage full");
+      at += n;
+    }
     h.flush();
+    if (h.getSize() !== bytes.length) throw new Error("incomplete file");
   } finally { h.close(); }
 }
 
 /** Writes `files` ({ path, bytes }, paths relative to the OPFS root) one by one; returns the paths that could not be written (no room, or open elsewhere). Each file is written whole
- * under a temporary name (`.tmp`: the folder of the libraries skips it) and only then takes the place of an older one, which a full disk therefore never costs. @param {{ path: string, bytes: Uint8Array }[]} files */
+ * under a temporary name (`.tmp`: the folder of the libraries skips it) and only then takes the place of an older one, which a full disk therefore never costs. @param {{ path: string, bytes: Uint8Array<ArrayBuffer> }[]} files */
 async function writeOpfs(files) {
   const root = await navigator.storage.getDirectory(), failed = /** @type {string[]} */ ([]);
   for (const f of files) {
     try {
       const parts = f.path.split("/"), name = /** @type {string} */ (parts.pop());
       let dir = root; for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
-      const tmp = name + ".tmp";
+      const tmp = name + "." + crypto.randomUUID() + ".tmp";
+      let keep = false;
       try {
         await writeWhole(dir, tmp, f.bytes);
         const fh = /** @type {any} */ (await dir.getFileHandle(tmp));
-        if (typeof fh.move === "function") await fh.move(name); else await writeWhole(dir, name, f.bytes);
-      } finally { await dir.removeEntry(tmp).catch(() => {}); }
+        if (typeof fh.move === "function") await fh.move(dir, name);
+        else {
+          // A writable stream stages changes until close. Leave the complete temporary copy if publication fails.
+          keep = true;
+          if (typeof fh.createWritable !== "function") throw new Error("cannot replace safely");
+          const stream = await (await dir.getFileHandle(name, { create: true })).createWritable();
+          try { await stream.write(f.bytes); await stream.close(); }
+          catch (e) { await stream.abort().catch(() => {}); throw e; }
+          keep = false;
+        }
+      } finally { if (!keep) await dir.removeEntry(tmp).catch(() => {}); }
     } catch (_) { failed.push(f.path); }
   }
   return failed;

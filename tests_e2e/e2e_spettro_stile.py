@@ -1,5 +1,5 @@
 """Plotting style of the spectrum (SPEC-STYLE-PICK): automatic stays the default; sticks, line and shaded line can be picked per panel, also for
-centroid data; reachable from the parameters popover and kept in the panel state."""
+centroid data; reachable from the parameters popover and kept in the panel state. The m/z labels stay inside the plot, also for a peak at its edge."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -45,6 +45,16 @@ try:
             pg.select_option(".pnl.spec .sp-pop [data-s=sty]", "auto"); wait_for_js(pg, f"!{SP}.sty")
             assert not pg.evaluate(redraw)
         step("automatic again", back)
+        def edges():
+            # the tallest labelled peak at the left edge, then at the right edge: its text must not cover the numbers of the axis nor be cut
+            m = pg.evaluate(f"{SP}._a.lbls.filter(l => l.m).sort((a, b) => a.y - b.y)[0].m")
+            for a, b in ((0.2, 60), (60, 0.2)):
+                pg.evaluate(f"(async()=>{{const p={SP}; p.zoom=[{m}-{a}, {m}+{b}]; await draw(p)}})()"); frames(pg, 3)
+                x, w, px, lo, hi = pg.evaluate(f"(() => {{ const A = {SP}._a, l = A.lbls.find(l => Math.abs(l.m - {m}) < 1e-6); return [l.x, l.w, A.X({m}), A.X(A.x0), A.X(A.x1)]; }})()")
+                assert lo - 2 <= x and x + w <= hi + 2 and min(px - lo, hi - px) < w / 2, ("label", x, x + w, "peak", px, "plot", lo, hi)
+                assert pg.evaluate(f"import('/static/figure-scene.js').then(S => !!S.captureSpectrum({SP}))"), ("the figure of this view has no SVG", a, b)
+            pg.evaluate(f"(async()=>{{const p={SP}; p.zoom=null; await draw(p)}})()")
+        step("the label of a peak at the edge stays inside the plot", edges)
         step("state is coherent", lambda: pg.evaluate("STATO.verifica()") == [] or (_ for _ in ()).throw(AssertionError("stato")))
     errs = [e for e in r.errs if not (e[0].startswith("console") and ("GL" in str(e[1]) or "sandbox" in str(e[1])))]
     steps.append(("no browser errors", "ok" if not errs else "FAIL " + str(errs[:3])))

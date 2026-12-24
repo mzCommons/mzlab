@@ -29,9 +29,12 @@ pub mod idx;
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
+pub mod embedded;
 mod experiments;
 pub mod listing;
 mod open_modes;
+#[cfg(feature = "sciex")]
+mod probe;
 mod losses;
 mod mass_check;
 mod method_name;
@@ -46,6 +49,7 @@ mod run;
 #[cfg(not(feature = "estesi"))]
 pub mod scan;
 pub mod tof;
+mod tof_tokens;
 mod unindexed;
 mod window;
 
@@ -102,7 +106,7 @@ impl Wiff {
     /// The method says experiment `e` acquires scans: a block of it that is not a readable scan is not an MRM block.
     pub(crate) fn scan_experiment(&self, e: usize) -> bool {
         let code = self.experiments.get(e).and_then(|x| x.code);
-        modes::nativo(code)
+        (modes::nativo(code) || code == Some(modes::CODE_ER))
             && code
                 .and_then(modes::mode)
                 .is_some_and(|m| m.output == Output::Spettro)
@@ -149,8 +153,12 @@ pub struct Experiment {
     pub range: Option<[f64; 2]>,
     /// Detection window (s) of a scheduled MRM experiment (sMRM), when the method says it is scheduled.
     pub window_s: Option<u32>,
+    /// Start and end (min) of the acquisition of each transition, when the sample says them (the instrument made the windows longer during the run).
+    pub acquired: Vec<[f64; 2]>,
     /// Polarity of the scans from the header (1 positive, -1 negative); `None` when the header does not say.
     pub polarity: Option<i8>,
+    /// How the trap is filled for the scans of an EMS or EPI experiment, when the method says it.
+    pub fill: Option<crate::methodinfo::fill::Fill>,
 }
 
 /// A block of the index placed in the `.wiff.scan`.
@@ -168,6 +176,8 @@ pub struct Record {
     /// The point count of the scan as the index row tells it (0 for an empty scan, NaN when the row is not known or holds none: IDA). On the row of
     /// an MRM or SIM cycle it is 0 or, on newer acquisition software, the highest value of the cycle: never a point count (`losses::cycles`).
     pub points: f64,
+    /// The index row says the block is a scan (`idx::Entry::scan`): one with no scan head may hold m/z and intensity pairs (`scan::pairs`).
+    pub scan: bool,
     /// How a TOF (TDC) block turns into m/z, `None` for the other blocks.
     pub tof: Option<tof::Tof>,
 }
@@ -183,8 +193,10 @@ impl Record {
     }
     /// The index row says the block holds points (+26 > 0) and it has no scan head (`head` false): left out, counted (`warn.wiff.damaged`). The value
     /// at +26 is not compared with the head's point count: on sparse product-ion scans it is not one; `scan::read_scan_block` checks the block's bytes.
+    /// A row with no bytes and no ion current is an experiment the cycle did not acquire (scheduled TOF MRM-HR, a dependent scan with no trigger):
+    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost.
     pub fn damaged(&self, head: bool) -> bool {
-        !head && self.points > 0.0
+        !head && self.points > 0.0 && !(self.size == 0 && self.tic == 0.0)
     }
     /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
     pub fn data_end(&self) -> u64 {
@@ -217,8 +229,6 @@ pub struct Wiff {
     pub created: Option<String>,
     /// SHA-1 (hex) of the `.wiff`, for the `sourceFile` of the mzML; the caller that has the bytes sets it (`Ole::sha1_hex`).
     pub wiff_sha1: Option<String>,
-    /// Off by default. When set, a scheduled transition keeps only the points within its window around the target RT (as msconvert writes it).
-    pub trim_scheduled: bool,
     /// Set when the sample is a section of the `.wiff.scan` that the `.wiff` index does not list: its name, method and times are those of this indexed sample.
     pub inferred_from: Option<u32>,
     scan_len: u64,
@@ -345,7 +355,6 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         source_type,
         created,
         wiff_sha1: None,
-        trim_scheduled: false,
         inferred_from: None,
         scan_len,
         unplaced,
@@ -371,7 +380,6 @@ impl Wiff {
             source_type: None,
             created: None,
             wiff_sha1: None,
-            trim_scheduled: false,
             inferred_from: None,
             scan_len,
             unplaced: 0,

@@ -4,6 +4,7 @@
 mod common;
 
 use common::*;
+use mzlab_core::numpress::Np;
 use mzlab_core::readers::Limits;
 
 fn utf16(text: &str, le: bool, bom: bool) -> Vec<u8> {
@@ -53,6 +54,34 @@ fn utf16_and_latin1_files_read_like_the_utf8_twin() {
         assert_eq!(l.samples()[0].scansioni, scan.len(), "{name}");
         for (k, x) in scan.iter().enumerate() {
             assert_eq!(l.scan(0, k).unwrap().mz, x.mz, "{name} scan {k}");
+        }
+    }
+}
+
+/// msconvert writes the Latin label on every file, so only the first bytes are looked at: a Latin byte in a later spectrum is read by the label.
+#[test]
+fn a_latin_byte_far_from_the_start_loses_no_scan() {
+    let scan = scans();
+    let np = Cod::Np {
+        intensities: Np::Slof,
+        zlib: true,
+    };
+    for cod in [np, Cod::Zstd] {
+        let text = String::from_utf8(mzml_di(&scan, cod, None)).unwrap();
+        let text = text.split_once("?>").map_or(text.as_str(), |(_, t)| t);
+        let note = r#"<userParam name="note" value="5 µL"/><binaryDataArrayList"#;
+        let far = format!(
+            r#"<?xml version="1.0" encoding="ISO-8859-1"?>{}"#,
+            text.replace("<binaryDataArrayList", note).replacen(
+                "<run",
+                &format!("<!--{}--><run", "x".repeat(70_000)),
+                1
+            )
+        );
+        let mut l = open("far.mzML", far.chars().map(|c| c as u8).collect()).unwrap();
+        assert_eq!(l.samples()[0].scansioni, scan.len());
+        for (k, x) in scan.iter().enumerate() {
+            assert_eq!(l.scan(0, k).unwrap().mz.len(), x.mz.len(), "scan {k}");
         }
     }
 }

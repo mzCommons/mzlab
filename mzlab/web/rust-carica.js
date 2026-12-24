@@ -1,21 +1,20 @@
 // @ts-check
 // Loading helpers of the engine's worker (rust-worker.js), apart so that node can test them: the copy of a plain upload to OPFS (cancellable, its room released on any failure),
 // the streaming gunzip of a .mzML.gz into OPFS (`putGz`) and the gate that lets lrOpen skip re-parsing an index that did not change, and the open of a stored index that keeps it on a memory refusal.
+import { steadyReader } from "./steady-source.js";
 
 // a .mzML.gz is read in pieces of GZ_STEP and inflated GZ_SLICE at a time (repetitive XML inflates up to ~1000 times: one push makes at most ~64 MB); the mzML is never whole
 // in memory. gzCap: a mzML packs 2 to 20 times; past 200 times (4 GiB for a small file) the .gz is broken or made to fill the disk, and the inflate stops (err.file.gzHuge)
 export const GZ_STEP = 1 << 20, GZ_SLICE = 64 << 10, GIB4 = 2 ** 32, gzCap = (/** @type {number} */ size) => Math.max(GIB4, size * 200);
-/** the room a .mzML.gz asks before it is inflated: the size the gzip trailer states (ISIZE, the size modulo 4 GiB of the last member); smaller than the .gz it lost its multiples of
- * 4 GiB (a mzML over 4 GB) or tells only the last of several members: the first size past the .gz that ends so, at most 5 times the .gz
+/** A stopped download has no ISIZE. Start with one input chunk and
+ * reserve space from measured output as the stream advances.
  * @param {Blob} gz */
-export async function gzRoom(gz) {
-  if (gz.size < 18) return gz.size;
-  const t = new DataView(await gz.slice(gz.size - 4).arrayBuffer()).getUint32(0, true);
-  return t >= gz.size ? t : Math.min(t + GIB4 * Math.ceil((gz.size - t) / GIB4), gz.size * 5);
+export function gzRoom(gz) {
+  return Math.min(gz.size, GZ_STEP);
 }
 
-/** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML of a .mzXML.gz in conv/ whose page is gone (gz-flusso.js names it
- * gz~<page>~…, and the page holds the lock mzlab-gzses:<page> while it lives)
+/** what the inflate of a .gz left when its tab closed: `files/*.gz.part` nobody writes, and the mzXML that a page of an earlier version inflated into conv/
+ * (gz~<page>~…; that page holds the lock mzlab-gzses:<page> while it lives)
  * @param {any} ARCH */
 export async function gzClean(ARCH) {
   for (const e of await ARCH.list("files")) if (/\.gz\.part$/.test(e.name)) await ARCH.removeIfFree("files", e.name);
@@ -25,18 +24,21 @@ export async function gzClean(ARCH) {
   }
 }
 
+/** the file the user chose, for the messages: a .gz has another name than its sample */
+const sourceName = (/** @type {{ blob: any, name: string }} */ m) => m.blob.name || m.name;
+
 /** the copy of a plain uploaded file: `copyPrints` (SHA-256 and probe taken in the same pass), `putPlain` (one retry after `free`, room released when it fails); `putGz` and
  * `gunzipTo` inflate a gzip upload with `gunzip(cap)` (the engine's `Gunzip`); `una` (spike, una-passata.js) hands the pieces of an mzML to a builder that runs with the copy
  * @param {{ ARCH: any, impronte: { start: (size: number, noSha1?: boolean) => any }, prints: Map<string, any>, cancelled: () => string, isCancelled: (name: string) => boolean, post: (m: any) => void, free: () => Promise<unknown>, now?: () => number, gunzip?: (cap: number) => any, una?: { start: (m: any) => Promise<any> } }} h */
 export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled, post, free, now = () => performance.now(), gunzip, una }) {
   async function copyPrints(/** @type {{ blob: Blob, name: string, id: any }} */ m) {
-    const blob = m.blob, pass = /\.mzml$/i.test(m.name) ? impronte.start(blob.size, true) : null, one = una ? await una.start(m) : null;
+    const blob = m.blob, pass = /\.mzml$/i.test(m.name) ? impronte.start(blob.size, true) : null, one = una ? await una.start(m) : null, read = steadyReader(blob, sourceName(m));
     let tp = 0;      // the page shows the copy (bytes done / total, at most 10 times a second)
     const put = ARCH.putChunks("files", m.name, blob.size, async (/** @type {number} */ o, /** @type {number} */ n) => {
       if (isCancelled(m.name)) throw cancelled();      // «Cancel» of the page: the copy stops at the next piece
       const t = now();
       if (t - tp > 100) { tp = t; post({ op: "progress", id: m.id, frac: blob.size ? Math.min(1, o / blob.size) : 0, phase: "load", done: o, total: blob.size }); }
-      return new Uint8Array(await blob.slice(o, o + n).arrayBuffer());
+      return read(o, n);
     }, pass ? (/** @type {Uint8Array} */ b, /** @type {number} */ off) => { if (one) one.add(b, off); return pass.add(b); } : undefined);      // the ring copies the piece before the hash worker takes it
     let f;
     try { f = await put; } catch (e) { if (pass) pass.end().catch(() => null); if (one) one.abort(); throw e; }
@@ -53,20 +55,34 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
     } catch (e) { ARCH.release(m.name); throw e; }      // the room promised to this file is not kept for a copy that failed or was cancelled
   }
   // the gzip File `m.blob` inflated piece by piece through the engine's `Gunzip` (mzlab_core::gunzip, the inflate of the app) into kind/name of OPFS; removed on cancel or error
-  async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name) {
+  async function inflate(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ kind, /** @type {string} */ name, /** @type {((frac: number) => void) | undefined} */ tell = undefined) {
     if (!gunzip) throw JSON.stringify({ error_key: "err.file.gzStream", params: {} });
     const gz = m.blob, g = gunzip(gzCap(gz.size));
+    // Check before writing, at the large-file threshold and once per 32 MiB.
+    // Already written bytes count towards usage. Reserve the next block and
+    // index overhead without charging the stored part a second time.
+    let checkAt = ARCH.BIG;
+    const reserve = async (/** @type {Uint8Array} */ block) => {
+      const total = g.written();
+      if (total >= checkAt) {
+        const pending = block.length + total * (ARCH.ROOM - 1);
+        await ARCH.ensureRoom(Math.max(ARCH.BIG, Math.ceil(pending / ARCH.ROOM)), m.name);
+        checkAt = total + (32 << 20);
+      }
+      return block;
+    };
+    const read = steadyReader(gz, sourceName(m));
     let o = 0, tp = 0, end = false, piece = new Uint8Array(0), at = 0;
     try {
       return await ARCH.putStream(kind, name, async () => {
         if (end) return null;
-        if (at < piece.length) { const s = piece.subarray(at, at + GZ_SLICE); at += s.length; return g.push(s); }
+        if (at < piece.length) { const s = piece.subarray(at, at + GZ_SLICE); at += s.length; return reserve(g.push(s)); }
         if (isCancelled(m.name)) throw cancelled();      // «Cancel» of the page: the inflate stops at the next piece
-        if (o >= gz.size) { end = true; const last = g.finish(); if (!g.whole() && !g.written()) throw JSON.stringify({ error_key: "err.file.zlib", params: { detail: "truncated" } }); return last; }
+        if (o >= gz.size) { end = true; const last = g.finish(); if (!g.whole() && !g.written()) throw JSON.stringify({ error_key: "err.file.zlib", params: { detail: "truncated" } }); return reserve(last); }
         const n = Math.min(GZ_STEP, gz.size - o);
-        piece = new Uint8Array(await gz.slice(o, o + n).arrayBuffer()); at = 0; o += n;
+        piece = await read(o, n); at = 0; o += n;
         const t = now();      // the bar follows the bytes of the .gz read
-        if (t - tp > 100) { tp = t; post({ op: "progress", id: m.id, frac: Math.min(1, o / gz.size), phase: "load", done: o, total: gz.size }); }
+        if (t - tp > 100) { tp = t; const frac = Math.min(1, o / gz.size); if (tell) tell(frac); else post({ op: "progress", id: m.id, frac, phase: "load", done: o, total: gz.size }); }
         return new Uint8Array(0);
       });
     } catch (e) { await ARCH.remove(kind, name); throw e; }
@@ -79,9 +95,12 @@ export function createPlainPut({ ARCH, impronte, prints, cancelled, isCancelled,
     try { await inflate(m, "files", m.name + ".gz.part"); return await ARCH.promote("files", m.name + ".gz.part", m.name); }
     catch (e) { ARCH.release(m.name); throw e; }
   }
-  // a .mzXML.gz: the inflated mzXML is a temporary file of conv/ (`dest`) that the readers module turns into an mzML; the page removes it then (gz-flusso.js), lr_boot the ones a closed tab left
-  async function gunzipTo(/** @type {{ blob: Blob, name: string, id: any, dest: string }} */ m) {
-    try { return await inflate(m, "conv", m.dest); } finally { ARCH.release(m.name); }
+  // a .mzXML.gz, a member of the sample `m.name` (rust-nativo.js `put`): inflated into its store `dest` of files/ in place of the copy. The room of its index is held once its size is known
+  async function gunzipTo(/** @type {{ blob: Blob, name: string, id: any }} */ m, /** @type {string} */ dest, /** @type {(frac: number) => void} */ tell) {
+    await ARCH.ensureRoom(gzRoom(m.blob), m.name);
+    const f = await inflate(m, "files", dest, tell);
+    await ARCH.ensureRoom(f.size * (ARCH.ROOM - 1) / ARCH.ROOM, m.name);
+    return /** @type {File} */ (f);
   }
   return { copyPrints, putPlain, putGz, gunzipTo };
 }
@@ -119,6 +138,13 @@ export function createOpenGate() {
     drop: (/** @type {number} */ slot) => { seen.delete(slot); },
     clear: () => { seen.clear(); },
   };
+}
+
+/** «reset»: closes the slots of the session before (`old`) and the indexes of the list, but not those of the files `keep` names, which the new session shares: parsing the scan table again takes seconds for a file of a million spectra.
+ * @param {any} engine @param {Iterable<number>} old @param {Map<string, number>} lrSlot @param {{ drop: (slot: number) => void }} gate @param {string[]} [keep] */
+export function newSession(engine, old, lrSlot, gate, keep = []) {
+  for (const slot of new Set(old)) engine.close(slot);
+  for (const [name, slot] of lrSlot) if (!keep.includes(name)) { engine.close(slot); gate.drop(slot); }
 }
 
 /** a memory refusal of the engine (routes_open.rs): the index is good, there is no room for it beside the files open */

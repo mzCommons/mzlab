@@ -62,6 +62,18 @@ def test_labels_and_tips_are_short():
 REWORDED = {
     "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "
     "on does it for every file with profile scans; off detects the profile points as they are",
+    # the area is now measured from the foot of the peak, and `area_from` acts only on an area down to zero (FEATURE-AREA-FROM-BASE)
+    "features.detect.area_from": "Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; "
+    "an area from the foot is always this one; window (the former default) sums every point of the quality window over the row's scans.",
+    # the ions of these scans follow the ion quantum or the step time, never the fill time (ION-COUNT-PER-SCAN)
+    "quant.targets.fill_ms": "Fill time of an ems or epi scan (ions on); it never changes the ions, they follow the step time",
+    "quant.targets.scan_s": "Scan time of a q1, ems or epi scan (ions on), with step_da, mass_lo and mass_hi; 0 = not given",
+    "quant.targets.step_da": "Step of a q1, ems or epi scan (ions on); 0 = not given",
+    "quant.targets.mass_lo": "Lowest mass of a q1, ems or epi scan (ions on); 0 = not given",
+    "quant.targets.mass_hi": "Highest mass of a q1, ems or epi scan (ions on); 0 = not given",
+    # the adduct is now applied to a neutral formula too, not only to the formula of a molecule of the list (MSN-ROOT-ADDUCT)
+    "spectra.msn_graph.formula": 'A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or "C13H24N4O3S [M+H]+") is used as written; empty = masses only, no sub-formulas',
+    "spectra.msn_graph.adduct": 'Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`',
 }
 
 

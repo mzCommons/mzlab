@@ -5,10 +5,13 @@
 use std::path::Path;
 use std::process::Command;
 
-const LISTING: &str = r#"{"schema":"samples_list/1","format":"SciexWiff","bytes":5504,"scan":{"bytes":384,"indexed_end":384},"samples":[{"id":1,"name":"rifiutato_s1","scans":1,"kinds":["ms"],"types":["Full scan"],"polarity":"+","rt":[0.016666666666666666,0.016666666666666666],"tic":{"apex_rt":0.016666666666666666,"apex":1,"sum":1}},{"id":2,"name":"rifiutato_s2","scans":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"12","experiment":"1","type":"ER"}}}]}"#;
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+pub(crate) mod agilent_synth;
+
+const LISTING: &str = r#"{"schema":"samples_list/1","format":"SciexWiff","bytes":5504,"scan":{"bytes":384,"indexed_end":384},"samples":[{"id":1,"name":"rifiutato_s1","scans":1,"kinds":["ms"],"types":["Full scan"],"polarity":"+","rt":[0.016666666666666666,0.016666666666666666],"tic":{"apex_rt":0.016666666666666666,"apex":1,"sum":1}},{"id":2,"name":"rifiutato_s2","scans":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"16","experiment":"1","type":"EMC"}}}]}"#;
 
 /// The same pair listed from its container and index alone (`listing`): what `mzlab-cli sample list --json` prints and the site's `native_samples(.., true)` returns.
-const LISTING_CHEAP: &str = r#"{"schema":"samples_list/1","format":"SciexWiff","bytes":5504,"scan":{"bytes":384,"indexed_end":384},"samples":[{"id":1,"name":"rifiutato_s1","scans":1,"size":126,"kinds":["ms"],"types":["Full scan"],"polarity":"+","rt":[0.016666666666666666,0.016666666666666666],"tic":{"apex_rt":0.016666666666666666,"apex":1,"sum":1}},{"id":2,"name":"rifiutato_s2","scans":0,"size":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"size":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"12","experiment":"1","type":"ER"}}}]}"#;
+const LISTING_CHEAP: &str = r#"{"schema":"samples_list/1","format":"SciexWiff","bytes":5504,"scan":{"bytes":384,"indexed_end":384},"samples":[{"id":1,"name":"rifiutato_s1","scans":1,"size":126,"kinds":["ms"],"types":["Full scan"],"polarity":"+","rt":[0.016666666666666666,0.016666666666666666],"tic":{"apex_rt":0.016666666666666666,"apex":1,"sum":1}},{"id":2,"name":"rifiutato_s2","scans":0,"size":0,"why":"empty"},{"id":3,"name":"rifiutato_s3","scans":0,"size":0,"why":"refused","refused":{"error_key":"err.file.wiffScanType","params":{"code":"16","experiment":"1","type":"EMC"}}}]}"#;
 
 #[test]
 fn the_app_lists_a_refused_sample_as_the_site_does() {
@@ -63,4 +66,43 @@ fn the_sha1_taken_by_an_index_build_is_kept_for_the_same_file_only() {
         changed.members[0].sha1, None,
         "a changed file is not given the old SHA-1"
     );
+}
+
+/// A stick pulled out and put back while a sample of it is open: refused while it is away, read again afterwards without closing the app.
+#[cfg(unix)]
+#[test]
+fn a_reader_is_opened_again_when_its_disk_is_back() {
+    let d = tempfile::tempdir().expect("temp dir");
+    let (idx, peak) = agilent_synth::encode(&agilent_synth::sample());
+    let peaks = d.path().join("MSPeak.bin");
+    std::fs::write(d.path().join("MSScan.bin"), idx).expect("write");
+    std::fs::write(&peaks, &peak).expect("write");
+    let nat = crate::store::Nat {
+        ds: "k".into(),
+        c: 0,
+        id: 0,
+        centroid: false,
+        members: ["MSScan.bin", "MSPeak.bin"]
+            .iter()
+            .map(|n| (format!("x.D/AcqData/{n}"), d.path().join(n)))
+            .collect(),
+    };
+    let mut n = crate::natives::Nativi::default();
+    n.attach(0, &nat);
+    let read = |n: &mut crate::natives::Nativi| -> mzlab_core::Result<usize> {
+        Ok(n.reader("k")?.scan(0, 1)?.mz.len())
+    };
+    assert_eq!(read(&mut n).expect("the disk is there"), 3);
+
+    let cut = |len: u64| {
+        let f = std::fs::OpenOptions::new().write(true).open(&peaks);
+        f.and_then(|f| f.set_len(len)).expect("cut");
+    };
+    cut(0); // what a reader with the file open meets when the disk goes
+    let _ = read(&mut n);
+    let e = read(&mut n).expect_err("the disk is away");
+    assert_eq!(e.key, "err.file.gone");
+
+    std::fs::write(&peaks, &peak).expect("write");
+    assert_eq!(read(&mut n).expect("the disk is back"), 3);
 }

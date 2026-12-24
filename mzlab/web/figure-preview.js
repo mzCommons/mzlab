@@ -1,13 +1,15 @@
 // Snapshot the selected plot before opening the dialog. Never redraw the live panel.
 // Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
 // Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
-import { captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, svgScene } from "./figure-scene.js";
+import { captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, paintScene, svgScene } from "./figure-scene.js";
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
 /** @param {string} key
  * @param {Record<string, number>} [values] */
 const t = (key, values) => I18N.t(`figure.${key}`, values);
 const areaLimit = 16777216;
+// Journals ask for 300 dpi at the printed size, which stays the size of the panel on screen (96 CSS px an inch).
+const printDpi = 300;
 class PdfTextError extends Error {}
 
 /** @param {number} width
@@ -136,9 +138,12 @@ function vectorRenderer(desktop = false) {
 /** @param {ReturnType<typeof snapshotPanel>} snap
  * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options]
  * @param {{source:NonNullable<ReturnType<typeof captureSpectrum>>, encoder:ReturnType<typeof vectorRenderer>, pdf:boolean}} [vector]
- * @param {ReturnType<typeof vectorRenderer>} [tiffEncoder] also encode the same pixels as TIFF */
-export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}, vector, tiffEncoder) {
-  if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
+ * @param {{encoder:ReturnType<typeof vectorRenderer>, source:ReturnType<typeof captureSpectrum>}} [raster] also encode the same pixels as TIFF.
+ *   At 300 dpi the plot is drawn again from its source. Without one the panel pixels are enlarged. */
+export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}, vector, raster) {
+  const print = !!raster && scale === printDpi;
+  if (print) scale = printDpi / (96 * snap.ratio);
+  else if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
   const keys = include.legend ? snap.keys : undefined;
   const separator = vector?.pdf ? " | " : "  ·  ";
   const header = Object.entries(snap.fields).filter(([k, v]) =>
@@ -158,48 +163,54 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   const step = Math.ceil(font * 1.5);
   const count = legend.reduce((n, entry) => n + entry.length, lines.length);
   const top = count ? count * step + pad * 2 : 0;
-  const width = snap.width * scale, height = (snap.height + top) * scale;
+  const redraw = print && !vector ? raster.source : null;
+  const width = Math.round(snap.width * scale), height = Math.round((snap.height + top + (redraw?.extra || 0)) * scale);
   if (width * height > areaLimit) throw new RangeError(t("limit"));
-  if (vector) {
-    const keyLines = keys ? keys.flatMap((key, i) => legend[i].map(text => ({text, color:key.color}))) : [];
-    const scene = svgScene(vector.source, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines});
+  const drawn = vector?.source || redraw;
+  const keyLines = keys ? keys.flatMap((key, i) => legend[i].map(text => ({text, color:key.color}))) : [];
+  const scene = drawn && svgScene(drawn, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines});
+  if (vector && scene) {
     if (vector.pdf && scene.primitives.some(p => p.Label && /[^ -~]/.test(p.Label.text))) throw new PdfTextError();
-    const dpi = vector.pdf ? Math.round(96 * snap.ratio) : 0;
-    const {blob, pdf} = await vector.encoder.render(scene, dpi);
-    return {blob, pdf, dpi, width:scene.width, height:scene.height, text};
+    const pdfDpi = vector.pdf ? Math.round(96 * snap.ratio) : 0;
+    const {blob, pdf} = await vector.encoder.render(scene, pdfDpi);
+    return {blob, pdf, dpi:pdfDpi, width:scene.width, height:scene.height, text};
   }
   const c = g.canvas;
   try {
     c.width = width;
     c.height = height;
-    if (!transparent) {
-      g.fillStyle = snap.paper;
-      g.fillRect(0, 0, width, height);
-    }
-    g.scale(scale, scale);
-    g.font = face;
-    g.fillStyle = snap.ink;
-    g.textBaseline = "middle";
-    lines.forEach((s, i) => g.fillText(s, pad, pad + step * (i + 0.5)));
-    let y = pad + step * (lines.length + 0.5);
-    keys?.forEach((key, i) => {
-      g.fillStyle = key.color;
-      g.fillRect(pad, y - font / 4, font * 1.5, font / 2);
-      g.fillStyle = snap.ink;
-      for (const line of legend[i]) {
-        g.fillText(line, pad + indent, y);
-        y += step;
+    if (scene) paintScene(g, scene);
+    else {
+      if (!transparent) {
+        g.fillStyle = snap.paper;
+        g.fillRect(0, 0, width, height);
       }
-    });
-    snap.paint(g, top);
+      g.scale(scale, scale);
+      g.font = face;
+      g.fillStyle = snap.ink;
+      g.textBaseline = "middle";
+      lines.forEach((s, i) => g.fillText(s, pad, pad + step * (i + 0.5)));
+      let y = pad + step * (lines.length + 0.5);
+      keys?.forEach((key, i) => {
+        g.fillStyle = key.color;
+        g.fillRect(pad, y - font / 4, font * 1.5, font / 2);
+        g.fillStyle = snap.ink;
+        for (const line of legend[i]) {
+          g.fillText(line, pad + indent, y);
+          y += step;
+        }
+      });
+      snap.paint(g, top);
+    }
     // The TIFF takes the pixels the PNG is made from. The canvas hands back straight alpha.
     // The resolution tag keeps the size the panel has on screen: scale 2 doubles pixels, not inches.
-    const tiff = tiffEncoder && await tiffEncoder.tiff(g.getImageData(0, 0, width, height).data.buffer,
-      width, height, Math.round(96 * snap.ratio * scale));
+    const dpi = Math.round(96 * snap.ratio * scale);
+    const tiff = raster && await raster.encoder.tiff(g.getImageData(0, 0, width, height).data.buffer,
+      width, height, dpi);
     const raw = await new Promise(resolve => c.toBlob(resolve, "image/png"));
     if (!raw) throw new Error(t("error"));
     const blob = await pngWithMeta(raw, [...softwareFields(), ["Description", text]]);
-    return { blob, tiff, width, height, text };
+    return { blob, tiff, dpi, enlarged: print && !scene, width, height, text };
   } finally {
     c.width = c.height = 1;
   }
@@ -315,8 +326,9 @@ export function openSpectrumFigure(p, saveBlob, step) {
     if (p.level > 1) {
       const prec = tracePrecursor(traces[0]);
       const win = d.scan ? scan : p._win;
-      if (prec !== null) parts.push(I18N.t("dda.kid.prec", { prec }));
-      if (d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
+      const product = window.TITOLI?.fixedScan(traces[0].f) === "PREC";
+      if (prec !== null) parts.push(product ? I18N.t("spec.scanLine.prod1", { prec }) : I18N.t("dda.kid.prec", { prec }));
+      if (!product && d.scans === 1 && Number.isFinite(win?.lo) && Number.isFinite(win?.hi) && win.lo <= win.hi) {
         parts.push(I18N.t("spec.scanLine.win", { lo: win.lo, hi: win.hi }));
       }
     }
@@ -363,6 +375,22 @@ async function copySvg(d, copy, output, blob) {
   setTimeout(() => { if (d.open) output.textContent = shown; }, 3000);
 }
 
+/** @param {Awaited<ReturnType<typeof renderFigure>>} result @param {string} key */
+function sizeText(result, key) {
+  const {width, height, dpi} = result, mm = (/** @type {number} */ px) => Math.round(px * 254 / dpi) / 10;
+  if ("pdf" in result && result.pdf) return t("pdfSize", {w: mm(width), h: mm(height)});
+  return t("enlarged" in result && result.enlarged ? "tiffEnlarged" : key, {w: width, h: height, dpi});
+}
+
+// 300 dpi is for the TIFF alone and comes first with it.
+/** @param {HTMLElement} scale @param {boolean} tiff */
+function printScale(scale, tiff) {
+  if (!(scale instanceof HTMLSelectElement)) return;
+  const value = String(printDpi);
+  scale.querySelector(`option[value="${value}"]`)?.remove();
+  if (tiff) scale.add(new Option(printDpi + " dpi", value, false, true));
+}
+
 /** @param {Parameters<typeof snapshotPanel>[0]} panel
  * @param {Parameters<typeof snapshotPanel>[1]} labels
  * @param {(blob:Blob, name:string)=>void} saveBlob
@@ -403,7 +431,7 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
       // Keep included identifiers visible even after collapsing the disclosure.
       disclosure.textContent = ["file", "sample", "annotation"].filter(k => flags[k]).map(k => t(k)).join(" · ");
       if (tiff) output.textContent = t("tiffLoading");
-      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, vector ? {source, encoder, pdf} : undefined, tiff ? encoder : undefined);
+      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, vector ? {source, encoder, pdf} : undefined, tiff ? {encoder, source} : undefined);
       if (request !== version || !d.open) return;
       url = URL.createObjectURL(result.blob);
       img.src = url;
@@ -413,9 +441,7 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
       img.alt = [t(pdf ? "pdfPreview" : tiff ? "tiffPreview" : vector ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      output.textContent = "pdf" in result && result.pdf
-        ? t("pdfSize", {w: Math.round(result.width*254/result.dpi)/10, h: Math.round(result.height*254/result.dpi)/10})
-        : t(tiff ? "tiffSize" : vector ? "svgSize" : "size", { w: result.width, h: result.height, dpi: Math.round(96 * snap.ratio * Number(scale.value)) });
+      output.textContent = sizeText(result, tiff ? "tiffSize" : vector ? "svgSize" : "size");
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
@@ -430,7 +456,10 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
   d.onchange = event => {
     if (event.target === note) return;
     if (event.target === actual && actual instanceof HTMLInputElement) paper.classList.toggle("actual", actual.checked);
-    else update();
+    else {
+      if (event.target === format) printScale(scale, format?.value === "tiff");
+      update();
+    }
   };
   save.onclick = () => {
     if (!d.open || !current || save.disabled) return;

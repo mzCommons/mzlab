@@ -345,7 +345,9 @@ impl LiveRun {
         let plan = lock(&self.plan).clone();
         let g = lock(&self.shared.core);
         let ctx = g.ctx.clone().ok_or_else(|| Error::new("err.flow.sched"))?;
-        record(&plan, &self.shared.registry, ctx.ids(), g.results.clone())
+        let mut run = record(&plan, &self.shared.registry, ctx.ids(), g.results.clone())?;
+        self.shared.runner.label_inputs(&mut run);
+        Ok(run)
     }
 }
 
@@ -466,14 +468,15 @@ fn ready_plan(text: &[u8], dir: &Path, known: &[FileInput], reg: &[Step]) -> Res
         })
         .collect();
     let read = crate::flow_inputs::digest_all(&paths, crate::flow_set::wants_sha1(&plan));
-    for ((f, k), dig) in plan.inputs.iter_mut().zip(kept).zip(read) {
+    for (((f, k), dig), path) in plan.inputs.iter_mut().zip(kept).zip(read).zip(&paths) {
         let Some(dig) = dig else {
             let k = k.expect("a kept input");
             (f.sha256, f.bytes) = (k.sha256.clone(), k.bytes);
             continue;
         };
         let (bytes, sha) = dig.map_err(|e| e.with("input", &f.name))?;
-        if !f.sha256.is_empty() && f.sha256 != sha {
+        let path = path.as_deref().unwrap_or(dir);
+        if !crate::flow_set::is_named(path, &f.sha256, &sha) {
             return Err(Error::new("err.flow.input.sha").with("input", &f.name));
         }
         (f.sha256, f.bytes) = (sha, Some(bytes));

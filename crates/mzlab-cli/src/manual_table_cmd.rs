@@ -3,15 +3,11 @@
 //! it is, a vendor file through the chromatograms of `readers_mzml::guscio`, as the site reads it), so the CSV is the bytes of the page's export. A
 //! `.wiff` gives one sample per sample of the file, named as the site names its mzML (`conversione.js::wiffName`).
 
-use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::fileroutes::mrm_transitions;
 use mzlab_core::json::Out;
 use mzlab_core::manint::windows_doc;
-use mzlab_core::mzmlhead::Mzml;
-use mzlab_core::readers::Limits;
 
 #[path = "manual_table_ions.rs"]
 mod ions_cmd;
@@ -19,8 +15,11 @@ mod ions_cmd;
 mod meta;
 #[path = "manual_table_one.rs"]
 mod one;
+#[path = "manual_table_read.rs"]
+mod read;
 #[path = "manual_table_rtref.rs"]
 mod rt;
+use crate::sample_label::wiff_names::wiff_labels;
 use crate::{error_text::params_path, Outcome};
 use ions_cmd::IonAsk;
 use one::csv_to_json;
@@ -39,13 +38,14 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
        mzlab-cli peak table (FILE... | --traces PATH...) --auto [--params PATH]
 
   FILE        an mzML, or a vendor file the app reads (a .wiff with its .wiff.scan gives one sample per sample of the file), in the order of the page
-  --windows PATH  a JSON list of windows [{{\"file\": I, \"tr\": J, \"a\": MIN, \"b\": MIN, \"baseline\": \"zero\"|\"edges\"|\"line\", \"line\": [t0, y0, t1, y1], \"label\": NAME,
+  --windows PATH  a JSON list of windows [{{\"file\": I, \"tr\": J, \"a\": MIN, \"b\": MIN, \"baseline\": \"zero\"|\"edges\"|\"line\", \"line\": [t0, y0, t1, y1] (without one: edges), \"label\": NAME,
                   \"follow\": true, \"names\": {{\"I\": NAME}}}}], or the object {{\"windows\": [...]}} that --auto writes (--columns and --max-shift go into it); no window = error:
                   I = the sample (from 0, in the order above), J = its transition in the list of the file, a and b the edges in min,
                   NAME the name given to the window (at most 40 characters, optional). follow: apply the window to the same channel of every
                   other sample that has no window of its own on it (the apex is searched within the window's width on each side; an apex
-                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns shape,
-                  shape_points: peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
+                  outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns cut_pct,
+                  shape, shape_points: cut_pct = the % of the peak a window that kept its edges leaves out, from 10 on (state flag cut_edge, a note on stderr);
+                  shape = peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
                   by its place I; \"max_shift\": MIN on a window is its own --max-shift
                   \"noise\": [a, b] names the noise stretch of a window; \"noise_scope\": \"file\" keeps it on the window's own sample (a sample that follows the window does not measure it)
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
@@ -58,12 +58,15 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               rt_ref (per sample: sample_id, file, channel, match_da, rt_shift_min and the evidence of trace xic --rt-ref); one stderr line per sample
   --sums      after the windows of each channel a row sum with the sum of their areas
   --roles PATH    a JSON object {{\"<sample>\": ROLE}} (std, calibration, sample, blank, qc, ...) that replaces the role a sample's name carries; --columns ionratio judges against the std and calibration ones
+              (transitions of one Q1, or SIM ions whose windows have the same name; `quant` in the name marks the quantifier, else it is the most intense ion)
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
-              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\"}}] (the bytes of the page's api/manfollow);
+              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\", \"line\"}}] (the bytes of the page's api/manfollow);
               found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
-              {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed
+              {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed.
+              A file that is damaged or cannot be read is never a sample without peaks: \"partial\" (only then) lists it as {{\"file\", \"name\", \"cause\", \"channels\"}},
+              stderr names it and the exit code is 3; the other files are in the answer. The only file, when it cannot be read: exit 4
   --with-table  with --auto: one answer, the same keys plus \"schema\": \"peak-table-auto/1\" and \"table\" (the --json table of those windows, --columns state by default)
   --params PATH   with --auto: a JSON file {{\"rt_tol_min\", \"half\", \"valley\", \"sn\", \"min_pts\", \"despike\", \"split\", \"min_half\", \"max_fwhm\", \"max_asym\"}}; a missing key keeps its default (shape gates as in peak auto-lr, 0 = off: a window that misses one is state forced, flag bad_shape, with shape_checks)
   --traces PATH   instead of FILEs: a JSON list [{{\"name\", \"conc\"?, \"conc_unit\"?, \"transitions\": [{{\"rt\": [MIN], \"y\": [..], \"panel\"?, \"label\"?, \"unit\"?, \"q1\"?, \"q3\"?, \"name\"?}}]}}] of
@@ -78,14 +81,14 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               trace, trace = the factor a trace of `trace xic --ions` brought) and ion_scan_type; the cps columns are unchanged and the sum row leaves them empty.
               The scan type of a full-scan file is read from its scans, with the factor `trace xic --ions` gives (ion_source = trace), of SIM / MRM channels it is sim, of a `trace xic --ions` trace the one it carries; --scan-type ems|epi|q1|sim|other names it. The method values are
               --set fill_ms=, dwell_ms=, scan_s=, step_da=, mass_lo=, mass_hi= (repeated or separated by commas); a --set value wins over the dwell read from the method of
-              the file. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
+              the file; fill_ms never changes the ions of an ems or epi scan, and when the fill time of these scans changes the area counts each scan with its own and the other cells are those of the scan of the apex. Each sample logs its scan type on stderr; with --json the answer gains `ion_scale` (the same per sample). --scan-type and --set need --ions (exit 2)
   --json      the table as JSON {{\"columns\": [NAME], \"rows\": [{{NAME: TEXT}}]}} (every cell the text of the CSV, so a number keeps its digits); with --shifts or --auto the
               answer is JSON already and --json changes nothing
   --out PATH  write there instead of the standard output
 
 Columns, in this order: {head}.
-sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file name of
-the sample as the engine was given it (Sample.mzML), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
+sample_id = the place of the sample in the order of the files (from 0, counting every sample, also an empty one: the I of a window's \"file\"), file = the file or
+folder given (Run.D, Batch.wiff: several samples can share it), shift_min = for a followed window the shift (min) its apex search found against the source's apex (empty otherwise).
 channel = m/z of a SIM ion, q1>q3 of a transition, ion N without Q1; time_min = the time point of the sample in minutes, read from its name
 (t0, 3h, 1 h 30, 90 s; none for a blank or when ambiguous), empty when unknown; label = the name of the window; area in counts x s; snr = peak1d around
 the window. Rows grouped by channel, then by sample. Areas and heights in scientific notation with a decimal point (7.84077E+04), read as numbers by a
@@ -235,136 +238,55 @@ fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
 }
 
-/// Whether `given` is the reader's name of a lone sample without a DATA name: «<file> #<number>» (`wiff::nomi`), the extension as the file has it.
-fn lone_placeholder(stem: &str, given: &str) -> bool {
-    given
-        .strip_prefix(stem)
-        .and_then(|r| {
-            r.get(..5)
-                .filter(|e| e.eq_ignore_ascii_case(".wiff"))
-                .and(r.get(5..))
-        })
-        .and_then(|r| r.strip_prefix(" #"))
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// The name of the mzML the site makes for a sample (named `given` by the reader) of the `.wiff` `stem`: `conversione.js::wiffName` with `freeMzml`.
-fn wiff_name(stem: &str, given: &str, taken: &[String]) -> String {
-    let named = !lone_placeholder(stem, given);
-    let clean: String = if named {
-        given
-            .trim()
-            .chars()
-            .map(|c| if "/\\:*?\"<>|".contains(c) { '_' } else { c })
-            .take(120)
-            .collect()
-    } else {
-        String::new()
-    };
-    let base = if clean.is_empty() {
-        stem.to_string()
-    } else {
-        clean
-    };
-    let free = |n: &str| !taken.iter().any(|t| t.eq_ignore_ascii_case(n));
-    if free(&format!("{base}.mzML")) {
-        return format!("{base}.mzML");
-    }
-    (1..)
-        .map(|i| {
-            if i == 1 {
-                format!("{base}.wiff.mzML")
-            } else {
-                format!("{base}_{i}.wiff.mzML")
-            }
-        })
-        .find(|n| free(n))
-        .unwrap_or_default()
-}
-
-/// One sample read from a file: its name, its `/api/mrm` transitions and, when the ion scale was asked, the `method/1` of the sample.
-type Read = (String, String, Option<ions_cmd::Read>);
-
-/// (name, `/api/mrm` transitions) of every sample of the file `p`; a sample whose records lie past the end of its file (a copy cut short) adds a line
-/// to `warn`, the table keeps what was read before the cut.
-fn samples_of(
-    p: &Path,
-    taken: &mut Vec<String>,
-    warn: &mut String,
-    ions: Option<&IonAsk>,
-) -> Result<Vec<Read>> {
-    let name = p
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let lower = name.to_lowercase();
-    if lower.ends_with(".mzml") {
-        let f = File::open(p).map_err(io)?;
-        let size = f.metadata().map_err(io)?.len();
-        let mut m = Mzml::new(f, size);
-        let chroms = m.chromatograms(0)?;
-        taken.push(name.clone());
-        let tr = mrm_transitions(&mut m, &chroms)?;
-        let read = ions.map(|a| ions_cmd::read(a, p, None, &mut m, &chroms, &name, warn));
-        return Ok(vec![(name, tr, read)]);
-    }
-    let mut l = mzlab_lettori::open(crate::flow_set::file_set(p)?, &Limits::desktop())?;
-    let stem = name
-        .rsplit_once('.')
-        .map_or(name.as_str(), |s| s.0)
-        .to_string();
-    let wiff = lower.ends_with(".wiff");
-    let list: Vec<(u32, String)> = l.samples().iter().map(|c| (c.id, c.name.clone())).collect();
-    let mut out = Vec::new();
-    for (c, (id, given)) in list.iter().enumerate() {
-        let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), c)?;
-        let size = shell.len() as u64;
-        let mut m = Mzml::new(shell, size);
-        let chroms = m.chromatograms(0)?;
-        let n = if wiff {
-            wiff_name(&stem, given, taken)
-        } else {
-            format!("{stem}.mzML")
-        };
-        let missing = l.missing(c);
-        if missing > 0 {
-            *warn += &format!("warning: {n}: {missing} records past the end of the file (cut short?): only the points before the cut are integrated\n");
-        }
-        taken.push(n.clone());
-        let tr = mrm_transitions(&mut m, &chroms)?;
-        let read = ions.map(|a| ions_cmd::read(a, p, Some(*id), &mut m, &chroms, &n, warn));
-        out.push((n, tr, read));
-    }
-    Ok(out)
-}
-
 /// The `files` of `manint` (`[{"name", "transitions"}]`) for the files given, in order; the time point is the engine's, from each name.
 pub(crate) fn files_json(files: &[PathBuf], warn: &mut String) -> Result<String> {
-    Ok(files_json_timed(files, warn, (None, None), None)?.0)
+    Ok(files_json_timed(files, warn, (None, None), None, false)?.0)
 }
 
 /// `files_json` with the time points of `times` (`{"<sample>": minutes | null}`, the sample as the table writes it) in place of the ones of the names.
+/// With `skip` a file that cannot be read keeps its place among the others (`read::unread`); windows name a sample by its place, so without it the call stops.
 fn files_json_timed(
     files: &[PathBuf],
     warn: &mut String,
     meta: meta::Meta,
     ions: Option<&IonAsk>,
+    skip: bool,
 ) -> Result<(String, Vec<ions_cmd::Scale>)> {
     let mut taken = Vec::new();
     let mut scales = Vec::new();
     let mut o = Out::default();
     o.raw("[");
     let mut first = true;
-    for p in files {
-        for (name, tr, read) in samples_of(p, &mut taken, warn, ions)? {
-            if let (Some(a), Some(r)) = (ions, &read) {
-                scales.push(ions_cmd::of_file(a, r, &name));
+    let labels = wiff_labels(files);
+    let (mut held, mut refused) = (false, None);
+    for (p, labels) in files.iter().zip(&labels) {
+        let list = match read::samples_of(p, &mut taken, warn, ions, labels) {
+            Err(e) if skip => {
+                let list = read::unread(p, files, e.clone())?;
+                refused.get_or_insert(e);
+                list
+            }
+            list => {
+                held = true;
+                list?
+            }
+        };
+        for s in list {
+            let name = &s.name;
+            if let (Some(a), Some(r)) = (ions, &s.ions) {
+                scales.push(ions_cmd::of_file(a, r, name));
             }
             o.raw(if first { "{\"name\":" } else { ",{\"name\":" })
-                .str(&name);
-            meta::put(&mut o, &name, meta);
-            o.raw(",\"transitions\":").raw(&tr).raw("}");
+                .str(name);
+            meta::source(&mut o, p, name);
+            meta::put(&mut o, name, meta);
+            s.put(&mut o);
+            o.raw("}");
             first = false;
         }
+    }
+    if let (false, Some(e)) = (held, refused) {
+        return Err(e);
     }
     o.raw("]");
     Ok((o.0, scales))
@@ -379,6 +301,7 @@ fn table(c: &Request, warn: &mut String) -> Result<String> {
             warn,
             (times.as_ref(), roles.as_ref()),
             c.ions.as_ref(),
+            c.auto.is_some(),
         )?
     } else {
         (
@@ -450,6 +373,16 @@ fn negative_note(csv: &str, warn: &mut String) {
     if n > 0 {
         *warn += &format!("note: {n} window(s) with a negative area (more under the baseline than above it) are state forced, flag negative_area; area_pos is the part above the line\n");
     }
+    let head = csv.lines().next().unwrap_or_default();
+    // the columns from cut_pct on are numbers, so they are counted from the end: a name with a comma cannot move them
+    let Some(at) = head.rsplit(',').position(|h| h == "cut_pct") else {
+        return;
+    };
+    let cut = |l: &&str| l.rsplit(',').nth(at).is_some_and(|c| !c.is_empty());
+    let n = csv.lines().skip(1).filter(cut).count();
+    if n > 0 {
+        *warn += &format!("note: {n} followed window(s) cut the peak, which comes earlier or later in that sample (cut_pct = the % left out); widen the window or give that sample its own\n");
+    }
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
@@ -478,6 +411,9 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
 }
 
+#[cfg(test)]
+#[path = "manual_table_damaged_tests.rs"]
+mod damaged_tests;
 #[cfg(test)]
 #[path = "manual_table_fullscan_tests.rs"]
 mod fullscan_tests;

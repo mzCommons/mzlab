@@ -52,14 +52,67 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
 /// one file (the same path, or the hard link `Queue::save` made) nothing is left of it, and a full disk leaves half a file where a good one was.
 pub(crate) fn replace_with_copy(from: &Path, dest: &Path) -> std::io::Result<u64> {
     let dest = dest.canonicalize().unwrap_or_else(|_| dest.to_path_buf()); // through a symbolic link: the file it names is replaced, not the link
-    let mut part = dest.clone().into_os_string();
-    part.push(format!(".{}.part", std::process::id()));
-    let part = PathBuf::from(part);
-    std::fs::copy(from, &part)
-        .and_then(|n| std::fs::rename(&part, &dest).map(|()| n))
-        .inspect_err(|_| {
-            let _ = std::fs::remove_file(&part);
-        })
+    if from.canonicalize()? == dest {
+        return Ok(std::fs::File::open(from)?.metadata()?.len());
+    }
+    staged_copy(from, &dest, true).map_err(|e| {
+        if matches!(
+            e.kind(),
+            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ResourceBusy
+        ) || (cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33)))
+        {
+            std::io::Error::new(
+                e.kind(),
+                format!(
+                    "Cannot save {}. Close the file or choose a writable location. {e}",
+                    dest.display()
+                ),
+            )
+        } else {
+            e
+        }
+    })
+}
+
+fn staged_copy(from: &Path, dest: &Path, replace: bool) -> std::io::Result<u64> {
+    let input = std::fs::File::open(from)?;
+    let size = input.metadata()?.len();
+    publish(input, size, dest, replace)
+}
+
+// Publish only a complete, synced file. In a batch another save can take the name during the copy.
+fn publish(
+    mut input: impl Read,
+    expected: u64,
+    dest: &Path,
+    replace: bool,
+) -> std::io::Result<u64> {
+    let mut part = tempfile::Builder::new()
+        .suffix(".part")
+        .tempfile_in(dest.parent().unwrap_or(Path::new(".")))?;
+    let n = std::io::copy(&mut input, part.as_file_mut())?;
+    // A hard link can name the source. Windows may forbid replacing it while it is open.
+    drop(input);
+    if n != expected || part.as_file().metadata()?.len() != expected {
+        return Err(std::io::Error::other("incomplete copy"));
+    }
+    part.as_file().sync_all()?;
+    if replace {
+        part.persist(dest)
+    } else {
+        part.persist_noclobber(dest)
+    }
+    .map_err(|e| e.error)?;
+    Ok(n)
+}
+
+fn save_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(from, to).or_else(|e| {
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            return Err(e);
+        }
+        staged_copy(from, to, false).map(|_| ())
+    })
 }
 
 impl Queue {
@@ -87,6 +140,7 @@ impl Queue {
             })
             .collect();
         let mut out = Saved::default();
+        let mut failed = Vec::new();
         for (f, by, refused) in files {
             let Some(own) = f.file_name().map(|n| n.to_string_lossy().into_owned()) else {
                 continue;
@@ -105,10 +159,14 @@ impl Queue {
                 }
                 continue;
             }
-            std::fs::hard_link(&f, &to)
-                .or_else(|_| std::fs::copy(&f, &to).map(|_| ()))
-                .map_err(|e| io_error(&e))?;
-            out.saved += 1;
+            match save_new(&f, &to) {
+                Ok(()) => out.saved += 1,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => out.kept.push(name),
+                Err(e) => failed.push(format!("{name}: {e}")),
+            }
+        }
+        if !failed.is_empty() {
+            return Err(io_error(&std::io::Error::other(failed.join("; "))));
         }
         Ok(out)
     }

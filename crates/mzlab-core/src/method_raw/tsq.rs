@@ -1,9 +1,12 @@
 //! The readable method of a Thermo triple quadrupole (TSQ Quantum, Vantage, Endura, Quantiva, Altis, Quantis): the `Experiment Type` / `Label (unit): value`
 //! lines before the transition table, and the table itself (`Compound Name | Start Time (min) | … | Precursor (m/z) | Product (m/z) | Collision Energy (V) | …`).
 //! The columns differ between models (`RF Lens`, `RF Lens (V)`, `Min Dwell Time (ms)`), so each is found by the name of its header; a column the table lacks is absent.
-//! Only the layout seen in the files read so far is decoded: a text with a transition table that does not parse gives `None` (the caller warns).
+//! The older models (Quantum, Vantage) print the table in columns of fixed width instead: `tsq/fixed.rs`.
+//! Only the layouts seen in the files read so far are decoded: a text with a transition table that does not parse gives `None` (the caller warns).
 
 use crate::method::{num, obj, text, V};
+
+mod fixed;
 
 /// One row of the transition table.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -114,15 +117,12 @@ pub fn parse(t: &str) -> Option<Table> {
             l.contains('|') && l.contains("precursor") && l.contains("product")
         })
         .find_map(|head| table_at(&lines, head))
+        .or_else(|| fixed::parse(&lines))
 }
 
-fn table_at(lines: &[&str], head: usize) -> Option<Table> {
-    let cols: Vec<Col> = lines.get(head)?.split('|').map(column).collect();
-    if !cols.contains(&Col::Q1) || !cols.contains(&Col::Q3) {
-        return None;
-    }
-    let mut table = Table::default();
-    for l in lines.get(..head)? {
+/// The settings and the type of the lines before a table.
+fn read_head(lines: &[&str], table: &mut Table) {
+    for l in lines {
         if let Some(rest) = l.trim().strip_prefix("Experiment Type:") {
             table.kind = text(rest).and_then(|v| match v {
                 V::Str(s) => Some(s),
@@ -132,6 +132,51 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
             table.settings.push(s);
         }
     }
+}
+
+fn polarity_of(cell: &str) -> Option<&'static str> {
+    match cell.trim().to_ascii_lowercase().as_str() {
+        "positive" | "+" => Some("positive"),
+        "negative" | "-" => Some("negative"),
+        _ => None,
+    }
+}
+
+/// The row of `cells`, one per column (the last may lack when it is the name); `None` without a Q1 or a Q3.
+fn row_of(cols: &[Col], cells: &mut dyn Iterator<Item = &str>) -> Option<Row> {
+    let mut row = Row::default();
+    let (mut q1, mut q3) = (None, None);
+    for c in cols {
+        let cell = match cells.next() {
+            Some(cell) => cell,
+            None if *c == Col::Name => break,
+            None => return None,
+        };
+        let value = number(cell);
+        match c {
+            Col::Name => row.name = cell.trim().to_string(),
+            Col::Start => row.start_min = value,
+            Col::End => row.end_min = value,
+            Col::Polarity => row.polarity = polarity_of(cell),
+            Col::Q1 => q1 = value,
+            Col::Q3 => q3 = value,
+            Col::Ce => row.ce_ev = value,
+            Col::Rf => row.rf_lens_v = value,
+            Col::Dwell => row.dwell_ms = value,
+            Col::Other => {}
+        }
+    }
+    (row.q1, row.q3) = (q1?, q3?);
+    Some(row)
+}
+
+fn table_at(lines: &[&str], head: usize) -> Option<Table> {
+    let cols: Vec<Col> = lines.get(head)?.split('|').map(column).collect();
+    if !cols.contains(&Col::Q1) || !cols.contains(&Col::Q3) {
+        return None;
+    }
+    let mut table = Table::default();
+    read_head(lines.get(..head)?, &mut table);
     for (k, l) in lines.iter().enumerate().skip(head + 1) {
         let cells: Vec<&str> = l.split('|').collect();
         // a row has one cell per column and a closing bar: the first line that does not is the end of the table
@@ -139,33 +184,9 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
             table.cut = l.contains('|') && k + 1 == lines.len();
             break;
         }
-        let mut row = Row::default();
-        let (mut q1, mut q3) = (None, None);
-        for (c, cell) in cols.iter().zip(&cells) {
-            match c {
-                Col::Name => row.name = cell.trim().to_string(),
-                Col::Start => row.start_min = number(cell),
-                Col::End => row.end_min = number(cell),
-                Col::Polarity => {
-                    row.polarity = match cell.trim().to_ascii_lowercase().as_str() {
-                        "positive" => Some("positive"),
-                        "negative" => Some("negative"),
-                        _ => None,
-                    }
-                }
-                Col::Q1 => q1 = number(cell),
-                Col::Q3 => q3 = number(cell),
-                Col::Ce => row.ce_ev = number(cell),
-                Col::Rf => row.rf_lens_v = number(cell),
-                Col::Dwell => row.dwell_ms = number(cell),
-                Col::Other => {}
-            }
-        }
-        let (Some(q1), Some(q3)) = (q1, q3) else {
+        let Some(row) = row_of(&cols, &mut cells.iter().copied()) else {
             break;
         };
-        row.q1 = q1;
-        row.q3 = q3;
         table.rows.push(row);
     }
     (!table.rows.is_empty()).then_some(table)
@@ -174,6 +195,9 @@ fn table_at(lines: &[&str], head: usize) -> Option<Table> {
 /// True when the text says it holds SRM transitions (`Experiment Type: SRM` or a table header with a precursor column): used to warn when `parse` finds none.
 pub fn announces_transitions(t: &str) -> bool {
     t.lines().any(|l| {
+        if fixed::columns(l).is_some() {
+            return true;
+        }
         let l = l.to_ascii_lowercase();
         l.trim().starts_with("experiment type: srm")
             || l.trim().starts_with("experiment type: crm")

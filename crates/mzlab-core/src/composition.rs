@@ -8,7 +8,6 @@
 
 use crate::elements::{mass_of, parse_formula, Formula, ELECTRON};
 use crate::error::{Error, Result};
-use crate::isoscore::SI;
 use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpts, IsoScore};
 use crate::json::{round, Out};
 
@@ -17,6 +16,9 @@ pub mod annot;
 #[cfg(feature = "ms2annot")]
 pub mod annot_route;
 mod grid;
+mod ratios;
+
+pub use ratios::isotope_ratios;
 
 pub type Counts = Vec<(String, i64)>;
 
@@ -29,7 +31,7 @@ const ISOTOPES: [(&str, f64, &str); 7] = [
     ("37Cl", 36.96590260, "Cl"),
     ("81Br", 80.9162897, "Br"),
 ];
-const DBEQ: [(&str, f64); 13] = [
+const DBEQ: [(&str, f64); 16] = [
     ("C", 1.0),
     ("H", -0.5),
     ("N", 0.5),
@@ -43,8 +45,11 @@ const DBEQ: [(&str, f64); 13] = [
     ("Si", 1.0),
     ("Na", -0.5),
     ("K", -0.5),
+    ("Se", 0.0),
+    ("Zn", 0.0),
+    ("Mn", 0.0),
 ];
-const VALENCE: [(&str, i64); 13] = [
+const VALENCE: [(&str, i64); 16] = [
     ("C", 4),
     ("H", 1),
     ("N", 3),
@@ -58,8 +63,11 @@ const VALENCE: [(&str, i64); 13] = [
     ("Si", 4),
     ("Na", 1),
     ("K", 1),
+    ("Se", 2),
+    ("Zn", 2),
+    ("Mn", 2),
 ];
-const DEFAULT_ELEMENTS: [(&str, i64, i64); 9] = [
+pub(crate) const DEFAULT_ELEMENTS: [(&str, i64, i64); 9] = [
     ("C", 0, 100),
     ("H", 0, 200),
     ("N", 0, 10),
@@ -70,7 +78,7 @@ const DEFAULT_ELEMENTS: [(&str, i64, i64); 9] = [
     ("Cl", 0, 3),
     ("Br", 0, 2),
 ];
-const ATOMIC_NUMBER: [(&str, i64); 14] = [
+const ATOMIC_NUMBER: [(&str, i64); 16] = [
     ("H", 1),
     ("C", 6),
     ("N", 7),
@@ -85,9 +93,11 @@ const ATOMIC_NUMBER: [(&str, i64); 14] = [
     ("Br", 35),
     ("I", 53),
     ("Se", 34),
+    ("Zn", 30),
+    ("Mn", 25),
 ];
 type Adduct = (&'static str, &'static [(&'static str, i64)], i32);
-const ADDUCT_ATOMS: [Adduct; 11] = [
+const ADDUCT_ATOMS: [Adduct; 13] = [
     ("[M+H]+", &[("H", 1)], 1),
     ("[M+NH4]+", &[("N", 1), ("H", 4)], 1),
     ("[M+Na]+", &[("Na", 1)], 1),
@@ -95,6 +105,8 @@ const ADDUCT_ATOMS: [Adduct; 11] = [
     ("[M-H]-", &[("H", -1)], -1),
     ("[M+Cl]-", &[("Cl", 1)], -1),
     ("[M+HCOO]-", &[("C", 1), ("H", 1), ("O", 2)], -1),
+    ("[M+CH3COO]-", &[("C", 2), ("H", 3), ("O", 2)], -1),
+    ("[M+H-H2O]+", &[("H", -1), ("O", -1)], 1),
     ("M+.", &[], 1),
     ("M-.", &[], -1),
     ("[M]+", &[], 1),
@@ -120,22 +132,6 @@ const RATIO_RULES: [(&str, &str, f64, f64); 8] = [
 const RULES: [&str; 10] = [
     "HC", "NC", "OC", "PC", "SC", "FC", "ClC", "BrC", "LEWIS", "SENIOR",
 ];
-const SI_PATTERN: [(usize, f64); 3] = [(0, SI[0].1), (1, SI[1].1), (2, SI[2].1)];
-const ISO_PATTERN: [(&str, &[(usize, f64)]); 13] = [
-    ("C", &[(0, 0.9893), (1, 0.0107)]),
-    ("H", &[(0, 0.999885), (1, 0.000115)]),
-    ("N", &[(0, 0.99636), (1, 0.00364)]),
-    ("O", &[(0, 0.99757), (1, 0.00038), (2, 0.00205)]),
-    ("S", &[(0, 0.9499), (1, 0.0075), (2, 0.0425), (4, 0.0001)]),
-    ("Cl", &[(0, 0.7576), (2, 0.2424)]),
-    ("Br", &[(0, 0.5069), (2, 0.4931)]),
-    ("F", &[(0, 1.0)]),
-    ("P", &[(0, 1.0)]),
-    ("I", &[(0, 1.0)]),
-    ("Na", &[(0, 1.0)]),
-    ("K", &[(0, 0.932581), (2, 0.067302)]),
-    ("Si", &SI_PATTERN),
-];
 const MAX_GRID: u64 = 3_000_000;
 
 fn lookup<T: Copy>(t: &[(&str, T)], k: &str) -> Option<T> {
@@ -154,7 +150,10 @@ fn sym_mass(sym: &str) -> f64 {
         .unwrap_or(0.0)
 }
 fn base_of(sym: &str) -> &str {
-    iso_info(sym).map_or(sym, |(_, b)| b)
+    match sym {
+        "D" => "H", // the other name of 2H
+        _ => iso_info(sym).map_or(sym, |(_, b)| b),
+    }
 }
 
 /// Element ranges in the order they were written: 'C:0-13,H:0-25,N:0-4,13C:0-2'. A single number means that exact count.
@@ -233,7 +232,7 @@ pub fn parse_elements(text: &str) -> Result<Ranges> {
     Ok(out)
 }
 
-/// Hill order (C, H, then alphabetical); isotopes written as 13C2 after the element they replace.
+/// Hill order (C, H, then alphabetical); isotopes last and in brackets («[13C]2», «[2H]3»), so that the text reads back.
 pub fn format_formula(counts: &[(String, i64)]) -> String {
     let items: Vec<&(String, i64)> = counts.iter().filter(|(_, v)| *v != 0).collect();
     let has = |k: &str| items.iter().any(|(s, _)| s == k);
@@ -262,10 +261,14 @@ pub fn format_formula(counts: &[(String, i64)]) -> String {
         .iter()
         .map(|k| {
             let v = items.iter().find(|(s, _)| s == k).unwrap().1;
+            let k = match iso_info(k) {
+                Some(_) => format!("[{k}]"),
+                None => k.to_string(),
+            };
             if v != 1 {
                 format!("{k}{v}")
             } else {
-                k.to_string()
+                k
             }
         })
         .collect()
@@ -274,54 +277,6 @@ pub fn format_formula(counts: &[(String, i64)]) -> String {
 pub fn ion_mass(counts: &[(String, i64)], z: i32) -> f64 {
     let s = crate::pysum::pysum(counts.iter().map(|(k, v)| sym_mass(k) * *v as f64));
     (s - z as f64 * ELECTRON) / (z.abs() as f64)
-}
-
-/// A pattern of at most five isotope peaks (M .. M+4) on the stack: the values and how many are in use.
-type Pat = ([f64; 5], usize);
-
-/// Convolution of two patterns, cut at M+4.
-fn conv(a: &Pat, b: &Pat) -> Pat {
-    let (a, b) = (&a.0[..a.1], &b.0[..b.1]);
-    let n = (a.len() + b.len() - 1).min(5);
-    let mut out = [0.0; 5];
-    for (k, o) in out.iter_mut().enumerate().take(n) {
-        *o = (0..a.len())
-            .filter(|&i| k >= i && k - i < b.len())
-            .map(|i| a[i] * b[k - i])
-            .fold(0.0, |s, v| s + v);
-    }
-    (out, n)
-}
-
-/// (M+1 / M, M+2 / M) of an ion formula at the natural abundances.
-pub fn isotope_ratios(counts: &[(String, i64)]) -> (f64, f64) {
-    const ONE: Pat = ([1.0, 0.0, 0.0, 0.0, 0.0], 1);
-    let mut pat = ONE;
-    for (el, k) in counts {
-        if *k <= 0 || iso_info(el).is_some() {
-            continue;
-        }
-        let Some(iso) = ISO_PATTERN.iter().find(|(e, _)| e == el).map(|(_, p)| *p) else {
-            continue;
-        };
-        let mut single = [0.0; 5];
-        let len = iso.iter().map(|(s, _)| *s).max().unwrap() + 1;
-        for (s, a) in iso {
-            single[*s] += a;
-        }
-        let tot: f64 = single[..len].iter().sum();
-        single[..len].iter_mut().for_each(|v| *v /= tot);
-        let (mut acc, mut base, mut e) = (ONE, (single, len), *k);
-        while e > 0 {
-            if e & 1 == 1 {
-                acc = conv(&acc, &base);
-            }
-            base = conv(&base, &base);
-            e >>= 1;
-        }
-        pat = conv(&pat, &acc);
-    }
-    (pat.0[1] / pat.0[0], pat.0[2] / pat.0[0])
 }
 
 pub struct Opts<'a> {
@@ -478,6 +433,11 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     if o.unit != "ppm" && o.unit != "mda" {
         return Err(Error::new("err.comp.unit"));
     }
+    // a charge above 1 holds that many times the adduct: [M+H]+ at z 2 is [M+2H]2+
+    let add: Vec<(&str, i64)> = add
+        .iter()
+        .map(|&(e, n)| (e, n * i64::from(z.abs())))
+        .collect();
     let mut els: Ranges = match &o.elements {
         Some(e) if !e.is_empty() => e.clone(),
         _ => DEFAULT_ELEMENTS
@@ -485,10 +445,13 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             .map(|(s, a, b)| (s.to_string(), (*a, *b)))
             .collect(),
     };
-    for (sym, n) in add.iter().filter(|(_, n)| *n > 0) {
+    // an atom the ion lost gets a range too, or the neutral would miss it: O of [M+H-H2O]+ when the ranges have no O
+    for &(sym, n) in &add {
+        let n = n.max(0);
         match els.iter_mut().find(|(s, _)| s == sym) {
-            Some(x) => x.1 = (x.1 .0.max(*n), x.1 .1.max(*n)),
-            None => els.push((sym.to_string(), (*n, *n))),
+            Some(x) => x.1 = (x.1 .0.max(n), x.1 .1.max(n)),
+            None if n > 0 || sym != "H" => els.push((sym.to_string(), (n, n))),
+            None => {}
         }
     }
     let par: Option<Formula> = match o.parent {
@@ -570,8 +533,9 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             .iter()
             .map(|bb| {
                 p.iter()
-                    .find(|(e, _)| e == bb)
-                    .map_or(0, |(_, c)| *c as i64)
+                    .filter(|(e, _)| base_of(e) == *bb)
+                    .map(|(_, c)| *c as i64)
+                    .sum()
             })
             .collect()
     });

@@ -1,7 +1,8 @@
 //! The native executor of `tp.network@1`: the network of the products (`rete/1`) of a `.mzfeat` with the blocks `tp/2` and `interp/1`. The rules are the
-//! transformation table of mzFinder; the engine is `mzlab_feat::network::network_text`, the one the `.wasm` `table` runs (`rete_build`).
+//! transformation table of mzFinder; `tp.scheme@1` draws them (`mzlab_feat::flow_scheme`, the text of the `.wasm` `flowtab`); the engine is `mzlab_feat::network::network_text`, the one the `.wasm` `table` runs (`rete_build`).
 
 use crate::flow::{read_one, write_made, FileRunner};
+use crate::flow_made::Made;
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
@@ -49,3 +50,35 @@ pub(crate) fn network_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     crate::flow_digl::pairnotes::print_json(&text);
     write_made(r, job, text, DataType::Transform)
 }
+
+/// `tp.scheme`: the arcs of the scheme as CSV and its figure as SVG, from the `.mzfeat` of a `tp.link`, the network and the levels when wired.
+pub(crate) fn scheme_job(r: &FileRunner, job: &Job) -> Result<Made> {
+    let tp = read_one(r, job, "tp")?;
+    let optional = |port: &str| -> Result<Option<Vec<u8>>> {
+        let wired = job.inputs.iter().any(|(p, v)| p == port && !v.is_empty());
+        Ok(wired
+            .then(|| read_one(r, job, port))
+            .transpose()?
+            .map(|f| f.1))
+    };
+    let (network, levels) = (optional("network")?, optional("levels")?);
+    let made = mzlab_feat::flow_scheme::scheme_texts(
+        &job.resolved.params,
+        &tp.1,
+        network.as_deref(),
+        levels.as_deref(),
+        RULES,
+    )?;
+    let keep = |end: &str, text: String| {
+        let out = r.work.join(format!("{}.{end}", job.instance.id));
+        crate::flow_out::lock::put(&out, text)?;
+        r.keep(out, DataType::Report)
+    };
+    let mut m = Made::new("arcs", keep("csv", made.csv)?);
+    m.extra = Some(("figure", keep("svg", made.svg)?));
+    Ok(m)
+}
+
+#[cfg(test)]
+#[path = "flow_scheme_tests.rs"]
+mod scheme_tests;

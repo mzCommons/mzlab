@@ -1,0 +1,4 @@
+{
+  "draw.side.count": "Draw molecule panel heading. {n} is the number of selected molecules.",
+  "draw.side.select": "Accessible name of a button in the Draw selection list. {name} is the molecule name or formula."
+}

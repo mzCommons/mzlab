@@ -194,7 +194,9 @@ pub fn mobility_kind<R: ReadAt>(m: &mut Mzml<R>) -> Result<Option<&'static str>>
         if let Some(body) = span.and_then(|(a, b)| chunk.get(a..b)) {
             for (head, _) in arrays(body) {
                 for acc in head.split("accession=\"").skip(1) {
-                    if let Some(u) = crate::mzml::mobility_of(acc.split('"').next().unwrap_or("")) {
+                    let unit = acc.split("unitAccession=\"").nth(1).unwrap_or("");
+                    let of = |s: &'_ str| s.split('"').next().unwrap_or("").to_string();
+                    if let Some(u) = crate::mzml::mobility_of_array(&of(acc), &of(unit)) {
                         return Ok(Some(u));
                     }
                 }
@@ -397,6 +399,9 @@ impl<R: ReadAt> Mzml<R> {
                         &tail[..tail.find("</software>").unwrap_or(tail.len())],
                         &mut name,
                     );
+                    if let Some(n) = params::unregistered(t, &cv[..head_end]) {
+                        name.insert(0, n);
+                    }
                     soft.push((v[..e2].to_string(), name.swap_remove(0)));
                 }
             }
@@ -488,6 +493,8 @@ pub fn analyzer_from_components(names: &[String]) -> String {
         "FTMS".into()
     } else if low.contains("time-of-flight") || low.contains("time of flight") {
         "TOFMS".into()
+    } else if low.contains(crate::scantable::IMAGE_CURRENT) {
+        "FTMS".into()
     } else if n_q >= 2 {
         "TQMS".into()
     } else if low.contains("ion trap") {

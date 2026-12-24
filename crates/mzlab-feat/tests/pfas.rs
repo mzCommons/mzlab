@@ -197,3 +197,72 @@ fn a_long_table_keeps_its_largest_ions_and_says_how_many_rows_it_has() {
     let bare = "id,mz,rt\n1,150.1234,1.0\n2,301.1234,3.0\n3,412.9664,5.0\n";
     assert_eq!(ids(&run(bare, 2.0)), ["1", "2"], "no area: the first rows");
 }
+
+const C13: f64 = 1.003_354_835_07;
+
+fn labelled_doc(table: &str, peaks: &[(f64, f32)], prec: f64) -> Value {
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(1).unwrap();
+    w.spectrum(&spec(0, 2, 5.0, Some(prec), peaks)).unwrap();
+    w.close_spectra().unwrap();
+    let m = w.finish().unwrap();
+    let text = pfas_text(&[], table.as_bytes(), &[("s.mzML", &m)], usize::MAX).unwrap();
+    parse(text.as_bytes()).unwrap()
+}
+
+#[test]
+fn a_labelled_standard_is_flagged_and_gets_no_unlabelled_formula() {
+    let heavy = PREC + 4.0 * C13;
+    let table = format!(
+        "id,mz,rt,datafile:s:area\n1,{PREC},5.0,1000\n2,{heavy},5.0,900\n3,462.9632,5.0,800\n"
+    );
+    let d = labelled_doc(
+        &table,
+        &[(anion(3), 100.0), (heavy - 43.98983 - C13, 80.0)],
+        heavy,
+    );
+    let rows = d.get("features").unwrap().arr();
+    let formula = |i: usize| rows[i].get("formula").and_then(Value::str);
+    assert_eq!((formula(0), formula(1)), (Some("C8F15O2"), None));
+    assert_eq!(formula(2), Some("C9F17O2"));
+    assert!(rows[0].get("labelled").is_none() && rows[2].get("labelled").is_none());
+    let l = rows[1].get("labelled").unwrap();
+    let signs: Vec<_> = l
+        .get("evidence")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect();
+    assert_eq!(signs, ["native", "loss_13CO2"]);
+    assert_eq!(f(l, "n13c"), 4.0);
+    assert_eq!(l.get("formula").and_then(Value::str), Some("[13C]4C4F15O2"));
+    assert_eq!(
+        l.get("native").unwrap().get("id").and_then(Value::str),
+        Some("1")
+    );
+    // what the search gives to that mass without a label
+    assert_eq!(l.get("instead_of").and_then(Value::str), Some("C8H4F15S"));
+}
+
+#[test]
+fn the_loss_of_13co2_is_enough_without_the_unlabelled_compound() {
+    let heavy = PREC + 4.0 * C13;
+    let table = format!("id,mz,rt\n2,{heavy},5.0\n");
+    let light = heavy - 43.98983;
+    let labelled = |peaks: &[(f64, f32)]| {
+        let d = labelled_doc(&table, peaks, heavy);
+        let row = d.get("features").unwrap().arr()[0].clone();
+        (
+            row.get("labelled").is_some(),
+            row.get("formula").and_then(Value::str).is_some(),
+        )
+    };
+    assert_eq!(labelled(&[(light - C13, 80.0)]), (true, false));
+    // the M+1 of an unlabelled acid loses mostly CO2
+    assert_eq!(
+        labelled(&[(light - C13, 10.0), (light, 80.0)]),
+        (false, true)
+    );
+    assert_eq!(labelled(&[(light, 80.0)]), (false, true));
+}

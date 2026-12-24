@@ -31,7 +31,7 @@ globalThis.window = globalThis; globalThis.CSS = { escape: s => s };
 globalThis.document = { getElementById: id => id === "fl-up" ? box : id === "flst" ? flst : null,
   querySelector: s => { const m = /^#fl-up \[data-up="(.*)"\]$/.exec(s); return m ? kids.find(k => k.dataset.up === m[1]) || null : null; } };
 globalThis.I18N = { t: k => k }; globalThis.EH = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-globalThis.ST = { files: [] }; globalThis.GORD = {}; globalThis.OPENNOW = { isOpen: () => false, busy: () => 1 };
+globalThis.ST = { files: [] }; globalThis.E = { files: [] }; globalThis.GORD = {}; globalThis.OPENNOW = { isOpen: () => false, busy: () => 1 };
 const a = { name: "a.mzML", state: "index", pc: 10 }, b = { name: "b.mzML", state: "read", pc: 0 };
 let done = 0;
 globalThis.CONVROWS = { rows: [a], rank: n => n === "a.mzML" ? 0 : 1, short: x => ({ txt: x.state, num: x.pc + "%" }), label: x => x.state + " " + x.pc,

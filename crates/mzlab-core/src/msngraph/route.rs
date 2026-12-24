@@ -2,7 +2,9 @@
 //! tree, the scans and their spectra become the `msn-graph/1`. Used by the `.wasm` module of the page and by the command line, so both
 //! write the same bytes.
 
-use super::{build, json, read, with_rules, Expectation, Graph, Input, Options, RuleParams};
+use super::{
+    build, json, read, with_adduct, with_rules, Expectation, Graph, Input, Options, RuleParams,
+};
 use crate::error::{Error, Result};
 use crate::idxread::Scan;
 use crate::json::parse;
@@ -51,7 +53,7 @@ fn choices(text: &str) -> Result<Vec<(f64, String)>> {
         .collect()
 }
 
-/// `[["loss_h2o","H2O",0], ...]`: the expectations of the structure (`Expectation`: rule, formula, 1 = ion), computed by the `.wasm` `msnregole`.
+/// `[["loss_h2o","H2O",0], ...]`: the expectations of the structure (`Expectation`: rule, formula, 1 = ion), computed by the `.wasm` `msngrafo`.
 fn attese(text: &str) -> Result<Vec<Expectation>> {
     let bad = || Error::new("err.request.badNumber").with("name", "expected");
     let v = parse(text.as_bytes()).map_err(|_| bad())?;
@@ -79,7 +81,7 @@ pub fn from_request(get: &dyn Fn(&str) -> Option<String>) -> Result<(Options, Gr
         evidence_min: number(get, "min_evidence", d.evidence_min as f64)? as usize,
         isotopi: get("isotopes").as_deref() == Some("1"),
         activation: text("activation"),
-        formula: text("formula"),
+        formula: text("formula").map(|f| with_adduct(&f, &text("adduct").unwrap_or_default())),
         smiles: text("smiles"),
         molfile: text("molfile"),
         choices: text("choices").map_or(Ok(vec![]), |t| choices(&t))?,
@@ -154,6 +156,16 @@ mod tests {
         assert_eq!(o.activation.as_deref(), Some("hcd"));
         assert_eq!(o.choices, [(195.0877, "C8H11N4O2+".to_string())]);
         assert_eq!((r.tol, r.energies), (Tol::Ppm(10.0), false));
+    }
+
+    #[test]
+    fn a_neutral_formula_takes_the_adduct_of_the_request() {
+        let formula = |q| con(q).unwrap().0.formula;
+        let neutral = formula("formula=C8H10N4O2&adduct=%5BM%2BNa%5D%2B");
+        assert_eq!(neutral.as_deref(), Some("C8H10N4O2 [M+Na]+"));
+        let ion = formula("formula=C8H11N4O2%2B&adduct=%5BM%2BNa%5D%2B");
+        assert_eq!(ion.as_deref(), Some("C8H11N4O2+"));
+        assert_eq!(formula("adduct=%5BM%2BNa%5D%2B"), None);
     }
 
     #[test]

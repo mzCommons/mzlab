@@ -4,12 +4,14 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SPECTRUM_DAMAGED,
-    TRUNCATED,
+    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SHIMADZU_PROFILE,
+    SPECTRUM_DAMAGED, TRUNCATED,
 };
 
 use super::load::Fam;
-use super::{meta, mrm, rec, refusal, ShimadzuReader, F32_EXACT};
+use mzlab_core::wiff::dad::DadData;
+
+use super::{meta, mrm, pda, rec, refusal, ShimadzuReader, F32_EXACT};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -22,19 +24,22 @@ impl Reader for ShimadzuReader {
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
         let cause = if self.cut {
             TRUNCATED
+        } else if self.d.profiles == bad {
+            SHIMADZU_PROFILE
         } else {
             SPECTRUM_DAMAGED
         };
         let (lost, total) = self.streams;
-        Ok(match (bad, n) {
+        let l = match (bad, n) {
             (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
             // the records of a triple quadrupole are MRM cycles, some of them scans
-            (_, n) if n == 0 || self.fam == Fam::Tlm => {
+            (_, n) if (n == 0 && self.d.profiles == 0) || self.fam == Fam::Tlm => {
                 Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
             }
             _ => Losses::of(n + bad, n, cause),
-        })
+        };
+        Ok(pda::told(l, self.uv.as_ref(), self.cut))
     }
 
     /// The records of a copy cut short that lie past its end (they are the unreadable ones: the directory and the streams the index needs are whole).
@@ -50,7 +55,7 @@ impl Reader for ShimadzuReader {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED};
         &[
             ("oven and injector programs, GCMS Configuration, embedded .qgm method, Status curves, MS Status Data, Mass Parameters", NOT_DECODED),
-            ("UV (LSS Raw Data, PDA 3D Raw Data)", NOT_DECODED),
+            ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
             ("operator, computer, paths and file names", IDENTITY),
         ]
     }
@@ -84,11 +89,11 @@ impl Reader for ShimadzuReader {
                 p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
             }
             None => ascending(
+                // an unused channel of a SIM record is a point at m/z 0: `scans` leaves it out of the range too
                 (0..f.npk)
-                    .map(|j| {
-                        let (mz, _, y) = rec::point(r, &f, j);
-                        (f64::from(mz) / 20.0, y)
-                    })
+                    .map(|j| rec::point(r, &f, j))
+                    .filter(|p| p.0 > 0)
+                    .map(|(mz, _, y)| (f64::from(mz) / 20.0, y))
                     .collect(),
             ),
         };
@@ -161,6 +166,11 @@ impl Reader for ShimadzuReader {
             .find(|h| h.id == id)
             .cloned()
             .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.uv.as_ref().map(|p| p.data.clone()))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

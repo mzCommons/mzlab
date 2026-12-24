@@ -100,7 +100,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `pda_peaks` of the item `item` (`name` or `name#tag`), the matrix read from the file itself: the entry of the site and of the app. A part of a mixed file has no PDA of its own
-    /// (`err.route.unavailable`, as `delay_item`).
+    /// (`err.route.unavailable`).
     pub fn pda_peaks_item<M: ReadAt>(
         &mut self,
         m: &mut Mzml<M>,
@@ -117,7 +117,14 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// The scan nearest to `ms` and its strongest ions, with the warnings of the choice: a time outside the scans, or an empty scan, gives no ions and says why.
-    fn ions_at(&mut self, times: &[f64], ms: f64, mo: &MsOpts) -> Result<Taken> {
+    /// The spectrum is asked with the file at hand: the index alone does not answer one scan of a high-resolution centroid file.
+    fn ions_at<M: ReadAt>(
+        &mut self,
+        m: &mut Mzml<M>,
+        times: &[f64],
+        ms: f64,
+        mo: &MsOpts,
+    ) -> Result<Taken> {
         if times.is_empty() {
             return Ok((None, Vec::new(), Vec::new()));
         }
@@ -126,7 +133,9 @@ impl<R: ReadAt> Routes<R> {
         };
         let q = Query::parse(&format!("rt0={0}&rt1={0}&level={1}", pk.rt, mo.level));
         let ions = top_ions(
-            &self.handle("/api/spectrum", &q)?.unwrap_or_default(),
+            &self
+                .mzml_route("/api/spectrum", &q, &mut m.r)?
+                .unwrap_or_default(),
             mo.top,
         );
         let mut warn: Vec<&'static str> = pk.warnings.clone();
@@ -168,7 +177,7 @@ impl<R: ReadAt> Routes<R> {
                 o.raw(",");
             }
             let ms = p.rt_min + off.min;
-            let (pick, ions, warn) = self.ions_at(&times, ms, mo)?;
+            let (pick, ions, warn) = self.ions_at(m, &times, ms, mo)?;
             write_peak(&mut o, k, p, ms, pick.as_ref(), &ions, &warn);
         }
         o.raw("],\"trace\":");
@@ -257,7 +266,7 @@ fn write_peak(
         o.raw(if i > 0 { ",{\"mz\":" } else { "{\"mz\":" })
             .num(round(*mz, 4))
             .raw(",\"y\":")
-            .num(round(*y, 1));
+            .num(crate::smallint::rounded_one(*y));
         o.raw(",\"rel\":")
             .num(if base > 0.0 {
                 (y / base * 1e4).round() / 100.0

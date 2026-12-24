@@ -20,7 +20,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--probe` | string | scans read |
-| `--offset-ion` | string | offset ion |
+| `--offset-ion` | string | ion |
 | `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -94,7 +94,7 @@ mzlab-cli raw log FILE --series ID [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--series` | string | status:... or trailer:... |
+| `--series` | string | status:, device: or trailer:... |
 | `--out` | path | output file |
 
 Output: JSON, schema `raw-log/1`.
@@ -105,7 +105,7 @@ See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
 ## `raw events`
 
-Instrument warnings, errors, run states.
+Instrument events.
 
 ```
 mzlab-cli raw events FILE [--sample ID] [--out PATH]
@@ -142,17 +142,17 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 |---|---|---|
 | `--mz` | list | m/z |
 | `--rt` | string | min: A,B or A |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | scan type |
+| `--scan-type` | string | type |
 
 Output: JSON, schema `raw-xic/1`.
 
@@ -175,18 +175,18 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--side` | string | min side width, min |
-| `--gap` | string | window-side gap, min |
-| `--bin` | string | bins: nominal or 0.1 |
-| `--mz-range` | string | m/z range LO,HI |
-| `--top` | string | bins kept by net, 0 all |
-| `--channel` | string | channel id |
+| `--side` | string | side width, min |
+| `--gap` | string | side gap, min |
+| `--bin` | string | nominal or 0.1 |
+| `--mz-range` | string | m/z range |
+| `--top` | string | by net, 0 all |
+| `--channel` | string | id |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--full` | path | all parts + SHA-256 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -207,28 +207,30 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 
 | Argument | Kind | Required |
 |---|---|---|
-| `list|spectrum|xic|find|checks` | value | yes |
+| `list\|spectrum\|xic\|find\|checks` | value | yes |
 | `FILE` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--precursor` | string | m/z |
-| `--product` | list | product m/z list |
+| `--product` | list | m/z list |
 | `--loss` | list | Da or formula |
-| `--formula` | list | start ion formula |
+| `--formula` | list | ion formula |
 | `--rt` | string | min: A,B or A |
 | `--tol` | string | 10ppm or 0.2da |
 | `--ppm` | string | ppm |
-| `--ce` | string | collision energy, eV |
-| `--top` | string | bins kept by net, 0 all |
-| `--bin` | string | bins: nominal or 0.1 |
-| `--da` | string | tolerance, Da |
+| `--ce` | string | CE, eV |
+| `--top` | string | by net, 0 all |
+| `--bin` | string | nominal or 0.1 |
+| `--da` | string | Da |
 | `--set` | set | NAME=VALUE |
 | `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
+| `--ion` | string | xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too |
+| `--points` | bool | every trace point |
 
 Output: JSON, schema `raw-ms2/1`.
 
@@ -278,7 +280,7 @@ mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--md` | string | mass defect window LO-HI |
+| `--md` | string | mass defect LO-HI |
 | `--mz` | string | m/z |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
@@ -308,11 +310,11 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--formula` | string | start ion formula |
+| `--formula` | string | ion formula |
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
-| `--bin` | string | bins: nominal or 0.1 |
+| `--bin` | string | nominal or 0.1 |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
@@ -342,14 +344,14 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--mz-range` | string | m/z range LO,HI |
+| `--mz-range` | string | m/z range |
 | `--list` | path | list names |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--limit` | string | max rows (50) |
+| `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -380,7 +382,7 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--dry-run` | bool | check only |
-| `--da` | string | tolerance, Da |
+| `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |

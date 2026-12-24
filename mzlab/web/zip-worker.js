@@ -15,7 +15,7 @@ const refuse = detail => JSON.stringify({ error_key: "err.run.input", params: { 
 function writeAll(ah, b, at) {
   for (let done = 0; done < b.length;) {
     const n = ah.write(b.subarray(done), { at: at + done });
-    if (!n) throw new Error("storage full");
+    if (!Number.isInteger(n) || n <= 0 || n > b.length - done) throw new Error("storage full");
     done += n;
   }
 }
@@ -49,7 +49,9 @@ async function run(m) {
     const doc = mod.unzip(m.blob.size, read, sink, m.max, true, false);
     const files = [];
     for (const s of slots.values()) {
-      s.ah.flush(); s.ah.close();
+      s.ah.flush();
+      if (s.ah.getSize() !== s.at) throw new Error("storage full");
+      s.ah.close();
       files.push([s.name, await (await dir.getFileHandle(s.tmp)).getFile()]);
     }
     slots.clear();

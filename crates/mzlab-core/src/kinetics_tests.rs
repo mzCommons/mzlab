@@ -1,7 +1,8 @@
-//! `fit_decay` and `fit_consecutive` against the grid search as it was before it kept its buffers (one `Vec` per profile and per sum,
-//! the first grid rebuilt for every resample): the same bits for the scale, the constant, the sse and the bootstrap interval.
+//! `fit_decay` and `fit_consecutive` against a plain grid search (three grids for the decay, one of 500 constants for `k2`): never a worse
+//! sse, and the constant beside the one of the grid. Then exact data, late series and uneven times.
 
 use super::*;
+use crate::tracestat::linspace;
 
 fn old_best(
     ks: &[f64],
@@ -55,33 +56,6 @@ fn old_shape(t: &[f64], k1: f64, k2: f64) -> Vec<f64> {
         .collect()
 }
 
-fn old_boot(
-    y: &[f64],
-    fit: &[f64],
-    n_boot: usize,
-    seed: u32,
-    solve: &dyn Fn(&[f64]) -> f64,
-) -> [f64; 2] {
-    let res: Vec<f64> = y.iter().zip(fit).map(|(a, b)| a - b).collect();
-    let mut rng = Pcg64::new(seed);
-    let ks: Vec<f64> = (0..n_boot)
-        .map(|_| {
-            let yb: Vec<f64> = rng
-                .choice_replace(res.len(), res.len())
-                .iter()
-                .zip(fit)
-                .map(|(&i, f)| f + res[i])
-                .collect();
-            solve(&yb)
-        })
-        .collect();
-    [percentile(&ks, 2.5), percentile(&ks, 97.5)]
-}
-
-fn bits(v: &[f64]) -> Vec<u64> {
-    v.iter().map(|x| x.to_bits()).collect()
-}
-
 fn ci(v: &Value, k: &str) -> Vec<f64> {
     match v.get(k) {
         Some(Value::Arr(a)) => a.iter().map(|x| x.f64().unwrap_or(f64::NAN)).collect(),
@@ -132,34 +106,32 @@ fn series() -> Vec<(Vec<f64>, Vec<f64>)> {
 }
 
 #[test]
-fn the_fits_keep_their_bits() {
+fn the_fits_are_never_worse_than_the_grid_and_stay_beside_it() {
+    let beside = |k: f64, grid: f64| (k - grid).abs() <= 0.05 * grid;
     for (t, y) in series() {
-        let (a, k, sse) = old_decay(&t, &y);
-        let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
-        let want = old_boot(&y, &fit, 20, 3, &|yb| old_decay(&t, yb).1);
+        let mut times = t.clone();
+        times.sort_by(f64::total_cmp);
+        times.dedup();
+        let any = times.len() < 3; // many constants fit one or two times exactly
+        let (_, k, sse) = old_decay(&t, &y);
         let got = fit_decay(&t, &y, 20, 3);
-        let what = format!("decay, t {t:?} y {y:?}");
-        assert_eq!(
-            bits(&[get(&got, "A"), get(&got, "k"), get(&got, "sse")]),
-            bits(&[a, k, sse]),
-            "{what}"
+        let what = format!("t {t:?} y {y:?}");
+        let room = 1e-20 * sum_sq(y.iter().copied());
+        assert!(
+            get(&got, "sse") <= sse * (1.0 + 1e-9) + room,
+            "decay {what}"
         );
-        assert_eq!(bits(&ci(&got, "k_ci")), bits(&want), "{what}");
+        assert!(
+            any || beside(get(&got, "k"), k),
+            "decay {} {k} {what}",
+            get(&got, "k")
+        );
         for k1 in [0.02, 1.5] {
-            let k2s = rate_grid(&t, 500);
-            let solve = |yy: &[f64]| old_best(&k2s, yy, &|k2| old_shape(&t, k1, k2), true);
-            let (s, k2, sse) = solve(&y);
-            let fit: Vec<f64> = old_shape(&t, k1, k2).iter().map(|v| s * v).collect();
-            let want = old_boot(&y, &fit, 8, 5, &|yb| solve(yb).1);
+            let (_, k2, sse) = old_best(&rate_grid(&t, 500), &y, &|k2| old_shape(&t, k1, k2), true);
             let (o, sse_out) = fit_consecutive(&t, &y, k1, 8, 5);
-            let got = o.done();
-            let what = format!("formation-decay k1 {k1}, t {t:?} y {y:?}");
-            assert_eq!(
-                bits(&[get(&got, "s"), get(&got, "k2"), get(&got, "sse"), sse_out]),
-                bits(&[s, k2, sse, sse]),
-                "{what}"
-            );
-            assert_eq!(bits(&ci(&got, "k2_ci")), bits(&want), "{what}");
+            let got = get(&o.done(), "k2");
+            assert!(sse_out <= sse * (1.0 + 1e-9) + room, "k1 {k1} {what}");
+            assert!(any || beside(got, k2), "k1 {k1}: {got} {k2} {what}");
         }
     }
 }
@@ -196,4 +168,56 @@ fn a_series_that_starts_late_has_the_rate_of_the_same_series_from_zero() {
     let t = [1440.0, 1445.0, 1450.0, 1460.0, 1500.0];
     let f = fit_decay(&t, &first_order(&t, 0.3), 20, 0);
     assert!((get(&f, "k") / 0.3 - 1.0).abs() < 1e-3, "{}", get(&f, "k"));
+}
+
+/// k1 = 0.6 from 1440 min: `A` at time 0 was e^864 (null in JSON) and the product, fitted on underflowed exponentials, had k2 0.028.
+#[test]
+fn a_late_series_counts_from_its_first_time_and_says_so() {
+    let t = [1440.0, 1445.0, 1450.0, 1460.0, 1500.0];
+    let f = fit_decay(&t, &first_order(&t, 0.6), 20, 0);
+    assert!((get(&f, "A") / 1e5 - 1.0).abs() < 1e-3, "{}", get(&f, "A"));
+    assert_eq!(get(&f, "t_zero"), 1440.0);
+    let from: Vec<f64> = t.iter().map(|x| x - 1440.0).collect();
+    let mut y = Vec::new();
+    consecutive_shape(&from, 0.6, 0.2, &mut y);
+    let (late, _) = fit_consecutive(&t, &y, 0.6, 8, 0);
+    let (zero, _) = fit_consecutive(&from, &y, 0.6, 8, 0);
+    let (late, zero) = (late.done(), zero.done());
+    assert!((get(&late, "k2") / 0.2 - 1.0).abs() < 0.02);
+    for k in ["s", "k2", "sse"] {
+        assert_eq!(get(&late, k), get(&zero, k), "{k}");
+    }
+    assert_eq!(get(&late, "t_max"), 1440.0 + get(&zero, "t_max"));
+    assert!(zero.get("t_zero").is_none());
+    // a series that starts a little after 0 keeps the clock of its times
+    let f = fit_decay(&[10.0, 20.0, 40.0], &[50.0, 25.0, 6.25], 8, 0);
+    assert!(f.get("t_zero").is_none() && (get(&f, "A") - 100.0).abs() < 0.5);
+}
+
+/// Exact data: the interval had both bounds on one point of the grid, 3e-5 below the true rate (#6943); k2 came in steps of 2 %.
+#[test]
+fn exact_data_give_the_exact_constants_inside_their_intervals() {
+    let t: Vec<f64> = (0..12).map(f64::from).collect();
+    let inside = |v: &Value, key: &str, k: f64| {
+        let ci = v.get(key).unwrap().arr();
+        let (a, b) = (ci[0].f64().unwrap(), ci[1].f64().unwrap());
+        assert!(a < k && k < b && b - a < 1e-6 * k, "{key} {a} {b}");
+    };
+    for k in [0.2, 0.0713, 1.37] {
+        let y: Vec<f64> = t.iter().map(|x| 1e5 * libm::exp(-k * x)).collect();
+        let v = fit_decay(&t, &y, 250, 123);
+        assert!((get(&v, "k") / k - 1.0).abs() < 1e-10);
+        inside(&v, "k_ci", k);
+    }
+    for k2 in [0.1, 0.4567, 0.2, 0.20001] {
+        let mut y = Vec::new();
+        consecutive_shape(&t, 0.2, k2, &mut y);
+        let v = fit_consecutive(&t, &y, 0.2, 250, 123).0.done();
+        assert!(
+            (get(&v, "k2") / k2 - 1.0).abs() < 1e-9,
+            "{k2} {}",
+            get(&v, "k2")
+        );
+        inside(&v, "k2_ci", k2);
+    }
 }

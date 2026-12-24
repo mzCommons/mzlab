@@ -30,7 +30,9 @@ def work(tmp_path_factory):
     with_sciex(d)   # the engine has no .wiff reader: the `sciex` module opens the pair
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_cromatogrammi.py"), str(d / "in")], check=True, capture_output=True)
     for n in PAIRS:
-        run(str(cli_bin()), "file", "convert", str(d / "in" / f"{n}.wiff"), "--out", str(d / "cli"))
+        # the scan experiment of `fsmrm` has no mass table: the transitions of the experiment after it keep their masses
+        cli = subprocess.run([str(cli_bin()), "file", "convert", str(d / "in" / f"{n}.wiff"), "--out", str(d / "cli")], cwd=ROOT, capture_output=True, encoding="utf-8")
+        assert (cli.returncode, "warn.wiff.noMasses" in cli.stderr) == (0, False), cli.stderr
         run("node", str(ROOT / "tests" / "mzml_nativo_node.js"), str(d / "eng"), str(d / f"{n}.mzML"), "0", str(d / "in" / f"{n}.wiff"), str(d / "in" / f"{n}.wiff.scan"))
     return d
 
@@ -69,7 +71,7 @@ MODULE = {"variante": ["TIC", "BPC"], "MS3": ["TIC"], "NL": ["TIC", "BPC"], "MRM
 @pytest.fixture(scope="module")
 def module(tmp_path_factory):
     d = tmp_path_factory.mktemp("cromatogrammi_modulo")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex-cold")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("-p", "mzlab-cli")
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(d / "in")], check=True, capture_output=True)
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_modes.py"), str(d)], check=True, capture_output=True)

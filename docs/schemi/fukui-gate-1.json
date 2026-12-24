@@ -24,6 +24,13 @@
       "items": {
         "type": "number"
       }
+    },
+    "bonds": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Rows of 3: atom, atom, order (4 = aromatic). For the picture."
     }
   }
 }

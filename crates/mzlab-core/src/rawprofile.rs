@@ -1,12 +1,20 @@
 //! `raw profile` (`raw-profile/1`, `docs/agenti/raw-profile.md`): how one mass changes with time in each series. It reads the `raw xic` rows of the
 //! files (never measures again), orders them by the `samples/1` time of each file and names the shape of each series (absent, sporadic, flat,
 //! rise, decay, rise_fall, irregular) with the numbers and thresholds that decided it (`shape_rule`). The CLI, the app (op `rawprofile`) and
-//! the lazy `.wasm` `rawprofile` all call `profile`, so their bytes are one.
+//! the lazy `.wasm` `raw` all call `profile`, so their bytes are one.
 
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
 use crate::routes::Query;
 use crate::samples::Sample;
+
+#[path = "rawprofile_match.rs"]
+mod matching;
+#[path = "rawprofile_shape.rs"]
+mod shape;
+
+use matching::{match_files, Found};
+pub use shape::{classify, levels, spearman, Class, Levels};
 
 pub const SCHEMA: &str = "raw-profile/1";
 
@@ -101,9 +109,10 @@ impl Ask {
     }
 }
 
-/// One file's `raw xic` answer: its name, the members of its sample (`scan_time_s`, `ion_quantum`) and its row of the mass.
+/// One file's `raw xic` answer: its name, its SHA-256 when known (two files of one name are told apart by it), the members of its sample (`scan_time_s`, `ion_quantum`) and its row of the mass.
 pub struct In<'a> {
     pub file: &'a str,
+    pub sha256: Option<&'a str>,
     pub members: &'a Value,
     pub row: &'a Value,
 }
@@ -130,15 +139,6 @@ fn group_of(s: &Sample) -> (&str, &str) {
     (role, s.series.as_str())
 }
 
-/// The sample of `file`: the same name, or the same last path part.
-fn sample_of<'a>(samples: &'a [Sample], file: &str) -> Option<&'a Sample> {
-    let base = |p: &str| p.rsplit(['/', '\\']).next().unwrap_or(p).to_string();
-    samples
-        .iter()
-        .find(|s| s.file == file)
-        .or_else(|| samples.iter().find(|s| base(&s.file) == base(file)))
-}
-
 fn warn(key: &str, file: &str) -> String {
     let mut o = Out::default();
     o.raw("{\"key\":")
@@ -153,154 +153,15 @@ fn num(v: &Value, k: &str) -> Option<f64> {
     v.get(k).and_then(|x| x.f64())
 }
 
-/// Average ranks (ties share their mean rank), 1-based.
-fn ranks(y: &[f64]) -> Vec<f64> {
-    let mut idx: Vec<usize> = (0..y.len()).collect();
-    crate::sortc::slice_by(&mut idx, |a, b| y[*a].total_cmp(&y[*b]));
-    let mut r = vec![0.0; y.len()];
-    let mut k = 0;
-    while k < idx.len() {
-        let mut e = k;
-        while e + 1 < idx.len() && y[idx[e + 1]] == y[idx[k]] {
-            e += 1;
-        }
-        let mean = (k + e) as f64 / 2.0 + 1.0;
-        for &j in &idx[k..=e] {
-            r[j] = mean;
-        }
-        k = e + 1;
+/// The area of one ion: the quantum over one scan. With `fill_ref_ms` (trap scans filled for different times) an ion of each scan has its own cps,
+/// so it is the area of the row over its ions; none without ions.
+fn area_per_count(row: &Value, members: &Value) -> Option<f64> {
+    let q = members.get("ion_quantum")?;
+    if q.get("fill_ref_ms").is_some() {
+        let per = num(row, "area")? / num(row, "counts_net").filter(|&n| n > 0.0)?;
+        return Some(per).filter(|&p| p > 0.0);
     }
-    r
-}
-
-/// Spearman's rho of `y` against its order (Pearson on average ranks); None under 3 points or with every value equal.
-pub fn spearman(y: &[f64]) -> Option<f64> {
-    let n = y.len();
-    if n < 3 {
-        return None;
-    }
-    let (a, b) = ((1..=n).map(|i| i as f64).collect::<Vec<_>>(), ranks(y));
-    let m = (n as f64 + 1.0) / 2.0;
-    let (mut sab, mut saa, mut sbb) = (0.0, 0.0, 0.0);
-    for i in 0..n {
-        let (da, db) = (a[i] - m, b[i] - m);
-        sab += da * db;
-        saa += da * da;
-        sbb += db * db;
-    }
-    (sbb > 0.0).then(|| sab / (saa * sbb).sqrt())
-}
-
-fn median(mut v: Vec<f64>) -> Option<f64> {
-    crate::sortc::slice_by(&mut v, f64::total_cmp);
-    let n = v.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            v[n / 2]
-        } else {
-            (v[n / 2 - 1] + v[n / 2]) / 2.0
-        }
-    })
-}
-
-/// The class of one series from its values `y` (0 for a point that is not a `peak`) and which points are `peak`, with the evidence and the rule.
-pub struct Class {
-    pub shape: &'static str,
-    pub rule: String,
-    pub rho: Option<f64>,
-    pub max: Option<f64>,
-    pub max_at: Option<usize>,
-    pub first_frac: Option<f64>,
-    pub last_frac: Option<f64>,
-    pub max_min_ratio: Option<f64>,
-    pub fold_per_step: Option<f64>,
-}
-
-fn r4(x: f64) -> f64 {
-    round(x, 4)
-}
-
-/// The evidence of a series with at least one peak: max, its point, the ends as shares of it and max/min over the peaks.
-fn evidence(y: &[f64], peak: &[bool], c: &mut Class) {
-    let n = y.len();
-    let mx = y.iter().copied().fold(f64::MIN, f64::max);
-    let mn = (0..n)
-        .filter(|&i| peak[i])
-        .map(|i| y[i])
-        .fold(f64::MAX, f64::min);
-    c.max = Some(mx);
-    c.max_at = y.iter().position(|v| *v == mx);
-    if mx > 0.0 {
-        c.first_frac = Some(r4(y[0] / mx));
-        c.last_frac = Some(r4(y[n - 1] / mx));
-    }
-    c.max_min_ratio = (mn > 0.0).then(|| r4(mx / mn));
-}
-
-/// The text of a number that may be missing.
-fn or_na(v: Option<f64>) -> String {
-    v.map_or("n/a".to_string(), |r| r.to_string())
-}
-
-pub fn classify(y: &[f64], peak: &[bool], s: &Shape) -> Class {
-    let (n, k) = (y.len(), peak.iter().filter(|p| **p).count());
-    let mut c = Class {
-        shape: "absent",
-        rule: String::new(),
-        rho: spearman(y).map(r4),
-        max: None,
-        max_at: None,
-        first_frac: None,
-        last_frac: None,
-        max_min_ratio: None,
-        fold_per_step: None,
-    };
-    let head = format!("peak at {k} of {n} points");
-    if k == 0 {
-        c.rule = format!("{head} -> absent");
-        return c;
-    }
-    evidence(y, peak, &mut c);
-    if 2 * k < n && !(1..n).any(|i| peak[i] && peak[i - 1]) {
-        c.shape = "sporadic";
-        c.rule = format!("{head} (fewer than half), none next to another -> sporadic");
-        return c;
-    }
-    let (first, last) = (c.first_frac.unwrap_or(0.0), c.last_frac.unwrap_or(0.0));
-    let (end, at, rho) = (r4(1.0 - s.end_frac), c.max_at.unwrap_or(0), or_na(c.rho));
-    let ratio = c.max_min_ratio.unwrap_or(f64::INFINITY);
-    (c.shape, c.rule) = if k == n && ratio <= s.flat_ratio {
-        (
-            "flat",
-            format!(
-                "{head}; max/min {ratio} <= flat_ratio {} -> flat",
-                s.flat_ratio
-            ),
-        )
-    } else if c.rho.is_some_and(|r| r >= s.rho_min) && last >= end {
-        (
-            "rise",
-            format!(
-                "{head}; rho {rho} >= rho_min {}; last {last} of max >= 1 - end_frac {end} -> rise",
-                s.rho_min
-            ),
-        )
-    } else if c.rho.is_some_and(|r| r <= -s.rho_min) && first >= end {
-        let folds = (1..n)
-            .filter(|&i| y[i] > 0.0 && y[i - 1] > 0.0)
-            .map(|i| y[i - 1] / y[i])
-            .collect();
-        c.fold_per_step = median(folds).map(r4);
-        ("decay", format!("{head}; rho {rho} <= -rho_min -{}; first {first} of max >= 1 - end_frac {end} -> decay", s.rho_min))
-    } else if at > 0 && at + 1 < n && first < s.inner_frac && last < s.inner_frac {
-        ("rise_fall", format!("{head}; max at inner point {}; first {first} and last {last} of max < inner_frac {} -> rise_fall", at + 1, s.inner_frac))
-    } else {
-        ("irregular", format!(
-            "{head}; max/min {} (flat needs a peak at every point and <= {}); rho {rho} (rise and decay need |rho| >= {} with the end at >= {end} of max: first {first}, last {last}); max at point {} (rise_fall needs it inner with both ends < {}) -> irregular",
-            or_na(c.max_min_ratio), s.flat_ratio, s.rho_min, at + 1, s.inner_frac
-        ))
-    };
-    c
+    Some(num(q, "cps")? * num(members, "scan_time_s")?)
 }
 
 /// One row of a series: where the file sits, its verdict and value, the counting sigma and the upper limit (area only).
@@ -312,12 +173,10 @@ fn row_json(x: &In, s: &Sample, (role, name): (&str, &str), ask: &Ask) -> (Strin
         .and_then(|v| v.str())
         .unwrap_or("no_data");
     let value = num(row, qk);
-    let q = m.get("ion_quantum").and_then(|v| num(v, "cps"));
     let sigma = num(row, "counts_sigma")
-        .zip(q)
-        .zip(num(m, "scan_time_s"))
+        .zip(area_per_count(row, m))
         .filter(|_| ask.area)
-        .map(|((c, q), dt)| round(c * q * dt, 3));
+        .map(|(c, a)| round(c * a, 3));
     let ul = num(row, "ul_area").filter(|_| ask.area && verdict == "nothing");
     let mut o = Out::default();
     o.raw("{\"series\":").str(name).raw(",\"role\":").str(role);
@@ -369,7 +228,12 @@ fn series_json(
         peak.push(is_peak);
         xs.push(x_of(p));
     }
-    let c = classify(&y, &peak, &ask.s);
+    let l = levels(&xs, &y, &peak, timed);
+    let c = classify(&l, peak.iter().all(|p| *p), &ask.s);
+    let max_x = c
+        .max_at
+        .and_then(|m| l.of.iter().position(|k| *k == m))
+        .map(|i| xs[i]);
     let mut o = Out::default();
     o.raw("{\"series\":").str(g.1).raw(",\"role\":").str(g.0);
     o.raw(",\"x\":")
@@ -385,7 +249,7 @@ fn series_json(
         .raw(",\"shape_rule\":")
         .str(&c.rule);
     o.raw(",\"rho\":").opt(c.rho).raw(",\"max\":").opt(c.max);
-    o.raw(",\"max_at\":").opt(c.max_at.map(|i| xs[i]));
+    o.raw(",\"max_at\":").opt(max_x);
     o.raw(",\"first_frac\":")
         .opt(c.first_frac)
         .raw(",\"last_frac\":")
@@ -403,10 +267,17 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
     let mut warnings = Vec::new();
     // series in the order of their first file
     let mut groups: Vec<((&str, &str), Vec<Point>)> = Vec::new();
-    for (i, x) in ins.iter().enumerate() {
-        let Some(s) = sample_of(samples, x.file) else {
-            warnings.push(warn("warn.raw.profile.notInSamples", x.file));
-            continue;
+    for (i, (x, found)) in ins.iter().zip(match_files(ins, samples)).enumerate() {
+        let s = match found {
+            Found::One(s) => s,
+            Found::None => {
+                warnings.push(warn("warn.raw.profile.notInSamples", x.file));
+                continue;
+            }
+            Found::Many => {
+                warnings.push(warn("warn.raw.profile.sameName", x.file));
+                continue;
+            }
         };
         let g = group_of(s);
         match groups.iter_mut().find(|(k, _)| *k == g) {
@@ -433,9 +304,9 @@ pub fn profile(ins: &[In], samples: &[Sample], ask: &Ask) -> Done {
     }
 }
 
-/// The site and app entry: `answers` = `[{"file", "answer"}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
+/// The site and app entry: `answers` = `[{"file", "answer", "sha256"?}]` with each `answer` the `/api/rawxic` text of one sample (one mass), `samples` a
 /// `samples/1` text, `query` the `Ask` keys; the `raw-profile/1` document without the CLI's `query`, `files` and `provenance`. `figure=1` is checked
-/// here and drawn by `route_text` (app) or by `figure_text` in the `.wasm` `rawiso` (site), so the `.wasm` `rawprofile` links no drawing code.
+/// here and drawn by `route_text` (app) or by `figure_text` (site).
 pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
     let ask = Ask::of(&Query::parse(query))?;
     let cs = crate::samples::from_json(samples.as_bytes())?;
@@ -450,6 +321,7 @@ pub fn route_json(answers: &str, samples: &str, query: &str) -> Result<String> {
         match ans.get("rows").map(|r| r.arr()) {
             Some([row]) => ins.push(In {
                 file,
+                sha256: a.get("sha256").and_then(|h| h.str()),
                 members: ans,
                 row,
             }),

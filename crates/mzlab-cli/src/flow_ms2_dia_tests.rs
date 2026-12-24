@@ -165,6 +165,24 @@ fn dia_pseudo_spectra_have_the_fragments_of_each_feature() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The charge of the row is in its record; a row of unknown charge has none.
+#[test]
+fn dia_pseudo_spectra_carry_the_charge_of_the_row() {
+    let dir = fixture("ms2diacharge");
+    std::fs::write(dir.join("dia.mzML"), dia_mzml()).unwrap();
+    let table = "id,mz,rt,charge\nf1,130,0.5,2\nf2,170,1.0,0\nf3,250,0.75,\n";
+    std::fs::write(dir.join("feat.csv"), table).unwrap();
+    let mgf = run(&dir, r#"{"dia_pseudo":true}"#, true);
+    assert_eq!(mgf.matches("BEGIN IONS").count(), 3, "{mgf}");
+    assert_eq!(mgf.matches("CHARGE=").count(), 1, "{mgf}");
+    let first = mgf.split("END IONS").next().unwrap();
+    assert!(
+        first.contains("SPECTRUMID=f1\n") && first.contains("CHARGE=2+\n"),
+        "{mgf}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Without `dia_pseudo` the DIA scans are written as they always were: the same bytes with the parameter absent or false.
 #[test]
 fn without_dia_pseudo_the_output_is_unchanged() {
@@ -217,5 +235,107 @@ fn dda_output_has_the_same_hash() {
             "{params}"
         );
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// After `spectra.centroid` the spectra keep the name of the source file, not of the file that step wrote: the text is the one of the file read directly.
+#[test]
+fn the_spectra_after_the_centroid_step_keep_the_name_of_the_source() {
+    let dir = fixture("ms2_after_centroid");
+    std::fs::write(dir.join("dda.mzML"), super::dda_mzml()).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"dda.mzML","type":"mzml"}],"steps":[{"id":"cen","step":"spectra.centroid@1","in":{"source":["file:dda.mzML"]}},{"id":"own","step":"spectra.ms2@1","in":{"source":["file:dda.mzML"]}},{"id":"s","step":"spectra.ms2@1","in":{"source":["cen.mzml"]}}]}"#;
+    crate::flow::run_plan(plan.as_bytes(), &dir, &dir.join("work"), 1, None).unwrap();
+    let text = |n: &str| std::fs::read_to_string(dir.join("work").join(n)).unwrap();
+    assert!(text("s.mgf").contains("TITLE=dda."), "{}", text("s.mgf"));
+    assert_eq!(text("s.mgf"), text("own.mgf"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A file whose scans give no spectrum (here MS1 only) leaves an empty MGF, and the run says so.
+#[test]
+fn a_file_with_no_ms2_spectrum_is_said_in_the_run() {
+    let dir = fixture("ms2dia_none");
+    let header = Header {
+        run: "dia".into(),
+        ..Default::default()
+    };
+    let mut w = MzmlWriter::new(Vec::new(), &header).unwrap();
+    w.open_spectra(1).unwrap();
+    w.spectrum(&scan(0, 1, 0.1, None, &[(130.0, 1e5)])).unwrap();
+    w.close_spectra().unwrap();
+    std::fs::write(dir.join("dia.mzML"), w.finish().unwrap()).unwrap();
+    let work = dir.join("work");
+    let plan = plan("{}", false);
+    let (_, prov) = crate::flow::run_plan(plan.as_bytes(), &dir, &work, 1, None).unwrap();
+    assert_eq!(std::fs::read_to_string(work.join("s.mgf")).unwrap(), "");
+    assert!(prov.contains("warn.flow.ms2.none"), "{prov}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The whole `dia` preset with a library: the row of a precursor gets the spectrum of its own fragments, the library entry with them and a level.
+#[test]
+fn the_dia_preset_names_the_rows_from_the_library() {
+    use mzlab_core::flow::auto::{compile, Facts, Library, Options};
+    let dir = fixture("ms2dia_preset");
+    let mzml = dia_mzml();
+    std::fs::write(dir.join("dia.mzML"), &mzml).unwrap();
+    let library = "Name: Invented\nPrecursorMZ: 250.0\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: 3\n100.0555 333\n150.0666 667\n200.0777 1000\n\n";
+    std::fs::write(dir.join("lib.msp"), library).unwrap();
+    let sha = |b: &[u8]| mzlab_core::budget::sha256_hex(b);
+    let facts = Facts {
+        sha256: sha(&mzml),
+        bytes: Some(mzml.len() as u64),
+        name: "dia.mzML".into(),
+        kind: "mzml".into(),
+        acquisition: "dia".into(),
+        resolution: "hr".into(),
+        polarity: vec![1],
+        lc: "inst".into(),
+        mixed: false,
+        windows_ok: true,
+        samples: 1,
+        sample: String::new(),
+        functions: String::new(),
+        role: String::new(),
+        time_min: None,
+        polarity_from: String::new(),
+    };
+    let opts = Options {
+        preset: "auto".into(),
+        libraries: vec![Library {
+            name: "lib.msp".into(),
+            sha256: sha(library.as_bytes()),
+            bytes: Some(library.len() as u64),
+        }],
+        // the file has three peaks and no noise to measure
+        sets: vec!["det.floor=1000".into(), "det.min_height=10000".into()],
+        ..Options::default()
+    };
+    let auto = compile(&[facts], &opts, &crate::flow::steps()).unwrap();
+    let g = &auto.groups[0];
+    assert_eq!((g.preset.as_str(), g.problems.len()), ("dia", 0));
+    std::fs::write(dir.join("samples.json"), &g.samples_json).unwrap();
+    let plan = mzlab_core::flow::plan_json(&g.plan);
+    let work = dir.join("work");
+    let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &dir, &work, 1, None).unwrap();
+    assert!(
+        run.skipped.is_empty() && !prov.contains("\"error\""),
+        "{prov}"
+    );
+    let text = |n: &str| std::fs::read_to_string(work.join(n)).unwrap();
+    let row = text("csv.csv")
+        .lines()
+        .find(|l| l.contains(",250.0") || l.contains(",250,"))
+        .map(|l| l.split(',').next().unwrap().to_string())
+        .unwrap_or_else(|| panic!("{}", text("csv.csv")));
+    assert_eq!(
+        peaks_of(&text("ms2.mgf"), &format!("dia.{row}.pseudo")),
+        ["100.05550", "150.06660", "200.07770"]
+    );
+    let level = text("lvl.json");
+    assert!(
+        level.contains(&format!("\"id\":\"{row}\"")) && level.contains("Invented"),
+        "{level}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

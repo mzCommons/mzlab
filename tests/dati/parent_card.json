@@ -51,6 +51,16 @@
    "parent": "{\"schema\":\"parent/1\",\"name\":\"\",\"input\":{\"kind\":\"smiles\",\"spec\":\"smiles:C[N+](C)(C)C\"},\"smiles\":\"C[N+](C)(C)C\",\"formula\":\"C4H12N\",\"charge\":1,\"mass\":74.096974,\"average\":74.144936,\"adduct\":null,\"adducts\":{\"positive\":[],\"negative\":[]},\"isotopes\":[],\"predicted\":{\"logp\":{\"value\":0.3224,\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":{\"basis\":\"prediction\",\"method\":\"typical pKa of each group, from a table; none is computed\",\"ph\":7,\"charge\":1,\"groups\":[]}},\"rt\":null,\"ms2\":null,\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"smiles\",\"value\":\"as typed\"},{\"key\":\"predicted\",\"value\":\"logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule\"}],\"warnings\":[{\"key\":\"charged\",\"value\":\"the structure is an ion: no adduct is added, the m/z is that of the ion itself (analysis/1 of mol measure)\"}]}"
   },
   {
+   "name": "labelled_d3_13c",
+   "request": {
+    "spec": "smiles:[2H][13C]([2H])([2H])N"
+   },
+   "cli": [
+    "smiles:[2H][13C]([2H])([2H])N"
+   ],
+   "parent": "{\"schema\":\"parent/1\",\"name\":\"\",\"input\":{\"kind\":\"smiles\",\"spec\":\"smiles:[2H][13C]([2H])([2H])N\"},\"smiles\":\"[2H][13C]([2H])([2H])N\",\"formula\":\"[13C]H2D3N\",\"charge\":0,\"mass\":35.064384,\"average\":35.068245,\"adduct\":\"[M+H]+\",\"adducts\":{\"positive\":[{\"adduct\":\"[M+H]+\",\"mz\":36.0717},{\"adduct\":\"[M+NH4]+\",\"mz\":53.0982},{\"adduct\":\"[M+Na]+\",\"mz\":58.0536},{\"adduct\":\"[M+K]+\",\"mz\":74.0275}],\"negative\":[{\"adduct\":\"[M-H]-\",\"mz\":34.0571},{\"adduct\":\"[M+HCOO]-\",\"mz\":80.0626},{\"adduct\":\"[M+CH3COO]-\",\"mz\":94.0782},{\"adduct\":\"[M+Cl]-\",\"mz\":70.0338}]},\"isotopes\":[{\"adduct\":\"[M+H]+\",\"peaks\":[{\"off\":0,\"mz\":36.07166,\"pct\":100},{\"off\":1,\"mz\":37.06949,\"pct\":0.4}]},{\"adduct\":\"[M-H]-\",\"peaks\":[{\"off\":0,\"mz\":34.05711,\"pct\":100},{\"off\":1,\"mz\":35.05442,\"pct\":0.377}]}],\"predicted\":{\"logp\":{\"value\":-0.4251,\"basis\":\"prediction\",\"method\":\"Wildman-Crippen\"},\"pka\":{\"basis\":\"prediction\",\"method\":\"typical pKa of each group, from a table; none is computed\",\"ph\":7,\"charge\":1,\"groups\":[{\"group\":\"aliphatic amine\",\"kind\":\"base\",\"pka\":10,\"atom\":4}]}},\"rt\":null,\"ms2\":null,\"choices\":[{\"key\":\"spec_kind\",\"value\":\"smiles\"},{\"key\":\"smiles\",\"value\":\"as typed\"},{\"key\":\"adduct\",\"value\":\"[M+H]+ (default of the steps)\"},{\"key\":\"adducts\",\"value\":\"the common adducts of the adduct table, per polarity\"},{\"key\":\"isotopes\",\"value\":\"unit-resolution pattern of the first common adduct of each polarity\"},{\"key\":\"predicted\",\"value\":\"logP (Wildman-Crippen) and pKa (typical values of the groups) are predictions for the isolated molecule\"}],\"warnings\":[]}"
+  },
+  {
    "name": "inchi_text",
    "request": {
     "spec": "InChI=1S/C6H5ClO/c7-5-1-3-6(8)4-2-5/h1-4,8H"

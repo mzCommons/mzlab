@@ -4,6 +4,7 @@
 // A sync handle can only be opened with `await`, and the module calls back synchronously: every file and part is opened before the call, so one call serves up to MAX_OPEN of them
 // (a larger campaign uses the app or the command line, or a larger part size). A failure is thrown as the JSON string `{error_key, params}` of the module.
 
+import { replaceFile } from "./archivio.js";
 import { load } from "./rust-msngrafo.js";
 
 export const MAX_OPEN = 1024;
@@ -19,13 +20,22 @@ function readAt(ah, off, len) {
   return n === len ? buf : buf.subarray(0, n);
 }
 
-/** A short write is a full disk. @param {any} ah @param {Uint8Array} bytes @param {number} at */
+/** A full disk in the error shape of the module (which makes the same of an Error thrown in one of its callbacks). */
+const storageFull = () => JSON.stringify({ error_key: "err.run.output", params: { detail: "storage full" } });
+
+/** The browser may count fewer bytes than asked, none, or far too many: each is a full disk (the rule of zip-worker.js). @param {any} ah @param {Uint8Array} bytes @param {number} at */
 function writeAll(ah, bytes, at) {
   for (let done = 0; done < bytes.length;) {
     const n = ah.write(bytes.subarray(done), { at: at + done });
-    if (!n) throw new Error("storage full");
+    if (!Number.isInteger(n) || n <= 0 || n > bytes.length - done) throw new Error("storage full");
     done += n;
   }
+}
+
+/** Ends a written file: it must have the size of what was written. @param {any} ah @param {number} size */
+function finish(ah, size) {
+  ah.flush();
+  if (ah.getSize() !== size) throw new Error("storage full");
 }
 
 /** @param {any[]} handles */
@@ -43,17 +53,6 @@ async function folderOf(root, path, made) {
     }
   }
   return { d, name };
-}
-
-/** Moves the file `tmp` of `d` to `name` (an older file of that name is replaced); a sync handle on either must be closed. @param {any} d @param {string} tmp @param {string} name */
-async function place(d, tmp, name) {
-  const fh = await d.getFileHandle(tmp);
-  await d.removeEntry(name).catch(() => {});
-  if (typeof fh.move === "function") { await fh.move(d, name); return; }
-  const bytes = new Uint8Array(await (await fh.getFile()).arrayBuffer());
-  const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
-  try { h.truncate(0); writeAll(h, bytes, 0); h.flush(); } finally { h.close(); }
-  await d.removeEntry(tmp);
 }
 
 /** The names `NAME.partNNNN` and `NAME.pack.json` already in `dir`, sorted. @param {any} dir @param {string} name */
@@ -119,19 +118,19 @@ export async function packFiles({ files, dir, name = "pack", partSize = 25e6, dr
     const manifest = mod.pack(list, name, partSize,
       (/** @type {number} */ i, /** @type {number} */ off, /** @type {number} */ len) => readAt(ins[i], off, len),
       (/** @type {number} */ part, /** @type {Uint8Array} */ bytes) => { writeAll(outs[part], bytes, at[part]); at[part] += bytes.length; });
-    for (const h of outs) h.flush();
+    outs.forEach((h, i) => finish(h, at[i]));
     closeAll(outs);
     // the manifest is written first under its temporary name (a full disk shows before an older part is replaced), then the parts and the manifest are moved into place
     const mh = await (await dir.getFileHandle(manifestTmp, { create: true })).createSyncAccessHandle();
-    try { mh.truncate(0); writeAll(mh, new TextEncoder().encode(manifest), 0); mh.flush(); } finally { mh.close(); }
-    for (const n of names) await place(dir, tmpOf(n), n);
-    await place(dir, manifestTmp, manifestName);
+    try { const b = new TextEncoder().encode(manifest); mh.truncate(0); writeAll(mh, b, 0); finish(mh, b.length); } finally { mh.close(); }
+    for (const n of names) await replaceFile(dir, tmpOf(n), n);
+    await replaceFile(dir, manifestTmp, manifestName);
     for (const o of old) if (o !== manifestName && !names.includes(o)) await dir.removeEntry(o).catch(() => {});   // parts of an older, longer pack
     return { manifest, doc: mod.pack_doc(manifest) };
   } catch (e) {
     closeAll(outs);
     for (const n of [...names.map(tmpOf), manifestTmp]) await dir.removeEntry(n).catch(() => {});   // a failed run removes its own files only
-    throw e;
+    throw e instanceof Error && e.message === "storage full" ? storageFull() : e;
   } finally { closeAll(ins); }
 }
 
@@ -176,14 +175,14 @@ export async function unpackPack({ manifest, dir, out, force = false, dryRun = f
       exists: (/** @type {string} */ p) => taken.has(p),
       begin: (/** @type {string} */ p) => { cur = ready.get(p) ?? null; at = 0; began.add(p); },
       write: (/** @type {Uint8Array} */ b) => { if (cur) { writeAll(cur.ah, b, at); at += b.length; } },
-      end: (/** @type {boolean} */ keep) => { if (cur) { cur.ah.flush(); cur.ah.close(); cur.keep = keep; } cur = null; },
+      end: (/** @type {boolean} */ keep) => { if (cur) { if (keep) finish(cur.ah, at); cur.ah.close(); cur.keep = keep; } cur = null; },
     };
     const r = partReaders(hs);
     const answer = mod.unpack(manifest, r.size, r.read, files, force, dryRun, seen ?? null);
     // the temporary files are moved into place (or dropped) once the module has decided about each of them
     for (const v of ready.values()) {
       closeAll([v.ah]);   // a file the module never began (its parts are lost) still holds its handle, and an open file cannot be removed
-      if (v.keep) await place(v.d, v.tmp, v.name);
+      if (v.keep) await replaceFile(v.d, v.tmp, v.name);
       else await v.d.removeEntry(v.tmp).catch(() => {});
     }
     ready.clear();

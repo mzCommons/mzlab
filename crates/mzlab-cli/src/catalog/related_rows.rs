@@ -39,6 +39,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli file method run.wiff --sample 1"),
     r("file sequence", "thermo xcalibur sequence sld run list vials injection volume sample id comment instrument method processing method raw file names data folder which files an injection list holds order of a batch", &["file info", "file method", "file list"])
         .ex("mzlab-cli file sequence run.sld --json"),
+    r("file functions", "waters function lock mass lockspray reference scans read as ms2 mse high energy wrong reading correct change set by user", &["file items", "file channels", "flow auto"])
+        .ex("mzlab-cli file functions run.mzML --function 2=ms2"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),
     r("file convert", "convert mzml vendor wiff raw sample names apply dad uv pda detector delay at conversion move uv onto ms clock", &["sample list", "sample select", "file validate", "convert.mzml", "dad delay"])
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),
@@ -56,6 +58,9 @@ pub(crate) static RELATED: &[Rel] = &[
     r("quant union", "one target list for many series conditions replicates polarities join merge feature tables campaign across series contaminant flag before acquisition", &["quant targets", "features"]),
     r("quant targets", "target list several samples of one wiff file choose samples sample ids per sample column windows many files batches internal standard reference rt drift shift align retention time correction mass offset shift per polarity negative positive calibration error many targets every file one call area snr integrate loop thousands of calls full scan low resolution xic table state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["trace xic", "quant union", "raw xic", "peak table", "dad delay"])
         .ex("mzlab-cli quant targets --targets T.csv A.mzML B.mzML --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --rt-ref auto --log log.json"),
+    r("table mobility", "ccs collision cross section column feature table every row ion mobility tims timstof 1/k0 all features csv with ccs", &["trace mobility", "ion ccs", "table row"]).ex("mzlab-cli table mobility series.mzfeat run1.d run2.d --set z=1 --format csv"),
+    r("table spectra", "ms2 spectra of every row feature table export mgf gnps2 gnps fbmn molecular networking sirius ms file msms consensus", &["table attrib", "spectrum export", "table row"]).ex("mzlab-cli table spectra series.mzfeat --index idx --format sirius --out series.ms"),
+    r("trace mobility", "ion mobility ims tims timstof pasef 1/k0 inverse reduced mobility drift time mobilogram map isomers same mass separated by mobility heatmap frame ramp", &["trace xic", "spectrum get", "file info"]).ex("mzlab-cli trace mobility run.d --mz 364.12 --ppm 15 --rt 5.1,5.4"),
     r("dad purity", "uv peak purity co-elution hidden compound shoulder impure peak spectra across the peak similarity angle threshold dad pda diode array", &["dad peaks", "dad spectrum", "dad delay"]).ex("mzlab-cli dad purity f.wiff --rt 4.1,4.6"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
@@ -65,6 +70,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table kinetics", "kinetics one feature over time area height replicates mean sd condition normalised absent na kin-series/1 id", &["table slots", "quant.kinetics"])
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
+    r("table products", "transformation products table tp metabolites degradation list time of the maximum over the half life of the parent tmax ratio series median still rising kinship groups/1", &["tp.link", "tp.pillars", "quant.kinetics", "table kinetics"])
+        .ex("mzlab-cli table products t.mzfeat --samples samples.json"),
     r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
@@ -80,6 +87,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli trace xic s.mzML --mz 364.4,194.2 --da 0.3 --out xic.json"),
     r("peak candidates", "is this a real peak or a spike noise lone point support contiguous scans half height s/n local baseline gap xic lens", &["peak noise", "peak auto", "trace xic"]),
     r("peak noise", "noise of an ion counting trace floor of one ion poisson s/n check ion scale cps to ions", &["trace xic", "raw xic", "peak table"]),
+    r("peak qc", "qa/qc quality control internal standard control ion along a series rt drift area cv qc replicates ppm check the sequence", &["peak table", "raw masscal", "quant targets"])
+        .ex("mzlab-cli peak qc blank.mzML s1.mzML qc1.mzML --mz 364.4 --rt 14.3 --ppm 5 --ratio"),
     r("trace chrom", "chromatogram channel tic bpc sim srm trace csv whole trace every point cap thinned points dropped", &["file channels", "peak table", "trace xic"]).bulk(PEAK_BULK),
     r("peak auto-lr", "integrate peaks one trace sim mrm area snr state detected absent shape gate", &["quant targets", "peak table", "chrom.transitions"]).bulk(LR_BULK),
     r("peak auto", "integrate peaks one trace high resolution click guard refused force evidence s/n", &["features", "features.detect", "peak auto-lr"])
@@ -93,6 +102,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum"),
     r("spectrum compare", "compare two ms2 spectra cosine similarity match sample against standard reference library fragments matched ions explained unmatched collision energy same ce product ion spectrum identity confirm calibration", &["spectrum get", "spectrum list", "spectra.match"]).ex("mzlab-cli spectrum compare sample.mzML std.mzML --a-rt 6.2 --b-rt 6.3 --a-precursor 253.1"),
     r("spectrum residual", "subtract reference ms2 spectrum minus standard what is left unexplained remainder residual mixture chimeric co-eluting two compounds parent product transformation shifted fragments scale explained shared left search the remainder", &["spectrum compare", "spectrum get", "spectra.match"]).ex("mzlab-cli spectrum residual mix.mzML std.mzML --a-rt 6.2 --b-rt 6.3"),
+    r("spectrum ions", "direct infusion syringe flow injection nanospray fia table of ions one row per ion mean spectrum no chromatography rsd stability share of scans charge isotopes", &["spectrum get", "ion match", "features"]).ex("mzlab-cli spectrum ions infusion.mzML --min-rel 1 --format csv"),
     r("spectrum header", "scan info header metadata cvparam userparam trailer noise reaction isolation collision energy scaninfo", &["spectrum get", "spectrum list", "raw info"]).ex("mzlab-cli spectrum header run.raw --scan 1"),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
     r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution excel xlsx figure svg batch many formulas times", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),
@@ -107,17 +117,19 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
-    r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])
-        .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
     r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),
+    r("flow import", "import external feature table of another program mzmine ms-dial msdial mztab gnps gnps2 fbmn quant alignment network into flow package loss report external id", &["flow open", "table long", "flow save"])
+        .ex("mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out result.flowpkg --dry-run"),
     r("flow archive", "archive zip keep store long term thesis paper publication deposit bundle package results readable without mzlab manifest sha256 hashes mztab", &["flow record", "flow verify", "file pack"])
         .ex("mzlab-cli flow archive run --in data --out run.zip"),
     r("flow report", "provenance report parameters times", &["flow record"]),
     r("flow run", "stop after a time limit max runtime MZLAB_MAX_RUNTIME maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
+    r("flow signals", "signals peaks found in one file while the run goes on detected features strongest largest area mzfeatf signals/1", &["flow tables", "flow run"])
+        .ex("mzlab-cli flow signals det-a.mzfeatf --top 50"),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
     r("commands", "find search help catalog task", &["schema", "flow steps"]),
@@ -138,12 +150,13 @@ pub(crate) static RELATED: &[Rel] = &[
     r("tp.dig_lr", "kinetics kinetic series time course dig degradation transformation products parent unit low resolution one ion noise floor roles dark control standard samples.json shape gates min_half max_fwhm max_asym", &["sample table", "sample pair", "sample import", "tp.generate", "table compare"])
         .bulk("one run digs the whole series: every file in index, one table; other settings: rerun in the same --out with --set (cached)"),
     r("tp.generate", "hypotheses transformation products candidates suspects parent formula filter reachable steps m+2 ratio observed isotopes record raw isotopes generations rule file cap study template recipe saved plan tp-study biotransformer imported list provenance", &["tp.dig_lr", "tp.filter", "tp.network", "mol biot"]),
-    r("tp.network", "pathway network scheme products draw", &["mol draw", "structure.render"]),
+    r("tp.network", "pathway network products draw", &["tp.scheme", "mol draw", "structure.render"]),
     r("tp.pillars", "three pillars link parent product evidence ms2 cosine shared fragments neutral losses rt shift direction earlier later polar kinetics rises parent decays tmax half life supports against", &["tp.link", "table.kinetic_class", "tp.network", "table slots"]),
+    r("tp.scheme", "transformation scheme pathway figure svg table arcs reactions products generation steps from the parent paper", &["tp.network", "tp.link", "annot.level", "structure.render"]),
     r("table.trend", "trend priority rank prioritise rising falling flat increase decrease over time ordered samples before after treatment fold change log2 spearman monotonic slope fit points intensity identification level score weights", &["table.kinetic_class", "table compare", "annot.level"]),
     r("structure.render", "draw modification structure product", &["mol draw", "tp.network"]),
     r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
-    r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
+    r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products time of the maximum over the half life tmax ratio still rising", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
 ];

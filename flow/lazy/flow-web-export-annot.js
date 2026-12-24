@@ -7,7 +7,6 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   const STEPS = ["export.annotations"];
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
-  const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   /** an error of a .wasm ({error_key, params} as text) as the page's {key, params} @param {any} e */
   const asError = e => { let j = null; try { j = JSON.parse(String(e)); } catch (_) { /* not JSON */ } return j && j.error_key ? Object.assign(new Error(j.error_key), { key: j.error_key, params: j.params || {} }) : e; };
@@ -18,25 +17,16 @@
     const j = J().job(spec), p = await kit().getPool();
     const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
     const alKey = isTable ? x.tableKey(up0) : null;
-    /** @type {{ port: string, name: string, text: string }[]} */ const files = [];
-    let missing = false;
-    for (const port of PORTS) {
-      for (let k = 0; k < F.refs(inst, port).length; k++) {
-        const t = await F.webIdent.textOf(x, p, inst, port, k);
-        if (t) files.push({ port, name: t.name, text: t.text }); else missing = true;
-      }
-    }
-    if (!alKey || missing || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const files = await J().portTexts(x, p, inst, PORTS);
+    if (!alKey || !files || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     const parts = [];
     for (const f of files) parts.push(f.port + "\n" + f.name + "\n" + await J().sha(f.text));
-    const key = await J().sha(spec.key + "\n" + parts.join("\n") + "\n" + alKey), hit = await J().recall(p, key);
+    const key = await J().sha(spec.key + "\n" + parts.join("\n") + "\n" + alKey), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
-      const bytes = files.map(f => enc(f.text)), blob = new Uint8Array(bytes.reduce((n, b) => n + b.length, 0));
-      let at = 0; for (const b of bytes) { blob.set(b, at); at += b.length; }
-      const manifest = JSON.stringify(files.map((f, i) => ({ port: f.port, name: f.name, len: bytes[i].length })));
+      const { manifest, blob } = J().pack(files);
       let text;
       try { text = await p.ident("flowtab", "flow_export_annot", { params, table: await p.fs.read(J().DIR + alKey + ".mzfeat"), manifest, blob }); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".csv", text };

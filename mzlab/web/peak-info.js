@@ -37,7 +37,8 @@
   function extra(p, b) {
     const a = p._a, d = a.data[0].d; let h = "";
     const prec = precOf(p, b);
-    if (prec) { const v = dmz(b.m, prec); h += `<div class="sm">${T("pk.loss", { d: (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), dec(a)), prec: I18N.num(prec, dec(a)), nl: I18N.num(nl(b.m, prec), dec(a)) })}</div>`; }
+    if (prec && window.TITOLI?.fixedScan(a.data[0].f) === "PREC") h += `<div class="sm">${T("pk.precLoss", { prec: I18N.num(prec, dec(a)), nl: I18N.num(dmz(b.m, prec), dec(a)) })}</div>`;
+    else if (prec) { const v = dmz(b.m, prec); h += `<div class="sm">${T("pk.loss", { d: (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), dec(a)), prec: I18N.num(prec, dec(a)), nl: I18N.num(nl(b.m, prec), dec(a)) })}</div>`; }
     const fo = (p.fm || []).find((/** @type {any} */ z) => Math.abs(z.m - b.m) < EPS); if (fo) h += `<div><i>${EH(fo.text)}</i></div>`;
     for (const n of p.anns || []) if (Math.abs(n.x - b.m) < 0.7 && b.f === a.data[0].f) h += `<div>${EH(n.text)}</div>`;
     if (a.ms2 && typeof ms2Annotations !== "undefined" && ms2Annotations) h += ms2Annotations.peakInfo(p, b.m);       // MS² formulas: theoretical m/z, RDB, delta
@@ -118,7 +119,7 @@
     p._pk = { m }; p._spectrumList?.select(d, j);
     const py = Math.max(M.t + 8, Math.min(a.H - M.b - 8, h.stick.y1));
     putHover(p, h, h.px, py);
-    if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/[ ,]+$/, "");
+    if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/[ ,]+$/, "");
   }
   /** @param {any} p @param {KeyboardEvent} e */
   function onKey(p, e) {

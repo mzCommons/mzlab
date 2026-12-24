@@ -69,6 +69,12 @@ try:
               return m.fukui_fixed(new Uint8Array([8, 1, 1]), new Float64Array([0, 0, 0.119262, 0, 0.763239, -0.477047, 0, -0.763239, -0.477047]), false); }""")
             assert got == want, "the .wasm fukui_fixed(water) differs from the native golden (crates/mzlab-chem/tests/data/fukui_fixed_water.json)"
         step("the .wasm fixed-geometry answer for water is the native golden, byte for byte", fixed)
+        def view():
+            for name in ("fukui_view.json", "fukui_view_butyne.json"):
+                fx = json.loads((ROOT / "tests/dati" / name).read_text(encoding="utf-8"))
+                got = pg.evaluate("""async q => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default(); return m.fukui_view(q); }""", fx["drawn"])
+                assert got == fx["view"], f"the .wasm fukui_view of the drawing differs from the native answer (tests/dati/{name})"
+        step("the .wasm view of a drawing is the native one, byte for byte", view)
         def bad():
             k = pg.evaluate("""async () => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default();
               try { m.reactivity('C1CC', ''); return ''; } catch (e) { return JSON.parse(e).error_key; } }""")

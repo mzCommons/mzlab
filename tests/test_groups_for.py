@@ -19,7 +19,7 @@ globalThis.fileBase = n => String(n).split("#")[0]; globalThis.FOLDERS = { m: {}
 globalThis.document = { getElementById: () => null };
 globalThis.steps = 0; globalThis.renders = 0; globalThis.fetched = [];
 globalThis.fileViewDo = fn => { steps++; fn(); };
-globalThis.renderFileList = () => { renders++; }; globalThis.cleanupOrphanPanels = () => {}; globalThis.uiSave = () => {};
+globalThis.renderFileList = () => { renders++; }; renderFileList.now = renderFileList; globalThis.cleanupOrphanPanels = () => {}; globalThis.HIDDEN = { keep: fn => fn(), back: () => {} }; globalThis.uiSave = () => {};
 globalThis.lrTog = () => true; globalThis.ESP = { voce: () => ({ spettri: true }), unici() {} };
 globalThis.E = { files: ["MQ_H2O2_T00.mzML", "MQ_N2_T00.mzML", "TW_H2O2_T00.mzML", "QC_std.mzML"].map(file => ({ file })) };
 // the engine stub: the first token of the name is the matrix (none for QC), the second the condition; shaped as `sample-vars/1`

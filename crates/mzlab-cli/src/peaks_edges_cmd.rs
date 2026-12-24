@@ -47,6 +47,13 @@ pub(crate) fn trace(src: &str) -> Result<(Vec<f64>, Vec<f64>), String> {
     if x.is_empty() {
         return Err(format!("{src}: no numeric rows"));
     }
+    // the integrals and the search of a boundary need times in order: a table exported in another order is sorted, and the user is told
+    if x.windows(2).any(|w| w[1] < w[0]) {
+        let mut k: Vec<usize> = (0..x.len()).collect();
+        k.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
+        (x, y) = k.iter().map(|&i| (x[i], y[i])).unzip();
+        eprintln!("auto: {src}: the times are not in order, rows sorted by time");
+    }
     Ok((x, y))
 }
 

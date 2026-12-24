@@ -16,7 +16,11 @@ use mzlab_core::readers::Limits;
 use std::collections::{HashMap, HashSet};
 
 mod cols;
-use cols::record_in;
+use cols::{record_in, value};
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+mod seek;
+#[cfg(any(feature = "uimf", feature = "tutte"))]
+pub use seek::Range;
 mod walk;
 
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
@@ -173,6 +177,16 @@ impl Sqlite {
             .find(|t| t.name.eq_ignore_ascii_case(name))
     }
 
+    /// The name of every table with its columns, in the order of the file.
+    pub fn layout(&self) -> impl Iterator<Item = (&str, Vec<&str>)> {
+        self.tables.iter().map(|t| {
+            (
+                t.name.as_str(),
+                t.colonne.iter().map(String::as_str).collect(),
+            )
+        })
+    }
+
     /// Whether the database came with a log whose frames were applied.
     pub fn with_wal(&self) -> bool {
         self.wal.as_ref().is_some_and(|(_, m)| !m.is_empty())
@@ -227,6 +241,27 @@ impl Sqlite {
         Ok((base, kind, ncells, cap))
     }
 
+    /// The bytes of a record of `tot` that lie in its page; the rest is in overflow pages.
+    fn local(&self, tot: u64, index: bool) -> usize {
+        let u = self.useful;
+        let x = if index {
+            (u - 12) * 64 / 255 - 23
+        } else {
+            u - 35
+        };
+        if tot <= x as u64 {
+            tot as usize
+        } else {
+            let m = ((u - 12) * 32 / 255) - 23;
+            let k = m + (tot as usize - m) % (u - 4);
+            if k <= x {
+                k
+            } else {
+                m
+            }
+        }
+    }
+
     /// A cell: payload (with its overflow chain) decoded into values; `indice`: a cell of an index tree (no rowid, other payload limit), `c` at its payload size.
     /// The values go to `out` (`voglio` as in `scorri_con`), the rowid is returned; `q` is the page buffer of the overflow chain.
     fn cell(
@@ -246,23 +281,12 @@ impl Sqlite {
         };
         let start = c + a + b;
         let u = self.useful;
-        let x = if index {
-            (u - 12) * 64 / 255 - 23
-        } else {
-            u - 35
-        };
+        // every overflow page holds u - 4 bytes and comes once: a payload larger than the pages of the file, or a chain that meets a page again, is not read
+        if tot > self.pagine.saturating_mul(u as u64) {
+            return Err(broken("overflow payload"));
+        }
         self.limits.fits(tot)?;
-        let local = if tot <= x as u64 {
-            tot as usize
-        } else {
-            let m = ((u - 12) * 32 / 255) - 23;
-            let k = m + (tot as usize - m) % (u - 4);
-            if k <= x {
-                k
-            } else {
-                m
-            }
-        };
+        let local = self.local(tot, index);
         let local_p = p
             .get(start..start + local)
             .ok_or_else(|| broken("cell payload"))?;
@@ -270,10 +294,6 @@ impl Sqlite {
             // no overflow: the record is read where it lies in the page
             record_in(local_p, &self.limits, want, out)?;
             return Ok(rowid as i64);
-        }
-        // every overflow page holds u - 4 bytes and comes once: a payload larger than the pages of the file, or a chain that meets a page again, is not read
-        if tot > self.pagine.saturating_mul(u as u64 - 4) {
-            return Err(broken("overflow payload"));
         }
         let mut data = local_p.to_vec();
         let mut next = u32_be(p, start + local).ok_or_else(|| broken("overflow"))?;

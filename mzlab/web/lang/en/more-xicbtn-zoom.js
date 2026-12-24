@@ -7,6 +7,9 @@ I18N.add("en", {
   "zoom.rt": "RT {lo}–{hi} min",
   "xicbtn.title": "XIC of the ion chosen in the spectrum, in the panel below",
   "xicbtn.n": "XIC of {n} files",
+  "xicbtn.frag": "Trace of the chosen fragment in the scans of this precursor",
+  "xicbtn.fragAll": "Trace of the chosen fragment in the scans of this MS2 channel",
+  "xicbtn.mixed": "These scans have several precursors or MS2 channels: choose one",
   "xicbtn.infusion": "Infusion: no chromatogram",
   "xicbtn.aria": "Extract the XIC of the chosen ion",
   "xicbtn.pend": "Click a peak: its XIC is extracted · Esc cancels",
@@ -29,5 +32,5 @@ I18N.add("en", {
   "xicdlg.go": "Extract",
   "corr.from.file": "From a file",
   "corr.from.bg": "From the background",
-  "int.base.floor": "A baseline never goes below zero: the point was put on the zero line"
+  "int.base.floor": "A baseline never goes below zero, or below the lowest point of the trace: the point was moved up to it"
 });

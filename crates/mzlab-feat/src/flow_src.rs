@@ -16,6 +16,14 @@ pub(crate) struct Extra {
     /// Isolation window `(low, high)` in Da.
     pub iso: Option<(f64, f64)>,
     pub prec_int: Option<f64>,
+    /// The resolving power the scan declares.
+    pub res: Option<f64>,
+    /// The isolation target and its offsets as the file states them, for `isolated_ion_of`.
+    pub target: Option<f64>,
+    pub offsets: (Option<f64>, Option<f64>),
+    /// Collision energy (eV) and declared scan window `(low, high)`.
+    pub ce: Option<f64>,
+    pub scan_window: Option<(f64, f64)>,
 }
 
 /// One file: its bytes, or a reader of `size` bytes (each pass over it reads its blocks again).
@@ -120,15 +128,20 @@ fn cv_value(block: &str, acc: &str) -> Option<f64> {
 /// The extras of the text of one spectrum (what follows its `<spectrum `).
 fn extra_of(b: &str) -> Extra {
     let b = b.split("</spectrumList").next().unwrap_or(b);
-    let width = cv_value(b, "MS:1000828").zip(cv_value(b, "MS:1000829"));
-    let iso = cv_value(b, "MS:1000827")
-        .zip(width)
-        .map(|(t, (lo, hi))| (t - lo, t + hi));
+    let target = cv_value(b, "MS:1000827");
+    let offsets = (cv_value(b, "MS:1000828"), cv_value(b, "MS:1000829"));
+    let width = offsets.0.zip(offsets.1);
+    let iso = target.zip(width).map(|(t, (lo, hi))| (t - lo, t + hi));
     Extra {
         charge: cv_value(b, "MS:1000041").map(|c| c as i64),
         width: width.map(|(lo, hi)| lo + hi),
         iso,
         prec_int: cv_value(b, "MS:1000042"),
+        res: cv_value(b, "MS:1000800").filter(|r| *r > 0.0),
+        target,
+        offsets,
+        ce: cv_value(b, "MS:1000045"),
+        scan_window: cv_value(b, "MS:1000501").zip(cv_value(b, "MS:1000500")),
     }
 }
 

@@ -4,7 +4,7 @@ Object.defineProperty(globalThis, "navigator", { configurable: true, value: { st
 const { makeConvertCentroids } = await import("../mzlab/web/rust-centroidi.js");
 const { indexXicBin } = await import("../mzlab/web/rust-xicbin.js");
 const { makeRecycler, FREED_MB } = await import("../mzlab/web/rust-recycle.js");
-const { readAhead } = await import("../mzlab/web/rust-read-ahead.js");
+const { closeWindows, readAhead, readIndex } = await import("../mzlab/web/rust-read-ahead.js");
 const out = {};
 const outcome = p => p.then(v => ({ ok: true, v }), e => ({ ok: false, cancelled: !!e.cancelled, key: e.json && e.json.error, msg: e.message }));
 
@@ -101,6 +101,17 @@ const url = q => new URL("http://x/api/xicbin?" + q);
   const run = (/** @type {number[][]} */ asks) => { const r = readAhead(plain, file.length, 512); reads = 0; const same = asks.every(([o, n]) => { const a = r(o, n), b = file.slice(o, o + n); return a.length === b.length && a.every((v, i) => v === b[i]); }); return { same, reads }; };
   const mixed = []; let at = 0; for (let i = 0; i < 4000; i++) { const n = 1 + rnd(rnd(9) ? 90 : 700); at = rnd(12) ? at + rnd(40) : rnd(5200); if (at > 4990) at = rnd(300); mixed.push([at, n]); at += n; }
   out.ahead = { mixed: run(mixed).same, walk: run(Array.from({ length: 50 }, (_, i) => [i * 50, 50])), one: run([[100, 50]]), far: run([[0, 50], [2000, 50], [100, 50]]), large: run([[0, 300], [300, 300], [600, 300]]), end: run([[4900, 40], [4940, 40], [4980, 20], [4990, 60]]) };
+}
+// readIndex: columns read in turn, from a reader that answers one buffer it uses again; the windows go at the end of the request, so a file that changed is read again
+{
+  const SIZE = 1 << 20, file = Uint8Array.from({ length: SIZE }, (_, i) => (i * 31 + (i >> 8)) & 255), buf = new Uint8Array(SIZE); let reads = 0, seed = 5;
+  const plain = (o, n) => { reads++; buf.set(file.subarray(o, o + n)); return buf.subarray(0, Math.max(0, Math.min(n, SIZE - o))); }, rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  const r = readIndex(plain, SIZE), same = (o, n) => { const a = r(o, n), b = file.subarray(o, o + n); return a.length === b.length && a.every((v, i) => v === b[i]); };
+  let ok = true; for (let i = 0; i < 300; i++) for (const col of [0, 300000, 600000]) ok = same(col + i * 900, 40) && ok;
+  const columns = reads; reads = 0; closeWindows(); let far = true; for (let i = 0; i < 10; i++) far = same(i * 100000, 40) && far;
+  const sparse = reads; let mixed = true; for (let i = 0; i < 3000; i++) mixed = same(rnd(4) * 250000 + i * 80, 1 + rnd(rnd(20) ? 400 : 200000)) && mixed;
+  same(100, 40); same(200, 40); file[210] ^= 255; closeWindows(); const changed = same(200, 40);
+  out.index = { ok, columns, far, sparse, mixed, changed };
 }
 // the MSn graph: the mzML goes through the window, the index through its own reader
 {

@@ -90,7 +90,11 @@ fn group_table(t: &Aligned, rows: &[usize], infos: &[RowInfo]) -> GroupTable {
             } else {
                 format!("TP {}", t.id(r))
             },
-            mz: t.mz[r],
+            mz: if is_parent {
+                t.tp.parent_ion_mz(t)
+            } else {
+                t.mz[r]
+            },
             polarity: "+".into(),
             rt: t.rt[r],
             neutral_formula: info.and_then(|i| i.neutral_formula.clone()),

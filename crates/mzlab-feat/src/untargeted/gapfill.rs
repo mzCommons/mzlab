@@ -55,6 +55,19 @@ impl Default for GapParams {
     }
 }
 
+impl GapParams {
+    /// The range of RT around the RT of a row.
+    pub(crate) fn rt_range(&self, rt: f64) -> (f32, f32) {
+        let tol = self.rt_tol as f32;
+        (rt as f32 - tol, rt as f32 + tol)
+    }
+
+    /// Half window of m/z around the m/z of a row.
+    pub(crate) fn mz_half(&self, mz: f64) -> f64 {
+        self.tol_da.max(mz / 1e6 * self.tol_ppm)
+    }
+}
+
 /// One point of the candidate peak.
 struct Pt {
     rt: f32,
@@ -173,19 +186,35 @@ pub fn fill_file<R: ReadAt>(
     gaps: &[(f64, f64)],
     p: &GapParams,
 ) -> Result<Vec<Option<Feature>>> {
-    let Some(si) = ix.section_of(1, p.polarity) else {
+    let gaps: Vec<Gap> = gaps
+        .iter()
+        .map(|&(mz, rt)| Gap {
+            mz,
+            rt: p.rt_range(rt),
+        })
+        .collect();
+    fill_ranges(ix, &gaps, p)
+}
+
+/// An empty cell: the row m/z and the closed range of RT where its peak is looked for.
+pub(crate) struct Gap {
+    pub mz: f64,
+    pub rt: (f32, f32),
+}
+
+/// `fill_file` with the range of RT of each gap.
+pub(crate) fn fill_ranges<R: ReadAt>(
+    ix: &mut Index<R>,
+    gaps: &[Gap],
+    p: &GapParams,
+) -> Result<Vec<Option<Feature>>> {
+    let Some(si) = ix.survey_of(p.polarity) else {
         return Ok(vec![None; gaps.len()]);
     };
     let mut out = Vec::with_capacity(gaps.len());
-    for &(mz, rt) in gaps {
-        let tol = p.tol_da.max(mz / 1e6 * p.tol_ppm);
-        let pts = points(
-            ix,
-            si,
-            (mz - tol, mz + tol),
-            (rt as f32 - p.rt_tol as f32, rt as f32 + p.rt_tol as f32),
-            p.noise,
-        )?;
+    for &Gap { mz, rt } in gaps {
+        let tol = p.mz_half(mz);
+        let pts = points(ix, si, (mz - tol, mz + tol), rt, p.noise)?;
         let found = peak_span(&pts, p.intensity_tol).filter(|&(a, b)| b - a >= p.min_points);
         out.push(found.map(|(a, b)| feature_of(&pts[a..b])));
     }

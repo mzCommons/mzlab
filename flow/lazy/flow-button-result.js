@@ -2,63 +2,284 @@
 // The table module supplies identities, levels, peak states and values in engine order.
 (() => {
   "use strict";
-  const U = /** @type {any} */ (window).QTOOLS.guided;
-  const { node, button, save } = U;
-  /** @param {any} F @param {string} path @param {string} samples */
-  async function attribution(F, path, samples) {
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
+  const { node, chem, button, save } = U;
+  /** the presets of unit-resolution files: their m/z has one decimal */
+  const UNIT = ["q1", "mrm"];
+  /** @type {Record<string, string>} */
+  const ROLES = { tp: "flow.tp.role.product", parent: "flow.tp.role.parent", control: "flow.tp.role.control", unexplained: "flow.tp.role.unexplained", weak: "flow.goal.role.weak", "in-source fragment": "flow.tp.role.fragment" };
+  /** The table of a group: the rows of tp.link when the run searched for the products of a molecule, the same rows with their role. @param {any} F @param {any} g @param {any} plan */
+  async function tableOf(F, g, plan) {
+    const link = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.link@"));
+    const path = link && g.run + "/" + link.id + ".mzfeat";
+    return path && await F.batch.read(path).then(() => true, () => false) ? path : g.table.file;
+  }
+  /** The table engine on the bytes of one table, in the app: the native engine is given the table once, by its SHA-256 (`feat/table` `hold`), and answers the same JSON,
+   * so the package carries no table module (#7518). @param {Uint8Array} data @param {string} samples */
+  async function native(data, samples) {
+    const mod = await import(/* webpackIgnore: true */ new URL("mzfinder/feat-desktop-pool.js", G.QTOOLS.ctx.base).href), pool = mod.createDesktopPool();
+    const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!JSON.parse(await pool.table("hold", { sha256: sha })).held) {
+      let t = "";
+      for (let i = 0; i < data.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(data.subarray(i, i + 0x8000)));
+      await pool.table("hold", { sha256: sha, base64: btoa(t) });
+    }
+    const ask = (/** @type {string} */ kind, /** @type {any} */ p) => pool.table(kind, { samples, sha256: sha, ...p });
+    return {
+      attrib: (/** @type {any} */ request) => ask("attrib", { request: JSON.stringify(request) }),
+      row: async (/** @type {number} */ id) => JSON.parse(await ask("row", { id, spec: "" })),
+      find: async (/** @type {number} */ mz, /** @type {number} */ ppm, /** @type {number | null} */ rt = null) => JSON.parse(await ask("find_mass", { mz, ppm, rt })),
+    };
+  }
+  /** The table engine on the bytes of one table. @param {any} F @param {Uint8Array} data @param {string} samples */
+  async function engine(F, data, samples) {
+    if (G.MZLAB_DESKTOP) return native(data, samples);
     const ctx = await F.tpCtx("feat-worker.js");
     const url = (/** @type {string} */ name) => new URL("wasm-feat/" + name, ctx.base).href;
     const { table } = await (await fetch(url("manifest.json"))).json();
     const mod = await import(/* webpackIgnore: true */ url(table.js));
     await mod.default({ module_or_path: url(table.wasm) });
-    const pool = await F.runners.web.kit.getPool();
-    const data = await pool.fs.read("mzlab/flow/batch/" + path);
     const read = (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => data.subarray(off, off + len);
-    return JSON.parse(mod.table_attrib(read, data.length, samples, "{}"));
+    return {
+      attrib: (/** @type {any} */ request) => mod.table_attrib(read, data.length, samples, JSON.stringify(request)),
+      row: (/** @type {number} */ id) => JSON.parse(mod.table_row(read, data.length, samples, id, "")),
+      find: (/** @type {any[]} */ ...query) => JSON.parse(mod.table_find_mass(read, data.length, ...query)),
+    };
   }
-  /** @param {HTMLElement} host @param {any} doc */
-  function table(host, doc) {
-    const filters = node("div"), view = node("div");
-    const checks = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
+  // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
+  /** @param {any[]} files */
+  function annotation(files) {
+    const outputs = files.filter(f => /^\s*\{\s*"format"\s*:\s*"annot\/1"/.test(f.text));
+    return outputs.length === 1 ? outputs[0].text : "";
+  }
+  /** @param {string} state */
+  function statusText(state) {
+    switch (state) {
+      case "no_spectrum": return I18N.t("flow.start.noSpectrum");
+      case "no_library": return I18N.t("flow.start.noLibrary");
+      case "no_candidate": return I18N.t("flow.start.noCandidate");
+      case "search_failed": return I18N.t("flow.start.searchFailed");
+      case "unrated": return I18N.t("flow.start.unrated");
+      case "clue": return I18N.t("flow.start.clue");
+      default: return "";
+    }
+  }
+  /** an area as the tables of Data show it; the full value is the title of the cell @param {number | null} [v] */
+  const short = v => v == null ? null : Math.abs(v) >= 1000 ? I18N.sciE(v) : String(Number(v.toPrecision(4)));
+  /** m/z of a row with the digits its resolution supports, Q1 → Q3 for a transition @param {any} row @param {number} digits */
+  const massOf = (row, digits) => row.mz == null ? null : [row.mz, row.q3].filter(v => v).map(v => v.toFixed(digits)).join(" → ");
+  /** The largest area of a row and its file: the first file is often a control, where a product is absent. @param {any[]} files @param {any[]} [cells] */
+  function largest(files, cells = []) {
+    /** @type {{area: number, file: string} | null} */ let top = null;
+    for (const [i, c] of cells.entries()) if (c.area != null && (!top || c.area > top.area)) top = { area: c.area, file: files[i].file };
+    return top;
+  }
+  /** The sampling time of each file, in the unit the samples share (minutes when they do not), and that unit. @param {string} text samples/1 */
+  function times(text) {
+    const timed = (text && JSON.parse(text).samples || []).filter((/** @type {any} */ s) => s.time_min != null), units = new Set(timed.map((/** @type {any} */ s) => s.time_unit)), own = units.size === 1 && timed.every((/** @type {any} */ s) => s.time != null);
+    return { unit: own ? [...units][0] : "min", of: new Map(timed.map((/** @type {any} */ s) => [s.file, own ? s.time : s.time_min])) };
+  }
+  /** The places of the files in the order of the series: by time, then by name with its numbers in order. @param {any[]} files @param {string} samples the text of samples/1 */
+  function inTime(files, samples) {
+    const times = new Map((samples && JSON.parse(samples).samples || []).map((/** @type {any} */ s) => [s.file, s.time_min ?? s.time])), at = (/** @type {number} */ i) => times.get(files[i].file) ?? Infinity;
+    return files.map((_, i) => i).sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)) || files[a].file.localeCompare(files[b].file, "en", { numeric: true }));
+  }
+  /** @param {string} tag @param {Record<string, string | number>} at */
+  function mark(tag, at) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(at)) el.setAttribute(k, String(typeof v === "number" ? Number(v.toFixed(1)) : v));
+    return el;
+  }
+  /** The areas of a row in one small drawing, from zero to its own largest: a curve when the samples have a time, else a bar for each file. A file without the signal is at zero.
+   * Nothing for one file. @param {any[]} files @param {string} samples the text of samples/1 @returns {{head: string, draw: (cells?: any[]) => Node} | null} */
+  function trends(files, samples) {
+    if (files.length < 2) return null;
+    const { of: at, unit } = times(samples), places = inTime(files, samples), timed = places.filter(i => at.has(files[i].file)), series = [...new Set(timed.map(i => at.get(files[i].file)))];
+    const curve = series.length > 1, from = series[0], span = (series.at(-1) - from) || 1;
+    const wide = Math.min(12, 88 / places.length);
+    // the replicates of one time are one point: their mean
+    const points = curve ? series.map(t => ({ x: 4 + 88 * (t - from) / span, name: t + " " + unit, of: timed.filter(i => at.get(files[i].file) === t) }))
+      : places.map((i, n) => ({ x: 4 + wide * n, name: files[i].file, of: [i] }));
+    return {
+      head: curve ? I18N.t("flow.trend.time", { from, to: series.at(-1), unit }) : I18N.t("flow.trend.files"),
+      draw(cells = []) {
+        const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
+        if (!(top > 0)) return document.createTextNode("—");
+        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
+        const title = mark("title", {});
+        title.textContent = said;
+        // the lines take the width of the cell, the points stay round
+        const plot = mark("svg", { viewBox: "0 0 96 24", width: "100%", height: 24, preserveAspectRatio: "none" });
+        svg.append(title, plot);
+        if (curve) plot.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
+        for (const [n, p] of points.entries()) if (curve) svg.append(mark("circle", { cx: (p.x / .96).toFixed(1) + "%", cy: y(areas[n]), r: 2 }));
+          else plot.append(mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
+        return svg;
+      },
+    };
+  }
+  /** @param {string} tag @param {string} text */
+  const number = (tag, text) => { const cell = node(tag, text); cell.className = "num"; return cell; };
+  /** @param {HTMLElement} host @param {any} doc @param {any} find @param {HTMLElement} filters @param {(rows:any[])=>void} draw @param {boolean} unit unit resolution: the window is in Da */
+  function massSearch(host, doc, find, filters, draw, unit) {
+    let generation = 0;
+    const hits = new Map(), form = document.createElement("form"), note = node("span");
+    form.className = "flow-mass";
+    /** the group that was shown before the search */
+    const shown = () => /** @type {HTMLElement | null} */ (filters.querySelector(".was"))?.click();
+    note.setAttribute("role", "status");
+    function field(/** @type {string} */ key, value = "") {
+      const label = node("label", I18N.t(key) + " "), input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.step = "any"; input.defaultValue = value;
+      label.append(input);
+      form.append(label, " ");
+      return input;
+    }
+    const mz = field("flow.mass.mz"), width = unit ? field("flow.mass.da", "0.5") : field("flow.mass.ppm", "5"), rt = field("flow.mass.rt");
+    mz.required = width.required = true;
+    const submit = document.createElement("button");
+    submit.textContent = I18N.t("flow.mass.find");
+    const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); shown(); mz.focus(); });
+    form.append(submit, " ", reset, " ", note);
+    host.append(form);
+    function clear() {
+      generation++;
+      note.textContent = "";
+      hits.clear();
+    }
+    form.oninput = () => {
+      if (note.textContent) shown();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const run = ++generation;
+      for (const el of filters.children) el.setAttribute("aria-pressed", "false");
+      note.textContent = I18N.t("flow.mass.busy");
+      try {
+        const result = await find(mz.valueAsNumber, unit ? width.valueAsNumber / mz.valueAsNumber * 1e6 : width.valueAsNumber, rt.value ? rt.valueAsNumber : undefined);
+        if (run !== generation || !form.isConnected) return;
+        hits.clear();
+        for (const row of result.rows) hits.set(String(row.id), row.ions);
+        const rows = doc.rows.filter((/** @type {any} */ r) => hits.has(String(r.id)));
+        if (rows.length !== hits.size) throw Error();
+        note.textContent = result.status !== "complete" ? I18N.t("flow.mass.unavailable") :
+          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : I18N.t("flow.mass.none");
+        draw(rows);
+      } catch (_) {
+        if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
+      }
+    };
+    /** the m/z typed in the settings in the place of a molecule */
+    const start = () => { if (U.mass) { mz.value = U.mass; form.requestSubmit(); } };
+    return { hits, clear, start };
+  }
+  /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r @param {number} digits */
+  function ionNames(name, show, ions, r, digits) {
+    name.append(show);
+    for (const ion of ions) {
+      const family = I18N.t("flow.mass.family", { name: U.steps.named(r) ? r.name : I18N.t("flow.start.signal") + " " + r.id });
+      name.append(node("div", ["m/z " + ion.mz.toFixed(digits), ion.role.replace(/_/g, " ") + " " + family,
+        ion.rt.toFixed(3) + " min", (ion.ppm > 0 ? "+" : "") + (digits === 1 ? (ion.mz * ion.ppm / (1e6 + ion.ppm)).toFixed(2) + " Da" : ion.ppm.toFixed(2) + " ppm")].join(", ")));
+    }
+  }
+  const isTp = (/** @type {any} */ r) => r.tp === "tp";
+  /** The molecule and its products. @param {any} r */
+  const product = r => r.tp === "tp" || r.tp === "parent";
+  /** @param {any} doc */
+  const products = doc => doc.rows.filter(product).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.proposal?.place ?? 0) - (b.proposal?.place ?? 0));
+  /** What a row is for the molecule, when its name does not say it already. @param {any} r */
+  function role(r) {
+    if (r.proposal?.possible) return I18N.t("flow.goal.role.possible");
+    return !ROLES[r.tp] || product(r) && proposed(r) && !(U.steps.named(r) && r.name) ? "" : I18N.t(ROLES[r.tp]);
+  }
+  /** The row of the molecule takes the name it was searched with. @param {any} doc @param {string | null} [parent] the text of parent.json */
+  function name(doc, parent) {
+    const row = parent && doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), { name: text, formula } = parent ? JSON.parse(parent) : /** @type {any} */ ({});
+    if (row && text && text !== formula && !U.steps.named(row)) row.name = text;
+  }
+  /** The text of the button of a row: its name, with the formula when one is proposed. @param {any} r @param {string} status */
+  const titleOf = (r, status) => U.steps.named(r) ? [r.name, r.tp === "parent" && r.proposal?.formula].filter(Boolean).join(", ") : proposed(r) || nameOf(r, status).name;
+  /** The cells of the head of the table. @param {boolean} levels a row has a level @param {string} [trend] */
+  function heads(levels, trend) {
+    const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
+    return [words("flow.start.signal"), ...(levels ? [words("flow.start.level")] : []), ...numbers.map(text => number("th", text)), ...(trend ? [Object.assign(node("th", trend), { className: "flow-curve" })] : [])];
+  }
+  /** The cells with the numbers of a row; the full value is the title. @param {any} r @param {number} digits @param {{area: number, file: string} | null} top */
+  function values(r, digits, top) {
+    const all = [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + ", " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]];
+    return all.map(([v, text]) => {
+      const cell = number("td", text ?? "—");
+      if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
+      return cell;
+    });
+  }
+  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note. @param {any} r */
+  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, r.proposal.formula].filter(Boolean).join(", ") : "";
+  /** The name of a row and, apart, the formula proposed for it. @param {any} r @param {string} [status] of the library search */
+  const nameOf = (r, status) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || I18N.t("flow.start.signal") + " " + r.id, formula: r.proposal?.formula || "" });
+  /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
+  function sideways() {
+    const box = node("div");
+    box.className = "flow-table";
+    box.tabIndex = 0;
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", I18N.t("flow.start.flow.results"));
+    return box;
+  }
+  /** What the library search says of each row, by row ID. @param {any} doc @param {string} annot */
+  function matches(doc, annot) {
+    const byId = new Map();
+    for (const row of doc.evidence || []) if (row.rivals?.length) byId.set(String(row.id), row);
+    if (annot) for (const row of JSON.parse(annot).rows || []) {
+      if (row.state || row.rivals?.length) byId.set(row.id, { state: row.state, rivals: row.rivals || byId.get(row.id)?.rivals });
+    }
+    return byId;
+  }
+  /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
+   * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run @param {string} samples the text of samples/1 */
+  function table(host, doc, annot, digits, other, find, about, samples) {
+    const byId = matches(doc, annot);
+    const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
+    const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
+    const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1);
+    const trend = trends(doc.files, samples);
+    /** @param {any} r */
+    const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
+    // a column that would be empty, or repeat the names, is left out
+    const levels = doc.rows.some(levelOf), statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
+    /** @param {any} r */
+    const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x)), mass: (/** @type {any} */ x) => massOf(x, digits),
+      info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
     host.append(filters, view);
     /** @param {any[]} rows */
     function draw(rows) {
-      const grid = document.createElement("table");
-      const head = grid.createTHead().insertRow();
-      for (const text of [I18N.t("flow.start.signal"), I18N.t("flow.start.level"), I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected"), I18N.t("flow.start.tp")]) {
-        const h = node("th", text);
+      const grid = document.createElement("table"), head = grid.createTHead().insertRow();
+      for (const h of heads(levels, trend?.head)) {
         h.scope = "col";
         head.append(h);
       }
       const body = grid.createTBody();
       let limit = 0;
-      /** @type {HTMLTableRowElement | null} */ let expanded = null;
-      /** @type {HTMLButtonElement | null} */ let active = null;
       const more = button(I18N.t("flow.start.show.more"), page);
       view.replaceChildren(grid, more);
       function page() {
-        for (const r of rows.slice(limit, limit + 100)) {
-          const tr = body.insertRow();
+        for (const [i, r] of rows.slice(limit, limit + 100).entries()) {
+          const tr = body.insertRow(), at = limit + i, said = other.get(String(r.id)), line = said && U.programs.line(said);
           tr.dataset.uid = r.row_uid;
-          const show = button(r.name, () => {
-            expanded?.remove();
-            active?.setAttribute("aria-expanded", "false");
-            if (active === show) { active = expanded = null; return; }
-            active = show;
-            show.setAttribute("aria-expanded", "true");
-            expanded = body.insertRow(tr.sectionRowIndex + 1);
-            const cell = expanded.insertCell();
-            cell.colSpan = head.cells.length;
-            cell.append(node("p", I18N.t("flow.start.row") + r.row_uid), node("p", I18N.t("flow.start.alternatives") + (r.alternatives.join(", ") || "—")));
-            cell.append(node("p", I18N.t("flow.start.blank.ratio") + (r.blank_ratio ?? "—")));
-            for (const [i, c] of (measures.get(r.id) || []).entries()) {
-              cell.append(node("div", [doc.files[i].file, c.state, c.area ?? "—"].join(" · ")));
-            }
-          });
-          show.setAttribute("aria-expanded", "false");
-          tr.insertCell().append(show);
-          for (const v of [r.level, r.rt, r.area, r.detected + "/" + r.files, r.tp]) tr.insertCell().textContent = String(v ?? "—");
+          const show = button(titleOf(r, statusOf(r)), () => G.TPLAZY.load("flow-button-compound.js").then(() => U.compound.open(show, rows, at, known)));
+          chem(show, show.textContent || "", { formulas: [r.proposal?.formula] });
+          const name = tr.insertCell();
+          ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
+          // a product without a formula says how far it is from the molecule
+          const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
+          if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
+          if (line) name.append(line);
+          if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
+          name.append(U.traits.line(about.traits(r)) || "");
+          if (levels) tr.append(node("td", levelOf(r) ?? "—"));
+          tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
+          if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -67,34 +288,160 @@
     }
     /** @param {string} name @param {(r:any)=>boolean} match */
     function tab(name, match) {
-      const rows = doc.rows.filter(match);
+      const rows = match === product ? products(doc) : doc.rows.filter(match);
       const b = button(name + " (" + rows.length + ")", () => {
-        for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
+        clear();
+        for (const el of filters.children) { el.setAttribute("aria-pressed", String(el === b)); el.classList.toggle("was", el === b); }
         draw(rows);
       });
       b.setAttribute("aria-pressed", String(!filters.children.length));
       filters.append(b);
     }
+    // a run on a molecule opens on its products: the other signals wait under All
+    if (doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), product);
     tab(I18N.t("flow.start.all"), () => true);
-    tab(I18N.t("flow.start.highlighted"), r => !!r.highlighted);
-    tab(I18N.t("flow.start.to.check"), r => !!r.to_check || !!checks.get(r.id)?.reason);
-    tab(I18N.t("flow.start.tp"), r => r.tp === "tp");
-    draw(doc.rows);
+    tab(I18N.t("flow.start.named"), U.steps.named);
+    if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
+    if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
+    if (doc.rows.some((/** @type {any} */ r) => about.suspects(r).length)) tab(I18N.t("flow.suspects.tab"), r => about.suspects(r).length > 0);
+    for (const [word, has] of U.traits.TABS) if (doc.rows.some((/** @type {any} */ r) => has(about.traits(r)))) tab(word, r => has(about.traits(r)));
+    if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
+    filters.querySelector("button")?.click();
+    start();
   }
-  /** @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
-  U.results = async (host, result, F, plans) => {
-    host.append(button(I18N.t("flow.start.save.batch.report"), () => save("batch.json", result.json)));
+  /** why a group has no table, or lacks a step: the name of the step and the text of the engine error @param {any} F @param {any} g @param {any} plan */
+  function problem(F, g, plan) {
+    const { instance, error_key: key, params } = g.problem, inst = plan?.plan.steps.find((/** @type {any} */ s) => s.id === instance);
+    return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(": ");
+  }
+  /** The package of a group: the one it was opened from, or a new one. @param {any} F @param {any} g @param {any} group @returns {Promise<Uint8Array>} */
+  async function packed(F, g, group) {
+    await G.TPLAZY.load("flow-button-package.js");
+    return group.bytes || U.package.save(F, g, group);
+  }
+  /** An attrib/1 with the best rows first, put back in the order of its table. @param {any} doc */
+  function inTable({ order, ...doc }) {
+    if (order) for (const part of ["rows", "measures", "evidence"]) {
+      const sorted = doc[part];
+      doc[part] = [];
+      order.forEach((/** @type {number} */ at, /** @type {number} */ i) => { doc[part][at] = sorted[i]; });
+    }
+    return doc;
+  }
+  /** The table of a group and what SIRIUS and GNPS2 said of its rows. Their results stay beside the table: in the run folder, or in the package of a saved result (`group.bytes`).
+   * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed
+   * @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
+  async function shown(host, panel, F, g, group, plan, prefix, changed, libraries) {
+    const box = node("div"), annot = annotation(group?.files || []);
+    const path = group?.attrib ? "" : await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
+    const bytes = async () => group?.table || await F.batch.read(path);
+    // The plan predates any per-file failure. Use the final engine pass for both consumers.
+    const samples = group?.samples ?? plan?.samples, unit = group?.unit || UNIT.includes(g.preset);
+    // The best rows are shown first. The document keeps the order of the table: the proposals and the reports count on it.
+    const best = group?.attrib && !group.table ? {} : JSON.parse(await (await engine(F, await bytes(), samples)).attrib({ order: "evidence", ...(annot ? { annot } : {}) }));
+    const doc = group?.attrib || inTable(best);
+    const products = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");      // what the table itself says: `proposals` writes on the rows too
+    U.rows.proposals(doc, group?.files || []);
+    name(doc, plan?.parent);
+    let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
+    const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
+    const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
+    // a result saved before the tables were kept has rows and no table to search
+    const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
+    doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
+    let all = !doc.leftOut;
+    const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
+    const schemeId = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.scheme@"))?.id, scheme = schemeId && (group?.files || []).find((/** @type {any} */ f) => f.name === schemeId + ".svg")?.text;
+    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const draw = () => {
+      const other = hits ? U.programs.index(hits) : new Map();
+      doc.returned = other.size;
+      box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
+      const rows = best.order ? best.order.map((/** @type {number} */ at) => doc.rows[at]) : doc.rows;
+      table(box, { ...doc, rows: all ? rows : rows.filter((/** @type {any} */ r) => kept.has(r.id)) }, annot, unit ? 1 : 4, other, find, about, samples);
+    };
+    /** @param {string | null} text */
+    async function keep(text) {
+      if (path) await F.batch.keep(beside, text);
+      else group.bytes = await U.package.put(group.bytes, "hits/" + group.stem + ".json", text);
+      hits = text;
+      draw();
+      changed();
+    }
+    if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
+    host.append(box);
+    draw();
+    // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.
+    if (!group?.origin && (!unit || hits)) U.programs.mount(panel, F, { name: g.group, files, samples, prefix, hits, table: bytes, pol: polarityOf(plan), engine: async (/** @type {any} */ request) => (await engine(F, await bytes(), samples)).attrib(request), keep });
+    return { doc, samples, files, bytes };
+  }
+  /** The polarity a plan detects with: the answer of the user for files that declare none. @param {any} plan @returns {number | undefined} */
+  const polarityOf = plan => plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("features.detect@"))?.params?.polarity;
+  /** `group.attrib` is the table of a saved result: it is shown as it is.
+   * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
+  async function results(host, result, F, plans) {
+    const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
+    host.append(view.box);
+    await G.TPLAZY.load("flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js");
+    const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
+    if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
+    /** New run, with this part of the settings in view. @param {string} part */
+    const newRun = part => {
+      U.first = part;
+      /** @type {HTMLDialogElement | null} */ (host.closest("dialog"))?.close();
+    };
+    U.steps.used(F, view, plans);
+    if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => newRun("identify")));
+    let outputs = result.json ? 1 : 0;
     for (const g of result.doc.groups) {
-      host.append(node("h3", g.group + " · " + g.state));
-      for (const f of g.files) if (f.state !== "done") host.append(node("p", [f.file, f.state, f.error_key].join(" · ")));
+      const heading = [U.words.group(g, result.doc.groups), g.state === "complete" ? "" : U.words.state(g.state)].filter(Boolean).join(", ");
+      files.append(node("p", heading));
+      if (result.doc.groups.length > 1) host.append(node("h3", heading));
+      if (g.problem) {
+        const why = node("p", problem(F, g, plans.find(p => p.id === g.group)));
+        why.className = "flow-problem";
+        host.append(why);
+      }
+      const list = node("ul");
+      files.append(list);
+      for (const f of g.files) {
+        list.append(node("li", [f.file, U.words.role(f.role), f.state === "done" ? "" : U.words.state(f.state)].filter(Boolean).join(", ")));
+        if (f.state !== "error") continue;
+        const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(", "));
+        why.className = "flow-problem flow-omitted";
+        host.append(why);
+      }
+      const prefix = g.state === "partial" ? "partial-" : "";
       const group = result.groups.find((/** @type {any} */ x) => x.group === g.group);
-      for (const f of group?.files || []) host.append(button(I18N.t("flow.start.save") + f.name, () => save(f.name, f.text)));
+      outputs += (group?.files || []).length + (group?.record ? 1 : 0) + (group?.record?.run_report && !group.origin ? 1 : 0);
+      if (result.doc.groups.length > 1) out.append(node("p", U.words.group(g, result.doc.groups)));
+      const saves = U.saves.files(F, g, group, plans.find(p => p.id === g.group)?.plan.steps || [], prefix, () => packed(F, g, group));
+      out.append(...saves);
+      // a table of another program had no run here
+      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + "flow-" + g.group + "-methods.xlsx" }));
       if (!g.table) continue;
       try {
-        const doc = await attribution(F, g.table.file, plans.find(p => p.id === g.group).samples);
+        const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
         if (!host.isConnected) return;
-        table(host, doc);
+        tables.push(doc);
+        if (!group?.origin) saves[0].append(U.saves.mztab(F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) }));
+        U.reportPicker(host, { doc, group, samples, prefix, batch: result.json, F, digits: group?.unit || UNIT.includes(g.preset) ? 1 : 4, saved: () => packed(F, g, group) });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
-  };
+    if (result.json) {
+      // one group: the last line of its list; more groups: a list of its own
+      const lists = out.querySelectorAll(".flow-saves"), list = lists.length === 1 ? lists[0] : node("ul");
+      list.className = "flow-saves";
+      list.append(U.saves.line(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)), I18N.t("flow.export.batch")));
+      if (lists.length !== 1) out.append(list);
+    }
+    found();
+    U.mass = 0;
+    const rows = tables.flatMap(t => t.rows);
+    if (rows.length && !rows.some(r => r.tp && r.tp !== "none")) host.prepend(button(I18N.t("flow.goal.again"), () => newRun("molecule")));
+    function found() { U.steps.found(view, result.doc, tables, outputs); }
+  }
+  U.results = results;
+  U.times = times;
 })();

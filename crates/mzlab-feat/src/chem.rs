@@ -1,4 +1,4 @@
-//! Chemistry from a structure. Not used by the engine of the proofs: it lives in a `.wasm` of its own (`crates/mzlab-feat-grafo-wasm`), loaded when
+//! Chemistry from a structure. Not used by the engine of the proofs: it lives in a `.wasm` of its own (`crates/mzlab-mol-wasm`), loaded when
 //! the user gives the SMILES of the parent.
 
 pub mod analysis;
@@ -63,6 +63,8 @@ mod fukui;
 pub mod fukui_3d;
 #[cfg(feature = "check")]
 mod fukui_3d_chem;
+#[cfg(feature = "check")]
+mod fukui_drawn;
 #[cfg(test)]
 mod fukui_reference;
 pub mod graph;
@@ -77,6 +79,7 @@ mod inchi;
 mod inchi_layers;
 pub mod labels;
 pub mod link;
+pub mod logp_pred;
 pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
@@ -84,6 +87,7 @@ mod molfile_read;
 #[cfg(feature = "check")]
 pub mod parent_card;
 pub mod peak_atoms;
+mod pieces;
 pub mod positions;
 #[cfg(feature = "check")]
 pub mod proposal;

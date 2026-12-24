@@ -46,3 +46,7 @@ fn table_match_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Candidates)
 }
+
+#[cfg(test)]
+#[path = "flow_tablematch_ions_tests.rs"]
+mod ions_tests;

@@ -10,7 +10,7 @@ window.GROUPSTAB = (() => {
   };
   /** A row's HTML with its name, grip and «Move to group» button. @param {{ f: any }} x @param {string} h @param {boolean} shut */
   const deco = (x, h, shut) => h.replace("<tr ", () => `<tr data-nm="${EH(x.f.name)}"${shut ? " hidden" : ""} `).replace("<td>", () => `<td><span class="tg-grip" draggable="true" title="${EH(t("groups.tab.grip"))}" aria-hidden="true">⠿</span>`)
-    .replace("<button data-rm=", () => `<button type="button" class="sec sm" data-mv="${EH(x.f.name)}" aria-label="${EH(t("groups.move.menu"))}" title="${EH(t("groups.move.menu"))}">⇄</button> <button data-rm=`);
+    .replace("<button data-rm=", () => `<button type="button" class="sec sm" data-mv="${EH(x.f.name)}" aria-label="${EH(t("groups.move.menu") + " " + x.f.name)}" title="${EH(t("groups.move.menu"))}">⇄</button> <button data-rm=`);
   const api = {
     /** Before renderFiles builds its rows: true = a drag holds the table (the repaint waits); dropped files take their label, a running «Group by» key reaches the new rows. */
     pre() {

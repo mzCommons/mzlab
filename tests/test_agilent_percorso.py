@@ -1,5 +1,5 @@
-"""The Agilent refusals of the engine that the readers module may read otherwise are in the hand-off list of the site, so the site ends on the route of
-the CLI (agilent_ext): a missing MSPeak.bin (the module reads MSProfile.bin) and any err.file.agilent (MRM visits, LC/MS layouts)."""
+"""The files that another reader refuses and the Agilent module may read are in the hand-off list of the site, so the site ends on the route of the CLI: a
+missing MSPeak.bin (the module reads MSProfile.bin) and any err.file.agilent."""
 import json
 import re
 import subprocess

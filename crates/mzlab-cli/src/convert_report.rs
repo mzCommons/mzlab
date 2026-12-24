@@ -1,12 +1,15 @@
 //! What `mzlab-cli file convert` says of each file it converted: spectra and `conversion/1` read back from the head of the mzML (so a file taken from the cache is
 //! described the same way) and the `--report` JSON, one object per input.
 
+#[path = "convert_counts.rs"]
+mod counts;
+
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
 use crate::Outcome;
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 
 /// What every item of `convert/1` says of its sample, in a real run and in a dry run alike.
 #[derive(Clone)]
@@ -59,11 +62,11 @@ pub(crate) enum Item {
         seconds: f64,
         skipped: bool,
         conv: Option<String>,
-        /// `method/1.warnings`: key and place of what the reader could not read.
-        notes: Vec<(String, String)>,
+        /// `method/1.warnings`: what the reader could not read, or read as another version.
+        notes: Vec<Value>,
         /// With `--peaks mzlab`: the centroids flagged (merged, saturated).
         flagged: Option<(usize, usize)>,
-        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header).
+        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header, lost detectors).
         lost: Option<Lost>,
         /// The spectrum-type decision (always, for a file written by this version); boxed so that `Done` stays within the size gap of `Failed`.
         spectrum_type: Option<Box<str>>,
@@ -114,18 +117,25 @@ pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<Lost> 
         .find(|(n, _)| n == label)?;
     let n = |k: &str| note.1.get(k).and_then(|v| v.f64()).map(|x| x as usize);
     let cause = note.1.get("cause").and_then(|v| v.str())?.to_string();
-    Some((n("declared")?, n("read")?, cause, n("headers").unwrap_or(0)))
+    let more = |k: &str| n(k).map_or(0, |x| x as u32);
+    Some((
+        n("declared")?,
+        n("read")?,
+        cause,
+        more("headers"),
+        more("detectors"),
+    ))
 }
 
-/// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header.
-pub(crate) type Lost = (usize, usize, String, usize);
+/// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header, detectors the file does not give.
+pub(crate) type Lost = (usize, usize, String, u32, u32);
 
 /// The read step through the head of an mzML.
 const CHUNK: u64 = 1 << 20;
 
 /// Number of spectra, the `conversion/1` document and the `method/1.warnings` entries of the mzML at `path`. Both sit in the header before the first spectrum, after the `method/1`
 /// document, which can be many MiB: the head is read until the `spectrumList` opening (or the `chromatogramList`, or the end), not a fixed size.
-pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<(String, String)>) {
+pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<Value>) {
     let mut bytes = Vec::new();
     if let Ok(mut f) = File::open(path) {
         loop {
@@ -159,8 +169,13 @@ pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<(String, Strin
     (spectra, conv, notes_of(&text))
 }
 
-/// The `warnings` of the `method/1` document in the head `text` of an mzML, as (key, place).
-fn notes_of(text: &str) -> Vec<(String, String)> {
+/// The text `k` of an entry of `method/1.warnings`, empty when it has none.
+pub(crate) fn note_text<'a>(note: &'a Value, k: &str) -> &'a str {
+    note.get(k).and_then(|v| v.str()).unwrap_or_default()
+}
+
+/// The `warnings` of the `method/1` document in the head `text` of an mzML.
+fn notes_of(text: &str) -> Vec<Value> {
     let Some(doc) = text
         .split_once("name=\"mzLab method/1\" value=\"")
         .and_then(|(_, r)| r.split_once('"'))
@@ -169,18 +184,12 @@ fn notes_of(text: &str) -> Vec<(String, String)> {
     else {
         return Vec::new();
     };
-    let s = |a: &mzlab_core::json::Value, k: &str| {
-        a.get(k)
-            .and_then(|v| v.str())
-            .unwrap_or_default()
-            .to_string()
-    };
     doc.get("warnings")
         .map(|a| a.arr())
         .unwrap_or_default()
         .iter()
-        .map(|a| (s(a, "key"), s(a, "place")))
-        .filter(|(k, _)| !k.is_empty())
+        .filter(|a| !note_text(a, "key").is_empty())
+        .cloned()
         .collect()
 }
 
@@ -196,9 +205,9 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                 .or_else(|| {
                     conv.as_deref()
                         .and_then(partial_of)
-                        .map(|(d, r, c)| (d, r, c, 0))
+                        .map(|(d, r, c)| (d, r, c, 0, 0))
                 })
-                .map(|(declared, read, cause, heads)| {
+                .map(|(declared, read, cause, heads, detectors)| {
                     // an MRM sample counts its cycles (`unit` of its `conversion/1`), every other its scans
                     let unit = match conv
                         .as_deref()
@@ -209,13 +218,20 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                         Some(u) if u == "streams" => "streams of the container",
                         _ => "scans",
                     };
-                    let heads = if heads > 0 {
+                    let heads = if heads > 0 && cause.starts_with("warn.wiff.") {
+                        format!(", {heads} transitions without masses")
+                    } else if heads > 0 {
                         format!(", {heads} with a damaged header")
                     } else {
                         String::new()
                     };
+                    let detectors = if detectors > 0 {
+                        format!(", detectors not read: {detectors}")
+                    } else {
+                        String::new()
+                    };
                     format!(
-                        "warning: {input}: partial read, {read} of {declared} {unit}{heads} ({cause})\n"
+                        "warning: {input}: partial read, {read} of {declared} {unit}{heads}{detectors} ({cause})\n"
                     )
                 }),
             _ => None,
@@ -255,7 +271,7 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
 /// The keys of a written file read back from its mzML: `conversion`, `warnings`, `centroids`, `spectrum_type`.
 fn done_tail(
     o: &mut Out,
-    (conv, notes): (Option<&str>, &[(String, String)]),
+    (conv, notes): (Option<&str>, &[Value]),
     flagged: Option<(usize, usize)>,
     (spectrum_type, dad_delay): (Option<&str>, Option<&str>),
 ) {
@@ -263,9 +279,15 @@ fn done_tail(
         o.raw(",\"conversion\":").raw(c);
     }
     o.raw(",\"warnings\":[");
-    for (i, (k, d)) in notes.iter().enumerate() {
+    for (i, n) in notes.iter().enumerate() {
         o.raw(if i > 0 { ",{\"key\":" } else { "{\"key\":" });
-        o.str(k).raw(",\"place\":").str(d).raw("}");
+        o.str(note_text(n, "key"));
+        o.raw(",\"place\":").str(note_text(n, "place"));
+        if let Some(v) = n.get("version") {
+            o.raw(",\"version\":");
+            mzlab_core::json::write_value(o, v);
+        }
+        o.raw("}");
     }
     o.raw("]");
     if let Some((m, s)) = flagged {
@@ -383,8 +405,10 @@ fn note_lines(items: &[Item]) -> String {
     let mut lines: Vec<String> = Vec::new();
     for i in items {
         if let Item::Done { input, notes, .. } = i {
-            for (k, d) in notes {
-                let line = format!("note: {input}: {}\n", crate::error_text::method_note(k, d));
+            for n in notes {
+                let text =
+                    crate::error_text::method_note(note_text(n, "key"), note_text(n, "place"));
+                let line = format!("note: {input}: {text}\n");
                 if !lines.contains(&line) {
                     lines.push(line);
                 }
@@ -396,36 +420,19 @@ fn note_lines(items: &[Item]) -> String {
 
 /// The last lines on stderr and the code: every file written, or the number that failed.
 pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
-    let skipped = items
-        .iter()
-        .filter(|i| matches!(i, Item::Done { skipped: true, .. }))
-        .count();
-    let failed = items
-        .iter()
-        .filter(|i| matches!(i, Item::Failed { .. }))
-        .count();
-    let left = items
-        .iter()
-        .filter(|i| matches!(i, Item::Left { .. }))
-        .count();
-    let converted = items.len() - skipped - failed - left;
-    let stdout: String = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Done { output, .. } => Some(format!("{output}\n")),
-            Item::Failed { .. } | Item::Left { .. } | Item::Planned { .. } => None,
-        })
-        .collect();
+    let (skipped, converted, failed, changed) = counts::conversion_counts(items);
     // what the readers could not read (`method/1.warnings`), one note per entry, as the Method window lists it
     let notes = note_lines(items);
     let partial = partial_lines(items);
     let notes = notes + &crate::convert::delay::spectrum_lines(items) + &merged_lines(items);
-    let hint = if converted + skipped == 0 {
+    let hint = if changed {
+        "wait for the acquisition or copy to finish, then try again"
+    } else if converted + skipped == 0 {
         NONE_WRITTEN
     } else {
         RETRY
     };
-    let (code, stderr) = if failed == 0 {
+    let (mut code, stderr) = if failed == 0 {
         (
             if partial.is_empty() { 0 } else { 3 },
             format!(
@@ -436,13 +443,7 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
     } else {
         let causes: String = items
             .iter()
-            .filter_map(|i| match i {
-                Item::Failed { input, cause, .. } => Some(format!(
-                    "error: {input}: {}\n",
-                    crate::error_text::human(cause)
-                )),
-                _ => None,
-            })
+            .filter_map(|i| crate::convert::failure_line(i, out))
             .collect();
         let total = items.len();
         let line = format!(
@@ -453,19 +454,35 @@ pub(crate) fn summary(items: &[Item], out: &Path, json: bool) -> Outcome {
             notes + &partial + &causes + &line + &format!("hint: {hint}\n"),
         )
     };
-    let error = (failed > 0).then(|| {
-        let message = format!(
-            "{failed} of {} failed ({converted} converted, {skipped} skipped)",
-            items.len()
+    let error = if let Some(cause) = items.iter().find_map(crate::convert::output_cause) {
+        let failed = Outcome::fail_error(
+            &mzlab_core::Error::new("err.cli.out")
+                .with("path", out.display())
+                .with("detail", crate::error_text::human(cause)),
         );
-        failure(&[failed, items.len(), converted, skipped], message, hint)
-    });
+        code = failed.code;
+        failed.error
+    } else {
+        (failed > 0).then(|| {
+            let counts = [failed, items.len(), converted, skipped];
+            let message = format!(
+                "{failed} of {} failed ({converted} converted, {skipped} skipped)",
+                items.len()
+            );
+            let mut error = failure(&counts, message, hint);
+            if changed {
+                code = crate::exit::GROWING;
+                error.key = "err.file.gone".into();
+            }
+            error
+        })
+    };
     Outcome {
         code,
         stdout: if json {
             report(items, out, false)
         } else {
-            stdout
+            counts::output_names(items)
         }
         .into_bytes(),
         stderr,
@@ -494,13 +511,10 @@ pub(crate) fn failure(n: &[usize; 4], message: String, hint: &str) -> Box<crate:
     })
 }
 
-/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 2) when the file cannot be written.
+/// `--report PATH`: the `convert/1` document written there; `Some(outcome)` (exit 6) when the file cannot be written.
 pub(crate) fn write_report(path: Option<&Path>, items: &[Item], out: &Path) -> Option<Outcome> {
     let path = path?;
-    let e = std::fs::write(path, report(items, out, false)).err()?;
-    Some(fail(
-        2,
-        &format!("{}: {e}", path.display()),
-        "--report must be a file that can be written",
-    ))
+    crate::emit::save(path, report(items, out, false).as_bytes())
+        .err()
+        .map(|e| Outcome::fail_error(&e))
 }

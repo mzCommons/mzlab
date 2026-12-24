@@ -93,11 +93,11 @@ fn the_ion_columns_come_last_and_the_cps_bytes_are_unchanged() {
 
 #[test]
 fn every_scan_type_gives_its_own_factor() {
-    // ems / epi: the fill time; sim: the dwell; q1: scan time x step / range
+    // sim: the dwell; q1, ems and epi: scan time x step / range; a fill time changes nothing (20 cps per ion: 0.05)
     let ems = factor_of("{\"samples\":[{\"scan_type\":\"ems\",\"fill_ms\":100}]}");
-    assert_eq!(ems, ("0.1".into(), "method".into(), "ems".into()));
-    let epi = factor_of("{\"samples\":[{\"scan_type\":\"epi\",\"fill_ms\":250}]}");
-    assert_eq!(epi, ("0.25".into(), "method".into(), "epi".into()));
+    assert_eq!(ems, ("0.05".into(), "data".into(), "ems".into()));
+    let epi = factor_of("{\"samples\":[{\"scan_type\":\"epi\",\"fill_ms\":250,\"scan_s\":2,\"step_da\":0.1,\"mass_lo\":100,\"mass_hi\":300}]}");
+    assert_eq!(epi, ("0.001".into(), "method".into(), "epi".into()));
     let sim = factor_of("{\"samples\":[{\"scan_type\":\"sim\",\"dwell_ms\":50}]}");
     assert_eq!(sim, ("0.05".into(), "method".into(), "sim".into()));
     let q1 = factor_of("{\"samples\":[{\"scan_type\":\"q1\",\"scan_s\":2,\"step_da\":0.1,\"mass_lo\":100,\"mass_hi\":300}]}");
@@ -112,7 +112,7 @@ fn every_scan_type_gives_its_own_factor() {
 
 #[test]
 fn the_ion_values_are_the_cps_ones_at_the_factor() {
-    let (h, r) = row("{\"samples\":[{\"scan_type\":\"ems\",\"fill_ms\":100}]}");
+    let (h, r) = row("{\"samples\":[{\"scan_type\":\"sim\",\"dwell_ms\":100}]}");
     let height: f64 = col(&h, &r, "height").parse().unwrap();
     let h_ions: f64 = col(&h, &r, "height_ions").parse().unwrap();
     assert!((h_ions - height * 0.1).abs() <= 1e-4 * h_ions.abs());
@@ -136,6 +136,39 @@ fn a_factor_the_trace_brings_wins_and_says_so() {
     // the dwell of one transition fills a SIM sample that has none of its own
     let (h, r) = row("{\"samples\":[{\"scan_type\":\"sim\",\"traces\":[{\"dwell_ms\":30}]}]}");
     assert_eq!(col(&h, &r, "ions_per_cps"), "0.03");
+}
+
+/// Scans that cannot be counted: the ion cells stay empty and the choice says why.
+#[test]
+fn a_sample_that_cannot_be_counted_has_no_ions() {
+    let doc = "{\"samples\":[{\"scan_type\":\"ems\",\"traces\":[null],\"uncounted\":true}]}";
+    let (h, r) = row(doc);
+    for c in ["area_ions", "sn_ions", "ions_per_cps", "ion_source"] {
+        assert_eq!(col(&h, &r, c), "", "{c}");
+    }
+    assert_eq!(col(&h, &r, "ion_scan_type"), "ems");
+    assert!(choices_text(&files(), doc)
+        .unwrap()
+        .contains("no count can be given"));
+}
+
+/// Scans filled for different times: twice the time, twice the ions; the exposure of a trace wins over the one of its sample.
+#[test]
+fn the_ions_of_a_row_follow_the_exposure_of_its_scans() {
+    let one = "{\"scan_type\":\"ems\",\"traces\":[{\"ions_per_cps\":0.2OWN}]ALL}";
+    let ask = |own: &str, all: &str| {
+        let s = one.replace("OWN", own).replace("ALL", all);
+        row(&format!("{{\"samples\":[{s}]}}"))
+    };
+    let twice = ",\"exposure\":{\"rt\":[0,100],\"weight\":[2,2]}";
+    let half = ",\"exposure\":{\"rt\":[0,100],\"weight\":[0.5,0.5]}";
+    let num = |x: &(String, Vec<String>), c: &str| col(&x.0, &x.1, c).parse::<f64>().unwrap();
+    let plain = ask("", "");
+    for (got, k) in [(ask("", twice), 2.0), (ask(half, twice), 0.5)] {
+        for c in ["area_ions", "height_ions", "ions_per_cps"] {
+            assert!((num(&got, c) / num(&plain, c) - k).abs() < 1e-3, "{c}");
+        }
+    }
 }
 
 #[test]

@@ -89,6 +89,63 @@ def write_flags(root: Path, name: str = "flags.raw", n: int = 20) -> Path:
     return d
 
 
+def uv_record(nm: float, counts: int, power: int) -> bytes:
+    """A 6-byte record: absorbance (i16) or ion count, then the wavelength or m/z as a 4-byte word with the power of 4 of the first number in its low nibble."""
+    e = math.floor(math.log2(nm)) + 1
+    return struct.pack("<hB", counts, e << 4 | power) + struct.pack("<I", round(nm / 2**e * 2**24))[:3]
+
+
+def write_uv(root: Path, name: str = "uv.raw", scans: int = 4, uv_scans: int = 10) -> Path:
+    """An MSe folder of a Q-TOF with a diode array (as `folder` of crates/mzlab-lettori/tests/waters_uv.rs): functions 1 and 2 low and high energy, 3 lock mass,
+    4 the UV spectra (210-214 nm); one analog trace is the band at 212 nm in millionths of AU."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    files = {"_FUNCTNS.INF": b"".join(func_record(0x32, b, 0.3, [(100.0, 1200.0, 0.0)]) for b in (0x35, 0x35, 0xB5)) + func_record(0x0C, 0x24, 0.0, [(210.0, 214.0, 0.0)])}
+    for f in (1, 2, 3):
+        dat, idx = bytearray(), bytearray()
+        for k in range(scans):
+            idx += idx_row(len(dat), 2, 3000.0, 0.1 * (k + 1) + 0.01 * f)
+            for mz, i in ((150.25 + f, 1000), (300.5, 2000)):
+                dat += struct.pack("<II", word_int(i), word_mz(mz))
+        files[f"_FUNC{f:03d}.DAT"], files[f"_FUNC{f:03d}.IDX"] = dat, idx
+    dat, idx, trace = bytearray(), bytearray(), bytearray(128)
+    for k in range(uv_scans):
+        row = [(-120 - k, 0), (100 + k, 0), (200 + k, 0), (300 + k, 0), (3000 + k, 2)]
+        idx += idx_row(len(dat), len(row), float(sum(c * 4**p for c, p in row)), 0.05 * k)
+        dat += b"".join(uv_record(210.0 + j, c, p) for j, (c, p) in enumerate(row))
+        trace += struct.pack("<ff", 0.05 * k, float(row[2][0]))
+    files["_FUNC004.DAT"], files["_FUNC004.IDX"], files["_CHRO001.DAT"] = dat, idx, trace
+    files["_CHROMS.INF"] = bytes(132) + b"(1) PDA Ch1 212nm@1.2nm\0$CC$,1000000.000000,3,0,1,AU".ljust(81, b"\0")
+    files["_HEADER.TXT"] = ("$$ Acquired Name: UV_001\r\n$$ Instrument: XEVO-G2QTOF#SYN0002\r\n" + "".join(f"$$ Cal Function {f}: 0,1,T1\r\n" for f in (1, 2, 3))).encode()
+    mode = "Function Parameters - Function {} - TOF PARENT FUNCTION\r\n"
+    files["_extern.inf"] = "".join(mode.format(f) + "Polarity\t\t\tES-\r\n" for f in (1, 2, 3)).encode()
+    for f, b in files.items():
+        (d / f).write_bytes(bytes(b))
+    return d
+
+
+def write_continuum(root: Path, name: str = "continuum.raw", n: int = 12) -> Path:
+    """Continuum product ion scans of a tandem quadrupole (as `folder` of crates/mzlab-lettori/tests/waters_six_bytes.rs): 6-byte records whose ion count is a number
+    of 15 bits times a power of 4, with counts above 65535. The precursor (m/z 320.5) is in the function record, the calibration a polynomial of the m/z (`T0`)."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    dat, idx = bytearray(), bytearray()
+    for k in range(n):
+        peaks = [(150.5, 40 + k), (200.25, 32000), (200.5, 80000 + 4 * k), (300.75, 1280000)]
+        idx += idx_row(len(dat), len(peaks), float(sum(p[1] for p in peaks)), 0.1 * (k + 1))
+        for mz, count in peaks:
+            power = 0
+            while count > 0x7FFF:
+                count, power = count >> 2, power + 1
+            dat += uv_record(mz, count, power)
+    head = "$$ Acquired Name: SCAN_001\r\n$$ Instrument: XEVO-TQS#SYN0003\r\n$$ Cal Function 1: 0.01,1.0007,T0\r\n"
+    function = bytearray(func_record(0x06, 0x25, 1.0, [(50.0, 850.0, 0.0)]))
+    function[0x18:0x1C] = struct.pack("<f", 320.5)
+    for f, b in (("_FUNCTNS.INF", function), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx), ("_HEADER.TXT", head.encode())):
+        (d / f).write_bytes(bytes(b))
+    return d
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     print(write(out, *(sys.argv[2:3] or ["synt.raw"]), *(int(x) for x in sys.argv[3:4])))

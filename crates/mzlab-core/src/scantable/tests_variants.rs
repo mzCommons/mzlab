@@ -270,7 +270,8 @@ fn an_ft_icr_cell_is_high_resolution_also_behind_a_quadrupole() {
 
 #[test]
 fn a_faims_voltage_joins_the_filter_in_one_text_per_voltage() {
-    use super::rows::faims_filter;
+    use super::rows::table_filter;
+    let faims_filter = |f: &str, cv| table_filter(f, cv, false);
     assert_eq!(faims_filter("", Some("-45")), "cv=-45");
     assert_eq!(faims_filter("", Some(" -45.0 ")), "cv=-45");
     assert_eq!(
@@ -281,4 +282,55 @@ fn a_faims_voltage_joins_the_filter_in_one_text_per_voltage() {
     assert_eq!(faims_filter("x cv=-45.00", Some("-60")), "x cv=-45.00");
     assert_eq!(faims_filter("x", Some("abc")), "x");
     assert_eq!(faims_filter("x", None), "x");
+}
+
+#[test]
+fn a_sim_scan_without_a_filter_is_named_sim_in_the_table() {
+    use super::rows::table_filter;
+    assert_eq!(table_filter("", None, true), "SIM");
+    assert_eq!(table_filter("", Some("-45"), true), "SIM cv=-45");
+    // a filter text is never changed
+    assert_eq!(table_filter("EI SIM 91.0", None, true), "EI SIM 91.0");
+    assert_eq!(table_filter("", None, false), "");
+}
+
+/// mzML does not require a time: a file that states none is whole and says `no_times`; a time that only some scans lack is a gap, and those are damaged.
+#[test]
+fn a_file_without_times_is_told_from_a_gap() {
+    let read = |times: [Option<&str>; 3], points: &str| {
+        let level = r#"<cvParam accession="MS:1000511" value="1"/>"#;
+        let bodies = times.map(|t| {
+            let time = t.map_or(String::new(), |v| rt(v, r#"unitName="minute""#));
+            format!(r#"<spectrum id="s"{points}>{level}{time}</spectrum>"#)
+        });
+        let mut data = format!(
+            r#"{HEAD}<run id="r"><spectrumList count="3">{}</spectrumList></run></mzML>"#,
+            bodies.concat()
+        )
+        .into_bytes();
+        let n = data.len() as u64;
+        let (t, losses) = read_counted(&mut data, n, None).unwrap();
+        // the parser that builds the index counts the same
+        let parsed = crate::mzml::parse_counted(&data[..], |_| ()).unwrap();
+        assert_eq!(losses.damaged(), parsed.damaged(), "{times:?}");
+        let rts: Vec<f64> = t.rows.iter().map(|r| r.rt).collect();
+        (
+            t.no_times,
+            t.run_json().contains(r#""no_times":true"#),
+            losses,
+            rts,
+        )
+    };
+    let (none, said, losses, rts) = read([None; 3], "");
+    assert!(none && said && losses.no_times && !losses.partial());
+    assert_eq!(rts, [0.0; 3]);
+    let (none, said, losses, rts) = read([Some("1"), None, Some("2")], "");
+    assert!(!none && !said && !losses.no_times);
+    assert_eq!((losses.damaged(), rts), (1, vec![1.0, 0.0, 2.0]));
+    // a stated 0 is a measured time
+    let (none, said, losses, _) = read([Some("0"); 3], "");
+    assert!(!none && !said && !losses.no_times && !losses.partial());
+    // a spectrum with no data and no time loses nothing (the official `tiny.pwiz` sample has one)
+    let (none, _, losses, _) = read([Some("1"), None, Some("2")], r#" defaultArrayLength="0""#);
+    assert!(!none && !losses.partial());
 }

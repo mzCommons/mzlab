@@ -8,7 +8,7 @@ const ibSum = (s, it) => { let t = 0; for (let i = nearIdx(s.x, Math.min(it.a, i
 const ibKey = (s, it) => [s.key, s.x.length, s.y[0], s.y[s.y.length - 1], ibSum(s, it), it.a, it.b, it.bm, (it.bl || []).join(), ibOnBase(s, it) ? it.base.join() : ""].join("|");
 // the measure of the record; until the engine answers: the previous one, or nothing (wait), then the panel is drawn again
 function ibArea(p, s, it) {
-  ibFloor(it);
+  ibFloor(s, it);
   const k = ibKey(s, it), c = IB_C.get(it);
   if (c && c.k === k) return c.r;
   const r = c ? { ...c.r, wait: true } : { area: NaN, below: NaN, height: 0, rt: (it.a + it.b) / 2, wait: true };
@@ -18,37 +18,42 @@ function ibArea(p, s, it) {
     const e = IB_C.get(it); if (!e || e.k !== k) return;
     const v = t ? JSON.parse(t) : null;
     e.r = v ? { area: v.area, below: v.below, height: v.height, rt: v.rt, clamped: v.clamped || 0, line: v.line } : { area: NaN, below: NaN, height: 0, rt: r.rt, clamped: 0 };
-    draw(p);
+    drawSoon(p);                                                   // one drawing per frame: a batch of windows answers hundreds of times
   });
   return r;
 }
-// the line as mzlab_core::baseline::Baseline::at has it: the straight line through the two points, held at 0 wherever it would go below it
+// the lowest level of a line on the trace (mzlab_core::baseline::floor): 0, or the lowest point of a trace that goes below zero (a UV baseline drifts under its own zero)
+const IB_LOW = new WeakMap();
+const ibLow = (/** @type {Record<string, any> | undefined} */ s) => { if (!s) return 0; let v = IB_LOW.get(s.y); if (v === undefined) { v = 0; for (const q of s.y) if (q < v) v = q; IB_LOW.set(s.y, v); } return v; };
+// the line as mzlab_core::baseline::Baseline::at has it: the straight line through the two points, held at the lowest level of the trace
 const ibRaw = (/** @type {number[]} */ b, /** @type {number} */ t) => { const [t0, y0, t1, y1] = b; return t1 === t0 ? y0 : y0 + (y1 - y0) * (t - t0) / (t1 - t0); };
-const ibHeld = (/** @type {number[]} */ b, /** @type {number} */ t) => Math.max(ibRaw(b, t), 0);
-// the two points of a line, a manual anchor or a restored session never sit below the zero line: put back on it (true when one was moved)
-const ibFloor = (/** @type {Record<string, any>} */ it) => {
-  let moved = false;
-  if (it.bl) for (const k of [1, 3]) if (!(it.bl[k] >= 0)) { it.bl[k] = 0; moved = true; }
+const ibHeld = (/** @type {Record<string, any> | undefined} */ s, /** @type {number[]} */ b, /** @type {number} */ t) => Math.max(ibRaw(b, t), ibLow(s));
+// the two points of a line, a manual anchor or a restored session never sit below that level: put back on it (true when one was moved)
+const ibFloor = (/** @type {Record<string, any> | undefined} */ s, /** @type {Record<string, any>} */ it) => {
+  let moved = false; const z = ibLow(s);
+  if (it.bl) for (const k of [1, 3]) if (!(it.bl[k] >= z)) { it.bl[k] = z; moved = true; }
   if (it.my) for (const e of ["a", "b"]) if (e in it.my && !(it.my[e] >= 0)) { it.my[e] = 0; moved = true; }
   return moved;
 };
 const ibBl = (it) => (it.bm === "line" ? it.bl : it.base);
-// a record measured as the line on its `base` (the automatic HR line, still valid after an edge is dragged, held at 0 where it would dip): one with a `base` and no `bm` (an earlier session) or `edges`
+// a record measured as the line on its `base` (the automatic HR line, still valid after an edge is dragged, held at the floor where it would dip): one with a `base` and no `bm` (an earlier session) or `edges`
 const ibOnBase = (s, it) => !it.zero && !!it.base && (!it.bm || it.bm === "edges");
 // the line between the edges is the engine's own (`line` of its answer); 0 until it answers
-const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(it.bl, t); if (s && ibOnBase(s, it)) return ibHeld(it.base, t); const c = IB_C.get(it); return c && c.r.line ? ibRaw(c.r.line, t) : 0; };
+const ibLine = (it, t, s) => { if (it.bm === "line") return ibHeld(s, it.bl, t); if (s && ibOnBase(s, it)) return ibHeld(s, it.base, t); const c = IB_C.get(it); return c && c.r.line ? ibRaw(c.r.line, t) : 0; };
 // the engine measures every record but a zero:true one (the manual window, integra-zero.js)
 const ibOwn = (s, it) => !it.zero;
-// the base of a record with a `base` at t as its anchors and polygon show it (held at 0 where it dips)
-const ibEdgeAt = (s, it, t) => ibHeld(it.base, t);
-// the end means of the line between the edges are the engine's: peak_area mode 3 on one sample (a == b) answers `line` = [t, mean, t, mean]; asked once per sample, kept with the trace,
-// and the panels are drawn again when it answers. null until then: a handle waits, it never takes a value of its own
-const IB_EM = new WeakMap();
+// the base of a record with a `base` at t as its anchors and polygon show it (held at the floor where it dips)
+const ibEdgeAt = (s, it, t) => ibHeld(s, it.base, t);
+// the end means of the line between the edges are the engine's: peak_area mode 3 on one sample (a == b) answers `line` = [t, mean, t, mean]; asked once per sample, and the panels
+// are drawn again when it answers. null until then: a handle waits, it never takes a value of its own. Kept by the samples around it, not by the array: a trace with its background
+// subtracted is a new array at every draw, and an answer kept with the array would be asked, and drawn, without end
+const IB_EM = new Map();
 function ibEnd(s, t) {
-  const i = nearIdx(s.x, t); let m = IB_EM.get(s.y); if (!m) IB_EM.set(s.y, m = new Map());
-  if (m.has(i)) return m.get(i);
-  m.set(i, null);
-  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { m.set(i, v.line[1]); (window.E ? E.panels || [] : []).forEach(q => { if (q._a) draw(q); }); } });
+  const i = nearIdx(s.x, t), k = [s.key, s.x.length, i, s.x[i], ...s.y.slice(Math.max(0, i - 5), i + 6)].join("|");
+  if (IB_EM.has(k)) return IB_EM.get(k);
+  if (IB_EM.size > 4000) IB_EM.clear();
+  IB_EM.set(k, null);
+  if (window.QUALITA) QUALITA.peakArea(s.x, s.y, s.x[i], s.x[i], 3, []).then(r => { const v = r ? JSON.parse(r) : null; if (v) { IB_EM.set(k, v.line[1]); (typeof E !== "undefined" && E.panels || []).forEach(q => { if (q._a) drawSoon(q); }); } });
   return null;
 }
 // the part under the line: diagonal hatching in the colour of the trace (a pattern, not only a colour)
@@ -61,7 +66,7 @@ function ibHatch(g, col) {
 function ibPaint(g, X, Y, U, s, it, chosen) {
   const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b)); if (i1 <= i0) return;
   const xa = s.x[i0], xb = s.x[i1], L = t => Y(U(s, ibLine(it, t, s))), big = 1e5;
-  const region = () => {                                           // the line below goes back through every sample: where it is held at 0 it bends there, as the number counts it
+  const region = () => {                                           // the line below goes back through every sample: where it is held it bends there, as the number counts it
     g.beginPath(); g.moveTo(X(xa), Y(U(s, s.ys[i0])));
     for (let j = i0 + 1; j <= i1; j++) g.lineTo(X(s.x[j]), Y(U(s, s.ys[j])));
     for (let j = i1; j >= i0; j--) g.lineTo(X(s.x[j]), L(s.x[j]));
@@ -80,13 +85,14 @@ function ibPaint(g, X, Y, U, s, it, chosen) {
 // the two points of a custom line as 24 px buttons over the chart: drag with mouse, finger or pen; ← → one sample (Shift five), ↑ ↓ 1 % of the axis (Shift 10 %)
 function ibSync(p) {
   const a = p._a, old = p._bp || []; p._bp = [];
-  p.ints.forEach(ibFloor);
+  if (a && a.sr) p.ints.forEach(it => { const s = a.sr.find(q => q.key === it.key); if (s) ibFloor(s, it); });
   const list = a && a.sr && !a.cas && a.X && a.yinv && !p._exp ? p.ints.filter(it => it.bm === "line" && it.bl && !it.snap && a.sr.some(q => q.key === it.key)) : [];
+  const left = p.cv.offsetLeft, top = p.cv.offsetTop;               // read once, before the writes
   for (const it of list) for (const k of [0, 2]) {
     const s = a.sr.find(q => q.key === it.key), b = old.shift() || ibButton(p);
     b._it = it; b._k = k; b._s = s; b.dataset.k = String(k / 2); p._bp.push(b);
     const px = a.X(it.bl[k]), py = a.Y(a.U(s, it.bl[k + 1])), out = px < M.l - 2 || px > a.W - M.r + 2 || py < M.t - 2 || py > a.H - M.b + 2;
-    b.hidden = out; b.style.left = p.cv.offsetLeft + px + "px"; b.style.top = p.cv.offsetTop + py + "px";
+    b.hidden = out; b.style.left = left + px + "px"; b.style.top = top + py + "px";
     const v = I18N.t("int.base.pt", { n: k / 2 + 1, rt: it.bl[k].toFixed(3), y: I18N.sciE(it.bl[k + 1]) });
     b.setAttribute("aria-label", v); b.title = v; b.setAttribute("aria-valuetext", v); b.setAttribute("aria-valuenow", it.bl[k].toFixed(3));
   }
@@ -95,7 +101,7 @@ function ibSync(p) {
 function ibButton(p) {
   const n = document.createElement("button"); n.type = "button"; n.className = "ibp"; n.setAttribute("role", "slider"); p.el.appendChild(n);
   const raw = (s, py) => (p._a.yinv(py) - s.off) * s.sc;          // y on the canvas -> counts of the trace (U is linear: s.off + v / s.sc)
-  const put = (t, y0) => { const it = n._it, k = n._k, y = Math.max(0, y0); it.bl[k] = t; it.bl[k + 1] = y; if (it.lvl) it.bl[1] = it.bl[3] = y; draw(p); };
+  const put = (t, y0) => { const it = n._it, k = n._k, y = Math.max(ibLow(n._s), y0); it.bl[k] = t; it.bl[k + 1] = y; if (it.lvl) it.bl[1] = it.bl[3] = y; draw(p); };
   const at = ev => { const r = p.cv.getBoundingClientRect(); return [xOf(p, ev.clientX - r.left), raw(n._s, ev.clientY - r.top)]; };
   n.addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); try { n.setPointerCapture(ev.pointerId); } catch (_) { /* events still arrive */ } setActive(p); pushIh(p); n.classList.add("on"); });
   n.addEventListener("pointermove", ev => { if (n.classList.contains("on")) put(...at(ev)); });
@@ -129,7 +135,7 @@ async function ibOpen(p, it) {
       const v = [...Q("#bigbody").querySelectorAll("[data-ib]")].map(i => numIt(i.value)), k = sel(), lvl = Q("#ib-lvl").checked;
       if (k === "line" && !v.every(Number.isFinite)) { Q("#ib-msg").textContent = I18N.t("int.base.bad"); return; }   // in the modal: a toast would sit behind it
       pushIh(p); delete it.zero;
-      const low = k === "line" && (v[1] < 0 || v[3] < 0); if (low) { v[1] = Math.max(0, v[1]); v[3] = Math.max(0, v[3]); }
+      const z = ibLow(s), low = k === "line" && (v[1] < z || v[3] < z); if (low) { v[1] = Math.max(z, v[1]); v[3] = Math.max(z, v[3]); }
       if (k === "edges") { it.bm = "edges"; delete it.bl; delete it.lvl; }
       else if (k === "zero") { it.bm = "zero"; delete it.bl; delete it.lvl; }
       else { it.bm = "line"; it.bl = lvl ? [v[0], v[1], v[2], v[1]] : v; if (lvl) it.lvl = true; else delete it.lvl; }
@@ -150,14 +156,14 @@ async function ibOpen(p, it) {
 }
 /** Area (counts x s), height, apex RT and `line` = [t0, y0, t1, y1] of a..b against the line between its edges: the engine's `edges_measure`, the bytes of `peak table`; null without the engine. */
 async function edgesOf(s, a, b) { const t = window.QUALITA ? await QUALITA.peakArea(s.x, s.y, a, b, 3, []) : null; return t ? JSON.parse(t) : null; }
-// [t0, y0, t1, y1] of the line between the edges of a window: the HR record's own line held at 0, else the engine's end means (0 on a sample it has not answered for yet; the next drawing has them)
+// [t0, y0, t1, y1] of the line between the edges of a window: the HR record's own line held at the floor, else the engine's end means (0 on a sample it has not answered for yet; the next drawing has them)
 function ibEdgeLine(s, it) {
-  const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b)), y = i => (it.base ? ibHeld(it.base, s.x[i]) : ibEnd(s, s.x[i]) ?? 0);
+  const i0 = nearIdx(s.x, Math.min(it.a, it.b)), i1 = nearIdx(s.x, Math.max(it.a, it.b)), y = i => (it.base ? ibHeld(s, it.base, s.x[i]) : ibEnd(s, s.x[i]) ?? 0);
   return [s.x[i0], y(i0), s.x[i1], y(i1)];
 }
 const ibLineOf = (s, it) => { const c = IB_C.get(it); return c && c.r.line && !it.base ? c.r.line : ibEdgeLine(s, it); };
 // a file chosen in the bar (‹ ›, the chooser) takes the windows the previous file had on the same trace of a chromatogram or XIC panel: same minutes, measured on
-// the new trace, one undoable step, so every file visited is one more row of «Manual integrations» (`p._carry` = {from, to}, set by activeFile in lista-file.js).
+// the new trace, one undoable step, so every file visited is one more row of «Integrations» (`p._carry` = {from, to}, set by activeFile in lista-file.js).
 // A trace that already has a window of its own keeps it; a hand-drawn line or an engine base becomes the edges line of the new trace (its counts are not those of the new file).
 function ibCarry(p, sr) {
   const c = p._carry; if (!c || !sr.some(q => q.k === c.to)) return false;      // a drawing started before the switch: wait for the one with the new file

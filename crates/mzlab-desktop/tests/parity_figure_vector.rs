@@ -15,7 +15,7 @@ fn scene(label: &str) -> String {
         "width": 640, "height": 320, "background": [255,255,255],
         "primitives": [
             {"Polyline": {"points": [[12.5,280],[12.5,70]], "width": 1, "color": [32,60,120]}},
-            {"Label": {"at": [12.5,50], "text": label, "size": 14, "color": [0,0,0]}}
+            {"Label": {"anchor": "middle", "at": [320,50], "text": label, "size": 14, "color": [0,0,0]}}
         ]
     }})
     .to_string()

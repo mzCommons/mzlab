@@ -1,5 +1,5 @@
 //! The summaries of the rows of an aligned table (`table::RowMeta`): for each row the peak of its reference ion in every file that detected it is found in
-//! the table of that file (m/z within `WINDOW_PPM` and the apex RT of the cell, bit for bit), and the edges, the charge, the quality, the M+1/M and the best
+//! the table of that file (m/z within the window and the apex RT of the cell), and the edges, the charge, the quality, the M+1/M and the best
 //! MS2 are taken from there. The files are read in blocks of rows (the table is sorted by m/z) so that the scratch stays small whatever the series.
 
 use mzlab_core::error::Result;
@@ -10,6 +10,13 @@ use crate::trace_base::filled;
 
 /// Distance in m/z (ppm) between the mean m/z of a row and the peak of a file that belongs to it (the alignment accepts up to 10 ppm of span).
 pub const WINDOW_PPM: f64 = 15.0;
+/// The window of m/z of the peak of a file around the mean m/z of its row: the larger of `tol` (ppm, or minus Da) and `da`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Window {
+    pub tol: f64,
+    pub da: f64,
+}
+
 /// Distance of the M+1 peak from the position expected for an isotopologue (ppm).
 const ISO_PPM: f64 = 10.0;
 /// Mass of the extra neutron between isotopologues (Da).
@@ -17,11 +24,14 @@ const NEUTRON: f64 = mzlab_core::elements::C13_STEP;
 /// Scratch of a block (five values per cell), bytes.
 const SCRATCH: usize = 16_000_000;
 
-/// The peak of `f` at `(mz, apex)`: same RT as the apex of the cell, m/z within the window, the largest area if several.
-fn find(f: &FileFeatures, mz: f64, apex: f32, win: f64) -> Option<usize> {
-    let tol = half(mz, win);
+/// The peak of `f` at `(mz, apex)`: same RT as the apex of the cell, m/z within the window; if several the one with the area of the cell, else the largest.
+/// The RT may differ by the rounding of the `rt_ref` shift, taken off and added back.
+fn find(f: &FileFeatures, mz: f64, (apex, area): (f32, f64), win: Window) -> Option<usize> {
+    let tol = half(mz, win.tol).max(win.da);
+    let near = 2.0 * f32::EPSILON * apex.abs();
     let (a, b) = (f.mz.partition_point(|&m| m < mz - tol), f.mz.partition_point(|&m| m <= mz + tol));
-    (a..b).filter(|&j| f.rt[j].to_bits() == apex.to_bits()).max_by(|&x, &y| f.area[x].total_cmp(&f.area[y]))
+    let own = |j: usize| f.area[j] == area;
+    (a..b).filter(|&j| (f.rt[j] - apex).abs() <= near).max_by(|&x, &y| own(x).cmp(&own(y)).then(f.area[x].total_cmp(&f.area[y])))
 }
 
 /// Median of a small list (mean of the two middle values for an even count); NaN when empty.
@@ -56,19 +66,14 @@ fn m_plus_one(f: &FileFeatures, j: usize) -> f32 {
         .map_or(f32::NAN, |i| (f.area_win[i] / f.area_win[j]) as f32)
 }
 
-/// Computes `table.meta`. `load(k, range)` gives file `k` with at least the rows whose m/z is in `range` (all its columns). The table must be sorted by m/z.
+/// Computes `table.meta`. The RT range of a row is its RT and the median distance of the two edges from the apex: the RT of a row is in the common frame of the
+/// series (`rtmap`, `rt_ref`) and the edges of a peak are times of its file. `load(k, range)` gives file `k` with at least the rows whose m/z is in `range` (all its columns). The table must be sorted by m/z.
 pub fn compute(table: &mut Aligned, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
-    compute_in(table, WINDOW_PPM, load)
+    compute_in(table, Window { tol: WINDOW_PPM, da: 0.0 }, load)
 }
 
-/// `compute` with the window of m/z of a peak of a file around the mean m/z of a row (ppm, or minus Da: unit resolution, where M+1/M is left undefined).
-pub fn compute_in(table: &mut Aligned, win: f64, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
-    compute_shifted(table, win, &[], load)
-}
-
-/// `compute_in` for a table grouped in the `rt_ref` frame: each file's edges less its shift (`shifts`, empty: none), so the RT range of a row is in
-/// the frame of its RT. The peaks are still found at the apex RT of their file.
-pub(crate) fn compute_shifted(table: &mut Aligned, win: f64, shifts: &[f64], load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
+/// `compute` with another window (at unit resolution, a window in Da, M+1/M is left undefined).
+pub(crate) fn compute_in(table: &mut Aligned, win: Window, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
     debug_assert!(table.is_id_ordered(), "the rows are sorted before their summaries are computed");
     let (rows, nf) = (table.len(), table.n_files);
     let mut meta = RowMeta::default();
@@ -76,34 +81,33 @@ pub(crate) fn compute_shifted(table: &mut Aligned, win: f64, shifts: &[f64], loa
     let mut a = 0;
     while a < rows {
         let b = (a + block).min(rows);
-        let (lo, hi) = if win < 0.0 {
-            (table.mz[a] + 2.0 * win, table.mz[b - 1] - 2.0 * win + 1.1)
+        let (lo, hi) = if win.tol < 0.0 {
+            (table.mz[a] + 2.0 * win.tol, table.mz[b - 1] - 2.0 * win.tol + 1.1)
         } else {
-            (table.mz[a] * (1.0 - 2.0 * win * 1e-6), table.mz[b - 1] * (1.0 + 2.0 * win * 1e-6) + 1.1)
+            (table.mz[a] * (1.0 - 2.0 * win.tol * 1e-6) - win.da, table.mz[b - 1] * (1.0 + 2.0 * win.tol * 1e-6) + win.da + 1.1)
         };
         let n = b - a;
-        // left, right, shape, snr, fwhm of every cell, then the best peak of each row
+        // left and right from the apex, shape, snr, fwhm of every cell, then the best peak of each row
         let mut grid = filled(5 * n * nf, f32::NAN)?;
         let mut best: Vec<(f64, f32, i8, u32, f32)> = filled(n, (-1.0, f32::NAN, 0, NO_FILE, -1.0))?;
         let mut qreason = filled(n, 0u8)?;
         for k in 0..nf {
             let f = load(k, (lo, hi))?;
-            let d = shifts.get(k).map_or(0.0, |&d| d as f32);
             for r in a..b {
                 let c = table.cell(r, k);
                 if table.state[c] != CELL_DETECTED || table.apex_rt[c].is_nan() {
                     continue;
                 }
-                let Some(j) = find(&f, table.mz[r], table.apex_rt[c], win) else { continue };
+                let Some(j) = find(&f, table.mz[r], (table.apex_rt[c], table.area[c]), win) else { continue };
                 let (i, g) = (r - a, (r - a) * nf + k);
-                let cols = [f.left[j] - d, f.right[j] - d, f.shape[j], f.snr[j], f.fwhm[j]];
+                let cols = [f.left[j] - f.rt[j], f.right[j] - f.rt[j], f.shape[j], f.snr[j], f.fwhm[j]];
                 for (q, v) in cols.iter().enumerate() {
                     grid[q * n * nf + g] = *v;
                 }
                 qreason[i] |= f.qreason[j];
                 let e = &mut best[i];
                 if f.area[j] > e.0 {
-                    *e = (f.area[j], if win < 0.0 { f32::NAN } else { m_plus_one(&f, j) }, f.charge[j], e.3, e.4);
+                    *e = (f.area[j], if win.tol < 0.0 { f32::NAN } else { m_plus_one(&f, j) }, f.charge[j], e.3, e.4);
                 }
                 if f.ms2_n[j] > 0 && f.purity[j] > e.4 {
                     e.3 = k as u32;
@@ -117,9 +121,13 @@ pub(crate) fn compute_shifted(table: &mut Aligned, win: f64, shifts: &[f64], loa
                 median(&mut v)
             };
             let (area, m1, charge, ms2_file, ms2_purity) = best[i];
+            let edge = |q: usize| {
+                let x = table.rt[a + i] + f64::from(med(q));
+                if x < 0.0 { 0.0 } else { x as f32 } // NaN: no file detected the row
+            };
             meta.push(&RowQ {
-                rt_lo: med(0),
-                rt_hi: med(1),
+                rt_lo: edge(0),
+                rt_hi: edge(1),
                 charge: if area >= 0.0 { charge } else { 0 },
                 q_shape: med(2),
                 q_snr: med(3),

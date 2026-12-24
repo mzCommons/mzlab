@@ -66,6 +66,25 @@ pub fn build_filter(
 /// Where the analyzer sits in the event preamble (the preamble of the first LCQ files ends before it).
 const ANALYZER_BYTE: usize = 40;
 
+/// An m/z with a fixed number of decimals as Xcalibur writes it: a value exactly half way goes up, where Rust picks the even digit.
+struct Mz(f64, usize);
+
+impl std::fmt::Display for Mz {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Mz(mz, decimals) = *self;
+        let scale = 10f64.powi(decimals as i32);
+        let scaled = mz * scale;
+        // half way only when the product is exact: 1.005 is stored just below its half and stays there
+        let half = mz > 0.0 && scaled.fract() == 0.5 && mz.mul_add(scale, -scaled) == 0.0;
+        let mz = if half {
+            f64::from_bits(mz.to_bits() + 1)
+        } else {
+            mz
+        };
+        write!(f, "{mz:.decimals$}")
+    }
+}
+
 /// [`build_filter`] with the decimals of the m/z values (precursors and scan range): the LTQ family writes 2, the others 4.
 pub fn build_filter_with(
     event: &ScanEvent,
@@ -203,7 +222,7 @@ pub fn build_filter_with(
             // activation_energy from scan_params "HCD Energy:" = supplemental HCD NCE%.
             if let Some(rx) = reactions.iter().find(|r| r.precursor_mz > 0.0) {
                 out.push(' ');
-                let _ = write!(out, "{:.*}", mz_decimals, rx.precursor_mz);
+                let _ = write!(out, "{}", Mz(rx.precursor_mz, mz_decimals));
                 out.push('@');
                 out.push_str("etd");
                 out.push('@');
@@ -227,7 +246,7 @@ pub fn build_filter_with(
                     continue;
                 }
                 out.push(' ');
-                let _ = write!(out, "{mz:.mz_decimals$}");
+                let _ = write!(out, "{}", Mz(mz, mz_decimals));
                 // a step whose activation is not known gets no `@<activation>` clause (the chain does not lend it the final step's)
                 let own = step.next().and_then(|s| s.activation);
                 if let Some(a) = own {
@@ -273,7 +292,7 @@ pub fn build_filter_with(
         } else if let Some(mz) = precursor_mz {
             // Fallback: single precursor from scan_params.
             out.push(' ');
-            let _ = write!(out, "{mz:.mz_decimals$}");
+            let _ = write!(out, "{}", Mz(mz, mz_decimals));
             if let Some(a) = act {
                 out.push('@');
                 if a == Activation::EThcD {
@@ -305,8 +324,9 @@ pub fn build_filter_with(
             }
             let _ = write!(
                 out,
-                "{:.*}-{:.*}",
-                mz_decimals, fc.low_mz, mz_decimals, fc.high_mz
+                "{}-{}",
+                Mz(fc.low_mz, mz_decimals),
+                Mz(fc.high_mz, mz_decimals)
             );
         }
         out.push(']');
@@ -322,16 +342,18 @@ pub fn build_filter_with(
         out.push(' ');
         let _ = write!(
             out,
-            "[{:.*}-{:.*}]",
-            mz_decimals, index_entry.low_mz, mz_decimals, index_entry.high_mz
+            "[{}-{}]",
+            Mz(index_entry.low_mz, mz_decimals),
+            Mz(index_entry.high_mz, mz_decimals)
         );
     } else if let Some(fc) = event.fraction_collectors.first() {
         if fc.low_mz > 0.0 && fc.high_mz > fc.low_mz {
             out.push(' ');
             let _ = write!(
                 out,
-                "[{:.*}-{:.*}]",
-                mz_decimals, fc.low_mz, mz_decimals, fc.high_mz
+                "[{}-{}]",
+                Mz(fc.low_mz, mz_decimals),
+                Mz(fc.high_mz, mz_decimals)
             );
         }
     }
@@ -417,6 +439,7 @@ mod tests {
             index: 0,
             scan_event: 0,
             scan_segment: 0,
+            packet_type: 0,
             data_size: 0,
             start_time: 0.0,
             total_current: 0.0,
@@ -426,6 +449,16 @@ mod tests {
             high_mz: high,
             offset: 0,
         }
+    }
+
+    #[test]
+    fn an_mz_half_way_between_two_decimals_goes_up() {
+        assert_eq!(Mz(500.125, 2).to_string(), "500.13");
+        assert_eq!(Mz(500.375, 2).to_string(), "500.38");
+        assert_eq!(Mz(500.12, 2).to_string(), "500.12");
+        assert_eq!(Mz(1.005, 2).to_string(), "1.00");
+        assert_eq!(Mz(500.03125, 4).to_string(), "500.0313");
+        assert_eq!(Mz(500.03125, 5).to_string(), "500.03125");
     }
 
     #[test]

@@ -116,6 +116,8 @@ Total size is $40 + \sum_{e=0}^{N_{\text{entries}}-1} \text{sizeof}(\text{Entry}
 | `+40` | `u32` | `window_s` | MRM detection window in seconds (e.g. `60`, `120`, `180`, `360`). |
 | `+44` | `f64` | `target_scan_time_s` | Target cycle time in seconds (e.g. `1.0`). |
 
+`sMRMEX` (44 bytes): `+36` `u32` = `1` when each transition has its own window, `+40` `u32` = default window (s). The windows are in `MassRangeExEx/MassRangeExEx` (`wiff-variants.md`).
+
 ---
 
 ## 3. Instrument Status Streams, Analog Logs & HPLC Gradients
@@ -238,6 +240,13 @@ For each non-empty TOF scan $i$, at `marker_pos = SampleIdxTable.offset + 24 + I
    - **Exact Invariants**: $\sum c_k = \text{Idx}[i].\text{tic}$ and $\max_k c_k = \text{Idx}[i].\text{aux\_26}$ across 100% of scans.
 
 ---
+
+### 4.6 Files with the spectra inside (first Analyst QS programs, `wiff/embedded.rs`)
+
+- No `.wiff.scan` and no `SampleIdxTable`. The blocks of a sample are in `SampleSubtree/SampleN/Scan`, after its header; the offsets of `Idx` start there and its rows have the usual 54 bytes.
+- QSTAR Pulsar (2012 program): 32-byte headers, `TDCInfo` present, blocks as in 4.5.
+- QSTAR XL (2005 program): every stream of `SampleSubtree/` and `MethodSubtree/` has 256 bytes of header, 32 known and 224 zeros (`Ole::long_heads`; the version in `SampleTable` is below 2). `TDCInfo` is missing: the tick is 0.625 ns. A TOF block has no marker and no first bin: tokens from byte 0, bins counted from the pulse, zeros up to 4 bytes.
+- The reader lays the streams out as the `.wiff.scan` the file never had, so the rest sees an ordinary pair. Check: 180 of 180 peaks of a public peak list made by the vendor's program, median difference 0.0015 m/z. No MSConvert reference yet. Synthetic files: `tools/wiff_embedded.py`.
 
 ## 5. What is per sample and what is file-global (container rewrites)
 

@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from ..i18n import UserError
-from .profile import analyzer_from_components, mass_profile
+from .profile import analyzer_from_components, link_parents
 
 # Same primary array terms and time scales as mzml::mobility_of and spechead::RtUnit.
 _MOBILITY = {
@@ -102,11 +102,6 @@ def _filter_path(filt: str):
     if "@" not in filt:
         return None
     return tuple((float(a), b.upper(), float(c)) for a, b, c in _RX_PATH.findall(filt)) or None
-
-
-def _path_key(path) -> tuple:
-    """A path compared on nominal masses (MSn filter strings carry 244.0000, the DDA ones 244.0744)."""
-    return tuple((round(m), a, ce) for m, a, ce in path)
 
 
 def _immediate(precs: list, path, level: int, level_of: dict):
@@ -292,7 +287,7 @@ class Run:
             with open(self.path, "rb") as fh:
                 self._mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
         head = self._mm[:4096]
-        if b"mzML" not in head:
+        if b"mzML" not in head or b"<" not in head:
             raise UserError("err.file.notMzml", {"name": self.path.name}, f"{self.path.name} does not look like an mzML file")
         self.scans: list[Scan] = []
         self._read_header()
@@ -413,31 +408,6 @@ class Run:
             return tok
         return self._ic.get(ic_ref or "", self._ic.get(self._ic_default or "", "?"))
 
-    def _link_parents(self, refs: dict):
-        """Parent of every MSn scan. MS2: the Full Scan its spectrumRef names; when that is missing, the last MS1 before it with the same polarity.
-        MS3 and above: the last scan of the level below whose path is this path without its last stage (nominal masses); without a path, the scan the
-        spectrumRef names if it is one level below; otherwise None (in a direct infusion the generations between are often not in the file)."""
-        by_native = {s.native: s.index for s in self.scans}
-        last: dict = {}
-        last_path: dict = {}
-        for s in self.scans:
-            if s.level == 1:
-                last[s.polarity] = s.index
-                continue
-            if s.level == 2:
-                ref = refs.get(s.index)
-                s.parent = by_native.get(ref) if ref else None
-                if s.parent is None:
-                    s.parent = last.get(s.polarity, last.get(0))
-            elif s.path:
-                s.parent = last_path.get((s.level - 1, _path_key(s.path[:-1])))
-            else:
-                j = by_native.get(refs.get(s.index))
-                s.parent = j if j is not None and self.scans[j].level == s.level - 1 else None
-            if s.path:
-                last_path[(s.level, _path_key(s.path))] = s.index
-        self.hr1 = bool(mass_profile([s for s in self.scans if s.level == 1])["hr"])        # high-resolution survey scans (used to size the peak table)
-
     def _count(self, pat: bytes, start: int = 0) -> int:
         n, pos = 0, start
         while True:
@@ -531,6 +501,8 @@ class Run:
             if m_rt and m_rt.group(1).startswith("second"):
                 rt /= 60.0
             lvl_i = int(float(lvl)) if lvl else 1
+            if lvl_i == 0:                                         # "ms level 0" states no level: a precursor is the only sure sign of an MSn spectrum
+                lvl_i = 2 if "<precursorList" in h else 1
             hs = h.split("<precursorList", 1)[0]                   # what belongs to the scan itself, not to its precursor (a "ms level" there is the parent's)
             filt = _cv(hs, "MS:1000512") or ""
             prec = iso = act = pint = path = imm = None
@@ -569,7 +541,7 @@ class Run:
                 path=path, precursors=precs, charge=imm["charge"] if imm else None, fill=_fill_ms(h)))
             if m:
                 level_of[m.group(1)] = lvl_i
-        self._link_parents(refs)
+        link_parents(self, refs)
 
     # ------------------------------------------------------------------ arrays
     def read(self, i: int):
@@ -654,7 +626,7 @@ class Run:
                 if acc == "MS:1000595":
                     time, minutes = block, _minutes(cv)
                     break
-                if acc in ("MS:1000515", "MS:1000821"):
+                if acc in ("MS:1000515", "MS:1000820", "MS:1000821", "MS:1000822"):
                     signal = (block, cv.get("unitName", ""))
                     break
                 if acc == "MS:1000514" or acc in _MOBILITY:
@@ -686,17 +658,15 @@ class Run:
         return t[:n], y[:n]
 
     def chromatogram_unit(self, i: int) -> str:
-        """Read the selected signal unit, preferring the writer's override for generic counts."""
+        """The unit of the selected signal: the writer's userParam (the unit as the instrument spells it), else the one of the array."""
         d = self.chromatograms()[i]
         chunk = bytes(self._mm[d["start"]:d["end"]])
         _, _, _, unit = self._trace_arrays(chunk)
-        if unit in ("", "number of detector counts"):
-            header = chunk.partition(b"<binaryDataArrayList")[0]
-            params = {}
-            for param in _params(header, b"userParam"):
-                params.setdefault(param.get("name"), param.get("value", ""))
-            return params.get("unit", params.get("unità", unit))
-        return unit
+        header = chunk.partition(b"<binaryDataArrayList")[0]
+        params = {}
+        for param in _params(header, b"userParam"):
+            params.setdefault(param.get("name"), param.get("value", ""))
+        return params.get("unit", params.get("unit\u00e0", "")) or unit
 
     def metadata(self) -> dict:
         """Instrument, software and source file names from the mzML header."""

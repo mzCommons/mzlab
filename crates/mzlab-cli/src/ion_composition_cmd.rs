@@ -23,9 +23,9 @@ usage: mzlab-cli ion formula MZ [--spectrum FILE|-] [--ms2 FILE] [--set NAME=VAL
   MZ             the exact m/z of the ion
   --spectrum F   the RAW spectrum around the ion, one `mz intensity` pair per line or the spectrum/1 JSON of `mzlab-cli spectrum
                  get` (- = standard input); the engine centroids and cuts it, reads
-                 the isotope peaks (-0.5 to +6.5 m/z) for the isotope score and measures M+1/M and M+2/M
+                 the isotope peaks (-0.5 to +6.5 Da, wider with Cl, Br, Se) for the isotope score and measures M+1/M and M+2/M
   --ms2 FILE     the MS2 spectrum of the ion, same format: the fragment constraint (the S/N cut applies to it too)
-  --set NAME=V   ion (default [M+H]+), z, tol (5), unit (ppm|mda), max (10), n (none|even|odd), rdb (-1,100), elements (C:0-60,...), rules (HC,NC,...),
+  --set NAME=V   ion (default [M+H]+; [M+NH4]+ [M+Na]+ [M+K]+ [M+H-H2O]+ [M-H]- [M+Cl]- [M+HCOO]- [M+CH3COO]- M+. M-. [M]+ [M]-), z (2 with [M+H]+ = [M+2H]2+), tol (5), unit (ppm|mda), max (10), n (none|even|odd), rdb (-1,100), elements (C:0-60,...), rules (HC,NC,...),
                  parent, cent (file|max), sn (0 = no cut: peaks under sn x median are dropped), minfit (0: drop candidates under that % of fit),
                  otol (0.006 Da: window of the isotope peaks), isoc (1: compare the measured M+1/M, M+2/M with each candidate), m1, m2 (set them
                  yourself), r200, sppm, sint, imin, inoise, fppm, norm, w, isotol (score settings of the isotope panel)

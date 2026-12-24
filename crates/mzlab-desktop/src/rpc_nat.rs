@@ -46,6 +46,7 @@ pub(crate) fn nat_choose(op: &str, p: &Value) -> Result<Answer> {
 impl State {
     /// Closes the slot the file `name` is open in (its index and its reader): the file changed or was replaced.
     pub(crate) fn drop_slot(eng: &mut Eng, name: &str) {
+        crate::natives::warm::WARM.release(); // the reader a build kept for the entry may be of this file
         if let Some(slot) = eng.lr_slot.get(name).copied() {
             eng.idx.remove(&slot);
             eng.nat.forget(slot);
@@ -133,6 +134,8 @@ impl State {
         if let Some(v) = asked {
             opz.dad_delay = mzlab_core::dad_delay::parse_param(v)?;
         }
+        // the UV spectra of the diode array (`--set conv.dad=true`)
+        opz.dad = p["dad"].as_bool().unwrap_or(false);
         // the indexedmzML form of `file convert` and the site's `to_mzml_with` (offsets and checksum): the same bytes in the three
         let mut conv = readers_mzml::Conversion {
             opz,

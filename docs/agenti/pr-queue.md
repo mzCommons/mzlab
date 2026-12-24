@@ -17,7 +17,7 @@ Put a local JSON object like `{"read":["src/raw"],"export":["src/raw/out"],"labe
 
 ## Independent cloud clones
 
-Claude coordinates assignments and is the only agent that merges. Codex, Copilot and others are developers and take one assigned issue at a time. Set `MZLAB_COORDINATOR` to change the coordinator name (default `Claude`).
+Claude coordinates assignments and is the only agent that merges. Codex, Copilot and others are developers and take one assigned issue at a time.
 GitHub Issues is the backlog. The dedicated `agent-claims` branch contains only transient
 task IDs, worker names, branch names, paths, expiry and random checkout identifiers.
 Never merge, delete, force-push or check out that branch. Keep private data out of it.
@@ -28,7 +28,7 @@ A session that may push only to `claude/*` branches writes the second store, `cl
    If a read fails, stop writing. Never infer ownership from a branch prefix.
 2. Only the coordinator runs `python3 tools/cloud_claims.py reserve TASK path/to/file --branch claude/topic --owner Claude --hours 4`.
    Include generated files. Check outstanding local claims and other active work first.
-   Record the handoff in the issue body. Open PRs of other branches only warn; active reservations of others block. A branch's own PR is ignored. Slots count active tasks, not agents: 24 by default, set `MZLAB_CLAIM_SLOTS` to change. One owner may hold several tasks, the coordinator always fits and expired leases free their slot.
+   Record the handoff in the issue body. Open PRs of other branches only warn; active reservations of others block. A branch's own PR is ignored. Slots count active tasks, not agents: 36 by default (`MZLAB_CLAIM_SLOTS` changes it), the same limit for every owner, the coordinator included. The last 10 are only for Codex, so open PRs can always be refreshed. Overlapping files stay blocked by their paths; the number only bounds work left half done. One owner may hold several tasks and expired leases free their slot.
 3. In a separate checkout on the exact assigned branch run
    `python3 tools/cloud_claims.py start TASK --owner Claude` before editing. Substitute the assigned
    owner exactly. Repeat on resume. A competing checkout or stale write must stop and reread the ledger.

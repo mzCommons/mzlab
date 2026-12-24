@@ -11,8 +11,7 @@ export async function countsOf() {
     c.files++;
     // a GC-MS file (`EI_FILES.ask`, amdis-azione.js) has no LC library to download: the rule answers with the GC reason
     try { if (await G.EI_FILES?.ask(f.k)) c.gc_ei = true; } catch (_) { /* no scan filters: not told */ }
-    let n = 0;
-    try { if (G.DDA && G.DDA.ms2Item && G.DDA.ms2Item(f)) n = ((await G.DDA.get(f.k)).sid || []).length; } catch (_) { n = 0; }
+    const n = G.DDA?.ms2Item?.(f)?.ms2 || 0;      // every MS2 scan, also of a run that isolates no ion (MSe, All Ions)
     if (f.polarity === "positive") c.pos += n; else if (f.polarity === "negative") c.neg += n; else c.unknown += n;
   }
   return c;
@@ -49,9 +48,17 @@ export async function nudge(/** @type {(cmd: string, p?: any) => Promise<any>} *
   } catch (e) { console.info("libreria-pick", e); }      // no catalogue yet: nothing to say
 }
 
+const drawn = new WeakMap();
+/** The window draws itself two or three times while it opens: what looks the same stays in place, or a press on its button loses the click. */
+function changed(/** @type {HTMLElement} */ box, /** @type {string} */ look) {
+  if (box.firstElementChild && drawn.get(box) === look) return false;
+  drawn.set(box, look);
+  return true;
+}
+
 /**
  * @param {HTMLElement} box
- * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean }} o
+ * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean, tipHtml?: (id: string, name: string, lines: string[]) => string }} o
  */
 export async function mount(box, o) {
   const t = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
@@ -66,21 +73,27 @@ export async function mount(box, o) {
   const label = r.polarity === "none" ? "" : !todo.length ? t("lib.pick.ready") : t("lib.pick.go", { mb: o.mb(bytes) });
   const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text, /** @type {string} */ title = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; if (title) e.title = title; return e; };
   const row = mk("div", "lib-ff", ""); row.setAttribute("role", "group"); row.setAttribute("aria-label", t("lib.pick.title"));
-  const head = mk("span", "lib-ff-t", "", why); head.append(mk("b", "", t("lib.pick.title")), document.createTextNode(pol ? " \u00b7 " + pol : ""));
-  row.append(head, mk("span", "sm muted", why));
-  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.disabled = o.busy(); row.append(g); }
+  const head = mk("span", "lib-ff-t", ""); head.append(mk("b", "", t("lib.pick.title")), document.createTextNode(pol ? " " + pol : ""));
+  row.append(head);
+  // why these packages: in the tooltip; written out only where there is nothing to download and the reason says what to do
+  if (label) { row.dataset.tiprow = ""; head.insertAdjacentHTML("beforeend", o.tipHtml ? o.tipHtml("lib-tip-ff", t("lib.pick.title"), [why]) : ""); }
+  else row.append(mk("span", "sm muted", why));
+  if (label && todo.length) { const g = /** @type {HTMLButtonElement} */ (mk("button", "go", label, names)); g.id = "lib-ff-go"; g.setAttribute("aria-describedby", "lib-tip-ff"); row.append(g); }
   else if (label) row.append(mk("span", "sm st-ok", label));
-  box.replaceChildren(row);
+  if (changed(box, row.outerHTML)) box.replaceChildren(row);
   const b = /** @type {HTMLButtonElement | null} */ (box.querySelector("#lib-ff-go"));
+  if (b) b.disabled = o.busy();
   if (b) b.onclick = () => { b.disabled = true; try { localStorage.setItem(KEY(), "1"); } catch (_) { /* no storage */ } o.download(todo.map((/** @type {any} */ p) => p.id)); };
 }
 
 /** Explicit selection only. MoNA contains both polarities. Keep the compact library if it is already installed. */
-export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol) {
+export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol, /** @type {Set<string> | null} */ selection = null) {
   const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
   const libs = /** @type {any[]} */ (avail.cat.libraries);
-  const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental").map(p => p.polarity));
+  const expanded = new Set(libs.filter(p => p.profile === "expanded" && p.kind === "experimental" && state.get(p.id) !== "local").map(p => p.polarity));
   const todo = libs.filter(p => {
+    if (selection && !selection.has(p.id)) return false;
+    if (p.kind && p.kind !== "experimental") return false;
     if (state.get(p.id) === "installed" || state.get(p.id) === "local" || (pol && p.polarity !== pol)) return false;
     if (p.id === "mzlab-mona") return !pol;
     if (/^mzlab-(pos|neg)$/.test(p.id)) return !expanded.has(p.polarity);
@@ -91,25 +104,73 @@ export function coveragePlan(/** @type {any} */ avail, /** @type {number} */ pol
     disk: todo.reduce((n, p) => n + (p.full?.size || p.size), 0), spectra: todo.reduce((n, p) => n + (p.spectra || 0), 0) };
 }
 
+const redraw = new WeakMap();
 /** @param {HTMLElement} box
- * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean}} o */
+ * @param {{avail:any, count:number, download:(ids:string[])=>unknown, mb:(n:number)=>string, busy:()=>boolean, contentText?:(p:any)=>string}} o */
 export function coverage(box, o) {
-  box.replaceChildren();
-  if (!o.avail.cat.libraries.some((/** @type {any} */ p) => p.profile === "expanded")) return;
-  const row = document.createElement("div"), select = document.createElement("select"), info = document.createElement("span"), go = document.createElement("button");
+  const all = coveragePlan(o.avail, 0).todo;
+  const previous = box.querySelector("details");
+  const unchecked = new Set(Array.from(box.querySelectorAll("input[data-package]:not(:checked)"), n => n.getAttribute("data-package")));
+  if (!all.length) { box.replaceChildren(); return; }
+  if (!changed(box, JSON.stringify([o.count, o.avail.avail, all]))) { redraw.get(box)?.(o); return; }
+  const details = document.createElement("details"), summary = document.createElement("summary");
+  details.open = previous?.open || false;
+  summary.textContent = I18N.t("lib.cover.title");
+  const row = document.createElement("div"), info = document.createElement("span"), go = document.createElement("button");
   row.className = "lib-ff"; info.className = "sm muted"; info.setAttribute("aria-live", "polite");
-  const title = document.createElement("b"); title.textContent = I18N.t("lib.cover.title");
-  select.setAttribute("aria-label", title.textContent);
-  select.add(new Option("ESI+ / ESI−", "0")); select.add(new Option("ESI+", "1")); select.add(new Option("ESI−", "-1"));
-  const update = () => {
-    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, Number(select.value));
+  go.type = "button"; go.className = "go";
+  const list = document.createElement("div");
+  const checks = all.map(p => {
+    const label = document.createElement("label"), input = document.createElement("input");
+    input.type = "checkbox"; input.dataset.package = p.id; input.checked = !unchecked.has(p.id);
+    label.style.cssText = "display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;box-sizing:border-box;overflow-wrap:anywhere";
+    const text = document.createElement("span"), name = document.createElement("span");
+    name.id = "lib-pk-" + p.id; name.textContent = p.name; text.append(name);
+    // the name is the label of the box, what the package holds its description; one line for each fact, no dot next to an ion mode
+    const facts = [p.source, [p.polarity === 1 ? "ESI+" : p.polarity === -1 ? "ESI−" : "ESI+ / ESI−", I18N.t("lib.sum.tip", {spectra: (p.spectra || 0).toLocaleString(), mb: o.mb(p.full?.size || p.size)})].join(", "), o.contentText?.(p)];
+    const ids = facts.map((fact, i) => {
+      if (!fact) return "";
+      const line = document.createElement("small");
+      line.id = `lib-pk-${p.id}-${i}`; line.className = "muted"; line.style.display = "block"; line.textContent = fact;
+      if (i === 2 && p.energies) line.title = I18N.t("lib.energy.tip");
+      text.append(line);
+      return line.id;
+    });
+    label.title = p.version || "";
+    input.setAttribute("aria-labelledby", name.id); input.setAttribute("aria-describedby", ids.filter(Boolean).join(" "));
+    label.append(input, text); list.append(label);
+    return input;
+  });
+  const groups = [0, 1, -1].map(pol => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = pol === 0 ? I18N.t("lib.cover.all") : pol === 1 ? "ESI+" : "ESI−";
+    const members = checks.filter((_, i) => !pol || all[i].polarity === pol);
+    b.disabled = !members.length;
+    b.onclick = () => {
+      checks.forEach(c => { c.checked = members.includes(c); });
+      update();
+    };
+    row.append(b);
+    return { b, members };
+  });
+  const selected = () => new Set(checks.filter(c => c.checked).map(c => c.dataset.package || ""));
+  function update() {
+    for (const { b, members } of groups) {
+      b.setAttribute("aria-pressed", String(members.length > 0 && checks.every(c => c.checked === members.includes(c))));
+    }
+    const {todo, slots, bytes, disk, spectra} = coveragePlan(o.avail, 0, selected());
     const limit = o.count + slots > 16;
-    info.textContent = !todo.length ? I18N.t("lib.pick.ready") : limit ? I18N.t("lib.cover.limit") : I18N.t("lib.cover.disk", {n: spectra.toLocaleString(), mb: o.mb(disk)});
+    info.textContent = limit ? I18N.t("lib.cover.limit") : I18N.t("lib.sum.tip", {spectra: spectra.toLocaleString(), mb: o.mb(disk)});
     go.textContent = I18N.t("lib.pick.go", {mb: o.mb(bytes)});
-    go.title = todo.map(p => p.name).join("\n");
     go.disabled = !todo.length || limit || o.busy();
-    go.onclick = () => { go.disabled = true; o.download(todo.map(p => p.id)); };
-  };
-  select.onchange = update; update();
-  row.append(title, select, info, go); box.append(row);
+    go.onclick = () => {
+      if (go.disabled || o.busy()) return;
+      go.disabled = true;
+      o.download(todo.map(p => p.id));
+    };
+  }
+  list.onchange = update;
+  row.append(info, go); details.append(summary, row, list); box.replaceChildren(details); update();
+  redraw.set(box, (/** @type {typeof o} */ next) => { o = next; update(); });
 }

@@ -7,6 +7,22 @@
 //   - a list of «m/z; RT» lines typed or pasted: each ion is measured in every open file (the integration of the XIC panel, as the time profile),
 //   - the table loaded in mzFinder, when there is one.
 // The table lives in memory (it is rebuilt from the same list or file in a second); the pure parser is also run by node (tests/test_tabella.py).
+/** @param {string[]} head @param {string[]} names @param {number[]} metadata */
+function featureColumns(head, names, metadata) {
+  const /** @type {number[]} */ indices = [];
+  const /** @type {string[]} */ labels = [];
+  head.forEach((h, i) => {
+    if (!h.trim()) return;
+    if (metadata.includes(i) || /(:|\s)height$/i.test(h)) return;
+    indices.push(i);
+    labels.push(h.replace(/^datafile:/i, "").replace(/:area$|\s+(peak )?area$/i, ""));
+  });
+  const { matches, ambiguous } = matchTableFiles(names, labels);
+  const /** @type {[number, string][]} */ cols = [];
+  matches.forEach((/** @type {number} */ k, /** @type {number} */ i) => { if (k >= 0) cols.push([indices[i], names[k]]); });
+  return { cols, ambiguous };
+}
+
 const TABELLA = (() => {
   const MAX_LIST = 300;                                        // ions of a typed list (each costs one XIC per file)
   /** @param {string} k @param {Bag} [p] */
@@ -32,27 +48,23 @@ const TABELLA = (() => {
   // CSV / TSV of an mzmine feature table -> {features: [{key, id, mz, rt, areas: {name: area}}], columns: [sample names found]}; `names` = the names of the open
   // files: a column is a sample when its header (without «datafile:», «:area», « Peak area», «.mzML») matches one of them
   function parseTable(/** @type {unknown} */ text, /** @type {string[]} */ names) {
-    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((/** @type {string} */ l) => l.trim() !== "");
+    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((/** @type {string} */ l) => l.trim() !== "" && !/^"?# mzLab /.test(l));
     if (lines.length < 2) return { features: [], columns: [], error: "empty" };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-    const split = (/** @type {string} */ l) => { const /** @type {string[]} */ o = []; let cur = "", q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(cur); cur = ""; } else cur += ch; } o.push(cur); return o.map((/** @type {string} */ x) => x.trim()); };
-    const head = split(lines[0]), low = head.map((/** @type {string} */ h) => h.toLowerCase());
+    const split = (/** @type {string} */ l) => tableCells(l, sep);
+    const head = split(lines[0]), low = head.map((/** @type {string} */ h) => h.trim().toLowerCase());
     const find = (/** @type {RegExp} */ re) => low.findIndex((/** @type {string} */ h) => re.test(h));
     const cMz = find(/^(row )?(m\/z|mz|average m\/z|row m\/z)$/), cRt = find(/^(row )?(retention time|rt|average rt|row retention time|average retention time)$/), cId = find(/^(row )?(id|row id|feature id)$/);
     if (cMz < 0 || cRt < 0) return { features: [], columns: [], error: "columns" };
-    const want = new Map(names.map(n => [baseName(n), n]));
-    const /** @type {[number, string][]} */ cols = [];
-    head.forEach((/** @type {string} */ h, /** @type {number} */ i) => {
-      const k = baseName(h.replace(/^datafile:/i, "").replace(/:(area|height)$/i, "").replace(/\s+(peak )?(area|height)$/i, ""));
-      if (i !== cMz && i !== cRt && i !== cId && want.has(k) && !/height/i.test(h)) cols.push([i, /** @type {string} */ (want.get(k))]);
-    });
+    const { cols, ambiguous } = featureColumns(head, names, [cMz, cRt, cId]);
+    if (ambiguous.length) return { features: [], columns: [], error: "ambiguous", ambiguous };
     const /** @type {Bag[]} */ features = [];
     lines.slice(1).forEach((/** @type {string} */ ln, /** @type {number} */ r) => {
       const c = split(ln), mz = parseDecimal(c[cMz]), rt = parseDecimal(c[cRt]);
       if (mz == null || Number.isNaN(mz) || rt == null || Number.isNaN(rt)) return;
       const /** @type {Record<string, number>} */ areas = {};
       cols.forEach(([i, n]) => { const v = parseDecimal(c[i]); areas[n] = v == null || Number.isNaN(v) ? 0 : v; });
-      const id = cId >= 0 ? c[cId] : String(r + 1);
+      const id = cId >= 0 ? c[cId]?.trim() : String(r + 1);
       features.push({ key: id, id, mz, rt, areas });
     });
     return { features, columns: cols.map(x => x[1]) };
@@ -90,6 +102,7 @@ const TABELLA = (() => {
   }
   function fromText(/** @type {string} */ text) {
     const r = parseTable(text, files().map((/** @type {Bag} */ f) => f.file));
+    if (r.ambiguous) throw new Error(t("err.file.ambiguousTable", { list: r.ambiguous.join(", ") }));
     if (r.error === "columns") throw new Error(t("feat.err.columns"));
     if (!r.features.length) throw new Error(t("feat.err.empty"));
     if (!r.columns.length) throw new Error(t("feat.err.nofiles"));
@@ -100,8 +113,12 @@ const TABELLA = (() => {
   function fromMzFinder() {
     const m = window.UNTUI && UNTUI.state && UNTUI.state.table;
     if (!m) throw new Error(t("feat.err.nomzf"));
-    const names = (m.samples || []).map((/** @type {string | Bag} */ s) => (typeof s === "string" ? s : s.name)), map = new Map(files().map((/** @type {Bag} */ f) => [baseName(f.file), f.file]));
-    const feats = m.features.map((/** @type {Bag} */ f) => { const /** @type {Record<string, number>} */ areas = {}; names.forEach((/** @type {string} */ n) => { const k = map.get(baseName(n)); if (k) areas[k] = (f.areas && f.areas[n]) || 0; }); return { key: String(f.key), id: String(f.id ?? f.key), mz: f.mz, rt: f.rt, areas }; });
+    const names = (m.samples || []).map((/** @type {string | Bag} */ s) => (typeof s === "string" ? s : s.name));
+    const open = files().map((/** @type {Bag} */ f) => f.file);
+    const { matches, ambiguous } = matchTableFiles(open, names);
+    if (ambiguous.length) throw new Error(t("err.file.ambiguousTable", { list: ambiguous.join(", ") }));
+    if (!matches.some((/** @type {number} */ k) => k >= 0)) throw new Error(t("feat.err.nofiles"));
+    const feats = m.features.map((/** @type {Bag} */ f) => { const /** @type {Record<string, number>} */ areas = {}; names.forEach((/** @type {string} */ n, /** @type {number} */ i) => { const k = matches[i]; if (k >= 0) areas[open[k]] = (f.areas && f.areas[n]) || 0; }); return { key: String(f.key), id: String(f.id ?? f.key), mz: f.mz, rt: f.rt, areas }; });
     return setTable("mzfinder", feats);
   }
   const matrix = () => (tb ? toMatrix(tb.features, tb.files) : []);
@@ -129,7 +146,7 @@ const TABELLA = (() => {
     const msg = (/** @type {string} */ s) => { const m = box.querySelector("#feat-msg"); if (m) m.textContent = s || ""; };
     const done = () => { /** @type {HTMLElement} */ (box.querySelector("#feat-sum")).innerHTML = summary(); msg(""); };
     box.onchange = (/** @type {Bag} */ e) => {
-      if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].text().then((/** @type {string} */ tx) => { try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } });
+      if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const b = new Uint8Array(buf); const tx = b[0] === 0xFF && b[1] === 0xFE ? new TextDecoder("utf-16le", { fatal: true }).decode(b) : b[0] === 0xFE && b[1] === 0xFF ? new TextDecoder("utf-16be", { fatal: true }).decode(b) : new TextDecoder("utf-8").decode(b); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
     };
     box.onclick = async (/** @type {Bag} */ e) => {
       if (e.target.id === "feat-go") {

@@ -28,6 +28,11 @@ pub trait Scansioni {
     fn profile_points(&mut self, _sc: &Scan) -> Result<Option<Peaks>> {
         Ok(None)
     }
+    /// The points of the scan with their ion mobility, before those of one m/z were added; `None` for a scan without mobility.
+    fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
+        let ((mz, y), found) = self.spettro_mobilita(sc)?;
+        Ok(found.and_then(|m| points_of(mz, y, m)))
+    }
     /// `spettro` and `mobilita` of the same scan; a source that reads bytes overrides it to read and decode them once.
     fn spettro_mobilita(&mut self, sc: &Scan) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
         Ok((self.spettro(sc)?, self.mobilita(sc)?))
@@ -46,6 +51,15 @@ impl<M: ReadAt> Scansioni for M {
             (Some(k), Some((l, c))) => profile_of(l, c, k),
             _ => Ok(None),
         }
+    }
+
+    #[cfg(feature = "mobility")]
+    fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
+        if let (Some(k), Some((l, c))) = (sc.k, self.reader()) {
+            return frame_of(l, c, k, sc);
+        }
+        let ((mz, y), found) = self.spettro_mobilita(sc)?;
+        Ok(found.and_then(|m| points_of(mz, y, m)))
     }
 
     fn mobilita(&mut self, sc: &Scan) -> Result<Option<crate::mzml::Mobility>> {
@@ -96,11 +110,91 @@ impl<M: ReadAt> Scansioni for M {
 
 type Peaks = (Vec<f64>, Vec<f64>);
 
-/// The bytes `start..end` of the `<spectrum>` of a row.
+/// The points of a scan and their mobility: one value each, or one for all (the mobility of the whole scan).
+pub struct SpectrumPoints {
+    pub mz: Vec<f64>,
+    pub y: Vec<f64>,
+    pub mob: Vec<f64>,
+    /// `k0` (V·s/cm²) or `ms`.
+    pub unit: &'static str,
+}
+
+fn points_of(mz: Vec<f64>, y: Vec<f64>, m: crate::mzml::Mobility) -> Option<SpectrumPoints> {
+    let (mz, y) = m.apart.unwrap_or((mz, y));
+    let (mob, unit) = match (m.values, m.scan) {
+        (Some(v), _) if v.len() == mz.len() && !v.is_empty() => (v, m.unit),
+        (_, Some((v, unit))) => (vec![v], unit),
+        _ => return None,
+    };
+    Some(SpectrumPoints { mz, y, mob, unit })
+}
+
+/// The points of scan `k` of a reader that keeps them (`SpectrumExtra::frame`), else those of the scan with the one mobility its row `sc` has.
+#[cfg(feature = "mobility")]
+fn frame_of(l: &mut dyn Reader, c: usize, k: usize, sc: &Scan) -> Result<Option<SpectrumPoints>> {
+    Ok(with_row(frame_points(l, c, k)?, sc))
+}
+
+/// The points of scan `k` with the mobility of each one; without a frame, those of the scan and no mobility (`with_row` gives it).
+#[cfg(feature = "mobility")]
+pub(crate) fn frame_points(l: &mut dyn Reader, c: usize, k: usize) -> Result<SpectrumPoints> {
+    let s = crate::mzidx_reader::spettro(&mut *l, c, k)?;
+    let frame = l.scan_extra(c, k, &s).frame.filter(|f| !f.mz.is_empty());
+    let Some(f) = frame else {
+        return Ok(SpectrumPoints {
+            y: (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect(),
+            mz: s.mz,
+            mob: Vec::new(),
+            unit: "",
+        });
+    };
+    let unit = f.unit();
+    Ok(SpectrumPoints {
+        mz: f.mz,
+        y: f.intensity.wide(),
+        mob: f.mobility.wide(),
+        unit,
+    })
+}
+
+/// Points without a mobility of their own with the one of their row `sc`; `None` when the row has none.
+#[cfg(feature = "mobility")]
+pub(crate) fn with_row(p: SpectrumPoints, sc: &Scan) -> Option<SpectrumPoints> {
+    if !p.mob.is_empty() {
+        return Some(p);
+    }
+    let (v, unit) = sc.mobility()?;
+    Some(SpectrumPoints {
+        mob: vec![v],
+        unit,
+        ..p
+    })
+}
+
+/// The unit of the mobility of the points of a reader, from its first scan that has points (among the first ones), `None` when they have none.
+#[cfg(feature = "mobility")]
+pub(crate) fn point_mobility(l: &mut dyn Reader, c: usize) -> Result<Option<&'static str>> {
+    // a run may start with empty scans: the first ones with ions, or the very first ones when no total is known
+    let index = l.index(c)?;
+    let known = index.iter().any(|e| e.tic > 0.0);
+    let first: Vec<usize> = (0..index.len())
+        .filter(|&k| !known || index[k].tic > 0.0)
+        .take(8)
+        .collect();
+    for k in first {
+        let p = frame_points(l, c, k)?;
+        if !p.mz.is_empty() {
+            return Ok((!p.mob.is_empty()).then_some(p.unit));
+        }
+    }
+    Ok(None)
+}
+
+/// The bytes `start..end` of the `<spectrum>` of a row, after what the start of the file says of them.
 fn read_line<M: ReadAt + ?Sized>(m: &mut M, sc: &Scan) -> Result<Vec<u8>> {
     let mut buf = vec![0u8; sc.end.saturating_sub(sc.start) as usize];
     m.read_at(sc.start, &mut buf)?;
-    Ok(buf)
+    crate::mzml::with_start(buf, sc.start, |head| m.read_at(0, head))
 }
 
 /// The peaks and the ion mobility of the first spectrum in `buf`, from one parse.
@@ -240,6 +334,7 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
                 q3: c.q3.unwrap_or_default(),
                 ce: c.ce,
                 name: c.name.clone(),
+                pol: crate::mzmlhead::chromid::id_polarity(&c.id).unwrap_or(0),
                 t,
                 y,
             });
@@ -269,6 +364,12 @@ impl ReaderSource<'_> {
 }
 
 impl Scansioni for ReaderSource<'_> {
+    #[cfg(feature = "mobility")]
+    fn mobility_points(&mut self, sc: &Scan) -> Result<Option<SpectrumPoints>> {
+        let k = self.k(sc)?;
+        frame_of(&mut *self.l, self.c, k, sc)
+    }
+
     fn profile_points(&mut self, sc: &Scan) -> Result<Option<Peaks>> {
         let k = self.k(sc)?;
         profile_of(&mut *self.l, self.c, k)
@@ -298,7 +399,7 @@ impl Traces for ReaderSource<'_> {
 
     /// The header `readers_mzml::write` writes for the sample.
     fn file_header(&mut self) -> Result<String> {
-        let h = crate::readers_mzml::file_header(&mut *self.l, self.c)?;
+        let h = crate::readers_mzml::shown_header(&mut *self.l, self.c)?;
         let mut doc = MzmlWriter::new(Vec::new(), &h)?.finish()?;
         let tail = b"</run>\n</mzML>\n".len();
         doc.truncate(doc.len().saturating_sub(tail));

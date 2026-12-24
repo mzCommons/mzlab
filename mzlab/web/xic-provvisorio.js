@@ -47,11 +47,14 @@ function lock(/** @type {any} */ p, /** @type {boolean} */ on) {
   p.el.classList.toggle("pre", on); if (on) p.el.setAttribute("aria-busy", "true"); else p.el.removeAttribute("aria-busy");
 }
 
+/** where the panels of tab `t` end */
+const bottom = (/** @type {string} */ t) => E.panels.filter((/** @type {Pannello} */ q) => q.tab === t).reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h), 0);
+
 /** @typedef {{ mz: number, tol: number, name: string }} Win one ion: centre and half width in Da, the name it was typed as */
-// the XIC panel of `wins` under the provisional TIC `pre`, its tools locked and a status line in its header until the file opens
+// the XIC panel of `wins` under the provisional panels, where the first layout keeps it, its tools locked and a status line in its header until the file opens
 function panelUnder(/** @type {any} */ pre, /** @type {{ mz: number, tol: number, name: string }[]} */ wins, /** @type {() => any} */ series) {
   const traces = wins.map(w => ({ id: E.seq++, mz: w.mz, w: w.tol, label: label(w) }));
-  const p = addPanel("xic", { tab: "pre", traces, x: 0, y: pre.y + pre.h + pnlGap(), w: pre.w, h: pre.h, full: true, _pre: series });
+  const p = addPanel("xic", { tab: "pre", traces, x: 0, y: bottom(pre.tab) + pnlGap(), w: pre.w, h: pre.h, full: true, _pre: series });
   lock(p, true); fitHost();
   return p;
 }
@@ -80,7 +83,7 @@ function settle(/** @type {any} */ p, /** @type {string} */ t) {
   });
 }
 
-/** @param {{ pre: () => any, name: () => string, placed?: () => void }} host the provisional TIC panel, the name of its file, and what to tell once the XIC panel has its place */
+/** @param {{ pre: () => any, name: () => string }} host the provisional TIC panel and the name of its file */
 export function createXicProv(host) {
   /** @type {any} */ let xp = null;       // the XIC panel while it waits for the index
   /** @type {{ name: string, wins: Win[], traces: { rt: Float64Array | number[], y: Float64Array | number[] }[], done: boolean, read: number, total: number } | null} */ let cur = null;
@@ -113,7 +116,7 @@ export function createXicProv(host) {
     cur = { name: host.name(), wins, traces: [], done: false, read: 0, total: 0 };
     const old = xp; xp = null;
     if (old && E.panels.includes(old)) closePanel(old);      // other ions: a new panel in its place (the fields of a panel are changed only by their own commands)
-    xp = panelUnder(pre, wins, series); host.placed?.();
+    xp = panelUnder(pre, wins, series); xp.el.scrollIntoView({ block: "nearest" });
     mark(); draw(xp); poll();
     return true;
   }
@@ -135,7 +138,7 @@ export function createXicProv(host) {
   function wire(/** @type {any} */ pre) {
     const b = rb();
     if (!pre || !b || !b.nativeXic || !b.isNative) return;
-    const hd = pre.el.querySelector(".hd"); hd.insertBefore(field(ask), hd.querySelector(".ctl")); sync();
+    pre.el.querySelector(".ctl").after(field(ask)); sync();
   }
   /** the field shows once the file is known as a maker's sample (the page marks it when its members are copied): looked at on every step of the loading and, between steps, a few times a second */
   function sync() {

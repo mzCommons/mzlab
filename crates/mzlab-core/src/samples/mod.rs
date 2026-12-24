@@ -10,6 +10,7 @@ mod carryover_tests;
 mod columns;
 mod csv;
 mod csv_fields;
+mod csv_over;
 #[cfg(test)]
 mod csv_tests;
 mod facts;
@@ -20,6 +21,7 @@ mod injections;
 mod json;
 mod json3;
 mod labelled_ids;
+mod letter_times;
 mod model;
 mod name_preview;
 mod names;
@@ -47,7 +49,9 @@ mod variables;
 
 pub use columns::{Cell, Column, ColumnType, FileData, Table};
 pub use csv::{csv_read, csv_write};
+pub use csv_over::csv_over;
 pub use file_names::{clean_sample_name, default_names, mzml_names, Item as NameItem, Named};
+pub(crate) use from_file::filter_range;
 pub use from_file::{from_file, summary_from_scans, FileSummary};
 pub use import::import;
 pub use json::{digest, from_json, from_value, to_json};
@@ -55,15 +59,15 @@ pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
 pub use name_preview::route as name_preview_route;
 pub use names::{
-    propose, propose_explained, propose_explained_with_words, propose_with_words, role_and_minutes,
-    table_kind_of_name,
+    give_time, propose, propose_explained, propose_explained_with_words, propose_with_roles,
+    propose_with_words, role_and_minutes, table_kind_of_name,
 };
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
 pub use reinjection::{injections, Injection};
 pub use relink::{relink, relink_json, RelinkMatch};
 pub use role_lexicon::{route as role_suggest_route, suggest as suggest_role, RoleSuggestion};
-pub use role_words::{model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
+pub use role_words::{known_role, model_route, route_app, uses_json, Hit, RoleWordUse, RoleWords};
 pub use roles_pair::{
     notes_json, order_for_roles, order_for_roles_with_words, pair_document, pair_route,
     pairing_doc, with_pairing, PairNote, Paired, PAIRING_SCHEMA,
@@ -71,7 +75,7 @@ pub use roles_pair::{
 pub use short_names::{
     short_tokens, short_tokens_json, short_tokens_lines, short_tokens_of, ShortToken,
 };
-pub use validate::{per_tp, per_tp_json, validate, validate_json, PerTp, Warning};
+pub use validate::{missing_role, per_tp, per_tp_json, validate, validate_json, PerTp, Warning};
 pub use validate3::validate3;
 
 use crate::error::{Error, Result};
@@ -310,7 +314,18 @@ fn canonical(op: &str, input: &str) -> Result<String> {
 /// Its .wasm has a cap, so the rest of `route` (`propose_explained`, `relink`) is served by `rotte` in the browser; same bytes, same code.
 pub fn route_finder(op: &str, input: &str) -> Result<String> {
     match op {
-        "propose" => Ok(to_json(&propose(&files_of(input)?))),
+        "propose" => {
+            let files = files_of(input)?;
+            let v = crate::json::parse(input.as_bytes())?;
+            // `alone`: what each name says without the others (no series of the set)
+            let alone = v.get("alone").and_then(crate::json::Value::bool);
+            let said = if alone == Some(true) {
+                files.chunks(1).flat_map(propose).collect()
+            } else {
+                propose(&files)
+            };
+            Ok(to_json(&said))
+        }
         "validate" => Ok(validate_json(&validate3(&table_from_json(
             input.as_bytes(),
         )?))),
@@ -320,7 +335,7 @@ pub fn route_finder(op: &str, input: &str) -> Result<String> {
     }
 }
 
-/// The operations that read the names and the files (`model`, `from_file`, `csv_read`, `csv_write`) and everything `route` does: the engine of the Data view
+/// The operations that read the names and the files (`model`, `from_file`, `csv_read`, `csv_write`, `csv_over`) and everything `route` does: the engine of the Data view
 /// serves this one. `route_finder` is what mzFinder links (its .wasm has a cap: the name models, the CSV and the rarer operations are not its business).
 pub fn route_all(op: &str, input: &str) -> Result<String> {
     match op {
@@ -328,6 +343,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "model" => apply_model(input),
         "csv_read" => csv_read(input),
         "csv_write" => csv_write(input),
+        "csv_over" => csv_over(input),
         "import" => import(input),
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),

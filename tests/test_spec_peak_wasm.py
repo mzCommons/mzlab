@@ -1,4 +1,4 @@
-"""`spectrum get --peak auto` in the site: the lazy .wasm `specpeak` (mzlab-specpeak-wasm, through Node: `spec_peak(size, read, pol, query)`, the call rust-raw.js makes
+"""`spectrum get --peak auto` in the site: the lazy .wasm `raw` (mzlab-raw-wasm, through Node: `spec_peak(size, read, pol, query)`, the call rust-raw.js makes
 for the route `/api/specpeak` over the .mzidx of OPFS) gives the apex, the window, the sides, the background and the spectrum, byte for byte, as `mzlab-cli spectrum get
 --peak auto` prints them (`evidence.peak` is the wasm's answer up to its lines, the points are its lines), on the synthetic files of `tools/dati_sintetici.py` (full scan,
 profile, MS2, high-resolution centroid and profile: a peak, no apex); a value the route refuses has the same `error_key` in both. The desktop answers the same route
@@ -17,10 +17,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
-NODE = """const [dir, idxPath, pol, ...queries] = process.argv.slice(2);
-const { spec_peak } = require(dir + '/mzlab_specpeak_wasm.js'), fs = require('fs');
+NODE = """const [dir, idxPath, pol, fn, ...queries] = process.argv.slice(2);
+const ask = require(dir + '/mzlab_raw_wasm.js')[fn], fs = require('fs');
 const b = fs.readFileSync(idxPath), read = (off, len) => new Uint8Array(b.subarray(off, off + len));
-const out = queries.map(q => { try { return { s: spec_peak(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
+const out = queries.map(q => { try { return { s: ask(b.length, read, Number(pol), q) }; } catch (x) { return { e: String(x) }; } });
 process.stdout.write(JSON.stringify(out));"""
 # (file, CLI flags, route query) of the same question
 ASKS = [
@@ -58,17 +58,17 @@ def work(tmp_path_factory):
     d.ms2(w / "MS2.mzML", r, 15)
     d.hr_dda(w / "HR.mzML", np.random.default_rng(7))
     d.hr_dda(w / "HR_profile.mzML", np.random.default_rng(7), profile=True)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-specpeak-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-raw-wasm")))
     build("-p", "mzlab-cli")
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 
 
-def answers(work, name, queries):
-    """The wasm's answers to `queries` over the index of `name`."""
+def answers(work, name, queries, fn="spec_peak"):
+    """The answers of the function `fn` of the wasm to `queries` over the index of `name`."""
     f, cache = work / name, work / "cache"
     key = json.loads(cli("raw", "cache", str(f), "--cache", str(cache)).stdout)["files"][0]["key"]
-    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), "0", *queries], capture_output=True, encoding="utf-8", check=True).stdout)
+    return json.loads(subprocess.run(["node", str(work / "run.js"), str(work / "pkg"), str(cache / key), "0", fn, *queries], capture_output=True, encoding="utf-8", check=True).stdout)
 
 
 @pytest.mark.parametrize("name", ["FS.mzML", "FS_profile.mzML", "MS2.mzML", "HR.mzML", "HR_profile.mzML"])
@@ -92,3 +92,18 @@ def test_a_refused_value_has_the_same_error_key(work):
     r = cli("spectrum", "get", str(work / "MS2.mzML"), "--rt", "5,9", "--ms-level", "2", "--peak", "auto", "--set", "factor=0", runner=lambda *a: subprocess.run(a, capture_output=True, encoding="utf-8"))
     doc = json.loads(r.stdout)
     assert r.returncode == 2 and doc["schema"] == "error/1" and doc["error_key"] == "err.spec.peak", r.stdout[:300]
+
+
+@pytest.mark.parametrize("name,flags,query", [
+    ("FS.mzML", [], "level=1"),
+    ("FS_profile.mzML", ["--min-rel", "1"], "level=1&min_rel=1"),
+    ("MS2.mzML", ["--rt", "5,9", "--ms-level", "2", "--precursor", "229.1"], "level=2&rt0=5&rt1=9&precursor=229.1"),
+    ("HR.mzML", ["--rt", "13,15.6"], "level=1&rt0=13&rt1=15.6"),
+    ("HR_profile.mzML", ["--rt", "13,15.6"], "level=1&rt0=13&rt1=15.6"),
+])
+def test_the_ions_of_the_wasm_are_the_rows_of_the_cli(work, name, flags, query):
+    """`/api/specions` (`spec_ions` of the same module) is what `spectrum ions` prints after the file and the window."""
+    [got] = answers(work, name, [query], fn="spec_ions")
+    text = got["s"]
+    doc = cli("spectrum", "ions", str(work / name), *flags).stdout.strip()
+    assert doc.endswith("," + text[1:]) and json.loads(text)["n_ions"] > 0, f"{name}:\nwasm {text[:400]}\ncli  {doc[:400]}"

@@ -443,3 +443,37 @@ fn canonical_json_and_schema() {
 
 #[path = "samples3/mod.rs"]
 mod samples3;
+
+#[test]
+fn a_blank_injected_twice_in_one_container_stays_a_blank() {
+    // two samples of one name take the name and the number of their container: its words are not the sample's
+    let cs = many(&[
+        "MQ (Batch 5ppm T30 _1).mzML",
+        "MQ (Batch 5ppm T30 _7).mzML",
+        "S1 (Batch 5ppm T30 _2).mzML",
+    ]);
+    let got: Vec<_> = cs
+        .iter()
+        .map(|c| (c.kind.as_str(), c.conc, c.time))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("blank", None, None),
+            ("blank", None, None),
+            ("sample", None, None)
+        ]
+    );
+}
+
+#[test]
+fn alone_reads_each_name_without_the_others() {
+    let ask = |more: &str| {
+        let files = ["C0_Lamp", "C2_Lamp", "C5_Lamp"].map(|n| format!("{{\"name\":\"{n}\"}}"));
+        let doc = format!("{{\"files\":[{}]{more}}}", files.join(","));
+        let list = samples::from_json(samples::route("propose", &doc).unwrap().as_bytes()).unwrap();
+        list.iter().map(|s| s.time_min).collect::<Vec<_>>()
+    };
+    assert_eq!(ask(""), [Some(0.0), Some(2.0), Some(5.0)]);
+    assert_eq!(ask(",\"alone\":true"), [None; 3]);
+}

@@ -36,26 +36,35 @@ pub(crate) fn write_run(
     meter: Option<Meter>,
     opts: (bool, Option<f64>, Style, Option<Limit>),
 ) -> Outcome {
-    write_run_kept(plan, ready, found, out, workers, meter, opts).0
+    write_run_kept(plan, ready, found, out, (workers, None), meter, opts).0
+}
+
+/// Told every `flowlive/1` event of a run, one line each.
+pub(crate) type Tell<'a> = &'a dyn Fn(&str);
+
+/// The output of the run at `path` that could not be written: exit 6.
+fn unwritten(path: &Path, e: std::io::Error) -> Outcome {
+    let err = crate::emit::output_error(path, e);
+    fail(
+        &err,
+        &crate::error_text::human_error(&err),
+        lock::NOT_WRITABLE,
+    )
 }
 
 /// `write_run` that also hands back the `Run` (None when the folder could not be written or the plan could not start): `flow batch` reads from it which files failed.
+/// With `tell` the events of the run go to it, and nothing to stdout.
 pub(crate) fn write_run_kept(
     plan: &Plan,
     ready: &Plan,
     found: HashMap<String, PathBuf>,
     out: PathBuf,
-    workers: usize,
+    (workers, tell): (usize, Option<Tell>),
     meter: Option<Meter>,
     (fresh, budget_mb, st, limit): (bool, Option<f64>, Style, Option<Limit>),
 ) -> (Outcome, Option<Run>) {
     if let Err(e) = std::fs::create_dir_all(&out) {
-        let err = Error::new("err.cli.out").with("path", out.display());
-        let msg = format!("{}: {e}", out.display());
-        return (
-            fail(&err, &msg, "--out must be a folder that can be written"),
-            None,
-        );
+        return (unwritten(&out, e), None);
     }
     let _lock = match lock::RunLock::take(&out) {
         Ok((l, left)) => {
@@ -80,14 +89,22 @@ pub(crate) fn write_run_kept(
         order.push(JSONL_MARK.into());
     }
     let runner = FileRunner::located(&out, found, order, meter, fresh).armed(budget_mb, limit);
-    let written = whole(&out.join("plan.json"), text.as_bytes());
-    let ran = written.map_err(crate::flow::io).and_then(|_| {
-        if st.events {
-            run_events(ready, text.as_bytes(), runner, &out, workers)
+    let mut lost = None;
+    if let Err(e) = whole(&out.join("plan.json"), text.as_bytes()) {
+        return (unwritten(&out.join("plan.json"), e), None);
+    }
+    let at = (out.as_path(), workers);
+    let ran = {
+        if let Some(t) = tell {
+            run_events(ready, text.as_bytes(), runner, at, &mut |line| t(line))
+        } else if st.events {
+            run_events(ready, text.as_bytes(), runner, at, &mut |line| {
+                print(line, &mut lost)
+            })
         } else {
             run_checked(ready, text.as_bytes(), &runner, workers)
         }
-    });
+    };
     let (run, prov) = match ran {
         Ok(r) => r,
         Err(e) => {
@@ -96,10 +113,7 @@ pub(crate) fn write_run_kept(
         }
     };
     if let Err(e) = whole(&out.join("prov.json"), prov.as_bytes()) {
-        let err = Error::new("err.cli.out").with("path", out.join("prov.json").display());
-        let msg = format!("prov.json: {e}");
-        let hint = "--out must be a folder that can be written";
-        return (fail(&err, &msg, hint), Some(run));
+        return (unwritten(&out.join("prov.json"), e), Some(run));
     }
     let run_report = crate::flow_report::report(&out)
         .and_then(|c| whole(&out.join("report.json"), c.as_bytes()).map_err(crate::flow::io));
@@ -114,7 +128,7 @@ pub(crate) fn write_run_kept(
         let plan_sha = sha256_hex(text.as_bytes());
         o.stdout = crate::flow_json::run_json(o.code, &out, &plan_sha, &run, &blank).into_bytes();
     }
-    (o, Some(run))
+    (crate::stderr::after_lines(o, lost), Some(run))
 }
 
 /// The exit code and the last lines on stderr: every step done, or the ones that failed or did not run.
@@ -226,26 +240,32 @@ pub fn run_plan_notify(
     run_checked(&plan, text, &runner, workers)
 }
 
-/// Runs the checked plan `ready` like `run_checked` and prints the `flowlive/1` events on stdout, one line each, as they happen (`flow run --events`);
-/// returns the run and its `prov/1` text (`text` is the plan as it was read).
+/// Prints an event on stdout. The first line that cannot be written goes to `lost` and ends the lines, not the run: its result is the folder.
+fn print(line: &str, lost: &mut Option<std::io::Error>) {
+    use std::io::Write;
+    if lost.is_none() {
+        let mut out = std::io::stdout().lock();
+        *lost = writeln!(out, "{line}").and_then(|_| out.flush()).err();
+    }
+}
+
+/// Runs the checked plan `ready` like `run_checked` and gives `tell` the `flowlive/1` events, one line each, as they happen (`flow run --events` prints
+/// them); returns the run and its `prov/1` text (`text` is the plan as it was read).
 pub(crate) fn run_events(
     ready: &Plan,
     text: &[u8],
     runner: FileRunner,
-    dir: &Path,
-    workers: usize,
+    (dir, workers): (&Path, usize),
+    tell: &mut dyn FnMut(&str),
 ) -> mzlab_core::Result<(Run, String)> {
-    use std::io::Write;
     let live = LiveRun::with_runner(ready.clone(), steps(), runner, dir, (workers, &|_| false))?;
     let mut seq = 0;
     loop {
         let idle = live.wait_idle(std::time::Duration::from_millis(100));
-        let mut out = std::io::stdout().lock();
         for (n, line) in live.event_lines(seq) {
-            let _ = writeln!(out, "{line}");
+            tell(&line);
             seq = n;
         }
-        let _ = out.flush();
         if idle {
             let run = live.finish()?;
             let prov = prov_text(text, &run);

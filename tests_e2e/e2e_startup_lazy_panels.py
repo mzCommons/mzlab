@@ -1,6 +1,6 @@
 """Panels read on first use (STARTUP-WEIGHT-TRIM): the start of the page does not ask for the `-corpo.js` half of the time profile, the study report and
 QA/QC; each arrives, once, at the first use of its tool from a cold page, and the tool then works."""
-# covers: mzlab/web/profilo.js, mzlab/web/profilo-corpo.js, mzlab/web/rapporto.js, mzlab/web/rapporto-corpo.js, mzlab/web/qaqc.js, mzlab/web/qaqc-corpo.js
+# covers: mzlab/web/profilo.js, mzlab/web/profilo-corpo.js, mzlab/web/rapporto.js, mzlab/web/rapporto-corpo.js, mzlab/web/qaqc.js, mzlab/web/qaqc-corpo.js, mzlab/web/metodo-finestra.js
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -22,11 +22,11 @@ try:
         stage(pg, [EX]); open_first(pg); ready(pg)
 
         def cold():
-            assert [n for n in ("profilo-corpo.js", "rapporto-corpo.js", "qaqc-corpo.js") if tags(n)] == []
+            assert [n for n in ("profilo-corpo.js", "rapporto-corpo.js", "qaqc-corpo.js", "metodo-finestra.js", "metodo-m.js", "metodo-incl.js", "metodo-doc.js", "tour-hr.js", "aggiorna.js", "logo-piccone.js", "samples-panel.js") if tags(n)] == []
             wf = pg.evaluate("(() => { RAPPORTO.setCandidates([{ spectrum: 's', precursor: 1, level: '3' }]); const w = WORKFLOW.buildWorkflow(); return [w.candidates.length, w.parameters.qaqc.threshold]; })()")
             assert wf == [1, 3], wf
             assert not tags("rapporto-corpo.js") and not tags("qaqc-corpo.js"), "the workflow file needs neither"
-        step("start with a file open: none of the three is read; the workflow file has the candidates and the QA/QC state", cold)
+        step("start with a file open: none of them is read; the workflow file has the candidates and the QA/QC state", cold)
 
         def report():
             with pg.expect_download() as d: pg.evaluate("RAPPORTO.export('json')")
@@ -48,6 +48,22 @@ try:
             pg.fill("#prof-mz", "194.2"); pg.fill("#prof-rt", "5"); pg.click("#prof-go"); ready(pg)
             wait_for_js(pg, "!document.querySelector('#prof-go').disabled && (!!PROFILO.result || !!document.querySelector('#prof-msg').textContent)")
         step("the time profile keeps its place in Statistics, is drawn at the first opening and answers", profile)
+
+        def method():
+            pg.evaluate("BARRA.close(false)"); b = pg.locator("#np-method")
+            b.dispatch_event("pointerenter"); pg.wait_for_function("!!window.METHODWIN && typeof METODO_DOC !== 'undefined' && typeof METODO_M !== 'undefined'", timeout=15000)
+            assert not pg.evaluate("document.querySelector('#bigdlg').open"), "the pointer only reads the scripts"
+            b.dispatch_event("click"); pg.wait_for_selector("#bigdlg[open] #m-load-m", timeout=15000)
+            assert tags("metodo-finestra.js") == 1 and tags("metodo-doc.js") == 1
+            pg.evaluate("document.querySelector('#bigdlg').close()")
+        step("the Method window: its scripts are read when the pointer reaches the button, the click opens it", method)
+
+        def about():
+            b = pg.locator("button.hq[data-help=header]"); b.dispatch_event("pointerenter"); pg.wait_for_function("document.querySelectorAll('script[src*=\"logo-piccone.js\"]').length === 1", timeout=15000)
+            assert not pg.is_visible("#helppop"), "the pointer only reads the scripts"
+            b.dispatch_event("click"); pg.wait_for_selector("#helppop.newinfo #uip-tour", timeout=15000)
+            b.dispatch_event("click"); assert not pg.is_visible("#helppop"), "a second click closes it"
+        step("the Info box: read when the pointer reaches its button, the click opens it", about)
 
         def clean():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]

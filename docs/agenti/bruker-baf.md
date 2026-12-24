@@ -1,0 +1,33 @@
+# Bruker BAF reader (`.d` with `analysis.baf`)
+
+`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami`; nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
+
+The layout and the calibration rules follow an open description (OpenReadout, corrected in rawbridge; `LICENSE-OPENREADOUT`). Do not take code from `rtms` (GPL-3) or from readers without a license.
+
+## File
+- A chain of records: `u32` length (whole record), `u32` tag `0xBFA0xxxx`, payload; several hold a chain of the same kind (`records.rs`). The first record points at the summary table (sum and maximum of the lines of each spectrum: the TIC and the base peak, as the maker gives them) and at the trailer index (`offsets.rs`).
+- No trailer (an unfinished run, a copy cut short): the chain is walked. Spectra before the cut are read; the rest is counted as lost (`TRUNCATED`). A spectrum record that does not add up is counted (`SPECTRUM_DAMAGED`); damaged points are an error of that spectrum, never an empty one.
+- The acquisition header holds the start time with its offset, the strings (instrument, software, method, sample) and the definitions of the variables (name, words, unit); each segment and each spectrum hold values by variable id.
+
+## Points (`blocks.rs`)
+- Profile: `float32`, zlib of `float32`, or one of two packed codings of whole numbers (classes `0xEE77`, exponential Golomb `0xBCA2`). The coding is told by the block, never guessed.
+- A profile wins over the lines of the same spectrum, as in msconvert; lines are used when there is no profile or it holds only zeros. The lines beside a profile are listed in `not_carried.rs`.
+- Zero samples between two zeros are left out (`without_gaps`): a Q-TOF spectrum is up to a million samples, nearly all zero, and writing them made a 3 MB run a mzML of gigabytes. msconvert writes them: the number of points differs, the samples above zero do not.
+
+## m/z (`calib.rs`)
+- Kinds 3 (residual polynomial) and 10 are times of flight, solved for √(m/z); mode 4 is FT-ICR. Any other kind is `err.file.brukerDamaged`: no mass is guessed.
+- Temperature: `TOF_SwitchTempCompensation` says if the constants move with the two detector temperatures; the reference with the same `t0` in the header gives the drift. A file that does not say it is read without compensation and carries a warning (`meta.missing`).
+- `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
+- A `Calibrator.ami` that is there and cannot be used (empty, cut: bytes 8-11 are the length of what follows the 12 of the header; over 64 MB; no calibration like the first spectrum's) is never silent: nothing of it is applied, the m/z are those of the acquisition and the read is partial with cause `warn.bruker.recalibration` (`Losses::with_lost_recalibration`: exit 3, `read_report`, a note on the row of the page). No file at all, or an FT-ICR, says nothing.
+- A `Calibrator.ami` that only repeats the reference calibration of the acquisition header (kind 2 or 12, same delay, step, t0, k and q as the reference of the first spectrum) is a run that nobody recalibrated: no warning, the m/z are those of the acquisition.
+- The field `m/z calibration` of the method says which was used: `acquisition`, `Calibrator.ami`, or `Calibrator.ami, one for each spectrum`.
+- `libm::exp`, not the one of the system: the same bits in the site and in the app.
+
+## Spectra (`row.rs`)
+- Names: `TOF MS`, `TOF MS2 m/z@energy`, `TOF bbCID MS2 @energy`, `TOF isCID MS2 @energy`, `FTICR MS`. Scan modes 4 and 5 (in-source and broad-band CID) without a precursor are MS2 with the whole scan range as window and no selected ion, as msconvert writes them.
+- `scan=N` is the number in the file; the order is by time.
+
+## Checks
+- `tests/bruker_baf.rs`, unit tests and `robustness_bruker_keys.rs` run on `tests/common_baf` (a writer of BAF files with invented numbers); `tests/test_lettori_parita_baf.py` compares the module with the CLI byte for byte.
+- Against files written with the maker's library (FT-ICR profiles, micrOTOF-Q, maXis impact with and without lock mass): same spectra, levels, intensities, and m/z equal within the precision of the reference. A maXis 4G run opens with no reference to compare.
+- Not seen: MS3, negative ions with a reference, ETD, `Calibrator.ami` on an FT-ICR (ignored: the maker's own database does not apply it).

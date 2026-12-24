@@ -56,6 +56,6 @@
     return rows;
   };
 
-  /** the first sheet of an xlsx as tab-separated text, for F.parseMetadata (tabs and line breaks inside a cell become spaces) @param {ArrayBuffer} buf */
+  /** the first sheet of an xlsx as tab-separated text, for F.metaImport (tabs and line breaks inside a cell become spaces) @param {ArrayBuffer} buf */
   F.xlsxToText = async buf => (await F.readXlsx(buf)).map(r => r.map(x => x.replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
 })();

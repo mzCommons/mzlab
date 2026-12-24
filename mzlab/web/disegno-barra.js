@@ -6,6 +6,10 @@
 // mzLab, not of Ketcher (the radical mark): `mountBar` gets what it does and whether it is on from the page (`own`).
 // Self-check: a group whose real buttons are not all found is left as Ketcher draws it; if the bar is removed from the page the native toolbars come back.
 
+import { mountPalette } from "./disegno-tavolozza.js";
+import { mountToolGroups } from "./disegno-contesto.js";
+mountToolGroups();
+
 /** @typedef {{ id: string, tip: string, icon?: string }} Item */
 /** @typedef {Record<string, { run: () => void, on: () => boolean }>} Own */
 /** @typedef {{ id: string, tool: string | null, tip: string, cols: number, items: Item[], hide: string[] }} Group */
@@ -75,6 +79,22 @@ function moreButton(/** @type {Document} */ d, /** @type {(key: string) => strin
   return more;
 }
 
+function focusArrows() {
+  const list = document.getElementById("mech-list");
+  if (!list) return;
+  document.dispatchEvent(new CustomEvent("mzlab-card-open", {detail:list.closest(".card")}));
+  list.tabIndex = -1;
+  list.focus();
+}
+
+/** @param {Document} d @param {Group[]} usable @param {(key:string)=>string} t */
+function createBar(d, usable, t) {
+  const style = d.createElement("style"); style.id = "tp-bar-css";
+  style.textContent = CSS + usable.flatMap(g => g.hide).join(",") + "{display:none!important}";
+  const bar = d.createElement("div"); bar.id = "tp-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", t("draw.bar.label"));
+  return {style, bar};
+}
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
@@ -89,9 +109,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
   if (missing.length) console.warn("Ketcher toolbar: native buttons kept for", missing.join(", "), "(a button was not found)");
   if (!root || !usable.length) { d.documentElement.dataset.tpBar = "native"; return null; }
 
-  const style = d.createElement("style"); style.id = "tp-bar-css";
-  style.textContent = CSS + usable.flatMap(g => g.hide).join(",") + "{display:none!important}";
-  const bar = d.createElement("div"); bar.id = "tp-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", t("draw.bar.label"));
+  const {style, bar} = createBar(d, usable, t);
   // Ketcher marks the active tool with a "selected" class
   const isSel = (/** @type {Element} */ e) => [...e.classList].some(c => /selected/i.test(c));
 
@@ -134,6 +152,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
   bar.append(cutButton(d, t, closeAll));   // icon only, under the brackets button; its look follows aria-pressed (tp-sel), set by mountCutLine
+  const unmountPalette = mountPalette(bar, document, focusArrows);
   if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 
@@ -152,7 +171,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     }
   }
   const obs = new MutationObserver(sync), gone = new MutationObserver(() => { if (!bar.isConnected) destroy(); });
-  function destroy() { obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
+  function destroy() { unmountPalette(); obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
 
   d.head.appendChild(style); root.appendChild(bar);
   const app = d.querySelector('[class*="App-module_app"]') || d.body;

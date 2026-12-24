@@ -43,9 +43,10 @@ pub fn decoders_for(threads: usize) -> usize {
 }
 
 /// True for the formats whose reader gives the same scan whatever it decoded before (no state a scan changes but the damaged ones, which
-/// `losses` shows): the Thermo `.raw`. Others (a `.wiff` watches its scans) keep the serial build.
+/// `losses` shows): the Thermo `.raw`, the Agilent `.d` and the SCIEX `.wiff`, whose reader takes the base peak of a scan decoded elsewhere
+/// (`Reader::decoded_elsewhere`) for its BPC. Others keep the serial build.
 pub fn decodes_alone(f: Format) -> bool {
-    matches!(f, Format::ThermoRaw)
+    matches!(f, Format::ThermoRaw | Format::AgilentD | Format::SciexWiff)
 }
 
 /// Per-worker centroid estimation can retain many full profile spectra beyond
@@ -58,8 +59,8 @@ pub fn parallel_reader(format: Format, centroid: bool) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 
-/// Only one Thermo build may claim the process-wide decoder budget at a time.
-/// The guard spans decoding and is released on every return path. Non-Thermo
+/// Only one build with decoder threads (`decodes_alone`) may claim the process-wide decoder budget at a time.
+/// The guard spans decoding and is released on every return path. The other
 /// builds need no decoder queues and do not contend for this slot.
 static DECODER_SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

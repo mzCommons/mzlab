@@ -1,5 +1,5 @@
 """Libraries tab, known contaminant (CONT-MS2-TAG, #5927): a library hit whose InChIKey skeleton is in the contaminant set carries the badge «Common contaminant · class» and,
-in identity mode, one of two levels read from its scores: «Spectrum matches» or «Spectrum differs» (scores, no verdict). The hit stays in the list at its place; a skeleton
+in identity mode, one of two levels read from its scores: «Spectrum matches» or «Spectrum differs» (scores). The hit stays in the list at its place; a skeleton
 outside the set has no badge. The set is the page's `static/contaminanti/chiavi.json` (built in CI), served here by a route with invented keys. Synthetic data."""
 
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +63,24 @@ try:
             assert pg.evaluate("(() => { const L = document.querySelector('#li-list'); return L.scrollWidth - L.clientWidth; })()") <= 1, "no horizontal overflow"
             pg.evaluate("document.querySelector('#libwhat').close()")
         step("Identify all: the Background column carries the badge and the level of a hit in the set, and nothing is hidden", table)
+        # more than 16 libraries, the most one set holds (LIB-OVER-16): the flag, the quick answer of the spectrum header, and what the window says when a flag could not be read
+        def over():
+            fill = [rec(f"Filler {i}", "D" * 13 + chr(65 + i) + "-UHFFFAOYSA-N", OTHER, 700.1 + i) for i in range(17)]
+            ids = pg.evaluate("(async l => { const o = []; for (const [i, t] of l.entries()) o.push((await LIB.call('add', {file: new File([t], `fill${i}.msp`)})).info.id); return o; })", fill)
+            assert pg.evaluate("LIB.call('list').then(r => r.libs.length)") > 17
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_selector("#li-list tr.row", timeout=60000)
+            row = pg.locator("#li-list tr.row", has_text="Spectrum agrees").first.inner_text().replace("\n", " ")
+            assert "Common contaminant · Spectrum matches" in row, row
+            assert "not checked" not in pg.inner_text("#li-st"), pg.inner_text("#li-st")
+            pg.evaluate("document.querySelector('#libwhat').close()")
+            ask = "(q => LIB.call('match', {peaks: q[0], prec: q[1], pol: 1, tol: {v: 10, unit: 'ppm'}, frag: 0.01, top: 1, noCont: true}).then(r => JSON.parse(r.text).compounds.map(c => c.name)))"
+            assert pg.evaluate(ask, [PEAKS, 300.1]) in (["Plain compound"], ["Plastic agrees"]), "a hit of the first group"
+            assert pg.evaluate(ask, [OTHER, 716.1]) == ["Filler 16"], "a hit of the last group"
+            pg.evaluate("window._call = LIB.call; LIB.call = async (c, ...a) => { const r = await _call(c, ...a); return c === 'searchAll' ? {...r, contMissed: 3} : r; }; null")
+            pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_function("document.querySelector('#li-st').textContent.includes('known contaminants not checked for 3 MS2')", timeout=60000)
+            pg.evaluate("document.querySelector('#libwhat').close(); LIB.call = _call; null")
+            pg.evaluate("(async l => { for (const id of l) await LIB.call('remove', {id}); })", ids)
+        step("over 16 libraries: the contaminant flag and the quick answer stay, a missing flag is said", over)
         # polymer series (CONT-POLYMER): peaks spaced by 44.0262 (PEG) make a flag line above the hits; the hits are not touched
         # the tab draws itself too, for the cell that is chosen (none here), and may do it after the drawing asked by the test: the press follows that drawing at once
         def search_now(): pg.evaluate("(async () => { await IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false); document.querySelector('#idn-go').click(); })()")

@@ -15,14 +15,17 @@ const FILE_MAX: usize = 200;
 const FIELDS_MAX: usize = 4000;
 const FORMAT: &str = "waters-raw";
 
-/// The SHA-1 of every member, computed once (the members are read through, none is held).
+/// The SHA-1 of every member: the one the caller took while it copied the file, else computed once (the members are read through, none is held).
 fn prints(l: &mut WatersReader) -> &[Option<String>] {
     if l.sha1.is_none() {
         let v =
             l.c.fs
                 .members
                 .iter_mut()
-                .map(|m| sha1_hex(&mut m.data, m.dim).ok())
+                .map(|m| {
+                    let known = m.sha1.clone();
+                    known.or_else(|| sha1_hex(&mut m.data, m.dim).ok())
+                })
                 .collect();
         l.sha1 = Some(v);
     }
@@ -65,6 +68,8 @@ fn instrument_of(l: &WatersReader) -> (Option<String>, Option<String>) {
 fn kind(f: &Fun) -> &'static str {
     if f.f.mirato() {
         "MRM"
+    } else if f.f.optical() {
+        "DAD"
     } else if f.f.riferimento() {
         "lock mass"
     } else if f.livello == 2 && f.ext.rampa.is_some() {
@@ -97,28 +102,27 @@ fn param(id: &str, label: &str, value: f64, units: &str) -> Option<V> {
 }
 
 fn experiment(f: &Fun) -> Option<V> {
+    // the channel records of a scanning function hold its range, not transitions
+    let mirato = f.f.mirato();
     let transitions: Vec<V> =
         f.f.channels()
             .iter()
+            .filter(|_| mirato)
             .enumerate()
             .filter_map(|(j, &(q1, q3, dw))| {
                 obj(vec![
                     ("q1", num(Some(f64::from(q1)))),
                     ("q3", num(Some(f64::from(q3)))),
                     ("dwell_ms", num(Some(f64::from(dw) * 1000.0))),
-                    (
-                        "ce_eV",
-                        num(f.ee.as_ref().and_then(|t| t.value("Collision Energy", j))),
-                    ),
+                    ("ce_eV", num(f.ee.as_ref().and_then(|t| t.energy(j)))),
                     ("name", f.names.get(j).and_then(|n| text(n))),
                     ("polarity", polarity_v(f.polarita)),
                 ])
             })
             .collect();
-    let mirato = f.f.mirato();
     let mz =
         f.f.interval()
-            .filter(|_| !mirato)
+            .filter(|_| !mirato && !f.f.optical())
             .map(|(a, b)| V::Arr(vec![V::Num(a), V::Num(b)]));
     let ce = match (f.ext.rampa, f.ext.ce) {
         (Some((a, b)), _) => Some(V::Arr(vec![V::Num(a), V::Num(b)])),
@@ -128,6 +132,11 @@ fn experiment(f: &Fun) -> Option<V> {
     obj(vec![
         ("index", Some(V::Num(f64::from(f.f.indice)))),
         ("type", Some(V::s(kind(f)))),
+        ("scan_type", (!mirato).then(|| V::s(kind(f)))),
+        (
+            "ms_level",
+            (!mirato && !f.f.optical()).then(|| V::Num(f64::from(f.livello))),
+        ),
         ("mz", mz),
         ("ce_eV", ce.filter(|_| !mirato)),
         (
@@ -158,8 +167,8 @@ fn ms(l: &WatersReader) -> Option<V> {
         obj(vec![
             (
                 "mode",
-                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.mark == super::idx::CALIBRATED)) {
-                    "reference function; scans marked 0x4C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
+                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.calibrated())) {
+                    "reference function; scans marked 0x4C or 0x5C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
                 } else {
                     "reference function; the correction is not applied to the m/z"
                 })),
@@ -284,7 +293,7 @@ fn origin(l: &mut WatersReader) -> Source {
                 bytes: m.dim,
             })
             .collect();
-    files.sort_by(|a, b| a.name.cmp(&b.name));
+    mzlab_core::sortc::slice_by(&mut files, |a, b| a.name.cmp(&b.name));
     files.truncate(FILE_MAX);
     Source {
         format: FORMAT,
@@ -340,6 +349,17 @@ pub(super) fn document(l: &mut WatersReader) -> Result<String> {
         .ok_or_else(|| read_error("empty method"))
 }
 
+/// Whether the spectra come from a time of flight: the label of a function of `_extern.inf`, the model or, in a run where neither does (an LCT, a UNIFI
+/// export), the type of a function says so. A tandem quadrupole (`TQ` in the model) is never one.
+fn tof(l: &WatersReader, model: Option<&str>) -> bool {
+    let model = model.unwrap_or_default().to_ascii_uppercase();
+    l.funs.iter().any(|f| f.cod.is_some())
+        && (l.funs.iter().any(|f| f.ext.label.contains("TOF"))
+            || model.contains("TOF")
+            || model.contains("SYNAPT")
+            || (!model.contains("TQ") && l.funs.iter().any(|f| f.f.flight())))
+}
+
 /// The header of the mzML: the instrument, the data files with their SHA-1 and the document.
 pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     let doc = document(l)?;
@@ -352,7 +372,7 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     let mut h = Header {
         run: name,
         software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
-        instrument: model.map(|m| ("MS:1000031".to_string(), m)),
+        instrument: model.clone().map(|m| ("MS:1000031".to_string(), m)),
         acquired: acquisito(l),
         serial: series,
         source_cv: vec![
@@ -361,8 +381,28 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
         ],
         ..Header::default()
     };
-    for (m, s) in l.c.fs.members.iter().zip(sha) {
-        let n = base(&m.name);
+    if tof(l, model.as_deref()) {
+        // the folder names no analyzer, but its functions or its instrument are of a quadrupole-TOF: the scan table reads the resolution from these
+        let lone = model.is_some_and(|m| m.to_ascii_uppercase().starts_with("LCT"));
+        let both = [
+            ("MS:1000081", "quadrupole"),
+            ("MS:1000084", "time-of-flight"),
+        ];
+        // an LCT has no quadrupole before its flight tube
+        for &(a, n) in &both[usize::from(lone)..] {
+            h.components.push(("analyzer".into(), a.into(), n.into()));
+        }
+    }
+    // by name: the order in which the page received the folder must not reach the written mzML
+    let mut sources: Vec<_> =
+        l.c.fs
+            .members
+            .iter()
+            .map(|m| base(&m.name))
+            .zip(sha)
+            .collect();
+    mzlab_core::sortc::slice_by(&mut sources, |a, b| a.0.cmp(b.0));
+    for (n, s) in sources {
         if n.len() == 12
             && n.to_ascii_uppercase().starts_with("_FUNC")
             && n.to_ascii_uppercase().ends_with(".DAT")

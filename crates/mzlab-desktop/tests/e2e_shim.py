@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
-from pyref import PyRef  # noqa: E402
+from pyref import PyRef; from golden_ref import with_lines  # noqa: E402,E702
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 EX = ROOT / "mzlab" / "web" / "esempi"
 LR_FILES = [EX / "FullScan-10min.mzML", EX / "FullScan-30min.mzML", EX / "MS2-15min.mzML", EX / "MRM-Std-2.4ppm.mzML"]
@@ -90,11 +90,13 @@ try:
         ctx.route(re.compile(r"http://mzlab\.localhost/.*"), native)
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
+        missed = []; pg.on("response", lambda r: missed.append(f"{r.status} {r.url}") if r.status >= 400 and f":{PAGE_PORT}/" in r.url else None)
         pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html")
         def boot():
             pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true", timeout=30000)
-        step("the page loads with the desktop shim and the native bridge", boot)
+            pg.wait_for_timeout(1200); assert not missed, "files the package does not carry (in the window that request takes index.html, #7518, #7557): " + ", ".join(sorted(set(missed)))
+        step("the page loads with the desktop shim and the native bridge, and asks for no file the package has not", boot)
         def load():
             pg.click("#drop")                                    # the shim opens the (fake) system dialog and hands the files to upload()
             pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= {len(LR_FILES)}", timeout=120000)
@@ -148,7 +150,7 @@ try:
                     f"api/chrom?k={mrm}", f"api/chrom?k={mrm}&kind=bpc", f"api/chrom?k={mrm}&kind=srm", f"api/xic?k={mrm}&mz=200&tol=0.35", f"api/filters?k={mrm}", f"api/scanlist?k={mrm}"]
             bad = []
             for u in urls:
-                a = pg.evaluate(JSON, u); b2 = ref["py"].get(u)
+                a = pg.evaluate(JSON, u); b2 = ref["py"].get(with_lines(u, a["j"]))
                 if a["status"] != b2["status"]: bad.append((u, a["status"], b2["status"], str(a["j"])[:120])); continue
                 if a["status"] == 200:
                     for r in (a["j"], b2["j"]):
@@ -189,13 +191,17 @@ try:
         step("a drop on the window after loading opens the files in the Data view", dropped_anywhere)
         def drag_overlay():                                      # no HTML dragenter in the webview: the native drag events show the same page-wide overlay as the site
             pg.evaluate("setView('draw')")
-            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: [] } })")
-            assert pg.evaluate("!document.getElementById('drop-all') || document.getElementById('drop-all').hidden"), "no files: no overlay"
-            pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
-            pg.wait_for_function("() => document.getElementById('drop-all') && !document.getElementById('drop-all').hidden", timeout=30000)
+            # Queue a held move before the lazy script can bind. A file drag can then rest without another drag-over.
+            pg.evaluate("""() => {
+                window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } });
+                dispatchEvent(new PointerEvent('pointermove', { buttons: 1 }));
+            }""")
+            pg.wait_for_function("() => document.getElementById('drop-all')", timeout=30000)
+            assert pg.is_visible("#drop-all"), "a move with the button down must keep the native drag"
+            lib.frames(pg, 60)                                   # still there after the 700 ms of a web drag
+            assert pg.is_visible("#drop-all") and "Release to" in pg.inner_text("#drop-all")
             pg.evaluate("window.__LISTEN['tauri://drag-over']({ payload: { position: { x: 5, y: 5 } } })")
-            lib.frames(pg, 60)                                   # still there after the 700 ms of a web drag: nothing in the app sends a dragover while the pointer rests
-            assert pg.evaluate("!document.getElementById('drop-all').hidden") and "Release to" in pg.inner_text("#drop-all")
+            assert pg.is_visible("#drop-all")
             pg.evaluate("window.__LISTEN['tauri://drag-leave']({ payload: {} })")
             assert pg.evaluate("document.getElementById('drop-all').hidden")
             pg.evaluate("window.__LISTEN['tauri://drag-enter']({ payload: { paths: ['/dropped/file'] } })")
@@ -297,9 +303,8 @@ try:
         def upd_newapp():
             upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml"})
             gear_check()
-            assert pg.evaluate("document.querySelector('#updbox a').href").startswith("https://github.com/mzCommons/mzlab/")
-            assert "9.9.9" in pg.inner_text("#updbox")
-        step("settings: a web part that needs a newer app points to the installers", upd_newapp)
+            assert "9.9.9" in pg.inner_text("#updbox") and pg.locator("#updbox a").count() == 0      # the notice of the new version installs it
+        step("settings: a web part that needs a newer app says so, with no page to visit", upd_newapp)
         def upd_silent():
             pg.evaluate("document.querySelector('#updbox') && document.querySelector('#updbox').remove()")
             upd_set({"status": "uptodate", "version": "b"})

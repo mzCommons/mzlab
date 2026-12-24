@@ -22,6 +22,7 @@ try:
         def lab(): return pg.evaluate(f"(()=>{{const p={XP},l=p._a.lbls.find(b=>b.copy!=null),q=p.cv.getBoundingClientRect();return {{x:q.left+l.x+l.w/2,y:q.top+l.y+l.h/2,copy:l.copy,sel:p.isel}}}})()")
         def clip(): return pg.evaluate("navigator.clipboard.readText()")
         def click_copies():
+            wait_for_js(pg, f"{XP}._a.lbls.some(b => b.copy != null)")      # the label says «…», with nothing to copy, until the engine gives the area
             l = lab(); assert l["copy"].replace(".", "").replace("E+", "").replace("E-", "").isdigit(), l
             # Approach the label from outside so the canvas sees motion after pointer entry.
             pg.mouse.move(l["x"], l["y"], steps=5)

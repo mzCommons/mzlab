@@ -68,13 +68,13 @@ fn every_row_says_which_sample_it_is_even_with_a_blank_before_it() {
     assert_eq!(
         got,
         [
-            ("Sample_A", "1", "Sample_A.mzML"),
-            ("Sample_C", "3", "Sample_C.mzML")
+            ("Sample_A", "1", "sim3.wiff"),
+            ("Sample_C", "3", "sim3.wiff")
         ]
     );
     let j = String::from_utf8(run(&[&wiff, "--windows", &wp, "--json"]).stdout).unwrap();
     assert!(
-        j.contains("\"sample_id\":\"3\",\"file\":\"Sample_C.mzML\""),
+        j.contains("\"sample_id\":\"3\",\"file\":\"sim3.wiff\""),
         "{j}"
     );
     let _ = std::fs::remove_dir_all(&d);
@@ -141,15 +141,38 @@ fn max_shift_keeps_a_window_where_it_was_and_writes_the_shift_it_refused() {
             .map(|n| x[at(n)].clone())
             .collect()
     };
-    assert_eq!(row(&[]), ["shifted", "0.300", "5.150", "5.450"]);
+    assert_eq!(row(&[]), ["shifted", "0.300", "5.14", "5.46"]);
     for m in ["0.2", "0"] {
         assert_eq!(
             row(&["--max-shift", m]),
-            ["too_far", "0.300", "4.850", "5.150"],
+            ["too_far", "0.300", "4.84", "5.16"],
             "{m}"
         );
     }
     assert_eq!(row(&["--max-shift", "0.5"])[0], "shifted");
+    // the window that stayed leaves the peak out: a cell for the reader of the table, a note for the reader of the terminal
+    let kept = run(&[
+        "--traces",
+        &tp,
+        "--windows",
+        &wp,
+        "--columns",
+        "state",
+        "--max-shift",
+        "0",
+    ]);
+    let r = cells(&kept);
+    let at = |n: &str| r[0].iter().position(|c| c == n).unwrap();
+    let s1 = r[1..].iter().find(|x| x[1] == "s1").unwrap();
+    assert_eq!(s1[at("flag")], "cut_edge");
+    assert!(s1[at("cut_pct")].parse::<f64>().unwrap() > 50.0, "{s1:?}");
+    assert!(
+        kept.stderr.contains("1 followed window(s) cut the peak"),
+        "{}",
+        kept.stderr
+    );
+    let moved = run(&["--traces", &tp, "--windows", &wp]);
+    assert!(!moved.stderr.contains("cut the peak"), "{}", moved.stderr);
     let s = run(&[
         "--traces",
         &tp,

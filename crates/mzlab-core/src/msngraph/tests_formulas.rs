@@ -103,6 +103,33 @@ fn the_ion_can_be_typed_in_several_ways() {
 }
 
 #[test]
+fn a_neutral_formula_takes_the_adduct_and_an_ion_keeps_its_own() {
+    for (formula, adduct, want) in [
+        ("C8H10N4O2", "[M+Na]+", "C8H10N4O2 [M+Na]+"),
+        (" C8H10N4O2 ", " +H ", "C8H10N4O2 +H"),
+        ("C7[13C]H10N4O2", "[M+H]+", "C7[13C]H10N4O2 [M+H]+"),
+        ("C8H10N4O2", "unknown_option", "C8H10N4O2 unknown_option"),
+        ("C8H10N4O2", "", "C8H10N4O2"),
+        ("C8H11N4O2+", "[M+Na]+", "C8H11N4O2+"),
+        ("C8H9N4O2-", "[M+H]+", "C8H9N4O2-"),
+        ("C8H10N4O2+Na", "[M+H]+", "C8H10N4O2+Na"),
+        ("C8H11N4O2 [M]+", "[M+H]+", "C8H11N4O2 [M]+"),
+        (" ", "[M+H]+", ""),
+    ] {
+        assert_eq!(with_adduct(formula, adduct), want);
+    }
+    // the unknown adduct is refused with a warning, never read as part of the formula
+    let g = shifted_graph(
+        &con(&with_adduct("C8H10N4O2", "unknown_option")),
+        &[0, 1, 2, 3],
+        false,
+        0.0,
+    )
+    .0;
+    assert_eq!(keys(&g), vec![("warn.msngrafo.badFormula", None)]);
+}
+
+#[test]
 fn an_ion_of_the_other_polarity_or_unreadable_is_noted() {
     for (t, k) in [
         ("C8H10N4O2 [M-H]-", "warn.msngrafo.polarity"),
@@ -362,4 +389,53 @@ fn the_unexplained_peaks_are_counted_on_their_precursor() {
         .spettri
         .iter()
         .all(|s| s.picchi.iter().all(|p| p.2.is_some())));
+}
+
+/// The formulas of the graph of one MS2 whose root and fragments are `ions` (each `C8H11N4O2`, the root first), with DBE and parity.
+fn labelled(root: &str, fragments: &[&str]) -> Vec<Option<(String, f64, bool)>> {
+    let mz = |f: &str| {
+        crate::elements::mass(&crate::elements::parse_formula(f).unwrap())
+            - crate::elements::ELECTRON
+    };
+    let peaks: Vec<(f64, f64)> = fragments.iter().map(|f| (mz(f), 100.0)).collect();
+    let g = from_peaks::graph_from_peaks(
+        (mz(root), 1),
+        ("HCD", 30.0),
+        &peaks,
+        &con(&format!("{root}+")),
+    );
+    fragments
+        .iter()
+        .map(|f| {
+            let n = g.nodes.iter().find(|n| (n.mz - mz(f)).abs() < 1e-4)?;
+            let c = n.formula.as_ref()?.candidates.first()?;
+            Some((c.formula.clone(), c.dbe, c.even))
+        })
+        .collect()
+}
+
+#[test]
+fn the_fragments_of_a_labelled_ion_have_their_formula_dbe_and_parity() {
+    // caffeine with three 13CH3: the same fragments as the unlabelled one, with the DBE of their unlabelled twins
+    let got = labelled("[13C]3C5H11N4O2", &["[13C]2C4H8N3O", "[13C]C4H7N2"]);
+    let want = |f: &str, d: f64| Some((f.to_string(), d, true));
+    assert_eq!(got, [want("C4H8[13C]2N3O", 4.5), want("C4H7[13C]N2", 3.5)]);
+    let got = labelled("C8H8D3N4O2", &["C6H5D3N3O", "C5H4D3N2"]);
+    assert_eq!(
+        got[0].as_ref().map(|x| (x.1, x.2)),
+        Some((4.5, true)),
+        "{got:?}"
+    );
+}
+
+#[cfg(feature = "ms2annot")]
+#[test]
+fn the_dbe_of_an_annotated_labelled_ion_is_that_of_its_unlabelled_twin() {
+    use crate::composition::annot::{even_electron, twice_dbe};
+    let f = |t: &str| crate::elements::parse_formula(t).unwrap();
+    // C6H8N3O+ and C5H7N2+ of caffeine: DBE 4.5 and 3.5
+    for (ion, twice) in [("[13C]2C4H8N3O", 9), ("[13C]C4H7N2", 7), ("C5H4D3N2", 7)] {
+        assert_eq!(twice_dbe(&f(ion)), Some(twice), "{ion}");
+        assert_eq!(even_electron(&f(ion), 1), Some(true), "{ion}");
+    }
 }

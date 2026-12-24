@@ -1,6 +1,6 @@
 """«Integrate peaks in all selected files» (the ▾ of the automatic tool): the engine finds every peak of every ion of every file shown (synthetic SIM .wiff of
 tools/wiff_sim.py, `sim3`: a blank and three samples whose peaks drift 0.04 min from one to the next, an isomer pair of one ion in one sample only; no laboratory
-data), groups the peaks at the same time, and the page adds them in one undoable step: one row of the card «Manual integrations» per peak, grouped by ion then by
+data), groups the peaks at the same time, and the page adds them in one undoable step: one row of the card «Integrations» per peak, grouped by ion then by
 peak (Origin «Automatic», or «No counterpart» for the peak no other file has), the area labels the usual ones, a live status with every number the engine used, the
 per-file log of the peaks found under the card, no layout shift. The card is the bytes of `mzlab-cli peak table` for the same windows and `api/manauto` is the
 bytes of `mzlab-cli peak table --auto`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.
@@ -49,6 +49,10 @@ def card_csv(st):
         f = l.split(","); f[c] = str(SAMPLES.index(order[int(f[c])])); return ",".join(f)
     return "\n".join([lines[0]] + [fix(l) if l else l for l in lines[1:]])
 
+def table():
+    head, *body = pg.evaluate("MANINT.rows(MANINT.state().csv)")
+    return [dict(zip(head, x)) for x in body]
+
 r = Run(port=8879, wd="/tmp/wd_integrazione_auto")
 try:
     with sync_playwright() as p:
@@ -85,9 +89,13 @@ try:
         step("discard a multi-file result when two samples trade places before the reply", stale_files)
         pg.evaluate("window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: false })")      # from here on: the action, not the opening of the files (its notice of the conversion notes moves the work area)
         def run_it():
+            pg.evaluate("() => { const real = window.draw; window.__draws = 0; window.draw = (...a) => { window.__draws++; return real(...a); }; }")
             pg.evaluate("loadScript('m:integra-tutti.js').then(() => INTTUTTI.runFiles(E.panels.find(q => q.type === 'mrm' && q._a)))")
             wait_for_js(pg, "document.querySelectorAll('#manint tbody tr').length >= 4 && !!document.querySelector('.manint-log')", timeout=90000)
-        step("the action adds the peaks of every file", run_it)
+            wait_for_js(pg, "(p => p.ints.every(i => Number.isFinite(i.area)))(E.panels.find(q => q.type === 'mrm' && q._a))", timeout=30000)
+            n, peaks = pg.evaluate("window.__draws"), sum(len(v) for s in PK for v in s)
+            need(n < peaks / 2, ("the chart is drawn once per frame, not once per peak", n, peaks))
+        step("the action adds the peaks of every file, without a drawing for each", run_it)
         def groups():
             rows = pg.evaluate(ROWS)
             heads = pg.evaluate("[...document.querySelectorAll('#manint thead th')].map(c => c.textContent)")
@@ -127,6 +135,29 @@ try:
             pf = D / "params.json"; pf.write_text(q)
             need(site == cli("peak", "table", D / "sim3.wiff", "--auto", "--params", str(pf)).strip(), "api/manauto is the bytes of the CLI")
         step("the card is the CLI's table and api/manauto is the CLI's auto=true", parity)
+        def group_name():
+            one = """() => { const p = E.panels.find(q => q.type === 'mrm' && q._a), n = {}; for (const i of p.ints) if (i.org === 'auto') { const g = i.ion + '|' + i.grp; (n[g] ||= []).push(i); }
+                const rows = MANINT.rows(MANINT.state().csv).slice(1), it = Object.values(n).sort((a, b) => b.length - a.length)[0];
+                return [rows.findIndex(r => r[1] === E.files[it[0].k].file.replace(/\\.mzML$/i, '') && Math.abs(+r[6] - it[0].a) < 0.002), it.length]; }"""
+            i, size = pg.evaluate(one); need(i >= 0 and size > 1, ("a peak found in more than one file", i, size))
+            labels = lambda: [x["label"] for x in table()]
+            box = pg.locator(f"#manint input[data-nm='{i}']"); box.fill("Group A"); box.press("Enter")
+            wait_for_js(pg, "MANINT.state().csv.includes('Group A')", timeout=30000)
+            need(labels().count("Group A") == size, ("Enter names the peak in every file", labels().count("Group A"), size))
+            box = pg.locator(f"#manint input[data-nm='{i}']"); box.fill("Only here"); box.press("Alt+Enter")
+            wait_for_js(pg, "MANINT.state().csv.includes('Only here')", timeout=30000)
+            need((labels().count("Only here"), labels().count("Group A")) == (1, size - 1), ("Alt+Enter names one file", labels()))
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "!MANINT.state().csv.includes('Only here')", timeout=30000)
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "!MANINT.state().csv.includes('Group A')", timeout=30000)
+        step("a name goes to the same peak of every file, Alt+Enter to one file", group_name)
+        def corrected():
+            auto = sum(x["origin"] == "auto" for x in table())
+            pg.evaluate("() => { const p = E.panels.find(q => q.type === 'mrm' && q._a), i = p.ints.find(q => q.org === 'auto'); pushIh(p); i.b += 0.02; draw(p); uiSave(); }")
+            wait_for_js(pg, "MANINT.rows(MANINT.state().csv).some(r => r.includes('manual'))", timeout=30000)
+            now = table(); need((sum(x["origin"] == "auto" for x in now), sum(x["origin"] == "manual" for x in now)) == (auto - 1, 1), [x["origin"] for x in now])
+            need(card_csv(pg.evaluate("MANINT.state()")) == cli_table(pg.evaluate("MANINT.state()")), "the corrected row is the CLI's too")
+            pg.evaluate("HISTORY.undo()"); wait_for_js(pg, "!MANINT.rows(MANINT.state().csv).some(r => r.includes('manual'))", timeout=30000)
+        step("a window changed by the user is no longer called automatic", corrected)
         def once():
             n = len(pg.evaluate(ROWS))
             pg.evaluate("INTTUTTI.runFiles(E.panels.find(q => q.type === 'mrm' && q._a))"); frames(pg, 5)

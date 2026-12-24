@@ -2,8 +2,8 @@
 //! ProteoWizard: one `TIC` and one `BPC` for the whole sample, with a point for every index row of the experiments that give a TIC (the index TIC of the
 //! row, and for a row that holds no scan a zero), then one SRM / SIM chromatogram per transition, the device traces (`devices.rs`) and the DAD TWC.
 use super::modes::{
-    self, CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION, CODE_PRODUCT,
-    CODE_Q1,
+    self, CODE_ER, CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION,
+    CODE_PRODUCT, CODE_Q1,
 };
 use super::{Record, Wiff};
 use crate::mzml::{ChromKind, Chromatogram};
@@ -24,7 +24,14 @@ impl Wiff {
         self.is_tof(e)
             || matches!(
                 self.code(e),
-                Some(CODE_FULL | CODE_Q1 | CODE_PRECURSOR_ION | CODE_NEUTRAL_LOSS | CODE_PRODUCT)
+                Some(
+                    CODE_FULL
+                        | CODE_Q1
+                        | CODE_PRECURSOR_ION
+                        | CODE_NEUTRAL_LOSS
+                        | CODE_PRODUCT
+                        | CODE_ER
+                )
             )
     }
 
@@ -49,7 +56,7 @@ impl Wiff {
     }
 
     /// The `TIC` and `BPC` of the sample (one point for each row of `blocks`), one SRM chromatogram per transition that was acquired at least once, the device
-    /// traces and the DAD TWC. With `trim_scheduled`, a scheduled transition keeps only the points within its window around the target RT, as msconvert does.
+    /// traces and the DAD TWC. A scheduled transition has the points of its detection window (`Experiment::trace`), as msconvert writes it.
     /// The BPC of the scan rows is known only when the scans were decoded: when it is not (`RowBase::later`), it is left out and the indexes after the TIC
     /// leave room for the reader that adds it once it has seen every scan (`WiffReader::list_bpc`).
     pub(super) fn chromatograms_of(&self, blocks: Blocks) -> (Vec<Chromatogram>, RowBase) {
@@ -79,26 +86,15 @@ impl Wiff {
         let later = base.later as usize;
         for (e, ex) in blocks.experiments.into_iter().enumerate() {
             let known = self.mrm_transitions(e);
-            let window = self.experiments.get(e).and_then(|x| x.window_s);
-            for (j, (mut time, mut intensity)) in ex
-                .cols
-                .into_iter()
-                .enumerate()
-                .filter(|(_, c)| !c.0.is_empty())
-            {
+            let acquired = self.experiments.get(e).map_or(&[][..], |x| &x.acquired);
+            for j in 0..ex.cols.len() {
                 let t = known.get(j);
-                if let (true, Some(t), Some(w)) = (self.trim_scheduled, t, window) {
-                    let half = f64::from(w) / 120.0;
-                    let keep: Vec<bool> =
-                        time.iter().map(|x| (x - t.dwell).abs() <= half).collect();
-                    let mut k = keep.iter();
-                    time.retain(|_| *k.next().unwrap_or(&true));
-                    let mut k = keep.iter();
-                    intensity.retain(|_| *k.next().unwrap_or(&true));
-                    if time.is_empty() {
-                        continue;
-                    }
-                }
+                let planned = t
+                    .and_then(|t| Some((t.dwell, t.window_s? / 120.0)))
+                    .filter(|(rt, half)| *rt > 0.0 && *half > 0.0)
+                    .map(|(rt, half)| [rt - half, rt + half]);
+                let real = acquired.get(j).filter(|w| w[0] < w[1]);
+                let (time, intensity) = ex.trace(j, real.copied().or(planned));
                 let (id, kind, q1, q3) = self.trace_of(e, j, t);
                 chroms.push(Chromatogram {
                     index: chroms.len() + later,
@@ -146,10 +142,87 @@ pub(super) fn total(
     }
 }
 
-/// The columns of one MRM experiment: per transition, the times and cps of the scans that acquired it.
+/// The cycles of one MRM experiment: their times (min) and widths (transitions in the block), once for all the transitions, and per transition the
+/// cycles that measured something with their cps. A cycle that is not in a transition's list measured zero there.
 #[derive(Default)]
 pub(super) struct Experiment {
-    pub(super) cols: Vec<(Vec<f64>, Vec<f64>)>,
+    time: Vec<f64>,
+    width: Vec<usize>,
+    cols: Vec<(Vec<u32>, Vec<f64>)>,
+}
+
+/// The values of a dense block that are not zero, each with its transition.
+pub(super) fn nonzero(v: Vec<f64>) -> impl Iterator<Item = (usize, f64)> {
+    v.into_iter().enumerate().filter(|(_, x)| x.to_bits() != 0)
+}
+
+impl Experiment {
+    /// A cycle of `width` transitions with its nonzero `points` (transition, cps); returns the highest cps of the cycle.
+    fn add(&mut self, time: f64, width: usize, points: impl Iterator<Item = (usize, f64)>) -> f64 {
+        let cycle = u32::try_from(self.time.len()).unwrap_or(u32::MAX);
+        self.time.push(time);
+        self.width.push(width);
+        if self.cols.len() < width {
+            self.cols.resize_with(width, Default::default);
+        }
+        let (mut top, mut n) = (f64::NEG_INFINITY, 0);
+        for (j, x) in points {
+            if let Some(col) = self.cols.get_mut(j) {
+                col.0.push(cycle);
+                col.1.push(x);
+                top = top.max(x);
+                n += 1;
+            }
+        }
+        if n < width || n == 0 {
+            top.max(0.0)
+        } else {
+            top
+        }
+    }
+
+    /// Times and cps of transition `j`, a zero where the cycle measured nothing. `window`: start and end (min) of a scheduled transition,
+    /// which the instrument acquires only there. The file writes a cycle out of the window as it writes a measured zero, so the trace runs from the
+    /// cycle nearest to the start of the window to the one nearest to its end, and further where a cycle holds counts: no measured value is dropped.
+    fn trace(&self, j: usize, window: Option<[f64; 2]>) -> (Vec<f64>, Vec<f64>) {
+        let Some((cycles, cps)) = self.cols.get(j) else {
+            return Default::default();
+        };
+        let mut lo = 0;
+        let mut hi = self.time.len();
+        if let Some([start, end]) = window {
+            (lo, hi) = (self.nearest(start), self.nearest(end) + 1);
+            if let (Some(&a), Some(&b)) = (cycles.first(), cycles.last()) {
+                (lo, hi) = (lo.min(a as usize), hi.max(b as usize + 1));
+            }
+        }
+        let (mut time, mut out) = (Vec::with_capacity(hi - lo), Vec::with_capacity(hi - lo));
+        let mut held = cycles.iter().zip(cps).peekable();
+        for (k, (&t, &width)) in self
+            .time
+            .iter()
+            .zip(&self.width)
+            .enumerate()
+            .take(hi)
+            .skip(lo)
+        {
+            if width > j {
+                time.push(t);
+                out.push(held.next_if(|h| *h.0 as usize == k).map_or(0.0, |h| *h.1));
+            }
+        }
+        (time, out)
+    }
+
+    /// The cycle nearest in time to `rt`, the earlier one of two at the same distance.
+    fn nearest(&self, rt: f64) -> usize {
+        let after = self.time.partition_point(|t| *t < rt);
+        let far = |k: usize| self.time.get(k).map_or(f64::INFINITY, |t| (t - rt).abs());
+        match after.checked_sub(1) {
+            Some(before) if far(before) <= far(after) => before,
+            _ => after,
+        }
+    }
 }
 
 /// The rows of the sample's TIC and BPC, in record order: the index of the record, its time (min) and TIC, and its base peak intensity when known (an MRM
@@ -212,6 +285,20 @@ impl Blocks {
                 self.cycles.read += 1;
                 Some(v)
             }
+        }
+    }
+
+    /// An MRM block: a cycle of its experiment and a row of the TIC and BPC. `points`: the nonzero cps, each with its transition, in order.
+    pub(super) fn add_cycle(
+        &mut self,
+        rec: usize,
+        r: &Record,
+        width: usize,
+        points: impl Iterator<Item = (usize, f64)>,
+    ) {
+        if let Some(e) = self.experiments.get_mut(r.experiment) {
+            let top = e.add(r.time_min, width, points);
+            self.add_row(rec, r, Some(top));
         }
     }
 

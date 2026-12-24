@@ -29,7 +29,7 @@ const FAIR = (() => {
   /** formula and exact mass from a SMILES (OpenChemLib); null if it cannot be read */
   async function fromSmiles(smi) {
     const O = await ocl(); if (!O || !O.Molecule || !one(smi)) return null;
-    try { const mf = O.Molecule.fromSmiles(one(smi)).getMolecularFormula(); return { formula: mf.formula, mass: mf.absoluteWeight }; } catch (_) { return null; }
+    try { const mf = O.Molecule.fromSmiles(one(smi), { noCoordinates: true }).getMolecularFormula(); return { formula: mf.formula, mass: mf.absoluteWeight }; } catch (_) { return null; }
   }
 
   /** the data of the MS2 spectrum of a panel: from workflow.js plus what the scan says about activation and collision energy; null in low resolution */
@@ -44,15 +44,16 @@ const FAIR = (() => {
 
   /** MS1 peaks (parent scan of the MS2, from the file) around the precursor for SIRIUS: the isotope pattern; {} if the file does not say which scan it was */
   async function ms1Of(spec) {
-    if (spec.parent == null || spec.k == null || !window.J) return null;
+    if (spec.parent == null || spec.k == null) return null;
     try { const r = await J(`api/scan?k=${spec.k}&sid=${spec.parent}` + (window.HR ? HR.q() : "")); const lo = spec.prec - 1.5, hi = spec.prec + 7, mz = [], it = [];
       r.mz.forEach((m, i) => { if (m >= lo && m <= hi && r.y[i] > 0) { mz.push(m); it.push(r.y[i]); } }); return mz.length ? { mz, it } : null; } catch (_) { return null; }
   }
 
   async function openDialog(p, kind) {
     const spec = specOf(p); if (!spec) return;
+    const w = await WORKFLOW.windowSpecData(p); spec.sid = w.sid; spec.rt = w.spec.rt; spec.prec = w.spec.prec;
     const mem0 = mem.get(); let info = {};
-    try { if (spec.k != null && window.J) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
+    try { if (spec.k != null) info = await J(`api/fileinfo?k=${spec.k}`); } catch (_) { /* optional */ }
     // the adducts and the instrument type the analyzers suggest come from the engine's tables (spectrum-export-options/1)
     const opt = await WORKFLOW.engineExportOptions(info.analyzers);
     const mb = kind === "massbank";
@@ -62,7 +63,7 @@ const FAIR = (() => {
     const pol = spec.polarity < 0 ? "-" : "+";
     d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${T(mb ? "fair.mb.title" : "fair.si.title")}</h3><button class="x" id="fa-x" aria-label="${T("common.close")}" title="${T("common.close")}">&times;</button></div>
       <div class="sm muted" style="margin:4px 0 8px">${T(mb ? "fair.mb.note" : "fair.si.note")}</div>
-      <div class="sm muted">${EHt(spec.file)} · scan ${EHt(spec.sid)} · m/z ${num(spec.prec, 4)} · ${spec.ce != null ? "CE " + EHt(spec.ce) + (spec.nce ? " %" : " eV") : T("fair.noCe")}${spec.act ? " · " + EHt(spec.act) : ""}</div>
+      <div class="sm muted">${EHt(spec.file)} · scan ${EHt(spec.sid)} · m/z ${num(spec.prec, 4)} · ${spec.ce != null ? "CE " + +(+spec.ce).toFixed(2) + (spec.nce ? " %" : " eV") : T("fair.noCe")}${spec.act ? " · " + EHt(spec.act) : ""}</div>
       <fieldset class="fa"><legend>${T("fair.compound")}</legend>${f("name", "fair.name", mem0.lastName || "")}
         <label class="fr"><span>SMILES</span><input id="fa-smiles" value="" autocomplete="off"><button type="button" id="fa-draw" ${window.TPDraw && TPDraw.ready && TPDraw.ready() ? "" : "hidden"}>${T("fair.fromDraw")}</button></label>
         ${mb ? f("ik", "fair.inchikey", "", 'placeholder="XXXXXXXXXXXXXX-YYYYYYYYYY-Z" spellcheck="false"') + f("inchi", "fair.inchi", "") : f("formula", "fair.formulaOpt", "")}
@@ -77,7 +78,7 @@ const FAIR = (() => {
     $("x").onclick = () => { if (window.DLG) DLG.cancel(d); else d.close(); };
     if ($("draw")) $("draw").onclick = async () => { try { $("smiles").value = (await TPDraw.smiles()) || ""; $("smiles").dispatchEvent(new Event("change")); } catch (_) { /* drawing not ready */ } };
     let calc = null;
-    $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula} · ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };
+    $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula}, ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };
     $("go").onclick = async () => {
       const m = $("msg"); calc = await fromSmiles(val("smiles"));
       if (mb) {

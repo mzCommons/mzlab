@@ -71,12 +71,11 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
 /// The layout msconvert gives an SPS-MS3: the SPS ions from the last of the list to the first, the final step, the MS2 precursor.
 #[test]
 fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order() {
+    let mut last = rx(520.3344, Some(33.0), Some(2.0), false);
+    last.charge = Some(1);
     let p = PrecursorInfo {
         target_mz: Some(520.3344),
-        reactions: vec![
-            rx(599.8, Some(27.0), None, false),
-            rx(520.3344, Some(33.0), Some(2.0), false),
-        ],
+        reactions: vec![rx(599.8, Some(27.0), None, false), last],
         // sorted by m/z, as the newer instruments list them: the final target is not the first
         sps_mz: vec![410.2, 520.33, 633.4],
         ..Default::default()
@@ -92,6 +91,9 @@ fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order()
         && q.energy.as_ref().map(|e| e.1) == Some(33.0)
         && q.spectrum_ref.as_deref() == Some("scan=7")));
     assert_eq!(v[0].selected_mz, Some(633.4));
+    // the trailer's charge is of the final target, not of the other SPS ions
+    let charges: Vec<_> = v.iter().map(|q| q.charge).collect();
+    assert_eq!(charges, [None, None, Some(1), None]);
     assert_eq!((v[3].iso_lower, v[3].spectrum_ref.as_deref()), (None, None));
     assert_eq!(v[3].energy.as_ref().map(|e| e.1), Some(27.0));
 }
@@ -225,48 +227,5 @@ fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {
     // no number, zero, a later scan, a scan of the same level: the rule of the last scan one level up stays
     for master in [None, Some(0), Some(5), Some(4)] {
         assert_eq!(super::named_parent(&rows, 3, master, 1), None, "{master:?}");
-    }
-}
-
-#[test]
-fn a_trailer_value_no_instrument_writes_is_left_out_and_named() {
-    // the fields come in the order of the map `scan_extras_with` gives (by key), which the marker keeps
-    let all = [
-        ("opentfraw.agc", "true"),
-        ("opentfraw.trailer.Elapsed_Scan_Time_(sec)", "NaN"),
-        ("opentfraw.trailer.Ion_Injection_Time_(ms)", "12.5"),
-        ("opentfraw.trailer.Conversion_Parameter_B", "-3.4e38"),
-        ("opentfraw.trailer.Zero", "0"),
-        ("opentfraw.trailer.Tiny", "1e-45"),
-    ]
-    .map(|(k, v)| (k.to_string(), v.to_string()));
-    let got = screen(all.into_iter());
-    let keys: Vec<&str> = got.iter().map(|(k, _)| k.as_str()).collect();
-    assert_eq!(
-        keys,
-        [
-            "opentfraw.agc",
-            "opentfraw.trailer.Ion_Injection_Time_(ms)",
-            "opentfraw.trailer.Zero",
-            DAMAGED_HEADER
-        ]
-    );
-    assert_eq!(
-        got.last().unwrap().1,
-        "trailer.Elapsed_Scan_Time_(sec),trailer.Conversion_Parameter_B,trailer.Tiny"
-    );
-    // a clean scan gets no marker
-    let clean = screen([("opentfraw.agc".to_string(), "false".to_string())].into_iter());
-    assert_eq!(clean.len(), 1);
-}
-
-#[test]
-fn a_float_read_from_junk_bytes_is_no_trailer_value_but_the_smallest_real_ones_are() {
-    // 0xABABABAB read as a 4-byte float, written as the reader writes it
-    assert!(impossible("-0.0000000000012197928"));
-    assert!(impossible("1e-10"));
-    // the smallest nonzero values of real Orbitrap, ion trap and TSQ trailers (4.3e-6, 8.8e-4), zero and a plain negative
-    for ok in ["0.0000043", "0.00088", "0", "-0.0908626", "-1", "4.75e7"] {
-        assert!(!impossible(ok), "{ok}");
     }
 }

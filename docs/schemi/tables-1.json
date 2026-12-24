@@ -25,12 +25,13 @@
           "crate": {"type": "string", "description": "version of the crate that wrote the table"},
           "kinetic": {
             "type": "object",
-            "description": "only for a table with kinetic columns (`table.kinetic_class@1` with columns on): rows per class, the `counts` of its `kinetic-class/1` report (a row has the best class of its conditions, so the four sum to `rows`), read from the meta",
+            "description": "only for a table with kinetic columns (`table.kinetic_class@1` with columns on): rows per class, the `counts` of its `kinetic-class/1` report (a row has the best class of its conditions, so the counts sum to `rows`), read from the meta",
             "required": ["bell", "rising", "decreasing", "background"],
             "properties": {
               "bell": {"type": "integer", "minimum": 0},
               "rising": {"type": "integer", "minimum": 0},
               "decreasing": {"type": "integer", "minimum": 0},
+              "unavailable": {"type": "integer", "minimum": 0},
               "background": {"type": "integer", "minimum": 0}
             }
           },

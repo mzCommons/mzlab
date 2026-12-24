@@ -1,7 +1,7 @@
-//! Verbatim copy of the pre-optimisation Ricker response and peak picking, kept only so the unit tests can prove the new code is bit-identical.
+//! Copy of the pre-optimisation Ricker response and peak picking, kept only so the unit tests can prove the new code is bit-identical. It is verbatim but for
+//! what tells two apexes apart (`resolve`) and the width of a peak (`width_at`), which both share (`known.rs` checks them on known areas).
 
-use super::{filled, resolve, valley, Result, Wavelet, REACH};
-use crate::sortc::SortC;
+use super::{filled, resolve, valley, width_at, Result, Wavelet, REACH};
 /// Responses of the Ricker wavelet `w` over `y`.
 pub(super) fn response(y: &[f64], w: &Wavelet) -> Result<Vec<f64>> {
     let n = y.len();
@@ -23,11 +23,11 @@ pub(super) fn response(y: &[f64], w: &Wavelet) -> Result<Vec<f64>> {
     Ok(r)
 }
 
-/// Apexes (index, scale) of the series: the local maxima of the response at each scale, narrowest scale first; a wider scale adds only what the narrower
+/// Apexes of the series: the local maxima of the response at each scale, narrowest scale first; a wider scale adds only what the narrower
 /// ones did not find nearby. The apex is the highest point of `y` within one standard deviation of the maximum.
-fn apexes(y: &[f64], wavelets: &[Wavelet]) -> Result<Vec<(usize, f64)>> {
+fn apexes(y: &[f64], wavelets: &[Wavelet]) -> Result<Vec<usize>> {
     let n = y.len();
-    let mut found: Vec<(usize, f64)> = Vec::new();
+    let mut found: Vec<usize> = Vec::new();
     for w in wavelets {
         let s = w.s;
         let r = response(y, w)?;
@@ -43,13 +43,13 @@ fn apexes(y: &[f64], wavelets: &[Wavelet]) -> Result<Vec<(usize, f64)>> {
                         apex = i;
                     }
                 }
-                if !found.iter().any(|&(f, _)| f.abs_diff(apex) <= reach) {
-                    found.push((apex, s));
+                if !found.iter().any(|&f| f.abs_diff(apex) <= reach) {
+                    found.push(apex);
                 }
             }
         }
     }
-    found.sortc_by_key(|f| f.0);
+    crate::sortc::ord(&mut found);
     Ok(found)
 }
 
@@ -61,28 +61,24 @@ pub(super) fn peaks(
     floor: f64,
 ) -> Result<Vec<(usize, usize, usize)>> {
     let n = y.len();
-    let found = resolve(y, apexes(y, wavelets)?);
+    let widest = wavelets.iter().fold(0.0f64, |m, w| m.max(w.s));
+    let skirt = libm::ceil(REACH * widest) as usize;
+    let found = resolve(y, apexes(y, wavelets)?, 2 * skirt)?;
     let mut out: Vec<(usize, usize, usize)> = Vec::new();
-    for (k, &(apex, s)) in found.iter().enumerate() {
+    for (k, &apex) in found.iter().enumerate() {
+        let s = width_at(y, apex, wavelets);
         let reach = libm::ceil(REACH * s) as usize;
         let mut lo = apex.saturating_sub(reach);
         let mut hi = (apex + reach).min(n - 1);
         if k > 0 {
-            lo = lo.max(valley(y, found[k - 1].0, apex));
+            lo = lo.max(valley(y, found[k - 1], apex));
         }
         if let Some(next) = found.get(k + 1) {
-            hi = hi.min(valley(y, apex, next.0));
+            hi = hi.min(valley(y, apex, *next));
         }
         out.push((lo, apex, hi));
     }
-    let skirt = wavelets.iter().fold(0.0f64, |m, w| m.max(w.s));
-    Ok(keep_above_noise(
-        y,
-        out,
-        snr,
-        floor,
-        libm::ceil(REACH * skirt) as usize,
-    ))
+    Ok(keep_above_noise(y, out, snr, floor, skirt))
 }
 
 /// The peaks whose height over the baseline is `snr` times the noise (at least `floor`). The noise is the spread of the points farther than `skirt` scans

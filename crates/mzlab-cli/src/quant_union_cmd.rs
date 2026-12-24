@@ -62,7 +62,7 @@ fn usage(msg: &str) -> Outcome {
 }
 
 fn read(path: &str) -> Result<String, Outcome> {
-    std::fs::read_to_string(path)
+    crate::samples_import::table_text::read_text(path)
         .map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))
 }
 
@@ -267,6 +267,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         flagged.unwrap_or_else(|| text(&v, "csv").to_string())
     };
     let mut done = crate::emit(body, &out);
-    done.stderr = lines(&v);
+    if done.code == 0 {
+        done.stderr = lines(&v);
+    }
     done
 }

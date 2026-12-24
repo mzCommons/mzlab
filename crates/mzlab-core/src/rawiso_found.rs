@@ -5,7 +5,8 @@ use crate::error::Result;
 use crate::ionpattern::{ion_counts, unit_pattern};
 use crate::json::round;
 use crate::rawiso::{Ask, Params};
-use crate::rawxic::{self, judge, tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::rawxic::{self, tallest, SMOOTH_HALF, VALLEY_PCT};
+use crate::rawxic_judge::judge_filled;
 use crate::spillrule::{self, Spill};
 
 /// The counts of one bin over the peak region, the sides subtracted.
@@ -188,15 +189,25 @@ pub(crate) fn scans_of(
     (inside, sides)
 }
 
-/// The counts of the column `y` over the region against the sides, in ions when the quantum `q` is known, else in the intensity units.
-fn ion_of(off: i32, mz: f64, y: &[f64], at: (&[usize], &[usize]), q: Option<f64>) -> Ion {
+/// The counts of the column `y` over the region against the sides, in ions when the quantum `q` is known, else in the intensity units. `weights`: those
+/// of `count_stats`.
+fn ion_of(
+    off: i32,
+    mz: f64,
+    y: &[f64],
+    at: (&[usize], &[usize]),
+    (q, weights): (Option<f64>, Option<&[f64]>),
+) -> Ion {
     let u = q.unwrap_or(1.0);
-    let (n_p, n_b) = (at.0.len() as f64, at.1.len() as f64);
-    let gross: f64 = at.0.iter().map(|&i| y[i] / u).sum();
+    let weight = |i: usize| weights.map_or(1.0, |w| w[i]);
+    let c = |i: usize| y[i] * weight(i) / u;
+    let n_p: f64 = at.0.iter().map(|&i| weight(i)).sum();
+    let n_b: f64 = at.1.iter().map(|&i| weight(i)).sum();
+    let gross: f64 = at.0.iter().map(|&i| c(i)).sum();
     let lambda = if at.1.is_empty() {
         0.0
     } else {
-        at.1.iter().map(|&i| y[i] / u).sum::<f64>() / n_b
+        at.1.iter().map(|&i| c(i)).sum::<f64>() / n_b
     };
     let var = gross
         + if at.1.is_empty() {
@@ -210,8 +221,21 @@ fn ion_of(off: i32, mz: f64, y: &[f64], at: (&[usize], &[usize]), q: Option<f64>
         gross,
         net: gross - lambda * n_p,
         sigma: q.map(|_| var.sqrt()),
-        background: lambda,
+        background: match weights {
+            Some(_) if !at.1.is_empty() => lambda * n_b / at.1.len() as f64,
+            _ => lambda,
+        },
     }
+}
+
+/// The share of the signal of M found beside its region from which M is a signal that does not come and go.
+const CONTINUOUS: f64 = 0.8;
+
+/// Whether the trace `y` of M goes on beside its region as inside it (an infusion): a background taken there would be the ion itself.
+pub(crate) fn continuous(y: &[f64], inside: &[usize], sides: &[usize]) -> bool {
+    let mean = |at: &[usize]| at.iter().map(|&i| y[i]).sum::<f64>() / at.len().max(1) as f64;
+    let m = mean(inside);
+    m > 0.0 && mean(sides) > CONTINUOUS * m
 }
 
 /// The region of M: the peak the integrator finds in the window, else the window itself; its scans, those of the sides and the flags it raises.
@@ -283,9 +307,9 @@ pub(crate) fn found_of(
     rt: &[f64],
     y: &[Vec<f64>],
     centres: [f64; 3],
-    q: Option<f64>,
+    by: (Option<f64>, Option<&[f64]>),
 ) -> Result<Found> {
-    let j = judge(rt, &y[0], ask.rt, q, &ask.p.x);
+    let j = judge_filled(rt, &y[0], ask.rt, by, &ask.p.x);
     let mut f = Found {
         m_verdict: j.verdict,
         m_rule: j.rule.clone(),
@@ -304,11 +328,18 @@ pub(crate) fn found_of(
     if j.verdict == "no_data" {
         return Ok(f);
     }
-    let (region, inside, sides, flags) = region_of(ask, rt, &y[0]);
+    let (mut region, mut inside, mut sides, mut flags) = region_of(ask, rt, &y[0]);
+    if continuous(&y[0], &inside, &sides) {
+        // an infusion, or an ion of the eluent: the sides hold the ion itself, so the whole window is read and nothing is subtracted
+        (inside, sides) = (scans_of(rt, ask.rt, ask.rt, &ask.p.x).0, Vec::new());
+        (region.source, region.lo, region.hi) = ("window", ask.rt.0, ask.rt.1);
+        (region.apex, region.n, region.left, region.right) = (None, inside.len(), 0, 0);
+        flags = vec!["continuous_signal"];
+    }
     f.region = Some(region);
     f.flags.extend(flags);
     f.ions = (0..3)
-        .map(|k| ion_of(k as i32, centres[k], &y[k], (&inside, &sides), q))
+        .map(|k| ion_of(k as i32, centres[k], &y[k], (&inside, &sides), by))
         .collect();
     f.r1 = ratio(&f.ions[1], &f.ions[0]);
     f.r2 = ratio(&f.ions[2], &f.ions[0]);
@@ -319,7 +350,7 @@ pub(crate) fn found_of(
     ));
     f.spillover = Some(spillover_of(&ask.p, f.r1, f.interference.and_then(|i| i.0)));
     if let (Some(fm), Some(ad)) = (&ask.formula, &ask.adduct) {
-        against_formula(ask, &mut f, fm, ad, q.is_some())?;
+        against_formula(ask, &mut f, fm, ad, by.0.is_some())?;
     } else if let Some(r1) = f.r1 {
         without_formula(&ask.p, &mut f, r1);
     }

@@ -10,6 +10,16 @@ use crate::hypo::{Counts, Rules};
 /// Sampling step of the kinetics (min): a source may peak this much after its product and still be consistent.
 pub const STEP: f64 = 5.0;
 
+/// The change from `a` to `b` as `+O`, `−2H`, `+O−2H`, `−CH2`: the label of the products table (`product_names::change_label`), so an arc and a product read the same.
+pub fn delta_label(a: &Counts, b: &Counts) -> String {
+    let mut d: Counts = b.clone();
+    for (e, n) in a {
+        *d.entry(e.clone()).or_default() -= n;
+    }
+    d.retain(|_, n| *n != 0);
+    crate::product_names::change_label(&d)
+}
+
 /// The best arc of a pair of ions: `from` and `to` are indexes into the formulas (0 = the parent), `rule` into `Rules::rules`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pair {

@@ -5,12 +5,12 @@ mod campaign;
 mod completions;
 mod db;
 mod docs;
-mod features;
+pub(crate) mod features;
 pub(crate) use features::card_docs_of;
 mod figure;
 mod file;
 mod file_zip;
-mod flow;
+pub(crate) mod flow;
 mod ion;
 mod layout;
 mod licenses;
@@ -31,6 +31,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
+    "mol sites",
     "serve",
     "licenses",
     "report",
@@ -42,14 +43,19 @@ const JSON_FLAG: &[&str] = &[
     "flow verify",
     "flow bp4nta",
     "flow archive",
+    "flow save",
+    "flow open",
+    "flow import",
     "flow command",
     "flow recipe",
     "flow steps",
     "flow defaults",
     "flow tables",
+    "flow signals",
     "table card",
     "table compare",
     "table pfas",
+    "table spectra",
     "table pair",
     "table diff",
     "quant targets",
@@ -73,7 +79,6 @@ const JSON_FLAG: &[&str] = &[
     "mol parent",
     "mol parent-ms2",
     "mol biot",
-    "mol ecosar",
     "peak table",
     "msn lib export",
     "db normative build",
@@ -88,6 +93,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ms2 checks",
     "file method",
     "file sequence",
+    "file functions",
     "method check",
     "layout check",
     "table polpair",
@@ -96,11 +102,14 @@ const JSON_DEFAULT: &[&str] = &[
     "table row",
     "table slots",
     "table tag",
+    "table mobility",
     "table attrib",
     "table kinetics",
+    "table products",
     "table uv",
     "flow report",
     "flow record",
+    "flow signals",
     "lib default",
     "lib find",
     "lib manifest",
@@ -128,6 +137,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mol mech",
     "mol find",
     "search",
+    "search commands",
     "mol search",
     "file channels",
     "file items",
@@ -147,11 +157,14 @@ const JSON_DEFAULT: &[&str] = &[
     "file inventory",
     "trace chrom",
     "trace xic",
+    "trace mobility",
     "spectrum get",
     "spectrum list",
     "spectrum header",
+    "spectrum ions",
     "spectrum compare",
     "spectrum residual",
+    "spectrum match",
     "file verify",
     "spectrum dda-window",
     "spectrum link",
@@ -167,6 +180,7 @@ const JSON_DEFAULT: &[&str] = &[
     "peak auto",
     "peak auto-lr",
     "peak noise",
+    "peak qc",
     "peak candidates",
     "peak area",
     "peak window",
@@ -381,7 +395,8 @@ const HEAD: &str = "mzlab-cli features: the feature table of one or more LC-MS f
 const TAIL: &str = "  FILE...            mzML, or any single file the app reads (.raw, mzXML, .cdf, ...); several files form one series, in the order given
   --sample LIST      of a file with several samples (.wiff) only these, by id: 1,3,5 or 2-4, each one a member of the series (the others are
                      not read; an id the file does not have: exit 5); without it the first sample of such a file. A column is the sample name plus
-                     the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column
+                     the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column.
+                     A file whose name an earlier FILE has takes its folder: NAME (FOLDER).mzML
   --centroid MODE    auto (default) centroids a file that is mostly profile scans before detecting, at unit and at high resolution; on does it
                      for every file with profile scans, off detects the profile points as they are (and warns)
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the

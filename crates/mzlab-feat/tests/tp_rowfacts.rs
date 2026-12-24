@@ -50,6 +50,7 @@ fn hyp(mz: f64, formula: &str) -> Hypothesis {
         rt_ref: None,
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 
@@ -131,6 +132,7 @@ fn shifted_fragments_of_the_parent_raise_the_network_and_the_kinship() {
         &spectra(true),
         &[],
         false,
+        &[],
     );
     assert_eq!(facts[1].network, Some(1.0));
     assert_eq!(
@@ -197,6 +199,7 @@ fn without_a_spectrum_there_is_no_network_and_the_status_is_as_without_facts() {
         &spectra(false),
         &[],
         false,
+        &[],
     );
     assert_eq!(facts[1].network, None);
     assert!(parent_ms2.is_some());
@@ -216,6 +219,7 @@ fn the_in_source_fragment_of_the_parent_is_taken_out_by_gate_2() {
         &spectra(true),
         &[],
         false,
+        &[],
     );
     let frag = parent_ms2.unwrap().mz;
     // a row at m/z 250 that coelutes with the parent at a constant ratio, in a series with no t0: gate 2 takes it out only when the parent's MS2 holds it
@@ -282,6 +286,7 @@ fn unit_resolution_computes_no_isotope_proof_and_leaves_the_level() {
         &spectra(true),
         &idx,
         false,
+        &[],
     )
     .0;
     let lr = row_facts(
@@ -291,6 +296,7 @@ fn unit_resolution_computes_no_isotope_proof_and_leaves_the_level() {
         &spectra(true),
         &idx,
         true,
+        &[],
     )
     .0;
     assert!(

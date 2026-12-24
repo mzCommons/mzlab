@@ -1,0 +1,8 @@
+{
+  "flow.suspects.columns": "Under the file field of the suspect lists; inchikey, smiles, formula, mass, name, rt and fragments are column names of the CSV and stay as they are.",
+  "flow.suspects.card": "Card of the step Identify before the run: the run also searches the suspect lists.",
+  "flow.suspects.fits": "Under the name of a row of the results; {n} = the suspects whose mass fits the signal.",
+  "flow.suspects.more": "After the first five suspects with one formula; {n} = how many are not written.",
+  "flow.suspects.rt": "One suspect in the page of a compound: {min} = minutes between its listed retention time and the signal.",
+  "flow.suspects.fragments": "One suspect in the page of a compound: {n} of its {all} listed fragments are in the MS2 spectrum."
+}

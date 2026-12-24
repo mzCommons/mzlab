@@ -45,7 +45,7 @@ mzlab-cli dad spectrum FILE ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--minus` | string | blank to subtract |
+| `--minus` | string | blank file |
 | `--scale` | string | blank scale |
 | `--shift` | string | estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later) |
 
@@ -69,10 +69,10 @@ mzlab-cli dad trace FILE ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--nm` | string | wavelength(s), nm |
-| `--minus` | string | blank to subtract |
+| `--minus` | string | blank file |
 | `--scale` | string | blank scale |
 | `--shift` | string | estimate the shift of B from the two total traces (cross-correlation, refined below one step); the answer's `sub.align` gives it with its correlation, search range and window, and stderr logs it. A number is minutes: B is read at t - shift (positive moves B later) |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 
 Output: JSON.
 
@@ -136,10 +136,10 @@ mzlab-cli dad peaks FILE ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--nm` | string | wavelength(s), nm |
-| `--top` | string | bins kept by net, 0 all |
+| `--top` | string | by net, 0 all |
 | `--offset` | string | m/z offset |
 | `--level` | string | MS level |
-| `--format` | json\|csv | see usage line |
+| `--format` | json\|csv | format |
 
 Output: JSON.
 

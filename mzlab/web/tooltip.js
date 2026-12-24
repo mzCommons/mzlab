@@ -4,8 +4,9 @@
 // Split from eventi.js: classic script, loaded right after it; TIP_DELAY comes from pannelli.js.
 // ---- discreet tooltip on every button and control: shown after TIP_DELAY (0.85 s) of pointer rest or keyboard focus, hidden when either leaves or on Esc.
 // The text is the element's title; it moves to data-tip on first hover so the browser's own tooltip does not also show; screen readers keep the name or description (moveTitle).
+// The box itself is for the eye only (aria-hidden): the same text is already the name or the description of the control, and a second copy at the end of the page belongs to nothing.
 (function () {
-  const tip = document.createElement("div"); tip.id = "qtip"; tip.hidden = true; document.body.appendChild(tip);
+  const tip = document.createElement("div"); tip.id = "qtip"; tip.hidden = true; tip.setAttribute("aria-hidden", "true"); document.body.appendChild(tip);
   const SEL = "[title], [data-tip], [data-tiph]";
   let timer = null, cur = null;
   // title -> data-tip; screen readers keep it: as the name where it was the only one (icon-only button, unlabelled field, iframe), else as the description

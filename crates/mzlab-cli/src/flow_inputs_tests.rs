@@ -86,6 +86,39 @@ fn the_first_input_that_fails_in_plan_order_is_reported() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// The site and the app complete a downloaded library, the CLI reads it as it is: the plan of one must run with the file of the other.
+#[test]
+fn a_library_without_its_index_is_the_complete_library_to_a_plan() {
+    use mzlab_core::budget::sha256_hex;
+    use mzlab_lib::build::{build_in_memory, BuildOpts};
+    let d = files("slim_library", 1);
+    let text = b"Name: Alpha\nPrecursorMZ: 251.5\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: 2\n71.25\t40\n133.5\t100\n\n";
+    let spectra = crate::flow_match::read_spectra(("lib.msp", text)).unwrap();
+    let build = |slim| {
+        let opts = BuildOpts {
+            slim,
+            ..BuildOpts::default()
+        };
+        build_in_memory(&spectra, opts).unwrap().0
+    };
+    let (full, slim) = (build(false), build(true));
+    assert_ne!(full, slim);
+    std::fs::write(d.join("lib.mzlib"), &slim).unwrap();
+    // no hash, the complete file (plans of the site), the file itself (plans of earlier versions)
+    for named in [String::new(), sha256_hex(&full), sha256_hex(&slim)] {
+        let mut p = plan(&["f0.txt", "lib.mzlib"]);
+        p.inputs[1].sha256 = named;
+        fill_inputs(&mut p, |n| d.join(n)).unwrap();
+        assert_eq!(p.inputs[1].sha256, sha256_hex(&full));
+        assert_eq!(p.inputs[1].bytes, Some(full.len() as u64));
+    }
+    let mut p = plan(&["lib.mzlib"]);
+    p.inputs[0].sha256 = "0".repeat(64);
+    let e = fill_inputs(&mut p, |n| d.join(n)).unwrap_err();
+    assert_eq!(e.key, "err.flow.input.sha");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 fn one_step(names: &[&str], step: &str) -> Plan {
     let mut p = plan(names);
     p.steps = vec![mzlab_core::flow::Instance {
@@ -97,6 +130,7 @@ fn one_step(names: &[&str], step: &str) -> Plan {
         label: None,
         ins: Vec::new(),
         params: Vec::new(),
+        user: Vec::new(),
     }];
     p
 }

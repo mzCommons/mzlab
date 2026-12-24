@@ -56,12 +56,16 @@ class ProgressiveReaders(unittest.TestCase):
         self.assertEqual(Counter(row[0].strip() for row in rows), Counter(ids))
         self.assertEqual({row[1].strip() for row in rows}, families | {"native"})
         for row in rows:
-            name, family, web, desktop, note = map(str.strip, row)
+            name, family, web, desktop, note, fixture = map(str.strip, row)
             with self.subTest(reader=name):
                 self.assertIn(web, {"H", "N", "T", "–"})
                 self.assertIn(desktop, {"H", "R", "T", "–"})
                 self.assertTrue(note)
-                if family in {"sciex", "waters", "agilent", "bruker", "shimadzu", "andi"}:
+                self.assertRegex(fixture, r"^`(?:core/)?[a-z0-9_]+\.rs`$")
+                path = fixture.strip("`")
+                root = CORE if path.startswith("core/") else READERS.parent / "tests"
+                self.assertTrue((root / path.removeprefix("core/")).is_file(), path)
+                if family in {"sciex", "waters", "agilent", "bruker", "shimadzu"} or name.startswith("andi"):
                     self.assertEqual((web, desktop), ("N", "R"))
                 if name == "mzml-gz":
                     self.assertEqual((web, desktop), ("T", "R"))
@@ -95,12 +99,12 @@ const positive = table([1,2,1], [1,400,5]);
 let row;
 assert.deepEqual(earlyTicInputs(positive, k => { row = k; }), earlyTicInputs(positive));
 assert.equal(row, 2);
-const packet = Uint8Array.of(42);
+const packet = Uint8Array.of(42).buffer, child = Uint8Array.of(43).buffer;
 const tied = earlyTicInputs(table([1,2,1], [5,400,5]), k => {
   assert.equal(k, 0);
-  return packet;
+  return {buf:packet, child};
 });
-assert.deepEqual(tied.apex, {rt:1, buf:packet});
+assert.deepEqual(tied.apex, {rt:1, k:0, buf:packet, child});
 """)
 
 

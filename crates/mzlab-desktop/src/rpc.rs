@@ -173,7 +173,7 @@ impl State {
                 // as the site's worker: over the scan table of the list slot of the same file when it is held, else beside the files open (routes_open.rs)
                 let (slot, name, path) = (u("slot"), s("name"), self.indexer().and_then(|b| b.path(s("name"))).map_err(|_| Error::new("error.noIndex"))?);
                 let out = mzlab_core::routes_open::open_slot(&mut eng.idx, slot, eng.lr_slot.get(name).copied(), || map_file(&path)).map_err(|e| if e.key == "error.memoryBudget" { e } else { Error::new("error.noIndex") })?;
-                if let Some(r) = eng.idx.get_mut(&slot) { r.pol = [1, -1].contains(&p["pol"].as_i64().unwrap_or(0)).then(|| p["pol"].as_i64().unwrap_or(0) as i8); }      // as `set_polarity` of the wasm: 0 = every section
+                if let Some(r) = eng.idx.get_mut(&slot) { r.pol = [1, -1].contains(&p["pol"].as_i64().unwrap_or(0)).then(|| p["pol"].as_i64().unwrap_or(0) as i8); r.idx.keep_part(s("part")); }      // as `set_polarity` (0 = every section) and `set_part` of the wasm
                 self.attach_named(eng, slot, name);
                 text(out)
             }
@@ -184,6 +184,10 @@ impl State {
             "scaninfo" => match eng.idx.get(&u("slot")) {
                 Some(r) if r.has_scans() => text(r.scaninfo(f("sid") as usize, &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 _ => text(""),
+            },
+            "mobility" => match eng.idx.get_mut(&u("slot")) {
+                Some(r) => text(mzlab_core::mobility_map::route(r, &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
+                None => text(""),
             },
             "mzmlroute" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(r.mzml_route(s("path"), &q(), &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
@@ -406,11 +410,16 @@ impl State {
             "flow/read" => return self.flow_read(p),
             "flow/liste" => return text(mzlab_feat::lists::route(&p.to_string())?),     // checks a list of the user and gives its SHA-256 (`liste::route`)
             "flow/line" => return text(mzlab_core::flow::line_route(&p.to_string(), Some(&mzlab_cli::flow::steps()))?),   // the short line of a plan, or the plan with its --set applied
-            "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::route(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
+            "flow/package" => return Ok(Answer::Bytes(mzlab_ops::flowpkg::native(p["op"].as_str().unwrap_or(""), &p.to_string(), body)?)),   // `flowpkg/1` and the long CSV, the `.wasm`'s bytes
+            "flow/import" => return Ok(Answer::Bytes(mzlab_feat::import::flow::route(p["op"].as_str().unwrap_or(""), p["polarity"].as_str().unwrap_or(""), body)?)),   // the table of another program as a run folder, the `.wasm`'s bytes
             "flow/progress" => return self.flow_progress(p),
+            "flow/reports" => return self.flow_reports(p, body),
             "flow/report" => return self.flow_report(p),
+            "flow/library-needs" => return text(mzlab_feat::flow_reports::search::needs_packed(body)?),   // what a saved run must bring to be searched again (`needs/1`)
+            "flow/library-revision" => return text(mzlab_feat::flow_reports::search::revise_packed(body)?),   // a saved run searched with a new library, the `.wasm`'s bytes
             "flow/reuse" => return self.flow_reuse(p),                                   // steps the cache would give back, before Run (`flow_reuse.rs`)
             "flow/run" => return self.flow_run(p),                                      // a whole plan: it does not hold the engine
+            _ if op.starts_with("flow/batch/") => return self.flow_batch(&op[11..], p),   // the batch of the Flow page (`flow_batch.rs`)
             _ if op.starts_with("flow/live/") => return self.flow_live(&op[10..], p),   // a plan that takes changes while it runs (`flow_live.rs`)
             _ => {}
         }
@@ -422,6 +431,7 @@ impl State {
         }
         let mut guard = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         let eng = &mut *guard;
+        self.same_source(eng, op, p)?;
         let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 7] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab, State::op_metodo];
         for t in tries {
             match t(self, eng, op, p) {
@@ -500,7 +510,9 @@ pub struct Eng {
     pub(crate) labs: Vec<(Lab, u64)>,
     pub(crate) labs_sig: Option<String>,
     /// mzML name -> `method/1` of the sample of the `.wiff` it was made from (`rpc_metodo.rs`)
-    pub(crate) wiff_docs: HashMap<String, String>,
+    pub(crate) wiff_docs: HashMap<String, crate::rpc_metodo::WiffDoc>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
+    /// slot -> the picked file its index was found to be of, with the size and date it had then (`rpc_source.rs`)
+    pub(crate) sources: HashMap<u32, (u32, (u64, u64))>,
 }

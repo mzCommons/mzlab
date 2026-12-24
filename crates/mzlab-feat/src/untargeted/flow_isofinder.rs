@@ -4,6 +4,7 @@
 //! `FLAG_ISOTOPE` on every member but that feature; no row is removed.
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxcycle::merge_close;
 use mzlab_core::idxread::{Index, ReadAt};
 
 use super::isofinder::select::detect;
@@ -81,6 +82,10 @@ fn apex_spectra<R: ReadAt>(
             spec[k as usize].1.push(y);
         }
     })?;
+    if index.sections[si].joins() {
+        spec.iter_mut()
+            .for_each(|s| merge_close(&mut s.0, &mut s.1));
+    }
     Ok((slot, spec))
 }
 
@@ -97,7 +102,7 @@ pub fn group<R: ReadAt>(
     for flag in &mut f.flags {
         *flag &= !FLAG_ISOTOPE;
     }
-    if let Some(si) = index.section_of(1, polarity).filter(|_| n > 0) {
+    if let Some(si) = index.survey_of(polarity).filter(|_| n > 0) {
         let cfg = config(s);
         let tol = cfg.tol;
         let engine = Engine::new(cfg).map_err(|_| Error::new("error.badRecipe"))?;

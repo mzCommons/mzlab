@@ -20,7 +20,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        pg.click("#draw-fragments"); open_labels(pg)
+        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))"); open_labels(pg)
         pg.select_option("#lb-dec", "4")
         def load(m, n):
             pg.evaluate(f"m => {KJ}.setMolecule(m)", m); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === {n}")
@@ -59,7 +59,7 @@ try:
                 pg.evaluate("""([x,y])=>{const d=document.querySelector('#kframe').contentDocument;const e=d.elementFromPoint(x,y)||d.body;e.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:x,clientY:y}))}""", [x, y])
                 try: wait_for_js(pg, "[...document.querySelectorAll('#ctx:not([hidden]) div')].filter(d=>d.textContent.includes('m/z')).length >= 2", timeout=1000); break
                 except Exception: pass                                    # the bridge was not ready yet: right-click again
-            t = pg.locator("#ctx:not([hidden]) div", has_text="m/z").all_inner_texts(); t = [" ".join(x.split()) for x in t]
+            t = pg.locator("#ctx:not([hidden]) div", has_text="m/z").all_inner_texts(); t = [" ".join(x.replace(",", " ").split()) for x in t]
             assert any(s.startswith("CH4 ") and "m/z 17.0386" in s for s in t), t
             assert any(s.startswith("CH3O• ") and "m/z 32.0257" in s for s in t), t
             pg.locator("#ctx:not([hidden]) div", has_text="All cuts").first.click(); pg.wait_for_selector("#tdati table tbody tr", timeout=5000)

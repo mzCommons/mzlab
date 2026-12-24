@@ -42,7 +42,7 @@ try:
             t = pg.evaluate(f"E.panels.find(q=>q.id=={sp2}).leg2.textContent"); print(t)
             assert t.startswith("theoretical C14H13F4N3O2S") and "ppm" in t, t           # the legend of the isotope fit (iso.fit.legend, #4535)
             import re
-            e = float(re.search(r"· M ([+−-][0-9.]+) ppm", t).group(1).replace("−", "-")); assert abs(e) < 3, e          # 0.8 ppm noise
+            e = float(re.search(r", M ([+−-][0-9.]+) ppm", t).group(1).replace("−", "-")); assert abs(e) < 3, e          # 0.8 ppm noise
         step("isotope profile: the circle sits on the centroid and says the error in ppm", isotopes)
         def no_switch():
             assert pg.evaluate("UIP.hr === undefined && !HR.on") and not pg.evaluate("!!document.querySelector('#uip-hr')")

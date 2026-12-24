@@ -238,7 +238,14 @@ fn heads_of(head: &Cells) -> Result<Vec<std::result::Result<&'static str, String
 
 /// Reads `text`; `sep` None = detected; `declared` gives the type of the free columns it names (the others are inferred).
 pub fn read(text: &str, sep: Option<char>, declared: &[Column]) -> Result<Table> {
-    let recs = records(text, sep.unwrap_or_else(|| detect(text)))?;
+    read_recs(
+        &records(text, sep.unwrap_or_else(|| detect(text)))?,
+        declared,
+    )
+}
+
+/// `read` of the records already split (`csv_over` renames the headers of a lab sheet first).
+pub(super) fn read_recs(recs: &[Cells], declared: &[Column]) -> Result<Table> {
     let Some((head, rows)) = recs.split_first() else {
         return Ok(Table {
             samples: Vec::new(),

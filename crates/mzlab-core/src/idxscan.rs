@@ -1,4 +1,59 @@
-//! The two text rules of `idxread::Scan::key` (the name of a scan type): the scan range at the end of a filter and the analyzer and polarity sign at its start.
+//! `Scan::key` (the name of a scan type) and its two text rules: the scan range at the end of a filter and the analyzer and polarity sign at its start.
+
+use crate::idxread::Scan;
+
+impl Scan {
+    /// Name of the TYPE of a scan (`explore.scan_key`): the filter without the precursor mass and the range for the survey and the
+    /// product ions, the whole path for MSn.
+    pub fn key(&self) -> String {
+        let k = self.key_base();
+        match faims_cv(&self.filter) {
+            Some(v) if !k.contains("cv=") => format!("{k} cv={v}"),
+            _ => k,
+        }
+    }
+
+    fn key_base(&self) -> String {
+        let f = self.filter.as_str();
+        if self.level <= 1 {
+            let t = strip_range(f);
+            return match self.kind_name() {
+                _ if !t.is_empty() => t.into(),
+                Some("ER") => "ms1 er".into(),
+                _ => "ms1".into(),
+            };
+        }
+        let pre = match key_prefix(f) {
+            Some((a, b)) => format!("{a} {b} "),
+            None => String::new(),
+        };
+        let last = self.path.as_ref().and_then(|p| p.last());
+        let act = self
+            .act
+            .clone()
+            .filter(|a| !a.is_empty())
+            .or_else(|| last.map(|l| l.1.clone()))
+            .unwrap_or_default()
+            .to_lowercase();
+        match &self.path {
+            Some(p) if p.len() > 1 => {
+                let ms: Vec<String> = p
+                    .iter()
+                    .map(|x| format!("{}", x.0.round_ties_even() as i64))
+                    .collect();
+                format!(
+                    "{pre}ms{} {} @{act}{}",
+                    self.level,
+                    ms.join(" > "),
+                    crate::json::fmt_g(p[p.len() - 1].2)
+                )
+            }
+            _ => format!("{pre}ms{} @{act}", self.level)
+                .trim_end_matches([' ', '@'])
+                .to_string(),
+        }
+    }
+}
 
 /// `re.sub(r"\s*\[[^\]]*\]\s*$", "", f)`: the scan range in square brackets at the end of a filter.
 pub(crate) fn strip_range(f: &str) -> &str {
@@ -42,4 +97,22 @@ pub(crate) fn faims_cv(f: &str) -> Option<&str> {
         .split(|c: char| c.is_whitespace() || c == ']')
         .next()?;
     (!v.is_empty() && v.parse::<f64>().is_ok()).then_some(v)
+}
+
+/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`). In the ids of a mobility run
+/// (`frame=12 scan=1 frameType=1`, UIMF and Bruker TDF) the scan is counted anew in every frame, so it names no spectrum.
+pub fn scan_number(native: &str, index: usize) -> i64 {
+    if let Some(p) = native
+        .find("scan=")
+        .filter(|_| !native.starts_with("frame="))
+    {
+        let d: String = native[p + 5..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if let Ok(n) = d.parse() {
+            return n;
+        }
+    }
+    index as i64 + 1
 }

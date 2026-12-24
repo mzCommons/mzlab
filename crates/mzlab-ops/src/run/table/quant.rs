@@ -28,14 +28,12 @@ pub(super) fn fields(line: &str, d: char) -> Vec<String> {
     fields_preserving(line, d, None)
 }
 
-/// The sample column is a file identity. Only the record terminator is outside its value.
+/// The sample column is a file identity. Only the record terminator is outside its value. The `'` that mzLab's own CSV puts before a name that
+/// starts like a formula is taken off, else the name is not the one of the file.
 pub(super) fn fields_preserving(line: &str, d: char, sample: Option<usize>) -> Vec<String> {
     let field = |s: &str, i| {
-        if Some(i) == sample {
-            s.to_string()
-        } else {
-            s.trim().to_string()
-        }
+        let s = if Some(i) == sample { s } else { s.trim() };
+        mzlab_core::csv_safe::strip_guard(s).to_string()
     };
     let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
     let mut it = line.trim_end_matches(['\r', '\n']).chars().peekable();

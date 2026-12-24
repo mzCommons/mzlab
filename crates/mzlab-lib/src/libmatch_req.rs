@@ -2,7 +2,7 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
@@ -43,7 +43,7 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
 /// The fragment window of an EI search. Most EI libraries hold integer masses, and a hydrogen-rich ion above m/z 270 weighs over 0.3 more than its integer.
 const EI_FRAG_DA: f64 = 0.5;
 
-/// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
+/// The EI search settings of a request (`top`, `ri`, `ri_sigma`, `ri_window`, `names`).
 fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
     Ok(EiParams {
         frag,
@@ -53,6 +53,7 @@ fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
             None | Some(Value::Null) => None,
             Some(_) => Some(num(v, "ri", 0.0)?),
         },
+        ri_sigma: num(v, "ri_sigma", crate::stein::RI_SIGMA)?.max(0.0),
         ri_window: num(v, "ri_window", 0.0)?.max(0.0),
         pol,
         lib_names: lib_names(v),
@@ -72,9 +73,10 @@ fn lib_names(v: &Value) -> Vec<String> {
 }
 
 /// `adduct` of the request: the spectrum's ion is this adduct, so it is searched as the polarity's default one (the engine's adduct table, `flow` build only).
-fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<f64> {
+/// Gives the precursor and the polarity to search: a request that states none has the one of its adduct.
+fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<(f64, i8)> {
     match v.get("adduct").and_then(Value::as_str) {
-        None => Ok(prec),
+        None => Ok((prec, pol)),
         Some(_) if ei => Err(bad("adduct")),
         #[cfg(feature = "flow")]
         Some(a) => {
@@ -87,7 +89,62 @@ fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<f64> {
 
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
-    let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
+    let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
+    let isolation = isolation_query(&mut v)?;
+    let mut doc = search_text(set, v)?;
+    if let Some(evidence) = isolation {
+        doc.pop();
+        doc.push_str(",\"isolation\":");
+        doc.push_str(&evidence.to_string());
+        doc.push('}');
+    }
+    Ok(doc)
+}
+
+// A file target need not be the midpoint of an asymmetric isolation interval.
+fn isolation_query(v: &mut Value) -> Result<Option<Value>> {
+    let chosen = num(v, "ms1_mz", f64::NAN)?;
+    let dia = v["acquisition"] == "DIA";
+    if !dia && chosen.is_finite() {
+        return Err(bad("ms1_mz"));
+    }
+    if !dia && v["acquisition"] != "DDA" {
+        return Ok(None);
+    }
+    let (lo, hi) = (num(v, "window_lo", 0.0)?, num(v, "window_hi", 0.0)?);
+    if lo <= 0.0 || hi <= lo {
+        return Err(bad("window_lo"));
+    }
+    let source = if !dia {
+        "file"
+    } else if chosen.is_finite() {
+        if !(lo..=hi).contains(&chosen) {
+            return Err(bad("ms1_mz"));
+        }
+        v["prec"] = chosen.into();
+        "ms1_peak"
+    } else {
+        // an ion or a shifted mass needs a precursor, the window gives none
+        if v.get("adduct").is_some() {
+            return Err(bad("adduct"));
+        }
+        if v["mode"] == "analog" {
+            return Err(bad("mode"));
+        }
+        v["analogs"] = false.into();
+        v["prec"] = (lo + (hi - lo) / 2.0).into();
+        v["tol"] = ((hi - lo) / 2.0).into();
+        v["tol_unit"] = "da".into();
+        v["charge"] = Value::Null;
+        v["window_only"] = true.into();
+        "window_center"
+    };
+    Ok(Some(
+        serde_json::json!({"acquisition":v["acquisition"],"lo":lo,"hi":hi,"source":source,"search_mz":v["prec"]}),
+    ))
+}
+
+fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     let ei = v.get("ei").and_then(Value::as_bool).unwrap_or(false);
     // electron ionisation has no precursor: the entries with none are searched by fragments and retention index
     let prec = if ei { 0.0 } else { num(&v, "prec", f64::NAN)? };
@@ -104,7 +161,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         _ => 0,
     };
     let observed = prec;
-    let prec = read_as_adduct(&v, prec, pol, ei)?;
+    let (prec, pol) = read_as_adduct(&v, prec, pol, ei)?;
     // the precursor seen and, when it is read as another adduct, the one searched
     let ion = (observed, v.get("adduct").map(|_| prec));
     let tol = num(&v, "tol", 10.0)?;
@@ -158,10 +215,14 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         Some(_) => return Err(bad("mode")),
     }
     p.lib_names = lib_names(&v);
-    let Some(q) = Query::new(prec, pol, &mz, &it) else {
+    let Some(q) = Query::within(prec, exact.window(prec), pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
+    r.check_charge(num(&v, "charge", 0.0)?, pol);
+    if v["window_only"] == true {
+        r.no_delta();
+    }
     extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
 }
@@ -216,7 +277,7 @@ fn polymer_tag(r: &mut crate::matchres::MatchResult, v: &Value) {
     }
 }
 
-/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. At most 16 (`libset::MAX_LIBS`) are kept by the set itself.
+/// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. `match_files` refuses more than `libset::MAX_LIBS`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn library_files(paths: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>> {
     let mut out = Vec::new();
@@ -250,8 +311,9 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     if files.is_empty() {
         return Err(bad("lib"));
     }
-    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
-    // declared before `libs`, so the libraries are closed before their files are removed
+    crate::libset::at_most(files.len())?; // before a slim file is completed
+                                          // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
+                                          // declared before `libs`, so the libraries are closed before their files are removed
     let mut copies = Copies(Vec::new());
     let mut libs = Vec::with_capacity(files.len());
     for (n, f) in files.iter().enumerate() {

@@ -14,6 +14,18 @@ pub const ST_ISF: u8 = 2;
 pub const ST_UNEXPLAINED: u8 = 3;
 pub const ST_PARENT: u8 = 4;
 
+/// The word of a status, in `attrib/1` and in the CSV of the table.
+pub fn status_word(code: u8) -> &'static str {
+    match code {
+        ST_TP => "tp",
+        ST_CONTROL => "control",
+        ST_ISF => "in-source fragment",
+        ST_UNEXPLAINED => "unexplained",
+        ST_PARENT => "parent",
+        _ => "none",
+    }
+}
+
 /// Notes of a row (`TpBlock::notes`, bits).
 pub const NOTE_T0_PRESENT: u8 = 1;
 pub const NOTE_ISF_COELUTES: u8 = 2;
@@ -33,6 +45,8 @@ pub const VIA_IMPORTED: u8 = 4;
 pub const VIA_MS2: u8 = 8;
 /// An arc of the network of mass differences (`rete`) explains the row.
 pub const VIA_NETWORK: u8 = 16;
+/// The formula of the row, found from its mass inside the elements of the parent, reaches the score asked for (`tp::score`).
+pub const VIA_FORMULA: u8 = 32;
 
 /// Kinship with the parent (`TpBlock::kinship`).
 pub const KIN_NONE: u8 = 0;
@@ -97,11 +111,24 @@ pub struct TpBlock {
     pub via: Vec<u8>,
     pub kinship: Vec<u8>,
     pub parent_row: u32,
+    /// m/z of the ion of the parent when it is a member of its row (the reference ion is then a fragment of it); None when it is the reference ion.
+    pub parent_mz: Option<f64>,
     pub params: TpParams,
     /// Present when gate 1 read the roles (`build_by_role`).
     pub roles: Option<RoleCounts>,
     /// Formula candidates of the rows formed and not explained, sorted by row (`candidati`); a lead, never a verdict.
     pub fit_candidates: Vec<(u32, Vec<FitCandidate>)>,
+    /// The arc that explains each row of `VIA_NETWORK`, a source always before the rows it explains.
+    pub network: Vec<NetworkLink>,
+}
+
+/// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NetworkLink {
+    pub row: u32,
+    pub from: u32,
+    pub rule: String,
+    pub delta: String,
 }
 
 impl TpBlock {
@@ -115,6 +142,11 @@ impl TpBlock {
 
     pub fn heap_bytes(&self) -> usize {
         self.status.capacity() * 4
+    }
+
+    /// The m/z of the ion of the parent, which is not the one of its row when the parent is a member of it. The table has to hold the parent.
+    pub fn parent_ion_mz(&self, t: &crate::aligned::Aligned) -> f64 {
+        self.parent_mz.unwrap_or(t.mz[self.parent_row as usize])
     }
 
     /// Rows with `status`.
@@ -133,4 +165,29 @@ pub struct FitCandidate {
     pub ms2_explained: Option<f64>,
     pub isotope_fit: Option<f64>,
     pub total: f64,
+    /// The score of the product and its parts (`tp::score`), when the rows were ranked.
+    pub ranked: Option<Ranked>,
+}
+
+/// How much a formula looks like a product of the parent, and what says so (`tp::score`). A part is `None` when nothing could be measured.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Ranked {
+    pub score: f64,
+    /// Bonds of the parent to cut for the nearest piece with the same heavy atoms (0 = the whole skeleton); `None` = no such piece within two cuts, or
+    /// no structure given.
+    pub cuts: Option<u8>,
+    /// Oxygens and hydrogens of the formula minus those of that piece.
+    pub d_o: i32,
+    pub d_h: i32,
+    /// Share of the MS2 of the row with the same m/z as a fragment of the parent, and with the same neutral loss.
+    pub shared: Option<f64>,
+    pub losses: Option<f64>,
+    /// Share of the MS2 of the row that sub-formulas of the candidate explain.
+    pub explained: Option<f64>,
+    /// Observed M+1/M over the one of the formula.
+    pub m1: Option<f64>,
+    /// Shape quality of the peak of the row, 0 to 1 (`quality.rs`); `None` when it was not measured.
+    pub shape: Option<f64>,
+    /// Group added whole to the rest of the formula before the comparison with the parent (`glucuronide`, `sulfate`, ...), when the formula needed one.
+    pub group: Option<String>,
 }

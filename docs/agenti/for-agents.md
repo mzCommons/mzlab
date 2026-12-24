@@ -24,6 +24,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | which features appear in both polarities ([M+H]+ with [M-H]-, by neutral mass and RT; acids) | `table pair POS NEG --json` or Flow step `features.pair` (`pair/1`); `polarity-pair.md` |
 | one target list from the feature tables of several series (conditions, replicates, polarities) | `quant union` or Flow step `features.union` (`union/1`); then `quant targets` over every file |
 | is this MS2 spectrum credible: how many scans and ions it rests on | `spectrum get FILE --rt A,B --ms-level 2 --sum`: `evidence.sum` (scans, cps, ions from the fill time each scan states, quantum; `--fill-ms T` overrides it or supplies a missing one); the mean of a window hints at it |
+| the ions of a direct infusion | `spectrum ions FILE`: a row per ion with its mean, scans, RSD, charge, isotope (`spectrum-ions/1`) |
 | the spectrum of a chromatographic peak of a product ion, background of both sides subtracted (window found for you) | `spectrum get FILE --rt A,B --ms-level 2 --precursor MZ --peak auto [--set factor=2,side_min=0.3,gap_min=0.05,tol_ppm=5]`: at any level (unit, profile, high resolution); `evidence.peak` (apex, FWHM, window, sides, background, `cell`, `n_scans`, `total_ions`, verdict); no apex: verdict `no_apex`, no points |
 | a fragment of unit-resolution (or HR profile) data split between two integers (106.7 and 107.0): one nominal-mass bin per ion, with the m/z offset taken off first | `spectrum get FILE --rt A,B --bin nominal [--mz-offset DA\|auto:MZ@RT]` (`spectrum-bins/1`: `bin`, centre of mass `mz`, `counts`, `points`; the rule and the offset are in the document and on stderr); `--bin 0.1` for tenths; also with `--minus BLANK` (both sides binned, then subtracted: no residue at the wrong bin) and `--sum` |
 | non-targeted feature table | `features FILE... --out table.csv`, or a plan `index.mzidx` → `features.detect` → `features.align` → `features.gapfill` |
@@ -33,6 +34,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | list of targets (m/z + RT window) in many full-scan files: area, S/N, state per file and target | `quant targets FILE... --targets T.csv --json` (`quant-targets/1`; `--ions` adds area, height and S/N in ions with each file's factor); never one `peak auto-lr` per target and file; one list for many series: `quant union` |
 | a `.wiff` holding several samples (which ones, how to choose, one column per sample) | `sample list FILE --json` for the ids, then `quant targets --sample LIST` or `features --sample LIST`; without `--sample` the first sample is read and stderr says so |
 | RT drift between files | `trace xic`, `features` `--rt-ref MZ@RT` |
+| an internal standard or a known ion along a series: RT drift, area CV, ppm error, sample/blank ratio | `peak qc FILE... --mz M --rt MIN [--ppm P \| --da D] [--ratio]` (`qaqc/1`; roles from the names or `--roles`) |
 | XICs of many ions or of every mass of a range (never one call per mass), then their peaks | `trace xic FILE --mz M1,M2,...` or `--sweep LO:HI:STEP --da 0.3 --out F.json` per file (`raw xic` for a verdict per file and mass), then `peak table --traces A.json --traces B.json --auto`; the trace in ions too: `trace xic ... --ions` (`--scan-type`, `--set dwell_ms=..`), and `peak noise TRACE.csv --ions` for its S/N in ions; the whole table in ions: `peak table --traces ... --windows W --ions` |
 | is this peak real, detected or only integrated (forced), a peak in a blank, which S/N | the `state` word: `quant targets` (column and log `decisions`), `peak table FILE... --auto` (`state` beside `sn`) or `--windows ... --columns state`, `raw xic` (verdict, ion counts), `chrom.transitions`; vocabulary `value-states.md` |
 | a target list in every file; weak noise peaks forced in blanks or matrix (state `detected`/`forced`/`absent`, S/N and shape gates) | `quant targets --targets T FILE... --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --log log.json`; the log `decisions` lists the evidence of every forced row |
@@ -52,7 +54,6 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `flow recipe tp-study` (`recipes.md`); also the "TP study" template of the Flow tab |
 | hypotheses of the products, up to 3 generations, your own rule file | Flow step `tp.generate` (as a table: `tp.suspects`; `--set g.max_steps=3`, `rules` port, `max_per_generation`, `generation_log`; `mzfeat-tp.md`) |
 | BioTransformer: input file of the parent, its output as hypotheses with provenance | `mol biot SPEC`, `mol biot OUT.csv`, then `tp.generate` `imported` input (`biotransformer.md`) |
-| ECOSAR: input list of the structures, its results as `_pred` table columns | `mol ecosar T.csv`, `mol ecosar --read R.csv --table T.csv` (`ecosar.md`) |
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
@@ -106,11 +107,11 @@ Chains 1-5 follow; the sixth, a whole kinetic LR campaign from vendor files to t
 ```json
 {"format":"mzflow/2","inputs":[{"name":"s_t000.mzML","type":"raw"},{"name":"s_t010.mzML","type":"raw"},{"name":"s_t030.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:s_t000.mzML","file:s_t010.mzML","file:s_t030.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}
 ```
-Its `@1` form is `BASE` of `crates/mzlab-cli/src/flow_run_tests.rs`. A parameter is changed without touching the file, for example `--set det.polarity=-1` or `--set det.min_height=5000`; `--set det.algorithm=centwave` chooses the wave model (parameters `ppm`, `peak_width_s`, `snr` only with that algorithm); a `planned` algorithm of the descriptor (today `threshold` of `features.detect`) gives `err.flow.algorithm.unavailable`; the name of a unique instance can be the step id.
+The same plan is `BASE` of `crates/mzlab-cli/src/flow_run_tests.rs`. A parameter is changed without touching the file, for example `--set det.polarity=-1` or `--set det.min_height=5000`; `--set det.algorithm=centwave` chooses the wave model (parameters `ppm`, `peak_width_s`, `snr` only with that algorithm); a `planned` algorithm of the descriptor (today `threshold` of `features.detect`) gives `err.flow.algorithm.unavailable`; the name of a unique instance can be the step id.
 
 Table by families and table by ions: two `features.align` on the same `det.peaks`, the second with `"params":{"mode":"ion"}` (or `--set ion.mode=ion`); the detect is shared. In family mode an ion absorbed into the parent's family (ISF, adduct) has no row and appears only among the members; in ion mode it has its own row with the areas per sample.
 For the ion table of a series with RT drift between samples (TiO2, about 0.2 min) use `ion.mode=ion`, `ion.rt_warp=piecewise` and `ion.rt_gap=0.3`: on the 12-file series the rows in view go from 235 to 134 and the median rank from 31 to 20.5. It does not hold for the family table: with the same values it loses products (absorbed as members), there the default values stay.
@@ -118,7 +119,7 @@ The recipe is tested only on the high-resolution TiO2 series: on the flufenacet 
 
 ## Learn the format, then check before running (tested: `flow_template_tests.rs`)
 1. `mzlab-cli flow steps --compact` (ids, ports, parameter names), then `mzlab-cli flow defaults features.detect --json` for the defaults, limits, units and `--set` keys of one step (a rule that is off when empty has `default: null`).
-2. `mzlab-cli flow steps --id features.detect@2 --template > plan.json`: a valid one-step plan; add the steps and links you need (`"in":{"index":["idx.index"]}`) and change only the parameters you want.
+2. `mzlab-cli flow steps --id features.detect@3 --template > plan.json`: a valid one-step plan; add the steps and links you need (`"in":{"index":["idx.index"]}`) and change only the parameters you want.
 3. `mzlab-cli flow check plan.json --json`: exit 3 names every problem with its `path`, e.g. `det.params.min_hight` (unknown parameter), `det.params.min_height` (wrong type), `det.in.index` (missing port), `steps[1].param` (a key the format does not have). `flow run plan.json --in DIR --dry-run` repeats the check with the inputs and prints what WOULD run; it never writes.
 
 ## Several ions from many full-scan files, then their peaks

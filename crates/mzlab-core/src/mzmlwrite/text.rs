@@ -61,18 +61,30 @@ pub(crate) fn esc_into(out: &mut String, s: &str) {
     }
 }
 
+/// The term of a program without one of its own, whose value is the name of the program.
+const UNREGISTERED: &str = "MS:1000799";
+
 /// The PSI-MS parent terms a reader gives with a text of the file when the exact term is unknown (a model, a program, a kind of source, analyzer
 /// or detector), with their CV names.
-const GENERIC: [(&str, &str); 14] = [
+const GENERIC: [(&str, &str); 23] = [
     ("MS:1000031", "instrument model"),
     ("MS:1000483", "Thermo Fisher Scientific instrument model"),
     ("MS:1000490", "Agilent instrument model"),
     ("MS:1000121", "SCIEX instrument model"),
     ("MS:1000122", "Bruker Daltonics instrument model"),
+    ("MS:1000697", "Bruker Daltonics HCT Series"),
+    ("MS:1001533", "Bruker Daltonics esquire series"),
+    ("MS:1001545", "Bruker Daltonics amaZon series"),
+    ("MS:1001534", "Bruker Daltonics flex series"),
+    ("MS:1001536", "Bruker Daltonics micrOTOF series"),
+    ("MS:1001547", "Bruker Daltonics maXis series"),
+    ("MS:1001548", "Bruker Daltonics solarix series"),
+    ("MS:1001556", "Bruker Daltonics apex series"),
     ("MS:1000126", "Waters instrument model"),
     ("MS:1000124", "Shimadzu instrument model"),
     ("MS:1000495", "Applied Biosystems instrument model"),
     ("MS:1000531", "software"),
+    (UNREGISTERED, "custom unreleased software tool"),
     ("MS:1000692", "Bruker software"),
     ("MS:1001557", "Shimadzu Corporation software"),
     ("MS:1000008", "ionization type"),
@@ -93,7 +105,7 @@ pub fn generic_name(name: &str) -> Option<&'static str> {
 /// The name of the `userParam` that carries the text of a generic term: `instrument model` for every maker's model term, `software` for every
 /// maker's software term (the PSI mapping wants a child of `software`, not the term itself), else the CV name.
 pub fn generic_user_name(cv_name: &str) -> &str {
-    if cv_name.ends_with("instrument model") {
+    if cv_name.ends_with("instrument model") || cv_name.starts_with("Bruker Daltonics ") {
         "instrument model"
     } else if cv_name.ends_with("software") {
         "software"
@@ -112,6 +124,9 @@ pub(super) fn header_term(acc: &str, name: &str) -> String {
 /// `header_term` as its two parts, the cvParam and the userParam (empty for a term with no text): a param group holds every cvParam before any userParam.
 fn header_term_parts(acc: &str, name: &str) -> (String, String) {
     match generic_term(acc) {
+        Some(cv_name) if acc == UNREGISTERED && name != cv_name => {
+            (cv(acc, cv_name, esc(name)), String::new())
+        }
         Some(cv_name) if name != cv_name => {
             let text = name
                 .strip_prefix(cv_name)
@@ -130,13 +145,13 @@ fn header_term_parts(acc: &str, name: &str) -> (String, String) {
     }
 }
 
-/// The terms of the instrument configuration: the model, the serial number, then the userParam that carries the model text (the schema wants the
+/// The terms of the instrument configuration: the model (the parent term when the reader does not know it), the serial number, then the userParam that carries the model text (the schema wants the
 /// cvParams of the group first).
 pub(super) fn instrument_terms(h: &Header) -> String {
-    let (model, text) = h
-        .instrument
-        .as_ref()
-        .map_or_else(Default::default, |(acc, name)| header_term_parts(acc, name));
+    let (model, text) = h.instrument.as_ref().map_or_else(
+        || (cv("MS:1000031", "instrument model", ""), String::new()),
+        |(acc, name)| header_term_parts(acc, name),
+    );
     let serial = h.serial.as_ref().map_or(String::new(), |sn| {
         cv("MS:1000529", "instrument serial number", esc(sn))
     });

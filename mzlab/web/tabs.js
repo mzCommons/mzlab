@@ -87,8 +87,9 @@ function calPick() {
   const t = CAL.trs;
   if (!t.some(x => x.key === CAL.quant)) CAL.quant = (t.find(x => /quant/i.test(x.name)) || t[0] || {}).key || null;
   // without Quant/Qual names the second transition must share the Q1 of the first (same compound), otherwise there is only one
-  const q1 = (/** @type {string | null} */ k) => String(k || "").split(">")[0];
-  if (!t.some(x => x.key === CAL.qual) || CAL.qual === CAL.quant) CAL.qual = (t.find(x => /qual/i.test(x.name) && x.key !== CAL.quant) || t.find(x => x.key !== CAL.quant && q1(x.key) === q1(CAL.quant)) || {}).key || null;
+  const q1 = (/** @type {string | null} */ k) => String(k || "").split(">")[0], ions = (/** @type {string | null} */ k) => String(k || "").replace(/ #\d+$/, "");
+  const other = (/** @type {Bag} */ x) => ions(x.key) !== ions(CAL.quant);      // the same masses in another time window are not a second ion
+  if (!t.some(x => x.key === CAL.qual) || CAL.qual === CAL.quant) CAL.qual = (t.find(x => /qual/i.test(x.name) && other(x) && q1(x.key) === q1(CAL.quant)) || t.find(x => /qual/i.test(x.name) && other(x)) || t.find(x => other(x) && q1(x.key) === q1(CAL.quant)) || {}).key || null;
 }
 async function calLoad() {
   const mf = E.files.filter((/** @type {MzFile} */ f) => f.kind === "mrm"), seen = new Map();
@@ -128,6 +129,23 @@ function ticSpecHeights(trio = false) {
   const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84;
   return firstPlotHeights(innerHeight - top - 42, pnlGap(), trio);
 }
+/** The plots of each automatic layout with the heights it gave them. @type {{ plots: Pannello[], h: number[] }[]} */
+const TILED = [];
+/** A tablet turned: the plots still at their automatic heights take those of the new position, as a file opened in it. One resized by hand, closed or put beside another keeps its group as it is. */
+function turnHeights() {
+  let changed = false;
+  for (const g of TILED.splice(0)) {
+    const st = stackOrder();
+    if (g.plots.some((p, i) => !E.panels.includes(p) || p.h !== g.h[i] || LAYOUT.inRiga(p, st))) continue;
+    const [chart, spectrum] = ticSpecHeights(g.plots.length > 2);
+    g.plots.forEach((p, i) => { p.h = i ? spectrum : chart; });
+    TILED.push({ plots: g.plots, h: g.plots.map(p => p.h) }); changed = true;
+  }
+  if (!changed) return;
+  relayout(); fitHost(); uiSave();      // each plot is drawn again by its size observer
+}
+// screen.orientation, not the shape of the window: the keyboard on the screen makes an upright tablet wider than tall. The wait lets the bars and the page take their new size
+globalThis.screen?.orientation?.addEventListener?.("change", () => setTimeout(turnHeights, 300));
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
@@ -135,16 +153,19 @@ function defaultLayoutTab(/** @type {string} */ t) {
     // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view)
     const trio = !nodi && !!window.DDA && DDA.trio(f0);
     const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio);
-    // the chromatogram drawn from the provisional TIC while the file was indexed (tic-provvisorio.js) becomes this panel: same canvas, same zoom
-    const c = (!nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc)) || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
-    const early = /** @type {any} */ (window).TICPROV?.take?.(c);
-    const sp = addPanel("spec", { cv: early?.survey, tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
-    const product = trio ? DDA.make(c, sp, early?.product) : null;
+    // the panels drawn while the file was indexed (tic-provvisorio.js) become these: same canvases, zoom and cursor
+    const early = !nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc, hs, trio);
+    const c = early?.c || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
+    const sp = early?.sp || addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
+    const product = early?.s2 || (trio ? DDA.make(c, sp) : null);
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
     let tries = 0;
-    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h);
+    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h), tiled = { plots, h: initial };
+    // a layout whose plots are all closed is let go: the list held every panel of a long session
+    for (const g of TILED.splice(0)) if (g.plots.some(p => E.panels.includes(p))) TILED.push(g);
+    TILED.push(tiled);
     const fix = () => {
       // the student already resized them
       if (plots.some((p, i) => !E.panels.includes(p) || p.h !== initial[i])) return;
@@ -155,6 +176,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
       const [chart, spectrum] = firstPlotHeights(av, gap, !!product);
       c.h = chart; sp.h = spectrum;
       if (product) product.h = spectrum;
+      tiled.h = plots.map(p => p.h);
       relayout(); fitHost(); plots.forEach(p => draw(p));
     };
     FRAME.next(fix);
@@ -256,11 +278,12 @@ function ms2Toggle(/** @type {number | string} */ prec, /** @type {boolean} */ o
     if (on && f && !ms2Drawn().includes(f)) { STATO.file(k, "file"); fileViewDo(() => sibsOf(f).forEach((/** @type {MzFile} */ g) => { g.vis = true; })); c = ms2PairOf(prec); }
     const cur = c ? (c.ks || ms2Holders(prec)) : [];
     const ks = on ? [...new Set([...cur, k])] : cur.filter((/** @type {number} */ q) => q !== k);
-    if (c) c.ks = ks;
+    // the pair closes when none of the files it keeps is drawn (it would be blank); it closes with the files it had, or its undo would bring back a blank one
+    const shut = !on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k));
+    if (c && !shut) c.ks = ks;
     if (on && !c) { const e = ms2Exps().find(x => String(x.prec) === String(prec)); if (e) { c = addMs2Chrom(e, tabPanels().reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + pnlGap()), 0)); c.ks = ks; relayout(); fitHost(); } }
     if (on) redrawAll();
-    // the pair closes when none of the files it keeps is drawn (it would be blank)
-    if (!on && c && !ms2Drawn().some((/** @type {MzFile} */ g) => ks.includes(g.k))) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
+    if (shut) { [...E.panels.filter((/** @type {Pannello} */ q) => q.link === c.id || q.src === c.id), c].forEach(q => q.el.querySelector(".x").click()); }
     else if (c) draw(c);
     renderFileList(); uiSave(); return;
   }
@@ -284,23 +307,27 @@ function ms2Goto(/** @type {number | string} */ prec) {
   const c = ms2PairOf(prec); if (!c) return ms2Switch(/** @type {number} */ (prec));
   setActive(c); front(c.el); window.scrollTo({ top: Q("#dpanels").getBoundingClientRect().top + scrollY + c.y - hdrH() - 12, behavior: FRAME.behavior() });
 }
-// `show` = false keeps the other files hidden (the file just shown alone, ms2Follow)
-function ms2Switch(/** @type {number} */ prec, show = true) {
+// `k`: the spectrum is of that file, not of the highest of all; `show` = false keeps the other files hidden (the file just shown alone, ms2Follow)
+function ms2Switch(/** @type {number | null} */ prec, show = true, k = /** @type {number | undefined} */ (undefined)) {
   const c = tabPanels("ms2").filter((/** @type {Pannello} */ q) => q.type === "chrom").sort((/** @type {Pannello} */ a, /** @type {Pannello} */ b) => a.y - b.y)[0];
-  if (!c) return ms2Toggle(prec, true);
-  c.prec = prec; c.title = ptMs2(prec); c.sel = null; if (show) ms2Show(prec);
+  if (!c) return prec == null ? undefined : ms2Toggle(prec, true);
+  c.prec = prec; c.title = ptMs2(prec); c.sel = null; if (show && prec != null) ms2Show(prec);
   const live = E.panels.filter((/** @type {Pannello} */ q) => q.type === "spec" && q.link === c.id);
   live.forEach((/** @type {Pannello} */ sp) => { sp.prec = prec; sp.zoom = null; sp.zoomY = null; sp.lock = null; sp.title = ptProduct(prec); });
   ctl(c); live.forEach(ctl);
   renderFileList(); uiSave();
   // the spectrum of the highest scan of the new precursor
-  return Promise.resolve(draw(c)).then(() => live[0] ? apexSpectrum(c, live[0]) : null);
+  return Promise.resolve(draw(c)).then(() => live[0] ? apexSpectrum(c, live[0], k) : null);
 }
 // the file just picked in the list (a click, soloFile) whose precursors do not include the one of the MS2 pair: the pair switches to its first precursor, or the chromatogram and spectrum stay blank
 function ms2Follow(/** @type {MzFile} */ f0) {
   const ps = (f0.ms2_exps || []).map((/** @type {Bag} */ e) => e.prec).filter((/** @type {number | null} */ v) => v != null).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
   const cs = tabPanels("ms2").filter((/** @type {Pannello} */ q) => q.type === "chrom").sort((/** @type {Pannello} */ a, /** @type {Pannello} */ b) => a.y - b.y), c = cs[0];
-  if (!c || f0.kind !== c.tab || !ps.length) return;
+  if (!c || f0.kind !== c.tab) return;
+  const kind = window.TITOLI?.fixedScan(f0);
+  if (kind === "NL" || kind === "NG") return c.prec == null ? undefined : (c.ks = [], ms2Switch(null, false, f0.k));      // no precursor to choose: the traces of the files that have none, or nothing would be drawn
+  if (!ps.length) return;
+  if (kind === "PREC" && c.prec == null) { c.ks = null; return ms2Switch(ps[0], false); }
   if (c.ks && !c.ks.includes(f0.k)) c.ks = null;
   // a pair that already draws a precursor of the file (the top one or a second pair) is left as it is
   if (cs.some((/** @type {Pannello} */ q) => q.prec == null || /** @type {unknown} */ (q.prec) === "" || ps.some((/** @type {number} */ v) => Math.abs(v - Number(q.prec)) < 0.6))) return;

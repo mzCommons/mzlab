@@ -1,6 +1,6 @@
 uscita = "wasm-feat/dad"
 pacchetto = "mzlab-dad-wasm"
-chiavi = { dad = 66 }
+chiavi = { dad = 36 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 151552

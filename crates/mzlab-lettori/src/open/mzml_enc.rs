@@ -65,7 +65,8 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     let head = fs.testa(i, 64 << 10);
     match sniff(&head) {
         Ok(None) => return Fiducia::No,
-        // a Latin label over ASCII bytes changes nothing: the plain reader keeps the file's own offsets (the official PSI samples say ISO-8859-1)
+        // a Latin label over ASCII bytes changes nothing: the plain reader keeps the file's own offsets (msconvert writes this label on every file)
+        // and reads a later Latin byte by the label itself (`mzml::mend`)
         Ok(Some(Enc::Latin)) if head.is_ascii() => return Fiducia::No,
         _ => {}
     }
@@ -78,13 +79,6 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         Fiducia::No
     }
 }
-
-/// windows-1252 characters of 0x80..0x9F (0 where it has none: the C1 control of ISO-8859-1 is kept).
-const C1: [u16; 32] = [
-    0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039,
-    0x0152, 0, 0x017D, 0, 0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC,
-    0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
-];
 
 /// The bytes of `inner` as UTF-8, whatever `Enc` the file has. A BOM is dropped; a lone surrogate becomes U+FFFD; the prolog's label is left as it is (the reader ignores it).
 pub(super) struct Utf8Of<R: Read> {
@@ -138,8 +132,7 @@ impl<R: Read> Utf8Of<R> {
                     i = 3;
                 }
                 for &b in &raw[i..] {
-                    let m = C1.get(b.wrapping_sub(0x80) as usize).copied();
-                    self.push(m.filter(|m| *m != 0).unwrap_or(b as u16) as u32);
+                    self.push(mzlab_core::mzml::windows_1252(b) as u32);
                 }
                 i = raw.len();
             }

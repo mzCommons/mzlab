@@ -15,8 +15,8 @@ export const FORMATI = [
   { re: /\.wiff2$/i, ext: ".wiff2", vendors: ["SCIEX"], fmt: ".wiff2", st: "unsupported" },
   { re: /\.d$/i, ext: ".d", vendors: ["Agilent", "Bruker"], fmt: ".d", st: "read" },
   { re: /\.(tdf|tsf)$/i, ext: ".tdf", vendors: ["Bruker"], fmt: ".tdf / .tsf", st: "read" },
-  { re: /\.baf$/i, ext: ".baf", vendors: ["Bruker"], fmt: ".baf", st: "unsupported" },
-  { re: /\.yep$/i, ext: ".yep", vendors: ["Bruker"], fmt: ".yep", st: "unsupported" },
+  { re: /\.baf$/i, ext: ".baf", vendors: ["Bruker"], fmt: ".baf", st: "read" },
+  { re: /\.yep$/i, ext: ".yep", vendors: ["Bruker"], fmt: ".yep", st: "read" },
   { re: /\.(lcd|qgd)$/i, ext: ".lcd", vendors: ["Shimadzu"], fmt: ".lcd / .qgd", st: "read" },
   { re: /\.lcdx$/i, ext: ".lcdx", vendors: ["Shimadzu"], fmt: ".lcdx", st: "unsupported" },
   { re: /\.(peg|smp)$/i, ext: ".peg", vendors: ["LECO"], fmt: ".peg / .smp", st: "unsupported" },
@@ -25,6 +25,7 @@ export const FORMATI = [
   { re: /\.mzml\.gz$/i, ext: ".mzml.gz", vendors: ["PSI"], fmt: "mzML (gzip)", st: "read" },
   { re: /\.mzmlb$/i, ext: ".mzmlb", vendors: ["PSI"], fmt: "mzMLb", st: "read" },
   { re: /\.mzpeak$/i, ext: ".mzpeak", vendors: ["PSI"], fmt: "mzPeak", st: "read" },
+  { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.mzxml$/i, ext: ".mzxml", vendors: ["ISB"], fmt: "mzXML", st: "read" },
 ];

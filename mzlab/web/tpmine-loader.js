@@ -21,6 +21,7 @@
   let settling = false;
   const reg = window.QTOOLS = {
     ctx: /** @type {any} */ (null),                                     // set before the scripts run: {base: URL of the site static folder, meta, files}
+    guidedPlan: /** @type {File | null} */ (null),                      // a saved plan opened on the Flow page, until its settings take it
     list: () => on ? tools.slice() : [],
     register(t) { if (!t || !t.id || typeof t.open !== "function") throw new Error("QTOOLS.register: id and open() are required"); const i = tools.findIndex(x => x.id === t.id); if (i >= 0) tools[i] = t; else tools.push(t); if (t.nav && on && !settling) addTab(t); render(); },
   };
@@ -48,7 +49,8 @@
       const s = document.createElement("script");
       s.onload = () => { s.remove(); res(); };
       s.onerror = () => { s.remove(); if (!again) runScript(name, 1).then(res, rej); else rej(new Error("script " + name)); };
-      s.src = DIR + name; document.head.appendChild(s);
+      // WebKit answers every later request of an address whose preload failed with that failure, until the page is reloaded: the second try has its own address
+      s.src = DIR + name + (again ? "?again" : ""); document.head.appendChild(s);
     });
   }
   /** runs the names one after the other (each tag goes in when the previous one has run; their downloads are already started), a given promise in place of a name already running
@@ -92,12 +94,14 @@
     if (early === null) return;
     if (shellReady()) { const id = early; early = null; setView(id); } else setTimeout(syncView, 50);
   }
+  const atFlow = () => /^#\/flow(\/|$)/.test(location.hash);
   /** @param {string} id */
   function openView(id) {
     if (shellReady()) { setView(id); return; }
     const first = early === null;
     early = id;
-    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id;
+    for (const s of document.querySelectorAll("section[id^='v-']")) /** @type {HTMLElement} */ (s).hidden = s.id !== "v-" + id && !(id === "flow" && s.id === "v-data");      // Flow is inside Data: the side panel serves both
+    document.documentElement.classList.toggle("in-flow", id === "flow");
     for (const k of ["start", "cancadd"]) { const e = document.getElementById(k); if (e) e.hidden = true; }
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", /** @type {HTMLElement} */ (x).dataset.v === id));
     document.dispatchEvent(new CustomEvent("tpview", { detail: { view: id } }));
@@ -108,7 +112,7 @@
   /** the text of the tab button: icon and name */
   const label = t => (t.icon ? t.icon + " " : "") + esc(t.name);
   function addTab(t) {
-    if (t.id === "flow" && !canvasEnabled) return;
+    if (t.id === "flow") return;                                  // the page of Flow is here from the start (flowPage) and opens the tool itself
     const nav = document.getElementById("nav"), anchor = document.getElementById("v-draw");
     const old = tabs.get(t.id);
     if (!nav || !anchor || old || document.getElementById("v-" + t.id)) return;
@@ -175,89 +179,214 @@
   /** @type {any} */ (reg).ensure = ensureLoaded;
   // the package downloads after the page is usable (qqReady, then an idle moment), or at once when a tool tab is used first
   const BUILTIN = new Set(["data", "draw"]);
-  /** a tab written in index.html: opened as soon as its tool has registered (an `early` one before the rest of the package), else when the package is in @param {string} id */
-  function openLate(id) {
-    const all = ensureLoaded();
-    const go = () => { if (tabs.has(id)) openView(id); };
-    Promise.race([earlyDone, all]).then(() => tabs.has(id) ? go() : all.then(go));
+  // Flow is one page: the guided settings first, and the canvas (every step) over it when the user asks for it. The section is made at the start, so a click never waits.
+  // `?flow=0` takes away the canvas only.
+  function flowPage() {
+    const tab = document.getElementById("flow-start");
+    if (!tab) return;
+    tab.removeAttribute("data-late");
+    /** @param {string} tag @param {string} id @param {string} [key] the text @param {(() => void)} [run] */
+    const mk = (tag, id, key, run) => {
+      const e = document.createElement(tag);
+      if (id) e.id = id;
+      if (key) e.textContent = I18N.t(key);
+      if (run) { /** @type {HTMLButtonElement} */ (e).type = "button"; e.onclick = run; }
+      return e;
+    };
+    const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), bar = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
+    sec.setAttribute("aria-label", "Flow");
+    sec.hidden = canvas.hidden = none.hidden = true;
+    const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
+    title.textContent = "Flow";
+    const canvasTitle = mk("h1", "");                             // the canvas hides the page and its title: the view keeps a level-one heading for screen readers
+    canvasTitle.className = "sr-only"; canvasTitle.textContent = "Flow";
+    const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
+    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
+    pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
+    // one saved result or plan, or the tables of another program: they are read together
+    pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
+    head.className = "fp-hd"; none.className = "fp-none";
+    bar.className = "fp-bar";
+    bar.append(last, open, pick, advanced);
+    head.append(title, bar);
+    const examples = mk("button", "", "load.demo.button", () => {
+      const menu = document.getElementById("demobtn");
+      if (!menu?.checkVisibility?.()) openView("data");      // the panel beside the page has the same menu
+      if (menu?.getAttribute("aria-expanded") === "false") menu.click();
+      menu?.focus();
+    });
+    const said = mk("p", "", "flow.page.none");
+    said.setAttribute("role", "status");
+    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
+    const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
+    page.append(head, none, host);
+    sec.append(page, canvasTitle, canvas);
+    (document.getElementById("v-data") || document.body).append(sec);      // beside the side panel, in the place of the work area
+    /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
+    tab.onclick = () => openView("flow");
+
+    let shown = false, overlay = false, opened = false;
+    const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
+    const { refresh, load } = flowGuide(host, none, over => shown && (over || !overlay), () => { overlay = false; openView("flow"); }, { open, last }, said, titles(head, bar));
+    at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
+    const layout = () => {
+      sec.hidden = !shown;
+      page.hidden = overlay; canvas.hidden = canvasTitle.hidden = !overlay;
+      document.documentElement.classList.toggle("flow-canvas", shown && overlay);
+    };
+    function openCanvas() {
+      overlay = true; layout(); back.focus();
+      if (opened) return;
+      opened = true;
+      const all = ensureLoaded();
+      // the tool is an `early` script: it draws its skeleton before the rest of the package is in
+      Promise.race([earlyDone, all]).then(() => {
+        const t = tools.find(x => x.id === "flow");
+        if (t) t.open(canvas, reg.ctx);
+        else { opened = false; canvas.textContent = I18N.t("flow.page.failed"); }
+      });
+    }
+    function closeCanvas() { overlay = false; layout(); refresh(); advanced.focus(); }
+    at("tpview", ev => { shown = ev.detail.view === "flow"; layout(); });
+    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { at(event, refresh); at(event, offer); }
+    if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
-  // Keep the canvas route separate. The guided action does not switch views.
-  function guidedFlow() {
-    const canvas = document.querySelector('#nav [data-v="flow"]');
-    if (!canvas) return;
-    const button = /** @type {HTMLButtonElement} */ (canvas.cloneNode(true));
-    button.id = "flow-start";
-    for (const key of ["v", "tname", "late"]) delete button.dataset[key];
-    button.setAttribute("aria-haspopup", "dialog");
-    const count = document.createElement("span");
-    button.append(count);
-    canvas.before(button);
-    const caption = document.createElement("span");
-    caption.textContent = I18N.t("flow.start.canvas");
-    canvas.setAttribute("aria-label", caption.textContent);
-    const icon = canvas.querySelector("svg");
-    icon?.querySelector("path")?.setAttribute("d", "M2 3h7v6H2zM15 15h7v6h-7zM9 6h9v9M2 15h7v6H2zM9 18h6");
-    if (icon) canvas.replaceChildren(icon, caption);
-    else canvas.replaceChildren(caption);
-    const names = () => {
-      const files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
-      const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
-      // Data opens only the first trace by default. A checked file still belongs to the batch.
-      const selected = new Map(rows.map(r => [r.name, r.use]));
-      const names = new Set();
-      for (const f of files) {
-        if (!f || f.gone || !f.file) continue;
-        const name = String(f.file).split("#")[0];
-        if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
-      }
-      return [...names];
+  /** One title in view: the open settings or results have theirs, and the buttons of the page stand in that row.
+   * @param {HTMLElement} head the title of the page @param {HTMLElement} bar its buttons @returns {(dialog: Element | null) => void} */
+  const titles = (head, bar) => dialog => {
+    head.hidden = !!dialog;
+    if (!dialog) { if (bar.parentElement !== head) head.append(bar); } else if (bar.parentElement !== dialog) dialog.querySelector("h2")?.after(bar);
+  };
+  // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
+  const openFiles = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+  const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || openFiles().some(f => f?._pre);
+  /** The names of the files that can run. Data opens only the first trace by default: a checked file still belongs to the batch. */
+  function readyNames() {
+    const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
+    const selected = new Map(rows.map(r => [r.name, r.use]));
+    const names = new Set();
+    for (const f of openFiles()) {
+      if (!f || f.gone || f._pre || !f.file) continue;
+      const name = String(f.file).split("#")[0];
+      if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
+    }
+    return /** @type {string[]} */ ([...names]);
+  }
+  /** The ready files and the ones on their way in. @param {string[]} ready */
+  const allNames = ready => new Set([...ready, ...(typeof OPENNOW === "undefined" ? [] : /** @type {string[]} */ (OPENNOW.incoming()))]);
+  /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
+   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {(over?: boolean) => boolean} visible `over`: also under Advanced @param {() => void} show
+   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason
+   * @param {(dialog: Element | null) => void} headed */
+  function flowGuide(host, none, visible, show, buttons, said, headed) {
+    let waits = 0, now = false, wait = false;      // now: the user goes on with the files that are ready; wait: the first settings wait for files that are opening
+    const use = document.createElement("button");
+    use.type = "button";
+    use.onclick = () => { now = true; refresh(); };
+    said.after(use, " ");
+    /** Why there are no settings yet. @param {boolean} busy @param {string[]} ready */
+    function reason(busy, ready) {
+      const k = ready.length, n = allNames(ready).size, many = busy && n > 1;
+      const key = many ? "flow.files.ready" : busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : openFiles().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name, k, n });
+      if (said.textContent !== text) said.textContent = text;
+      use.hidden = !many || !k || k === n;
+      use.textContent = I18N.t(k === 1 ? "flow.files.now.one" : "flow.files.now", { k });
+    }
+    // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
+    let phase = "", asked = "";
+    const held = () => phase === "run" || phase === "results";
+    /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
+    /** @type {any} */ const guide = {
+      host, visible, show, headed, ensure: ensureLoaded, cancel: null, more: null,
+      /** @param {string} p */ phase(p) { phase = p; look(); },
     };
-    let busy = false;
-    const refresh = () => {
-      const n = names().length;
-      count.textContent = " " + n;
-      button.disabled = busy || !n;
-      button.title = n ? I18N.t("flow.start.review.files.and.run.flow") : I18N.t("flow.start.open.and.select.files.in.data");
-    };
-    for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) document.addEventListener(event, refresh);
-    refresh();
-    button.addEventListener("click", async ev => {
-      ev.stopImmediatePropagation();
-      const selected = names();
-      if (busy || !selected.length) return;
-      busy = true;
-      refresh();
-      button.setAttribute("aria-busy", "true");
+    // a run in progress keeps the page; the last batch is offered while its results are not in view
+    function look() {
+      headed(host.querySelector("#flow-review[open]"));
+      /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
+      if (held()) buttons.last.hidden = true;
+      else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
+    }
+    /** @param {File | File[] | "last"} source */
+    function load(source) {
+      show();
+      if (phase === "run") return;
+      if (source !== "last" && !Array.isArray(source) && !/\.flowpkg$/i.test(source.name)) {      // a plan: the settings take it (flow-button-canvas.js), now or when files are open
+        reg.guidedPlan = source;
+        document.dispatchEvent(new CustomEvent("flowplan"));
+        if (phase === "settings") return;
+      } else next = source;
+      // An open visit ends first: its end calls refresh, which takes `next`.
+      if (phase === "settings" || phase === "results") guide.cancel?.();
+      else { phase = ""; refresh(); }
+    }
+    /** While files are opening the open settings stay as they are, and the first ones wait for all the files: a list that grows would start them again at each file. */
+    function refresh(/** @type {any} */ again = 0) {
+      clearTimeout(waits);
+      if (!visible(wait)) return;      // Advanced opened during the wait takes the plan of these settings, so the wait goes on under it
+      if (again !== true) look();
+      const selected = readyNames(), key = selected.join("\n"), busy = opening(), mine = asked.split("\n");
+      if (busy && !held()) waits = window.setTimeout(refresh, 500, true);      // no event tells that a loading ended
+      now &&= busy;
+      const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)); wait = busy && !now && !next && phase !== "settings";
+      none.hidden = !!selected.length && !wait || held();
+      if (!none.hidden) reason(busy, selected);
+      guide.more?.(stay ? allNames(selected).size - mine.length : 0);
+      if (phase === "settings") { if (key !== asked && !stay) guide.cancel?.(); return; }
+      if (held() || (phase === "failed" && key === asked)) return;
+      headed(null); host.replaceChildren();
+      asked = key; phase = "";
+      if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
+      else if (selected.length && !wait) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
+    }
+    /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
+    async function visit(state, more, run) {
+      phase = state; guide.cancel = guide.more = null; look();
+      host.textContent = I18N.t("flow.page.wait");
       try {
-        await lazyLoad("flow-button.js", "flow-button-dialog.js", "flow-button-result.js");
-        await /** @type {any} */ (reg).guidedFlow(button, selected, ensureLoaded);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-traits.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
+        if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
+        await run();
+        phase = "";
       } catch (error) {
-        window.alert(String(error));
-      } finally {
-        busy = false;
-        button.removeAttribute("aria-busy");
-        refresh();
-        button.focus();
+        console.error("Flow page:", error);
+        headed(null); host.textContent = I18N.t("flow.page.broken");
+        phase = "failed";
       }
-    }, true);
+      refresh();
+    }
+    return { refresh, load };
+  }
+  /** Whether a batch left its results in the storage of the browser (flow-web-batch.js). */
+  async function lastBatch() {
+    try {
+      if (window.MZLAB_DESKTOP) {      // the folder of the engine of the app
+        const base = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
+        return (await fetch(base + "rpc", { method: "POST", body: JSON.stringify({ op: "flow/batch/read", path: "batch.json" }) })).ok;
+      }
+      let dir = await navigator.storage.getDirectory();
+      for (const n of ["mzlab", "flow", "batch"]) dir = await dir.getDirectoryHandle(n);
+      await dir.getFileHandle("batch.json");
+      return true;
+    } catch (_) { return false; }
   }
   function turnOn() {
-    on = true; ensureUi(); guidedFlow();
-    if (!canvasEnabled) { dropTabs(); return; }
-    // tabs written in index.html that have no section yet (Flow): a click loads the package, then opens the view
-    document.querySelectorAll("#nav [data-late]").forEach(b => { const el = /** @type {HTMLElement} */ (b); if (!el.dataset.v || tabs.has(el.dataset.v)) return; el.onclick = () => openLate(/** @type {string} */ (el.dataset.v)); });
+    on = true; ensureUi(); flowPage();
     // a click that came before this script ran (first-paint.js keeps it): replayed now, so it is not lost while the page's own scripts load
     const pending = /** @type {any} */ (window).MZLAB_LATE_CLICK; /** @type {any} */ (window).MZLAB_LATE_CLICK = null;
-    if (pending) { if (tabs.has(pending)) openView(pending); else openLate(pending); }
+    if (pending) openView(pending);
+    if (!canvasEnabled) return;                                   // no download before Flow is used
     document.addEventListener("tpview", ev => { const v = /** @type {CustomEvent} */ (ev).detail.view; if (!BUILTIN.has(v)) ensureLoaded(); });
-    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1000); };
+    const idle = () => { const run = () => { if (!/** @type {any} */ (window).LEGGERA?.on()) ensureLoaded(true); };      /* Light mode: loaded on first use */ (window.requestIdleCallback || (f => setTimeout(f, 1000)))(run, { timeout: 3000 }); };
     // without an engine qqReady never comes (plain web folder, failed engine): start anyway after a long delay
     const t0 = Date.now();
     const wait = setInterval(() => { if (window.qqReady || Date.now() - t0 > 15000) { clearInterval(wait); idle(); } }, 200);
   }
   const start = () => {
-    if (window.MZLAB_BROWSER || window.MZLAB_DESKTOP) { if (!on) turnOn(); }
-    else dropTabs();
+    if (window.MZLAB_BROWSER || window.MZLAB_DESKTOP) { if (!on) turnOn(); return; }
+    dropTabs();
+    if (atFlow()) { history.replaceState(null, "", "#/data"); openView("data"); }
   };      // only in the built site and the desktop app (the plain web folder has no static/mzfinder/), unless explicitly disabled
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

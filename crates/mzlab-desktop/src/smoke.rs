@@ -44,6 +44,7 @@ const PROBE: &str = r#"(final => {
     setTimeout(() => { location.href = 'https://example.org/mzlab-plain'; }, 300);
   }
   if (LINKS && !final && window.__smokeLinks && Date.now() - window.__smokeLinks < 2000) return;
+  /*FLOW-RUN*/
   window.__smoke = 1;
   const state = { failed: failed && String(failed), ready, opened, rust: !!window.MZLAB_RUST, url: location.href, ms: Math.round(performance.now()),
     inner: [innerWidth, innerHeight], links: !!window.__smokeLinks,
@@ -51,7 +52,32 @@ const PROBE: &str = r#"(final => {
     // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
     page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,
       readyState: document.readyState, files: ready ? document.querySelectorAll('#flst input[type=checkbox]').length : null, pending: ready ? E.pending.length : null, errors: window.__smokeErrs } };
-  window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
+  /*FLOW-STATE*/
+  const send = () => window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
+  if (!opened || !/Windows/.test(navigator.userAgent)) { send(); return; }
+  // Windows: the title bar drawn by the page against the window below it (caption_win.rs); each entry is what the driver compares
+  (async () => {
+    const root = document.documentElement, mx = document.getElementById('win-max');
+    const ask = act => window.__TAURI__.core.invoke('smoke_caption', { act });
+    const until = async f => { for (let i = 0; i < 40; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; };
+    const page = () => { const r = mx.getBoundingClientRect(), k = devicePixelRatio; return [r.left, r.top, r.width, r.height].map(v => Math.round(v * k)); };
+    const c = state.caption = { scale: devicePixelRatio };
+    try {
+      // files given from outside bring the question «Open your data files with mzLab?»: under a dialog the bar has no window on its button, so it is closed first
+      c.closed = [...document.querySelectorAll('dialog[open]')].map(d => { d.close(); return d.id; });
+      for (let i = 0; i < 40 && !(c.window && c.window.at); i++) { if (i) await new Promise(r => setTimeout(r, 50)); c.window = await ask('look'); }
+      const r = mx.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      c.page = page(); c.under = t && (t.id || t.tagName);
+      const was = mx.title;
+      await ask('click'); c.clicked = await until(() => mx.title !== was);
+      await new Promise(r => setTimeout(r, 300)); c.page2 = page(); c.window2 = await ask('look');
+      await ask('click'); c.back = await until(() => mx.title === was);
+      await ask('idle'); c.idle = await until(() => root.classList.contains('desk-idle'));
+      await ask('active'); c.active = await until(() => !root.classList.contains('desk-idle'));
+      c.menu = (await ask('menu')).menu;
+    } catch (e) { c.error = String(e && e.message || e); }
+    send();
+  })();
 })"#;
 
 static DONE: AtomicBool = AtomicBool::new(false);
@@ -114,6 +140,17 @@ pub fn smoke_mark() {
     }
 }
 
+/// Windows, start check only: what the button window of the title bar says once `act` was done to the real window (`caption_win.rs`).
+#[tauri::command]
+pub async fn smoke_caption(app: AppHandle, act: String) -> serde_json::Value {
+    #[cfg(windows)]
+    if report_file().is_some() {
+        return super::caption_cmd::check(app, act).await;
+    }
+    let _ = (app, act);
+    serde_json::Value::Null
+}
+
 /// How many files the check opens (`MZLAB_SMOKE_FILES`, default 1): the probe waits for that many in the side list.
 fn files_wanted() -> usize {
     std::env::var("MZLAB_SMOKE_FILES")
@@ -155,7 +192,8 @@ pub fn apply_web(app: &AppHandle) {
     let Some(base) = web_base() else { return };
     let run = || -> Result<String, update::UpdateError> {
         let data = super::data_dir(app)?;
-        let local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        let mut local = update::local_manifest(&data, &super::embedded_manifest(app))?;
+        local.built = None; // the gate tries any site in any binary, an older one too
         let src = Http::with_base(&base);
         let remote = update::sign::fetch(&src)?;
         update::apply(&data, &local, &remote, super::NATIVE, &src, |_| {})?;
@@ -174,7 +212,7 @@ pub fn apply_web(app: &AppHandle) {
     }
 }
 
-fn report_file() -> Option<PathBuf> {
+pub fn report_file() -> Option<PathBuf> {
     std::env::var_os("MZLAB_SMOKE")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
@@ -183,9 +221,18 @@ fn report_file() -> Option<PathBuf> {
 /// The probe for this run's number of files (the side list also holds the group's box).
 fn probe() -> String {
     let links = std::env::var_os("MZLAB_OPEN_LOG").is_some();
+    let flow = super::smoke_flow::on();
     PROBE
         .replace("FILES", &files_wanted().to_string())
         .replace("LINKS", &links.to_string())
+        .replace(
+            "/*FLOW-RUN*/",
+            if flow { super::smoke_flow::RUN } else { "" },
+        )
+        .replace(
+            "/*FLOW-STATE*/",
+            if flow { super::smoke_flow::STATE } else { "" },
+        )
 }
 
 /// Polls the page ten times a second (the times are read at that grain); a page that never answers is reported by the app itself.
@@ -214,10 +261,16 @@ pub fn start(win: &WebviewWindow) {
     });
 }
 
-/// The page's answer to the probe.
+/// The page's answer to the probe. In a Microsoft Store install the report also says what the update commands answer (tests/store_check.py).
 #[tauri::command]
-pub fn smoke_report(app: AppHandle, ok: bool, state: serde_json::Value) {
+pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value) {
     if report_file().is_some() {
+        if mzlab_desktop::msstore::store_install() {
+            state["updates"] = serde_json::json!([
+                super::update_check(app.clone()).await,
+                super::selfupdate_app::selfupdate_check(app.clone(), false, None).await
+            ]);
+        }
         finish(&app, ok, state);
     }
 }

@@ -1,4 +1,4 @@
-"""Draw summary of one molecule: name, formula, mass, [M+H]+ and [M-H]-, precision, copy menu, fragment preview and the cut. Needs the drawing engine .wasm (wasm-feat/grafo), built by the CI jobs: not in e2e-cambiati."""
+"""Draw summary of one molecule: name, formula, mass, properties, precision, copy menu, fragment preview and the cut. Needs the drawing engine .wasm (wasm-feat/molkit), built by the CI jobs: not in e2e-cambiati."""
 # covers: mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-taglio.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,18 +9,24 @@ from lib import Run, free_port, sync_playwright, wait_for_js
 def molecule(page):
     page.fill("#ex-smi", "Aspirin")
     page.press("#ex-smi", "Enter")
-    page.locator("#ds-ions").wait_for(state="visible", timeout=30000)
+    page.locator("#draw-summary").wait_for(state="visible", timeout=30000)
+    assert not page.is_visible("#ds-ions")
     assert page.inner_text("#ds-name").lower() == "aspirin"
     assert page.text_content("#ds-formula") == "C9H8O4" and page.locator("#ds-formula sub").count() == 3   # counts are subscripts
     assert page.locator("#ds-unit, #ds-source").count() == 0 and not any(w in page.inner_text("#draw-summary") for w in ("rounded exact", "QQQ", "MS1"))   # no label under the mass, no «QQQ MS1»
-    assert page.get_attribute("#ds-mass", "title") and page.locator("#ds-status").is_hidden()   # the unit is the tooltip; «not checked» shows no icon
-    assert page.inner_text("#ds-mass") == "180.0423 Da"
-    assert [page.inner_text("#ds-" + sign) for sign in ("pos", "neg")] == ["181.0495", "179.0350"]
-    # The icon above the tabs says "not checked" until a check ran; the check of the card marks it too.
-    assert page.get_attribute("#ds-status", "data-state") == "check"
-    page.evaluate("document.querySelector('#chk-run').click()")
+    assert page.get_attribute("#ds-mass", "title")
     wait_for_js(page, "document.querySelector('#ds-status').dataset.state === 'ok'", 15000)
+    assert page.locator("#ds-status").is_visible()
+    assert page.locator("#ds-formula + #ds-status").count() == 1
+    assert "Structure checked" not in page.inner_text("#ds-properties")
+    assert page.inner_text("#ds-mass") == "180.0423 Da"
+    assert page.is_visible("#ds-properties")
+    assert page.get_attribute("#ds-status", "title") == page.get_attribute("#ds-status", "aria-label")
+    assert page.locator("#anal-card > summary").is_hidden()
+    page.locator("#anal-pattern svg").first.wait_for(state="visible", timeout=10000)
     assert page.get_attribute("#ds-status", "aria-label") == "No mistakes found in the drawing."
+    assert page.locator("#anal-comp span").count() == 3
+    assert "%" in page.inner_text("#anal-comp")
     page.select_option("#ds-precision", "0")
     assert page.inner_text("#ds-mass") == "180 Da" and page.input_value("#lb-dec") == "0"
     page.select_option("#ds-precision", "4")
@@ -28,7 +34,12 @@ def molecule(page):
     page.locator("#ctx [data-row]").first.wait_for(state="visible")
     assert "SMILES" in page.inner_text("#ctx")
     page.keyboard.press("Escape")
-    page.click("#draw-fragments")
+    cutters = page.frame_locator("#kframe").locator("[data-palette]").first
+    cutters.press("Enter")
+    wait_for_js(page, "!document.querySelector('#cut-grp').hidden", 5000)
+    assert not page.is_visible("#cut-grp"), "nothing to say yet: the panel does not move"
+    if page.get_attribute("#cut-line", "aria-pressed") == "true":
+        cutters.press("Enter")
     page.evaluate("""() => {
         window.drawTest = document.querySelector('#kframe').contentWindow.ketcher;
         const editor = drawTest.editor;
@@ -40,10 +51,12 @@ def molecule(page):
     page.click("#ds-all")
     page.get_by_text("Bond cleavages", exact=True).first.wait_for(state="visible")
     page.keyboard.press("Escape")
+    page.click("#draw-reactivity")
     page.click("#draw-structure")
-    page.click("#draw-fragments")
-    if not page.is_visible("#cut-line"):
-        page.click("#cut-card .rq-tg")
+    assert not page.is_visible("#cut-grp")
+    cutters.press("Enter")
+    cutters.press("Enter")
+    assert not page.is_visible("#cut-line") and not page.is_visible("#cut-mode"), "the options of the tool stay in its menu"
     before = page.evaluate("drawTest.editor.struct().bonds.size")
     page.click("#ds-apply", timeout=6000)
     page.wait_for_function("n => drawTest.editor.struct().bonds.size === n - 1", arg=before, timeout=6000)

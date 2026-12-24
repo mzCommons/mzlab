@@ -14,7 +14,7 @@ COMMANDS.handler("files.view", {
     rows.map((/** @type {any[]} */ r) => r[0]).filter((/** @type {string} */ n) => E.files.some((/** @type {any} */ f) => f.file === n)).forEach((/** @type {string} */ n, /** @type {number} */ i) => {      // the order back, one move at a time (reorderFiles renumbers the panels)
       if (E.files[i].file !== n) { const j = E.files.findIndex((/** @type {any} */ f) => f.file === n); reorderFiles(E.files[j].k, E.files[i].k, true); }
     });
-    cleanupOrphanPanels();
+    HIDDEN.keep(cleanupOrphanPanels);
     const id = (/** @type {number} */ was) => HISTORY ? HISTORY.idNow(was) : was;      // closed and opened again since this step: the panel of now, not a second copy
     let made = false;
     panels.forEach((/** @type {any[]} */ [was, rec]) => {
@@ -27,14 +27,31 @@ COMMANDS.handler("files.view", {
   },
 });
 /** @param {() => void} fn */
-const fileViewNow = fn => { const had = E.files.filter(f => f.vis); fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); };
+const fileViewNow = fn => { const had = E.files.filter(f => f.vis); HIDDEN.keep(() => { fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); }); HIDDEN.back(); };
 /** @param {() => void} fn */
 const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
   fileViewDo(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
-  renderFileList(); renderNav(); redrawAll(); uiSave();
+  renderFileList.now(); renderNav(); redrawAll(); uiSave();
 };
+/** The box of a group with only some files shown is neither on nor off: a closed group says it too. @param {any} x */
+const groupBox = x => { x.indeterminate = !x.checked && E.files.some(f => !f.gone && f.vis && grpOf(f) === x.dataset.g); };
+/** Toggle one file checkbox in place (row, siblings, enclosing group checkbox, plots); falls back to a full redraw when other rows or panels change. @param {CampoDati} x */
+function toggleFileBox(x) {
+  const f0 = E.files[+x.dataset.k]; if (!f0) return;
+  const sibs = sibsOf(f0), sibSet = new Set(sibs), prev = E.files.map(f => !!f.vis), prevP = E.panels.length;
+  fileViewDo(() => sibs.forEach(f => { f.vis = x.checked; }));
+  if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
+  syncBrowse();      // first of all: the active file may be another one now, and the picker and its row say it
+  if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
+  const host = Q("#flst"), grps = new Set();
+  sibs.forEach(f => { const c = /** @type {HTMLInputElement | null} */ (host?.querySelector(`input[data-k="${f.k}"]`)); if (c) { c.checked = !!f.vis; const g = c.closest(".grp-files"); if (g) grps.add(g); } });
+  grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); groupBox(all); } });
+  renderNav();
+  host?.querySelectorAll(".fl[data-k]").forEach(el => { const on = /** @type {HTMLElement} */ (el).dataset.k === String(E.cur); if (el.classList.contains("cur") !== on) { el.classList.toggle("cur", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); } });
+  syncWorkEmpty(); redrawAll(); uiSave();      // no «filelist»: the list has the same files; who reads the ticks follows the change of the box
+}
 // "show only this file" also goes to the tab of the file, opens its panels and frees the zoom: all of it is one step
 COMMANDS.handler("files.solo", {
   read: () => JSON.stringify([COMMANDS.handlerOf("files.view").read(COMMANDS.GLOBAL), E.tab, E.files[E.cur]?.file ?? null]),
@@ -44,7 +61,7 @@ COMMANDS.handler("files.solo", {
     const k = E.files.findIndex((/** @type {any} */ f) => f.file === cur && !f.gone); if (k >= 0) STATO.file(k, "file");
     const kept = new Map([...then].map(([id, rec]) => [HISTORY ? HISTORY.idNow(id) : id, rec]));
     E.panels.slice().forEach((/** @type {any} */ q) => { const rec = kept.get(q.id); if (!rec) closePanel(q); else { q.zoom = rec.zoom ?? null; q.zoomY = rec.zoomY ?? null; } });
-    relayout(); fitHost(); renderFileList(); renderNav(); redrawAll();
+    relayout(); fitHost(); renderFileList.now(); renderNav(); redrawAll();
   },
 });
 function soloFile(/** @type {any} */ f0) {
@@ -56,7 +73,7 @@ function soloNow(/** @type {any} */ f0) {
   // the panels area shows before the layout is built, so the panels take its real width (not the estimate of hostWidth)
   syncWork();
   STATO.file(f0.k, "file"); if (f0.kind !== E.tab) setTab(f0.kind, false, "file");
-  cleanupOrphanPanels(); ensureLayout(); ms2Follow(f0); renderFileList(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f0.kind);
+  cleanupOrphanPanels(); ensureLayout(); ms2Follow(f0); renderFileList.now(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f0.kind);
 }
 // Keep one snapshot per removal, including a batch: after its first file leaves,
 // a spectrum can temporarily move to a different file before it closes.
@@ -80,11 +97,12 @@ function filePanelUndo() {
 }
 // The three steps of taking one file out: take (hide it), back (undo) and free (release its copy in OPFS and its indexes, only in the browser, when the notice closes without an undo).
 function fileRemoval(/** @type {any} */ f) {
+  const me = {};      // the removal the file is out for (f.out): the timer of an older one, ended by adding the file back, must not free it
   // the panels and the current file are kept as objects, not indexes: a file freed meanwhile shifts the indexes (reindexAfterFree)
   const was = { vis: f.vis, cur: E.cur === f.k, ps: E.panels.filter(q => q.k === f.k && q.type !== "xic") };
   const src = (/** @type {any} */ g) => (g.file || "").split("#")[0];
   const show = () => {
-    paintFiles(); renderFileList(); renderNav();
+    paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();
   };
@@ -97,7 +115,7 @@ function fileRemoval(/** @type {any} */ f) {
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
   const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
     panels = batch.panels ??= filePanelUndo();
-    f.gone = true; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
+    f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
     E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
     if (E.cur === f.k) STATO.file((tabFiles()[0] || { k: 0 }).k, "file-removed");
@@ -114,12 +132,17 @@ function fileRemoval(/** @type {any} */ f) {
     if (!quiet) show();
   };
   const free = (quiet = false) => {
-    if (!(window.MZLAB_BROWSER && f.gone && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
-    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { /* not in the browser store: nothing to free */ });
+    if (!(window.MZLAB_BROWSER && f.gone && f.out === me && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
+    f.freeing = true;
+    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { f.freeing = false; /* not in the browser store: nothing to free */ });
   };
   return { take, back, free };
 }
 let _reindex = Promise.resolve();
+let _freed = Promise.resolve();
+/** Runs the free of a removal whose undo has expired. upload() waits for it (filesFreed): a file added in that moment would take back the copy that is going away. @param {() => Promise<any>} fn */
+const freeRemoved = fn => { const go = fn().then(reindexAfterFree); return _freed = Promise.all([_freed, go]).then(() => {}, () => {}); };
+const filesFreed = () => _freed;
 /** api/remove takes the file out of the engine session, whose indexes shift: the entries of E.files (the same objects, so another removal still waiting for its undo keeps working) take the new indexes and every panel index follows its file name, as bootSession0 does for a new session. One at a time, so two frees never apply an older session over a newer one. */
 function reindexAfterFree() {
   const one = async () => {
@@ -130,7 +153,7 @@ function reindexAfterFree() {
     files.forEach((/** @type {any} */ g, /** @type {number} */ k) => { g.k = k; });
     S.sess = sess; E.files = files; E.key = JSON.stringify(sess.map((/** @type {any} */ s) => s.file));
     FILEIDX.forget(); FILEIDX.follow(oldNames, files);
-    paintFiles(); renderFileList(); renderNav();
+    paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();
   };
@@ -140,7 +163,7 @@ function reindexAfterFree() {
 function removeFile(/** @type {any} */ f) {
   const r = fileRemoval(f); r.take();
   // no `tab`: the list holds the files of every tab, so the removal is undone from whichever tab is on screen
-  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => r.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: f.label, data: f.label, undo: r.back, redo: r.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(r.free) : null });
   else r.free();
 }
 /** The rows of the loading table that are read but not open: waiting in the queue of OPENNOW, set aside («Choose», ×) or of the other world. */
@@ -175,7 +198,7 @@ function removeSourceRow(/** @type {FileRiga} */ r) {
   if (open.length === 1) return removeFile(open[0]);
   if (open.length > 1) return removeAllFiles(open, r.name);
   const x = rowRemoval(r); x.take();
-  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => x.free().then(reindexAfterFree) : null });
+  if (HISTORY) HISTORY.removed({ what: r.name, data: r.name, undo: x.back, redo: x.take, expires: window.MZLAB_BROWSER ? () => freeRemoved(x.free) : null });
   else x.free();
   renderFiles();
 }
@@ -196,7 +219,7 @@ function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string
   // removed from a hidden side bar (palette, shortcut): bring it back so the notice and the empty list are in view
   if (window.BARRA && BARRA.isDataView() && !BARRA.open) BARRA.show("file");
   const undo = () => [...rs].reverse().forEach((r, i) => r.back(i < rs.length - 1));      // only the last step repaints
-  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => Promise.all(rs.map(r => r.free(true))).then(() => { renderFiles(); return reindexAfterFree(); }) : null });
+  if (HISTORY) HISTORY.removed({ what: what ?? I18N.t("files.removeAll.what", { n: rs.length }), data: String(rs.length), undo, redo: take, expires: window.MZLAB_BROWSER ? () => freeRemoved(() => Promise.all(rs.map(r => r.free(true))).then(() => renderFiles())) : null });
   else rs.forEach(r => r.free());
 }
 /** The × of a row: a file listed as one row (DDA, DIA) goes with all its parts, one Undo for them. */
@@ -285,7 +308,7 @@ function pickTrace(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type
   const a = p._a; if (!a || !a.sr || a.sr.length < 2 || a.cas || a.stk) return;
   let best = null, bd = 14;
   a.sr.forEach(r => { const f = E.files[r.k]; if (!f || !scanFiles([f]).length || !f.vis) return; const d = Math.abs(a.Y(r.ys[nearIdx(r.x, x)]) - py); if (d < bd) { bd = d; best = r.k; } });
-  if (best != null && best !== E.cur) { E.panels.forEach(s => { if (s.type === "spec" && s.link === p.id) s.kSet = false; }); STATO.file(best, "file"); renderFileList(); renderNav(); uiSave(); }
+  if (best != null && best !== E.cur) { E.panels.forEach(s => { if (s.type === "spec" && s.link === p.id) s.kSet = false; }); STATO.file(best, "file"); renderFileList.now(); renderNav(); uiSave(); }
 }
 /** Makes file k the active one (ticked if it was not); with one file shown, the new one replaces it (the arrows and the chooser of the bar). */
 function activeFile(k) {
@@ -295,7 +318,7 @@ function activeFile(k) {
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);
   if (f.kind !== E.tab) setTab(f.kind, false, "file");
-  cleanupOrphanPanels(); ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave();
+  HIDDEN.keep(cleanupOrphanPanels); HIDDEN.back(); ensureLayout(); renderFileList.now(); renderNav(); redrawAll(); uiSave();
 }
 /** ‹ ›: the next file of the tab, among the ticked ones when several are shown. */
 function goFile(d) {
@@ -314,7 +337,7 @@ function migrateBrowse(/** @type {any} */ u) {
 // the files of the side list: the bench lists only the experiments with spectra (its MRM files have their own list)
 const flSide = () => E.files.filter(x => !x.gone && (lrTog() || (ESP.voce(x.kind) || { spettri: true }).spettri));
 const ugFiles = (/** @type {string} */ n) => E.files.filter(x => !x.gone && x.ugrp === n);
-const ugSet = (/** @type {any[]} */ fs, /** @type {string} */ v) => { fileViewDo(() => { fs.forEach(x => { x.ugrp = v || undefined; }); E.ugBy = { by: "custom" }; }); renderFileList(); uiSave(); };
+const ugSet = (/** @type {any[]} */ fs, /** @type {string} */ v) => { fileViewDo(() => { fs.forEach(x => { x.ugrp = v || undefined; }); E.ugBy = { by: "custom" }; }); renderFileList.now(); uiSave(); };
 // the physical files ticked in the list (a DDA file brings both its parts)
 const ugBases = () => new Set(flSide().filter(x => x.vis).map(x => fileBase(x.file)));
 function groupFiles() {
@@ -350,15 +373,24 @@ function ugHead(/** @type {{ g: string, fs: any[] }} */ G, /** @type {boolean} *
   return `<div class="fgh" data-gt="${EH(G.g)}" data-ug="${EH(n)}" style="cursor:pointer"><input type="checkbox" class="gall" data-g="${EH(G.g)}" ${G.fs.every(f => f.vis) ? "checked" : ""} title="${I18N.t("files.showHideGroup")}" aria-label="${I18N.t("files.showHideGroup")}"><span class="chv${open ? " on" : ""}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${EH(I18N.t("files.ugrp.toggle", { g: n }))}"></span><span>${EH(n)}</span><em>${G.fs.length}</em></div>`;
 }
 /** Side bar width that holds the longest file name (label + box, colour square and padding); the default width when no file is open. */
+const _nameW = { font: "", nmFont: "", key: "", loads: 0, w: /** @type {Map<string, number>} */ (new Map()) };      // the measured names, for the font they were measured in
 let _nameCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
+globalThis.document?.fonts?.addEventListener?.("loadingdone", () => { _nameW.loads++; _nameW.w.clear(); });
+/** What the font of the names depends on: the text size of Settings, the window (CSS of narrow screens), the fonts loaded. The same key: a width measured before still holds. */
+const fontKey = () => `${/** @type {any} */ (window).QTZ || 1}|${innerWidth}|${_nameW.loads}`;
 function namesWidth(/** @type {number} */ dflt) {
-  let names = E.files.filter((/** @type {any} */ f) => !f.gone).map((/** @type {any} */ f) => String(f.label || ""));
-  // while the files are being opened the panel already has its final width: the labels are the ticked file names without extension
-  if (!names.length && S.opening) names = ST.files.filter(usable).map((/** @type {FileRiga} */ f) => f.name.replace(/\.[^.]+$/, ""));
-  if (!names.length) return dflt;
-  const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), nm = document.querySelector("#flst .nm");
-  g.font = nm ? getComputedStyle(nm).font : "600 13px system-ui, sans-serif";
-  return Math.ceil(maxOf(names.map(n => g.measureText(n).width)) + 110);
+  let n = 0, best = 0; for (let i = 0; i < E.files.length; i++) if (!E.files[i].gone) n++;
+  const open = !n && S.opening ? ST.files.filter(usable) : null;
+  if (!n && !open?.length) return dflt;
+  const g = (_nameCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")));
+  const key = fontKey(), nm = _nameW.key === key ? null : document.querySelector("#flst .nm");      // one reading of the style for each key: it makes the page lay out every row
+  if (nm) { _nameW.key = key; _nameW.nmFont = getComputedStyle(nm).font; }
+  g.font = _nameW.nmFont || "600 13px system-ui, sans-serif";
+  if (_nameW.font !== g.font) { _nameW.font = g.font; _nameW.w.clear(); }
+  const take = (/** @type {string} */ s) => { let w = _nameW.w.get(s); if (w === undefined) _nameW.w.set(s, w = g.measureText(s).width); if (w > best) best = w; };
+  if (open) for (let i = 0; i < open.length; i++) take(open[i].name.replace(/\.[^.]+$/, ""));
+  else for (let i = 0; i < E.files.length; i++) if (!E.files[i].gone) take(String(E.files[i].label || ""));
+  return Math.ceil(best + 110);
 }
 
 // index of the file opened first: the first one that is not a blank (the list order stays), the first of all when every file is a blank
@@ -373,7 +405,7 @@ const noExt = (/** @type {string} */ s) => String(s).replace(/\.(mzml|mzxml|wiff
 const uniqueLabels = (/** @type {{ label: string }[]} */ fs) => { const n = /** @type {Record<string, number>} */ ({}); fs.forEach(f => { n[f.label] = (n[f.label] || 0) + 1; if (n[f.label] > 1) f.label += " (" + n[f.label] + ")"; }); };
 const noFullScan = (/** @type {string} */ label, /** @type {any} */ dda) => dda ? String(label).replace(/ · Full Scan(?=[+−-]?$)/, "") : label;
 // the name the engine adds to a part of a mixed file (« · Full Scan», « · DDA», « · MS2», « · Precursor ion»...) is left out of a list row: the group header already says the mode
-const noPart = (/** @type {string} */ label) => String(label).replace(/ · (?:Full Scan|DDA|MRM|MS\d|Precursor ion|Neutral loss|Neutral gain|EMC|TDF|ER)(?=[+−-]?$)/, "");
+const noPart = (/** @type {string} */ label) => String(label).replace(/ · (?:Full Scan|DDA|MRM|MS\d|Precursor ion|Neutral loss|Neutral gain|EMC|TDF|ER|Lock mass)(?=[+−-]?$)/, "");
 
 // the live spectrum of a chromatogram shows the file the user picked in the list (unless the spectrum's own file menu was used)
 function followSpectra(/** @type {any} */ f) {
@@ -406,47 +438,27 @@ function bindFileReorder() {
     el.addEventListener("dragstart", () => { if (touchTimer) { clearTimeout(touchTimer); touchTimer = null; } });
 
     el.onpointermove = (/** @type {PointerEvent} */ e) => {
-      if (!touchDragging && touchTimer) {
-        if (Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 8) {
-          clearTimeout(touchTimer);
-          touchTimer = null;
-        }
-      }
+      if (!touchDragging && touchTimer && Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY) > 8) { clearTimeout(touchTimer); touchTimer = null; }
       if (touchDragging != null) {
         if (window.GDND && GDND.move(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("drop-before", "drop-after")); return; }
         const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
-        document.querySelectorAll("#flst .fl").forEach(f => {
-          if (f !== target) f.classList.remove("drop-before", "drop-after");
-        });
+        document.querySelectorAll("#flst .fl").forEach(f => { if (f !== target) f.classList.remove("drop-before", "drop-after"); });
         if (target && target !== el) {
-          const rect = target.getBoundingClientRect();
-          if (e.clientY < rect.top + rect.height / 2) {
-            target.classList.add("drop-before");
-            target.classList.remove("drop-after");
-          } else {
-            target.classList.add("drop-after");
-            target.classList.remove("drop-before");
-          }
+          const rect = target.getBoundingClientRect(), before = e.clientY < rect.top + rect.height / 2;
+          target.classList.toggle("drop-before", before); target.classList.toggle("drop-after", !before);
         }
       }
     };
-
     const endTouch = (/** @type {PointerEvent} */ e) => {
-      if (touchTimer) {
-        clearTimeout(touchTimer);
-        touchTimer = null;
-      }
+      if (touchTimer) { clearTimeout(touchTimer); touchTimer = null; }
       if (touchDragging != null) {
-        const fromK = touchDragging;
-        touchDragging = null;
+        const fromK = touchDragging; touchDragging = null;
         try { el.releasePointerCapture(e.pointerId); } catch (_) { /* capture already released with the pointer */ }
         if (e.type === "pointerup" && window.GDND && GDND.end(e.clientY)) { document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after")); return; }
         const target = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(e.clientX, e.clientY)?.closest(".fl[data-k]:not(.pr)"));
         const isBefore = target?.classList.contains("drop-before");
         document.querySelectorAll("#flst .fl").forEach(f => f.classList.remove("fl-dragging", "drop-before", "drop-after"));
-        if (target && +(/** @type {string} */ (target.dataset.k)) !== fromK) {
-          reorderFiles(fromK, +(/** @type {string} */ (target.dataset.k)), isBefore);
-        }
+        if (target && +(/** @type {string} */ (target.dataset.k)) !== fromK) reorderFiles(fromK, +(/** @type {string} */ (target.dataset.k)), isBefore);
       }
     };
     el.onpointerup = endTouch;
@@ -464,22 +476,24 @@ function partsText(/** @type {string} */ file) {
 
 // a file the engine indexed itself (an mzML, a .raw) with something missing or damaged: the same words as its row of the loading. No link: a cut copy is to be copied again, not donated
 function lossChip(/** @type {string} */ file) {
-  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file);
-  if (!n) return "";
+  const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
+  if (!n && !lr?.broken?.(file)) return "";
   const row = lr.files.get(file) || {}, read = row.n_spectra || row.scans || 0, note = lr.noteKey(file), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
-  const txt = note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
+  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
   const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }
 
 // a file the reader understood only in part: a short chip, the count in the tooltip (the conversion table says the rest, with «Donate this file»)
 function partialChip(/** @type {FileAperto} */ f) {
-  const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(f.file);
-  if (!n) return lossChip(f.file);
-  const got = window.LETTORI_MOD.read.get(f.file) || 0, pct = got ? Math.round(got * 1000 / (got + n)) / 10 : 0;   // the percent needs the scans read: without them the chip only says "in part"
-  const txt = got ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }) + partsText(f.file));
+  const file = f.file.split("#")[0];      // the items of a mixed run (full scan and MS2) are parts of one file
+  const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(file);
+  if (!n || window.LETTORI_MOD.causes.get(file)) return lossChip(file);      // a damaged archive is to be copied again, not donated
+  const got = window.LETTORI_MOD.read.get(file) || 0, pct = got ? Math.round(got * 1000 / (got + n)) / 10 : 0;   // the percent needs the scans read: without them the chip only says "in part"
+  const note = /** @type {any} */ (window).MZLAB_LR?.noteKey(file) || "";
+  const txt = got && !note ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t(note || "files.row.partial.tip", { n: I18N.fix(n, 0), read: I18N.fix(got, 0), declared: I18N.fix(got + n, 0) }) + partsText(file));
   // the chip is the «Donate this file» link: the public form, filled with the format only (diagnosi.js offerta)
-  const url = typeof DIAG !== "undefined" && DIAG.offerta({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})$/.exec(f.file) || ["", "?"])[1].toLowerCase() } }, window.MZLAB_VERSION, "partial");
+  const url = typeof DIAG !== "undefined" && DIAG.offerta({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})$/.exec(file) || ["", "?"])[1].toLowerCase() } }, window.MZLAB_VERSION, "partial");
   return url ? `<a class="ftag lnk" data-partial="${n}" href="${EH(url)}" target="_blank" rel="noopener" title="${tip}">${txt}</a>` : `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}">${txt}</abbr>`;
 }
 
@@ -495,7 +509,7 @@ function fileRowRenderer(fileInfo) {
     const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
     const show = I18N.t("files.showHide") + " " + name;
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">
-      <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color || "")}" aria-label="${EH(show)}" data-tip="${EH(pol ? show + " · " + pol : show)}"${pol ? ` aria-description="${EH(pol)}"` : ""}>
+      <input type="checkbox" data-k="${f.k}" ${f.vis ? "checked" : ""} style="--fc:${EH(f.color)};--fc-on:${fcOn(f.color || "")}" aria-label="${EH(show)}" data-tip="${EH(pol ? show + " · " + pol : show)}"${pol ? ` aria-description="${EH(pol)}"` : ""}>${lineMark(f)}
       ${fileInfo(f, !!hasPr, prOpen, sign)}
       <button type="button" class="fl-x" data-rm="${f.k}" aria-label="${EH(I18N.t("files.row.remove", { name }))}" title="${EH(I18N.t("files.row.remove", { name }))}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       ${hasPr ? `<div class="pr-container" style="padding-left:22px;width:100%;box-sizing:border-box;margin-top:2px;${prOpen ? "" : "display:none;"}">` +

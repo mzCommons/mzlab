@@ -31,6 +31,20 @@ fn tab_separated_cells_work_too_and_a_text_without_the_title_gives_none() {
 }
 
 #[test]
+fn an_entry_without_its_last_cell_does_not_end_the_table() {
+    // tabs, and bars without a closing bar: the last cell of the first entry is empty
+    let tab = "INCLUSION LIST\nMass [m/z]\tStart [min]\tComment\n100.5\t1\t\n200.5\t2\tsecond\n";
+    let bar =
+        "INCLUSION LIST\nMass [m/z] | Start [min] | Comment\n100.5 | 1 |\n200.5 | 2 | second\n";
+    for t in [tab, bar] {
+        let l = parse(t).expect("a list");
+        assert_eq!(l.iter().map(|e| e.mz).collect::<Vec<_>>(), [100.5, 200.5]);
+        assert!(l[0].name.is_empty());
+        assert_eq!(l[1].name, "second");
+    }
+}
+
+#[test]
 fn a_cell_that_is_not_a_number_ends_the_table() {
     let t = "INCLUSION LIST\n| Mass |\n| 100 |\n| text |\n| 200 |\n";
     assert_eq!(parse(t).map(|l| l.len()), Some(1));

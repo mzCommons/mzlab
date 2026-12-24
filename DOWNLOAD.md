@@ -5,7 +5,7 @@ mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/
 ## Desktop app
 - **Windows, Intel or AMD**: `mzLab-<version>-Windows.exe`
 - **Windows on ARM** (Snapdragon PCs): `mzLab-<version>-Windows-ARM64.exe` (native; the file above also works there, only slower)
-- **Windows, Intel or AMD, no internet on that PC**: `mzLab-<version>-Windows-offline.exe` (releases after 1.3.0), see [below](#no-internet-on-that-computer)
+- **Windows, Intel or AMD, no internet on that PC**: `mzLab-<version>-Windows-offline.exe` (from release 1.3.0), see [below](#no-internet-on-that-computer)
 - **Mac, Apple silicon and Intel**: `mzLab-<version>-Mac.dmg` (one file for both chips)
 - **Linux, Intel or AMD (x86_64)**: `mzLab-<version>-Linux.AppImage` or `mzLab-<version>-Linux.deb`
 - **Linux ARM64**: no app yet, use the browser version or the command line
@@ -15,7 +15,7 @@ Download `SHA256SUMS` from the same release. Then [check your file](#check-the-d
 When a release includes a build attestation, you can also check its origin with the GitHub CLI. Replace `FILE` with the downloaded filename in `gh attestation verify "FILE" --repo mzCommons/mzlab`.
 
 ## Command line
-On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it.
+On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it. If the release lists a compressed copy, take that one, it is less than half the size: `.gz` on Linux and macOS (unpack it with `gunzip FILE.gz`), `.zip` on Windows.
 
 On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
 
@@ -52,11 +52,14 @@ If the hashes differ, stop. Download the file and checksums again from the same 
 
 ## Open the app on a Mac (unsigned)
 
-1. Open the verified `.dmg` and drag mzLab into **Applications**.
-2. Open mzLab. On older versions of macOS, you can **right-click** the app and choose **Open**.
-3. For an unidentified developer warning, use **System Settings > Privacy & Security > Open Anyway** only if you trust the download and your organization permits it.
+mzLab has no Apple signature yet, so macOS blocks the first start. Do these steps only for a file from the official release page.
 
-If macOS reports damage or malware, stop. Do not remove quarantine with `xattr -dr com.apple.quarantine` to bypass that warning.
+1. Compare the checksum of the `.dmg` with `SHA256SUMS`, as described above. If it differs, stop.
+2. Open the `.dmg` and drag mzLab into **Applications**.
+3. Open mzLab. If macOS blocks it, go to **System Settings > Privacy & Security** and choose **Open Anyway**. On macOS 14 or earlier you can also **right-click** the app and choose **Open**.
+4. If macOS says that the app **is damaged** and the checksum was right, the cause is the missing signature. Run this command in Terminal, then open mzLab again: `xattr -dr com.apple.quarantine /Applications/mzLab.app`. It removes the download mark from mzLab only.
+
+If macOS says that the app contains malware or will damage your computer, stop, move it to the Trash and [report it](https://github.com/mzCommons/mzlab/security/advisories/new). On a computer of your organization, ask its administrator first.
 
 ## Windows and Linux
 

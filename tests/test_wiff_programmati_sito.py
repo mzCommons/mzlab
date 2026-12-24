@@ -19,7 +19,7 @@ WASM = ROOT / "target/wasm32-unknown-unknown/release"
 @pytest.fixture(scope="module")
 def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("programmati")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex-cold")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "eng"), str(WASM / "mzlab_wasm.wasm"))
     with_sciex(d)   # the engine has no .wiff reader: the `sciex` module opens the pair
@@ -64,6 +64,14 @@ def test_the_index_of_sparse_blocks_comes_from_the_module(work):
     p = subprocess.run(["node", str(ROOT / "tests" / "mzidx_nativo_node.js"), str(work / "eng"), str(work / "eng.mzidx"), "0", "programmati.wiff", *map(str, pair(work))],
                        cwd=ROOT, capture_output=True, encoding="utf-8")
     assert p.returncode == 0 and "sparse MRM block" not in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])
+
+
+def test_a_window_for_each_transition_is_read_by_the_module_too(work):
+    mod, cli = module_and_cli(work, "programmati_prolungati")
+    assert mod == cli
+    mod, cli = module_and_cli(work, "programmati_finestre")
+    assert mod == cli
+    assert b" rt=0.5468 window=40 " in cli and b" rt=1.5312 window=130 " in cli
 
 
 def test_sparse_blocks_without_a_scheduled_method_go_to_the_module_too(work):

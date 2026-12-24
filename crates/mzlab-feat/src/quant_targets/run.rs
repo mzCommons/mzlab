@@ -11,8 +11,10 @@ use mzlab_core::routes::Routes;
 use super::gates;
 use super::ions::{self, RowIons};
 use super::offsets::{groups, offsets, reference, GroupOffset};
+use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
-use super::rtref::{hints, measure, rt_choices, rt_reference, Hint, RtShift};
+use super::ratio::{self, Pairs};
+use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
 
@@ -48,10 +50,12 @@ impl Row {
                 .any(|f| matches!(*f, "no_scans" | "no_peak" | "below_threshold" | "bad_shape"))
     }
 
-    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged) or
-    /// `absent` (no peak in the window, or no scan). No value is gap-filled, so there is no `filled` state.
+    /// The state of the value: `detected`, `forced` (a peak under `min_sn` or the shape minimum, its numbers kept and flagged),
+    /// `absent` (the file has the window and no peak in it) or `na` (no scan there: nothing was measured). No value is gap-filled, so there is
+    /// no `filled` state.
     pub fn state(&self) -> &'static str {
         match (&self.hit, self.detected()) {
+            (None, _) if self.flags.contains(&"no_scans") => "na",
             (None, _) => "absent",
             (Some(_), true) => "detected",
             (Some(_), false) => "forced",
@@ -81,35 +85,6 @@ pub(crate) struct Choice {
     pub reason: String,
 }
 
-/// What a run made: the long table (CSV), the log (`quant-targets-log/1`) and the warning keys; `json` writes the same rows as
-/// `quant-targets/1` from the rows themselves.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Outcome {
-    pub csv: String,
-    pub log: String,
-    pub warnings: Vec<String>,
-    pub hints: Vec<Hint>,
-    rows: Vec<Row>,
-    names: Vec<String>,
-    targets: Vec<Target>,
-    rt_on: bool,
-    ions_on: bool,
-}
-
-impl Outcome {
-    /// The rows and the log as `quant-targets/1`.
-    pub fn json(&self) -> String {
-        text::json(
-            &self.rows,
-            &self.names,
-            &self.targets,
-            &self.log,
-            self.rt_on,
-            self.ions_on,
-        )
-    }
-}
-
 /// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too). The one call
 /// of the module: the table and the reference row both go through it.
 #[inline(never)]
@@ -130,6 +105,15 @@ fn integrate(
     shift: f64,
 ) -> (Option<Hit>, usize, usize, bool) {
     peak_in(rt, y, ((t.rt_min + shift).max(0.0), t.rt_max + shift), p)
+}
+
+/// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
+/// and the last scan. A run cut or stopped before the target did not measure it.
+fn measured(rt: &[f64], (a, b): (f64, f64)) -> bool {
+    let mid = (a + b) / 2.0;
+    rt.iter().any(|x| (a..=b).contains(x))
+        && rt.first().is_some_and(|x| *x <= mid)
+        && rt.last().is_some_and(|x| *x >= mid)
 }
 
 /// The flags of a row from its hit (`in_blank` comes after every file).
@@ -178,9 +162,14 @@ fn row_of(
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
         };
     };
-    let y: Vec<f64> = col.iter().map(|&v| round(v, 1)).collect();
+    let y = mzlab_core::smallint::rounded(col);
     let (hit, peaks, half, edge) = integrate(rt, &y, target, p, rt_shift);
-    let flags = flags(&hit, edge, p);
+    let window = (target.rt_min + rt_shift, target.rt_max + rt_shift);
+    let flags = if hit.is_none() && !measured(rt, window) {
+        vec!["no_scans"]
+    } else {
+        flags(&hit, edge, p)
+    };
     let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, &y));
     Row {
         file: k,
@@ -234,10 +223,11 @@ fn one_file<R: ReadAt>(
             let centres: Vec<f64> = chunk.iter().map(|&i| targets[i].mz).collect();
             // the memo of the previous chunk is dropped first, so one matrix at a time is held
             routes.forget_sweep();
-            let m = routes.sweep_matrix(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
-            let rt: Vec<f64> = m.rt.iter().map(|&x| round(x, 4)).collect();
+            let m = routes.sweep_by_type(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
             for (c, &i) in chunk.iter().enumerate() {
-                let col = (!rt.is_empty()).then(|| &m.y[c][..]);
+                let (rt, y) = m.column(c);
+                let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
+                let col = (!m.is_empty()).then_some(&y[..]);
                 let row = row_of(
                     k,
                     i,
@@ -268,6 +258,9 @@ pub struct Job {
     choices: Vec<Choice>,
     warnings: Vec<String>,
     workers: usize,
+    /// The quantifier of each qualifier of the list and the files that are standards.
+    pairs: Pairs,
+    standard: Vec<bool>,
     /// The reference row of `rt_ref` and the RT it is expected at (`None`: off, or no reference row).
     rt_ref: Option<(usize, f64)>,
 }
@@ -297,6 +290,11 @@ pub fn prepare(names: &[String], targets: &[u8], params: &[(String, Value)]) -> 
     let blank: Vec<bool> = names.iter().map(|n| p.is_blank(n)).collect();
     if !p.blank_pattern.trim().is_empty() && !blank.contains(&true) {
         warn("warn.quant.targets.noBlank", &mut warnings);
+    }
+    let pairs = ratio::pairs(&targets)?;
+    let standard: Vec<bool> = names.iter().map(|n| p.is_standard(n)).collect();
+    if !p.standards.trim().is_empty() && !standard.contains(&true) {
+        warn("warn.quant.targets.noStandard", &mut warnings);
     }
     if p.offset == OffsetMode::Auto {
         for pol in groups(&targets) {
@@ -347,6 +345,8 @@ pub fn prepare(names: &[String], targets: &[u8], params: &[(String, Value)]) -> 
         choices,
         warnings,
         workers: 1,
+        pairs,
+        standard,
         rt_ref,
     })
 }
@@ -358,9 +358,28 @@ impl Job {
         self
     }
 
+    /// The files that are standards, by position, in place of the ones `standards` names.
+    pub fn with_standards(mut self, standard: Vec<bool>) -> Self {
+        self.standard = standard;
+        self
+    }
+
+    /// Whether the list says which ions belong to one compound, so the run gives ion ratios.
+    pub fn has_ratios(&self) -> bool {
+        self.pairs.is_some()
+    }
+
     /// How many files the run has.
     pub fn files(&self) -> usize {
         self.names.len()
+    }
+    /// Whether `name` matches `blank_pattern` (`Params::is_blank`).
+    pub fn is_blank(&self, name: &str) -> bool {
+        self.p.is_blank(name)
+    }
+    /// Whether `name` matches `standards` (`Params::is_standard`).
+    pub fn is_standard(&self, name: &str) -> bool {
+        self.p.is_standard(name)
     }
 
     /// The pass over file `k` (its index `idx`): the offset of every polarity group, then one sweep per group.
@@ -436,6 +455,7 @@ impl Job {
                 r.flags.push("in_blank");
             }
         }
+        let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log
         let hints = hints(&self.p, &self.targets, &rows, &self.blank);
         Outcome {
@@ -446,6 +466,7 @@ impl Job {
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
                 self.p.ions,
+                ratios.as_deref(),
             ),
             log: text::log(
                 &self.p,
@@ -462,6 +483,8 @@ impl Job {
             targets: self.targets.clone(),
             rt_on: self.p.rt_ref != RtRef::Off,
             ions_on: self.p.ions,
+            pairs: self.pairs.clone().unwrap_or_default(),
+            ratios,
         }
     }
 }
@@ -485,6 +508,7 @@ pub fn run<R: ReadAt>(
 pub fn plan(names: &[String], targets: &[u8], params: &[(String, Value)]) -> Result<String> {
     let p = Params::of(params)?;
     let targets = parse(targets)?;
+    ratio::pairs(&targets)?;
     if names.is_empty() {
         return Err(Error::new("err.quant.targets.noFiles"));
     }

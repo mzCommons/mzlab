@@ -4,6 +4,7 @@
 // `api/manint` (the table of the integrations drawn by hand: the api/mrm transitions of the files measured again by the engine, manint.rs) and
 // `api/manvalley` (where one of them splits at its valleys).
 // Returns { status, text, ms } or null (the route is unavailable: browser.js answers err.route.unavailable).
+import { goneRefusal } from "./rust-scans.js";
 import { cercaRoute, grafoRoute, libreriaRoute } from "./rust-msngrafo-pagina.js";
 
 /** @param {string} path  @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, base: (n: string) => string, stats: any, t0: number, init?: any}} env */
@@ -51,7 +52,7 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
     const s = slots[ks[0]];
     if (ks.length !== 1 || !s.blob) return null;
     const r = await rpc({ op: "fileinfo", slot: ks[0], name: base(s.name).split("#")[0], blob: s.blob });
-    return r.dead || r.error || !r.info ? null : done(r.info);
+    return r.dead || r.error || !r.info ? goneRefusal(r) : done(r.info);
   }
   // an MRM file: the chromatogram of the mzML of that kind (the m/z window, precursor and filter do not apply); the DAD (`pda`, with or without a band in nm)
   // is not read from the mzML's chromatograms: null, so lr-method.js answers it (mrm_chrom would give the TWC for any band)
@@ -59,7 +60,7 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
     const s = slots[ks[0]];
     if (ks.length !== 1 || s.idx.scans || !s.blob || q.get("kind") === "pda") return null;
     const r = await rpc({ op: "mrmchrom", slot: ks[0], kind: q.get("kind") || "tic", blob: s.blob });
-    return r.dead || r.error || !r.info ? null : done(r.info);
+    return r.dead || r.error || !r.info ? goneRefusal(r) : done(r.info);
   }
   // ms2tr: the precursor > fragment pairs of the MS2 scans of each file
   const parts = [];
@@ -108,6 +109,18 @@ async function tracesRoute({ rpc, stats, t0 }, init) {
   return { status: bad ? 400 : 200, text: bad ? r.info.slice(1) : r.info, type: bad || (ions && b.choices) ? "application/json" : "text/csv", ms: performance.now() - t0 };
 }
 
+/** Why the file `name` was read only in part ("" = whole), with the key of the engine (`Losses::cause`), so that a damaged file is no sample without peaks (`partial` of api/manauto).
+ * `warn.file.damagedTrace` is only the text of the loading row: the engine says `warn.file.damaged`.  @param {string} name */
+function causeOf(name) {
+  const lr = /** @type {any} */ (window).MZLAB_LR;
+  if (!lr?.missing?.get(name)) return "";
+  const c = lr.causes?.get(name) || "warn.file.truncated";
+  return c === "warn.file.damagedTrace" ? "warn.file.damaged" : c;
+}
+
+/** `,"source":...`: the file or folder the user opened, when the file is listed under an mzML name (lr.js `sourceOf`) */
+const sourceText = (/** @type {string} */ name) => { const s = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name); return s ? `,"source":${JSON.stringify(s)}` : ""; };
+
 /** api/manint?k=..&w=JSON windows (manint::table_text, `file` = the place in k)[&sums=1][&tm=JSON minutes of the files, null = none][&kd=JSON roles of the files]: the `mrm` transitions of every slot, then the op `manint` of the
  * worker; "E" + JSON (a window that names no channel, an unknown baseline) = a 400. api/manvalley?k=..&w=JSON window&depth=D: the op `valleys`
  * (manint::valleys_text), `{"splits":[MIN,...]}`. api/manfollow?k=..&w=JSON window: the op `follow` (manint::follow_text), where the window lands in the other files.
@@ -128,7 +141,8 @@ async function manintRoute(u, { slots, rpc, stats, t0 }, what = "int") {
   // `kd`: the role of each file in the sample table (std, calibration, sample, ...), for the `ionratio` columns; without it the engine reads it from the name
   let kd = /** @type {any} */ (null); try { kd = JSON.parse(q.get("kd") || "null"); } catch (_) { /* the names decide */ }
   const kindOf = (/** @type {number} */ i) => Array.isArray(kd) && kd.length === ks.length && typeof kd[i] === "string" ? `,"kind":${JSON.stringify(kd[i])}` : "";
-  const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${timeOf(i)}${kindOf(i)},"transitions":${rs[i].info}}`).join(",")}]`;
+  const readOf = (/** @type {number} */ k) => auto ? `,"read":{"scans":${Number(slots[k].idx.scans) || 0},"cause":${JSON.stringify(causeOf(slots[k].name))}}` : "";
+  const files = `[${ks.map((k, i) => `{"name":${JSON.stringify(slots[k].name)}${sourceText(slots[k].name)}${timeOf(i)}${kindOf(i)}${readOf(k)},"transitions":${rs[i].info}}`).join(",")}]`;
   const r = await rpc(valleys ? { op: "valleys", files, window: windows, depth: Number(q.get("depth") || "NaN") }
     : auto ? { op: "auto", files, params: q.get("p") || "{}" } : follow ? { op: "follow", files, window: windows } : what === "rtref" ? { op: "manrtref", files, rtref: q.get("rtref") || "" }
     : { op: "manint", files, windows, sums: q.get("sums") === "1", rtref: q.get("rtref") || "" });

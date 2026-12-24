@@ -62,7 +62,7 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
       return LIB.searchFrom(s2);
     }      // unit resolution: its own search (Da tolerances)
     if (!LIB.isHr(c.p)) return;
-    const j = await J(`api/scan?k=${f2.k}&sid=${q.D.sid[q.j]}` + (window.HR ? HR.q() : "")), prec = q.D.tgt[q.j] ?? q.D.prec[q.j], rt = q.D.rt[q.j];
+    const j = await J(`api/scan?k=${f2.k}&sid=${q.D.sid[q.j]}` + (window.HR ? HR.q() : "")), prec = j.ion ?? j.prec ?? q.D.tgt[q.j], rt = q.D.rt[q.j];
     const peaks = j.mz.map((/** @type {number} */ m, /** @type {number} */ i) => [m, j.y[i]]).filter((/** @type {number[]} */ v) => v[1] > 0);
     LIB.whatIs({ k: f2.k }, { peaks, prec, pol: f2.polarity === "positive" ? 1 : f2.polarity === "negative" ? -1 : 0, f: f2, rt, title: I18N.t("ctx.libMs1.title", { file: f2.label || "", rt: rt.toFixed(2), scan: q.D.sid[q.j] }) });
   } });

@@ -80,6 +80,10 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
         crate::flow_pace::build_index_with(&source, &label, &part, budget, &mut pace, &gate.stop);
     let built = crate::flow_out::lock::finish_part(&part, &out, built);
     // what the read lost (a vendor file), the counts the index keeps as `source.lost`: the site reads that key of the index it keeps
+    let built = built.and_then(|lost| {
+        read_as_planned(r, job, &out)?;
+        Ok(lost)
+    });
     let lost = match built {
         Ok(lost) => lost,
         Err(e) => {
@@ -93,6 +97,7 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &a,
         Lineage {
             name,
+            original: r.original_of(&job.inputs[0].1[0]).unwrap_or_default(),
             instance: job.instance.id.clone(),
             item: job.item,
             ..Lineage::default()
@@ -103,6 +108,17 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     Ok(made)
 }
 
+/// The corrections of the plan (`functions` of the step) written in the index of this item.
+fn read_as_planned(r: &FileRunner, job: &Job, index: &Path) -> Result<()> {
+    let text = job.resolved.params.iter().find(|p| p.0 == "functions");
+    let list = mzlab_core::functions::parse(text.and_then(|p| p.1.str()).unwrap_or(""))?;
+    let want = mzlab_core::functions::for_file(&list, &r.source_name(&job.inputs[0].1[0]));
+    if want.is_empty() {
+        return Ok(());
+    }
+    crate::functions_opt::write(index, &want)
+}
+
 /// `features.detect`: the features of one indexed file (`.mzfeatf`), named after the file the index was made from.
 pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let input = &job.inputs[0].1[0];
@@ -111,6 +127,7 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
     // Each file takes its own base recipe, as the page does (`detect_file`): on the unit axis the mass defect and the floor come from the file.
     // one open of the index serves the recipe and the detection
     let gate = r.gate(job);
+    let source = Source::open(&path)?;
     let mut index = open_gated(&path, &gate)?;
     let base = run::recipe_for_detection(&written(job), &mut index)?;
     // unit resolution: a profile file is centroided first, so its defect and floors come from the centroids (`lrscreen`); the record names the values after
@@ -124,10 +141,16 @@ pub(crate) fn detect_job(r: &FileRunner, job: &Job) -> Result<Made> {
         &recipe,
         MemBudget::mb(r.budget.job_mb()).cap(),
     )?;
-    let bytes = run::detect(&mut index, &name, &recipe)?;
+    let original = r.original_of(input).unwrap_or_default();
+    let named = run::Source {
+        name: &name,
+        original: &original,
+    };
+    let bytes = run::detect(&mut index, named, &recipe)?;
     let out = out_path(r, job, "mzfeatf");
     // The weak candidates are made here, with the other files of the level at the same time, so the alignment and the gap filling do not detect again.
     let weak = run::detect_weak(&mut index, &recipe)?;
+    source.check()?;
     crate::flow_out::lock::put(&weak_path(&out), weak)?;
     crate::flow_out::lock::put(&out, bytes)?;
     let a = r.keep(out, DataType::Peaks)?;
@@ -248,9 +271,6 @@ fn align_lineage(r: &FileRunner, job: &Job) -> Result<Lineage> {
 pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let lin = align_lineage(r, job)?;
     let mut indexes = Indexes::open(&lin.index)?;
-    // one table holds one polarity and one resolution, as in the browser (`align_series_to`)
-    mzlab_feat::nature::one_kind_of(indexes.all())?;
-    indexes.keep(flow_indexes::KEEP_BYTES);
     let first = lin
         .first
         .as_ref()
@@ -262,6 +282,9 @@ pub(crate) fn align_job(r: &FileRunner, job: &Job) -> Result<Made> {
     .map_err(|e| e.with("step", job.step.id))?;
     let (recipe, estimates) = align_recipe(job, &lin, &mut first, Some(&indexes))?;
     drop(first);
+    // one table holds one polarity and one resolution, as in the browser (`align_series_to`)
+    mzlab_feat::nature::one_kind_of(indexes.all(), recipe.detect.polarity)?;
+    indexes.keep(flow_indexes::KEEP_BYTES);
     let peaks = lin.peaks.clone();
     let mut made = table(r, job, &recipe, lin, &indexes)?;
     made.estimates = estimates;
@@ -375,6 +398,10 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
     crate::flow_convert_notes::note_spectrum(&mut made, decided);
     Ok(made)
 }
+
+#[path = "flow_source_guard.rs"]
+mod guard;
+pub(crate) use guard::Source;
 
 #[path = "flow_write.rs"]
 mod write;
