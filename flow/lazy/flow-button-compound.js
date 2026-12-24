@@ -67,12 +67,14 @@
   /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
   function facts(r, d, m) {
     const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
-    const shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const traits = d.traits(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
     return el("dl", "flow-facts",
       r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && p.change && fact(t("reaction"), [p.change]),
+      traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
+      traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
       r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
@@ -170,6 +172,7 @@
     more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
     const suspects = d.suspects(r);
     more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
+    for (const s of d.traits(r).series) more(host, I18N.t("flow.traits.unit", { unit: s.unit }), s.members.length, [items(s.members.map((/** @type {any} */ x) => ["m/z " + x.mz.toFixed(d.digits) + ", RT " + x.rt.toFixed(2) + NB + "min"]))]);
     const ions = ionsOf(r, d);
     more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);
     if (r.tp !== "parent" && p.net && d.parent) {

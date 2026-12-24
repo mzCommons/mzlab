@@ -276,6 +276,7 @@
           if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
           if (line) name.append(line);
           if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
+          name.append(U.traits.line(about.traits(r)) || "");
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
@@ -303,6 +304,7 @@
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     if (doc.rows.some((/** @type {any} */ r) => about.suspects(r).length)) tab(I18N.t("flow.suspects.tab"), r => about.suspects(r).length > 0);
+    for (const [word, has] of U.traits.TABS) if (doc.rows.some((/** @type {any} */ r) => has(about.traits(r)))) tab(word, r => has(about.traits(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -345,11 +347,11 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
-    const about = { F, order, parent, imported: group?.origin, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { F, order, parent, imported: group?.origin, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;

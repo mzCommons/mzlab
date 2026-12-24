@@ -118,7 +118,7 @@ fn a_wrong_edit_of_the_filter_is_refused_even_when_no_group_keeps_it() {
 }
 
 #[test]
-fn an_edit_of_the_formulas_adds_their_step_to_the_accurate_mass_presets_only() {
+fn an_edit_of_identify_adds_its_step_to_the_accurate_mass_presets_only() {
     let has = |acq: &str, res: &str, sets: &[&str]| {
         let r = asked(&series(acq, res, 1, FULL), sets)?;
         assert!(
@@ -128,13 +128,18 @@ fn an_edit_of_the_formulas_adds_their_step_to_the_accurate_mass_presets_only() {
         );
         let ids = r.groups[0].plan.steps.iter().map(|s| s.id.clone());
         Ok::<_, mzlab_core::error::Error>(
-            ids.filter(|i| i == "frm" || i == "flt").collect::<Vec<_>>(),
+            ids.filter(|i| ["frm", "flt", "hal", "bkg"].contains(&i.as_str()))
+                .collect::<Vec<_>>(),
         )
     };
     assert_eq!(has("dda", "hr", &["frm.tol_ppm=5"]).unwrap(), ["frm"]);
     let both = ["frm.tol_ppm=5", "flt.blank_ratio=3"];
     assert_eq!(has("full", "hr", &both).unwrap(), ["frm", "flt"]);
     assert!(has("dda", "hr", &[]).unwrap().is_empty());
-    // a nominal mass has no formula: the edit names a step this preset does not know
-    assert!(has("full", "lr", &["frm.tol_ppm=5"]).is_err());
+    let all = ["frm.tol_ppm=5", "bkg.ppm=5", "hal.ppm=5"];
+    assert_eq!(has("dia", "hr", &all).unwrap(), ["hal", "bkg", "frm"]);
+    // a nominal mass has no formula, contaminant or isotope pattern: the edit names a step this preset does not know
+    for one in all {
+        assert!(has("full", "lr", &[one]).is_err());
+    }
 }

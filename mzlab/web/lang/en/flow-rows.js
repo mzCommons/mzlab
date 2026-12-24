@@ -10,10 +10,13 @@ I18N.add("en", {
   "flow.rows.left": "The rules of Align leave out {n} signals.",
   "flow.rows.card": "{n} left out",
   "flow.rows.show": "Show them too",
+  "flow.rows.all": "Select all",
+  "flow.rows.none": "Clear all",
   "flow.formulas.card": "possible formulas",
   "flow.formulas.legend": "Possible formulas",
-  "flow.formulas.list": "List the formulas that fit each signal",
-  "flow.formulas.unit": "ppm, or less, from the measured mass",
+  "flow.identify.legend": "Also look for",
+  "flow.formulas.list": "Possible formulas",
+  "flow.formulas.unit": "ppm",
   "flow.formulas.none": "This needs accurate-mass files.",
   "flow.formulas.one": "{formula}, {ppm} ppm, {share} % of the score"
 });

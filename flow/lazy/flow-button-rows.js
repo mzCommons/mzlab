@@ -1,6 +1,6 @@
 // @ts-check
-// The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: list the formulas
-// that fit each signal. Each one is a `--set` line of the step (`flt`, `frm`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
+// The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: the formulas that fit
+// each signal, the known contaminants, the isotopes of chlorine and bromine with the series. Each one is a `--set` line of the step (`flt`, `frm`, `bkg`, `hal`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
 // filter kept (flt.json), the formulas of a row (frm.json), and what the search for products says of it.
 (() => {
   "use strict";
@@ -15,9 +15,8 @@
     { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
     { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
-  const IDENTIFY = [
-    { key: "frm.tol_ppm", step: "frm.", start: 5, text: "flow.formulas.list", unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) },
-  ];
+  const IDENTIFY = [["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
+    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) }));
   /** The note of the engine on a rule it left out of a group. @param {string} note */
   const skipped = note => /^the (blank|QC) rule is left out/.test(note);
 
@@ -51,6 +50,18 @@
       tick.onchange = value.onchange = edit;
       return { rule, line, tick, value };
     });
+    // one press for them all; pressed again, none
+    const all = U.button(I18N.t("flow.rows.all"), () => {
+      const on = rows.some(r => !r.tick.disabled && !r.tick.checked);
+      for (const { rule, tick, value } of rows) {
+        if (tick.disabled || tick.checked === on) continue;
+        tick.checked = on;
+        for (const k of [...sets.keys()]) if (k.startsWith(rule.step || rule.key)) sets.delete(k);
+        if (on) sets.set(rule.key, value.value || String(rule.start));
+      }
+      changed();
+    });
+    if (rules.length > 2) box.append(all);
     box.append(said);
     box.oninput = e => e.stopPropagation();      // `edit` asks for the plan, once the value is whole
     return {
@@ -65,6 +76,9 @@
           if (set != null && document.activeElement !== value) value.value = set;
           line.title = tick.title = able ? "" : I18N.t(rule.why);
         }
+        all.disabled = rows.every(r => r.tick.disabled);
+        all.title = all.disabled ? I18N.t(rules[0].why) : "";
+        all.textContent = I18N.t(!all.disabled && rows.every(r => r.tick.disabled || r.tick.checked) ? "flow.rows.none" : "flow.rows.all");
         said.replaceChildren(...doc.groups.flatMap((/** @type {any} */ g) => (g.notes || []).filter(skipped).map((/** @type {string} */ n) => node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + n))));
       },
     };
@@ -123,7 +137,7 @@
   }
   U.rows = {
     align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
-    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.formulas.legend", IDENTIFY, sets, changed),
+    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.identify.legend", IDENTIFY, sets, changed),
     skipped, kept, hidden, same, formulas, proposals, accurate,
   };
 })();

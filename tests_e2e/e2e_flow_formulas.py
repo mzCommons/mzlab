@@ -43,7 +43,7 @@ try:
             pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
             review = pg.locator("#flow-review"); molecule or review.get_by_label("All signals").check(); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
             review.get_by_role("tab", name=re.compile("^Identify")).click()
-            return pg, review, review.get_by_role("checkbox", name="List the formulas that fit each signal"), review.get_by_role("spinbutton", name="List the formulas that fit each signal")
+            return pg, review, review.get_by_role("checkbox", name="Possible formulas"), review.get_by_role("spinbutton", name="Possible formulas")
         def unit():
             pg, _, tick, _ = visit(["FullScan-0min.mzML"]); expect(tick).to_be_disabled(); expect(tick).to_have_attribute("title", re.compile("accurate-mass")); pg.close()
         step("unit-resolution files cannot have the formulas and the tick says why", unit)
