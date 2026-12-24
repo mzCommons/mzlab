@@ -1,19 +1,4 @@
 {
-  "FLOW-PLAN-PARALLEL": {
-    "branch": "claude/flow-plan-parallel",
-    "checkout": "f49f43f352e3484194ee3b54f34ea607",
-    "created": 1798119302,
-    "expires": 1798148102,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_facts.rs",
-      "crates/mzlab-cli/src/flow_facts_tests.rs",
-      "crates/mzlab-cli/src/flow_inputs.rs",
-      "docs/agenti/measurements-rust.md"
-    ],
-    "seen": 1798119302
-  },
   "HR-AUTO-UV-BELOW-ZERO": {
     "branch": "claude/uv-hr-below-zero",
     "checkout": "c001c5d067884300af2889d2df0e59b5",
