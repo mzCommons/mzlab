@@ -362,7 +362,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     function syncWork() {{}}
     // a table row that is not open is ticked again, not refused (dropDups): here the first copy is open
     const GORD = {{ full: 0 }};
-    const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}} }};
+    const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}}, given: () => {{}} }};
     function fail() {{}}
     const filesFreed = async () => {{}};      // lista-file.js: no removed file is being freed here
     const IDLE = [];

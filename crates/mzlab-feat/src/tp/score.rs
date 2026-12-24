@@ -1,6 +1,6 @@
 //! The score of a product (`tp.link`, parameter `min_score`): how much the best formula of a row that formed looks like a product of the parent. Every row that
-//! passed gates 1 and 2 is read, explained by a rule or not: its formulas are those within the elements of the parent (`candidates::formulas_near`) and those of
-//! the hypotheses on its ion. A row whose best score reaches the threshold is a product (`VIA_FORMULA`), a row below it goes with the unexplained ones, and its
+//! passed gates 1 and 2 is read, explained by a rule or not: its formulas are those within the elements of the parent (`candidates::formulas_near`), those of
+//! the hypotheses on its ion, and those of a product that took a conjugation group (`GROUPS`), which brings elements the parent has not. A row whose best score reaches the threshold is a product (`VIA_FORMULA`), a row below it goes with the unexplained ones, and its
 //! formulas stay on it with every part of the score. A row found by an imported list is the choice of the user: it is scored and never taken out.
 //!
 //! The score is a sum of parts (the logarithm of the odds of a logistic regression, `Scale`): the bonds of the parent to cut to get the heavy atoms of the
@@ -8,7 +8,7 @@
 //! one of the parent, the share of that MS2 the formula explains and the M+1/M. Never the retention time: where a product elutes depends on the method.
 //! The weights were fitted on public series of one laboratory and checked on a series of another one; how is in `docs/agenti/mzfeat-tp.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
@@ -22,6 +22,13 @@ use crate::hypo::Hypothesis;
 /// The threshold of `flow auto`. On the development series it keeps the number of rows shown of the version before the score and more than doubles the
 /// products of the lists of the authors among them; `-2` shows twice as many rows for about a third more of them (`docs/agenti/mzfeat-tp.md`).
 pub const SCORE_MIN: f64 = -1.0;
+/// The best rows of a run are shown even below the threshold: the share of the scored rows they must stand above, and how many of them at most. Measured on
+/// the two public series: on the one the weights were fitted on it adds 6 right products for 31 more rows over 70 parents, and on a series of metabolites,
+/// where no row reaches the threshold at all, it gives 19 rows with 5 right products instead of nothing (#7810).
+const TOP_SHARE: f64 = 0.99;
+const TOP_ROWS: usize = 20;
+/// Fewest scored rows for that second arm: under this many there is no distribution to stand out from, and a rule alone must not become a product.
+const TOP_MIN: usize = 50;
 /// Window of a hypothesis on the ion of a row, ppm.
 const HYP_PPM: f64 = 5.0;
 /// Fragments: tolerance (Da and ppm, the wider), lowest peak over the base peak, distance from the precursor of the last peak read (Da).
@@ -108,7 +115,20 @@ pub struct Rank<'a> {
     pub min_score: f64,
 }
 
+#[path = "score_groups.rs"]
+mod groups;
+
+use groups::{mass_of_counts, minus, plus, GROUPS, REST_DA, REST_SHARE};
+
 type Counts = Vec<(String, i64)>;
+
+/// Where a formula of a row comes from: the elements of the parent, a hypothesis alone, or the elements of the parent plus the group `GROUPS[i]`.
+#[derive(Clone, Copy, PartialEq)]
+enum Via {
+    Envelope,
+    Hypothesis,
+    Group(usize),
+}
 /// Heavy atoms without oxygen, sorted.
 type Skeleton = Vec<(String, i64)>;
 
@@ -229,6 +249,8 @@ struct Ranker<'r, 'a> {
     pieces: Option<Pieces>,
     /// Fragments of the parent, sorted.
     fragments: Vec<f64>,
+    /// `GROUPS` read once: name, what it adds, its mass.
+    groups: Vec<(&'static str, Counts, f64)>,
     scale: Scale,
 }
 
@@ -243,6 +265,14 @@ impl<'r, 'a> Ranker<'r, 'a> {
             limits: limits_of(&parent),
             pieces: (!inp.pieces.is_empty()).then(|| Pieces::of(inp.pieces)),
             scale: scale(!inp.pieces.is_empty(), !fragments.is_empty()),
+            groups: GROUPS
+                .iter()
+                .filter_map(|(name, f)| {
+                    let c = counts_of(&parse_formula(f).ok()?);
+                    let m = mass_of_counts(&c)?;
+                    Some((*name, c, m))
+                })
+                .collect(),
             parent,
             fragments,
             inp,
@@ -266,33 +296,68 @@ impl<'r, 'a> Ranker<'r, 'a> {
         }
     }
 
-    /// The formulas of the row: in the elements of the parent, then those of the hypotheses it does not reach (a conjugate brings its own elements).
-    fn formulas(&self, mz: f64) -> Vec<(Counts, f64, bool)> {
-        let mut out: Vec<(Counts, f64, bool)> =
-            formulas_near(neutral_of(mz, self.inp.polarity), &self.limits, mz)
-                .into_iter()
-                .map(|(c, ppm)| (c, ppm, false))
-                .collect();
-        let known: Vec<String> = out.iter().map(|x| formula_text(&x.0)).collect();
+    /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
+    fn formulas(&self, mz: f64) -> Vec<(Counts, f64, Via)> {
+        let neutral = neutral_of(mz, self.inp.polarity);
+        let mut out: Vec<(Counts, f64, Via)> = formulas_near(neutral, &self.limits, mz)
+            .into_iter()
+            .map(|(c, ppm)| (c, ppm, Via::Envelope))
+            .collect();
+        let mut known: Vec<String> = out.iter().map(|x| formula_text(&x.0)).collect();
         for h in self.inp.hyps {
             let ppm = (mz - h.mz) / h.mz * 1e6;
             let Some(c) = parse_formula(&h.formula).ok().map(|f| counts_of(&f)) else {
                 continue;
             };
             if ppm.abs() <= HYP_PPM && !c.is_empty() && !known.contains(&formula_text(&c)) {
-                out.push((c, ppm, true));
+                known.push(formula_text(&c));
+                out.push((c, ppm, Via::Hypothesis));
             }
         }
+        self.conjugates(neutral, mz, &mut known, &mut out);
         out
     }
 
-    /// The parts of a formula on a row, the share it explains left out. A formula only a hypothesis gives counts as one change of the whole parent.
-    fn parts(&self, c: &Counts, row: &Row, foreign: bool) -> Ranked {
-        let piece = match &self.pieces {
-            _ if foreign => Some((1, 0, 0)),
-            Some(p) => p.nearest(c),
-            None => (skeleton(c) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+    /// The formulas a product that took one group of `GROUPS` can have: the rest of the formula within the elements of the parent, the group put back.
+    fn conjugates(
+        &self,
+        neutral: f64,
+        mz: f64,
+        known: &mut Vec<String>,
+        out: &mut Vec<(Counts, f64, Via)>,
+    ) {
+        let least =
+            REST_DA.max(REST_SHARE * mass_of_counts(&counts_of(&self.parent)).unwrap_or(0.0));
+        for (i, (_, gc, gm)) in self.groups.iter().enumerate() {
+            if neutral - gm < least {
+                continue;
+            }
+            for (c, ppm) in formulas_near(neutral - gm, &self.limits, mz) {
+                let full = plus(&c, gc);
+                let text = formula_text(&full);
+                if !known.contains(&text) {
+                    known.push(text);
+                    out.push((full, ppm, Via::Group(i)));
+                }
+            }
+        }
+    }
+
+    /// The parts of a formula on a row, the share it explains left out. A formula only a hypothesis gives counts as one change of the whole parent; a
+    /// conjugate is compared without its group, and the conjugation itself counts as one more change.
+    fn parts(&self, c: &Counts, row: &Row, via: Via) -> Ranked {
+        let group = match via {
+            Via::Group(i) => self.groups.get(i),
+            _ => None,
         };
+        let rest = group.map(|(_, gc, _)| minus(c, gc));
+        let near = rest.as_ref().unwrap_or(c);
+        let piece = match &self.pieces {
+            _ if via == Via::Hypothesis => Some((1, 0, 0)),
+            Some(p) => p.nearest(near),
+            None => (skeleton(near) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+        }
+        .map(|p| (p.0 + u8::from(group.is_some()), p.1, p.2));
         let expected = isotope_ratios(c).0;
         Ranked {
             score: 0.0,
@@ -303,6 +368,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             losses: row.losses,
             explained: None,
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
+            group: group.map(|(name, _, _)| (*name).to_string()),
         }
     }
 
@@ -321,8 +387,8 @@ impl<'r, 'a> Ranker<'r, 'a> {
         let mut all: Vec<(f64, Counts, f64, Ranked)> = self
             .formulas(row.mz)
             .into_iter()
-            .map(|(c, ppm, foreign)| {
-                let k = self.parts(&c, &row, foreign);
+            .map(|(c, ppm, via)| {
+                let k = self.parts(&c, &row, via);
                 (self.scale.before(&k, ppm), c, ppm, k)
             })
             .collect();
@@ -373,6 +439,35 @@ fn ion_text(c: &Counts, z: i32) -> String {
     formula_text(&c.iter().map(with).collect::<Vec<_>>())
 }
 
+/// The rows shown as products: those from `min_score` up, plus the best of the run when they stand out from the rest of it (`TOP_SHARE` of the scored rows,
+/// at most `TOP_ROWS`). The second arm is what carries the threshold from one kind of study to another: a series whose evidence is weaker everywhere, such as
+/// metabolites without an MS2 of the parent, still gives its shortlist instead of an empty table.
+fn shown_rows(scores: &[(usize, f64)], min_score: f64) -> BTreeSet<usize> {
+    let mut out: BTreeSet<usize> = scores
+        .iter()
+        .filter(|(_, s)| *s >= min_score)
+        .map(|(r, _)| *r)
+        .collect();
+    if scores.len() < TOP_MIN {
+        return out;
+    }
+    let mut sorted: Vec<f64> = scores.iter().map(|(_, s)| *s).collect();
+    crate::sortc::slice_by(&mut sorted, |a, b| a.total_cmp(b));
+    let Some(cut) = quantile(&sorted, TOP_SHARE) else {
+        return out;
+    };
+    let mut top: Vec<&(usize, f64)> = scores.iter().filter(|(_, s)| *s >= cut).collect();
+    crate::sortc::slice_by(&mut top, |a, b| b.1.total_cmp(&a.1));
+    out.extend(top.iter().take(TOP_ROWS).map(|(r, _)| *r));
+    out
+}
+
+/// The value at the share `q` of `sorted` (ascending), `None` when it is empty.
+fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
+    let last = sorted.len().checked_sub(1)?;
+    Some(sorted[((last as f64) * q).round() as usize])
+}
+
 impl TpBlock {
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
@@ -385,20 +480,29 @@ impl TpBlock {
             return;
         };
         self.fit_candidates.clear();
+        let mut scores: Vec<(usize, f64)> = Vec::new();
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
                 continue;
             }
             let c = ranker.best(r);
-            let score = c.first().and_then(|x| x.ranked.as_ref()).map(|k| k.score);
-            if score.is_some_and(|s| s >= inp.min_score) {
+            if let Some(k) = c.first().and_then(|x| x.ranked.as_ref()) {
+                scores.push((r, k.score));
+            }
+            if !c.is_empty() {
+                self.fit_candidates.push((r as u32, c));
+            }
+        }
+        let shown = shown_rows(&scores, inp.min_score);
+        for r in 0..self.status.len() {
+            if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
+                continue;
+            }
+            if shown.contains(&r) {
                 self.status[r] = ST_TP;
                 self.via[r] |= VIA_FORMULA;
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
-            }
-            if !c.is_empty() {
-                self.fit_candidates.push((r as u32, c));
             }
         }
     }

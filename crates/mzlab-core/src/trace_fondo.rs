@@ -77,15 +77,22 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
         .iter()
         .map(|a| libm::log(libm::log((a.max(0.0) + 1.0).sqrt() + 1.0) + 1.0))
         .collect();
+    // two buffers that change places, and whole slices the compiler can do several points at a time on: a window of a minute is thousands of rounds on a long run
+    let mut t = v.clone();
     for m in 1..=w {
-        let mut t = v.clone();
-        for i in m..n - m {
-            let a = (v[i - m] + v[i + m]) / 2.0;
-            if a < t[i] {
-                t[i] = a;
-            }
+        let (left, right) = (&v[..n - 2 * m], &v[2 * m..]);
+        for (((o, l), r), c) in t[m..n - m]
+            .iter_mut()
+            .zip(left)
+            .zip(right)
+            .zip(&v[m..n - m])
+        {
+            let a = (l + r) / 2.0;
+            *o = if a < *c { a } else { *c };
         }
-        v = t;
+        t[..m].copy_from_slice(&v[..m]);
+        t[n - m..].copy_from_slice(&v[n - m..]);
+        std::mem::swap(&mut v, &mut t);
     }
     v.iter()
         .map(|a| {

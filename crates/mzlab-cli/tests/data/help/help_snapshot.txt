@@ -43,6 +43,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -162,6 +163,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -247,6 +249,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -366,6 +369,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -451,6 +455,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -570,6 +575,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -646,6 +652,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -670,6 +677,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -690,7 +698,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
-hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
+hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow signals, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help

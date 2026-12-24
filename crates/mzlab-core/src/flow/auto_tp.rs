@@ -4,6 +4,7 @@
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
+use super::auto_tp_text::{drawn, formula_of};
 use crate::elements::{self, PROTON};
 use crate::json::Out;
 
@@ -20,7 +21,7 @@ pub struct Candidate {
 /// What the user asks for with the TP option.
 #[derive(Debug, Clone, Default)]
 pub struct TpRequest {
-    /// The name, synonym or formula typed (or the name of the chosen record).
+    /// The name, synonym, formula or SMILES typed (or the name of the chosen record).
     pub query: String,
     /// The catalogue records found for it, in any order.
     pub candidates: Vec<Candidate>,
@@ -30,12 +31,14 @@ pub struct TpRequest {
     pub max_per_generation: u32,
     /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
     pub roles_confirmed: bool,
+    /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
+    pub profile: String,
 }
 
 /// How the typed molecule was read.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Parent {
-    /// One record: name, formula and structure are known.
+    /// One record: name, formula and structure are known. A typed SMILES is a record without a name.
     Found(Candidate),
     /// A formula only: no structure, so the rules with groups are not used.
     Formula(String),
@@ -54,25 +57,7 @@ fn norm(s: &str) -> String {
         .collect()
 }
 
-/// A formula written the way `elements::fmt` writes it, or why it is not one.
-fn formula_of(q: &str) -> Option<std::result::Result<String, String>> {
-    let t = q.trim();
-    let shaped = !t.is_empty()
-        && t.starts_with(|c: char| c.is_ascii_uppercase())
-        && t.chars().any(|c| c.is_ascii_digit())
-        && t.chars()
-            .all(|c| c.is_ascii_alphanumeric() || "()[]".contains(c));
-    if !shaped {
-        return None;
-    }
-    match elements::parse_formula(t) {
-        Ok(f) if f.is_empty() || f.iter().all(|(_, n)| *n == 0) => Some(Err("no atoms".into())),
-        Ok(f) => Some(Ok(elements::fmt(&f))),
-        Err(_) => Some(Err("an element or a count that does not exist".into())),
-    }
-}
-
-/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a formula.
+/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a SMILES, then a formula.
 pub fn resolve(req: &TpRequest) -> Parent {
     let q = norm(&req.query);
     let mut hit: Vec<&Candidate> = req
@@ -88,6 +73,9 @@ pub fn resolve(req: &TpRequest) -> Parent {
         [one] => return Parent::Found((*one).clone()),
         [] => {}
         many => return Parent::Ambiguous(many.iter().map(|c| (*c).clone()).collect()),
+    }
+    if let Some(c) = drawn(&req.query) {
+        return Parent::Found(c);
     }
     match formula_of(&req.query) {
         Some(Ok(f)) => Parent::Formula(f),
@@ -202,7 +190,7 @@ pub fn chain_of(
     list: &[crate::samples::Sample],
 ) -> Chain {
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
-    let sha = parent_json(parent, &adduct)
+    let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
     let times: std::collections::BTreeSet<u64> = list
         .iter()
@@ -473,8 +461,9 @@ pub fn chain(
     }
 }
 
-/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, and `adduct` when it is not the one of the polarity).
-pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, `adduct` when it is not the one of the polarity, and `profile` when the user
+/// chose a set of reactions: without them the bytes are the same as before).
+pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
@@ -490,6 +479,13 @@ pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
     if !by_polarity(adduct) {
         o.raw(",\"adduct\":").str(adduct);
     }
+    if !profile.is_empty() {
+        o.raw(",\"profile\":").str(profile);
+    }
     o.raw("}\n");
     Some(o.0)
 }
+
+#[cfg(test)]
+#[path = "auto_tp_tests.rs"]
+mod tests;

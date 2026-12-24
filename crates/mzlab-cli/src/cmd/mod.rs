@@ -5,7 +5,7 @@ mod campaign;
 mod completions;
 mod db;
 mod docs;
-mod features;
+pub(crate) mod features;
 pub(crate) use features::card_docs_of;
 mod figure;
 mod file;
@@ -31,6 +31,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
+    "mol sites",
     "serve",
     "licenses",
     "report",
@@ -50,6 +51,7 @@ const JSON_FLAG: &[&str] = &[
     "flow steps",
     "flow defaults",
     "flow tables",
+    "flow signals",
     "table card",
     "table compare",
     "table pfas",
@@ -108,6 +110,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table uv",
     "flow report",
     "flow record",
+    "flow signals",
     "lib default",
     "lib find",
     "lib manifest",

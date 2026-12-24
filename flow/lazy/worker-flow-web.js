@@ -85,6 +85,7 @@ async function facts(m) {
       let d = await navigator.storage.getDirectory(); for (const p of parts) d = await d.getDirectoryHandle(p);
       return new Uint8Array(await (await (await d.getFileHandle(name)).getFile()).arrayBuffer());
     }));
+    if (m.op === "signals") return mod.flow_signals(stored[0], m.most);
     return mod.flow_job_meta(lineage, f.read, f.sizes, stored, m.budgetMb || 0);
   } finally { f.close(); }
 }

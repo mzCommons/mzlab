@@ -198,6 +198,18 @@ pub fn flow_union_flag(
         .map_err(js_err)
 }
 
+/// The changed sites against the reactivity of the parent in the browser: `fukui-sites/1` of a `sites/1` (`tp.position`) and the `reatt/1` of the same
+/// parent (`structure.reactivity`); `csv` gives the table form instead (`mzlab_feat::interp::fukui_sites`).
+#[wasm_bindgen]
+pub fn fukui_sites(sites: &str, reatt: &str, csv: bool) -> std::result::Result<String, JsValue> {
+    use mzlab_feat::interp::fukui_sites::{fukui_sites_csv, fukui_sites_json};
+    if csv {
+        fukui_sites_csv(sites, reatt).map_err(js_err)
+    } else {
+        fukui_sites_json(sites, reatt).map_err(js_err)
+    }
+}
+
 /// `structure.render` in the browser: `drawings/1` of the `sites/1` file over the parent file (`mzlab_feat::interp::redraw::render_text`, the function
 /// `flow run` calls).
 #[wasm_bindgen]

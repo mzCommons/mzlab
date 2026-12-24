@@ -33,5 +33,7 @@
   "flow.tp.impossible": "Molecule box of the step Identify; {reason} = why the engine refuses the formula.",
   "flow.tp.matches": "Read by screen readers after a search in the molecule box; {n} = molecules in the list.",
   "flow.wait.files": "Beside the name of the step at work while Flow runs; {k} = files the step has finished, {n} = files of the run.",
+  "flow.wait.signal": "Beside the pointer, on a dot of the drawing of a Flow run; {rt} = retention time, {file} = file name.",
+  "flow.wait.signals": "Over the drawing of a Flow run; {n} = signals found so far, {k} = files already read, {m} = files of the run.",
   "flow.wait.percent": "Large number while Flow runs; {n} = whole number from 0 to 99."
 }
