@@ -42,6 +42,19 @@ pub(crate) fn stop_watcher() {
     }
 }
 
+/// A console program of Windows, without its window: the watcher and the guard have no console, and each start would flash a black one.
+fn console(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut c = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(NO_WINDOW);
+    }
+    c
+}
+
 /// The real processes of the watcher.
 struct Procs {
     exe: String,
@@ -77,7 +90,7 @@ impl Runner for Procs {
             // Windows: the installer started the new version; it carries the installed name, the watcher does not
             None if self.pid.is_some() => kill_pid(self.pid.unwrap_or(0)),
             None if cfg!(windows) => {
-                let _ = Command::new("taskkill")
+                let _ = console("taskkill")
                     .args([
                         "/F",
                         "/IM",
@@ -156,7 +169,7 @@ fn guard_mode(mut args: impl Iterator<Item = std::ffi::OsString>) -> i32 {
 
 fn pid_alive(pid: u32) -> bool {
     let out = if cfg!(windows) {
-        Command::new("tasklist")
+        console("tasklist")
             .args(["/FI", &format!("PID eq {pid}"), "/NH"])
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).contains(&pid.to_string()))
@@ -171,7 +184,7 @@ fn pid_alive(pid: u32) -> bool {
 
 fn kill_pid(pid: u32) {
     let _ = if cfg!(windows) {
-        Command::new("taskkill")
+        console("taskkill")
             .args(["/F", "/PID", &pid.to_string()])
             .status()
     } else {

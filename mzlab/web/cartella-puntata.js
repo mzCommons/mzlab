@@ -43,7 +43,7 @@ const CartPP = (() => {
     return flexOf(name, h);
   }
   // the name a loaded run has in the list (x.D -> x.mzML as AgilentD.mzmlName / WatersRaw.mzmlName)
-  const listName = x => (x.bundle ? x.name.replace(/\.(d|raw)$/i, "").replace(/#/g, "_") + ".mzML" : x.name).toLowerCase();
+  const listName = x => (x.bundle ? plainName(x.name.replace(/\.(d|raw)$/i, "")) + ".mzML" : plainName(x.name)).toLowerCase();
   // files, bytes and latest date inside a folder dataset (capped), like the `members`, `size` and `mtime` of `folder/1`
   async function bundleStat(h, acc = { size: 0, mtime: 0, n: 0 }) {
     for await (const [name, e] of h.entries()) {

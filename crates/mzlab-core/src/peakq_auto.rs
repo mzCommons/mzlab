@@ -60,10 +60,16 @@ impl AutoParams {
     }
 }
 
+/// The points of a trace past which the background of `auto_integrate` keeps the stiffness it has at this length (`background`).
+const LONG: usize = 5_000;
+
 /// The background (AsLS, lambda 1e7, raised to the median of the points within 3 noise of it) and the trace above it. A point more than `tall` above
-/// the fit pulls it no harder than one at `tall` (infinite here: the edge rules of `auto_integrate` are tuned on the plain fit).
-pub(crate) fn background(y: &[f64], noise: f64, tall: f64) -> (Vec<f64>, Vec<f64>) {
-    let mut b = asls_baseline_tall(y, 1e7, 0.01, 10, 160, tall);
+/// the fit pulls it no harder than one at `tall` (infinite here: the edge rules of `auto_integrate` are tuned on the plain fit). Lambda speaks of
+/// points: with many in one peak (a UV trace at 20 Hz) the fit climbs the peak and takes its area. Past `long` points it grows with the 4th
+/// power of their number (Eilers and Boelens 2005), so the same run read twice as often has the same background.
+pub(crate) fn background(y: &[f64], noise: f64, tall: f64, long: usize) -> (Vec<f64>, Vec<f64>) {
+    let dense = (y.len() as f64 / long as f64).max(1.0);
+    let mut b = asls_baseline_tall(y, 1e7 * dense.powi(4), 0.01, 10, 160, tall);
     // the upper median in `total_cmp` order, by selection on order keys: the bits of a full sort at a fraction of its time
     let mut bg: Vec<i64> = y
         .iter()
@@ -228,7 +234,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         return Vec::new();
     }
     crate::sortc::by(&mut apex, |u, v| u.cmp(v));
-    let (b, yc) = background(y, noise, f64::INFINITY);
+    let (b, yc) = background(y, noise, f64::INFINITY, LONG);
     let m = if p.half_window > 0 {
         p.half_window.min(n / 2 - 1).max(1)
     } else {

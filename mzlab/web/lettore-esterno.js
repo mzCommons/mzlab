@@ -5,6 +5,7 @@
 // `native_external(open)` of the engine takes `open(names, sizes, read)` -> the object of a session of the module, or null for a dataset no module reads. The module is loaded BEFORE the engine asks
 // (`prepara`, async): the engine cannot wait for a download.
 import { loadModulo, trapGuard, installZstd } from "./carica-modulo.js";
+import { createTold } from "./told-traces.js";
 
 /** the family whose module reads a dataset, by the name of its members (the same rule as `LETTORI_FAM` in lettori-famiglie.js, for the families the engine reads through a module); "" when none does */
 export function famigliaEsterna(/** @type {string[]} */ names) {
@@ -70,7 +71,7 @@ function createEarly(loaded) {
 /** @param {Function} native_external the one of the .wasm of this worker @param {boolean} [table] the index builder: of the header it reads only what the scan table needs, so the module gives that alone (`table_header`: a `.raw` reads neither its method nor its trailers) */
 export function createEsterno(native_external, table = false) {
   /** @type {Map<string, any>} the modules loaded, by family */
-  const loaded = new Map(), early = createEarly(loaded); let registered = false;
+  const loaded = new Map(), early = createEarly(loaded), told = createTold(table); let registered = false;
   /** @type {Map<string, string>} the SHA-1 of the members the page took while it copied them, by name and size (`prepara`) */
   const known = new Map();
   const takes = (/** @type {string} */ fam) => !!fam;
@@ -83,7 +84,7 @@ export function createEsterno(native_external, table = false) {
     const sums = Array.from(names, (n, i) => (sha1 && sha1[i]) || known.get(n + "\0" + sizes[i]) || "");
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
-    const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam));
+    const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)), traces = told.of(read);
     const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => w.open_part ? w.open_part(names, sizes, read, sums, part ?? -1) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
@@ -102,8 +103,8 @@ export function createEsterno(native_external, table = false) {
       // the points of a scan with their ion mobility, for the `mobility` module (rust-mobility.js); the families with an ion mobility have it
       ...(w.frame ? { frame: (/** @type {number} */ c, /** @type {number} */ k) => w.frame(h, c, k) } : {}),
       scan_header: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_header(h, c, k),
-      chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
-      chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
+      chromatograms: (/** @type {number} */ c) => traces.list(c, () => w.chromatograms(h, c)),
+      chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => traces.trace(c, id, () => w.chromatogram(h, c, id)),
       method: (/** @type {number} */ c) => w.method(h, c),
       file_header: (/** @type {number} */ c) => (mine && mine.c === c ? mine.header : table && w.table_header ? w.table_header(h, c) : w.file_header(h, c)),
       // the spectra a truncated file declares but does not hold (a module of an older build has none)
@@ -142,7 +143,7 @@ export function createEsterno(native_external, table = false) {
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
     direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
-    open, ahead: early.open,
+    open, ahead: early.open, told,      // the traces the builder asked, for the sessions of the engine (told-traces.js)
     loaded: () => [...loaded.keys()],
     /** `early_tic(names, sizes, read)` of the module of `fam` once loaded (`prepara`): the TIC of a `.raw` from its scan head; null for a module of an older build */
     earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },

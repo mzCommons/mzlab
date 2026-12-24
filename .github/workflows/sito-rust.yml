@@ -72,7 +72,7 @@ jobs:
           # On a pull request the native sources of the desktop app are no input (no crate depends on the app and no step here reads them); a push to main counts them as before.
           python3 tools/ci_inputs.py site "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # the files that decide whether the first visit loads at all: `sito-e2e` opens the page in Firefox too when one changed
-          if git diff --quiet "$BASE" "$GITHUB_SHA" -- mzlab/web/sw.js mzlab/web/browser.js mzlab/web/nomi.js; then echo "start=false" >> "$GITHUB_OUTPUT"; else echo "start=true" >> "$GITHUB_OUTPUT"; fi
+          if git diff --quiet "$BASE" "$GITHUB_SHA" -- mzlab/web/sw.js mzlab/web/sw-packs.js mzlab/web/browser.js mzlab/web/nomi.js; then echo "start=false" >> "$GITHUB_OUTPUT"; else echo "start=true" >> "$GITHUB_OUTPUT"; fi
 
   sito-wasm-core:
     needs: sito-changes

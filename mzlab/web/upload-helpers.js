@@ -15,18 +15,18 @@ function closeUnopen(){const u=$("#unopen");u.hidden=true;u.textContent=""}
 const readInPart=(/** @type {string} */ name)=>/\.mzml(\.gz)?$/i.test(name)&&(/** @type {any} */ (window).MZLAB_LR?.missing?.get(name)||0)>0;
 function dropDups(/** @type {FileCarica[]} */ files){
   // a file of the table that is not open (removed, set aside) is not a duplicate: picking it again ticks it, as its box in the table would; one still on its way in (queued or opening) is a duplicate
-  const row=(/** @type {FileCarica} */ f)=>ST.files.find((/** @type {FileRiga} */ g)=>g.name===f.name&&g.size===f.size),again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&!readInPart(g.name)&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});
+  const row=(/** @type {FileCarica} */ f)=>ST.files.find((/** @type {FileRiga} */ g)=>g.name===plainName(f.name)&&g.size===f.size),again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&!readInPart(g.name)&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});
   if(again.length){again.forEach(f=>OPENNOW.tick(row(f),true));renderFiles();files=files.filter(f=>!again.includes(f))}
-  const dups=files.filter(f=>INFLIGHT.has(fkey(f))||ST.files.some((/** @type {FileRiga} */ g)=>g.name===f.name&&g.size===f.size&&!readInPart(g.name)));if(!dups.length)return files;
+  const dups=files.filter(f=>INFLIGHT.has(fkey(f))||ST.files.some((/** @type {FileRiga} */ g)=>g.name===plainName(f.name)&&g.size===f.size&&!readInPart(g.name)));if(!dups.length)return files;
   const msg=dups.length===1?I18N.t("load.dup.one",{name:dups[0].name}):I18N.t("load.dup.many",{n:dups.length});CartCarica.note(msg);setTimeout(()=>{const n=$("#cartinfo");if(n&&n.textContent===msg)CartCarica.note("")},5000);
-  dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===f.name);if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
+  dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===plainName(f.name));if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
   return files.filter(f=>!dups.includes(f))}
 /** A loose file with the name of a row of the list (another size, or read in part: else the same size is a duplicate, dropDups) must not replace that row and inherit its role, time and
- * type: it enters under the next free name ("x_2.mzML"), and so does a second one of the batch with a name. Hash names and .wiff pairs keep their own rules. */
+ * type: it enters under the next free name ("x_2.mzML"), and so does a second one of the batch with a name. Names with a sign the list cannot hold (signRename) and .wiff pairs keep their own rules. */
 function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){
   const used=new Set((ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name.toLowerCase()));
   return files.map(f=>{const key=f.name.toLowerCase();
-    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.name.includes("#")||/\.wiff(\.scan)?$/i.test(f.name)||!used.has(key)){used.add(key);return f}
+    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||plainName(f.name)!==f.name||/\.wiff(\.scan)?$/i.test(f.name)||!used.has(key)){used.add(key);return f}
     const m=/^(.*?)((?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/.exec(f.name)||[f.name,f.name,""];let i=2,n=m[1]+"_2"+m[2];
     while(used.has(n.toLowerCase()))n=m[1]+"_"+(++i)+m[2];used.add(n.toLowerCase());rep.notes.push(I18N.t(readInPart(f.name)?"load.note.partAgain":"load.note.nameClash",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}

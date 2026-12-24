@@ -131,6 +131,14 @@ try:
             assert 'MS:1000130' in r["perfil"] and 'profile' in r["perfil"].lower(), "profile spectra, positive"
             assert 'spectrumList count="40"' in r["perfil"], "profile spectra"
         step("a QqQ MRM run and a Q-TOF profile run open through the module (SRM chromatograms, profile spectra)", lc_runs)
+        def engine_after_module():
+            pg = page(b, "")
+            pg.evaluate("LETTORI_MOD.probe('agilent', [{ name: 'a.d/AcqData/x', blob: new Blob(['x']) }]).catch(() => 0)"); assert pg.evaluate("LETTORI_MOD.loaded")
+            pg.set_input_files("#pickdir", str(lc_top))
+            pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2 && UPBUSY === 0", timeout=120000)
+            r = pg.evaluate("(async () => { const rb = await window.MZLAB_RUST_READY; return ['mrm.mzML', 'perfil.mzML'].map(n => [rb.isNative(n), CONV.files.has(n)]); })()")
+            assert r == [[True, False]] * 2, r
+        step("the engine reads a .D folder also when the readers module is already up: nothing is converted", engine_after_module)
         # the numpress mzML: the engine refuses it, so the page sends it to the «aperti» module with no parameter
         NP = """async () => { const rb = await window.MZLAB_RUST_READY; await new Promise(r => setTimeout(r, 300));
           const tic = await (await fetch("api/chrom?k=0&level=1")).json(), sp = await (await fetch("api/spectrum?k=0&rt0=0.9&rt1=1.1&level=1&merge=0")).json();

@@ -23,3 +23,6 @@ export const table_header = h => { globalThis.fakeLog.push("table"); return "tab
 export const method = h => { const v = new Uint8Array(1); const r = reads.get(h); if (r.into) r.into(0, 0, v); else v.set(r(0, 0, 1)); return "method " + v[0]; };
 export const close = h => { if (reads.delete(h)) globalThis.fakeLog.push("close"); };
 export const early_tic = () => { answer(); return Float64Array.from([0, 1, 5, 6]); };
+// the traces of a sample: every question asked of the module is counted, "refused" is a plain error
+export const chromatograms = (h, c) => { globalThis.fakeLog.push("chroms " + c); return "list " + c; };
+export const chromatogram = (h, c, id) => { globalThis.fakeLog.push("chrom " + c + " " + id); if (id === "refused") throw JSON.stringify({ error_key: "err.scan.notFound", params: {} }); return c + " " + id; };
