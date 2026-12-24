@@ -5,6 +5,8 @@
   "flow.kin.uvOn": "UV line of the view; {rt} = reference RT (min), {ref} = reference UV area, {tol} = tolerance in %, {mode} = normalise or check.",
   "flow.kin.fit": "Caption of one decay chart; {k}, {lo}, {hi} in 1/min, {half} in min, {r2} = R squared, {n} = points used.",
   "flow.kin.fitFd": "Caption of a formation-decay chart; {k1}, {k2}, {lo}, {hi} in 1/min, {src} = given or parent:ID, {tmax} in min.",
+  "flow.kin.halves": "End of the caption of a formation-decay chart; {n} = time of the maximum / half-life of the parent in the same series.",
+  "flow.kin.halvesMin": "As flow.kin.halves for a product whose maximum lies after the last time; {n} = last time / half-life.",
   "flow.kin.notFitted": "Caption of an ion and series with no fit; {why} = reason words, {n} = points used, {missing} = files without a peak.",
   "flow.kin.chart": "Text description of a chart for screen readers; {title} = the caption, then the counts of the marks.",
   "flow.kin.point": "Hover text of a point; {file}, {t} = time (min), {v} = normalised area, {area} = raw area, {f} = UV factor.",

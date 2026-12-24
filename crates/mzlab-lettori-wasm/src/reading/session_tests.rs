@@ -35,6 +35,14 @@ impl Reader for Fake {
             wide: None,
         })
     }
+    /// A sample named "new" is of a version no real file verified.
+    fn method(&mut self, c: usize) -> Result<String> {
+        Ok(match self.samples[c].name.as_str() {
+            "new" => r#"{"warnings":[{"key":"meta.versionGuessed","place":"p","version":{"format":"thermo-raw","mark":"version","found":"70","read_as":"66"}}]}"#,
+            _ => "{}",
+        }
+        .into())
+    }
     fn scan_header(&mut self, _: usize, _: usize) -> Result<Vec<Field>> {
         Ok(vec![Field {
             name: "a".into(),
@@ -61,9 +69,6 @@ impl Reader for Fake {
             time: vec![0.0, 1.0],
             intensity: vec![3.0, 4.0],
         })
-    }
-    fn method(&mut self, _: usize) -> Result<String> {
-        Ok("{}".into())
     }
 }
 
@@ -330,13 +335,14 @@ fn measure_a_chromatogram_of_a_million_points() {
 #[test]
 fn the_read_report_is_the_one_of_the_core() {
     let mut s = Sessions::default();
+    let sample = |id, name: &str| Sample {
+        id,
+        name: name.into(),
+        scansioni: 3,
+        size: None,
+    };
     let h = s.insert(Box::new(Fake {
-        samples: vec![Sample {
-            id: 1,
-            name: "a".into(),
-            scansioni: 3,
-            size: None,
-        }],
+        samples: vec![sample(1, "a"), sample(2, "new")],
         index: (0..3)
             .map(|k| ScanEntry {
                 id: format!("scan={k}"),
@@ -364,4 +370,8 @@ fn the_read_report_is_the_one_of_the_core() {
         (v["schema"].as_str(), v["complete"].as_bool()),
         (Some("read-report/1"), Some(true))
     );
+    // a version no real file verified is named, as `file info` and `file convert --json` do
+    let v: Value = serde_json::from_str(&s.read_report(h, 1).unwrap()).unwrap();
+    assert_eq!(v["version"]["found"], "70");
+    assert_eq!(v["complete"], false);
 }

@@ -1,20 +1,9 @@
-//! wasm-bindgen bridge of the structure graph of `mzlab-feat` (`chem::graph`): the SMILES of the parent gives its formula, its functional groups (the
-//! preconditions of `regole_tp/3`) and the formulas of the products of its cleavages (the `fragments` of the hypotheses). A `.wasm` of its own, so the engine of
-//! the proofs (`mzlab-feat-wasm`) does not carry it: the page loads it when the user gives a SMILES. Errors are JSON `{"error_key", "params"}` strings.
-use mzlab_core::error::Error;
+//! The structure graph of `mzlab-feat` (`chem::graph`) for Draw, the hypotheses and `tp.generate`: a SMILES gives its formula, its functional groups (the
+//! preconditions of `regole_tp/3`) and the products of its cleavages; a drawing gives its labels, its analysis, its cuts and the pieces of a bond. The app
+//! (`feat/grafo`) and the CLI (`mol label`, `mol anal`, `mol cut`, `mol sel`, `mol link`, `mol mech`) call the same functions of `mzlab_feat::chem`.
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "mzfeat-grafo/10";
-
-fn js_err(e: Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    format!("{BRIDGE} feat={}", mzlab_feat::FEAT_VERSION)
-}
+use crate::js_err;
 
 /// `grafo/1` of a SMILES: `{"formula", "atoms", "groups", "fragments", "cuts"}` (see `mzlab_feat::chem::graph::analyse_json`).
 #[wasm_bindgen]

@@ -8,6 +8,8 @@ use crate::rng::Pcg64;
 use crate::stats::{kendall_tau, perm_pvalue, psum, theil_sen, wspearman, Stat};
 use crate::tracestat::{argmin, geomspace, percentile};
 
+pub mod tmax;
+
 fn sum_sq(a: impl Iterator<Item = f64>) -> f64 {
     psum(&a.map(|v| v * v).collect::<Vec<_>>())
 }
@@ -126,17 +128,26 @@ fn interval(ks: &[f64]) -> Value {
     floats(&[percentile(ks, 2.5) * (1.0 - SOLVED), percentile(ks, 97.5) * (1.0 + SOLVED)])
 }
 
+/// `k span` of the slowest constant the grids hold: a product with it does not decay within the series.
+const SLOWEST: f64 = 1e-3;
+
+/// Does the constant `k` of a fit on the times `t` sit at the slow end of the grid? The time of the maximum then follows the grid, not the data.
+pub fn at_slowest(t: &[f64], k: f64) -> bool {
+    let last = t.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    k * (last - earliest(t)) <= SLOWEST * (1.0 + 1e-6)
+}
+
 /// The falls `k dt` over the shortest interval between two times that the grids must reach: under 1 % is left after it.
 const FASTEST: f64 = 5.0;
 
-/// `n` constants from `1e-3 / span` to `50 / span`, continued with the same ratio up to `FASTEST` over the shortest interval: with uneven times
+/// `n` constants from `SLOWEST / span` to `50 / span`, continued with the same ratio up to `FASTEST` over the shortest interval: with uneven times
 /// (minutes and then one day) a constant read from the first points is far above `50 / span`.
 fn rate_grid(t: &[f64], n: usize) -> Vec<f64> {
     let mut s = t.to_vec();
     crate::sortc::by(&mut s, f64::total_cmp);
     let span = s.last().zip(s.first()).map_or(0.0, |(b, a)| b - a).max(1e-9);
     let step = s.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-6 * span).fold(span, f64::min);
-    let mut ks = geomspace(1e-3 / span, 50.0 / span, n);
+    let mut ks = geomspace(SLOWEST / span, 50.0 / span, n);
     let ratio = ks[n - 1] / ks[n - 2];
     let mut k = ks[n - 1];
     while k < FASTEST / step {

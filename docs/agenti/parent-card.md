@@ -4,7 +4,7 @@ One function, `mzlab_feat::chem::parent_card::parent_json` (`crates/mzlab-feat/s
 - the structure of a spec (`chem::draw::draw`: SMILES, molfile, name or InChIKey of the molecules database; an InChI string alone is read from its main layer, as in `mol draw`);
 - formula, masses and logP (`chem::descriptors::descriptors_of`);
 - the common adducts per polarity (`adduct_table::table`) and the unit isotope pattern of the first adduct of each polarity (`ionpattern`);
-- the ionisable groups (`chem::protomer`, moved from `mzlab-chem` to `mzlab-feat` so the parentcard `.wasm` can carry it; `mzlab_chem::protomer` still re-exports it).
+- the ionisable groups (`chem::protomer`, moved from `mzlab-chem` to `mzlab-feat` so the molkit `.wasm` can carry it; `mzlab_chem::protomer` still re-exports it).
 Schema `docs/schemi/parent-1.json`.
 
 ## Faces (same bytes, `tests/dati/parent_card.json`, made by `tools/parent_card_golden.py`)
@@ -13,7 +13,7 @@ Schema `docs/schemi/parent-1.json`.
 | engine | `parent_json(request)` | `crates/mzlab-feat/tests/parent_card.rs` |
 | CLI | `mzlab-cli mol parent SPEC [--set db\|name\|adduct\|rt=V] [--ms2 FILE --scan N [--sample ID]] [--out PATH] [--json]` | `mol_parent_cmd_tests.rs`, `chem_contract_tests.rs` |
 | app | `feat/grafo` kind `parent` (`feat_graph.rs`) | `crates/mzlab-desktop/tests/labels.rs` |
-| site | parentcard `.wasm` `parent(request)`, the card of the Flow input (`flow/lazy/flow-parent-card.js`, opened by `flow-parent.js`) | `tests/test_parent_wasm.py` (wasm = CLI = fixture) |
+| site | molkit `.wasm` `parent(request)`, the card of the Flow input (`flow/lazy/flow-parent-card.js`, opened by `flow-parent.js`) | `tests/test_parent_wasm.py` (wasm = CLI = fixture) |
 
 ## Structure file (`.mol`, `.sdf`)
 - The Flow card has a file control: the bytes go through `open/1` (molkit `.wasm` `open_file`, app `feat/grafo` kind `open`), then the card of `molfile:` + the text.
@@ -50,4 +50,4 @@ Request: `{"spec", "db", "name", "adduct", "rt", "ms2": {"file", "sha256", "scan
 ## Rules
 - Every predicted value says so: `predicted.logp` and `predicted.pka` carry `basis: "prediction"` and the method; pKa is the typical value of each group from the table, never computed. Every automatic choice (default adduct `[M+H]+`, which adducts, SMILES as typed or written) is in `choices`; doubts (charged structure: no adduct) in `warnings`.
 - The card keeps the keys of the old parent file (`formula`, `smiles`, `adduct`, `rt`), so the steps that read `parent.json` take a card unchanged (`parent_card.rs` test `the_old_parent_reader_takes_the_card_as_a_parent_file`).
-- Wasm: the card is a module of its own, `parentcard` (`mzlab-parent-wasm`): inside `molkit` it grew that module +14.9 % (532,329 → 611,579 B after `wasm-opt`), over the growth limit. Sizes: `tools/moduli/parentcard.toml`, `wasm-caps-log.md`.
+- Wasm: `parent` is a function of the module `molkit` (`mzlab-mol-wasm`); a module of its own until WASM-JOIN-MOLECULE (`wasm-join.md`).

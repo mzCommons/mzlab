@@ -114,13 +114,18 @@ pub(super) fn document(
             .put("reason", text(&c.3))
             .done()
     });
-    let o = Obj::new()
+    let products = super::kinetics_formation::products_json(set, &fits);
+    let mut o = Obj::new()
         .put("format", text("kinetics-series/1"))
         .put("params", params)
         .put("uv", uv)
         .put("files", Value::Arr(file_rows.collect()))
         .put("points", Value::Arr(point_rows.collect()))
-        .put("fits", Value::Arr(fits))
+        .put("fits", Value::Arr(fits));
+    if !products.is_empty() {
+        o.set("products", Value::Arr(products));
+    }
+    let o = o
         .put("choices", Value::Arr(choices.collect()))
         .put(
             "warnings",

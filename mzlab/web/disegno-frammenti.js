@@ -1,16 +1,16 @@
 // @ts-strict
 // @ts-noany
 // «Fragments» of the drawing: right click on a bond gives the two pieces it would leave (formula, neutral mass, m/z of [F+H]+), and a table lists every cut
-// of the molecule. The numbers come from the Rust graph (crates/mzlab-feat-grafo-wasm, `fragments`), fed with the V2000 molfile of the piece so that the atom
+// of the molecule. The numbers come from the Rust graph (crates/mzlab-mol-wasm, `fragments`), fed with the V2000 molfile of the piece so that the atom
 // order is the one of Ketcher (a SMILES from Indigo is renumbered). Hydrogens: each side takes one H per bond order, as in mzFinder's cleavages.
 
-import { featModule } from "./feat-manifesto.js";
+import { molkit } from "./draw-kit.js";
 
 /** @typedef {{ atoms: number[], formula: string, mass: number, mz: number, odd?: boolean }} Side */
 /** @typedef {{ a: number, b: number, order: number, kind: string, sides: Side[] }} Cut */
 
 /** @type {Promise<any> | null} */
-let modulo = null;
+let app = null;
 
 /** the app: the same functions as the .wasm, asked of the native engine (`feat/grafo`); an error is thrown as the text `{error_key, params}`, as the .wasm throws it */
 function nativo() {
@@ -32,13 +32,10 @@ function nativo() {
   };
 }
 
-/** the graph module, loaded on the first cut; the .wasm is checked against the SHA-256 of wasm-feat/manifest.json */
+/** the structure functions of `molkit` (draw-kit.js), loaded on the first cut or label; in the app the native engine */
 export function loadWasm() {
-  if (modulo) return modulo;
-  if (/** @type {any} */ (window).MZLAB_DESKTOP) return (modulo = Promise.resolve(nativo()));
-  modulo = featModule(new URL("./wasm-feat/", import.meta.url), "grafo");
-  modulo.catch(() => { modulo = null; });
-  return modulo;
+  if (/** @type {any} */ (window).MZLAB_DESKTOP) return (app = app || Promise.resolve(nativo()));
+  return molkit();
 }
 
 /**

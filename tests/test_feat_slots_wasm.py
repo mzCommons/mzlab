@@ -202,7 +202,7 @@ def cli_build(monkeypatch):
 
 
 NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
-const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msnfigura_wasm.js'), fs = require('fs');
+const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msngrafo_wasm.js'), fs = require('fs');
 // the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
 const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
@@ -222,14 +222,14 @@ def without_uv(page):
 
 
 def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built):
-    """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msnfigura with the row_traces/2 the pool reads),
+    """FEATURE-CARD-EXPORT: the site's card (`table_card_docs` of the .wasm slots, drawn by `card_page` of the .wasm msngrafo with the row_traces/2 the pool reads),
     the app function (example `slots ... card`) and `mzlab-cli table card` (`--index` reads the same traces) are the same HTML page, with and without traces;
     the table's side is the same document in the .wasm and natively; an id the table does not have is the same error. With the feature-uv/1 of Show
     (FEATURE-CARD-UV) the .wasm, the app and `mzlab-cli table card --uv` give the same page (CARD-UV-CLI)."""
     root, pkg, table = built
     s, ser = str(root / "samples.json"), str(root / "ser")
     fig = root / "fig"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msngrafo-wasm")))
     (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
     row = cli("table", "row", str(table), "--id", "3", "--samples", s, "--traces", "--index", ser).stdout
     traces = root / "traces.json"
@@ -350,11 +350,11 @@ ACCEPTED = '"accepted":{"smiles":"Oc1cc(Cl)ccc1O","name":"a chlorocatechol","by"
 
 def test_the_decisions_on_the_card_are_the_same_page_in_the_wasm_and_the_cli(built):
     """FEATURE-CARD-DECISIONS: the user's feature-decisions/1 (level, note, the drawing of interp/1, the accepted structure) drawn by `card_decisions` of the .wasm molkit and put on the page by
-    `card_page` of the .wasm msnfigura gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
+    `card_page` of the .wasm msngrafo gives the bytes of `mzlab-cli table card --decisions` (the app runs the same native functions); another row's document is the same error."""
     root, pkg, table = built
     s = str(root / "samples.json")
     fig, mol = root / "fig2", root / "mol"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msnfigura-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(fig), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-msngrafo-wasm")))
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(mol), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm")))
     (root / "run_card.js").write_text(NODE_CARD, encoding="utf-8")
     dec = root / "dec.json"

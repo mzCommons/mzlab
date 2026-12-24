@@ -22,14 +22,14 @@ export function load(key) {
 }
 
 /**
- * The query with the expectations of the structure rules (`attese`) when it asks for the rules with a SMILES: the .wasm `msnregole` computes them,
- * so `msngrafo` does not carry the chemistry. A SMILES that does not parse is left to the graph, which reports it.
+ * The query with the expectations of the structure rules (`attese`) when it asks for the rules with a SMILES: `expectations` of the same
+ * .wasm computes them. A SMILES that does not parse is left to the graph, which reports it.
  * @param {string} query
  */
 async function conAttese(query) {
   const q = new URLSearchParams(query);
   if (q.get("rules") !== "1" || !q.get("smiles") || q.get("expected")) return query;
-  try { q.set("expected", (await load("msnregole")).expectations(q.get("smiles"))); } catch { return query; }
+  try { q.set("expected", (await load("msngrafo")).expectations(q.get("smiles"))); } catch { return query; }
   return q.toString();
 }
 

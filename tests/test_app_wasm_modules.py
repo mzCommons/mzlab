@@ -10,7 +10,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOADS = re.compile(r"""wasm-feat/|featManifest\(|featModule\(""")
+LOADS = re.compile(r"""wasm-feat/|featManifest\(|featModule\(|["']\./draw-kit\.js["']""")  # draw-kit.js loads `molkit` for the scripts that import it
 TREES = ("mzlab/web", "flow", "TP_Mine")
 # the engine worker of the site: the app replaces it with crates/mzlab-desktop/shim/desktop-worker.js, so nothing it imports runs there
 WORKER_ROOT = "mzlab/web/rust-worker.js"
@@ -36,6 +36,7 @@ VERDICT = {
     "flow/lazy/worker-flow-wasm.js": ("worker", "the modules of the reports in the browser; in the app every caller of this worker takes a native route"),
     "mzlab/web/disegno-frammenti.js": ("native", "nativo() on the first cut", "MZLAB_DESKTOP"),
     "mzlab/web/disegno-verifica.js": ("native", "the routes of the app for the checks of Draw", "MZLAB_DESKTOP"),
+    "mzlab/web/draw-kit.js": ("worker", "the loader of `molkit` in the site: the two scripts of Draw above import it, and each takes its native branch first"),
     "mzlab/web/figure-scene.js": ("native", "the figure of the app is drawn by the engine", "MZLAB_DESKTOP"),
     "mzlab/web/libreria-worker.js": ("worker", "the library worker of the site; the app reads its .mzlib with the native routes"),
     "mzlab/web/llm/llm-worker.js": ("worker", "the assistant of the site; in the app the native engine answers (docs/agenti/mcp.md)"),

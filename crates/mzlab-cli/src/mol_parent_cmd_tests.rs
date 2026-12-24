@@ -1,4 +1,4 @@
-//! `mzlab-cli mol parent`: the bytes of `tests/dati/parent_card.json` (the engine, the app and the parentcard `.wasm` are held to the same file), the plain text,
+//! `mzlab-cli mol parent`: the bytes of `tests/dati/parent_card.json` (the engine, the app and the molkit `.wasm` are held to the same file), the plain text,
 //! the reference MS2 link and the exit codes.
 use crate::execute;
 

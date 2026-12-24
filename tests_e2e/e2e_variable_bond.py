@@ -6,7 +6,7 @@ properties, «Copy SMILES» of the menu and MOL/SDF in the export dialog. A drag
 TPDraw.partial() gives positionUnknown and a V3000 with ENDPTS; two variable OH on the benzene ring of a fused system count +O2 and never sit on a
 fusion carbon; a variable =O moves to a ring atom with two H (none on an aromatic ring: back to single, a note says why); Esc turns the tool off; a ring with no H left is
 refused.
-Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+Needs site/static/wasm-feat/molkit (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-variabile.js, mzlab/web/disegno-parziali.js, mzlab/web/parentesi.js, mzlab/web/disegno-barra.js, mzlab/web/disegno-menu.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

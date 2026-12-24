@@ -7,7 +7,7 @@ WEB = Path(__file__).resolve().parents[1] / "mzlab" / "web"
 
 
 def run(code: str):
-    js = f'import {{ logSImpossible, WATER_LOG_S }} from "{(WEB / "solubility-check.js").as_posix()}";\n{code}'
+    js = f'import {{ logSImpossible, WATER_LOG_S }} from "{(WEB / "solubility-check.js").as_uri()}";\n{code}'
     out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
@@ -32,7 +32,7 @@ def test_bounds_of_the_rule():
 def test_real_structures():
     """Timolol: every nitrogen of its thiadiazole adds +2.9, so the estimate reaches 34 mol/L."""
     got = run(f"""
-      const O = (await import("{(WEB / "vendor" / "openchemlib.js").as_posix()}")).default;
+      const O = (await import("{(WEB / "vendor" / "openchemlib.js").as_uri()}")).default;
       const of = s => {{ const p = new O.MoleculeProperties(O.Molecule.fromSmiles(s)); return logSImpossible(p.logS, p.logP); }};
       console.log(JSON.stringify({{
         timolol: of("CC(C)(C)NCC(O)COc1nsnc1N1CCOCC1"),

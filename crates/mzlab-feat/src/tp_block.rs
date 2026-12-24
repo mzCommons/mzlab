@@ -14,6 +14,18 @@ pub const ST_ISF: u8 = 2;
 pub const ST_UNEXPLAINED: u8 = 3;
 pub const ST_PARENT: u8 = 4;
 
+/// The word of a status, in `attrib/1` and in the CSV of the table.
+pub fn status_word(code: u8) -> &'static str {
+    match code {
+        ST_TP => "tp",
+        ST_CONTROL => "control",
+        ST_ISF => "in-source fragment",
+        ST_UNEXPLAINED => "unexplained",
+        ST_PARENT => "parent",
+        _ => "none",
+    }
+}
+
 /// Notes of a row (`TpBlock::notes`, bits).
 pub const NOTE_T0_PRESENT: u8 = 1;
 pub const NOTE_ISF_COELUTES: u8 = 2;
