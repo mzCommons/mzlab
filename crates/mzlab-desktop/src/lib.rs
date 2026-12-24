@@ -113,6 +113,7 @@ pub mod store;
 pub mod sys_command;
 mod temp_mzml;
 pub mod update;
+pub mod web_file;
 pub mod window_look;
 pub mod window_state;
 mod zip_pick;
