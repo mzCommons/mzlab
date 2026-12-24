@@ -48,6 +48,21 @@ fn gone(p: &Path) -> mzlab_core::Error {
     mzlab_core::Error::new("err.file.gone").with("name", name)
 }
 
+fn files(v: Vec<(u32, String, u64)>) -> Vec<PickedFile> {
+    v.into_iter()
+        .map(|(id, name, size)| PickedFile::new(id, name, size))
+        .collect()
+}
+
+/// Every file under the folder `dir`, those of its `.zip` archives too (`State::pick_tree`).
+fn folder(state: &State, dir: &Path) -> mzlab_core::Result<Vec<PickedFile>> {
+    let all = state.pick_tree(dir)?.into_iter().map(|r| match r {
+        Ok((id, name, size)) => PickedFile::new(id, name, size),
+        Err((zip, e)) => PickedFile::failed(&zip, &e),
+    });
+    Ok(all.collect())
+}
+
 /// The files of the paths the page gave. A folder gives every file under it, named from the folder's parent (the page groups the datasets, `CartCarica.give`); a `.zip`
 /// is inflated first (`State::pick_zip`). A path that cannot be opened is a stand-in of its own name with `err`: nothing the user gave goes without an answer.
 /// Slow on a network disk or a large archive: call it off the thread of the window (`blocking.rs`).
@@ -55,16 +70,16 @@ pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();
     for p in paths {
         let got = if p.is_dir() {
-            state.pick_folder(&p)
+            folder(state, &p)
         } else if opening::is_zip(&p) {
-            state.pick_zip(&p)
+            state.pick_zip(&p).map(files)
         } else {
             state
                 .pick(p.clone())
-                .map(|(id, f)| vec![(id, f.name, f.size)])
+                .map(|(id, f)| files(vec![(id, f.name, f.size)]))
         };
         match got {
-            Ok(v) => out.extend(v.into_iter().map(|(id, n, s)| PickedFile::new(id, n, s))),
+            Ok(v) => out.extend(v),
             // moved, deleted, or its disk is away
             Err(_) if !p.exists() => out.push(PickedFile::failed(&p, &gone(&p))),
             Err(e) => out.push(PickedFile::failed(&p, &e)),
@@ -120,18 +135,9 @@ pub(crate) async fn pick_folder(
     };
     crate::recent_cmd::note(&app, std::slice::from_ref(&dir), Kind::Folder);
     let st = state.inner().clone();
-    let files = crate::blocking::blocking(move || st.pick_folder(&dir))
+    crate::blocking::blocking(move || folder(&st, &dir))
         .await?
-        .map_err(|e| e.to_json())?;
-    Ok(files
-        .into_iter()
-        .map(|(id, name, size)| PickedFile {
-            id,
-            name,
-            size,
-            err: None,
-        })
-        .collect())
+        .map_err(|e| e.to_json())
 }
 
 /// Files dropped on the window (the webview gives paths, not `File` objects): only the paths the native drop event noted (`Dropped`), each once.
