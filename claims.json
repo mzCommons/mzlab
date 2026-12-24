@@ -17,26 +17,5 @@
       "mzlab/web/lang/en/flow-goal.js"
     ],
     "seen": 1798092150
-  },
-  "TP-PACKAGE-SHEETS": {
-    "branch": "claude/tp-package-sheets-7768",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798091261,
-    "expires": 1798105661,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/features.rs",
-      "crates/mzlab-cli/src/flow_report.rs",
-      "crates/mzlab-cli/src/table_products_cmd.rs",
-      "crates/mzlab-desktop/src/flow_methods.rs",
-      "crates/mzlab-feat-wasm/src/run_methods.rs",
-      "crates/mzlab-feat/src/methods/mod.rs",
-      "crates/mzlab-feat/src/methods/results.rs",
-      "crates/mzlab-feat/src/methods/results_tests.rs",
-      "crates/mzlab-feat/src/methods/sheets.rs",
-      "flow/lazy/worker-flow-package.js"
-    ],
-    "seen": 1798091261
   }
 }
