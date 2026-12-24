@@ -28,6 +28,7 @@
   },
   "FILE-NAME-SIGNS": {
     "branch": "claude/file-name-signs",
+    "checkout": "dc950c17d7fd4ace98d9c911e8d421b3",
     "created": 1798119007,
     "expires": 1798147807,
     "lease": 28800,
