@@ -1,0 +1,10 @@
+{
+  "flow.roles.role": "Accessible name of the role menu of a file in the Files step of Flow; {file} = file name.",
+  "flow.roles.time": "Accessible name of the box with the sampling time of a file; {file} = file name.",
+  "flow.roles.min": "Unit after the box of the time: minutes.",
+  "flow.roles.control": "Shown before Start when a molecule is searched and no file is a time zero, a blank or a dark control.",
+  "flow.roles.control.pick": "Label of the menu that gives one file the role Time zero.",
+  "flow.roles.control.choose": "First, empty entry of that menu.",
+  "flow.roles.treated": "Shown before Start when a molecule is searched and no file is a sample.",
+  "flow.roles.anyway": "Button that starts the run all the same: the table is made, the products are not linked."
+}

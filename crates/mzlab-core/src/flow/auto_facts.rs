@@ -88,6 +88,7 @@ fn facts_of_sample(
         sample: String::new(),
         functions: text("functions"),
         role: String::new(),
+        time_min: None,
     }
 }
 
