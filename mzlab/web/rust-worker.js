@@ -351,6 +351,7 @@ async function lrOp(m) {
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
       return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true, source: sourceOf(st) }) : info };
     }
+    case "lr_same": { const f = await fileOf(m.name), ends = b => [b.slice(0, 65536), b.slice(-65536)].map(x => new Uint8Array(frSync.readAsArrayBuffer(x))), a = ends(f), b = ends(m.blob); if (f.size !== m.blob.size) jerr("err.session.fileNotFound"); return { info: JSON.stringify({ same: a.every((x, i) => x.every((v, k) => v === b[i][k])) }) }; }      // a file given again: is it the row `name`? (the ends that the `probe` of an index covers, compared without opening an index)
     case "lr_items": { const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name }); return { info: engine.lr_items(slotOf(m.name), m.name, f.size, readerFor(f), JSON.stringify(m.sample || {})) }; }
     case "lr_isotope_fine": return { info: isotope_fine(m.query || "") };                  // an engine error is thrown as JSON with a key
     case "lr_composition": return { info: composition(m.query || "") };                  // "" = Python's (it words the error)

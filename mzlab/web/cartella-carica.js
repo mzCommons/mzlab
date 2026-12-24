@@ -71,11 +71,12 @@ const CartCarica = (() => {
   }
 
   // two mzML/.dam with the same name in different folders: the second one gets the name of its folder («name (folder).mzML»); .wiff files keep their name (pairing)
-  function uniqueNames(files, taken = []) {
+  // (`known`: the files that already are a row of the list, givenRows of upload-helpers.js: they keep their name, so the usual notice says they are loaded)
+  function uniqueNames(files, taken = [], known = new Map()) {
     const seen = new Set(taken.map(n => n.toLowerCase())), out = [];
     for (const f of files) {
       let name = f.name;
-      if (!/\.(wiff|wiff\.scan)$/i.test(name)) {
+      if (!known.get(f) && !/\.(wiff|wiff\.scan)$/i.test(name)) {
         const m = /^(.*?)(\.[^.]+)$/.exec(name) || [null, name, ""], last = dir(f).split("/").filter(Boolean).pop() || "";
         for (let i = 1; seen.has(name.toLowerCase()); i++) name = `${m[1]} (${last || i}${last && i > 1 ? " " + i : ""})${m[2]}`;
         seen.add(name.toLowerCase());
@@ -101,7 +102,7 @@ const CartCarica = (() => {
     const n = ok.length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
-    await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
+    await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name), await givenRows(ok)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
     if (!ig && document.getElementById("cartinfo")?.textContent === msg) note("");      // loaded: «n files to load» is done; the summary of the ignored files and later notices stay
   }
   function fromDrop(e, /** @type {(() => void) | undefined} */ done) {                // true when the drop was a folder (read and loaded here); the entries are taken before any await
