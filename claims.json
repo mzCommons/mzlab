@@ -1,4 +1,17 @@
 {
+  "DETECT-DENSE-TRACE": {
+    "branch": "claude/detect-dense-trace",
+    "created": 1798122364,
+    "expires": 1798151164,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-picchi/src/peaks.rs",
+      "crates/mzlab-picchi/src/signal.rs",
+      "crates/mzlab-picchi/tests/peaks_dense.rs"
+    ],
+    "seen": 1798122364
+  },
   "FLOW-SAME-NAME": {
     "branch": "claude/flow-same-name",
     "checkout": "520a7ae9432f4afbb26a778998678f0d",
