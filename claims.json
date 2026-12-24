@@ -20,6 +20,7 @@
   },
   "FLOW-TYPED-LOST": {
     "branch": "claude/project-thread-cz6k2j",
+    "checkout": "48b55084dd22496fadd0ec9eecce66bd",
     "created": 1798133489,
     "expires": 1798162289,
     "lease": 28800,
