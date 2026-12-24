@@ -1,4 +1,20 @@
 {
+  "APP-INSTALL-OFFLINE": {
+    "branch": "claude/windows-offline-installer",
+    "created": 1798152993,
+    "expires": 1798181793,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/release.yml",
+      "DOWNLOAD.md",
+      "crates/mzlab-desktop/windows/offline.json",
+      "tests/test_note_release.py",
+      "tools/note_release.py"
+    ],
+    "seen": 1798152993
+  },
   "DOWNLOAD-PACKAGES": {
     "branch": "claude/download-cli-compressed",
     "checkout": "33383ea2aae54b80b7c7a298b9799532",
