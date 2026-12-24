@@ -59,6 +59,7 @@
   },
   "TP-PARENT-PROFILE": {
     "branch": "claude/flow-tp-profile",
+    "checkout": "0d2591163771463daa11d6fb181350ac",
     "created": 1798094031,
     "expires": 1798104831,
     "lease": 10800,
