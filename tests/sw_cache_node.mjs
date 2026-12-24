@@ -36,7 +36,7 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc
     };
   };
   const navigationPreload = { enable: async () => { st.preload.push("on"); }, disable: async () => { st.preload.push("off"); } };
-  const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() { st.claims = (st.claims || 0) + 1; }, matchAll: async o => st.open ? st.open.filter(c => o?.type === "all" || c.type === "window") : [{ postMessage: m => st.posted.push(m) }], get: async id => (st.open || []).find(c => c.id === id) },
+  const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() { st.claims = (st.claims || 0) + 1; }, matchAll: async o => st.open ? st.open.filter(c => o?.type === "all" || c.type === "window") : [{ postMessage: m => st.posted.push(m) }], get: () => new Promise(() => {}) },      // Firefox: no answer until that client is ready, and a worker that loads its scripts is not
     registration: { update: async () => { st.updates++; }, navigationPreload, active: null, installing: null, waiting: null } };
   const ctx = {
     self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {}, NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: isolates },
@@ -555,7 +555,7 @@ const opened = async () => {
   await x.get("static/app.js", { destination: "worker" }, undefined, { clientId: "p1", resultingClientId: "w1" });
   await x.get("static/app.js", { mode: "navigate", destination: "iframe" }, undefined, { clientId: "p1", resultingClientId: "f1" });
   x.st.open.push(client("w1", "worker"), client("f1"), client("blob", "worker"));
-  for (const id of ["w1", "f1", "blob"]) assert.equal(await (await next(x, true).get("static/lazy.js", ...from(id))).text(), "lazy()", id);
+  for (const id of ["w1", "f1", "blob", "still loading"]) assert.equal(await (await next(x, true).get("static/lazy.js", ...from(id))).text(), "lazy()", id);
 }
 { // the earlier cache stays while a page of its version is open, and goes once it is closed
   const fill = async x => { x.listeners.install(x.ev()); x.timers[0](); for (let i = 0; i < 200 && !await x.ctx.caches.match(O + ".fill-done", { cacheName: "mzlab-app-zzz" }); i++) await new Promise(r => setTimeout(r, 10)); await new Promise(r => setTimeout(r, 50)); };
