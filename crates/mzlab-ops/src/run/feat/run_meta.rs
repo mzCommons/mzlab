@@ -46,16 +46,10 @@ fn file_floors<R: ReadAt>(
     if n < 2 || !(r.detect.axis.is_da() || r.floor_basis.is_some()) {
         return Ok(());
     }
-    let floors = (0..n)
-        .map(|k| {
-            Ok(
-                super::recipe_of_layers_levels(&mut open(k)?, layers, measured)?
-                    .fill
-                    .floor,
-            )
-        })
-        .collect::<Result<Vec<f64>>>()?;
-    r.screen.set_file_floors(floors);
+    let own = (0..n)
+        .map(|k| super::recipe_of_layers_levels(&mut open(k)?, layers, measured))
+        .collect::<Result<Vec<Recipe>>>()?;
+    r.screen.set_file_levels(own);
     Ok(())
 }
 

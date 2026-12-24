@@ -265,7 +265,7 @@ fn ion_slabs(
     prog.add_total(cuts.len().saturating_sub(1) + stages_after(r, s.rows.len()));
     prog.announce();
     let map = if r.align.warp.on() {
-        first_map(src, &cuts, budget, r, &r.rt, Plan::default())?
+        first_map(src, &cuts, budget, r, &r.series_rt(), Plan::default())?
     } else {
         RtMap::default()
     };
