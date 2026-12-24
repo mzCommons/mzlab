@@ -80,6 +80,9 @@ pub struct HypoParams {
     pub max_per_generation: usize,
     /// Write the `generations` block (rules used, counts per generation) in the registry, also without a cap.
     pub generation_log: bool,
+    /// Walk the rules as a network: a step may use the functional groups an earlier step of the same path made (`Rule::creates`), not only those of the
+    /// parent. Needs the structure; without it, or with no rule that creates a group, the result is the flat table.
+    pub rule_network: bool,
 }
 
 impl Default for HypoParams {
@@ -99,6 +102,7 @@ impl Default for HypoParams {
             m2_obs: None,
             max_per_generation: 0,
             generation_log: false,
+            rule_network: false,
         }
     }
 }
@@ -342,7 +346,8 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
         suspects_cut: cut,
         impossible,
         filter,
-        generations: (p.generation_log || p.max_per_generation > 0).then_some(gens),
+        generations: (p.generation_log || p.max_per_generation > 0 || p.rule_network)
+            .then_some(gens),
     })
 }
 
@@ -442,6 +447,9 @@ impl Registry {
 fn generations_json(o: &mut Out, g: &GenLog) {
     o.raw(",\"generations\":{\"profile\":").str(&g.profile);
     o.raw(",\"max_per_generation\":").int(i64::from(g.cap));
+    if g.network {
+        o.raw(",\"rule_network\":true");
+    }
     o.raw(",\"rules_skipped\":").int(i64::from(g.skipped));
     o.raw(",\"rules\":[");
     for (i, r) in g.rules.iter().enumerate() {

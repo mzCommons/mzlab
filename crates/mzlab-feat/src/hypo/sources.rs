@@ -12,6 +12,8 @@ use super::{
 };
 use crate::suspects::{Suspects, SRC_TRANSPUBCHEM};
 
+mod network;
+
 /// A family base found in a file: its ion m/z, RT (min) and charge sign (+1 for [M+H]+, -1 for [M-H]-).
 #[derive(Debug, Clone, Copy)]
 pub struct FamilyBase {
@@ -144,6 +146,8 @@ pub struct GenLog {
     pub rules: Vec<String>,
     pub skipped: u32,
     pub cap: u32,
+    /// The rules were walked as a network (`HypoParams::rule_network`, with the structure known).
+    pub network: bool,
     pub counts: Vec<GenCount>,
     /// Formulas formed that no molecule can have: not searched.
     pub impossible: u32,
@@ -188,28 +192,35 @@ pub fn from_rules_log(
         .iter()
         .filter(|r| rules.applies(r, parent, groups))
         .collect();
+    // the network needs the structure: without groups there is nothing a step could make
+    let mut walk = groups
+        .filter(|_| p.rule_network)
+        .map(|g| network::Walk::new(rules, parent, g));
     let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
     let mut seen: BTreeSet<Counts> = BTreeSet::new();
     let mut counts = Vec::new();
     for k in 1..=(p.max_steps as usize).min(4) {
         let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
-        combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
-            let Some((net, path)) = path_of(&ok, c) else {
-                return;
-            };
-            if net.is_empty() {
-                return;
+        let mut add = |net: Counts, path: Path| match fresh.get_mut(&net) {
+            None if !seen.contains(&net) => {
+                fresh.insert(net, path);
             }
-            match fresh.get_mut(&net) {
-                None if !seen.contains(&net) => {
-                    fresh.insert(net, path);
-                }
-                Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
-                    b.alts.push(path.label)
-                }
-                _ => {}
+            Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
+                b.alts.push(path.label)
             }
-        });
+            _ => {}
+        };
+        if let Some(w) = walk.as_mut() {
+            w.step(&mut add);
+        } else {
+            combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
+                if let Some((net, path)) = path_of(&ok, c) {
+                    if !net.is_empty() {
+                        add(net, path);
+                    }
+                }
+            });
+        }
         let formed = fresh.len() as u32;
         seen.extend(fresh.keys().cloned());
         let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
@@ -220,11 +231,16 @@ pub fn from_rules_log(
             cut,
         });
     }
+    let used: Vec<&Rule> = match &walk {
+        Some(w) => w.used.iter().map(|&i| &rules.rules[i]).collect(),
+        None => ok,
+    };
     let mut log = GenLog {
         profile: rules.profile.clone(),
-        rules: ok.iter().map(|r| r.id.clone()).collect(),
-        skipped: (rules.rules.len() - ok.len()) as u32,
+        rules: used.iter().map(|r| r.id.clone()).collect(),
+        skipped: (rules.rules.len() - used.len()) as u32,
         cap: p.max_per_generation as u32,
+        network: walk.is_some(),
         counts,
         impossible: 0,
     };
