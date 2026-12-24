@@ -17,31 +17,5 @@
       "docs/agenti/native-reading.md"
     ],
     "seen": 1798133297
-  },
-  "FLOW-TYPED-LOST": {
-    "branch": "claude/project-thread-cz6k2j",
-    "checkout": "48b55084dd22496fadd0ec9eecce66bd",
-    "created": 1798133489,
-    "expires": 1798162289,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-steps.js",
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/app-spectrum.css",
-      "mzlab/web/campi.js",
-      "mzlab/web/lang/en/maps.js",
-      "mzlab/web/toolbar-groups.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_campi_garbage.py",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_report_live.py",
-      "tests_e2e/e2e_integra_tablet.py",
-      "tests_e2e/e2e_tablet_controls.py",
-      "tests_e2e/e2e_toolbar_wrap.py"
-    ],
-    "seen": 1798133489
   }
 }
