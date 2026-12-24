@@ -133,6 +133,7 @@ function sync(/** @type {Bag} */ p) {
   const a = p._a, old = /** @type {Bag[]} */ (p._ep || []); p._ep = [];
   const list = a && a.sr && !a.cas && a.X && a.Y && a.U && !p._exp && p.type !== "spec" && p.type !== "map" ? p.ints : [];
   const pts = (p._bp || []).filter((/** @type {HTMLElement} */ b) => !b.hidden).map((/** @type {HTMLElement} */ b) => [parseFloat(b.style.left), parseFloat(b.style.top)]);
+  const left = p.cv.offsetLeft, top = p.cv.offsetTop;               // read once, before the writes: one layout for all the handles
   // the two ends of a window narrower than a handle move apart just enough not to overlap (each stays over its point); where handles meet (the same window
   // on two traces, two windows that touch) the first stands for both; the one in hand stays. pts: the centres shown (a point of a custom line too)
   for (const it of list) {
@@ -141,7 +142,7 @@ function sync(/** @type {Bag} */ p) {
     const L = at(lo(it)), H = at(lo(it) === "a" ? "b" : "a"), d = Math.abs(L[2] - H[2]) < 24 ? Math.max(0, (24 - (H[1] - L[1])) / 2) : 0;
     for (const e of ["a", "b"]) {
       const b = old.shift() || button(p), first = e === lo(it), [t, px, py] = first ? L : H; b._it = it; b._e = e; b._s = s; b.dataset.e = first ? "0" : "1"; p._ep.push(b);
-      const x = p.cv.offsetLeft + px + (first ? -d : d), y = p.cv.offsetTop + py;
+      const x = left + px + (first ? -d : d), y = top + py;
       const out = px < M.l - 2 || px > a.W - M.r + 2 || py < M.t - 2 || py > a.H - M.b + 2;
       // 23.9, not 24: the spread above puts the two ends of a narrow window exactly 24 px apart, and float noise must not hide the second one
       const held = b.classList.contains("on") || document.activeElement === b;

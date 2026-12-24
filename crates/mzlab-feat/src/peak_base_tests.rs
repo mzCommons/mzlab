@@ -122,6 +122,45 @@ fn fused_peaks_are_cut_at_the_valley_down_to_their_common_background() {
     }
 }
 
+/// Counting noise that grows with the signal must not decide between a cut and a foot: whatever its draw, two or three close peaks keep their areas.
+/// With the test of the rise alone one of two halved in most of the draws, and the middle one of three fell to a tenth.
+#[test]
+fn the_noise_does_not_decide_the_base_of_fused_peaks() {
+    let n = 160;
+    let one = bell(n, 60.0, 4.0, 1e5);
+    let (near_by, left, right) = (
+        bell(n, 71.0, 4.0, 1e5),
+        bell(n, 48.0, 4.0, 1e5),
+        bell(n, 72.0, 4.0, 1e5),
+    );
+    let two = plus(&one, |i| near_by[i]);
+    let three = plus(&one, |i| left[i] + right[i]);
+    let e = hiss(40 * n, 0.15);
+    for draw in 0..40 {
+        let noisy = |y: &[f64]| plus(y, |i| y[i] * e[draw * n + i] + 2e3);
+        let got = area(&times(n), &noisy(&two), (45, 65), 0.6);
+        near(got, truth(4.0, 1e5), 0.2);
+        let got = area(&times(n), &noisy(&three), (54, 66), 0.6);
+        near(got, truth(4.0, 1e5), 0.25);
+    }
+}
+
+/// Where there is only noise on a background that climbs, as in the cell filled for an ion a file does not have, the climb is not an area.
+#[test]
+fn noise_on_a_climbing_background_is_not_a_cut_peak() {
+    let n = 120;
+    let e = hiss(40 * n, 2e4);
+    let climb = |i: usize| 1e5 * (1.0 + (i as f64 - 30.0).clamp(0.0, 60.0) / 60.0);
+    let mut got: Vec<f64> = (0..40)
+        .map(|draw| {
+            let y: Vec<f64> = (0..n).map(|i| climb(i) + e[draw * n + i]).collect();
+            area(&times(n), &y, (45, 75), 0.6)
+        })
+        .collect();
+    let zero = 1e5 * 1.5 * 30.0 * 0.6;
+    assert!(median(&mut got) < 0.02 * zero, "{}", median(&mut got));
+}
+
 #[test]
 fn uneven_scans_keep_the_area_and_the_background_out() {
     let mut rt = vec![0.0];

@@ -87,11 +87,12 @@ function ibSync(p) {
   const a = p._a, old = p._bp || []; p._bp = [];
   if (a && a.sr) p.ints.forEach(it => { const s = a.sr.find(q => q.key === it.key); if (s) ibFloor(s, it); });
   const list = a && a.sr && !a.cas && a.X && a.yinv && !p._exp ? p.ints.filter(it => it.bm === "line" && it.bl && !it.snap && a.sr.some(q => q.key === it.key)) : [];
+  const left = p.cv.offsetLeft, top = p.cv.offsetTop;               // read once, before the writes
   for (const it of list) for (const k of [0, 2]) {
     const s = a.sr.find(q => q.key === it.key), b = old.shift() || ibButton(p);
     b._it = it; b._k = k; b._s = s; b.dataset.k = String(k / 2); p._bp.push(b);
     const px = a.X(it.bl[k]), py = a.Y(a.U(s, it.bl[k + 1])), out = px < M.l - 2 || px > a.W - M.r + 2 || py < M.t - 2 || py > a.H - M.b + 2;
-    b.hidden = out; b.style.left = p.cv.offsetLeft + px + "px"; b.style.top = p.cv.offsetTop + py + "px";
+    b.hidden = out; b.style.left = left + px + "px"; b.style.top = top + py + "px";
     const v = I18N.t("int.base.pt", { n: k / 2 + 1, rt: it.bl[k].toFixed(3), y: I18N.sciE(it.bl[k + 1]) });
     b.setAttribute("aria-label", v); b.title = v; b.setAttribute("aria-valuetext", v); b.setAttribute("aria-valuenow", it.bl[k].toFixed(3));
   }
