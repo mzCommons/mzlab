@@ -284,9 +284,9 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     CONVROWS.drop(e.row)}
   return res}
 // Rule R (docs/agenti/readers-module.md): the readers module (lettori-modulo.js) writes the mzML of what the engine does not read, into OPFS, and the mzML enters upload() as any other: a file with an extension of the
-// module, a sample the engine refused with an error of variant (File with `mzlabModulo`, made by LETTORI_MOD.stand), an mzML with numpress arrays, a dataset the module's probe says the engine cannot do, and, with ?lettori=modulo, a .D folder (proof of the path).
+// module, a sample the engine refused with an error of variant (File with `mzlabModulo`, made by LETTORI_MOD.stand), an mzML with numpress arrays, a .wiff pair the module's probe says the engine cannot do, and, with ?lettori=modulo, a .D folder (proof of the path).
 const LETT_FORCE=/[?&]lettori=modulo\b/.test(location.search);
-/** the family whose module takes `f` ("" = none): a sample the engine refused, a file with an extension only a module reads, a dataset the module of its family says the engine cannot do (probe) */
+/** the family whose module takes `f` ("" = none): a sample the engine refused, a file with an extension only a module reads, a .wiff pair the module says the engine cannot do (probe) */
 async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCarica} */ f){
   if(f.mzlabModulo)return f.mzlabModulo.fam;if(f.mzlabGz)return "";const n=f.name.toLowerCase();
   if(M.extensions().some((/** @type {string} */ e)=>n.endsWith(e)))return M.famigliaDi([n]);
@@ -294,11 +294,8 @@ async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCa
   if(n.endsWith(".mzml")&&!f.mzlabNat){const v=await M.variante(f);if(v)return v}
   const nat=f.mzlabNat;if(!nat||nat.members[0].gz)return "";if(nat.members.length===1&&/\.mzml$/i.test(nat.members[0].name))return "";const fam=M.famigliaDi(nat.members.map((/** @type {{ name: string }} */ m)=>m.name));if(!fam)return "";
   if(LETT_FORCE&&nat.members.some((/** @type {{ name: string }} */ m)=>/\.d\//i.test(m.name)))return fam;
-  if(!M.loaded)return "";
-  // a sample of a .wiff: the pair was probed once (wiffToMzml); a full read of the .wiff.scan per sample made the loading wait minutes
-  if(nat.mod)return "";      // a variant pair: the engine reads it through its module, nothing to convert
-  if(nat.probed)return nat.probed.reasons.length>0?fam:"";
-  try{return (await M.probe(fam,nat.members)).reasons.length>0?fam:""}catch(_){return ""}}
+  // a sample the engine reads is read by the engine, whatever was opened before. Only a pair of a .wiff has the module's answer (`probed`, once per pair: wiffToMzml), and a variant pair (`mod`) is read through the module with nothing to convert
+  return !nat.mod&&nat.probed?.reasons.length>0?fam:""}
 // onFile(file, group): called for every file of the batch as soon as it is ready (a file the module does not take at once, a converted one when its conversion ends), so upload0 can read the first sample while the next ones convert
 async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box,/** @type {CaricaRep} */ rep,/** @type {((f: FileCarica, g: any) => void) | undefined} */ onFile,/** @type {AbortSignal | undefined} */ signal){
   const M=window.LETTORI_MOD;if(!M||!files.length)return files;
