@@ -5,7 +5,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use mzlab_core::error::Error;
@@ -107,6 +107,7 @@ fn reply(s: &mut TcpStream, code: u16, text: &str, ctype: &str, body: &[u8], hea
 
 fn handle(mut s: TcpStream, root: &Path, port: u16) {
     let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = s.set_write_timeout(Some(Duration::from_secs(60))); // a client that stops reading a big module
     let mut buf = [0u8; 8192];
     let mut n = 0;
     while n < buf.len() {
@@ -162,17 +163,32 @@ fn handle(mut s: TcpStream, root: &Path, port: u16) {
     }
 }
 
-/// Answers requests on `listener` one at a time until `stop` is set (checked between requests, so a caller wakes it with one more connection).
+/// Connections answered at the same time; past it a connection waits for its turn.
+const AT_ONCE: usize = 256;
+
+/// Answers the connections on `listener` until `stop` is set (checked between connections, so a caller wakes it with one more). Each has its
+/// own thread: a browser opens connections it does not use yet, and one of them must not hold the others for the whole read timeout.
 pub(crate) fn serve(listener: TcpListener, root: &Path, stop: &AtomicBool) {
     let port = listener.local_addr().map_or(0, |a| a.port());
-    for conn in listener.incoming() {
-        if stop.load(Ordering::SeqCst) {
-            break;
+    let open = AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for conn in listener.incoming() {
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            let Ok(s) = conn else { continue };
+            if open.load(Ordering::SeqCst) >= AT_ONCE {
+                handle(s, root, port);
+                continue;
+            }
+            open.fetch_add(1, Ordering::SeqCst);
+            let open = &open;
+            sc.spawn(move || {
+                handle(s, root, port);
+                open.fetch_sub(1, Ordering::SeqCst);
+            });
         }
-        if let Ok(s) = conn {
-            handle(s, root, port);
-        }
-    }
+    });
 }
 
 fn count_files(dir: &Path) -> usize {
