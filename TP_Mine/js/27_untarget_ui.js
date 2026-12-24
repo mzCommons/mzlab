@@ -34,7 +34,7 @@
       dlg = document.createElement("dialog"); dlg.id = "unt"; dlg.className = "tp"; dlg.setAttribute("aria-label", "Feature tables"); document.body.appendChild(dlg);
       dlg.innerHTML = `<div class="top"><h3>Feature tables</h3><button type="button" id="unt-x" aria-label="Close" title="Close">&times;</button></div>
         <p class="mut" style="margin:6px 0">Load the files of one table (an mzMine table or FBMN quant table, its MGF with the MS<sup>2</sup>, the annotations, the GNPS2 library file, or an MS-DIAL alignment). Everything stays in this browser.
-        Each feature with an MS<sup>2</sup> is searched in the loaded libraries: the result is a candidate with a level and its evidence, never an identification.</p>
+        Each feature with an MS<sup>2</sup> is searched in the loaded libraries: the result has a level and its evidence.</p>
         <div class="drop" id="unt-drop">Drop the files here <button type="button" id="unt-pick">Choose files...</button><input type="file" id="unt-in" multiple hidden accept=".csv,.tsv,.txt,.mgf"></div>
         <div class="row"><label>Polarity <select id="unt-pol"><option value="auto">auto</option><option value="1">positive</option><option value="-1">negative</option></select></label>
           <label>Precursor tolerance <input type="number" id="unt-tol" value="10" min="1" step="1" style="width:64px"> ppm</label>

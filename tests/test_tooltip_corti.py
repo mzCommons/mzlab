@@ -104,3 +104,32 @@ def test_no_cushion_sentences():
             if m and k not in ok:
                 bad.append((lang, k, m.group(0)))
     assert not bad, "\n".join(map(str, bad))
+
+
+# Defensive caveats (owner, 23 Dec 2026): a sentence that only protects the program and gives the user nothing to do. A real limit says when it happens and what to do.
+DEFENSIVE = re.compile("|".join([
+    r"\b(not|never) (an? )?(certain )?(identifications?|identities|verdicts?|proofs?|conclusions?|calibrated value)\b",
+    r"\bnot (to )?prove\b|\bproves? nothing\b|not the answer\b|no verdict\b",
+    r"\bonly (a )?(clues?|hints?|proposals?|hypothes[ie]s)\b|\b(gives|are) (proposals only|hints)\b",
+    r"\b(decision|choice|verdict|level) is yours\b|\bis yours to decide\b|for you to weigh|information only",
+]), re.I)
+LEGAL = {"normative.lib.disclaimer"}      # the legal note of the regulatory lists: tests/test_normative_wording.py keeps its words
+DATA = {"livelli-1.js", "target-review.js"}      # the source of a schema and the header of a file format, shared with the engine: not text of the page
+COMMENT = re.compile(r"^\s*(//|\*|/\*).*|(^|[\s;{}])//\s.*|/\*.*?\*/|<!--.*?-->")
+
+
+def test_no_defensive_caveats_in_the_catalog():
+    bad = [(k, m.group(0)) for k, v in catalog("en").items() if k not in LEGAL and (m := DEFENSIVE.search(v))]
+    assert not bad, "\n".join(map(str, bad))
+
+
+def test_no_defensive_caveats_in_the_code():
+    bad = []
+    for sub in ("TP_Mine/js", "TP_Mine/lazy", "flow/lazy", "mzlab/web"):
+        for f in sorted((ROOT / sub).rglob("*")):
+            if f.name in DATA or f.suffix not in (".js", ".html") or any(x in f.as_posix() for x in ("/vendor/", "/esempi/", "/lang/", "elements.js")):
+                continue
+            for n, ln in enumerate(f.read_text(encoding="utf8", errors="replace").splitlines(), 1):
+                if m := DEFENSIVE.search(COMMENT.sub(" ", ln)):
+                    bad.append((f.relative_to(ROOT).as_posix(), n, m.group(0)))
+    assert not bad, "\n".join(map(str, bad))
