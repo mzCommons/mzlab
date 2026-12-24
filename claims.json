@@ -46,6 +46,7 @@
   },
   "FLOW-TP-SCORE-FIX": {
     "branch": "claude/flow-tp-score-1798070000",
+    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
     "created": 1798074576,
     "expires": 1798088976,
     "lease": 14400,
