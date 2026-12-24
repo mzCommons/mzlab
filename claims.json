@@ -36,5 +36,17 @@
       "docs/schemi/steps-tabui-1.json"
     ],
     "seen": 1798109590
+  },
+  "TP-SCHEME-AUTO": {
+    "branch": "claude/tp-scheme-auto-1798109590",
+    "created": 1798109644,
+    "expires": 1798124044,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs"
+    ],
+    "seen": 1798109644
   }
 }
