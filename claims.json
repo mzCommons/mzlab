@@ -1,1 +1,42 @@
-{}
+{
+  "PROFILE-FALSE-ZEROS": {
+    "branch": "claude/project-thread-uurm4p",
+    "created": 1798147252,
+    "expires": 1798176052,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/error_text.rs",
+      "crates/mzlab-cli/src/estimate_cmd.rs",
+      "crates/mzlab-cli/src/features_note.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/raw_cmd.rs",
+      "crates/mzlab-cli/src/raw_tic_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/unread_file_tests.rs",
+      "crates/mzlab-core/src/hrpeaks.rs",
+      "crates/mzlab-core/src/hrpeaks_tests.rs",
+      "crates/mzlab-core/src/hrscans.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/mapgrid.rs",
+      "crates/mzlab-core/src/mapgrid_tests.rs",
+      "crates/mzlab-core/src/profspec.rs",
+      "crates/mzlab-core/src/specdiff.rs",
+      "crates/mzlab-core/src/specions.rs",
+      "crates/mzlab-core/src/spectrum_mixed.rs",
+      "crates/mzlab-core/tests/spec_bg_hr_profile.rs",
+      "crates/mzlab-core/tests/specdiff_parity.rs",
+      "crates/mzlab-core/tests/specpeaks_parity.rs",
+      "docs/agenti/fast-viewer.md",
+      "docs/agenti/rust-routes.md",
+      "mzlab/api.py",
+      "mzlab/app.py",
+      "mzlab/differenza.py",
+      "mzlab/explore.py",
+      "mzlab/peaks.py",
+      "tools/background_reference.py",
+      "tools/specpeaks_reference.py"
+    ],
+    "seen": 1798147252
+  }
+}
