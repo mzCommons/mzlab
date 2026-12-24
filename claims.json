@@ -19,31 +19,6 @@
     ],
     "seen": 1798154661
   },
-  "WHATIS-ZOOM-7789": {
-    "branch": "claude/whatis-zoom",
-    "checkout": "3c8983f459784a26a87fb62fcbabce8a",
-    "created": 1798154305,
-    "expires": 1798165105,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/spectral-match.md",
-      "docs/manual/hr/libraries.md",
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-fascia.js",
-      "mzlab/web/libreria-finestra-css.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-ms1.js",
-      "mzlab/web/libreria-revisione.js",
-      "mzlab/web/libreria-zoom.js",
-      "mzlab/web/libreria.js",
-      "tests/test_mirror_zoom.py",
-      "tests_e2e/e2e_ricerca_ms2.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798154305
-  },
   "WIFF-READ-FAST": {
     "branch": "claude/project-thread-5m5cx0",
     "checkout": "1c86e5cdb45d45a59e38063543a48bc9",
