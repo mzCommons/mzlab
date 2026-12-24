@@ -16,6 +16,11 @@ use crate::numfmt::sci;
 use crate::peakq_lr::near_idx;
 use crate::valley;
 
+#[path = "manint_snr.rs"]
+mod snr;
+use snr::snr_of;
+pub use snr::FOLLOW_SN;
+
 /// The baselines a window can name (`baseline::MODES`).
 pub const BASELINES: [&str; 3] = ["zero", "edges", "line"];
 /// The header of the table.
@@ -412,10 +417,6 @@ fn table_with<X: csv::Extra>(files: &str, windows: &str, sums: bool, extra: &X) 
 mod edges;
 use edges::{drop_line, edge3, edges_area};
 pub use edges::{edges_json, edges_measure, EdgesMeasure};
-#[path = "manint_snr.rs"]
-mod snr;
-use snr::snr_of;
-pub use snr::FOLLOW_SN;
 #[path = "manint_csv.rs"]
 mod csv;
 use csv::csv_text;
@@ -470,9 +471,6 @@ mod nopeak_tests;
 #[cfg(test)]
 #[path = "manint_shift_tests.rs"]
 mod shift_tests;
-#[cfg(test)]
-#[path = "manint_snr_tests.rs"]
-mod snr_tests;
 #[cfg(test)]
 #[path = "manint_tests.rs"]
 mod tests;

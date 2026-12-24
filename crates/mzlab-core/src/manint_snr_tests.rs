@@ -1,7 +1,7 @@
 //! The S/N of a trace with a unit: an absorbance whose baseline drifts with the solvent, also under its own zero.
 
-use super::tests::rows_with_time;
-use super::*;
+use super::super::tests::rows_with_time;
+use super::super::*;
 
 /// 10 min at 0.6 s: an absorbance that starts at `start` and falls by 5 a minute, noise within 0.1, a peak of 10 at 2 min and one of 4 at 8 min.
 fn uv(name: &str, start: f64, unit: &str) -> String {

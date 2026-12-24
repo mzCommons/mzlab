@@ -60,3 +60,7 @@ pub(super) fn peak_near(tr: &Trace, at: f64, reach: f64) -> Option<Found> {
 fn search(t: &[f64], y: &[f64], at: f64, reach: f64) -> Option<Found> {
     find_peak(t, y, Some(at), reach, SN_SMOOTH, SN_POINTS)
 }
+
+#[cfg(test)]
+#[path = "manint_snr_tests.rs"]
+mod tests;
