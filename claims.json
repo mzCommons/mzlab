@@ -1,1 +1,19 @@
-{}
+{
+  "CHEM-WASM-ROOM": {
+    "branch": "claude/project-thread-4qwd58",
+    "created": 1798153959,
+    "expires": 1798182759,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-chem/src/embed.rs",
+      "crates/mzlab-chem/src/xtb/d4.rs",
+      "crates/mzlab-chem/src/xtb/d4_tests.rs",
+      "crates/mzlab-chem/src/xtb/mod.rs",
+      "docs/agenti/reactivity.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/chem.toml"
+    ],
+    "seen": 1798153959
+  }
+}
