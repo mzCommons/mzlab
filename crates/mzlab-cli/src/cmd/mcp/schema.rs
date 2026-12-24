@@ -118,10 +118,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
         .put("items", Obj::new().put("type", text("string")).done())
         .put(
             "description",
-            text(&format!(
-                "positional arguments, in this order: {}",
-                names.join(" ")
-            )),
+            text(&format!("in this order: {}", names.join(" "))),
         );
     if min > 0 {
         args = args.put("minItems", Value::Num(min as f64));
