@@ -34,6 +34,7 @@ mod feat_background;
 mod feat_estimate;
 mod feat_export;
 mod feat_finder;
+mod feat_fukui_sites;
 mod feat_graph;
 mod feat_held;
 mod feat_import;

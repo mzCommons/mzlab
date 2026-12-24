@@ -416,6 +416,7 @@ impl State {
             "feat/table" => self.feat_table(p),
             "feat/interp/build" => self.feat_interp_build(p),
             "feat/interp/row" => self.feat_interp_row(p),
+            "feat/interp/fukui_sites" => crate::feat_fukui_sites::route(p),
             "feat/polpair" => self.feat_polpair(p),
             "feat/version" => text(format!("\"{}\"", mzlab_feat::CRATE_VERSION)),
             "feat/preview" => self.feat_preview(p),
