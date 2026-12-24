@@ -100,6 +100,25 @@
     ],
     "seen": 1798078354
   },
+  "FLOW-TP-SCORE-REDS": {
+    "branch": "claude/flow-tp-score-1798070000",
+    "created": 1798078987,
+    "expires": 1798089787,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog_tests.rs",
+      "crates/mzlab-cli/src/flow_link_member_tests.rs",
+      "crates/mzlab-cli/src/flow_link_tests.rs",
+      "crates/mzlab-feat/src/steps/tabui_link.rs",
+      "docs/schemi/steps-tabui-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "tests/data/assist/reg/fs_pos.jsonl",
+      "tests/data/assist/reg/fuori_tema.jsonl"
+    ],
+    "seen": 1798078987
+  },
   "SW-REVALIDATE-304": {
     "branch": "claude/sw-304-1798078500",
     "checkout": "8a723c09b4174d54b8cab9964f621241",
