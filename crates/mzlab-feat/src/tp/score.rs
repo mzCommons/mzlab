@@ -8,7 +8,7 @@
 //! one of the parent, the share of that MS2 the formula explains and the M+1/M. Never the retention time: where a product elutes depends on the method.
 //! The weights were fitted on public series of one laboratory and checked on a series of another one; how is in `docs/agenti/mzfeat-tp.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
@@ -22,6 +22,13 @@ use crate::hypo::Hypothesis;
 /// The threshold of `flow auto`. On the development series it keeps the number of rows shown of the version before the score and more than doubles the
 /// products of the lists of the authors among them; `-2` shows twice as many rows for about a third more of them (`docs/agenti/mzfeat-tp.md`).
 pub const SCORE_MIN: f64 = -1.0;
+/// The best rows of a run are shown even below the threshold: the share of the scored rows they must stand above, and how many of them at most. Measured on
+/// the two public series: on the one the weights were fitted on it adds 6 right products for 31 more rows over 70 parents, and on a series of metabolites,
+/// where no row reaches the threshold at all, it gives 19 rows with 5 right products instead of nothing (#7810).
+const TOP_SHARE: f64 = 0.99;
+const TOP_ROWS: usize = 20;
+/// Fewest scored rows for that second arm: under this many there is no distribution to stand out from, and a rule alone must not become a product.
+const TOP_MIN: usize = 50;
 /// Window of a hypothesis on the ion of a row, ppm.
 const HYP_PPM: f64 = 5.0;
 /// Fragments: tolerance (Da and ppm, the wider), lowest peak over the base peak, distance from the precursor of the last peak read (Da).
@@ -432,6 +439,35 @@ fn ion_text(c: &Counts, z: i32) -> String {
     formula_text(&c.iter().map(with).collect::<Vec<_>>())
 }
 
+/// The rows shown as products: those from `min_score` up, plus the best of the run when they stand out from the rest of it (`TOP_SHARE` of the scored rows,
+/// at most `TOP_ROWS`). The second arm is what carries the threshold from one kind of study to another: a series whose evidence is weaker everywhere, such as
+/// metabolites without an MS2 of the parent, still gives its shortlist instead of an empty table.
+fn shown_rows(scores: &[(usize, f64)], min_score: f64) -> BTreeSet<usize> {
+    let mut out: BTreeSet<usize> = scores
+        .iter()
+        .filter(|(_, s)| *s >= min_score)
+        .map(|(r, _)| *r)
+        .collect();
+    if scores.len() < TOP_MIN {
+        return out;
+    }
+    let mut sorted: Vec<f64> = scores.iter().map(|(_, s)| *s).collect();
+    crate::sortc::slice_by(&mut sorted, |a, b| a.total_cmp(b));
+    let Some(cut) = quantile(&sorted, TOP_SHARE) else {
+        return out;
+    };
+    let mut top: Vec<&(usize, f64)> = scores.iter().filter(|(_, s)| *s >= cut).collect();
+    crate::sortc::slice_by(&mut top, |a, b| b.1.total_cmp(&a.1));
+    out.extend(top.iter().take(TOP_ROWS).map(|(r, _)| *r));
+    out
+}
+
+/// The value at the share `q` of `sorted` (ascending), `None` when it is empty.
+fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
+    let last = sorted.len().checked_sub(1)?;
+    Some(sorted[((last as f64) * q).round() as usize])
+}
+
 impl TpBlock {
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
@@ -444,20 +480,29 @@ impl TpBlock {
             return;
         };
         self.fit_candidates.clear();
+        let mut scores: Vec<(usize, f64)> = Vec::new();
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
                 continue;
             }
             let c = ranker.best(r);
-            let score = c.first().and_then(|x| x.ranked.as_ref()).map(|k| k.score);
-            if score.is_some_and(|s| s >= inp.min_score) {
+            if let Some(k) = c.first().and_then(|x| x.ranked.as_ref()) {
+                scores.push((r, k.score));
+            }
+            if !c.is_empty() {
+                self.fit_candidates.push((r as u32, c));
+            }
+        }
+        let shown = shown_rows(&scores, inp.min_score);
+        for r in 0..self.status.len() {
+            if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
+                continue;
+            }
+            if shown.contains(&r) {
                 self.status[r] = ST_TP;
                 self.via[r] |= VIA_FORMULA;
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
-            }
-            if !c.is_empty() {
-                self.fit_candidates.push((r as u32, c));
             }
         }
     }
