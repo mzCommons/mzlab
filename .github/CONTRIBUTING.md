@@ -1,6 +1,6 @@
 # Contributing to mzLab
 
-mzLab is a professional free LC-MS and GC-MS analysis program (browser site plus desktop and CLI app). The project is maintained on a best-effort basis: reports and proposals are welcome, with no guaranteed response time.
+mzLab is a free LC-MS and GC-MS analysis program (browser site, desktop app and command line). Reports and proposals are welcome. A reply can take a few weeks.
 
 ## Not a developer?
 - **A file mzLab cannot read, or reads wrong.** Offer it with the ["Offer a file" form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). Attach the file (zip it) or paste a link to it: the file is required and becomes public under CC0, so offer only a file you are allowed to release, with no patient, confidential or personal data in it or in its metadata. If you cannot release the file, describe the format only in the public ["Offer files" discussion](https://github.com/mzCommons/mzlab/discussions/new?category=offer-files). Do not attach or link the file. What to send and what happens to it: [docs/users/send-files.md](../docs/users/send-files.md). In mzLab, the "Donate this file" link next to a read error opens the same form, already filled in.

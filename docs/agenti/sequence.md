@@ -3,7 +3,7 @@
 Reader: `crates/mzlab-core/src/sequence.rs` (`sequence::read`, `sequence::to_json`). It gives the document `sequence/1` (schema `docs/schemi/sequence-1.json`).
 CLI: `mzlab-cli file sequence FILE.sld` (`crates/mzlab-cli/src/sequence_cmd.rs`).
 App: rpc op `sequence` (`crates/mzlab-desktop/src/rpc_sequence.rs`, parity test `parity_sequence.rs`).
-Site: a `.sld` dropped on the page goes to `api/sequence` (lazy .wasm `search`, `crates/mzlab-search-wasm`, `rust-sequence.js`) and opens the Sequence window (`mzlab/web/sequence-window.js`); tests `tests/test_sequence_wasm.py`, `tests_e2e/e2e_sequence.py`.
+Site and app (`shim/own-files.js`): a `.sld` dropped on the page goes to `api/sequence` (lazy .wasm `search`, `crates/mzlab-search-wasm`, `rust-sequence.js`) and opens the Sequence window (`mzlab/web/sequence-window.js`); tests `tests/test_sequence_wasm.py`, `tests_e2e/e2e_sequence.py`.
 Study: `docs/studies/THERMO_SEQUENCE_METHOD_STUDY.md`.
 
 ## Layout (versions 63, 64, 66)

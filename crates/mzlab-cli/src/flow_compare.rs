@@ -255,6 +255,12 @@ fn expand_one(inst: &Instance, registry: &[Step]) -> Result<Vec<Instance>> {
             label: Some(v.label.clone()),
             ins: inst.ins.clone(),
             params: v.params.clone(),
+            // the variants are one value of the comparison: who wrote it wrote their parameters
+            user: if inst.user.iter().any(|u| u == "variants") {
+                v.params.iter().map(|p| p.0.clone()).collect()
+            } else {
+                Vec::new()
+            },
         });
     }
     let labels: Vec<&str> = all.iter().map(|v| v.label.as_str()).collect();

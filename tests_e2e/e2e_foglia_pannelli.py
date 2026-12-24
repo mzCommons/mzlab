@@ -31,6 +31,7 @@ if __name__ == "__main__":
             for which in ("lists", "losses", "adducts"):
                 show(pg, which)
                 S = HOLD[which] + " .empty-leaf"
+                wait_for_js(pg, f"!!document.querySelector({(S + ' svg.leaf')!r})")      # the lists filter a moment after the typing: a count of frames is not enough on a busy runner
                 v = pg.evaluate("""s => { const e = document.querySelector(s); if (!e) return null; const l = e.querySelector('svg.leaf'), t = e.querySelector('span');
                   return {svg: !!l, hid: l && l.getAttribute('aria-hidden'), line: t ? t.textContent.trim() : '', lines: e.querySelectorAll('span').length, vis: e.offsetParent !== null}; }""", S)
                 check(f"{which}: leaf and one line", bool(v) and v["svg"] and v["hid"] == "true" and 0 < len(v["line"]) <= 40 and v["lines"] == 1 and v["vis"], v)

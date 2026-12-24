@@ -37,7 +37,7 @@ pub fn figure_step() -> Step {
         ..Step::core(
             "msn.figure",
             "MSn graph as a figure",
-            "Draws the fragmentation graph as an SVG, a stand-alone HTML or a PNG: ions with m/z, relative intensity, MS levels and the proposed formulas, arrows for the neutral losses. The formulas are candidates of the graph, not identifications.",
+            "Draws the fragmentation graph as an SVG, a stand-alone HTML or a PNG: ions with m/z, relative intensity, MS levels and the proposed formulas, arrows for the neutral losses.",
         )
     }
 }

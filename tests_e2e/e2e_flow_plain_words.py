@@ -94,7 +94,7 @@ try:
             pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5, 30)]); review = pg.locator("#flow-review")
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.get_by_role("button", name=re.compile(r"^TP \("))).to_be_visible(timeout=120000)
             assert review.locator(".flow-table thead th").all_inner_texts() == ["Signal", "m/z", "Retention time (min)", "Largest area", "Detected", "Trend, 0 to 30 min"]
-            first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("Parent"); expect(first).not_to_contain_text("Molecule")
+            first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("flufenacet, C14H13F4N3O2S"); expect(first).not_to_contain_text("Parent")
             curve = first.get_by_role("img", name="Largest at 0 min"); expect(curve.locator("circle")).to_have_count(3); expect(review.locator(".flow-table td small", has_text="Possible product").first).to_be_visible()
             ys = curve.locator("circle").evaluate_all("c => c.map(x => +x.getAttribute('cy'))"); assert ys[0] == min(ys) and ys[0] < ys[2], ys
             assert first.bounding_box()["height"] < 40, first.bounding_box(); pg.context.close()
@@ -142,12 +142,12 @@ try:
 
         def no_library(size):
             pg = page(RAW, viewport=size); review = pg.locator("#flow-review"); tab = lambda name: review.get_by_role("tab", name=re.compile("^" + name))
-            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="HRMS · MS1 / DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
+            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="High resolution, MS1 and DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
             for raw in ("hrms", "hr resolution", "Budget", "no library given"): expect(review).not_to_contain_text(raw)
             review.get_by_role("button", name="Choose a library").click(); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); expect(tab("Identify")).to_be_focused()
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
             expect(tab("Identify")).to_contain_text("No library"); expect(tab("Files")).to_contain_text("2 files")
-            tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text("HRMS · MS1 / DDA · complete"); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
+            tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text(re.compile(r"High resolution, MS1 and DDA\s*HRMS-")); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
             tab("Export").click(); steps_of = review.locator("details", has_text="Files of the single steps"); assert not steps_of.evaluate("d => d.open")
             with pg.expect_download() as d: review.get_by_role("button", name="Save the table (CSV)").click()
             assert d.value.suggested_filename == "csv.csv"

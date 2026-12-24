@@ -239,6 +239,11 @@ fn a_data_ms_alone_is_an_ei_run_with_its_date() {
 
 /// An LC/MSD folder: two signals in turn, and the method that says the first is APCI+ and the second ESI-.
 fn two_signals(second: Vec<u8>) -> mzlab_core::readers::FileSet {
+    beside(second, vec![("dad1.uv", vec![3, 0x31])])
+}
+
+/// The same with these files beside the signals.
+fn beside(second: Vec<u8>, files: Vec<(&str, Vec<u8>)>) -> mzlab_core::readers::FileSet {
     use mzlab_core::readers::{FileSet, Member};
     let first = encode_data_ms(&[(60000, vec![(3000, 10)]), (60600, vec![(3020, 12)])]);
     let acq = b"[General]\r\nSignal Summary=APos\r\nSignal Summary 2=ENeg\r\nPolarity=0\r\nPolarity 2=1\r\n";
@@ -248,14 +253,13 @@ fn two_signals(second: Vec<u8>) -> mzlab_core::readers::FileSet {
         data: Box::new(b),
         sha1: None,
     };
-    FileSet {
-        members: vec![
-            m("MSD2.MS", second),
-            m("MSD1.MS", first),
-            m("ACQ.M/ACQ.MS", acq.to_vec()),
-            m("dad1.uv", vec![3, 0x31]),
-        ],
-    }
+    let mut members = vec![
+        m("MSD2.MS", second),
+        m("MSD1.MS", first),
+        m("ACQ.M/ACQ.MS", acq.to_vec()),
+    ];
+    members.extend(files.into_iter().map(|(n, b)| m(n, b)));
+    FileSet { members }
 }
 
 #[test]
@@ -294,7 +298,7 @@ fn each_signal_of_an_lc_msd_run_is_a_sample_with_its_polarity() {
     assert!(out[0].contains("name=\"MSD1.MS\"") && !out[0].contains("name=\"MSD2.MS\""));
     assert!(out[1].contains("name=\"MSD2.MS\"") && out[1].contains("MS:1000129"));
     assert!(l.scan(2, 0).is_err());
-    // the UV spectra beside them are not read, and the method document says so
+    // UV spectra that do not read are named in the method document
     let doc = l.method(1).unwrap();
     assert!(doc.contains("meta.notDecoded") && doc.contains("dad1.uv"));
 }
@@ -309,4 +313,78 @@ fn a_damaged_signal_leaves_the_other_and_is_named() {
     assert_eq!(l.missing(0), 2);
     let doc = l.method(0).unwrap();
     assert!(doc.contains("MSD2.MS: could not be read"), "{doc}");
+}
+
+/// Two UV spectra of two wavelengths (210 and 212 nm), in counts of 1 mAU.
+fn uv_file() -> Vec<u8> {
+    let mut b = vec![0u8; 0x1000];
+    b[..4].copy_from_slice(b"\x03131");
+    b[0x116..0x11A].copy_from_slice(&2u32.to_be_bytes());
+    b[0xC0D..0xC15].copy_from_slice(&1.0f64.to_be_bytes());
+    for (ms, y) in [(30_000u32, [7i16, -2]), (90_000, [9, 1])] {
+        b.extend([67, 0, 26, 0]);
+        b.extend(ms.to_le_bytes());
+        b.extend([4200u16, 4240, 40].iter().flat_map(|w| w.to_le_bytes()));
+        b.extend([0; 8]);
+        b.extend(y.iter().flat_map(|v| v.to_le_bytes()));
+    }
+    b
+}
+
+#[test]
+fn the_uv_spectra_and_the_traces_of_the_detectors_go_with_each_signal() {
+    use mzlab_core::mzml::ChromKind;
+    use mzlab_core::readers::{self, Limits};
+    let mut ch = vec![0u8; 0x1800];
+    ch[..4].copy_from_slice(b"\x03179");
+    ch[0x116..0x11A].copy_from_slice(&2u32.to_be_bytes());
+    ch[0x11E..0x122].copy_from_slice(&60_000f32.to_be_bytes());
+    ch[0x104C..0x1051].copy_from_slice(b"\x02p\0A\0");
+    ch[0x127C..0x1284].copy_from_slice(&1.0f64.to_be_bytes());
+    ch.extend([3.0f64, 4.0].iter().flat_map(|v| v.to_le_bytes()));
+    let second = encode_data_ms(&[(60300, vec![(4000, 7)])]);
+    // a file of the same kind in a folder of the run is not one of its detectors
+    let files = vec![
+        ("FID1A.ch", ch.clone()),
+        ("dad1.uv", uv_file()),
+        ("old/FID2A.ch", ch),
+    ];
+    let mut l = readers::open(beside(second, files), &Limits::sito()).unwrap();
+    for c in 0..2 {
+        let m = l.dad_data(c).unwrap().unwrap();
+        assert_eq!(m.wavelengths_nm, [210.0, 212.0]);
+        assert_eq!(m.matrix_mau, [7.0, 5.0, 9.0, 10.0]);
+        let list = l.chromatograms(c).unwrap();
+        let of: Vec<(&str, ChromKind)> = list.iter().map(|e| (e.id.as_str(), e.tipo)).collect();
+        assert_eq!(
+            of[2..],
+            [("DAD TWC", ChromKind::Pda), ("FID1A", ChromKind::Analog)]
+        );
+        let t = l.chromatogram(c, "DAD TWC").unwrap();
+        assert_eq!((t.time, t.intensity), (vec![0.5, 1.5], vec![12.0, 19.0]));
+        let t = l.chromatogram(c, "FID1A").unwrap();
+        assert_eq!((t.index, t.intensity), (3, vec![3.0, 4.0]));
+        let b = mzlab_core::readers_mzml::write(l.as_mut(), c, Vec::new(), &mut |_, _| {}).unwrap();
+        let s = String::from_utf8(b).unwrap();
+        assert!(s.contains("id=\"DAD TWC\"") && s.contains("name=\"dad1.uv\""));
+        assert!(!l.method(c).unwrap().contains("dad1.uv: "));
+        assert!(l.losses(c).unwrap().cause.is_empty());
+    }
+}
+
+#[test]
+fn a_cut_uv_file_leaves_the_scans_whole_and_is_said() {
+    use mzlab_core::readers::{self, Limits};
+    for cut in [4usize, 60] {
+        let mut b = uv_file();
+        b.truncate(b.len() - cut);
+        let second = encode_data_ms(&[(60300, vec![(4000, 7)])]);
+        let mut l = readers::open(beside(second, vec![("dad1.uv", b)]), &Limits::sito()).unwrap();
+        assert_eq!(l.index(0).unwrap().len(), 2);
+        let t = l.losses(0).unwrap();
+        assert_eq!((t.detectors, t.cause), (1, "warn.raw.detectorLost"));
+        assert!(l.method(0).unwrap().contains("dad1.uv: "));
+        let m = l.dad_data(0).unwrap();
+        assert_eq!(m.map(|m| m.time_min), (cut == 4).then(|| vec![0.5]));
+    }
 }

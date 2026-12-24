@@ -1,6 +1,6 @@
 I18N.add("en", {
   "pfas.title": "PFAS: MD/C and diagnostic fragments",
-  "pfas.intro": "For every ion of the feature table it looks for a candidate formula with fluorine (Rust engine), computes the mass per carbon (m/C) and the mass defect per carbon (MD/C), and searches the MS2 for fragments and neutral losses typical of PFAS. They are candidates with their evidence, not identifications.",
+  "pfas.intro": "For every ion of the feature table it looks for a candidate formula with fluorine, computes the mass per carbon (m/C) and the mass defect per carbon (MD/C), and searches the MS2 for fragments and neutral losses typical of PFAS.",
   "pfas.ion": "Ion",
   "pfas.tol": "Formulas (ppm)",
   "pfas.ms2tol": "MS2 (ppm)",
@@ -26,7 +26,7 @@ I18N.add("en", {
   "pfas.labelled": "Possible labeled standard",
   "pfas.labelled.f": "Possible labeled standard: {f}",
   "pfas.ev.title": "Fragments and losses in the MS2",
-  "pfas.ev.note": "Evidence = diagnostic fragments + neutral losses + (1 if there are peaks a CF2 apart). They are hints: the best scan among those that isolated the ion near its RT.",
+  "pfas.ev.note": "Evidence = diagnostic fragments + neutral losses + (1 if there are peaks a CF2 apart), from the best scan among those that isolated the ion near its RT.",
   "pfas.noms2file": "No high-resolution file with MS2 among the open ones.",
   "pfas.noms2": "No MS2 isolated these ions near their RT."
 });

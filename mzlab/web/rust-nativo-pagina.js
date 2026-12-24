@@ -34,6 +34,13 @@ function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: str
   };
 }
 
+/** The listing of a format that always holds one sample (mzXML, mzData), from the first bytes alone: the engine finds every scan before it lists, which is the whole of a big file read with nothing
+ *  on the page yet. null: another format, or bytes that do not say it (the engine lists it, or tells why it cannot) @param {{ name: string, blob: Blob }[]} members */
+async function oneSample(members) {
+  const [, stem = "", root = ""] = members.length === 1 && /([^/\\]*)\.(mzxml|mzdata)$/i.exec(members[0].name) || [];
+  return root && (await members[0].blob.slice(0, 4096).text()).toLowerCase().includes("<" + root.toLowerCase()) ? { samples: [{ id: 1, name: stem }] } : null;
+}
+
 /** @param {{ rpc: (m: any, onp?: (p: any) => void) => Promise<any>, base: (n: string) => string, current: () => any, abort: (w: any, dest?: string) => void }} h */
 export function makeNativo(h) {
   // the files of the session that are samples of a maker's file
@@ -53,8 +60,9 @@ export function makeNativo(h) {
     clearNative: () => { names.clear(); },
     isNative: (/** @type {string} */ n) => names.has(h.base(n)),
     nativeNames: () => [...names],
-    /** the samples of a dataset (`members`: [{ name, blob }], names relative to the dataset): { format, samples: [{ id, name, scans }] } */
+    /** the samples of a dataset (`members`: [{ name, blob }], names relative to the dataset): { format, samples: [{ id, name, scans }] }, or the one of `oneSample` */
     async nativeSamples(/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) {
+      const one = await oneSample(members); if (one) return one;
       const r = await h.rpc({ op: "natsamples", members, listing: !!listing });
       if (r.dead || r.error) throw fail(r, "err.file.nativeStopped", dataset(members));
       return JSON.parse(r.info);

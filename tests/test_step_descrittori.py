@@ -86,3 +86,13 @@ def test_every_error_key_is_a_string_of_the_code():
     for s in STEPS:
         for key in s["errors"]:
             assert f'"{key}"' in sources, (s["id"], key)
+
+
+# A description says what the step gives (owner, 23 Dec 2026): no sentence that only protects the program, such as what a result is not.
+DEFENSIVE = re.compile(r"\b(not|never) (an? )?(identifications?|identity|identities|verdicts?|proofs?|conclusions?|calibrated value)\b|\bnot prove\b|proves? nothing|(decision|level|choice) is yours", re.I)
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "docs/schemi").glob("steps-*.json")), ids=lambda p: p.name)
+def test_the_descriptions_have_no_defensive_caveats(path):
+    text = path.read_text(encoding="utf-8")
+    assert not [text[max(0, m.start() - 60):m.end()] for m in DEFENSIVE.finditer(text)]

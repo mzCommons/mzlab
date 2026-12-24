@@ -11,7 +11,6 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Files | the list of loaded files |
 | Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
-| QA/QC | [quality control of the series](../data/qaqc.md): control ions, drift, blanks |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
 | Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
@@ -40,7 +39,7 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 
 ## Flow
 
-Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. Its results are still being validated, so check them against your own.
+Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. [What is validated](https://github.com/mzCommons/mzlab/blob/main/docs/users/validation.md) says how its feature tables were tested.
 
 1. Open the files in Data and keep the tick on the ones to use.
 2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.

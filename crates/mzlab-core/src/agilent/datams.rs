@@ -439,6 +439,8 @@ impl AgilentD {
             all_ions: None,
             notes,
             traces: Vec::new(),
+            uv: None,
+            detectors_lost: 0,
             rules: Vec::new(),
         })
     }

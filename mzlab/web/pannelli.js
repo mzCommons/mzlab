@@ -214,18 +214,18 @@ const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/**
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
 function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
-/** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
-function closeAllPanels() {
+/** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. `leaving`: their files close too, so the saved work keeps the panels and the caller has its own undo (open-now-raro.js) */
+function closeAllPanels(leaving = false) {
   const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
-    untickAll(); relayout(); fitHost(); uiSave();
+    untickAll(); relayout(); fitHost(); if (!leaving) uiSave();
     if (tabFiles("ms2").length) renderFileList();
     redrawAll();
     workClosedAll(); focusAfterClose(had);
   };
   go();
-  if (!HISTORY || !recs.length) return;
+  if (leaving || !HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
     const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
