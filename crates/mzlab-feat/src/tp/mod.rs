@@ -8,23 +8,35 @@
 //! hypothesis or an MS2 related to the parent's). The rows that pass 1 and 2 but not 3 are the "formed and not explained" ones. Kinship (`parentela`) is a
 //! second axis, read from the signs of the proofs of `evid/1`.
 
-mod gates;
 mod candidates;
+mod gates;
 mod groups;
-mod meta;
 mod kinship;
+mod meta;
 mod network;
+mod score;
 mod table;
 mod tmax;
 
+/// The old path of the block and its codes, which live in `tp_block` so that the aligned table does not depend on `tp`.
+pub use crate::tp_block::{
+    status_word, FitCandidate, NetworkLink, Ranked, RoleCounts, TpBlock, TpParams, KIN_CERTAIN,
+    KIN_DOUBTFUL, KIN_NONE, KIN_POSSIBLE, KIN_PROBABLE, NOTE_BLANK, NOTE_CHIMERIC_MS2, NOTE_DARK,
+    NOTE_ISF_COELUTES, NOTE_ISF_OF_PRODUCT, NOTE_NO_T0, NOTE_T0, NOTE_T0_PRESENT, NO_PARENT,
+    OFFSET_MAX, ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED, VIA_CLEAVAGE, VIA_FORMULA,
+    VIA_IMPORTED, VIA_MS2, VIA_NETWORK, VIA_RULE,
+};
 pub use candidates::{candidates, candidates_json, element_fit};
-pub use groups::{conditions as group_conditions, groups_json, infos_from_json, treated_by_condition, RowInfo};
-pub use network::{arcs, arcs_in, explain_by_arcs, explain_by_arcs_in, next_generation, Arc, NetParams};
+pub use groups::{
+    conditions as group_conditions, groups_json, infos_from_json, treated_by_condition, RowInfo,
+};
+pub use network::{
+    arcs, arcs_in, explain_by_arcs, explain_by_arcs_in, next_generation, Arc, NetParams,
+};
+pub use score::{Rank, Scale, SCORE_MIN};
 #[cfg(feature = "interp")]
 pub(crate) use table::measured;
 pub use table::{role_of, table_json, table_json_cond, table_json_with, Role, TABLE_SCHEMA};
-/// The old path of the block and its codes, which live in `tp_block` so that the aligned table does not depend on `tp`.
-pub use crate::tp_block::{status_word, FitCandidate, NetworkLink, RoleCounts, TpBlock, TpParams, KIN_CERTAIN, KIN_DOUBTFUL, KIN_NONE, KIN_POSSIBLE, KIN_PROBABLE, NOTE_BLANK, NOTE_CHIMERIC_MS2, NOTE_DARK, NOTE_ISF_COELUTES, NOTE_ISF_OF_PRODUCT, NOTE_NO_T0, NOTE_T0, NOTE_T0_PRESENT, NO_PARENT, OFFSET_MAX, ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED, VIA_CLEAVAGE, VIA_IMPORTED, VIA_MS2, VIA_NETWORK, VIA_RULE};
 
 use mzlab_core::error::{Error, Result};
 
@@ -82,7 +94,11 @@ impl TpRoles {
         let untimed = p.treated.is_empty() && !p.untimed.is_empty();
         TpRoles {
             untimed,
-            blank_kinds: p.blank.iter().map(|&i| cs[i].blank_kind.clone().unwrap_or_default()).collect(),
+            blank_kinds: p
+                .blank
+                .iter()
+                .map(|&i| cs[i].blank_kind.clone().unwrap_or_default())
+                .collect(),
             minutes: p.minutes.iter().map(|m| m.unwrap_or(f64::NAN)).collect(),
             treated: if untimed { p.untimed } else { p.treated },
             t0: p.t0,
@@ -107,7 +123,9 @@ impl TpRoles {
 
     /// The roles of the files from a `samples/1` document (`error.badSamples` when it is not one).
     pub fn from_json(samples: &str) -> Result<TpRoles> {
-        Ok(TpRoles::of(&mzlab_core::samples::from_json(samples.as_bytes())?))
+        Ok(TpRoles::of(&mzlab_core::samples::from_json(
+            samples.as_bytes(),
+        )?))
     }
 
     /// `from_json` with the files put in the order of the files of the `.mzfeat` `table`, by name (`samples::order_like`).
@@ -123,11 +141,18 @@ impl TpRoles {
     /// each choice in `notes` (the strict `order_like` would stop the step on the difference).
     fn paired(samples: &str, names: &[String]) -> Result<TpRoles> {
         let p = mzlab_core::samples::order_for_roles(samples, names)?;
-        Ok(TpRoles { notes: p.notes, ..TpRoles::from_json(&p.text)? })
+        Ok(TpRoles {
+            notes: p.notes,
+            ..TpRoles::from_json(&p.text)?
+        })
     }
 
     /// `for_table` on a `.mzfeat` read by offsets; None or an empty text is no roles.
-    pub fn opt_for_table<R: mzlab_core::idxread::ReadAt>(samples: Option<&str>, table: &mut R, size: u64) -> Result<Option<TpRoles>> {
+    pub fn opt_for_table<R: mzlab_core::idxread::ReadAt>(
+        samples: Option<&str>,
+        table: &mut R,
+        size: u64,
+    ) -> Result<Option<TpRoles>> {
         let Some(c) = samples.filter(|c| !c.is_empty()) else {
             return Ok(None);
         };
@@ -138,15 +163,20 @@ impl TpRoles {
     /// The files the kinetics reads: the timed ones (the t0 and the treated) and the controls. With the roles the controls are the blanks and the
     /// dark only (never the infusion, a standard or a QC); without, every file with no time in `minutes` is a control.
     pub fn kinetic_files(minutes: &[f64], roles: Option<&TpRoles>) -> (Vec<usize>, Vec<usize>) {
-        let timed = (0..minutes.len()).filter(|&k| minutes[k].is_finite()).collect();
+        let timed = (0..minutes.len())
+            .filter(|&k| minutes[k].is_finite())
+            .collect();
         let controls = match roles {
-            Some(ro) => (0..minutes.len()).filter(|k| ro.blank.contains(k) || ro.dark.contains(k)).collect(),
-            None => (0..minutes.len()).filter(|&k| !minutes[k].is_finite()).collect(),
+            Some(ro) => (0..minutes.len())
+                .filter(|k| ro.blank.contains(k) || ro.dark.contains(k))
+                .collect(),
+            None => (0..minutes.len())
+                .filter(|&k| !minutes[k].is_finite())
+                .collect(),
         };
         (timed, controls)
     }
 }
-
 
 /// The view of the transformation products of a table. `Ok(None)` when the parent is not in the table; an error when there are no controls or no treated
 /// samples (the gates cannot be read, and a view with no gate would be a lie). The roles come from the minutes: NaN = a control, 0 = the t0.
@@ -157,7 +187,10 @@ pub fn build(inp: &TpInputs) -> Result<Option<TpBlock>> {
 /// `build` with the roles of the files: gate 1 says which reference took a row out, runs without a t0 (every row noted) and leaves out the
 /// infusion; `inp.minutes` is replaced by `roles.minutes`.
 pub fn build_by_role(inp: &TpInputs, roles: &TpRoles) -> Result<Option<TpBlock>> {
-    let inp = TpInputs { minutes: &roles.minutes, ..*inp };
+    let inp = TpInputs {
+        minutes: &roles.minutes,
+        ..*inp
+    };
     run_gates(&inp, Some(roles))
 }
 
