@@ -1,1 +1,19 @@
-{}
+{
+  "HR-PROFILE-MEAN-SPLIT": {
+    "branch": "claude/hr-profile-mean-179815072331522",
+    "created": 1798150728,
+    "expires": 1798179528,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/hrpeaks.rs",
+      "crates/mzlab-core/src/hrpeaks_tests.rs",
+      "crates/mzlab-core/src/specions.rs",
+      "docs/agenti/fast-viewer.md",
+      "mzlab/explore.py",
+      "mzlab/peaks.py",
+      "tools/specpeaks_reference.py"
+    ],
+    "seen": 1798150728
+  }
+}
