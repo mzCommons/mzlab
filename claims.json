@@ -1,6 +1,7 @@
 {
   "FLOW-COMPOUND-PAGE": {
     "branch": "claude/flow-compound-page",
+    "checkout": "d9ffa650af4c47319aa27dbf2ced6799",
     "created": 1798074728,
     "expires": 1798078328,
     "lease": 3600,
