@@ -1,47 +1,4 @@
 {
-  "TP-BASELINE": {
-    "branch": "claude/tp-baseline-hazard-7766",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798077423,
-    "expires": 1798091823,
-    "lease": 14400,
-    "notes": [
-      {
-        "at": 1798077969,
-        "by": "Claude",
-        "text": "mzlab/web/lang/contesto/errors-a-m.json"
-      }
-    ],
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/ion.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/mol_baseline_cmd.rs",
-      "crates/mzlab-cli/src/mol_baseline_cmd_tests.rs",
-      "crates/mzlab-cli/src/plain.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-desktop/src/feat_graph.rs",
-      "crates/mzlab-desktop/tests/baseline.rs",
-      "crates/mzlab-feat/Cargo.toml",
-      "crates/mzlab-feat/src/hypo.rs",
-      "crates/mzlab-feat/src/hypo/baseline.rs",
-      "crates/mzlab-feat/src/hypo/ecosar_io.rs",
-      "crates/mzlab-feat/tests/baseline.rs",
-      "crates/mzlab-mol-wasm/src/lib.rs",
-      "docs/agenti/baseline.md",
-      "docs/agenti/ecosar.md",
-      "docs/agenti/index/baseline.md",
-      "docs/schemi/baseline-1.json",
-      "tests/dati/baseline.json",
-      "tests/dati/baseline_structures.csv",
-      "tests/dati/baseline_table.csv",
-      "tests/test_baseline_wasm.py",
-      "tools/moduli/molkit.toml"
-    ],
-    "seen": 1798077423
-  },
   "TP-STRUCTURE-LOGP": {
     "branch": "claude/tp-structure-logp-7764",
     "created": 1798077922,
