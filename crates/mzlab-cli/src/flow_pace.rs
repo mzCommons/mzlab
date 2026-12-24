@@ -363,7 +363,7 @@ impl Reader for Scans<'_, '_> {
     fn scan(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan(c, k); self.count(c); s }
     fn scan_data(&mut self, c: usize, k: usize) -> mzlab_core::Result<Spectrum> { self.gone()?; let s = self.l.scan_data(c, k); self.count(c); s }
     fn scan_profile(&mut self, c: usize, k: usize) -> mzlab_core::Result<Option<Spectrum>> { self.l.scan_profile(c, k) }
-    fn decoded_elsewhere(&mut self, c: usize) -> mzlab_core::Result<()> { self.gone()?; self.count(c); Ok(()) }
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> mzlab_core::Result<()> { self.gone()?; self.count(c); self.l.decoded_elsewhere(c, k, s) }
     fn scan_header(&mut self, c: usize, k: usize) -> mzlab_core::Result<Vec<Field>> { self.l.scan_header(c, k) }
     fn chromatograms(&mut self, c: usize) -> mzlab_core::Result<Vec<ChromatogramEntry>> { self.l.chromatograms(c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> mzlab_core::Result<Chromatogram> { self.l.chromatogram(c, id) }

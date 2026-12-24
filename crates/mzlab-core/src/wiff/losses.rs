@@ -16,8 +16,20 @@ fn cycles(w: &super::Wiff, e: usize) -> bool {
 }
 
 impl WiffReader {
+    /// `losses_of`, counted once: nothing a scan decodes changes it.
+    pub(super) fn losses_kept(&mut self, c: usize) -> Result<Losses> {
+        if let Some(l) = self.parts.get(c).and_then(|p| p.lost) {
+            return Ok(l);
+        }
+        let l = self.losses_of(c)?;
+        if let Some(p) = self.parts.get_mut(c) {
+            p.lost = Some(l);
+        }
+        Ok(l)
+    }
+
     /// Spectra for a sample with scans; MRM cycles (`Losses::in_cycles`) for an MRM sample that lost some, which has no spectra to count.
-    pub(super) fn losses_of(&mut self, c: usize) -> Result<Losses> {
+    fn losses_of(&mut self, c: usize) -> Result<Losses> {
         let (cut, n, len) = (self.missing(c), self.index(c)?.len(), self.scan_len);
         let traces = self.chromatograms(c)?;
         // a trace whose transition the method does not hold: the counts are right, the masses are not known
