@@ -107,3 +107,19 @@ pub fn collect(f: impl FnOnce(&mut dyn FnMut(&str))) -> String {
     s.shrink_to_fit();
     s
 }
+
+/// The name of each file in the header of a table: without its extension, or with it where another file has the same stem (`S1.raw` beside `S1.mzML`).
+pub(crate) fn columns(samples: &[crate::samples::Sample]) -> Vec<&str> {
+    let mut seen = std::collections::HashMap::new();
+    for s in samples {
+        *seen.entry(crate::export::stem(&s.file)).or_insert(0) += 1;
+    }
+    let name = |s| {
+        if seen[crate::export::stem(s)] > 1 {
+            s
+        } else {
+            crate::export::stem(s)
+        }
+    };
+    samples.iter().map(|s| name(s.file.as_str())).collect()
+}

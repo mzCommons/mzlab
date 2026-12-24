@@ -6,7 +6,7 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
+use crate::export_write::{collect, columns, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
 use crate::view::View;
@@ -153,30 +153,19 @@ pub fn csv_full_cols_to(
     csv_rows(c, mzmine_states, na_state, blank_fold, qc_rsd, emit);
 }
 
-/// The name of each file in the header of a table: without its extension, or with it where another file has the same stem (`S1.raw` beside `S1.mzML`).
-fn columns(samples: &[Sample]) -> Vec<&str> {
-    let mut seen = std::collections::HashMap::new();
-    for s in samples {
-        *seen.entry(stem(&s.file)).or_insert(0) += 1;
-    }
-    let name = |s| if seen[stem(s)] > 1 { s } else { stem(s) };
-    samples.iter().map(|s| name(s.file.as_str())).collect()
-}
-
 /// The header of the CSV full: the fixed columns, three per file, then the opt-in `blank_fold` and QC RSD columns.
 fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    let files = columns(c.samples);
-    for f in &files {
+    for f in columns(c.samples) {
         for col in ["area", "height", "feature_state"] {
             head.push(format!("datafile:{f}:{col}"));
         }
     }
     // the table kept the S/N of its cells (`cell_snr` of `features.align`): one more column per file, after the others; empty cells: no detected peak
     if !c.table.snr.is_empty() {
-        for f in &files {
+        for f in columns(c.samples) {
             head.push(format!("datafile:{f}:snr"));
         }
     }
