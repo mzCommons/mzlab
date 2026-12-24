@@ -27,6 +27,8 @@ pub struct Param {
     pub name: String,
     pub value: String,
     pub proof: Option<String>,
+    /// Who gave the value (`origin` of the prov/1); `None` when the step measured it or the record is older.
+    pub origin: Option<String>,
 }
 
 /// One instance of the plan.
@@ -116,6 +118,7 @@ fn passo(name: &str, a: &Value) -> Step {
                 name: k.clone(),
                 value: value_text(v),
                 proof: proofs.iter().find(|p| p.0 == *k).map(|p| value_text(&p.1)),
+                origin: a.get("origin").and_then(|o| text(o, k)),
             })
             .collect(),
         _ => Vec::new(),
@@ -355,6 +358,9 @@ fn param(o: &mut Out, p: &Param) {
         });
     if let Some(proof) = &p.proof {
         o.raw(",\"proof\":").raw(proof);
+    }
+    if let Some(who) = &p.origin {
+        o.raw(",\"origin\":").str(who);
     }
     o.raw("}");
 }

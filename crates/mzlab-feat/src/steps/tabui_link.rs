@@ -241,7 +241,7 @@ pub(super) fn network() -> Step {
         ..tabui_step(
             "tp.network",
             "Product network",
-            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. A network is evidence of kinship and never an identification: it raises no level.",
+            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. The network raises no level.",
             TABLE_WASM,
             TABLE_CEILING,
         )

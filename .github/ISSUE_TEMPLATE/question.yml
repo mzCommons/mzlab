@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **Do not attach laboratory or personal data.**
-        First read the [guides](https://github.com/mzCommons/mzlab/tree/main/docs/users). Best-effort support.
+        First read the [guides](https://github.com/mzCommons/mzlab/tree/main/docs/users). A reply can take a few weeks.
   - type: textarea
     id: testo
     attributes:

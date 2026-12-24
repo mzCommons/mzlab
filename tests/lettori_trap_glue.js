@@ -6,12 +6,20 @@ const answer = () => {
   if (globalThis.fakeMode === "error") throw JSON.stringify({ error_key: "err.file.wiffLoad", params: {} });
   return JSON.stringify({ instance });
 };
+const reads = new Map();
 export default async () => {};
 export const probe = answer;
 export const open = () => 7;
 // the `sciex` module's opening of a part of a pair (lettore-esterno.js): the part asked is kept for the test
-export const open_part = (names, sizes, read, sha1, part) => { globalThis.fakePart = part; return 8; };
+export const open_part = (names, sizes, read, sha1, part) => { globalThis.fakePart = part; reads.set(8, read); return 8; };
 export const native_samples = () => answer();
 export const samples = () => answer();
-export const close = () => {};
+// a `.raw` opened with the SHA-1 of its member: the sessions opened and closed and the headers read are counted, and every session reads through the `read` it was opened with
+globalThis.fakeLog = globalThis.fakeLog || [];
+let last = 100;
+export const open_with_sha1 = (names, sizes, read, sha1) => { answer(); reads.set(++last, read); globalThis.fakeLog.push("open " + sha1.join()); return last; };
+export const file_header = h => { answer(); globalThis.fakeLog.push("header"); return "whole " + reads.get(h)(0, 0, 1)[0]; };
+export const table_header = h => { globalThis.fakeLog.push("table"); return "table " + reads.get(h)(0, 0, 1)[0]; };
+export const method = h => { const v = new Uint8Array(1); const r = reads.get(h); if (r.into) r.into(0, 0, v); else v.set(r(0, 0, 1)); return "method " + v[0]; };
+export const close = h => { if (reads.delete(h)) globalThis.fakeLog.push("close"); };
 export const early_tic = () => { answer(); return Float64Array.from([0, 1, 5, 6]); };

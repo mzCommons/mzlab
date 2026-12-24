@@ -3,7 +3,7 @@
 
 use mzlab_core::json::Value;
 
-use super::tests::{call, server, text_of};
+use super::tests::{call, exit_of, server, text_of};
 use super::{serve, Share};
 
 #[test]
@@ -83,6 +83,52 @@ fn a_symlink_in_an_input_folder_that_leaves_the_root_is_refused() {
         "{}",
         text_of(&r)
     );
+}
+
+/// A folder that holds a link out of the root (to a file, to a folder, behind a link that stays inside) and the `.wiff.scan` the reader opens by
+/// itself: no tool follows them. Links that stay in the root, also in a circle, are fine.
+#[cfg(unix)]
+#[test]
+fn no_tool_follows_a_link_out_of_the_root_in_the_folder_it_walks() {
+    use std::os::unix::fs::symlink;
+    let mut s = server("guard_walk", Share::Tables);
+    let outside = std::env::temp_dir().join(format!("mzlab_mcp_wk_{}", std::process::id()));
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("secret.mzML"), "<mzML/>").unwrap();
+    std::fs::write(outside.join("a.wiff.scan"), "x").unwrap();
+    for d in ["file/x", "folder", "real/y", "behind", "good/sub", "pair"] {
+        std::fs::create_dir_all(s.root.join(d)).unwrap();
+    }
+    symlink(outside.join("secret.mzML"), s.root.join("file/x/l.mzML")).unwrap();
+    symlink(&outside, s.root.join("folder/l")).unwrap();
+    symlink(&outside, s.root.join("real/y/l")).unwrap();
+    symlink(s.root.join("real"), s.root.join("behind/l")).unwrap();
+    symlink("..", s.root.join("good/sub/up")).unwrap();
+    std::fs::write(s.root.join("pair/a.wiff"), "x").unwrap();
+    symlink(outside.join("a.wiff.scan"), s.root.join("pair/a.wiff.scan")).unwrap();
+    for (dir, link) in [
+        ("file", "file/x/l.mzML"),
+        ("folder", "folder/l"),
+        ("behind", "real/y/l"),
+        ("pair/a.wiff", "pair/a.wiff.scan"),
+    ] {
+        for tool in ["file_convert", "file_list", "llm_inspect"] {
+            let out = if tool == "file_convert" {
+                r#","flags":{"out":"cv"}"#
+            } else {
+                ""
+            };
+            let r = call(&mut s, tool, &format!(r#"{{"args":["{dir}"]{out}}}"#));
+            let t = text_of(&r);
+            assert!(
+                t.contains("err.mcp.path.outside") && t.contains(link),
+                "{tool} {dir}: {t}"
+            );
+        }
+    }
+    let r = call(&mut s, "file_list", r#"{"args":["good"]}"#);
+    assert_eq!(exit_of(&r), 0.0, "{}", text_of(&r));
+    let _ = std::fs::remove_dir_all(&outside);
 }
 
 #[test]

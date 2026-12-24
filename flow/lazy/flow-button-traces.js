@@ -1,6 +1,6 @@
 // @ts-check
-// The evidence of an open row of the Flow results: the XIC of every file with the edges of the peak and the blanks over it, and the MS2 spectrum, against the library spectrum of a candidate when the run had a library.
-// The engine chooses the spectra and the shared peaks (`row_traces/2`, `libmatch/1`); the drawings are the ones of the feature table and of the Libraries window.
+// The evidence of one row of the Flow results: the signal in every file with the spectra at its top, and the MS2 spectrum against the library spectrum of a candidate when the run had a library.
+// The engine chooses the spectra and the shared peaks (`row_traces/2`, `libmatch/1`); the mirror is the one of the Libraries window.
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
@@ -61,7 +61,6 @@
   /** The candidates of the row against its spectrum. Says why there is nothing to compare. @param {HTMLElement} box @param {any} F @param {any} o @param {any} traces @param {{ name: string, entry?: string }[]} names */
   async function compared(box, F, o, traces, names) {
     if (!names.length || !o.search) return;
-    const lone = [...box.childNodes];                    // the MS2 spectrum alone, until the two are drawn
     if (!o.libraries?.length) { box.append(node("p", t("noLibrary"))); return; }
     if (!matchers.has(o.libraries)) matchers.set(o.libraries, matcher(o.libraries));
     const doc = await /** @type {any} */ (matchers.get(o.libraries))(await request(F, o, traces.ms2, traces.polarity || 0)), found = candidates(doc, names, o.search.params || {});
@@ -74,36 +73,20 @@
       mirror(view, doc, s, o, traces.ms2.prec);
     };
     if (found.length > 1) pick.append(...found.map((/** @type {any} */ s) => button(s.name, () => choose(s))));
-    for (const el of lone) el.remove();
-    box.append(node("h4", t("title")), pick, view);
+    box.append(node("h3", t("title")), pick, view);
     choose(found[0]);
   }
 
-  /** The evidence of `row` in the box of its expanded cell.
-   * @param {HTMLElement} cell @param {any} F @param {{ files: string[], samples: string, unit: boolean, table: () => Promise<Uint8Array>, row: (id: number) => Promise<any>, libraries?: any[], search: any }} o `search` is the table.match step of the plan
-   * @param {any} row @param {{ name: string, entry?: string }[]} names the candidates of the row, the first is its name */
-  async function traces(cell, F, o, row, names) {
-    if (row.q3) { cell.append(node("p", t("transition"))); return; }   // the indexes hold the scans, not the chromatograms of the transitions
-    const said = node("p", t("reading")), box = node("div"), xic = node("div"), spectrum = node("div");
-    said.setAttribute("role", "status");
-    box.className = "flow-traces tp";
-    xic.className = spectrum.className = "tpr-ch";
-    cell.append(said, box);
-    try {
-      const { paths, away } = await U.programs.indexes(F, o.files);
-      if (away.length) { said.textContent = t("away", { files: away.join(", ") }); return; }
-      await G.TPLAZY.whenLoaded();
-      const { pool } = await F.batch.tables(), table = await o.table(), facts = await o.row(row.id);
-      const doc = JSON.parse(await pool.rowTraces({ table, samples: o.samples, sha: await G.UNT.sha256Hex(table), id: row.id, ppm: 0, paths }));
-      if (!cell.isConnected) return;
-      const model = G.PIPEQC.traceModel(doc, facts.cells, row.mz);
-      box.append(xic, spectrum);
-      G.TPRIGA.parts.xic(xic, { xic: model.xic, ...G.PIPEQC.peakOf(facts) });
-      if (model.spectrum2) G.TPRIGA.parts.spec(spectrum, { spectrum2: { ...model.spectrum2, prec: doc.ms2.prec } }, true);
-      else spectrum.append(node("p", t("noMs2")));
-      if (model.spectrum2 && doc.ms2.own !== false) await compared(spectrum, F, o, doc, names).catch(error => spectrum.append(node("p", U.reason(error))));
-      said.remove();
-    } catch (error) { said.textContent = t("failed") + U.reason(error); }
+  /** The signal and the spectra of a row, read once from the indexes of the run. The other files are away when the run was opened without them.
+   * @param {any} F @param {{ files: string[], samples: string, unit: boolean, table: () => Promise<Uint8Array>, row: (id: number) => Promise<any>, libraries?: any[], search: any }} o `search` is the table.match step of the plan
+   * @param {any} row @returns {Promise<{ away?: string[], doc?: any, peak?: any }>} */
+  async function read(F, o, row) {
+    const { paths, away } = await U.programs.indexes(F, o.files);
+    if (away.length) return { away };
+    await G.TPLAZY.whenLoaded();
+    const { pool } = await F.batch.tables(), table = await o.table();
+    const doc = JSON.parse(await pool.rowTraces({ table, samples: o.samples, sha: await G.UNT.sha256Hex(table), id: row.id, ppm: 0, paths }));
+    return { doc, peak: G.PIPEQC.peakOf(await o.row(row.id)) };
   }
-  U.traces = traces;
+  U.traces = { read, compared };
 })();
