@@ -14,6 +14,7 @@
   },
   "TP-SCHEME-AUTO": {
     "branch": "claude/tp-scheme-auto-1798109590",
+    "checkout": "f299b744ad7c46f6ae10359b10517b99",
     "created": 1798112713,
     "expires": 1798123513,
     "lease": 10800,
