@@ -17,7 +17,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .cvtool .cvr2 details{margin:0}
 .ldwrap{margin-top:8px;overflow-x:auto}
 .ldtab{table-layout:fixed;width:100%;min-width:1060px}
-.ldtab col.c-use{width:34px}.ldtab col.c-exp{width:150px}.ldtab col.c-typ{width:128px}.ldtab col.c-tim{width:176px}.ldtab col.c-con{width:130px}.ldtab col.c-siz{width:112px}.ldtab col.c-act{width:112px}
+.ldtab col.c-use{width:34px}.ldtab col.c-exp{width:150px}.ldtab col.c-typ{width:128px}.ldtab col.c-tim{width:176px}.ldtab col.c-con{width:130px}.ldtab col.c-siz{width:112px}.ldtab col.c-act{width:124px}
 .ldtab td,.ldtab th{overflow-wrap:anywhere}
 .ldtab th{white-space:nowrap;overflow-wrap:normal}
 /* the actions stay in view when the table scrolls sideways in a narrow window */
