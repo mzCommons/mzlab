@@ -41,6 +41,21 @@
     ],
     "seen": 1798112324
   },
+  "TP-SCHEME-AUTO": {
+    "branch": "claude/tp-scheme-auto-1798109590",
+    "created": 1798112674,
+    "expires": 1798123474,
+    "lease": 10800,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "flow/lazy/flow-button-export.js",
+      "flow/lazy/flow-web-prov.js",
+      "mzlab/web/lang/en/flow-export.js"
+    ],
+    "seen": 1798112674
+  },
   "WASM-JOIN-FLOW": {
     "branch": "claude/wasm-join-flow-2",
     "checkout": "98cf91a7ca684051922c7d694edf6090",
