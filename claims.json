@@ -1,6 +1,7 @@
 {
   "LIB-GNPS-DEPOSITED": {
     "branch": "claude/gnps-optional-packages",
+    "checkout": "0575817dda814e5cbbb136b0bf72c586",
     "created": 1798155281,
     "expires": 1798184081,
     "lease": 28800,
