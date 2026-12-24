@@ -1,6 +1,4 @@
-//! `tp.pillars` in the browser (`.wasm` `flowpillars`): the `pillars/1` text of `mzlab_feat::flow_pillars`, the function `flow run` calls.
-//! A module of its own: inside `flowkinclass` (whose kinetic cells it reuses) the row reader and the transformation rules took that module +27 % (216,570 to 275,831 B),
-//! over the growth rule; loaded only when the step runs.
+//! `tp.pillars` in the browser (`.wasm` `flowtab`): the `pillars/1` text of `mzlab_feat::flow_pillars`, the function `flow run` calls.
 
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;

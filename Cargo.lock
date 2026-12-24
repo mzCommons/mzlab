@@ -2683,15 +2683,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-flowkin-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-ops",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-flowplan-wasm"
 version = "1.2.0"
 dependencies = [

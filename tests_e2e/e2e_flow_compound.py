@@ -1,7 +1,7 @@
 """The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structure
 shows where a product changed, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
-# covers: flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -68,6 +68,11 @@ try:
             for once in ("333.15", "15.99", "Hydroxylation", "Reaction"): assert text.count(once) == 1, (once, text.count(once))
             for never in ("HRMS-", "Row ID", "undefined", "null", "NaN", " · "): assert never not in text, never
         step("a product: its change, its spectrum, its structure and its areas, each datum once", product)
+
+        def scheme():
+            part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
+            part.locator("summary").click(); svg = part.locator(".flow-scheme svg"); expect(svg).to_be_visible(); assert svg.evaluate("s => s.getBoundingClientRect().width > 300 && s.querySelectorAll('text').length > 2")
+        step("a product: the transformation scheme waits closed and shows the figure of the run", scheme)
 
         def copies():
             whole = press("Copy")["text/plain"]; assert whole.startswith("Name\tTP 333\n") and "From the parent\t+O, +15.99" in whole, whole

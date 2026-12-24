@@ -47,6 +47,7 @@ I18N.add("en", {
   "flow.one.fromParent": "from the parent",
   "flow.one.logp": "Parent logP {v}",
   "flow.one.candidates": "Candidates",
+  "flow.one.scheme": "Transformation scheme",
   "flow.one.known": "Known molecules with this formula",
   "flow.one.chart.signal": "Chromatogram of each sample",
   "flow.one.chart.apex": "top at {rt} min",

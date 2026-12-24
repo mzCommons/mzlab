@@ -89,3 +89,16 @@ fn each_notice_reveals_its_own_file() {
     assert_eq!(path_of(b), Some(PathBuf::from("/d/b.png")));
     assert_eq!(path_of(0), None);
 }
+
+#[test]
+fn without_a_named_downloads_folder_the_home_folder_is_used() {
+    let t = tempfile::tempdir().unwrap();
+    let home = t.path().to_path_buf();
+    let named = home.join("Scaricati");
+    assert_eq!(folder(Some(named.clone()), Some(home.clone())), Some(named));
+    assert_eq!(folder(None, Some(home.clone())), Some(home.clone()));
+    let downloads = home.join("Downloads");
+    std::fs::create_dir(&downloads).unwrap();
+    assert_eq!(folder(None, Some(home)), Some(downloads));
+    assert_eq!(folder(None, None), None);
+}

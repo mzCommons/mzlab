@@ -1,6 +1,6 @@
 //! `table.stats@1` on a table with one row that no file detects (5 control files against 10 treated, default options: the pseudocount is the floor 1000, for which
 //! the mean of 10 equal logs misses the value by one rounding step): the row has t 0 and p 1, no F, and the
-//! other rows keep their statistics. The committed table, samples, design and `stat/1` text are the shared golden of the engine, the `flowstat` `.wasm`
+//! other rows keep their statistics. The committed table, samples, design and `stat/1` text are the shared golden of the engine, the `flowtab` `.wasm`
 //! (`tests/test_flowstat_zero_wasm.py`) and the CLI.
 mod version_free;
 use version_free::version_free;

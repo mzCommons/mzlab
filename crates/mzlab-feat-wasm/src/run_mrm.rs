@@ -1,5 +1,4 @@
-//! `features.mrm` of the Flow in the browser (`mzlab_feat::mrm::mrm_table`), in the `.wasm` `flowstat`: the table engine it needs is +13 % on `flowtab`, over its cap, and `flowstat`
-//! has the room and serves the statistics that follow. Loaded by the page only when the step runs.
+//! `features.mrm` of the Flow in the browser (`mzlab_feat::mrm::mrm_table`), in the `.wasm` `flowtab`.
 
 use mzlab_feat::flow_ms2::{json_params, manifest_of, Data, Source};
 use wasm_bindgen::prelude::*;

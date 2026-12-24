@@ -198,3 +198,67 @@ fn the_facts_of_a_moving_window_are_read_on_the_joined_windows() {
     crate::idx_cache::set(None);
     assert_eq!(windows(&kept), [true, false]);
 }
+
+/// The files are read on several threads: the facts, the files left out and the notes of the partial reads are those of a pass over one file at a time.
+#[test]
+fn many_files_read_together_answer_in_their_order() {
+    use crate::convert_fixtures::{folder, mzxml};
+    let d = folder("facts_order");
+    let whole = mzxml::mzxml(
+        &mzxml::run(),
+        mzxml::Opz {
+            zlib: false,
+            ..mzxml::FLAT
+        },
+    );
+    let files: Vec<PathBuf> = (0..12)
+        .map(|k| {
+            let (name, bytes) = match k % 4 {
+                1 => (format!("cut{k}.mzXML"), &whole[..whole.len() / 2]),
+                3 => (format!("bad{k}.mzXML"), &b"nothing to read"[..]),
+                _ => (format!("whole{k}.mzXML"), &whole[..]),
+            };
+            let f = d.join(name);
+            std::fs::write(&f, bytes).unwrap();
+            f
+        })
+        .collect();
+    let told = |files: &[PathBuf]| {
+        let seen = crate::partial_read::count();
+        let (facts, out) = read_all(files, None).unwrap_or_default();
+        let notes: Vec<String> = crate::partial_read::take(seen)
+            .into_iter()
+            .map(|p| p.message)
+            .collect();
+        (facts, out, notes)
+    };
+    let (facts, out, notes) = told(&files);
+    assert_eq!(
+        (facts.len(), out.len(), notes.len()),
+        (9, 3, 3),
+        "{notes:?}"
+    );
+    let mut one = (Vec::new(), Vec::new());
+    for f in &files {
+        let (x, _, n) = told(std::slice::from_ref(f));
+        one.0.extend(x);
+        one.1.extend(n);
+    }
+    assert_eq!(format!("{facts:?}"), format!("{:?}", one.0));
+    assert_eq!(notes, one.1);
+    let left: Vec<String> = out.iter().map(|s| s.file.clone()).collect();
+    assert_eq!(left, ["bad3.mzXML", "bad7.mzXML", "bad11.mzXML"]);
+    // the threads work with the cache of the command: the indexes of the two different good files are kept
+    let cache = d.join("cache");
+    let mut flag = vec!["--cache".to_string(), cache.to_string_lossy().into_owned()];
+    crate::idx_cache::take_flag(&mut flag).unwrap();
+    let (again, ..) = told(&files);
+    crate::idx_cache::set(None);
+    let kept = std::fs::read_dir(&cache).map_or(0, |e| {
+        e.flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "mzidx"))
+            .count()
+    });
+    assert_eq!((again.len(), kept), (9, 2));
+    let _ = std::fs::remove_dir_all(&d);
+}

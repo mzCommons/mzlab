@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{Facts, Library, Skipped};
 
+use crate::partial_read;
 use crate::sample_select as select;
 use crate::Outcome;
 
@@ -112,8 +113,18 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
         )));
     }
     let (mut facts, mut out, mut first) = (Vec::new(), Vec::new(), None);
-    for f in files {
-        match facts_of(f, wanted) {
+    // the index of each file is most of the wait: the files are read together, on threads that keep the cache, the time limit and the options of the command,
+    // and the answers and what each read left out come back in the order of the files
+    let workers = crate::flow_inputs::threads(files.len());
+    let read = crate::par::par_map_with(workers, files.len(), |k| {
+        let _core = mzlab_core::spare::busy(1);
+        let seen = partial_read::count();
+        let made = facts_of(&files[k], wanted);
+        (made, partial_read::take(seen))
+    });
+    for (f, (made, left_out)) in files.iter().zip(read) {
+        partial_read::give(left_out);
+        match made {
             Ok((x, lost)) => {
                 facts.extend(x.into_iter().map(|x| (f.clone(), x)));
                 out.extend(lost);

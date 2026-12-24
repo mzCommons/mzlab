@@ -150,7 +150,7 @@ I18N.add("en", {
   "load.wiffWait": "Waiting for the other file of the pair (.wiff and .wiff.scan with the same name).",
   "load.note.nameClash": "{from} opened as {to}: a different file with that name is already in the list.",
   "load.note.partAgain": "The {from} in the list was read only in part, so the file was read again as {to}. Remove the old one if you do not need it.",
-  "load.note.hashRenamed": "{from} opened as {to}: in the list the # character separates a file from its parts.",
+  "load.note.signRenamed": "{from} opened as {to}: a name in the list cannot hold the signs # : ? * < > | \\ or quotation marks.",
   "load.note.method": "Method loaded: {name}",
   "load.hrmix.note": "Low and high resolution cannot be opened together: choose which to load now, the others stay in the list for a second load.",
   "load.hrmix.lr": "LR only ({n})",

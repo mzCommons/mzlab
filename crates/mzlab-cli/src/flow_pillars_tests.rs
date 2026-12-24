@@ -1,5 +1,5 @@
 //! `tp.pillars@1` in a plan (its CLI route: `flow run`): a `.mzfeat` with the blocks `tp/2` and `interp/1` written by the real store on invented rows gives
-//! the bytes of the engine called by hand (the function the `.wasm` `flowkinclass` calls), the same bytes twice, a given threshold reaches the engine, and a
+//! the bytes of the engine called by hand (the function the `.wasm` `flowtab` calls), the same bytes twice, a given threshold reaches the engine, and a
 //! table without the blocks fails with the key of the engine.
 
 use std::path::Path;
