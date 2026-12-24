@@ -8,7 +8,7 @@ use mzlab_feat::signals::{signals_json, MOST};
 use crate::Outcome;
 
 pub(crate) const USAGE: &str =
-    "mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of one file";
+    "mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file";
 
 const HELP: &str = "mzlab-cli flow signals: the strongest signals found in one file (signals/1).
 

@@ -110,6 +110,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table uv",
     "flow report",
     "flow record",
+    "flow signals",
     "lib default",
     "lib find",
     "lib manifest",
