@@ -332,6 +332,17 @@ def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
     return fails
 
 
+def look(what: str) -> None:
+    """Scratch: the screen and the program in front."""
+    here = Path(__file__).parent
+    print(f"-- look {what}", file=sys.stderr, flush=True)
+    for cmd in (["lsappinfo", "front"], ["lsappinfo", "visibleProcessList"], ["screencapture", "-x", "/tmp/look.png"], ["swift", str(here / "ocr.swift"), "/tmp/look.png"]):
+        try:
+            print(subprocess.run(cmd, capture_output=True, text=True, timeout=100).stdout, file=sys.stderr, flush=True)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(e, file=sys.stderr)
+
+
 def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]:
     log = app.state / "watch.log"
     left = Left(app, answers.parent) if kind == "held" else None
@@ -353,7 +364,13 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append(f"{kind}: something changed")
         return fails
     if kind not in AT_CLOSE:
-        fails = watched(app, kind, log, env, timeout + LIMIT + 30)
+        if kind in ("alone", "builds"):
+            time.sleep(12)
+            look(f"{kind} at the start")
+            until(lambda: " over " in _read(log), 60)
+            if " over " not in _read(log):
+                look(f"{kind} not relaunched")
+        fails = watched(app, kind, log, env, 90)
         if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
             fails.append(f"{kind}: somebody else asked for the install")
         return fails

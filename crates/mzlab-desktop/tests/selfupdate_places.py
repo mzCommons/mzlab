@@ -171,6 +171,7 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
         if " over " in e2e._read(log) or first.poll() is None:
             break
     if " over " not in e2e._read(log):
+        e2e.look("release not installed")
         return [f"release: nothing was installed (exit code {first.poll()}); downloaded: {any((app.state / 'pending').glob('*.bin'))}"]
     e2e.nothing_newer(answers)
     if MAC:

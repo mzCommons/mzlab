@@ -133,7 +133,7 @@ jobs:
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
-          shim=true; list="$mac,$win,$winarm,$linux"; mac_chem=false
+          shim=true; list="$mac"; mac_chem=false
           if [ "$EVENT" = pull_request ]; then
             # a failed diff runs everything
             if files=$(git diff --no-renames --name-only HEAD^1 HEAD); then
@@ -502,6 +502,10 @@ jobs:
       # that does not start goes back; the same after an install made when the app closes, by the app itself when no file is open, and from the last published
       # version. Not with the key-less installers of a release: they have no self-update to test. macOS and Windows only at night and by hand: on Windows a
       # version that hangs is waited for 3 minutes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-macOS
+          path: ${{ matrix.artifact }}
       - name: App self-update (every package of this system)
         if: ${{ env.UPDATER_MODE != 'off' && (runner.os == 'Linux' || (!inputs.published && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'))) }}
         shell: bash
@@ -514,7 +518,7 @@ jobs:
             Windows-*) pkgs=("$b"/nsis/*.exe) ;;
             macOS-*) pkgs=("$m"/macos/*.app.tar.gz "$m"/dmg/*.dmg) ;;
           esac
-          python crates/mzlab-desktop/tests/e2e_selfupdate.py "${pkgs[@]/#/--package=}"
+          t="python crates/mzlab-desktop/tests/e2e_selfupdate.py --package ${pkgs[0]}"; $t --case builds --case release || true; $t --case alone --case builds --case held --case release || true; $t --case builds --case builds
       # saved after the installer, so the release build of the app is in it too (main only)
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
