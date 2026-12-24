@@ -1,0 +1,32 @@
+# Scratch, never merged: starts of the published and of the new app on an Intel Mac
+name: intel-starts
+on:
+  push:
+    branches: [claude/app-intel-starts]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [published, new]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: get
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir app
+          if [ ${{ matrix.which }} = new ]; then gh run download 51516927874 -n mzlab-desktop-macOS -D bundle -R mzCommons/mzlab; tar -xzf bundle/macos/*.app.tar.gz -C app
+          else gh release download v1.2.0 -p '*Mac.app.tar.gz' -D bundle -R mzCommons/mzlab; tar -xzf bundle/*.app.tar.gz -C app; fi
+          python -m pip install --require-hashes -r tools/requirements-ci.txt
+      - run: python tools/mac_start_probe.py "$(ls -d app/*.app)" 12
+      - if: always()
+        run: sleep 5; python tools/ips_probe.py
