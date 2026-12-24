@@ -354,9 +354,9 @@ def check_run(pg, page, modal, start, desktop):
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
     assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
-    # A molecule that is not in the files: the reason, with its values, and the table stay.
+    # A molecule that is not in the files: the reason, with its values, and the table stay. A value the record leaves out has no empty brackets.
     modal.get_by_role("button", name="New run").click()
-    pg.evaluate("window.labels['err.demo'] = 'No feature at m/z {mz}, {other}'")
+    pg.evaluate("window.labels['err.demo'] = 'No feature at m/z {mz}, {other} ({path})'")
     pg.evaluate("window.outcome = {state: 'partial', problem: {instance: 'tpl', error_key: 'err.demo', params: {mz: '123.4568'}}}")
     study(modal)
     start.click()
