@@ -2,8 +2,8 @@ I18N.add("en", {
   "lib.find.col.charge": "Charge",
   "warn.export.chargeMismatch": "The selected adduct {adduct} disagrees with the scan charge {charge}. The file keeps the selected adduct.",
   "lw.dia.center": "Window centre m/z",
-  "lw.dia.choose": "Similarity only. Select a peak in MS¹ to assess a precursor.",
-  "lw.dia.picked": "MS¹ peak · Fragments may come from other ions in this window.",
+  "lw.dia.choose": "Select a peak in MS¹ to assess a precursor.",
+  "lw.dia.picked": "MS¹ peak · This window holds the fragments of every ion isolated in it.",
   "lw.dia.file": "File precursor",
   "lw.dia.trace": "Fragment XIC · all MS² windows",
   "lw.dia.empty": "Trace unavailable",
@@ -80,6 +80,6 @@ I18N.add("en", {
   "lw.below.gate": "{label} {value} (needs {need})",
   "lw.below.row": "Does not pass: {why}",
   "lw.below.detail5": "No library match, exact mass only. This hit does not pass: {why}",
-  "lw.below.detail3": "Below the gates of L2a, so only a tentative candidate. This hit does not pass: {why}",
+  "lw.below.detail3": "Below the gates of L2a. This hit does not pass: {why}",
   "lw.below.detail": "Below the gates, so not a match. This hit does not pass: {why}"
 });

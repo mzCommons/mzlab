@@ -1,6 +1,6 @@
 I18N.add("en", {
   "ref.title": "Difference from the reference",
-  "ref.intro": "For every feature of the table: how far it stands above the reference (by default the files at time 0, the blanks and the dark files), with the ratio, the log2FC, the shape in time and the replicates. They are numbers to sort and filter: the shape label is not a verdict, the choice is yours.",
+  "ref.intro": "For every feature of the table: how far it stands above the reference (by default the files at time 0, the blanks and the dark files), with the ratio, the log2FC, the shape in time and the replicates.",
   "ref.choose": "Reference files (all the ticked ones)",
   "ref.default": "Default (from the metadata)",
   "ref.factor": "Factor (threshold = reference ×)",
