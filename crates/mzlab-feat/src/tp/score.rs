@@ -60,8 +60,8 @@ mod groups;
 mod weights;
 
 use groups::{mass_of_counts, minus, plus, GROUPS, REST_DA, REST_SHARE};
-pub use weights::Scale;
 use weights::scale;
+pub use weights::Scale;
 
 type Counts = Vec<(String, i64)>;
 
