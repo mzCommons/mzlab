@@ -14,6 +14,7 @@
   },
   "APP-SOURCE-CHANGED": {
     "branch": "claude/app-source-changed",
+    "checkout": "074e790b7a34476192873a3a680ebc7a",
     "created": 1798121723,
     "expires": 1798150523,
     "lease": 28800,
