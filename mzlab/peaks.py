@@ -5,6 +5,8 @@ default XIC window of web/pannelli.js `xicWin` is the cell of the peak (tests/te
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 XIC_BELOW = 0.2         # unit cell of nominal mass n = [n - 0.2, n + 0.8]
@@ -133,9 +135,28 @@ def join_lines(line, scan, mz, y, ppm: float) -> tuple:
     return np.array([p[0] for p in out]), np.array([p[1] for p in out])
 
 
-def mean_digits(v: float) -> float:
-    """An intensity of a mean spectrum as the engine writes it: one decimal, four under 10."""
-    return round(float(v), 4 if abs(v) < 10 else 1)
+def decimals(y, figures: int = 9) -> int:
+    """Decimals of the intensities of one trace or spectrum (`smallint.rs`): 1 from a highest point of 100 up, else as many as keep it to `figures`."""
+    y = np.abs(np.asarray(y, float)); y = y[np.isfinite(y)]
+    top = float(y.max()) if len(y) else 0.0
+    return 1 if top >= 100 or top <= 0 else int(min(15, max(1, figures - 1 - math.floor(math.log10(top)))))
+
+
+def levels(y) -> list:
+    """The intensities of one trace or spectrum as the engine writes them."""
+    d = decimals(y)
+    return [round(float(v), d) for v in y]
+
+
+def shown(v) -> float:
+    """One height or area as the engine writes it."""
+    return round(float(v), decimals([v], 6))
+
+
+def means(y) -> list:
+    """The intensities of a mean spectrum as the engine writes them: one decimal, four under 10, six figures when all are small."""
+    d = decimals(y, 6)
+    return [round(float(v), max(4, d) if abs(v) < 10 else d) for v in y]
 
 
 def precursor_tol(p: float, ppm: float) -> float:

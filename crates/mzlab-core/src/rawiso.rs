@@ -282,9 +282,7 @@ impl<R: ReadAt> Routes<R> {
             let m = self.sweep_matrix(&centres, &[0.5; 3], ask.level, None)?;
             (
                 m.rt.iter().map(|&x| round(x, 4)).collect(),
-                m.y.iter()
-                    .map(|c| c.iter().map(|&v| round(v, 1)).collect())
-                    .collect(),
+                m.y.iter().map(|c| crate::smallint::rounded(c)).collect(),
             )
         };
         self.forget_sweep();

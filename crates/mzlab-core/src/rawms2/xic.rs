@@ -93,7 +93,7 @@ fn points_json(
 ) {
     let first = rt.partition_point(|&t| t < a);
     let end = rt.partition_point(|&t| t <= b).max(first);
-    let tenth = |y: &[f64]| y.iter().map(|&v| round(v, 1)).collect::<Vec<f64>>();
+    let tenth = crate::smallint::rounded;
     o.raw(",\"points\":{\"rt\":")
         .floats(rt.get(first..end).unwrap_or(&[]))
         .raw(",\"y\":[");
@@ -185,7 +185,7 @@ impl<R: ReadAt> Routes<R> {
         let dt_s = crate::rawxic_judge::step_seconds(&rt);
         let (mut rows, mut peaks, mut traces) = (Vec::with_capacity(x.mz.len()), 0, 0);
         for (k, &m) in x.mz.iter().enumerate() {
-            let y: Vec<f64> = ys[k].iter().map(|&v| round(v, 1)).collect();
+            let y = crate::smallint::rounded(&ys[k]);
             let j = crate::rawxic_judge::judge_filled(&rt, &y, x.rt, (q, weights.as_deref()), &x.t);
             peaks += usize::from(j.verdict == "peak");
             traces += usize::from(j.verdict == "trace");

@@ -9,8 +9,12 @@ use mzlab_core::json::{round, Out};
 
 use super::rows::Hyp;
 
-/// Shifts of the decoys, Da: integers (the ions sit on the nominal channels) that no common transformation or loss gives.
-pub const SHIFTS: [f64; 8] = [-19.0, -17.0, -13.0, -11.0, 11.0, 13.0, 17.0, 19.0];
+/// Shifts of the decoys, Da: integers (the ions sit on the nominal channels) that no common transformation or loss gives. As many even as odd: the ions
+/// of a series share the parity of their nominal mass (nitrogen rule), so odd shifts alone move the decoys of a parent of that parity off every ion.
+pub const SHIFTS: [f64; 16] = [
+    -24.0, -19.0, -17.0, -13.0, -11.0, -10.0, -8.0, -6.0, 6.0, 8.0, 10.0, 11.0, 13.0, 17.0, 19.0,
+    24.0,
+];
 /// A class of hypotheses is above chance when `p` is below this.
 pub const P_MAX: f64 = 0.05;
 
@@ -131,6 +135,16 @@ mod tests {
         assert!(!c[0].above());
         let c = estimate(&hy, &[200.05, 221.05, 242.1], 0.0, 0.35, 364.0);
         assert!(c[0].above(), "{c:?}");
+    }
+
+    #[test]
+    fn ions_of_one_parity_are_no_evidence() {
+        // an ion on every even mass: any parent with even hypotheses matches them all, and so do its even decoys
+        let ions: Vec<f64> = (50..=200).map(|n| 2.0 * n as f64 + 0.1).collect();
+        let hy: Vec<Hyp> = (0..6).map(|i| h(200.0 + 14.0 * i as f64, 1)).collect();
+        let c = estimate(&hy, &ions, 0.0, 0.35, 364.0);
+        assert_eq!((c[0].matched, c[0].by_chance), (6, 3.0));
+        assert!(!c[0].above(), "{c:?}");
     }
 
     #[test]

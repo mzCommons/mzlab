@@ -64,9 +64,10 @@
     };
   }
 
-  /** The rows the filter of a run kept, by ID; null when the run had no filter. @param {any[]} files of the group */
-  function kept(files) {
-    const view = files.find(f => f.name === "flt.json");
+  /** The rows the filter of a run kept, by ID; null when the run had no filter. The table of the products (tp.link) numbers its rows again: it has a view of its own, and the one of the plain
+   * table does not fit it. @param {any[]} files of the group @param {boolean} products the rows are those of the products */
+  function kept(files, products) {
+    const view = files.find(f => f.name === (products ? "tpv.json" : "flt.json"));
     return view ? new Set(JSON.parse(view.text).rows) : null;
   }
 

@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::group_is_hr;
 use crate::json::{round, Value};
+use crate::smallint::rounded_one;
 use crate::jsonb::{floats, opt, text, Obj};
 use crate::routes::{Query, Routes};
 use crate::stats::psum;
@@ -84,8 +85,8 @@ fn row(name: &str, mz: f64, t: &Win, rt: &[f64], full: &[f64], is_full: bool) ->
     let err = (wsum > 0.0).then(|| (psum(&(0..t.inten.len()).map(|i| t.mz[i] * t.inten[i]).collect::<Vec<_>>()) / wsum - mz) / mz * 1e6);
     let r = if is_full { None } else { pearson(&y, full) };
     let o = Obj::new().put("formula", text(name)).n("mz", round(mz, 5)).put("ppm", opt(err.map(|e| round(e, 2))));
-    let o = o.n("int", round(y[apex], 1)).n("rt", round(rt[apex], 4)).put("r", opt(r.map(|r| round(r, 3))));
-    (round(y[apex], 1), o.done())
+    let o = o.n("int", rounded_one(y[apex])).n("rt", round(rt[apex], 4)).put("r", opt(r.map(|r| round(r, 3))));
+    (rounded_one(y[apex]), o.done())
 }
 
 /// Sub-formulas of `formula` measured in the survey of `r`, as the JSON of `/api/subxic`.

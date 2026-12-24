@@ -11,4 +11,4 @@ How `features.detect` measures the area of a row, and `features.gapfill` the one
 - `area_from` acts only with `area_base=zero`; `cells` of `batch/1` then names it, and says `xic` with `foot`.
 - At high resolution a family takes the name of its ion with the largest total area (`famalign.rs`, `reference`), so another area rule can change the ion of a row.
 - At unit resolution the areas of one peak cut in two rows trade between them once the background is out: `shared_out` of `lrscreen_dedup.rs` lets such rows merge although r <= -0.5.
-- The constants of the unit profile (`Recipe::for_index_in`: the Dig, `tp.link`) keep `zero`; `measure_levels` turns `foot` on together with `min_sigma`. Without that gate the noise rows seem to grow and match by chance (#7700).
+- The constants of the unit profile (`Recipe::for_index_in`: the Dig, `tp.link`) need `min_sigma` (`LR_DIG_MIN_SIGMA`) with `foot`: without that gate the noise rows seem to grow and match by chance (#7700).

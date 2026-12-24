@@ -55,6 +55,7 @@ I18N.add("en", {
   "update.copy": "Copy details",
   "update.copied": "Copied",
   "update.siteNew": "New version ready",
+  "update.siteOld": "mzLab was updated. Reload to go on: your files stay.",
   "update.siteReload": "Reload",
   "update.close": "Close",
   "update.newapp": "This update needs a newer version of the desktop app (at least {min}). The app offers it as soon as it is out.",

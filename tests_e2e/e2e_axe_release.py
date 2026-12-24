@@ -58,7 +58,7 @@ try:
         step("axe moderate/minor: Flow, light and dark", flow)
         def tooltip():
             # Flow covers the header, so the pointer that opened it rests on one of its controls: a tooltip can come up during the scan
-            b = pg.locator("#flx-root .flx-bar button:is([title], [data-tip]):not([disabled])").first
+            b = pg.locator("#flx-root .flx-bar button:is([title], [data-tip]):not([disabled]):visible").first
             pg.mouse.move(700, 900); b.hover(); wait_for_js(pg, "!document.querySelector('#qtip').hidden")
             v = [x for x in pg.evaluate(RUN_MINOR % "document") if x[0] not in KNOWN_MINOR]
             assert pg.evaluate("!document.querySelector('#qtip').hidden"), "the tooltip went away during the scan"

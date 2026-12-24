@@ -101,7 +101,7 @@ impl<R: ReadAt> Routes<R> {
         let apart = if q.get("profile") == Some("1") { mzml.profile_points(sc)? } else { None };
         if let (Some((pm, py)), Some(end)) = (apart, json.rfind('}')) {
             let mut o = crate::json::Out::default();
-            o.raw(",\"pmz\":").rounded(&pm, hr.dec + 1).raw(",\"py\":").rounded(&py, 1);
+            o.raw(",\"pmz\":").rounded(&pm, hr.dec + 1).raw(",\"py\":").levels(&py);
             json.insert_str(end, &o.0);
         }
         Ok(Some(json))

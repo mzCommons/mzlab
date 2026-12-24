@@ -4,6 +4,7 @@
 // needs no revalidation. A miss is fetched, checked against the SHA-256 of static/sw-manifest.json and stored; the cache is also filled in the
 // background from that manifest. Navigations are network-first (short timeout, navigation preload), so a new deploy is seen at the next page load;
 // `?nav=cache` (remembered, `?nav=network` undoes it) answers them from a complete cache and shows a newer version one load later (service-worker.md).
+// A page keeps the version it was loaded with, however many deploys come while it is open (`ofVersion`): never the scripts of two versions in one page.
 // The big, rarely changing files (Ketcher; the Python of mzFinder) live in their own cache. Offline, everything comes from the caches.
 try { importScripts("static/nomi.js"); } catch (_) { /* local testing */ }
 const APPV = "__APP__";
@@ -12,11 +13,12 @@ const APPFX = typeof NOMI !== "undefined" ? NOMI.CACHE_APP : "mzlab-app-", APP =
 const sw = /** @type {any} */ (self);
 const BASE = new URL("./", location.href);                       // the site root: this file sits there
 const NC = { cache: /** @type {RequestCache} */ ("no-cache") };  // revalidate: GitHub Pages sends max-age=600
-const NAV_MS = 3000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
+const NAV_MS = 3000, SKIP_MS = 20000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
 const MARK = new URL(".fill-done", BASE).href;                   // present in the app cache once the background fill finished
 const NEVER = new Set(["static/manifest.json", "static/build.json", "static/sw-manifest.json"]);   // answer for the build itself: always from the network
 const T0 = Date.now();
 let stale = false;     // the site on the network is a newer version than this worker: the cache is bypassed until the new worker takes over
+let newApp = "";       // while stale: the version on the network
 /** @type {Record<string, string>} */
 let nuevo = {};        // while stale: path -> SHA-256 of the newer version, so a cached file whose bytes did not change still answers from the cache
 /** @type {Promise<void> | null} */
@@ -97,13 +99,14 @@ const manifestoSw = () => manP || (manP = (async () => {
     const j = await r.json();
     visto = true;
     if (j.app !== APPV && await fijoDe()) { sw.registration.update().catch(() => {}); return null; }
-    if (j.app !== APPV) { stale = true; nuevo = j.files || {}; sw.registration.update().catch(() => {}); return null; }
+    if (j.app !== APPV) { stale = true; newApp = String(j.app); nuevo = j.files || {}; sw.registration.update().catch(() => {}); return null; }
     stale = false;
     /** @type {Record<string, string>} */
     const out = {};
     nofill = new Set(j.nofill || []);
     packs = !!j.packs;
     for (const [k, v] of Object.entries(j.files || {})) out[k] = String(v);
+    keepManifest(String(j.commit || ""), out);
     return out;
   } catch (_) { manP = null; visto = true; return null; }      // offline: the cache answers
 })());
@@ -148,9 +151,9 @@ const buscar = (/** @type {Cache} */ cache, /** @type {Request} */ req) => cache
 let prevP = null;
 const previas = () => prevP || (prevP = caches.keys().then(k => k.filter(n => n.startsWith(APPFX) && n !== APP)).catch(() => []));
 /** The copy of `req` in an earlier version's cache when its SHA-256 is the one this version's manifest promises, else null. */
-const heredado = async (/** @type {Request} */ req, /** @type {string | undefined} */ want) => {
+const heredado = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, /** @type {string[] | undefined} */ names = undefined) => {
   if (!want) return null;
-  for (const n of await previas()) {
+  for (const n of names || await previas()) {
     try {
       // Another worker may have deleted this cache since previas(). Opening it would recreate it.
       const hit = await caches.match(req, { cacheName: n, ignoreSearch: !!new URL(req.url).search });
@@ -165,8 +168,61 @@ const olvidar = async () => {
   if (sw.registration.installing || sw.registration.waiting || !(await previas()).length) return;     // a worker not active yet: the active one still serves those caches
   manP = null;
   if (!await manifestoSw() || stale) return;
-  for (const n of await previas()) await caches.delete(n);
-  prevP = Promise.resolve([]);
+  const open = new Set((await sw.clients.matchAll({ type: "all", includeUncontrolled: true })).map(c => c.id)), kept = [];
+  for (const n of [APP, ...await previas()]) {
+    const cache = await caches.open(n), pages = (await cache.keys()).filter(r => r.url.startsWith(PAGE)), gone = pages.filter(r => !open.has(r.url.slice(PAGE.length)));
+    if (n === APP) { for (const r of gone) if (!pageOf.has(r.url.slice(PAGE.length))) await cache.delete(r); }      // one this run has seen may still be loading: not a client yet
+    else if (gone.length < pages.length) kept.push(n);                 // a page of that version is still open: its files stay until it is closed (`tidy`)
+    else await caches.delete(n);
+  }
+  prevP = Promise.resolve(kept);
+};
+// The version of each open page and of its workers, also kept as an entry of that version's cache (this worker is stopped when idle, replaced by a deploy), next to its manifest.
+const PAGE = new URL(".page/", BASE).href, MANIFEST = new URL(".manifest", BASE).href;
+const pageOf = /** @type {Map<string, string>} */ (new Map()), manifests = /** @type {Map<string, Promise<{ commit: string, files: Record<string, string> } | null>>} */ (new Map());
+const keepManifest = async (/** @type {string} */ commit, /** @type {Record<string, string>} */ files) => {
+  try { const c = await abrirApp(); if (!await c.match(MANIFEST)) await c.put(MANIFEST, new Response(JSON.stringify({ commit, files }))); } catch (_) { /* storage full: asked again at the next page load */ }
+};
+const manifestOf = (/** @type {string} */ v) => {
+  const m = manifests.get(v) || caches.match(MANIFEST, { cacheName: APPFX + v }).then(r => r ? r.json() : null).catch(() => null);
+  manifests.set(v, m.then(j => { if (!j) manifests.delete(v); return j; }));
+  return m;
+};
+const bind = async (/** @type {string} */ id, /** @type {string} */ v) => {
+  if (!id || !v) return;
+  pageOf.set(id, v);
+  try { await (await caches.open(APPFX + v)).put(PAGE + id, new Response(v)); } catch (_) { /* storage full: this run only */ }
+};
+/** The version of a page or of a worker, "" when not known (loaded before this worker had control, and its commit is of no version kept here). */
+const versionOf = async (/** @type {string} */ id) => {
+  const had = id ? pageOf.get(id) : "";
+  if (had !== undefined) return had;
+  let v = await caches.match(PAGE + id).then(r => r ? r.text() : "").catch(() => "");
+  if (!v) {                                                            // a worker started from a blob has no request here: it is of the version of the open pages, when they agree
+    const c = await sw.clients.get(id), all = c && c.type !== "window" ? await Promise.all((await sw.clients.matchAll({ type: "window" })).map(w => versionOf(w.id))) : [];
+    if (all.length && all.every(x => x === all[0])) v = all[0];
+  }
+  if (!pageOf.get(id)) pageOf.set(id, v); return v;
+};
+/** A page loaded without this worker (first visit, Shift+reload) says its commit: it gets its version, and this worker. */
+const pageSays = async (/** @type {Client} */ c, /** @type {string} */ commit) => {
+  if (!commit || await versionOf(c.id) || !await manifestoSw() && !stale) return;
+  for (const n of await caches.keys()) {
+    const v = n.startsWith(APPFX) ? n.slice(APPFX.length) : "";
+    if (v && (await manifestOf(v))?.commit === commit) { await bind(c.id, v); await sw.clients.claim(); return; }
+  }
+};
+/** The file `req` for a page of version `v` (null: the rules of `app` decide). One that changed since and is in no cache is lost: the page gets the newer one and says so (`sw-old`, sw-avviso.js). */
+const ofVersion = async (/** @type {string} */ v, /** @type {Request} */ req, /** @type {string} */ id, /** @type {(p: Promise<unknown>) => void} */ later) => {
+  const cacheName = APPFX + v, hit = await (v === APPV ? abrirApp().then(c => buscar(c, req)) : caches.match(req, { cacheName, ignoreSearch: !!new URL(req.url).search })).catch(() => undefined);
+  if (hit || v === newApp || v === APPV && (await manifestoSw() || !stale)) return hit || null;
+  const want = (await manifestOf(v))?.files[rel(new URL(req.url))];
+  if (!want) return null;
+  const prev = await heredado(req, want, (await caches.keys()).filter(n => n.startsWith(APPFX) && n !== cacheName));
+  const { res, ok } = prev ? { res: prev, ok: true } : await twice(req, want);
+  if (ok) later(caches.open(cacheName).then(c => guardar(c, req, res)));
+  else later(sw.clients.matchAll({ type: "window" }).then(async all => { for (const c of all) if (c.id === id || await versionOf(c.id) === v) c.postMessage({ op: "sw-old" }); }));
+  return res;
 };
 /** The page's own network requests go first: while one is open the fill starts no fetch and the ones it has open are stopped (and fetched again
  * once the page is served). On a slow link a module read on first use otherwise shared the link with six files of the fill. */
@@ -180,6 +236,12 @@ const primero = async (/** @type {() => Promise<any>} */ fn) => {
   fillNet.forEach(c => c.abort());
   try { return await fn(); } finally { if (!--pageNet) calmed(); }
 };
+/** `traer` for the page: one dropped connection must not take a script away from it. */
+const twice = (/** @type {Request} */ req, /** @type {string | undefined} */ want, fresh = false) => primero(() => traer(req, want, fresh).catch(err => {
+  if (req.signal?.aborted) throw err;                                // the page left: nobody waits for it
+  console.warn("[mzLab] sw: asked again after", String(err), rel(new URL(req.url)));
+  return traer(req, want, fresh);
+}));
 /** `traer` for the fill: waits while the page has requests open, and starts again when one of them stopped it. */
 const traerFill = async (/** @type {Request} */ req, /** @type {string} */ want) => {
   for (;;) {
@@ -301,7 +363,7 @@ let filled = false, retry = FILL_RETRY_MS, notBefore = 0;
  * incomplete, and the site broken offline, for the whole life of the worker. */
 const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
   if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
-  if (done) { filled = true; sw.skipWaiting(); return; }                 // asked again: a worker still waiting after its first skipWaiting (the older held an event) takes over now
+  if (done) { filled = true; return; }
   notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
 })));
 sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
@@ -314,7 +376,7 @@ sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil
     for (const c of await sw.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ op: "sw-nuova" });
     return;
   }
-  sw.skipWaiting();
+  if (sw.registration.active) setTimeout(() => sw.skipWaiting(), SKIP_MS); else sw.skipWaiting();      // while a page loads, asking makes Chromium restart the older worker, and a file of the page can be lost: `empujar` tells when it is quiet
   arrancar();                                                          // not awaited: the first page must not wait for it
 })()));
 /** The page's Light mode: kept, and the fill resumes at once (no back-off) when it turns off. */
@@ -325,6 +387,7 @@ const ponerLigera = async (/** @type {boolean} */ on) => {
 };
 sw.addEventListener("message", (/** @type {ExtendableMessageEvent} */ e) => {
   if (e.data && e.data.op === "sw-attiva") sw.skipWaiting();
+  else if (e.data && e.data.op === "sw-page" && e.source && "id" in e.source) e.waitUntil(pageSays(/** @type {Client} */ (e.source), String(e.data.commit)));
   else if (e.data && e.data.op === "sw-light") e.waitUntil(ponerLigera(!!e.data.on));
 });
 sw.addEventListener("activate", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
@@ -340,17 +403,19 @@ sw.addEventListener("activate", (/** @type {ExtendableEvent} */ e) => e.waitUnti
 })()));
 /** An app file: from the cache of this version; a miss goes to the network and is stored once it matches the manifest. The page gets the
  * checked body at once and the store runs after, kept alive by `later` (a cold load is ~70 misses before the first paint: awaiting each put first
- * queued the page behind the cache writes). */
-const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) => void} */ later) => {
+ * queued the page behind the cache writes). `id`: the page or worker that asks. */
+const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) => void} */ later, id = "") => {
   /** @type {Cache} */
   let cache;
   // the browser refuses its cache storage (a full or busy disk): the file comes from the network, the page does not lose it
   try { cache = await abrirApp(); } catch (err) { console.warn("[mzLab] sw: no cache storage for", rel(new URL(req.url)), String(err)); return isolata(await fetch(req)); }
+  const p = rel(new URL(req.url));
+  const freshReq = (req.cache === "no-cache" || req.cache === "reload") && (p.startsWith("static/wasm-feat/") || p.startsWith("static/wasm-lettori/"));
+  const v = freshReq ? "" : await versionOf(id), own = v && await ofVersion(v, req, id, later);
+  if (own) return isolata(own);
   // a restarted worker of an older version must not serve its old files to a newer page before it knows (one request, shared); on a hung network
   // the cache answers after NAV_MS, as for a page, and the manifest still sets `stale` for the requests after it
   // (not in nav=cache with a complete cache: the page and its files are then of this version by construction)
-  const p = rel(new URL(req.url));
-  const freshReq = (req.cache === "no-cache" || req.cache === "reload") && (p.startsWith("static/wasm-feat/") || p.startsWith("static/wasm-lettori/"));
   if (freshReq) { manP = null; await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]); }
   else if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
   if (!stale && !freshReq) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
@@ -363,11 +428,7 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
     const want = await expected(new URL(req.url));
     const prev = stale || freshReq ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
-    const get = () => primero(() => traer(req, want, freshReq).catch(err => {
-      if (req.signal?.aborted) throw err;                            // the page left: nobody waits for it
-      console.warn("[mzLab] sw: asked again after", String(err), p);
-      return traer(req, want, freshReq);                             // one dropped connection must not take a script away from the page
-    }));
+    const get = () => twice(req, want, freshReq);
     const { res, ok } = await (freshReq ? get() : unaVez(req, want, get));      // a request for the file of a newer deploy never takes a download already on its way
     if (ok && !stale) later(guardar(cache, req, res));
     return isolata(res);
@@ -390,6 +451,7 @@ const navegar = async (/** @type {Request} */ req, /** @type {FetchEvent} */ e) 
     if (hit) {
       fijo = true;
       manP = null;
+      await bind(e.resultingClientId, APPV);
       e.waitUntil(Promise.all([pre, manifestoSw()]));                  // the preload, if the switch was just set, is not left dangling
       return isolata(hit);
     }
@@ -398,23 +460,28 @@ const navegar = async (/** @type {Request} */ req, /** @type {FetchEvent} */ e) 
   fijo = false;
   manP = null;                    // the manifest too is asked again: it tells whether the site changed since this worker started
   const net = (async () => {
+    let v = "";
     const { res, ok } = await primero(async () => {
       const [want, first] = await Promise.all([expected(u), pre]);
       const check = want || (stale ? nuevo[rel(u)] : undefined);       // a stale worker checks the page against the newer version (never stored)
-      if (first && check && first.status === 200 && await shaDe(first) === String(check)) return { res: first, ok: !!want };
-      return traer(req, want, true);
+      if (first && check && first.status === 200 && await shaDe(first) === String(check)) { v = want ? APPV : newApp; return { res: first, ok: !!want }; }
+      const got = await traer(req, check, true);
+      if (got.ok) v = want ? APPV : newApp;
+      return { res: got.res, ok: got.ok && !!want };
     });
     if (ok && !stale) await guardar(cache, req, res);
-    return res;
+    return { res, v };
   })();
+  /** The answer, and the version its page has from now on. */
+  const page = async (/** @type {{ res: Response, v: string }} */ o) => { await bind(e.resultingClientId, o.v); return isolata(o.res); };      // kept before the answer: the first files may be asked to the next worker
   const hit = await buscar(cache, req);
-  if (!hit) return isolata(await net);
+  if (!hit) return page(await net);
   net.catch(() => {});
   try {
-    const res = await Promise.race([net, new Promise(r => setTimeout(r, NAV_MS, null))]);
-    if (res) return isolata(res);
+    const got = await Promise.race([net, new Promise(r => setTimeout(r, NAV_MS, null))]);
+    if (got) return page(got);
   } catch (_) { /* offline */ }
-  return isolata(hit);
+  return page({ res: hit, v: APPV });
 };
 /** A big file (Ketcher, mzFinder's Python): the cache wins, the network fills it. */
 const grande = async (/** @type {Request} */ req) => {
@@ -431,9 +498,14 @@ const grande = async (/** @type {Request} */ req) => {
     throw err;
   }
 };
-let nudged = 0;
-/** A newer worker waits although it asked to skip waiting (it asked while this one held an event open, and the browser looks again only when asked again): ask once more, at most once a second. Not in nav=cache, where the newer one waits on purpose. */
-const empujar = () => { const w = sw.registration.waiting; if (!w || Date.now() - nudged < 1000) return; nudged = Date.now(); navCache().then(on => { if (!on) w.postMessage({ op: "sw-attiva" }); }); };
+let nudge = 0, tidied = 0;
+/** Looks again for earlier caches whose last page was closed (after a wait: a page being replaced is still a client while the next one loads). */
+const tidy = async () => {
+  if (Date.now() - tidied < FILL_RETRY_MS || !(await previas()).length) return;
+  tidied = Date.now(); await new Promise(r => setTimeout(r, FILL_AFTER_MS)).then(olvidar);
+};
+/** A newer worker waits although it asked to skip waiting: it asked while this one held an event open. It is told to ask again once the page is quiet, not in the middle of a load (with a debugger attached Chromium stops the older worker even with requests open, and the newer one then waited 30 s). Not in nav=cache, where the newer one waits on purpose. */
+const empujar = () => { if (nudge || !sw.registration.waiting) return; nudge = setTimeout(() => { nudge = 0; if (pageNet || Date.now() - lastAsk < QUIET_MS) empujar(); else navCache().then(on => { if (!on) sw.registration.waiting?.postMessage({ op: "sw-attiva" }); }); }, 250); };
 sw.addEventListener("fetch", (/** @type {FetchEvent} */ e) => {
   empujar();
   lastAsk = Date.now();
@@ -444,5 +516,9 @@ sw.addEventListener("fetch", (/** @type {FetchEvent} */ e) => {
   if (url.pathname.includes("/api/")) return;                       // answers of the engine and files of the user are never cached
   const big = /\/static\/vendor\//.test(url.pathname);
   if (!big && !filled && !stale) e.waitUntil(arrancar());           // keeps the worker alive while it fills; a stale one holds no event open (the newer worker activates only when the older has none)
-  e.respondWith(big ? grande(req) : req.mode === "navigate" ? navegar(req, e) : app(req, p => e.waitUntil(p)));
+  if (filled && !stale) e.waitUntil(tidy());
+  const from = e.clientId, frame = req.destination === "iframe", next = e.resultingClientId;
+  const file = () => app(req, p => e.waitUntil(p), from);
+  if (next && (req.mode !== "navigate" || frame)) e.waitUntil(versionOf(from).then(v => bind(next, v)));      // a worker, or a page inside the page: of the same version
+  e.respondWith(big ? grande(req) : req.mode !== "navigate" ? file() : frame ? versionOf(from).then(v => v ? file() : navegar(req, e)) : navegar(req, e));
 });

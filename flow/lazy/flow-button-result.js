@@ -357,6 +357,7 @@
     // The best rows are shown first. The document keeps the order of the table: the proposals and the reports count on it.
     const best = group?.attrib && !group.table ? {} : JSON.parse(await (await engine(F, await bytes(), samples)).attrib({ order: "evidence", ...(annot ? { annot } : {}) }));
     const doc = group?.attrib || inTable(best);
+    const products = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");      // what the table itself says: `proposals` writes on the rows too
     U.rows.proposals(doc, group?.files || []);
     name(doc, plan?.parent);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
@@ -364,7 +365,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
@@ -396,7 +397,9 @@
   /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix @param {any} F @param {any[]} steps of the plan */
   function outcomes(all, prefix, F, steps) {
     const one = (/** @type {any} */ f, /** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
-    const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
+    // the CSV of the table on the page is the last one: with the products of a molecule the plain table is a file of a step
+    const csvs = steps.filter(s => s.step.startsWith("export.table_csv@")).map(s => s.id + ".csv").filter(n => all.some(f => f.name === n)), plain = csvs.slice(0, -1);
+    const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map(f => one(f, I18N.t("flow.start.save") + f.name)));
     /** the main table by its kind, another one by the step that wrote it @param {any} f */
     const title = f => {
