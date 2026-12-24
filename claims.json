@@ -1,17 +1,1 @@
-{
-  "DEB-XZ": {
-    "branch": "claude/deb-xz",
-    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
-    "created": 1798116678,
-    "expires": 1798131078,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "docs/agenti/release.md",
-      "tests/test_deb_xz.py",
-      "tools/deb_xz.py"
-    ],
-    "seen": 1798116678
-  }
-}
+{}
