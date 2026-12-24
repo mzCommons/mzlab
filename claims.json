@@ -1,6 +1,7 @@
 {
   "APP-MAC-ABORT": {
     "branch": "claude/app-front-release",
+    "checkout": "07c749855d6841df8946e1f9b823862d",
     "created": 1798097216,
     "expires": 1798126016,
     "lease": 28800,
