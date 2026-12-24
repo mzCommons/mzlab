@@ -1,6 +1,7 @@
 {
   "APP-UPDATE-BUILDS": {
     "branch": "claude/app-selfupdate-watchdog",
+    "checkout": "07c749855d6841df8946e1f9b823862d",
     "created": 1798075862,
     "expires": 1798104662,
     "lease": 28800,
