@@ -125,22 +125,6 @@
     ],
     "seen": 1798070320
   },
-  "NIGHT-2202-REDS": {
-    "branch": "claude/night-2312-reds",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798070163,
-    "expires": 1798077363,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-riquadri.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_foglia_pannelli.py",
-      "tests_e2e/e2e_progresso.py",
-      "tests_e2e/e2e_search_actions.py"
-    ],
-    "seen": 1798070163
-  },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
     "checkout": "d1caba762bd04cc397605d43b6327744",
