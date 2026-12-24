@@ -14,7 +14,6 @@ SKIP = {"elements.js"}
 
 ALLOWED = {
     "rust-worker.js": "the site engine worker; the app replaces it with desktop-worker.js (prepare.py)",
-    "rust-worker-lab.js": "imported only by rust-worker.js",
     "una-passata.js": "imported only by rust-worker.js",
     "idx-worker.js": "index builder of the site engine; the app builds indexes natively",
     "idx-aiuto.js": "helper of idx-worker.js",

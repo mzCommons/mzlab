@@ -41,7 +41,16 @@ try:
         def keeps(sel, key, attr):
             pg.focus(sel); pg.evaluate("window.__old = document.activeElement"); pg.keyboard.press(key); wait_for_js(pg, "!__old.isConnected", 5000); frames(pg, 3)
             assert pg.evaluate("([s, a]) => document.activeElement === document.querySelector(s) && document.activeElement !== __old", [sel, attr]), pg.evaluate("document.activeElement.outerHTML.slice(0, 120)")
-        step("keyboard: Space on a file keeps the focus on it", lambda: keeps(BOX, "Space", ""))
+
+        def file_box():
+            """The tick of one file is updated in place (FILELIST-ON2): the same node keeps the focus, and a whole redraw after it keeps it too."""
+            was = pg.evaluate(f"document.querySelector('{BOX}').checked")
+            pg.focus(BOX); pg.evaluate("window.__old = document.activeElement"); pg.keyboard.press("Space")
+            wait_for_js(pg, f"document.querySelector('{BOX}').checked !== {str(was).lower()}", 5000); frames(pg, 3)
+            assert pg.evaluate("s => __old.isConnected && document.activeElement === document.querySelector(s)", BOX), pg.evaluate("document.activeElement.outerHTML.slice(0, 120)")
+            pg.evaluate("renderFileList()"); wait_for_js(pg, "!__old.isConnected", 5000); frames(pg, 3)
+            assert pg.evaluate("s => document.activeElement === document.querySelector(s)", BOX), pg.evaluate("document.activeElement.outerHTML.slice(0, 120)")
+        step("keyboard: Space on a file keeps the focus on it", file_box)
         step("keyboard: Space on a group keeps the focus on it", lambda: keeps("#flst .fgh .gall", "Space", ""))
         step("keyboard: Enter on the arrow of a group keeps the focus on it", lambda: keeps("#flst .fgh .chv", "Enter", ""))
         step("keyboard: Enter again opens it", lambda: keeps("#flst .fgh .chv", "Enter", ""))

@@ -59,7 +59,7 @@ I18N.add("en", {
   "mapsq.err.line": "Line {n} is not «row, concentration» (a whole row number, then a number above 0).",
   "mapsq.err.few": "Type at least 2 standards.",
   "mapsq.err.unit": "The unit is 1 to 16 characters, without comma or quote.",
-  "mapsq.note": "A rough value with a 90 % interval, from the response of your standards against the retention time. Never a calibrated value ({unit}).",
+  "mapsq.note": "Value with a 90 % interval, from the response of your standards against the retention time ({unit}).",
   "mapsq.cap": "Estimates for {n} rows ({unit})",
   "mapsq.csv": "Download CSV",
   "mapsq.cp": "Copy",
