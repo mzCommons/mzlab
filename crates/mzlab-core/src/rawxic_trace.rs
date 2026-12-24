@@ -129,9 +129,10 @@ impl<R: ReadAt> Routes<R> {
                             .map_or(at.clone(), |k| crate::peak1d::smooth(&at, k))
                             .into();
                     }
+                    let d = crate::smallint::decimals(&y);
                     let v: Vec<f64> = y
                         .iter()
-                        .map(|&y| round(round(y, 1) * f.seconds, 3))
+                        .map(|&y| round(round(y, d) * f.seconds, d.max(3)))
                         .collect();
                     o.raw("[");
                     for (k, v) in v.iter().enumerate() {

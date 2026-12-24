@@ -45,7 +45,7 @@ pub fn mrm_transitions<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<S
         o.raw(",\"rt\":")
             .rounded(&t, 4)
             .raw(",\"y\":")
-            .rounded(&y, 1)
+            .levels(&y)
             .raw("}");
         first = false;
     })?;
