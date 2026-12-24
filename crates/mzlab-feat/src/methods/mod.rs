@@ -232,7 +232,12 @@ fn sentence(s: &Step) -> String {
             out.push(' ');
             out.push_str(&fill(t, s));
         }
+        let foot = value_of(s, "area_base") == "foot";
         match value_of(s, "area_from").as_str() {
+            _ if foot => {
+                out.push(' ');
+                out.push_str(templates::AREA_FOOT);
+            }
             "window" => {
                 out.push(' ');
                 out.push_str(templates::AREA_WINDOW);

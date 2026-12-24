@@ -1,5 +1,5 @@
 //! `features.detect` `max_gap` counts the missed scans (0 = consecutive), as `features.gapfill`: a plan saved at `features.detect@1` (scan distance N) is
-//! migrated to `@2` with N - 1 and gives the same bytes as a plan written at `@2`, in `flow run`, in the desktop route and in the browser runner; the page
+//! migrated to the current version with N - 1 and gives the same bytes as a plan written at `@2`, in `flow run`, in the desktop route and in the browser runner; the page
 //! route `flow/line` migrates it to the plan the command line runs. Synthetic ion traces that miss one or two scans, so every value changes the table.
 
 use std::path::{Path, PathBuf};
@@ -148,7 +148,7 @@ fn a_detect_1_plan_with_scan_distance_n_gives_the_bytes_of_detect_2_with_n_minus
         );
         // the browser runner: the layers of the migrated plan
         let layers = format!(
-            r#"[{{"step":"features.detect","params":{{"max_gap":{}}}}}]"#,
+            r#"[{{"step":"features.detect","params":{{"area_base":"zero","max_gap":{}}}}}]"#,
             n - 1
         );
         assert!(
@@ -173,7 +173,7 @@ fn the_page_route_migrates_a_detect_1_plan_to_the_plan_the_command_line_runs() {
         let text = plan(1, &format!(r#"{{"max_gap":{old},"floor":5000}}"#));
         let cli = parse(text.as_bytes()).unwrap();
         let det = &cli.steps[1];
-        assert_eq!(det.version, 2);
+        assert_eq!(det.version, 3);
         assert!(
             det.params
                 .iter()
@@ -183,8 +183,8 @@ fn the_page_route_migrates_a_detect_1_plan_to_the_plan_the_command_line_runs() {
         let body = serde_json::json!({"plan": text, "line": "mzlab-cli flow run"}).to_string();
         let page = line_route(&body, Some(&steps)).unwrap();
         assert_eq!(page, plan_json(&cli), "{old}");
-        assert!(page.contains("features.detect@2"));
-        // a plan already at version 2 is not converted again
+        assert!(page.contains("features.detect@3"));
+        // the gap of a plan already at version 2 is not converted again
         let v2 = parse(plan(2, &format!(r#"{{"max_gap":{old}}}"#)).as_bytes()).unwrap();
         assert!(v2.steps[1]
             .params
@@ -202,7 +202,7 @@ fn the_detect_range_starts_at_0_missed_scans_and_the_defaults_are_1_and_2() {
         (s.version, q.min, q.max, q.default.clone())
     };
     let (v, min, max, def) = param("features.detect");
-    assert_eq!((v, min, max), (2, Some(0.0), None));
+    assert_eq!((v, min, max), (3, Some(0.0), None));
     assert_eq!(def.and_then(|d| d.f64()), Some(1.0));
     let (_, min, _, def) = param("features.gapfill");
     assert_eq!((min, def.and_then(|d| d.f64())), (Some(0.0), Some(2.0)));
