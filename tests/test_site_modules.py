@@ -41,7 +41,7 @@ def test_modules_of_the_manifest():
         seen.update(asked)
         wrong += [f"{name}: {key}" for key in asked if key not in KEYS]
     assert not wrong, f"not a module of tools/moduli: {wrong}"
-    assert {"table", "untargeted", "flowpkg"} <= seen, "the names are read from the scripts"
+    assert {"table", "untargeted", "flowtab"} <= seen, "the names are read from the scripts"
 
 
 def test_files_of_mzfinder(tmp_path):

@@ -2,7 +2,7 @@
 // Flow (administrator mode): chrom.transitions in this browser. The mzML files of the plan open in Data are read in blocks by `flow_transitions` of the `flowtab` .wasm (`transitions_packed`,
 // the text `flow run` writes), so the CSV is the same bytes. A vendor file open in Data (a Thermo .raw, a SCIEX .wiff) is first written as the mzML of `file convert`, read, and that copy removed: the
 // table is the one `flow run` makes from that mzML. Each mzML is read within the safe budget of the page; a refusal (phase `read`)
-// that fits in the high budget waits for the user's yes (`holdRead`). The text is kept like the other results, under the key of the job. features.mrm reads the same files with `flow_mrm` of `flowstat` and
+// that fits in the high budget waits for the user's yes (`holdRead`). The text is kept like the other results, under the key of the job. features.mrm reads the same files with `flow_mrm` of `flowtab` and
 // keeps its `.mzfeat` in OPFS under the key of the job, the way an alignment is (`x.tableKey`), so the steps that read a table find it. English only.
 (() => {
   "use strict";
@@ -72,7 +72,7 @@
     const t0 = performance.now(), params = JSON.stringify(paramsOf(x, inst)), budgetMb = J().readBudget(x, spec);
     return J().detached(x, spec, inst, async () => {
       let r;
-      try { r = await withMzml(src, s => p.ident("flowstat", "flow_mrm", { params, ...s, budgetMb }, true)); } catch (e) { await J().holdRead(x, spec, asError(e)); return; }
+      try { r = await withMzml(src, s => p.ident("flowtab", "flow_mrm", { params, ...s, budgetMb }, true)); } catch (e) { await J().holdRead(x, spec, asError(e)); return; }
       await p.fs.write(path, r.bytes.slice());
       await p.fs.write(J().LATEST, r.bytes.slice());
       await J().remember(p, said, { name: inst.id + ".mzfeat", text: "", warnings: r.warnings });

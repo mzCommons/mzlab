@@ -21,6 +21,7 @@ pub enum Kind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     /// Sorted, so the same set of files is the same entry whatever the order they came in.
+    #[serde(with = "crate::path_text::list")]
     pub paths: Vec<PathBuf>,
     pub kind: Kind,
     /// Seconds since 1970 of the last opening.

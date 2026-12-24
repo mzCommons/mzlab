@@ -1,4 +1,4 @@
-"""features.mrm@1: `flow_mrm` of the flowstat .wasm (through Node, as the page calls it) gives the bytes of the `.mzfeat` of `mzlab-cli flow run`, with the default and with other parameters, the same
+"""features.mrm@1: `flow_mrm` of the flowtab .wasm (through Node, as the page calls it) gives the bytes of the `.mzfeat` of `mzlab-cli flow run`, with the default and with other parameters, the same
 warnings and the same error on files without a transition. Synthetic mzML from tools/dati_sintetici: a transition only one file has, one acquired twice, one whose RT a file does not reach.
 Skipped without cargo, wasm-bindgen, node or numpy on a local machine; in CI it fails instead."""
 import json
@@ -36,8 +36,8 @@ def write_mzml(path, traces):
 
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
-    d = tmp_path_factory.mktemp("flowstat")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_stat")))
+    d = tmp_path_factory.mktemp("flowtab")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     return d / "pkg"
 
 

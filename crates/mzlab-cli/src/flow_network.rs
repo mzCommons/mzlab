@@ -1,5 +1,5 @@
 //! The native executor of `tp.network@1`: the network of the products (`rete/1`) of a `.mzfeat` with the blocks `tp/2` and `interp/1`. The rules are the
-//! transformation table of mzFinder; `tp.scheme@1` draws them (`mzlab_feat::flow_scheme`, the text of the `.wasm` `flowscheme`); the engine is `mzlab_feat::network::network_text`, the one the `.wasm` `table` runs (`rete_build`).
+//! transformation table of mzFinder; `tp.scheme@1` draws them (`mzlab_feat::flow_scheme`, the text of the `.wasm` `flowtab`); the engine is `mzlab_feat::network::network_text`, the one the `.wasm` `table` runs (`rete_build`).
 
 use crate::flow::{read_one, write_made, FileRunner};
 use crate::flow_made::Made;

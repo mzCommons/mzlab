@@ -9,6 +9,7 @@ use mzlab_desktop::opening::{self, NoticeAnswer, Pending};
 use mzlab_desktop::recent::Kind;
 use mzlab_desktop::State;
 use serde::Serialize;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -181,7 +182,7 @@ pub fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
 /// A file given on the command line (Windows, Linux: double click with the app closed) waits for the page.
 pub fn queue_command_line(app: &AppHandle) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect(); // `args` panics on a name that is not UTF-8
     let plan = opening::plan_from_args(&args, None);
     app.state::<Pending>().push_refused(plan.refused);
     app.state::<Pending>().push(plan.files);

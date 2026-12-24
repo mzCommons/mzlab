@@ -1,4 +1,4 @@
-"""The Flow package (`flowpkg/1`) and the long CSV in the browser: `flow_package` of the flowpkg .wasm (through Node) gives the bytes of the native example `flow_package`, the engine function
+"""The Flow package (`flowpkg/1`) and the long CSV in the browser: `flow_package` of the flowtab .wasm (through Node) gives the bytes of the native example `flow_package`, the engine function
 the app calls (`crates/mzlab-desktop/tests/flow_package.rs`), and Python's `zipfile` opens the package with every member as it went in. Invented values only.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
 import csv
@@ -40,7 +40,7 @@ def packed(files):
 def ask(tmp_path_factory):
     """`ask(op, params, body)`: the bytes of the .wasm, which must be those of the native engine."""
     d = tmp_path_factory.mktemp("flowpkg")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_package")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
 
     def both(op, params, body, *tables):
         import subprocess

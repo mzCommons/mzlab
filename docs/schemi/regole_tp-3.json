@@ -38,6 +38,7 @@
     "source": {"type": "string", "description": "'transformation_table', 'lit:...' or 'class:...'"},
     "rt_direction": {"enum": ["more_polar", "less_polar", "free"]},
     "fallback": {"type": "boolean", "description": "used only when the structure of the parent is not known"},
+    "creates": {"type": "array", "items": {"type": "string"}, "description": "functional groups the product has because of this rule (names as in `groups`). Read only when `rule_network` is on: a later step of the same path may then use them in its `groups` conditions. Optional; a rule that makes none, or whose result the data do not say, leaves it out"},
     "requires": {
      "type": "object",
      "properties": {

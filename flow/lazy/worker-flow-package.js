@@ -16,11 +16,11 @@ self.onmessage = async ({ data }) => {
       return;
     }
     if (data.op === "sheet" || data.op === "tables") {
-      const mod = await load("flowmethods"), of = [data.run, data.samples, data.registry, data.products || new Uint8Array()];
+      const mod = await load("flowtab"), of = [data.run, data.samples, data.registry, data.products || new Uint8Array()];
       self.postMessage(data.op === "sheet" ? { bytes: mod.flow_methods_sheet(...of) } : { text: mod.flow_methods_tables(...of) });
       return;
     }
-    const pack = await load("flowpkg");
+    const pack = await load("flowtab");
     if (data.op === "save" || data.op === "import") {
       const from = data.op === "import" ? await load("import") : null, report = data.what === "report";
       const body = from ? from.flow_import(report ? "report" : "folder", data.polarity, data.body) : data.body;

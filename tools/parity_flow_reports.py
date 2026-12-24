@@ -101,9 +101,9 @@ def verify(results):
 
 
 WORKER = """
-import init, {ReportSession} from 'https://flow.invalid/mzlab_feat_wasm.js';
+import init, {ReportSession, flow_report_payloads as enrich} from 'https://flow.invalid/mzlab_feat_wasm.js';
 self.onmessage = async ({data}) => {
-    try { await init(); await load(); } catch (error) { postMessage({error:String(error)}); return; }
+    try { await init(); } catch (error) { postMessage({error:String(error)}); return; }
     const session = new ReportSession();
     try {
         postMessage(data.map(request => enrich(session.run(new TextEncoder().encode(request)))));
@@ -129,15 +129,8 @@ async ([source, requests, count]) => {
 """
 
 
-def browser(wasm, chromium, requests, expected, engines):
+def browser(wasm, chromium, requests, expected):
     assets = {f"https://flow.invalid/{name}": wasm / name for name in ("mzlab_feat_wasm.js", "mzlab_feat_wasm_bg.wasm")}
-
-    bridge = "const load = () => {}, enrich = doc => doc;"
-    if engines:
-        for asset in ("mzlab_feat_wasm.js", "mzlab_feat_wasm_bg.wasm"):
-            assets[f"https://flow.invalid/engines/{asset}"] = engines / asset
-        bridge = "import load, {flow_report_payloads as enrich} from 'https://flow.invalid/engines/mzlab_feat_wasm.js';"
-    worker = bridge + WORKER
 
     def serve(route):
         url = route.request.url
@@ -154,14 +147,14 @@ def browser(wasm, chromium, requests, expected, engines):
         page.route("**/*", serve)
         page.goto("https://flow.invalid/")
         for count in (1, 4):
-            results = page.evaluate(RUN, [worker, requests, count])
+            results = page.evaluate(RUN, [WORKER, requests, count])
             assert results == [expected] * count, f"browser differs from CLI with {count} workers"
         app.close()
 
 
 LIST = """
 async ([report, id]) => {
-    const engines = await import('https://flow.invalid/engines/mzlab_feat_wasm.js');
+    const engines = await import('https://flow.invalid/mzlab_feat_wasm.js');
     await engines.default();
     const plan = JSON.parse(report).nodes.find(n => n.id === 'follow_up').payload;
     // the document as the CLI saves it, and the payload as the page sends it
@@ -200,21 +193,16 @@ def main():
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--flowtab", type=Path, required=True)
     parser.add_argument("--chromium", help="optional browser executable")
-    parser.add_argument("--flowreports", type=Path, help="also verify the optional engine module")
     args = parser.parse_args()
     if not __debug__:
         parser.error("run without Python optimization to enable assertions")
-    requests = [json.dumps(case) for case in cases()]
-    if args.flowreports:
-        requests.append(json.dumps(analytical_case()))
+    requests = [json.dumps(case) for case in (*cases(), analytical_case())]
     with TemporaryDirectory() as tmp:
         expected = [native(args.cli.resolve(), Path(tmp), data) for data in requests]
     verify(expected[:5])
-    if args.flowreports:
-        verify_payloads(expected[-1])
-    browser(args.flowtab.resolve(), args.chromium, requests, expected, args.flowreports)
-    if args.flowreports:
-        follow_list(args.cli.resolve(), args.flowreports.resolve(), args.chromium)
+    verify_payloads(expected[-1])
+    browser(args.flowtab.resolve(), args.chromium, requests, expected)
+    follow_list(args.cli.resolve(), args.flowtab.resolve(), args.chromium)
     print(f"Flow reports: 12 nodes, {len(requests)} requests, CLI = MCP = Chromium (1 and 4 workers)")
 
 
