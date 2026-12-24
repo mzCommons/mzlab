@@ -1,6 +1,7 @@
 {
   "FLOW-TP-NETWORK": {
     "branch": "claude/flow-tp-network",
+    "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
     "created": 1798113256,
     "expires": 1798127656,
     "lease": 14400,
