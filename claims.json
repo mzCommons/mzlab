@@ -1,6 +1,7 @@
 {
   "FLOW-MANY-FILES": {
     "branch": "claude/flow-many-files",
+    "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
     "created": 1798120501,
     "expires": 1798149301,
     "lease": 28800,
