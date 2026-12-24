@@ -179,6 +179,51 @@ fn cap_generation(fresh: BTreeMap<Counts, Path>, cap: usize) -> (BTreeMap<Counts
     (all.into_iter().collect(), cut)
 }
 
+/// The net formulas of each generation, at most `max_steps` chained reactions, over the rules the parent can use (`ok`) or the network `walk`; the formulas of
+/// all generations with their first path, and the count of each generation.
+fn generations(
+    ok: &[&Rule],
+    mut walk: Option<&mut network::Walk>,
+    p: &HypoParams,
+) -> (BTreeMap<Counts, Path>, Vec<GenCount>) {
+    let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
+    let mut seen: BTreeSet<Counts> = BTreeSet::new();
+    let mut counts = Vec::new();
+    for k in 1..=(p.max_steps as usize).min(4) {
+        let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
+        let mut add = |net: Counts, path: Path| match fresh.get_mut(&net) {
+            None if !seen.contains(&net) => {
+                fresh.insert(net, path);
+            }
+            Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
+                b.alts.push(path.label)
+            }
+            _ => {}
+        };
+        if let Some(w) = walk.as_deref_mut() {
+            w.step(&mut add);
+        } else {
+            combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
+                if let Some((net, path)) = path_of(ok, c) {
+                    if !net.is_empty() {
+                        add(net, path);
+                    }
+                }
+            });
+        }
+        let formed = fresh.len() as u32;
+        seen.extend(fresh.keys().cloned());
+        let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
+        best.extend(fresh);
+        counts.push(GenCount {
+            generation: k as u8,
+            formed,
+            cut,
+        });
+    }
+    (best, counts)
+}
+
 /// `from_rules` and the log of its generations. A generation over `max_per_generation` (0 = no cap) keeps the formulas of the best prediction level, then
 /// the first label, and counts the rest as cut; a formula that was cut is not taken as new by a later generation.
 pub fn from_rules_log(
@@ -196,41 +241,7 @@ pub fn from_rules_log(
     let mut walk = groups
         .filter(|_| p.rule_network)
         .map(|g| network::Walk::new(rules, parent, g));
-    let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
-    let mut seen: BTreeSet<Counts> = BTreeSet::new();
-    let mut counts = Vec::new();
-    for k in 1..=(p.max_steps as usize).min(4) {
-        let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
-        let mut add = |net: Counts, path: Path| match fresh.get_mut(&net) {
-            None if !seen.contains(&net) => {
-                fresh.insert(net, path);
-            }
-            Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
-                b.alts.push(path.label)
-            }
-            _ => {}
-        };
-        if let Some(w) = walk.as_mut() {
-            w.step(&mut add);
-        } else {
-            combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
-                if let Some((net, path)) = path_of(&ok, c) {
-                    if !net.is_empty() {
-                        add(net, path);
-                    }
-                }
-            });
-        }
-        let formed = fresh.len() as u32;
-        seen.extend(fresh.keys().cloned());
-        let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
-        best.extend(fresh);
-        counts.push(GenCount {
-            generation: k as u8,
-            formed,
-            cut,
-        });
-    }
+    let (best, counts) = generations(&ok, walk.as_mut(), p);
     let used: Vec<&Rule> = match &walk {
         Some(w) => w.used.iter().map(|&i| &rules.rules[i]).collect(),
         None => ok,
