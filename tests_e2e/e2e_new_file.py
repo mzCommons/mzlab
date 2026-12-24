@@ -63,6 +63,12 @@ try:
             got = pg.evaluate("__nf.sent.at(-1)"); assert got["title"] + "\n\n" + got["body"] == text, got
             pg.keyboard.press("Escape"); dialog(pg, 0); pg.evaluate("() => { __nf.head = ''; }")
         step("the header is a third choice when the engine made one", header)
+        def batch():
+            pg.evaluate(LOOK, "61"); dialog(pg); pg.evaluate(LOOK, "62"); hold(pg, 3000)
+            assert pg.locator("#newfile").count() == 1 and "thermo-raw version 61" in pg.locator("#newfile").text_content(), "one dialog at a time, the first version first"
+            pg.keyboard.press("Escape"); wait_for_js(pg, "() => /thermo-raw version 62/.test(document.querySelector('#newfile[open] pre')?.textContent || '')", 15000)
+            pg.keyboard.press("Escape"); dialog(pg, 0); quiet(pg)
+        step("a version met while a notice is open is asked about next, once", batch)
         def refused():
             pg.evaluate("NEWFILE.refused({ version: 70, read_as: 66, check: 'scan index', head: '0000 01a1' }, 3e6)"); dialog(pg)
             assert pg.locator("#newfile input[type=radio]").count() == 3, "a refused file has a header too"
