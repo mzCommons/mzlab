@@ -286,7 +286,5 @@
     return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
   };
 
-  /** the methods text of a run, from its run-report/2: `flow report --methods` @param {string} run */
-  const methods = async run => (await kit().getPool()).ident("flowtab", "flow_methods", { params: "{}", run: enc(run) });
-  F.batch = { methods, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

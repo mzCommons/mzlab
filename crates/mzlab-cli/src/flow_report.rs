@@ -63,25 +63,15 @@ fn reports(bytes: &[u8], request: bool) -> Result<String> {
     String::from_utf8(bytes.to_vec()).map_err(|_| Error::new("err.flow.followUp.missing"))
 }
 
-/// The methods text (Markdown) of a run: from its `run-report/2`, or from its folder. The text of `report.methods@1` in its default layout.
-pub fn methods(run: &Path) -> Result<String> {
-    let report = match run.is_dir() {
-        true => report(run)?.into_bytes(),
-        false => std::fs::read(run).map_err(io(run))?,
-    };
-    mzlab_feat::methods::methods_text(&[], &report)
-}
-
-/// `flow report RUNDIR|FILE [--methods] [--inclusion ID] [--out FILE]`: the report of a run folder or of a request file, its methods text, or the inclusion list of one MS2 action.
+/// `flow report RUNDIR|FILE [--inclusion ID] [--out FILE]`: the report of a run folder or of a request file, or the inclusion list of one MS2 action.
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut inputs, mut map, mut words) = (false, false, false);
+    let (mut inputs, mut map) = (false, false);
     let mut it = args.into_iter();
     let (mut dir, mut out, mut action) = (None, None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--inputs" if !inputs => inputs = true,
             "--map" if !map => map = true,
-            "--methods" if !words => words = true,
             "--inclusion" => match it.next() {
                 Some(id) => action = Some(id),
                 None => {
@@ -98,22 +88,13 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
     }
     let Some(dir) = dir else {
-        return Outcome::fail("usage: mzlab-cli flow report RUNDIR|REQUEST.json [--out FILE] | RUNDIR|REPORT.json --methods [--out FILE] | REQUEST.json|REPORT.json --inclusion ID [--out FILE]");
+        return Outcome::fail("usage: mzlab-cli flow report RUNDIR|REQUEST.json [--out FILE] | REQUEST.json|REPORT.json --inclusion ID [--out FILE]");
     };
     if map && !inputs {
         return Outcome::fail("--map needs --inputs");
     }
     if map && action.is_some() {
         return Outcome::fail("--map and --inclusion cannot be used together");
-    }
-    if words {
-        if inputs || action.is_some() {
-            return Outcome::fail("--methods takes a run and --out only");
-        }
-        return match methods(Path::new(&dir)) {
-            Ok(text) => crate::emit(text, &out),
-            Err(e) => Outcome::fail_error(&e),
-        };
     }
     if inputs || action.is_some() || Path::new(&dir).is_file() {
         // MCP removes trailing whitespace. Emit exactly the same payload

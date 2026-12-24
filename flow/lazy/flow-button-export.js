@@ -1,5 +1,5 @@
 // @ts-check
-// The Export step of the results: one list of the files to save, each with what it is for. The run has made most of them; the package, the mzTab-M and the methods text are made when asked.
+// The Export step of the results: one list of the files to save, each with what it is for. The run has made most of them; the package and the mzTab-M are made when asked.
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
@@ -40,7 +40,6 @@
     const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === f.name.split(".")[0] && p.step.startsWith("export.annotations@")));
     const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
     for (const f of tables) list.append(tableLine(F, f, steps, prefix));
-    if (record?.run_report && !group.origin) list.append(line(maker(I18N.t("flow.export.methods"), I18N.t("flow.export.writing"), async () => save(prefix + g.group + "-methods.md", await F.batch.methods(record.run_report))).box, I18N.t("flow.export.methods.why")));
     if (!rest.length) return [list];
     const more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));

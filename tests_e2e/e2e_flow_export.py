@@ -1,5 +1,5 @@
 """The Export step of the results (#7521), with the real engine: one list, each file with what it is for; the table comes before the identifications, which are there only when a library, a list or
-the formulas say something of the rows; the methods text of the page is the one of `flow report --methods` on the same run. The list of suspects is invented.
+the formulas say something of the rows. The list of suspects is invented.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_export.py"""
 # covers: flow/lazy/flow-button-export.js, flow/lazy/flow-button-result.js, flow/lazy/flow-web-batch.js, mzlab/web/app-phone.css
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -7,7 +7,6 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from cli_cmd import cli_command
 
 steps = []
 def step(name, fn):
@@ -55,14 +54,9 @@ try:
         def listed():
             review.get_by_role("button", name=re.compile("^New run")).first.click(); tab("Identify").click(); csv = tmp / "list.csv"; csv.write_text("name,inchikey,formula,mass\nAlpha,AAAAAAAAAAAAAA-AAAAAAAAAA-N,CH4O,1999.9\n", encoding="utf-8")
             review.get_by_label("Lists to search by mass").set_input_files(str(csv)); expect(tab("Identify")).to_contain_text("suspects"); expect(start).to_be_enabled(); run(); said = lines.locator("button").all_inner_texts()
-            assert said[:4] == ["Save result", "Save the table (CSV)", names, "Save the methods text"], said
+            assert said[:3] == ["Save result", "Save the table (CSV)", names], said
             assert saved(names)[1].decode() == read("ann.csv")
         step("with a list the identifications follow the table", listed)
-        def methods():
-            name, text = saved("Save the methods text"); assert name == "g1-methods.md"; report = tmp / "report.json"; report.write_text(read("report.json"), encoding="utf-8", newline="")
-            done = subprocess.run([*cli_command(), "flow", "report", str(report), "--methods"], cwd=ROOT, capture_output=True); assert done.returncode == 0, done.stderr[-900:]
-            assert done.stdout.strip() == text.strip(), "another text than the CLI"; assert b" was run with " not in text, "a step of the plan has no sentence of its own"
-        step("the methods text is the one of the CLI, and every step has its sentence", methods)
         def small():
             for width in (768, 390):
                 pg.set_viewport_size({"width": width, "height": 844}); expect(lines.first).to_be_visible(); assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), width
