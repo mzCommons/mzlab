@@ -205,7 +205,10 @@ class Mac(Linux):
             time.sleep(1)
             return IDENT in info("info", "-only", "bundleid", info("front"))
         if not until(ahead, 60):
-            print("the window did not come to the front", file=sys.stderr)
+            print(f"the window did not come to the front; there is {info('info', '-only', 'name', info('front'))}", file=sys.stderr)
+            for pid in self.running():          # where it stands: a program that hangs, or a question of the system on the screen
+                told = subprocess.run(["sample", str(pid), "1", "-mayDie"], capture_output=True, text=True, check=False, timeout=60).stdout
+                print("\n".join(told[told.find("Call graph"):].splitlines()[:60]), file=sys.stderr)
 
 
 class Windows:
