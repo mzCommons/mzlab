@@ -78,8 +78,9 @@ with sync_playwright() as p:
         pg.locator("#fpop .fn").nth(2).click(); pg.wait_for_timeout(1200); assert pg.evaluate("tabFiles().filter(f=>f.vis).length") == 1
         pg.locator("#fpop [data-all='1']").click(); pg.wait_for_timeout(800); pg.mouse.click(5, 5)
         assert not xp.locator(".rd").is_visible(), "the line under the graph is gone (the info is in the mouse box)"
-        assert shown(pg, ".pnl.xic", "iclr"); bar(pg, ".pnl.xic", "iclr"); pg.wait_for_timeout(400)
-        assert pg.evaluate("E.panels.find(p=>p.type==='xic').ints.length") == 0 and not shown(pg, ".pnl.xic", "iclr")
+        bar(pg, ".pnl.xic", "iall"); pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('panel.iclr')")).first.click()
+        wait_for_js(pg, "E.panels.find(p=>p.type==='xic').ints.length === 0", 5000); bar(pg, ".pnl.xic", "iall")
+        assert not pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('panel.iclr')")).count(), "nothing to clear: the entry is not in the menu"; pg.keyboard.press("Escape")
     step("zoom tool, TIC refuses, XIC window from-to, integration of a chosen file", integ)
     def ms2():
         open_kind(pg, "ms2"); ready(pg)
