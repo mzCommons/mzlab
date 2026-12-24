@@ -58,8 +58,8 @@ pub fn parallel_reader(format: Format, centroid: bool) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 
-/// Only one Thermo build may claim the process-wide decoder budget at a time.
-/// The guard spans decoding and is released on every return path. Non-Thermo
+/// Only one build with decoder threads (Thermo .raw, Agilent .d) may claim the process-wide decoder budget at a time.
+/// The guard spans decoding and is released on every return path. The other
 /// builds need no decoder queues and do not contend for this slot.
 static DECODER_SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
