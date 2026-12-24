@@ -59,8 +59,13 @@ function activate(owner, key, arrows) {
     return true;
   }
   const button = /** @type {HTMLButtonElement|null} */ (owner.querySelector(key));
+  // these two are wired by the cut preview, which wakes up when the panel shows the tool: one microtask later, or the first use does nothing
+  if (button && (key === "#ds-all" || key === "#ds-apply")) { queueMicrotask(() => { if (!button.disabled && !button.hidden) button.click(); }); return true; }
   if (!button || button.disabled || button.hidden) return false;
   button.click();
+  // a kind of cleavage is chosen to cut with it: the line starts, as the arrow does for its two heads
+  const line = key.startsWith("[name=cut-mode]") && owner.getElementById("cut-line");
+  if (line && line.getAttribute("aria-pressed") !== "true") line.click();
   return true;
 }
 
@@ -137,11 +142,12 @@ function installMenu(box, button, items, menu, current, previous, options) {
   const doc = box.ownerDocument;
   let held = false, timer = 0;
   const cancel = () => window.clearTimeout(timer);
-  const hide = () => { cancel(); window.CLOSABLE?.remove(menu); menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
+  const under = (/** @type {boolean} */ on) => document.documentElement.classList.toggle("tp-menu", on);   // the layer of a tool in use lies over the canvas, so over the menu too: it lets the clicks through
+  const hide = () => { cancel(); window.CLOSABLE?.remove(menu); under(false); menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
   const open = () => {
     previous();
     cancel();
-    menu.hidden = false;
+    menu.hidden = false; under(true);
     button.setAttribute("aria-expanded", "true");
     const bounds = button.getBoundingClientRect();
     const across = doc.defaultView?.getComputedStyle(box.parentElement || box).flexDirection === "row";

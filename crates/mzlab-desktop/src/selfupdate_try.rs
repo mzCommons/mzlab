@@ -1,7 +1,7 @@
 //! The self-update driven by the app itself, for the installed app on CI (tests/e2e_selfupdate.py): no WebDriver reaches the window of macOS.
 //! Works only with the local test endpoint of the updater (plain http on 127.0.0.1) and does what the page does on a click: the check, then
 //! `install` («Install and relaunch»), `close` (the background download, then the window closes and `selfupdate_quit` installs), `alone` (only the check: the
-//! page relaunches by itself, no file being open) or `held` (a file is open: a minute and a half with no relaunch; then the test asks the app to quit, from outside as the system does).
+//! page relaunches by itself, no file being open), `builds` (as `alone`, with «Test builds» turned on in the page) or `held` (a file is open: a minute and a half with no relaunch; then the test asks the app to quit, from outside as the system does).
 //! The signature is checked as always. The answers go one per line to the file of MZLAB_SELFUPDATE_TEST_RUN; a start that finds the file does
 //! nothing, so the new version, which inherits the variables, does not install itself again.
 
@@ -33,6 +33,7 @@ fn answers() -> Option<PathBuf> {
 pub fn start(app: &AppHandle, win: &WebviewWindow) {
     let Some(file) = answers() else { return };
     let act = std::env::var(ACT).unwrap_or_default();
+    let builds = act == "builds";
     let (app, win) = (app.clone(), win.clone());
     std::thread::spawn(move || {
         for _ in 0..180 {
@@ -40,6 +41,11 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
                 break;
             }
             let _ = win.eval(app_update::ASK_READY);
+            // off too: on Windows the cases share the storage of the page, and a switch left on by `builds` changes the version offered to the next one
+            let _ = win.eval(format!(
+                "try {{ localStorage.setItem('mzlab.build.on', '{}'); }} catch (_) {{}}",
+                u8::from(builds)
+            ));
             std::thread::sleep(Duration::from_secs(1));
         }
         let say = |line: &str| {
@@ -52,8 +58,13 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
             }
         };
         use tauri::async_runtime::block_on;
-        say(&block_on(app_update::selfupdate_check(app.clone(), false)));
-        if act == "alone" {
+        let on = builds.then_some(true);
+        say(&block_on(app_update::selfupdate_check(
+            app.clone(),
+            false,
+            on,
+        )));
+        if act == "alone" || builds {
             return;
         }
         if act == "install" || act.is_empty() {

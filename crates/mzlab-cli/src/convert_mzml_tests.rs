@@ -94,3 +94,24 @@ fn hidden_names_in_a_folder_are_not_datasets() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert_eq!(names(&out), ["a.mzML", "b.mzML"]);
 }
+
+/// Links that go round (`a/up` to the folder above, two folders linked to each other) end: every file is met once.
+#[cfg(unix)]
+#[test]
+fn links_that_go_round_give_every_file_once() {
+    use std::os::unix::fs::symlink;
+    let d = tempfile::tempdir().unwrap();
+    for n in ["a", "b"] {
+        std::fs::create_dir_all(d.path().join(n)).unwrap();
+        std::fs::write(d.path().join(n).join(format!("{n}.mzXML")), "x").unwrap();
+    }
+    symlink("..", d.path().join("a/up")).unwrap();
+    symlink("../b", d.path().join("a/other")).unwrap();
+    symlink("../a", d.path().join("b/other")).unwrap();
+    let (mut out, mut left) = (Vec::new(), Vec::new());
+    let known = [".mzxml", ".mzml"];
+    super::scan(d.path(), Path::new(""), &known, (&mut out, &mut left)).unwrap();
+    let mut names: Vec<_> = out.iter().filter_map(|p| p.file_name()).collect();
+    names.sort();
+    assert_eq!(names, ["a.mzXML", "b.mzXML"], "{out:?}");
+}

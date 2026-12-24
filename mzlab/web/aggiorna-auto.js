@@ -6,7 +6,7 @@
 const DESKUPDAUTO = (() => {
   const COUNT = 10, STEPS = [10, 60, 600];      // seconds of the count; seconds of rest before the 1st, the 2nd and every later count
   const ACTS = ["pointerdown", "keydown", "wheel", "dragenter", "drop", "input"];
-  let on = false;
+  let on = false, /** @type {() => void} */ cancel = () => {};
 
   // Nothing here that a relaunch would lose or interrupt. The Drawing page counts as in use once it was opened in this run.
   /** @returns {Promise<boolean>} */
@@ -35,7 +35,8 @@ const DESKUPDAUTO = (() => {
       rest = Date.now(); if (stop && e.type !== "pointermove") stop();
     };
     const all = (/** @type {"addEventListener" | "removeEventListener"} */ f) => [...ACTS, "pointermove"].forEach(n => window[f](n, act, { capture: true, passive: true }));
-    const end = () => { on = false; clearInterval(tm); all("removeEventListener"); };
+    const end = () => { on = false; stop = null; clearInterval(tm); all("removeEventListener"); };
+    cancel = end;
     const wait = () => { stop = null; rest = Date.now(); document.getElementById("relbox")?.remove(); chip(); };
 
     async function go() {
@@ -48,7 +49,7 @@ const DESKUPDAUTO = (() => {
     }
     function count() {
       document.getElementById("updchip")?.remove();
-      const box = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("selfupdate.auto", { version }), "", "", "", (/** @type {string} */ by) => { if (by !== "time") { stop = null; end(); chip(); } }));
+      const box = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("selfupdate.auto", { version: c.shown(version) }), "", "", "", (/** @type {string} */ by) => { if (by !== "time") { stop = null; end(); chip(); } }));
       const msg = /** @type {HTMLElement} */ (box.firstChild), bar = /** @type {HTMLElement} */ (box.lastChild), no = /** @type {HTMLButtonElement} */ (bar.lastChild);
       const n = document.createElement("span"), yes = document.createElement("button");
       let left = COUNT;
@@ -74,5 +75,5 @@ const DESKUPDAUTO = (() => {
       if (on && !stop && Date.now() - rest >= STEPS[Math.min(tries, STEPS.length - 1)] * 1000) step = count();
     }, 1000);
   }
-  return { watch };
+  return { watch, cancel: () => cancel() };      // cancel: the switch of the test builds changed what is on offer
 })();

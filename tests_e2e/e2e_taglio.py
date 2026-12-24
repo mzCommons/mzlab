@@ -49,9 +49,11 @@ try:
             tool.press("Space"); active(True)
             slash(bond_pt("C", "O"))
             wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 1")
-            pg.click("#cut-line"); active(False)
+            tool.press("Space"); active(False)
             pg.evaluate("TPDraw.undo()")
             wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 2")
+            assert not pg.is_visible("#cut-line"), "the options are in the menu of the tool, not in the panel"
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))")   # the whole card, for the steps below
         step("the Bond cuts toolbar button and Cut line share one tool, including keyboard, Escape and undo", toolbar)
         def homolytic():
             load("CC(=O)Nc1ccc(F)cc1", 11)
