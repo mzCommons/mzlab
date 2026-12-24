@@ -130,6 +130,15 @@
     body.before(box);
     return box;
   }
+  /** The plan of each group. @param {any} F @param {any} request */
+  async function planned(F, request) {
+    const batch = await F.planWasm.batch(request.files, request), plans = [];
+    try {
+      if (request.plans) F.batch.own(batch, request);
+      for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
+    } finally { batch.free(); }
+    return plans;
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
@@ -190,12 +199,7 @@
           if (turn !== revision || !dialog.open) return;
           const preview = await F.batch.preflight(request);
           if (turn !== revision || !dialog.open) return;
-          const batch = await F.planWasm.batch(files, { ...request, steps });
-          const plans = [];
-          try {
-            if (request.plans) F.batch.own(batch, request);
-            for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
-          } finally { batch.free(); }
+          const plans = await planned(F, { ...request, steps });
           if (turn !== revision || !dialog.open) return;
           for (const part of [list, rules, formulas, suspects]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
