@@ -44,6 +44,7 @@ const F = {
   },
   start:async(q,o)=>{
     if (window.full) throw new DOMException(window.full, "QuotaExceededError");
+    window.event = o.onEvent;
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
@@ -59,7 +60,7 @@ const F = {
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx
 };
-window.FLOW={stageOf:id=>id.startsWith("features.detect")?"find":"identify"};      // flow-names.js
+window.FLOW=Object.assign(window.FLOW||{},{stageOf:id=>id.startsWith("features.detect")?"find":"identify"});      // flow-names.js
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
 # The search box and the archive of the molecules (molecules-field.js has its own tests).
@@ -328,13 +329,27 @@ def check_run(pg, page, modal, start, desktop):
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
     running = pg.locator("#flow-running")
-    expect(running).to_contain_text("det")
+    expect(running).to_contain_text("features.detect")
+    # One bar, in the page: Cancel has the focus and no code of the engine shows.
+    expect(page.locator("#flow-running")).to_have_count(1)
+    expect(running.get_by_role("button", name="Cancel")).to_be_focused()
+    expect(running).not_to_contain_text("one")
+    pg.evaluate("window.event({group:'one',passo:'det',stato:'running',parte:1,di:2})")
+    expect(running).to_contain_text("1 of 2 files")
+    expect(running.locator("output")).to_have_text("40 %")
+    assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.4) < 1e-9
+    assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
-    expect(steps.nth(1)).to_contain_text("Running…")
+    expect(steps.nth(1)).to_have_text("Find signalsRunning…")      # what the bar says is not said twice
     expect(steps.nth(2)).to_contain_text("Not in this plan")
     # The run goes on in Data; the bar says when it ends and leads back.
+    pg.evaluate("setView('data')")
+    expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
+    expect(running.locator("output")).to_have_text("40 %")
+    pg.evaluate("setView('flow')")
+    expect(page.locator("#flow-running")).to_have_count(1)
     pg.evaluate("setView('data')")
     pg.evaluate("window.finish()")
     expect(running).to_contain_text("Flow has finished")

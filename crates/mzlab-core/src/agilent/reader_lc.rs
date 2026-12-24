@@ -8,7 +8,6 @@ const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
-const UV_SPECTRA: &str = "dad1.uv";
 /// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals, spectra of the DAD…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
@@ -65,6 +64,33 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
     // a browser gives the files in the order of the disk, the CLI by name: the mzML names them in one order
     crate::sortc::slice_by(&mut extras, |a, b| a.1.cmp(&b.1));
     extras
+}
+
+fn is_detector(name: &str) -> bool {
+    let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
+    !name.starts_with('.') && (ext.eq_ignore_ascii_case("uv") || ext.eq_ignore_ascii_case("ch"))
+}
+
+/// The detector files beside the scans of the run (`dad1.uv`, `dad1A.ch`, `FID1A.ch`), by name: (index, name).
+fn detector_files(fs: &FileSet) -> Vec<(usize, String)> {
+    let paths: Vec<String> = (fs.members.iter())
+        .map(|m| m.name.replace('\\', "/"))
+        .collect();
+    let run = [DATA_MS, SCAN]
+        .iter()
+        .chain(&MSD)
+        .find_map(|n| find(fs, n).map(|i| paths[i].len().saturating_sub(n.len())));
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for (i, p) in paths.iter().enumerate() {
+        let (at, name) = p
+            .rsplit_once('/')
+            .map_or((0, p.as_str()), |(d, n)| (d.len() + 1, n));
+        if Some(at) == run && is_detector(name) {
+            found.push((i, name.to_string()));
+        }
+    }
+    crate::sortc::slice_by(&mut found, |a, b| a.1.cmp(&b.1));
+    found
 }
 
 /// Records looked at by `variante`.
@@ -128,6 +154,8 @@ pub(super) struct LcRead {
     method: Option<Vec<u8>>,
     files: Vec<(String, Vec<u8>)>,
     sizes: Vec<(String, u64)>,
+    /// The detector files of a ChemStation run (`detector.rs`).
+    detectors: Vec<(String, std::sync::Arc<Vec<u8>>)>,
     /// Side members that could not be read (`side`): left out and named in `warnings`.
     pub(super) unread: Vec<String>,
 }
@@ -189,9 +217,15 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
     );
     let method = side(fs, ACQ_METHOD, left, &mut unread, limits)?;
     let mut files = Vec::new();
-    // the UV spectra of a ChemStation run lie beside its data: not read, and said
-    let uv = find(fs, UV_SPECTRA).map(|i| (UV_SPECTRA.to_string(), fs.members[i].dim));
-    let mut sizes: Vec<(String, u64)> = uv.into_iter().collect();
+    let mut sizes = Vec::new();
+    let mut detectors = Vec::new();
+    for (i, rel) in detector_files(fs) {
+        match read_all(fs, i, left, limits) {
+            Ok(b) => detectors.push((rel, std::sync::Arc::new(b))),
+            Err(e) if cancelled(&e) => return Err(e),
+            Err(_) => unread.push(rel),
+        }
+    }
     for (i, rel) in lc_extras(fs) {
         let dim = fs.members[i].dim;
         let trace = rel
@@ -212,6 +246,7 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
         method,
         files,
         sizes,
+        detectors,
         unread,
     })
 }
@@ -231,7 +266,9 @@ impl LcRead {
             .map(|(n, b)| (n.as_str(), b.as_slice()))
             .collect();
         let sizes: Vec<(&str, u64)> = self.sizes.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-        let mut d = d.with_lc_files(self.method.as_deref(), devices, &refs, &sizes, data_file);
+        let d = d.with_lc_files(self.method.as_deref(), devices, &refs, &sizes, data_file);
+        let mut d = d.with_detectors(&self.detectors);
+        d.detectors_lost += self.unread.iter().filter(|n| is_detector(n)).count();
         d.notes.extend(
             self.unread
                 .iter()

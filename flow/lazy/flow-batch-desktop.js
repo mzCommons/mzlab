@@ -62,7 +62,7 @@
     seen.n += list.length;
     for (const { group, event: e } of list) {
       const stato = e.kind === "node" ? WORDS[e.state] : "";
-      if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
+      if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, frac: e.frac ?? null, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
     }
   };
 

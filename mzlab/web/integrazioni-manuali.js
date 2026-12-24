@@ -426,7 +426,7 @@ function parts(it) {
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
 }
 
-/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
+/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number, line?: number[] }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
 const followKey = (/** @type {any} */ src) => JSON.stringify([src.key, Math.min(src.a, src.b), Math.max(src.a, src.b), baseOf(src)]);
 /** Where a window drawn on one sample lands on sample `k` (api/manfollow, manint::follow_text: the apex searched within the window's width on each side),
  * undefined until the engine answers (the panel is then drawn again); asked for the samples shown, and again only for one that comes later.
@@ -465,7 +465,7 @@ async function askFollow(p, src, a, b, ks, c) {
     for (const e of rows) {
       const f = files[e.file];
       if (!Number.isInteger(e.file) || e.file <= 0 || !f || f.gone || E.files[all[e.file]] !== f) continue;
-      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
+      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift, ...(e.line ? { line: e.line } : {}) });
       changed = true;
     }
     settled = true;

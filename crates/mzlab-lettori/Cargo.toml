@@ -22,7 +22,8 @@ mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-p
 mobility = ["mzlab-core/mobility"]
 # with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
-agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility"]
+# with the UV spectra of a ChemStation run in the mzML it writes (`uv-out`)
+agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility", "mzlab-core/uv-out"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []

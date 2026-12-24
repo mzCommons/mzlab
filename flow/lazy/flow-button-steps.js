@@ -10,8 +10,6 @@
     files: "flow.step.files", find: "flow.step.find", align: "flow.step.align", identify: "flow.step.identify", export: "flow.step.export",
   };
   const STEPS = Object.keys(NAMES);
-  /** @type {Record<string, string>} */
-  const STATES = { none: "flow.step.none", waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
   /** @type {Record<string, string>} */
@@ -208,38 +206,6 @@
     view.say("export", I18N.t("flow.step.export.now"));
   }
 
-  /** The same cards while Flow runs: a list to read, not to open. `event` takes the step events of the batch.
-   * @param {any} F @param {any[]} plans @param {number} files */
-  function progress(F, plans, files) {
-    const box = node("ol"), states = new Map(), cards = new Map();
-    box.className = "flow-steps";
-    box.setAttribute("aria-label", I18N.t("flow.step.list"));
-    for (const id of STEPS) {
-      const card = node("li");
-      card.append(node("span", I18N.t(NAMES[id])), node("strong"), node("small"));
-      cards.set(id, card);
-      box.append(card);
-    }
-    const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({ key: p.id + "/" + s.id, id: stage(s.step), step: s.step })));
-    /** @param {any} [now] the event that has just come */
-    const draw = now => {
-      for (const id of STEPS.slice(1)) {
-        const mine = all.filter(s => s.id === id), [, value, note] = cards.get(id).children;
-        const ended = mine.filter(s => /^(done|reused|skipped|error|cancelled)$/.test(states.get(s.key))).length;
-        const state = !mine.length ? "none" : ended === mine.length ? "done" : ended || mine.some(s => states.get(s.key) === "running") ? "running" : "waiting";
-        cards.get(id).dataset.state = state;
-        value.textContent = I18N.t(STATES[state]);
-        const step = now && mine.find(s => s.key === now.group + "/" + now.passo);
-        if (state !== "running") note.textContent = "";
-        else if (step) note.textContent = F.nameOf(step.step.split("@")[0])[0] + (now.di > 1 ? " " + I18N.t("flow.step.part", { k: now.parte, n: now.di }) : "");
-      }
-    };
-    cards.get("files").children[1].textContent = count("flow.step.count.one", "flow.step.count", files);
-    cards.get("files").dataset.state = "done";
-    draw();
-    return { box, event: (/** @type {any} */ ev) => { states.set(ev.group + "/" + ev.passo, ev.stato); draw(ev); } };
-  }
-
   /** The engine calls a signal without a name "Unknown". @param {any} r a row of attrib/1 */
   const named = r => !!r.name && r.name !== "Unknown";
 
@@ -267,5 +233,5 @@
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));
   }
   U.words = say;
-  U.steps = { row, used, unsearched, noLibrary, forms, plan, progress, found, named, record, stage, word };
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, names: NAMES };
 })();

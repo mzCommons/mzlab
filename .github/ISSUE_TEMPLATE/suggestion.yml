@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **Do not attach laboratory or personal data** (mzML, wiff, raw files, screenshots with names). Describe the idea in words.
-        Support is best effort, with no guaranteed response time. The «Suggest an improvement» button of the site fills the box below for you.
+        A reply can take a few weeks. The «Suggest an improvement» button of the site fills the box below for you.
   - type: textarea
     id: idea
     attributes:
