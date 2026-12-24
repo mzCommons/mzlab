@@ -127,6 +127,7 @@ pub mod kinetics;
 pub mod jsonb;
 pub mod lockmass;
 pub mod lr;
+mod mapaxis;
 pub mod mapcells;
 pub mod mapgrid;
 pub mod mapscan;
@@ -136,6 +137,7 @@ pub mod mapzoom;
 pub mod mapcascade;
 pub mod maproute;
 pub mod maptiles;
+mod maptop;
 pub mod ms2sim;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod ole;

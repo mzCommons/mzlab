@@ -116,6 +116,16 @@ def helpers(pg):
     assert c["200"][1] < 90 and c["200"][3] == "right" and c["400"][1] < 90 and c["m/z"][1] < c["200"][1] - 18, c       # ticks point left: labels left of the tick ends, the title past the labels
     assert c["5"][2] > 110 and c["5"][3] == "center" and c["10"][2] > 110 and "6" not in c and c["RT"][2] > c["5"][2] + 8, c  # ticks point down; a label too close to its neighbour is dropped
     assert r_["base"] == "alphabetic", r_
+    # the smoothing adds the same products in the same order as its plain definition, on a grid with empty rows; the contour lines are closed around one peak
+    ok = pg.evaluate("""(async()=>{const m=await import('./static/mappa3d-data.js'),nx=23,ny=31,Z=new Float32Array(nx*ny);for(let i=0;i<Z.length;i++)if(Math.floor(i/ny)%4)Z[i]=((i*7919)%97)/97*(i%5?1:-1);
+      const plain=s=>{const r=Math.ceil(3*s),k=new Float32Array(2*r+1),t=new Float32Array(Z.length),o=new Float32Array(Z.length),c=(v,n)=>Math.min(n-1,Math.max(0,v));let sum=0;
+        for(let i=-r;i<=r;i++){k[i+r]=Math.exp(-i*i/(2*s*s));sum+=k[i+r]}for(let i=0;i<k.length;i++)k[i]/=sum;
+        for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){let a=0;for(let d=-r;d<=r;d++)a+=k[d+r]*Z[i*ny+c(j+d,ny)];t[i*ny+j]=a}
+        for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){let a=0;for(let d=-r;d<=r;d++)a+=k[d+r]*t[c(i+d,nx)*ny+j];o[i*ny+j]=a}return o};
+      const blur=[0.5,1,2.5,4].every(s=>{const a=plain(s),b=m.blur(Z,nx,ny,s);return a.every((v,i)=>Object.is(v,b[i]))});
+      const P=new Float32Array(25);P[12]=1;const L=m.floorLines(P,5,5,null,1),ends={};for(let i=0;i<L.length;i+=6){const q=L[i].toFixed(5)+','+L[i+2].toFixed(5);ends[q]=(ends[q]||0)+1}
+      return {blur,points:L.length/6,twice:Object.values(ends).every(n=>n===2)}})()""")
+    assert ok == {"blur": True, "points": 6 * 8, "twice": True}, ok
 
 
 def viewer(pg, tag, hr):

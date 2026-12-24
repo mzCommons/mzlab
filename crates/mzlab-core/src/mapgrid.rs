@@ -112,22 +112,22 @@ pub fn psum32(a: &[f32]) -> f32 {
 
 /// `np.median(full, axis=0)` of a row-major `rows × nmz` float32 matrix (the mean of the two middle values in single precision).
 pub fn median_cols(full: &[f32], rows: usize, nmz: usize) -> Vec<f32> {
-    (0..nmz)
-        .map(|j| {
-            // in f64, exact and in the same order: the selection the engine already has, no sort of its own
-            let mut c: Vec<f64> = (0..rows).map(|r| f64::from(full[r * nmz + j])).collect();
-            if c.is_empty() {
-                return 0.0;
-            }
-            let half = c.len() / 2;
-            let (low, mid, _) = c.select_nth_unstable_by(half, f64::total_cmp);
-            let mid = *mid as f32;
-            match low.iter().max_by(|a, b| a.total_cmp(b)) {
-                Some(below) if rows.is_multiple_of(2) => (*below as f32 + mid) / 2.0,
-                _ => mid,
-            }
-        })
-        .collect()
+    (0..nmz).map(|j| median_of((0..rows).map(|r| full[r * nmz + j]))).collect()
+}
+
+/// The median of one column, in f64, exact and in the same order: the selection the engine already has, no sort of its own.
+pub(crate) fn median_of(column: impl Iterator<Item = f32>) -> f32 {
+    let mut c: Vec<f64> = column.map(f64::from).collect();
+    if c.is_empty() {
+        return 0.0;
+    }
+    let (rows, half) = (c.len(), c.len() / 2);
+    let (low, mid, _) = c.select_nth_unstable_by(half, f64::total_cmp);
+    let mid = *mid as f32;
+    match low.iter().max_by(|a, b| a.total_cmp(b)) {
+        Some(below) if rows.is_multiple_of(2) => (*below as f32 + mid) / 2.0,
+        _ => mid,
+    }
 }
 
 /// A marked point with its measures (`map_measure`) and, after `rt_groups`, its group and its m/z offset from the strongest one.

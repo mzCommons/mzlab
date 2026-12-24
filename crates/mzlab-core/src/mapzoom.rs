@@ -4,7 +4,7 @@
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
-use crate::mapcells::{clipped_cell, frac};
+use crate::mapaxis::Axis;
 use crate::routes::Routes;
 
 /// Windows with fewer peaks than this are read straight from the index (a table would cost more than it saves).
@@ -61,8 +61,9 @@ impl<R: ReadAt> Routes<R> {
             };
             let n_scans = bins.len();
             let mut cells = vec![0.0f32; n_scans * nmz];
+            let mut axis = Axis::new((mz0, mz1), (nmz, log));
             self.idx.each_peak(si, a, b, |p, mz, y| {
-                let c = clipped_cell(0, frac(mz, mz0, mz1, log) * nmz as f64, nmz) * n_scans + p;
+                let c = axis.cell(mz) * n_scans + p;
                 if y as f32 > cells[c] {
                     cells[c] = y as f32;
                 }
