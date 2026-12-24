@@ -51,6 +51,7 @@
   },
   "SELECT-ROBUST": {
     "branch": "claude/select-robust",
+    "checkout": "3f7f8bbe4e214f37a2641bf80fa19241",
     "created": 1798120362,
     "expires": 1798149162,
     "lease": 28800,
