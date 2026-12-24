@@ -70,7 +70,7 @@ impl<R: ReadAt> Routes<R> {
             for (q3, y) in g {
                 o.raw(if first { "{\"q1\":" } else { ",{\"q1\":" });
                 first = false;
-                o.num(k1 as f64 / 10.0).raw(",\"q3\":").num(q3 as f64).raw(",\"y\":").num(crate::json::round(y, 1)).raw("}");
+                o.num(k1 as f64 / 10.0).raw(",\"q3\":").num(q3 as f64).raw(",\"y\":").num(crate::smallint::rounded_one(y)).raw("}");
             }
         }
         o.raw("]");

@@ -270,7 +270,7 @@ pub fn estimate<R: ReadAt>(
             status: "not_found",
             n_scans: 0,
             apex_rt_min: None,
-            apex_intensity: round(apex, 1),
+            apex_intensity: crate::smallint::rounded_one(apex),
             spread_da: None,
             snr: round(snr, 1),
         }),
@@ -304,7 +304,7 @@ pub fn estimate<R: ReadAt>(
     };
     let apex = ys[ap];
     let mut kept: Vec<f64> = (0..n).filter(|&p| inside(p)).map(|p| ys[p]).collect();
-    let snr = apex / median(&mut kept).max(1.0);
+    let snr = apex / median(&mut kept).max(crate::smallint::least_noise(&ys));
     if apex <= 0.0 || snr < MIN_SNR {
         return Ok(miss(snr, apex));
     }
@@ -328,7 +328,7 @@ pub fn estimate<R: ReadAt>(
             status: if spread > WIDE_DA { "wide" } else { "ok" },
             n_scans: cents.len(),
             apex_rt_min: Some(round(times[ap], 4)),
-            apex_intensity: round(apex, 1),
+            apex_intensity: crate::smallint::rounded_one(apex),
             spread_da: Some(spread),
             snr: round(snr, 1),
         }),

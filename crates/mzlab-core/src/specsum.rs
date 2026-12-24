@@ -253,7 +253,7 @@ fn answer(
 ) -> String {
     let opt = |o: &mut Out, v: Option<f64>| match v {
         Some(v) => {
-            o.num(round(v, 1));
+            o.num(crate::smallint::rounded_one(v));
         }
         None => {
             o.raw("null");
@@ -263,7 +263,8 @@ fn answer(
     o.raw("{\"mode\":\"sum\",\"ms_level\":")
         .int(i64::from(level));
     o.raw(",\"n_scans\":").int(t.all.n as i64);
-    o.raw(",\"counts_cps\":").num(round(t.all.cps, 1));
+    o.raw(",\"counts_cps\":")
+        .num(crate::smallint::rounded_one(t.all.cps));
     o.raw(",\"fill_time\":{\"ms\":");
     let ions = t.all.ions(fill);
     match fill {
@@ -306,7 +307,7 @@ fn answer(
         o.raw(if i > 0 { "," } else { "" }).raw("{\"scan_type\":");
         o.str(k).raw(",\"n_scans\":").int(m.n as i64);
         o.raw(",\"counts_cps\":")
-            .num(round(m.cps, 1))
+            .num(crate::smallint::rounded_one(m.cps))
             .raw(",\"ions\":");
         opt(&mut o, m.ions(fill));
         o.raw("}");

@@ -501,7 +501,7 @@ fn list_row(
         .raw(",\"rt_max\":")
         .num(round(t1, 4));
     o.raw(",\"tic_median\":")
-        .opt(crate::rawinfo::median(&mut tic).map(|v| round(v, 1)))
+        .opt(crate::rawinfo::median(&mut tic).map(crate::smallint::rounded_one))
         .raw("}");
     o.0
 }
