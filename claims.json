@@ -69,17 +69,5 @@
       "tools/moduli/table.toml"
     ],
     "seen": 1798071586
-  },
-  "FLOW-TP-SMILES": {
-    "branch": "claude/flow-tp-smiles-1798070000",
-    "checkout": "6b2cb2163907475bb1137dd8138cb527",
-    "created": 1798071284,
-    "expires": 1798100084,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/flow/auto_tp_tests.rs"
-    ],
-    "seen": 1798071284
   }
 }
