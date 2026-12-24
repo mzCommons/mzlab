@@ -30,9 +30,11 @@ fn hypotheses_of(parent: &str) -> String {
 #[test]
 fn a_parent_inside_the_row_of_another_ion_gives_its_products() {
     let Some(out) = series("member") else { return };
+    // the values of the fixture are invented, so the score of the engine does not apply to them: this test is about the parent inside another row
+    let params = r#"{"min_score":-99}"#;
     let parent = |f: &str| format!(r#"{{"formula":"{f}"}}"#);
     let dir = fixture(&out, &parent(MEMBER.0), &hypotheses_of(MEMBER.0));
-    let got = run(&dir, "{}").unwrap();
+    let got = run(&dir, params).unwrap();
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     let row = t.tp.parent_row as usize;
     assert!(
@@ -42,10 +44,10 @@ fn a_parent_inside_the_row_of_another_ion_gives_its_products() {
     assert!((t.tp.parent_ion_mz(&t) - MEMBER.1).abs() < 2e-3);
     assert_eq!(t.tp.status[row], ST_PARENT);
     assert!(t.tp.status.contains(&ST_TP), "it has products");
-    assert_eq!(got, run(&dir, "{}").unwrap());
+    assert_eq!(got, run(&dir, params).unwrap());
 
     let dir = fixture(&out, &parent(ABSENT), &hypotheses_of(ABSENT));
-    let err = run(&dir, "{}").unwrap_err();
+    let err = run(&dir, params).unwrap_err();
     assert!(err.contains("err.flow.link.parent"), "{err}");
     let _ = std::fs::remove_dir_all(&out);
 }
