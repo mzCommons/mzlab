@@ -350,6 +350,34 @@ fn a_run_folder_gives_the_members_the_record_names_and_the_table_to_show() {
 }
 
 #[test]
+fn the_molecule_of_the_run_goes_in_and_comes_back_beside_its_tables() {
+    let molecule = r#"{"name":"Alpha","formula":"C2H6O","smiles":"CCO"}"#;
+    let entity = format!(
+        r#""entity":{{"file:parent.json":{{"label":"parent.json","sha256":"{}","type":"structure"}},"#,
+        sha256_hex(molecule.as_bytes())
+    );
+    let mut files = run(&[("../parent.json", molecule)]);
+    let prov = files.iter_mut().find(|f| f.0 == "prov.json").unwrap();
+    prov.1 = String::from_utf8(prov.1.clone())
+        .unwrap()
+        .replacen(r#""entity":{"#, &entity, 1)
+        .into_bytes();
+    let zip = saved(&files, |_| 0).0.unwrap();
+    let again = folder::unfold(&read(&zip).unwrap()).unwrap();
+    let back = again.iter().find(|f| f.0 == "parent.json").unwrap();
+    assert_eq!(back.1, molecule.as_bytes());
+    assert_eq!(saved(&again, |_| 0).0.unwrap(), zip);
+    // the molecule of another run does not go in
+    files
+        .iter_mut()
+        .find(|f| f.0 == "../parent.json")
+        .unwrap()
+        .1 = b"{}".to_vec();
+    let got = read(&saved(&files, |_| 0).0.unwrap()).unwrap();
+    assert!(got.parts.iter().all(|p| p.name != "parent.json"));
+}
+
+#[test]
 fn a_changed_file_and_samples_of_another_run_do_not_go_in() {
     let (zip, _) = saved(&run(&[("ali.mzfeat", "other")]), |_| 0);
     assert_eq!(key(zip), "err.pack.flowChanged");

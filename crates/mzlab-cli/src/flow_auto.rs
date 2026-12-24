@@ -1,4 +1,4 @@
-//! `mzlab-cli flow auto FILES [--preset P] [--lib FILE]... [--set I.N=V]... [--out FOLDER] [--dry-run] [--json]`: the plan of the Flow button.
+//! `mzlab-cli flow auto FILES [--preset P] [--lib FILE]... [--suspects FILE]... [--set I.N=V]... [--out FOLDER] [--dry-run] [--json]`: the plan of the Flow button.
 //! Reads what each file is (`file info`), splits the files into groups that may be processed together, and writes one `mzflow/2` plan and one `samples/1`
 //! list per group (`mzlab_core::flow::auto`, presets in `crates/mzlab-core/data/flow-presets-1.json`). It reads no spectra beyond `file info`, uses no network
 //! and starts nothing: the user starts a plan with `flow run`.
@@ -16,7 +16,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
 usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
-                           [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
+                           [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
@@ -25,7 +25,8 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
                  sample of a .wiff, FILE for all of them
   --file-time FILE=MIN  the sampling time of a sample in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
-  --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
+  --suspects F   a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --set I.N=V    your value for a parameter of the plan; it wins over the preset and the estimates
   --tp MOLECULE  also search the transformation products of one molecule (name, synonym, formula or SMILES; the local catalog only, no network): HR groups get tp.generate,
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
@@ -47,6 +48,7 @@ struct Args {
     roles: Vec<(String, String)>,
     times: Vec<(String, Option<f64>)>,
     libs: Vec<PathBuf>,
+    suspects: Vec<PathBuf>,
     opts: Options,
     out: Option<PathBuf>,
     json: bool,
@@ -62,6 +64,7 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
         roles: vec![],
         times: vec![],
         libs: vec![],
+        suspects: vec![],
         opts: Options {
             preset: "auto".into(),
             ..Options::default()
@@ -93,6 +96,7 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
                 .roles
                 .push(facts::role_word(&value(&mut it)?).map_err(usage)?),
             "--lib" => a.libs.push(PathBuf::from(value(&mut it)?)),
+            "--suspects" => a.suspects.push(PathBuf::from(value(&mut it)?)),
             "--set" => a.opts.sets.push(value(&mut it)?),
             "--out" => a.out = Some(PathBuf::from(value(&mut it)?)),
             f if f.starts_with("--tp") => {
@@ -203,10 +207,15 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         return o;
     }
     let facts: Vec<_> = facts.into_iter().map(|(_, f)| f).collect();
-    for l in &a.libs {
-        match library_of(l) {
-            Ok(x) => a.opts.libraries.push(x),
-            Err(o) => return o,
+    for (from, to) in [
+        (&a.libs, &mut a.opts.libraries),
+        (&a.suspects, &mut a.opts.suspects),
+    ] {
+        for l in from {
+            match library_of(l) {
+                Ok(x) => to.push(x),
+                Err(o) => return o,
+            }
         }
     }
     if let Err(o) = tp_args::resolve(&mut a.opts) {

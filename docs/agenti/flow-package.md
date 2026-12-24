@@ -15,7 +15,7 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 | `tags` | `tags/NAME.json` | `tags/1`: the user's tags on the rows of the table with the same stem |
 | `hits` | `hits/NAME.json` | `candidates/1`: the results of SIRIUS and GNPS2 for the table with the same stem (`table attrib --return`) |
 | `samples`, `report` | `samples.json`, `report.json` | `samples/1`, `run-report/2` |
-| `tp`, `output` | `tp/NAME`, `outputs/NAME` | kept, not read |
+| `tp`, `output` | `tp/NAME`, `outputs/NAME` | kept, not read. The molecule of a search for products (the `structure` input of the record) is `outputs/parent.json`: the page takes its name from there |
 
 - The manifest lists path, role, size and SHA-256 of each member, and the `inputs` of the run (the `file:` entities of `prov/1`: name, size, SHA-256, `scan`).
 - Raw files are never inside. `info` takes the SHA-256 of the files at hand and answers `flowpkg-info/1`: `linked` for each input and `traces` `all`, `some` or `none`. Without the raw files everything else opens; only the traces need them. A renamed raw file is still linked, a changed one is not.

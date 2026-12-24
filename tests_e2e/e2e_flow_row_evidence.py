@@ -62,7 +62,7 @@ try:
             go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000)
             if lib_bytes:
                 pg.get_by_role("tab", name="Identify").click()
-                pg.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": lib_bytes})
+                pg.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": lib_bytes})
                 expect(pg.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(go).to_be_enabled(timeout=120000)
             go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
         def leave(pg):

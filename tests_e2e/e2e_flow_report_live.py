@@ -53,12 +53,12 @@ def row(area, name):
     b = area.locator("button[data-row]", has_text=name).first
     if b.get_attribute("aria-expanded") == "false":
         b.click()
-    return area.get_by_role("table").filter(has=area.page.locator("caption", has_text=re.compile("^" + re.sub(r"Signal (\d+) ·", r"ion-\1$", name))))
+    return area.get_by_role("table").filter(has=area.page.locator("caption", has_text=re.compile("^" + re.sub(r"Signal (\d+),", r"ion-\1$", name))))
 
 
 def check_evidence(pg, area):
     """The parts of a full scan + MS2 file answer to the name of the file, also when the file is not ticked in the list."""
-    second = row(area, "Signal 1 ·").get_by_role("row", name=HR[1])
+    second = row(area, "Signal 1,").get_by_role("row", name=HR[1])
     assert pg.evaluate("E.files.filter(f => f.vis).every(f => f.file.startsWith('HRMS-0min'))")
     second.get_by_role("button", name="XIC").click()
     pg.wait_for_function(f"{PANELS}.some(p => p.type === 'xic' && Math.abs(p.cur - 5.5) < 0.01 && p.drawn.length)")
@@ -79,7 +79,7 @@ def check_evidence(pg, area):
 
 def check_sorting(pg, area):
     """A new order and a filter keep the open row in view and the focus where it was."""
-    row(area, "Signal 2 ·")
+    row(area, "Signal 2,")
     sort = area.get_by_role("button", name="Reverse order")
     sort.focus()
     pg.keyboard.press("Enter")
@@ -137,7 +137,7 @@ def check_saved(pg, area, data):
     expect(area.locator("summary", has_text="Sample and blank areas")).to_be_visible()
     assert area.locator("section").all_inner_texts() == text
     assert area.get_by_role("button", name="Run manifest").count() == 0 and not [u for u in workers if "flow-reports" in u]
-    expect(row(area, "Signal 1 ·").get_by_role("button", name="XIC")).to_have_count(2)
+    expect(row(area, "Signal 1,").get_by_role("button", name="XIC")).to_have_count(2)
 
 
 def check_offline(pg, area, data):
@@ -157,13 +157,13 @@ def check_offline(pg, area, data):
 
 def check_transition(pg, area):
     """A row with two masses opens its own channel of the file, and has no spectrum."""
-    second = row(area, "Signal 2 ·").get_by_role("row", name=MRM[1])
+    second = row(area, "Signal 2,").get_by_role("row", name=MRM[1])
     expect(second.get_by_role("button", name="Spectrum")).to_have_count(0)
     second.get_by_role("button", name="XIC").click()
     pg.wait_for_function(f"{PANELS}.filter(p => p.type === 'mrm').length === 2 && {PANELS}[1].cur != null")
     q = pg.evaluate(PANELS)[1]
     assert q["tr"] == ["364.1>152.1"] and q["drawn"] == [MRM[1]] and abs(q["cur"] - 2) < 0.05, q
-    third = row(area, "Signal 3 ·").get_by_role("row", name=MRM[1])
+    third = row(area, "Signal 3,").get_by_role("row", name=MRM[1])
     third.get_by_role("button", name="XIC").click()
     expect(third).to_contain_text("Not shown")      # no channel has these masses
 

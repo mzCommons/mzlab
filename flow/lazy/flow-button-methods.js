@@ -78,13 +78,13 @@
     return box;
   }
 
-  /** The block of one group in the Export panel. @param {HTMLElement} host @param {any} F @param {any} group @param {{ label: string, name: string }} o `label`: the name of the group when the run has more
+  /** The parameters of one group in the Export panel, and its workbook in the list of the files. @param {HTMLElement} host @param {HTMLElement} list of the files to save @param {any} F @param {any} group @param {{ label: string, name: string }} o `label`: the name of the group when the run has more
    * @returns {() => Promise<void>} draws the table: called when the panel opens */
-  function mount(host, F, group, o) {
-    const box = node("section"), said = node("p"), title = t("title") + (o.label ? " · " + o.label : ""), has = !!group?.record?.run_report;
-    said.setAttribute("role", "status");
-    /** @param {(steps: any[]) => Promise<void>} job */
-    const work = async job => {
+  function mount(host, list, F, group, o) {
+    const box = node("section"), said = node("p"), press = node("span"), told = node("span"), title = t("title") + (o.label ? ": " + o.label : ""), has = !!group?.record?.run_report;
+    for (const line of [said, told]) line.setAttribute("role", "status");
+    /** @param {HTMLElement} said where it says how it goes @param {(steps: any[]) => Promise<void>} job */
+    const work = async (said, job) => {
       said.textContent = t("working");
       try {
         await job(F.registry((await G.QTOOLS.flowBoot(G.QTOOLS.ctx)).lists).steps);
@@ -93,18 +93,20 @@
     };
     const file = button(t("save"), async () => {
       file.disabled = true;
-      await work(async steps => save(o.name, (await ask("sheet", steps, group)).bytes));
+      await work(told, async steps => save(o.name, (await ask("sheet", steps, group)).bytes));
       file.disabled = false;
     });
     file.disabled = !has;
-    file.title = t(has ? "save.tip" : "no.record");
+    if (!has) file.title = I18N.t("flow.methods.no.record");
+    press.append(file, told);
+    list.append(U.saves.line(press, I18N.t("flow.methods.save.tip")));
     const head = node("h3", title);
     head.setAttribute("aria-level", "2"); // The title of the page above it is level 1.
-    box.append(head, file, said);
+    box.append(head, said);
     host.append(box);
     return async () => {
       if (!has) return;
-      await work(async steps => {
+      await work(said, async steps => {
         const { sheets } = JSON.parse((await ask("tables", steps, group)).text), [sheet] = sheets;
         box.append(sheet.rows.length > 1 ? table(F, new Map(steps.map(s => [s.id, s])), sheet.rows, title) : node("p", t("empty")));
       });

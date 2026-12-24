@@ -152,7 +152,7 @@ def check_results(modal):
     assert numbers(modal, 1) == ["101.1235", "1.23", "1.235E+03"], numbers(modal, 1)
     expect(modal.locator('[data-uid="uid1"] td.num').first).to_have_attribute("title", "101.12345")
     # The first file has no peak of the signal: the area comes from the file with the largest one.
-    expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789 · light.mzML")
+    expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789, light.mzML")
     assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
     for name, found in [("Files", "1 file"), ("Find signals", "101 signals"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
@@ -334,7 +334,7 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_label("Noise floor").press("Tab")
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
-    modal.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
+    modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
     start.click()
     running = pg.locator("#flow-running")
@@ -395,7 +395,7 @@ def check_run(pg, page, modal, start, desktop):
     pg.evaluate("window.outcome = {state: 'partial', problem: {instance: 'tpl', error_key: 'err.demo', params: {mz: '123.4568'}}}")
     study(modal)
     start.click()
-    expect(modal.locator(".flow-problem")).to_have_text("tp.link · No feature at m/z 123.4568, …")
+    expect(modal.locator(".flow-problem")).to_have_text("tp.link: No feature at m/z 123.4568, …")
     expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)

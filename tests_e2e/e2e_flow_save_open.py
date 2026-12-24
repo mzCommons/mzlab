@@ -78,7 +78,7 @@ try:
             start = ran.locator("#flow-review").get_by_role("button", name="Start", exact=True)
             expect(start).to_be_enabled(timeout=120000); expect(ran.locator("#flow-last")).to_be_hidden()
             ran.get_by_role("tab", name="Identify").click()
-            ran.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
+            ran.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
             expect(ran.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(start).to_be_enabled(timeout=120000)
             start.click()
             made["rows"] = rows(ran); assert len(made["rows"]) > 5 and all(r[0] for r in made["rows"]), made["rows"][:3]
@@ -114,6 +114,19 @@ try:
                 assert save(pg) == ("flow-kept.flowpkg", made["pkg"])
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
+
+        def molecule():
+            pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("Transformation products of one molecule").check()
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = rows(pg); name, data = save(pg)
+            folder = tmp / "tp"
+            for path, text in pg.evaluate(FOLDER).items():
+                to = folder / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
+            word = json.loads((folder / "parent.json").read_text())["name"]; assert word and before[0][1].startswith(word), before[0]
+            o = cli("flow", "save", folder / "run", "--out", tmp / "tp.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
+            assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
+            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; assert save(other)[1] == data
+            pg.context.close(); other.context.close()
+        step("a search for products opens again with the name of its molecule", molecule)
 
         def opened_later():
             """The raw files are opened after the saved result, one at a time, as the page asks: the page of a compound and the table follow without a new visit."""
@@ -184,7 +197,7 @@ try:
             def back(pg):
                 pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review .flow-table tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71"); pg.keyboard.press("Escape")
+                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

@@ -34,7 +34,7 @@ I18N.add("en", {
   "flow.one.expected": "Expected",
   "flow.one.overTime": "Area over time",
   "flow.one.time": "Time ({unit})",
-  "flow.one.parent": "Parent",
+  "flow.one.parent": "Parent, own scale",
   "flow.one.parentScale": "The parent has a scale of its own",
   "flow.one.shared": "{n} in common",
   "flow.one.moved": "{n} shifted",
