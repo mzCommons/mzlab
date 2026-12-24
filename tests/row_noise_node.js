@@ -1,5 +1,5 @@
 // The two calls the page makes for table.compare / table.kinetic_class with an index port: `flow_row_noise` of the hr .wasm over the .mzidx files (read by offset), then the step
-// itself with the text as the parameter `row_noise`. argv: hr package dir, flowcompare or flowkinclass package dir, kind, params JSON, table path, samples path or "-", NAME=INDEXPATH...
+// itself with the text as the parameter `row_noise`. argv: hr package dir, flowtab package dir, kind, params JSON, table path, samples path or "-", NAME=INDEXPATH...
 const fs = require('fs');
 const [hrDir, stepDir, kind, params, tablePath, samplesPath, ...files] = process.argv.slice(2);
 const hr = require(hrDir + '/mzlab_feat_wasm.js'), step = require(stepDir + '/mzlab_feat_wasm.js');

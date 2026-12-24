@@ -1,7 +1,7 @@
 //! The text of `table.trend@1` (`trend/1`): how every feature changes across ordered samples (time points, or before and after a treatment) and a
 //! priority score from its trend, its intensity and, with an `annot/1` document, its identification level. Each part and its weight is printed, with the
 //! number of points behind the trend, so a two-point change is never read as a curve. It sorts (`rank`): no row is removed. Bytes in, text out, so
-//! `flow run` and the browser module `flowcompare` write the same bytes.
+//! `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_compare::{load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{columns, duplicate_names, mean_of, Col};

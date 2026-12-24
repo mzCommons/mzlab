@@ -17,11 +17,7 @@ for one report to `report_payload(id, inputs, settings)`. A registered stub
 returns null. An unknown ID returns an error. Readiness alone never produces
 a statistical result.
 
-For the browser, load engines on demand in separate modules. Start with one
-entry point per engine behind a build feature. Measure each optimized module
-before grouping related engines. Keep the full dispatcher out of flowtab.
-This base adds no browser binding or new module download.
-
+In the browser every engine is in the lazy module `flowtab`.
 File metadata can supply method and instrument. Sample columns can supply
 missing values and qc_kind. The projection omits empty fields. The optional
 request object `known_background` maps each row_uid to evidence with a
@@ -31,7 +27,7 @@ keys. Instrument and qc_kind affect quality. Background evidence affects blank.
 
 ## Browser limits for a dense coverage grid
 
-Run `python3 tools/bench_flow_reports.py --flowreports DIR --chromium PATH --chunked`
+Run `python3 tools/bench_flow_reports.py --flowtab DIR --chromium PATH --chunked`
 with the optional engine build. Chromium runs offline. The fixture has 1,000 files,
 one detected cell per file and row, and no quantitative calibration. It exercises
 the missing-evidence path. The input is synthetic projected JSON. The experiment
@@ -108,13 +104,11 @@ The check uses a temporary folder and a synthetic measured zero. No instrument f
 
 This checks readiness and failure isolation. It does not validate statistical estimates, the desktop interface, the picker or saved run packages. Test each engine with its own reference data before marking it complete.
 
-For builds with analytical engines, also pass `--flowreports PATH` with the
-directory containing the optional WebAssembly bridge. Each worker sends the
+Each worker sends the
 readiness JSON from `ReportSession.run` to `flow_report_payloads`. Read each
 result under `nodes[].payload`. The sixth request uses synthetic blanks,
 quality controls and a calibrated sample. It requires actual blank rows,
-a quality series and a coverage decision. Use matching CLI and browser
-builds with these three engines enabled.
+a quality series and a coverage decision.
 
 ## Opening the evidence of a result
 
@@ -200,6 +194,6 @@ rejects the action with `invalid_target`.
 - Rows are in order of start time, then m/z. Equal rows are written once.
 
 `flow/lazy/flow-report-follow.js` draws the plan. The button of a list stays off until the user ticks "I reviewed these targets".
-The worker of the reports writes the list with `flow_follow_inclusion` of the `flowreports` module. The CLI writes the same bytes with `--out`.
-Tests: `crates/mzlab-feat/tests/flow_follow_list.rs`, `tests_e2e/e2e_flow_report_follow.py` and `tools/parity_flow_reports.py --flowreports`.
+The worker of the reports writes the list with `flow_follow_inclusion` of the `flowtab` module. The CLI writes the same bytes with `--out`.
+Tests: `crates/mzlab-feat/tests/flow_follow_list.rs`, `tests_e2e/e2e_flow_report_follow.py` and `tools/parity_flow_reports.py`.
 All three read `tests/data/flow_reports/follow_request.json`, `follow_result.json` and `follow_msms.csv`.

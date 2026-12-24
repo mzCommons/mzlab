@@ -1,4 +1,4 @@
-"""Flow «This browser» quant.targets@1 (flow/lazy/flow-web-quanttargets.js, `flow_quant_targets` of the `quanttargets` .wasm): over the three synthetic unit-resolution files of
+"""Flow «This browser» quant.targets@1 (flow/lazy/flow-web-quanttargets.js, `flow_quant_targets` of the `flowtab` .wasm): over the three synthetic unit-resolution files of
 tools/lr_synthetic.py the browser writes the long table and the log that `mzlab-cli flow run` writes of the same plan, byte for byte; the module is fetched only when the step runs;
 a second run takes both texts from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_quant_targets.py"""
@@ -75,18 +75,18 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
-        pg.on("request", lambda r: asked.append(r.url) if "/quanttargets/" in r.url else None)
+        pg.on("request", lambda r: asked.append(r.url) if "/flowtab/" in r.url else None)
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         pg.evaluate(PUT, STEMS)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
         pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
-        assert not asked, ("the quanttargets module was fetched before the step ran", asked)
+        assert not asked, ("the flowtab module was fetched before the step ran", asked)
 
         def first():
             r = pg.evaluate(RUN, [PLAN, TARGETS]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             assert any(e["passo"] == "qt" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), r["ev"][-6:]
-            assert asked, "the quanttargets module was not fetched when quant.targets ran"
+            assert asked, "the flowtab module was not fetched when quant.targets ran"
             kept = pg.evaluate(KEPT, ["qt.csv", "qt.log.json"])
             for name in ("qt.csv", "qt.log.json"):
                 assert name in kept, (name, list(kept))
