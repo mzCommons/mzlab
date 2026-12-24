@@ -197,6 +197,8 @@
     sec.hidden = canvas.hidden = none.hidden = true;
     const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
     title.textContent = "Flow";
+    const canvasTitle = mk("h1", "");                             // the canvas hides the page and its title: the view keeps a level-one heading for screen readers
+    canvasTitle.className = "sr-only"; canvasTitle.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
     pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
@@ -217,7 +219,7 @@
     none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
-    sec.append(page, canvas);
+    sec.append(page, canvasTitle, canvas);
     (document.getElementById("v-data") || document.body).append(sec);      // beside the side panel, in the place of the work area
     /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
     tab.onclick = () => openView("flow");
@@ -228,7 +230,7 @@
     at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
-      page.hidden = overlay; canvas.hidden = !overlay;
+      page.hidden = overlay; canvas.hidden = canvasTitle.hidden = !overlay;
       document.documentElement.classList.toggle("flow-canvas", shown && overlay);
     };
     function openCanvas() {

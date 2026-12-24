@@ -120,7 +120,8 @@ impl BrukerReader {
             known_tic: false,
             maxima: Vec::new(),
             cache: None,
-            sha1: None,
+            sha1: db_m.sha1.map(Some),
+            bin_sha1: bin_m.sha1,
             compressione: compression,
             missing_ones,
             uncalibrated,
@@ -446,7 +447,9 @@ impl Reader for BrukerReader {
         self.one(c)?;
         let (f, mut names) = self.file();
         // every source of the mzML carries its checksum (PSI mapping rule); only the conversion pays for reading the whole `*_bin`
-        names[1].1 = mzlab_core::method::sha1_dyn(&mut *self.bin, self.dim_bin).ok();
+        let known = self.bin_sha1.clone();
+        names[1].1 =
+            known.or_else(|| mzlab_core::method::sha1_dyn(&mut *self.bin, self.dim_bin).ok());
         let doc = self.testata.document(f);
         let folder = cartella(&self.name).unwrap_or(&self.name).to_string();
         Ok(Some(self.testata.header(&folder, &names, doc)))
@@ -501,7 +504,10 @@ pub struct BrukerReader {
     /// The base peak intensity of every spectrum already decoded: the BPC after a full pass (index, mzML) decodes no frame again.
     maxima: Vec<Option<f64>>,
     cache: Option<(usize, Peaks)>,
+    /// SHA-1 of the database: the one the caller has (`Member::sha1`), else computed once.
     sha1: Option<Option<String>>,
+    /// The same for `*_bin`, when the caller has it.
+    bin_sha1: Option<String>,
     compressione: u32,
     /// Spectra of frames whose block lies past the end of `*_bin`: not in the index.
     missing_ones: usize,
