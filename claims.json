@@ -1,21 +1,4 @@
 {
-  "CSS-PHONE-CAP": {
-    "branch": "claude/css-flow-phone",
-    "checkout": "b8e3c727c9d54f3bb7053320e1885daf",
-    "created": 1798080146,
-    "expires": 1798094546,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/css-areas.md",
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/index.html",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_button_reports.py"
-    ],
-    "seen": 1798080146
-  },
   "FLOW-PARAM-ORIGIN": {
     "branch": "claude/methods-origin",
     "checkout": "a66bb5d594274a16a72132dc1fd20672",
