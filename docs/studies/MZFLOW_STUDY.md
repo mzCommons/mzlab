@@ -69,7 +69,7 @@ The owner's spec put engine C in v2. Two facts change that: the suspect half of 
 | 3 workbench | fill the kinetics, UV and MS2 slots; link MS2 files by hand; see the three pillars | FEATURE-KINETICS, FEATURE-UV, MS2-LINK-FILES, LINK-PILLARS |
 | 4 identify | draw or accept a structure, set the level; ask the assistant for 1-3 proposals | Draw, `tp.review`, AI-FEATURE-PROPOSAL, AUDIT-ACTOR |
 | 5 close | export one card per feature, save the workflow as a template | FEATURE-CARD-EXPORT, TP-TEMPLATE |
-| v2 | 3 generations and editable rules, BioTransformer and ECOSAR by file exchange, a phone viewer, 2 parents, biotic | SUSPECT-GEN3, BIOTRANSFORMER-IO, ECOSAR-IO, PHONE-VIEWER |
+| v2 | 3 generations and editable rules, BioTransformer by file exchange, a phone viewer, 2 parents, biotic | SUSPECT-GEN3, BIOTRANSFORMER-IO, PHONE-VIEWER |
 
 ## 5. Slices (rows of `docs/coda/CODA.md`, each with a prompt in `docs/coda/prompt/`)
 Each slice is one chat and one PR, with parity site = app = CLI and a CLI route for agents. Order: the owner sees something first, engines after. The CLI routes of one feature share the `table` family (`table row`, `table slots`, `table kinetics`, `table uv`, `table card`) so that an agent finds them together.
@@ -95,7 +95,6 @@ Each slice is one chat and one PR, with parity site = app = CLI and a CLI route 
 | 17 | PHONE-VIEWER | a read-only phone view of the tables and of one feature | 2, 3 |
 | 18 | SUSPECT-GEN3 | `tp.generate` up to 3 generations with an editable rule list | - |
 | 19 | BIOTRANSFORMER-IO | BioTransformer by file exchange: export the parent, import its products as hypotheses | - |
-| 20 | ECOSAR-IO | ECOSAR by file exchange: export the accepted structures, import the predictions as a column | - |
 | 21 | RAW-VERSIONS | Thermo `.raw` versions beyond 57, 63, 64, 66 | owner: version facts |
 
 Engine B is a classification layer: it marks the rows that A and C find and never adds or removes a row; ROW-ORIGIN therefore writes the engines that found a row (A, C or both) and KINETIC-CLASS the class. Rows 1-3 are the first thing the owner can use: they show what already exists.
@@ -112,7 +111,7 @@ Asked to the owner one at a time in the PR chat; when the owner left the rest to
 | card export | HTML page plus SVG charts first (print to PDF from the browser); PDF and PNG later | owner |
 | assistant privacy | only the text card of one feature, shown to the user first and sent by the user to a remote model; never raw files | owner |
 | Thermo `.raw` | read today for versions 57, 63, 64, 66; other versions wait for the owner's version facts (RAW-VERSIONS) | open |
-| BioTransformer and ECOSAR | file exchange (export a list, import the result); nothing bundled, no licence taken, no network call from mzLab | study |
+| BioTransformer | file exchange (export a list, import the result); nothing bundled, no licence taken, no network call from mzLab | study |
 | instrument presets | unit resolution +-0.5 Da and Orbitrap +-5 ppm as named presets; `features.estimate` may propose other values, logged as `auto` | study |
 | pKa and logP in v1 | logP from `mol measure` and pKa from the typical-value table, both labelled "prediction"; no computed pKa | study |
 | kinetic class names | bell (rise and fall), rising (formation or plateau), decreasing (decay or present at T0), background (flat or as high in controls); thresholds are `--set` parameters whose defaults come from the existing engines | study |

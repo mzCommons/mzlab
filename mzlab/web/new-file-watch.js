@@ -28,10 +28,23 @@ export function novelty(v, f) {
   return { format: v.format, version, opened: f.opened, size, title: `[File] ${v.format} ${version}`, details: /** @type {[string, string][]} */ (rows.filter(r => r[1])), header: v.head || "" };
 }
 
+const pending = /** @type {ReturnType<typeof novelty>[]} */ ([]);
+let waiting = false;
+const key = (/** @type {ReturnType<typeof novelty>} */ n) => `${n.format} ${n.version}`;
+/** A version met while a dialog is open waits its turn: one question at a time, each version once. @param {ReturnType<typeof novelty>} n */
+function later(n) {
+  if (!pending.some(p => key(p) === key(n))) pending.push(n);
+  const d = document.querySelector("dialog[open]");
+  if (waiting || !d) return;
+  waiting = true;
+  d.addEventListener("close", () => { waiting = false; setTimeout(() => { const next = pending.shift(); if (next) ask(next); }, 400); }, { once: true });
+}
+
 /** @param {ReturnType<typeof novelty>} n */
 async function ask(n) {
   const M = await import("./new-file.js");
-  if (M.asked(n) || document.querySelector("dialog[open]")) return;      // never over another question; the next file of that version asks again
+  if (M.asked(n)) return;
+  if (document.querySelector("dialog[open]")) return later(n);      // never over another question
   M.open(n, async level => {
     const text = M.body(n) + (level === "header" ? `\n\n${n.header}` : "");
     if (level === "file") {
