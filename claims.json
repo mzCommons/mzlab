@@ -79,21 +79,6 @@
     ],
     "seen": 1798078354
   },
-  "SW-REVALIDATE-304": {
-    "branch": "claude/sw-304-1798078500",
-    "checkout": "8a723c09b4174d54b8cab9964f621241",
-    "created": 1798078540,
-    "expires": 1798092940,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/service-worker.md",
-      "mzlab/web/sw.js",
-      "tests/sw_cache_node.mjs",
-      "tests/test_sw_cache_node.py"
-    ],
-    "seen": 1798078540
-  },
   "TP-STRUCTURE-LOGP": {
     "branch": "claude/tp-structure-logp-7764",
     "created": 1798077922,
