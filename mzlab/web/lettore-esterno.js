@@ -34,31 +34,39 @@ function loadError(/** @type {string} */ fam, /** @type {any} */ e) {
 /** the methods of a session, each through `g` */
 const wrap = (/** @type {(f: Function) => Function} */ g, /** @type {Record<string, Function>} */ o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, g(f)]));
 
+/** a session on module `w`, by what it has: the parts of a pair, the SHA-1 of the members the page knows, or neither */
+const openOn = (/** @type {any} */ w, /** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[]} */ sums, /** @type {number} */ part) =>
+  w.open_part ? w.open_part(names, sizes, read, sums, part) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read);
+
 /** The sessions opened before the engine asks, by the members and their SHA-1: `take` gives each once. @param {Map<string, any>} loaded the modules, by family */
 function createEarly(loaded) {
   /** @type {Map<string, { w: any, h: number, c: number, header: string, turn: (read: Function) => void }>} */
-  const kept = new Map();
+  const kept = new Map(), live = /** @type {Set<any>} */ (new Set());      // live: the `read` of the sessions of the engine over a whole dataset
   const keyOf = (/** @type {ArrayLike<string>} */ names, /** @type {ArrayLike<number>} */ sizes, /** @type {string[]} */ sums) => sums.every(Boolean) ? JSON.stringify([Array.from(names), Array.from(sizes), sums]) : "";
   const drop = (/** @type {string} */ k) => { const e = kept.get(k); kept.delete(k); if (e) try { e.w.close(e.h); } catch (_) { /* a module that trapped: its sessions went with it */ } };
   return {
     /** the session of these members on module `w`, reading through `read` from now on; null when none is ready */
     take(/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {string[]} */ sums, /** @type {Function} */ read, /** @type {any} */ w) {
-      const k = keyOf(names, sizes, sums), e = kept.get(k);
+      const k = keyOf(names, sizes, sums), e = kept.get(k); live.add(read);
       if (!e) return null;
       if (e.w !== w) { drop(k); return null; }      // of an instance that trapped since
       kept.delete(k); e.turn(read);
       return e;
     },
+    /** the session that reads through `read` was closed */
+    left: (/** @type {Function} */ read) => { live.delete(read); },
+    /** the engine has a session of its own over these copies (`toldKey` of rust-nativo.js): the other samples of a dataset share it, none is opened ahead */
+    has: (/** @type {string} */ told) => [...live].some(r => r.told === told),
     /** opens the dataset (every member with its SHA-1) and reads the header of sample `c` while this worker has nothing else to do. Returns what closes the session if nobody took it.
      * Its reads go through `read` until the engine gives its own @param {string[]} names @param {Float64Array} sizes @param {string[]} sums @param {any} read @param {number} c @returns {() => void} */
     open(names, sizes, sums, read, c) {
       const fam = famigliaEsterna(names), w = loaded.get(fam), k = keyOf(names, sizes, sums);
-      if (!w || !w.open_with_sha1 || !k || kept.has(k)) return () => {};
+      if (!w || !k || kept.has(k) || fam === "aperti") return () => {};      // an open format is read whole at its opening: two at once would hold its columns twice
       let now = read;
       const through = Object.assign((/** @type {number} */ i, /** @type {number} */ o, /** @type {number} */ n) => now(i, o, n),
         { into: (/** @type {number} */ i, /** @type {number} */ o, /** @type {Uint8Array} */ v) => { if (now.into) return now.into(i, o, v); const b = now(i, o, v.length); v.set(b); return b.length; } });
       try {
-        const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam))(), h = g(() => w.open_with_sha1(names, sizes, through, sums));
+        const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam))(), h = g(() => openOn(w, names, sizes, through, sums, -1));
         if (kept.size > 3) drop(/** @type {string} */ (kept.keys().next().value));      // none is kept for a file nobody asked again
         const e = { w, h, c, header: "", turn: (/** @type {Function} */ r) => { now = r; } };
         kept.set(k, e); e.header = g(() => w.file_header(h, c));
@@ -85,7 +93,7 @@ export function createEsterno(native_external, table = false) {
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)), traces = told.of(read);
-    const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => w.open_part ? w.open_part(names, sizes, read, sums, part ?? -1) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
+    const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),
@@ -121,7 +129,7 @@ export function createEsterno(native_external, table = false) {
         dad_propose: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_propose(h, c, a, b),
         dad_data: (/** @type {number} */ c) => w.dad_data(h, c),
       } : {}),
-      close: () => w.close(h),
+      close: () => { early.left(read); return w.close(h); },
     });
   };
   return {
@@ -143,7 +151,7 @@ export function createEsterno(native_external, table = false) {
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
     direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
-    open, ahead: early.open, told,      // the traces the builder asked, for the sessions of the engine (told-traces.js)
+    open, ahead: early.open, has: early.has, told,      // the traces the builder asked, for the sessions of the engine (told-traces.js)
     loaded: () => [...loaded.keys()],
     /** `early_tic(names, sizes, read)` of the module of `fam` once loaded (`prepara`): the TIC of a `.raw` from its scan head; null for a module of an older build */
     earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },

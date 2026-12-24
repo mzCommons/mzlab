@@ -111,4 +111,14 @@ open(pair, two, rd, undefined, 3); assert.strictEqual(globalThis.fakePart, 3, "t
 open(pair, two, rd, undefined, -2); assert.strictEqual(globalThis.fakePart, -2, "the listing");
 await ext.prepara(pair, undefined, "sciex");      // the old mark of a variant changes nothing
 assert.ok(JSON.parse(ext.direct(pair, "native_samples")()).instance > 0, "the listing comes from the module");
+{ // a pair opens ahead too, whole; the engine tells which copies it already reads, so no other sample of them is opened ahead
+  const log = globalThis.fakeLog, mine = Object.assign(() => Uint8Array.of(3), { told: "copies" }); await ext.prepara(pair); log.length = 0;
+  ext.ahead(pair, two, ["aa", "bb"], rd, 0); assert.strictEqual(globalThis.fakePart, -1); assert.deepStrictEqual(log, ["header"]);
+  assert.strictEqual(ext.has("copies"), false, "opened ahead is not yet the engine's");
+  await ext.prepara(pair, [{ name: pair[0], size: 1, sha1: "aa" }, { name: pair[1], size: 1, sha1: "bb" }]);
+  const s = open(pair, two, mine, undefined, -1); assert.strictEqual(ext.has("copies"), true); assert.strictEqual(ext.has("others"), false);
+  s.file_header(0); assert.deepStrictEqual(log, ["header"], "the pair opened ahead is taken");
+  s.close(); assert.strictEqual(ext.has("copies"), false);
+  open(pair, two, mine, undefined, 2); assert.strictEqual(ext.has("copies"), false, "one injection alone (the index builder) is not the dataset");
+}
 console.log("ok");

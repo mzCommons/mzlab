@@ -9,9 +9,9 @@ const answer = () => {
 const reads = new Map();
 export default async () => {};
 export const probe = answer;
-export const open = () => 7;
-// the `sciex` module's opening of a part of a pair (lettore-esterno.js): the part asked is kept for the test
-export const open_part = (names, sizes, read, sha1, part) => { globalThis.fakePart = part; reads.set(8, read); return 8; };
+export const open = (names, sizes, read) => { reads.set(7, read); return 7; };
+// the opening of a part of a pair, of the `sciex` module alone (lettore-esterno.js): the part asked is kept for the test
+export const open_part = import.meta.url.includes("/sciex/") ? (names, sizes, read, sha1, part) => { globalThis.fakePart = part; reads.set(8, read); return 8; } : undefined;
 export const native_samples = () => answer();
 export const samples = () => answer();
 // a `.raw` opened with the SHA-1 of its member: the sessions opened and closed and the headers read are counted, and every session reads through the `read` it was opened with
