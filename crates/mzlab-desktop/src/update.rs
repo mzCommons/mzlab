@@ -143,6 +143,22 @@ pub trait Source: Sync {
             None => self.get(rel),
         }
     }
+    /// The file from byte `at` on, at most up to byte `max`, given to `on(offset, bytes)` as it arrives (`false` stops). A source that cannot start in the
+    /// middle gives the file from its first byte: the offset says so.
+    fn get_from(
+        &self,
+        rel: &str,
+        _at: u64,
+        _max: u64,
+        on: &mut dyn FnMut(u64, &[u8]) -> bool,
+    ) -> Result<(), UpdateError> {
+        on(0, &self.get(rel)?);
+        Ok(())
+    }
+    /// Milliseconds before each new try of a `get_from` whose line dropped; empty = no second try.
+    fn waits(&self) -> &[u64] {
+        &[]
+    }
     /// Does `get_versioned` ask for something other than `get` (so that a second try is worth making)?
     fn retry_differs(&self, _version: &str) -> bool {
         false

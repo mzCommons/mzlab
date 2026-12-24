@@ -71,7 +71,7 @@ fn a_shared_parameter_quotes_the_estimate_and_keeps_its_own_value() {
     // floor and min_height of detect, the min_height of the table filter has no estimate parameter; the aligned tol_da is not a rule target
     assert_eq!(
         quoted,
-        ["features.detect@2.floor", "features.detect@2.min_height"],
+        ["features.detect@3.floor", "features.detect@3.min_height"],
         "{quoted:?}"
     );
 }

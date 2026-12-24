@@ -11,7 +11,7 @@ Code: `crates/mzlab-llm/src/params_rules.rs` (contract, `TARGETS`, `fit`), `para
 ## Contract `param-proposal/1`
 ```json
 {"schema":"param-proposal/1","series":"s1","choices":[{"key":"reference_file","value":"f1","reason":"…"}],
- "proposals":[{"step":"features.detect@2","algorithm":"centwave","name":"peak_width_s","value":[4,20],
+ "proposals":[{"step":"features.detect@3","algorithm":"centwave","name":"peak_width_s","value":[4,20],
   "rule":"R-width-1","signals":["fwhm_median_s=8.5","traces=184"],"confidence":"medium","range_ok":true,
   "proof":"inspection:f1:peak_width"}],
  "missing":[{"signal":"blank_files","asks":"Q-blank"}],"warnings":["warn.params.mixed_polarity"]}

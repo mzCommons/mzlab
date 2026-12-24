@@ -334,7 +334,7 @@ fn the_table_of_the_command_is_the_table_of_the_flow() {
     let plan = format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}},"params":{{"floor":3000,"min_height":7000}}}},
+        {{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}},"params":{{"floor":3000,"min_height":7000}}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
         {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}},"params":{{"floor":3000}}}},
         {{"id":"csv","step":"export.table_csv@1","in":{{"table":"gap.table","samples":"file:samples.json"}}}}]}}"#,

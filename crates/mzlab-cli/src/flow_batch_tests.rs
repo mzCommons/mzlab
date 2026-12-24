@@ -317,6 +317,7 @@ fn every_cell_says_its_unit_and_the_algorithm_of_its_area() {
     let cells = group(&doc).get("cells").unwrap();
     assert_eq!(cells.get("unit").and_then(Value::str), Some("counts x s"));
     assert_eq!(cells.get("area_from").and_then(Value::str), Some("xic"));
+    assert_eq!(cells.get("area_base").and_then(Value::str), Some("foot"));
     assert!(cells
         .get("bounds")
         .and_then(Value::str)
