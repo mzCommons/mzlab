@@ -6,33 +6,18 @@ use std::collections::BTreeMap;
 use mzlab_core::elements::{mass, parse_formula};
 
 use crate::hypo::{Counts, Rules};
-use crate::sortc::SortC;
 
 /// Sampling step of the kinetics (min): a source may peak this much after its product and still be consistent.
 pub const STEP: f64 = 5.0;
 
-/// The change from `a` to `b` as `+O`, `−2H`, `+O−2H`: gains first, with the true minus (U+2212).
+/// The change from `a` to `b` as `+O`, `−2H`, `+O−2H`, `−CH2`: the label of the products table (`product_names::change_label`), so an arc and a product read the same.
 pub fn delta_label(a: &Counts, b: &Counts) -> String {
-    let get = |c: &Counts, e: &str| c.get(e).copied().unwrap_or(0);
-    let mut elements: Vec<&String> = a.keys().chain(b.keys()).collect();
-    elements.sortc();
-    elements.dedup();
-    let diff: Vec<(&String, i64)> = elements
-        .into_iter()
-        .map(|e| (e, get(b, e) - get(a, e)))
-        .filter(|d| d.1 != 0)
-        .collect();
-    let mut out = String::new();
-    for (sign, gain) in [('+', true), ('\u{2212}', false)] {
-        for (e, n) in diff.iter().filter(|d| (d.1 > 0) == gain) {
-            out.push(sign);
-            if n.abs() != 1 {
-                out.push_str(&n.abs().to_string());
-            }
-            out.push_str(e);
-        }
+    let mut d: Counts = b.clone();
+    for (e, n) in a {
+        *d.entry(e.clone()).or_default() -= n;
     }
-    out
+    d.retain(|_, n| *n != 0);
+    crate::product_names::change_label(&d)
 }
 
 /// The best arc of a pair of ions: `from` and `to` are indexes into the formulas (0 = the parent), `rule` into `Rules::rules`.

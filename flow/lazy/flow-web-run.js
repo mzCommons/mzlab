@@ -29,7 +29,9 @@
       const d = await dirOf(["mzlab", "idx"], false);
       for await (const [name, h] of /** @type {any} */ (d).entries()) {
         if (h.kind !== "file" || !name.endsWith(".mzidx")) continue;
-        const f = await h.getFile(), one = { name, path: "mzlab/idx/" + name, key: `${f.size}:${f.lastModified}`, cen: null };
+        const f = await h.getFile().catch(() => null);      // gone since it was listed: the temporary index of a centroid copy
+        if (!f) continue;
+        const one = { name, path: "mzlab/idx/" + name, key: `${f.size}:${f.lastModified}`, cen: null };
         if (name.endsWith(".cen.mzidx")) cens.set(name.replace(/\.cen\.mzidx$/, ".mzidx"), one); else out.push(one);
       }
     } catch (_) { return []; }

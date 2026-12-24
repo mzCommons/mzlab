@@ -1,10 +1,10 @@
-//! The `step/1` descriptors of the identification chain (`package: attributio`): shared helpers and the list of the nine steps. Every step requires high
+//! The `step/1` descriptors of the identification chain (`package: attributio`): shared helpers and the list of the steps. Every step requires high
 //! resolution (principle 1: no formula, library match or level at unit resolution). The defaults are the ones of the engine structs and of the keys of
 //! `campaign.toml`; `tests/steps_attributio.rs` compares them with the code (feature `attributio`). Nothing here is called by a `.wasm`.
 
 use mzlab_core::step::{Algorithm, Applicability, Facets, RunsIn, Status, Step};
 
-pub(super) use super::ident_annot::{hazard, level, regulatory};
+pub(super) use super::ident_annot::{level, regulatory};
 pub(super) use super::ident_formula::{ms1, ms2, rt_predict};
 pub(super) use super::ident_screen::suspects;
 pub(super) use super::ident_spectra::{chimeric, insilico, match_spectra};
@@ -26,7 +26,6 @@ pub fn registry() -> Vec<Step> {
         level(),
         suspects(),
         regulatory(),
-        hazard(),
     ]
 }
 

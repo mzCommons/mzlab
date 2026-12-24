@@ -70,6 +70,9 @@
   const WIDTHS = [1, 1.7, 2.4, 0.65, 3.1, 1.35];
   /** several samples drawn: the colour is the sample's, as in the file list, and the line width tells its ions apart. More ions than widths: the ion keeps the colour (style) @param {number} nCh @param {number} nFiles */
   const byFile = (nCh, nFiles) => nCh <= 1 || (nFiles > 1 && nCh <= WIDTHS.length);
+  /** the ions style() counts: all those of the panel, but ONE when a single one is drawn for several samples of a method of more ions than widths. The colour of that ion on every sample would tell nothing: it is the sample's
+   * @param {number} nCh @param {number} nFiles @param {number} nOn ions drawn */
+  const inPlay = (nCh, nFiles, nOn) => nOn === 1 && nFiles > 1 && !byFile(nCh, nFiles) ? 1 : nCh;
   /** colour and line style of a trace of an MRM / SIM overlay (owner, 23 Dec). Several samples drawn: colour = sample, width = ion (byFile). One sample: every ion has ITS OWN colour, PAL[place % PAL.length],
    * where the place is that of the ion among ALL ions of the panel (sortIons order), never among the ticked ones; the first takes the file colour. With more than WIDTHS.length ions the colour is always the ion's (the file colour only when no
    * other sample is open: showing a second one recolours nothing) and the width the sample's; each round of the palette (ion 9, 10... take the colours again) shifts the factor by one, so (colour, width) stays distinct for 48 ions. Never a dash.
@@ -236,5 +239,5 @@
   AZIONI.register({ id: "mrm.estrai", group: "xic", views: ["chrom", "mrm"], visible: (/** @type {any} */ c) => c.p.kind !== "pda" && ions(c.p).length > 0,
     name: (/** @type {any} */ c) => I18N.t(ions(c.p).every(x => x.sim) ? "canali.sim.extract" : "canali.tr.extract"), submenu: (/** @type {any} */ c) => rows(c) });
 
-  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, ms2One, rows, area, trKey: (/** @type {any} */ t) => trKey(t), numbered, keep, lookOf, lineOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
+  window.SIMUI = { WIDTHS, chKey, label, methodTable, cell, button, fill, areaOf, n, mark, filesOf, panelSim, allSim, ions, sortIons, rankOf, style, inPlay, ms2One, rows, area, trKey: (/** @type {any} */ t) => trKey(t), numbered, keep, lookOf, lineOf, swatch, swatchOf, lit, ckLook, xicLook, ms2Look, ms2Mark, ms2Tone, ms2Key, wireLit };
 })();
