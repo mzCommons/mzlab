@@ -28,6 +28,7 @@
   },
   "ENGINE-MS2LINK-FAST": {
     "branch": "claude/engine-ms2link-fast",
+    "checkout": "25032c5886ae43cdb1ca5804de383f5c",
     "created": 1798118601,
     "expires": 1798147401,
     "lease": 28800,
