@@ -1,6 +1,7 @@
 {
   "IDX-PEAK-RUNS": {
     "branch": "claude/idx-peak-runs",
+    "checkout": "3dffb2f74daf430b8e89c76c162156d0",
     "created": 1798129291,
     "expires": 1798158091,
     "lease": 28800,
