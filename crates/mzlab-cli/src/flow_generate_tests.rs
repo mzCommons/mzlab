@@ -32,6 +32,11 @@ fn run(d: &Path, params: &str) -> Result<String, String> {
 
 /// The registry the page asks for: the structure (or none) and the formula of the parent.
 fn engine(smiles: Option<&str>, p: &HypoParams) -> String {
+    engine_set(smiles, None, p)
+}
+
+/// The same with the set of reactions the parent file asks for.
+fn engine_set(smiles: Option<&str>, profile: Option<&str>, p: &HypoParams) -> String {
     let structure = smiles.map(|s| analyse_json(s).unwrap()).unwrap_or_default();
     let st = Structure::parse(&structure).unwrap();
     let inp = Inputs {
@@ -42,7 +47,7 @@ fn engine(smiles: Option<&str>, p: &HypoParams) -> String {
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let rules = Rules::parse_profile(RULES, st.profile.as_deref()).unwrap();
+    let rules = Rules::parse_profile(RULES, profile.or(st.profile.as_deref())).unwrap();
     generate(&rules, &inp, p).unwrap().to_json()
 }
 
@@ -241,4 +246,41 @@ fn an_isotopes_record_gives_the_filter_its_observed_m2_with_file_and_sigma() {
         assert!(e.contains("error.hypo.m2Record"), "{e}");
     }
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_profile_of_the_parent_file_chooses_the_reactions() {
+    let d = dir("prof");
+    let file = |profile: &str| {
+        let key = if profile.is_empty() {
+            String::new()
+        } else {
+            format!(r#","profile":"{profile}""#)
+        };
+        std::fs::write(
+            d.join("parent.txt"),
+            format!(r#"{{"formula":"{FORMULA}","smiles":"{SMILES}"{key}}}"#),
+        )
+        .unwrap();
+    };
+    file("metabolism_I_II");
+    let got = run(&d, "{}").unwrap();
+    assert_eq!(
+        got,
+        engine_set(
+            Some(SMILES),
+            Some("metabolism_I_II"),
+            &HypoParams::default()
+        )
+    );
+    // a reaction only that set has
+    assert!(got.contains("glucuronidation"), "{got}");
+    // without the key the rules use the set they call their own, which has no conjugation
+    file("");
+    let plain = run(&d, "{}").unwrap();
+    assert!(!plain.contains("glucuronidation"), "{plain}");
+    assert_eq!(plain, engine(Some(SMILES), &HypoParams::default()));
+    // a set the rule file does not have is an error, never a silent fall back
+    file("no such set");
+    assert!(run(&d, "{}").unwrap_err().contains("error.hypo.profile"));
 }
