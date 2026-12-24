@@ -1,6 +1,7 @@
 {
   "FLOW-TP-CSV-NUMBER": {
     "branch": "claude/flow-tp-csv",
+    "checkout": "91eca5af2fb847878640167b53c4bf1a",
     "created": 1798086791,
     "expires": 1798101191,
     "lease": 14400,
