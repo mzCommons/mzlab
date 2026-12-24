@@ -34,5 +34,28 @@
       "tests_e2e/e2e_lista_casella.py"
     ],
     "seen": 1798121901
+  },
+  "OPEN-AHEAD-ALL": {
+    "branch": "claude/open-ahead-all",
+    "created": 1798122110,
+    "expires": 1798150910,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/native-reading.md",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/idxpool.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/rust-index-ahead.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/told-traces.js",
+      "tests/index_ahead_node.mjs",
+      "tests/lettori_trap_glue.js",
+      "tests/lettori_trap_node.mjs",
+      "tests/test_caricamento_pagina.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798122110
   }
 }
