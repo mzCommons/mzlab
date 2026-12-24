@@ -440,6 +440,7 @@ impl State {
             eng.idx.remove(&slot);
             eng.nat.forget(slot);
         }
+        crate::natives::warm::WARM.forget(&members); // the files may have been written again
         self.indexer()?.remove(name);
         let n = crate::store::Nat {
             ds: nat["key"].as_str().unwrap_or("").to_string(),

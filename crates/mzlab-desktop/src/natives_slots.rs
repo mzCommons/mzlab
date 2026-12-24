@@ -83,7 +83,7 @@ impl Nativi {
             d.l = None;
         }
         if d.l.is_none() {
-            d.l = Some(Open::new(&d.members, d.centroid).map_err(|e| lost.unwrap_or(e))?);
+            d.l = Some(Open::new(&d.members, d.centroid, None).map_err(|e| lost.unwrap_or(e))?);
         }
         match d.l.as_mut() {
             Some(o) => Ok(&mut *o.l.0),

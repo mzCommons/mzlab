@@ -1,5 +1,5 @@
-//! The reader kept for the entry (`natives_warm.rs`). A mapped file cannot be written again on Windows, so it is closed as soon as nobody is going to
-//! take it; on Windows the writes below fail when one is left open.
+//! The reader kept for the entry (`natives_warm.rs`). It leaves its file free to be written again, which Windows refuses while a map
+//! is on it, and it is closed as soon as nobody is going to take it.
 #![allow(clippy::unwrap_used)]
 use super::Shelf;
 use crate::idxbuild_nat::tests::thermo;
@@ -88,4 +88,32 @@ fn a_file_that_leaves_the_list_and_a_newer_build_close_the_reader() {
     let other = vec![("no.raw".to_string(), t.dir.path().join("no.raw"))];
     let _newer = t.shelf.start(other, false, 0);
     t.closed();
+}
+
+/// The waiting reader reads by position, the one a route opens through a map; its file can be written while it waits.
+#[test]
+fn a_reader_by_position_gives_the_same_guscio() {
+    let t = Case::new();
+    let _build = t.start();
+    t.wait(true);
+    std::fs::write(&t.members[0].1, &t.bytes).unwrap();
+    let made = |way| {
+        let mut l = super::Open::new(&t.members, false, way).unwrap();
+        mzlab_core::readers_mzml::guscio(&mut *l.l.0, 0).unwrap()
+    };
+    assert_eq!(made(super::WAY), made(None));
+}
+
+#[test]
+fn a_file_registered_again_forgets_what_was_made_of_it() {
+    let t = Case::new();
+    let _build = t.start();
+    t.wait(true);
+    t.shelf.forget(&t.members);
+    assert_eq!(t.shelf.ready(&t.members), None);
+    // while the thread is at work: what it leaves later is not taken
+    let _build = t.start();
+    t.shelf.forget(&t.members);
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(t.shelf.ready(&t.members), None);
 }
