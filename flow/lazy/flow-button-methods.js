@@ -7,7 +7,7 @@
   const { node, button, save } = U, enc = new TextEncoder();
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.methods.${key}`, params);
   /** the words of the engine for where a value comes from @type {Record<string, string>} */
-  const SOURCES = { "not the default": "set", "estimated from the data": "estimated", default: "default", "no default": "none" };
+  const SOURCES = { "changed by you": "you", "set by the plan": "plan", "estimated from the data": "estimated", default: "default", "not the default": "other", "no default": "none" };
 
   /** The workbook (`sheet`) or the seven sheets (`tables`) of a run, from the engine: `{ bytes }` or `{ text }`.
    * @param {"sheet" | "tables"} op @param {any[]} steps the step/1 descriptors @param {any} group @returns {Promise<any>} */
@@ -64,7 +64,7 @@
       }
       view.replaceChildren(grid);
     };
-    for (const [key, rows] of /** @type {[string, any[][]][]} */ ([["all", body], ["set", body.filter(r => r[SOURCE] === "not the default")], ["estimated", body.filter(r => r[SOURCE] === "estimated from the data")]])) {
+    for (const [key, rows] of /** @type {[string, any[][]][]} */ (["all", "you", "plan", "estimated"].map(k => [k, k === "all" ? body : body.filter(r => SOURCES[r[SOURCE]] === k)]))) {
       const b = button(t(key, { n: rows.length }), () => {
         for (const el of filters.children) el.setAttribute("aria-pressed", String(el === b));
         draw(rows);

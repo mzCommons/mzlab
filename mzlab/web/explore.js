@@ -663,9 +663,9 @@ function paintFiles() {
 }
 // back to the automatic colours of the current palette (the student's own colours are dropped)
 function resetColors() { E.files.forEach((/** @type {FileAperto} */ f) => { f.colorSet = false; }); paintFiles(); renderFileList(); redrawAll(); uiSave(); }
-// a file of another experiment type: that type becomes the current one (toolbar, precursor list) and the page goes to its block
-function goToFileTab(/** @type {FileAperto} */ f) {
-  setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f.kind);
+// a file of another experiment type: that type becomes the current one (toolbar, precursor list) and the page goes to its block, or stays for the caller to show a panel of it
+function goToFileTab(/** @type {FileAperto} */ f, stay = false) {
+  setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); if (!stay) scrollToBlock(f.kind);
 }
 const flCompact = () => !!(/** @type {any} */ (window).matchMedia && matchMedia("(pointer:coarse), (max-width:1100px)").matches);
 function flGrpGet() { return lsObj(NOMI.KEY("flgrp")); }
@@ -747,14 +747,15 @@ function bindDragDrop(/** @type {ElementoDati} */ el, /** @type {number} */ k) {
 // short tag of a standard / blank file (3 letters, the full word in the tooltip)
 const typeTag = (/** @type {boolean} */ blank) => `<abbr class="ftag" title="${blank ? I18N.t("files.type.blk.title") : I18N.t("files.type.std.title")}">${blank ? I18N.t("files.type.blk") : I18N.t("files.type.std")}</abbr>`;
 // While files are still being read or opened, renders are throttled to one per interval (files arrive one every ~150 ms, so one frame merges nothing); the trailing render always runs. Outside loading the call is synchronous; renderFileList.now() always renders at once.
-const FLQ = { tm: 0, force: false }; renderFileList.now = () => { FLQ.tm = 0; FLQ.force = true; try { renderFileList(); } finally { FLQ.force = false; } };
+const FLQ = { tm: 0, force: false, had: false }; renderFileList.now = () => { if (FLQ.tm) { clearTimeout(FLQ.tm); FLQ.tm = 0; } FLQ.force = true; try { renderFileList(); } finally { FLQ.force = false; } };
 // a long file name is cut in the MIDDLE, never at the end: the start and the last characters (replicate, time point, polarity...) stay readable; the full name is the tooltip of the row. Two spans: the first shrinks with an ellipsis, the tail never does, so the cut follows the width of the list with no measuring. The text of .nm stays the whole name
 const nmMid = (/** @type {string | undefined} */ v) => { const s = String(v || ""); if (s.length <= 16) return `<span class="nm-a">${EH(s)}</span>`; let t = 9; for (let j = 7; j <= 12; j++) if (/[_\-. ]/.test(s[s.length - j - 1])) { t = j + 1; break; }
   return `<span class="nm-a">${EH(s.slice(0, s.length - t))}</span><span class="nm-b">${EH(s.slice(s.length - t))}</span>`;
 };
 function renderFileList() {
-  if (!FLQ.force && !(/** @type {any} */ (window)).__flSync && ((E.pending && E.pending.length) || (typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0))) { if (!FLQ.tm) FLQ.tm = window.setTimeout(renderFileList.now, Math.min(400, 100 + 3 * E.files.length)); return; }
-  if (FRAME.held(Q("#flst"), renderFileList.now)) return; if (window.GDND && GDND.busy()) return GDND.defer(); if (window.GROUPS) GROUPS.adopt();
+  const hasNow = E.files.some((/** @type {FileAperto} */ f) => !f.gone && !f._pre);
+  if (!FLQ.force && (FLQ.had || !hasNow) && !(/** @type {any} */ (window)).__flSync && ((E.pending && E.pending.length) || (typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0))) { if (!FLQ.tm) FLQ.tm = window.setTimeout(renderFileList.now, Math.min(400, 100 + 3 * E.files.length)); return; }
+  if (FRAME.held(Q("#flst"), renderFileList.now) || (window.GDND && GDND.busy() && (GDND.defer(), true))) return; if (window.GROUPS) GROUPS.adopt(); FLQ.had = hasNow;
   // files grouped by experiment type (Full scan, MS2, MRM...): the type is written once per group, not per file. ALL the files are listed, all of them live
   const groups = /** @type {{ g: string, fs: FileAperto[] }[]} */ ([]);
   // both worlds list the files of every experiment, all of them live
@@ -804,33 +805,28 @@ function renderFileList() {
   { const dl = Q("#ddalist"); if (dl) dl.onclick = () => DDA.openList(); }
   Q("#flst").querySelectorAll("[data-pg]").forEach((/** @type {ElementoDati} */ x) => { x.onclick = () => ms2Goto(x.dataset.pg); x.ondblclick = () => ms2Spectrum(x.dataset.pg); });
   Q("#flst").querySelectorAll(".fgh[data-gt]").forEach((/** @type {ElementoDati} */ el) => {
-    const flip = () => { const t = el.dataset.gt; E._grpOpen[t] = !isExpOpen(t); renderFileList(); };
+    const flip = () => { const t = el.dataset.gt; E._grpOpen[t] = !isExpOpen(t); renderFileList.now(); };
     el.onclick = (/** @type {PointerEvent} */ e) => { if (!(/** @type {HTMLElement} */ (e.target)).closest("input")) flip(); };
     const cv = el.querySelector(".chv"); if (cv) cv.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   });
   Q("#flst").querySelectorAll(".pr-tog").forEach((/** @type {ElementoDati} */ tog) => {
-    const flip = () => { const f = E.files[+tog.dataset.prk]; if (f) { f._prOpen = f._prOpen === false; renderFileList(); } };
+    const flip = () => { const f = E.files[+tog.dataset.prk]; if (f) { f._prOpen = f._prOpen === false; renderFileList.now(); } };
     tog.onclick = (/** @type {MouseEvent} */ e) => { e.stopPropagation(); flip(); };
     tog.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   });
   Q("#flst").querySelectorAll(".fgh[data-gg]").forEach((/** @type {ElementoDati} */ el) => {
-    const flip = () => { const m = flGrpGet(); m[el.dataset.gg] = m[el.dataset.gg] === 1 ? 0 : 1; flGrpSet(m); renderFileList(); };
+    const flip = () => { const m = flGrpGet(); m[el.dataset.gg] = m[el.dataset.gg] === 1 ? 0 : 1; flGrpSet(m); renderFileList.now(); };
     el.onclick = (/** @type {PointerEvent} */ e) => { if (!(/** @type {HTMLElement} */ (e.target)).closest("input")) flip(); };
     const cv = el.querySelector(".chv"); if (cv) cv.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   });
   Q("#flst").querySelectorAll(".gall").forEach((/** @type {CampoDati} */ x) => x.onchange = () => {
     fileViewDo(() => side.filter((/** @type {FileAperto} */ f) => x.dataset.g === "__all" || grpOf(f) === x.dataset.g).forEach((/** @type {FileAperto} */ f) => f.vis = x.checked));
     if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
-    renderFileList(); renderNav();
+    renderFileList.now(); renderNav();
     redrawAll();
     uiSave();
   });
-  Q("#flst").querySelectorAll("input[data-k]").forEach((/** @type {CampoDati} */ x) => x.onchange = () => {
-    fileViewDo(() => sibsOf(E.files[+x.dataset.k]).forEach((/** @type {FileAperto} */ f) => { f.vis = x.checked; }));
-    if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
-    renderFileList(); renderNav(); redrawAll();   // the precursor rows tick what is drawn now
-    uiSave();
-  });
+  Q("#flst").querySelectorAll("input[data-k]").forEach((/** @type {CampoDati} */ x) => x.onchange = () => toggleFileBox(x));
   Q("#flst").querySelectorAll(".fl").forEach((/** @type {ElementoDati} */ el) => { const nm = el.querySelector(".nm"); if (nm) el.oncontextmenu = (/** @type {MouseEvent} */ e) => fileCtx(e, E.files[+nm.dataset.k]); });
   bindFileRows();
   bindFileReorder(); syncGroupBy();
@@ -852,17 +848,20 @@ const shownFor = (/** @type {Bag} */ p) => {
 /** @template {{ kind?: unknown }} T @param {T[]} l */ const scanFiles = l => l.filter(f => f.kind !== "mrm");
 
 // ------------------------------------------------------------------ bar: arrows between files, method, export
+let _navCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
 function renderNav() {
   const s = Q("#fsel"); if (!s) return;
   // full names; the width follows the longest up to 36 ch (CSS ellipsises)
   const opts = tabFiles().map((/** @type {FileAperto} */ f) => `<option value="${f.k}" ${f.k === E.cur ? "selected" : ""} style="--fc:${EH(f.color || "")}">${EH(/** @type {string} */ (f.label))}</option>`).join("");
   if (/** @type {any} */ (s)._opts !== opts) { /** @type {any} */ (s)._opts = opts; s.innerHTML = opts; } else s.value = String(E.cur);      // the same files: an open menu stays open
   const cur = tabFiles().find((/** @type {FileAperto} */ f) => f.k === E.cur);
-  const g = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d")), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
   // as wide as the longest name (up to 36 ch) plus the select's own padding and border (dot at the left, arrow at the right); CSS sets the minimum and the maximum
   // (the files still being read and the ones on their way in, OPENNOW.incoming, count too: the bar does not grow as they arrive)
   const coming = /** @type {string[]} */ (typeof OPENNOW === "undefined" ? [] : OPENNOW.incoming());
-  s.style.width = Math.ceil(Math.min(maxOf([...[...s.options].map(o => o.textContent), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))].map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px";
+  const names = [...[...s.options].map(o => o.textContent || ""), ...(E.pending || []).filter((/** @type {Pendiente} */ x) => x.state !== "err").map((/** @type {Pendiente} */ x) => x.label === x.file ? x.file.replace(/\.[^.]+$/, "") : x.label), ...coming.map(n => n.replace(/\.[^.]+$/, ""))], wKey = fontKey() + "\n" + names.join("\n");
+  if (/** @type {any} */ (s)._wKey !== wKey) { /** @type {any} */ (s)._wKey = wKey;      // the same names in the same font: the width stays, with no reading of the style
+    const g = (_navCtx ||= /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"))), cs = getComputedStyle(s); g.font = `${cs.fontSize} ${cs.fontFamily}`;
+    s.style.width = Math.ceil(Math.min(maxOf(names.map(n => g.measureText(n).width), 0), g.measureText("0".repeat(36)).width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6) + "px"; }
   s.style.setProperty("--fc", cur?.color || "transparent");
   const few = tabFiles().length + coming.length < 2;      // a file on its way in counts: the picker is there from the first paint and the buttons after it do not jump when the second file lands
   // one file shown (ticked) = the graphs follow it; several = overlaid, the active one drives the spectrum

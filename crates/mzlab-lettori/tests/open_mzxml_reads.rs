@@ -85,6 +85,55 @@ fn the_index_of_long_scans_does_not_read_the_file_a_second_time() {
     );
 }
 
+#[test]
+fn a_sha1_the_caller_knows_is_not_read_from_the_file_again() {
+    let byte = mzxml(&long_run(30), FLAT);
+    let taken = Rc::new(Cell::new(0));
+    let mut fs = common::file_set("campione.mzXML", Vec::new());
+    fs.members[0].dim = byte.len() as u64;
+    fs.members[0].sha1 = Some("ab".repeat(20));
+    fs.members[0].data = Box::new(Counted(byte.clone(), Rc::default(), taken.clone()));
+    let mut l = mzlab_lettori::open(fs, &mzlab_core::readers::Limits::sito()).unwrap();
+    taken.set(0);
+    // the header asks for the same document
+    assert!(l.mzml_header(0).unwrap().is_some());
+    assert!(l.method(0).unwrap().contains(&"ab".repeat(20)));
+    assert_eq!(taken.get(), 0);
+    // unknown: the one of the bytes, as always
+    let own = mzlab_core::method::sha1_hex_bytes(&byte);
+    assert!(open_mzxml(byte).method(0).unwrap().contains(&own));
+}
+
+#[test]
+fn peaks_broken_over_lines_give_the_values_of_one_line() {
+    for zlib in [true, false] {
+        let byte = mzxml(&long_run(6), Opz { zlib, ..FLAT });
+        let text = String::from_utf8(byte.clone()).unwrap();
+        let mut broken = String::new();
+        for part in text.split_inclusive('>') {
+            // the text of an element: a line of 60 characters at a time, as some converters write it
+            match part.split_once("</peaks") {
+                Some((body, end)) => {
+                    for line in body.as_bytes().chunks(60) {
+                        broken.push_str(std::str::from_utf8(line).unwrap());
+                        broken.push_str("\r\n  ");
+                    }
+                    broken.push_str("</peaks");
+                    broken.push_str(end);
+                }
+                None => broken.push_str(part),
+            }
+        }
+        assert!(broken.len() > text.len());
+        let (mut a, mut b) = (open_mzxml(byte), open_mzxml(broken.into_bytes()));
+        for k in 0..6 {
+            let (x, y) = (a.scan(0, k).unwrap(), b.scan(0, k).unwrap());
+            assert!(!x.mz.is_empty());
+            assert_eq!((x.mz, x.intensity), (y.mz, y.intensity));
+        }
+    }
+}
+
 /// Track the actual byte ranges requested through the browser/desktop boundary.
 /// A warm index must not fetch peak arrays again, even without header totals.
 struct Ranges(Vec<u8>, Rc<std::cell::RefCell<Vec<(u64, usize)>>>);

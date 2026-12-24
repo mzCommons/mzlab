@@ -2,7 +2,7 @@
 
 ## Substructure search
 
-The card looks for the drawn moiety in a list of structures. A hit is a candidate, never an identification.
+The card looks for the drawn moiety in a list of structures.
 
 ![The substructure search card: the query is a phenol and the catalogue lists the candidates that contain it.](../img/draw-search.png)
 

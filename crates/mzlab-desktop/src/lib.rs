@@ -98,6 +98,7 @@ mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_admin;
+pub mod selfupdate_channel;
 pub mod selfupdate_pending;
 pub mod selfupdate_place;
 pub mod session_last;

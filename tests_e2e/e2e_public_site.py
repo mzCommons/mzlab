@@ -75,6 +75,18 @@ try:
             assert not bad, bad
         step("no sideways scroll from 360 to 1440 px, tablet in both orientations", no_sideways)
 
+        def printed():
+            # printed pages from a dark system: light colours, nothing cut at the right edge, no heading alone at the foot of a page
+            q = b.new_page(viewport={"width": 718, "height": 1000}, color_scheme="dark"); bad = []
+            for url in NAMES:
+                q.emulate_media(media="screen", color_scheme="dark"); q.goto(f"{BASE}{url}/"); q.emulate_media(media="print", color_scheme="dark")
+                r = q.evaluate("""() => { const s = e => getComputedStyle(e), lum = c => { const m = c.match(/[\\d.]+/g).map(Number); return m[3] === 0 ? 255 : (m[0] + m[1] + m[2]) / 3; }, seen = [...document.querySelectorAll('main, main *')].filter(e => e.offsetWidth && !e.closest('.sr'));
+                  return { dark: seen.filter(e => lum(s(e).backgroundColor) < 90 && !e.closest('.button,.you')).length, cut: seen.filter(e => e.getBoundingClientRect().right > innerWidth + 1 || (e.scrollWidth > e.clientWidth + 1 && s(e).overflowX !== 'visible')).length,
+                    alone: [...document.querySelectorAll('main h2')].filter(h => s(h).breakAfter !== 'avoid').length }; }""")
+                if any(r.values()): bad.append((url, r))
+            q.close(); assert not bad, (len(bad), bad[:3])
+        step("printed pages are light, whole and with no heading left alone", printed)
+
         def touch_and_keys():
             pg.set_viewport_size({"width": 1280, "height": 800}); pg.goto(f"{BASE}download/")
             small = pg.evaluate("[...document.querySelectorAll('.top a, .button')].filter(a => a.getBoundingClientRect().height < 43.5).map(a => a.textContent)")

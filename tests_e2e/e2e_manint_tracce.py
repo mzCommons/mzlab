@@ -1,4 +1,4 @@
-"""The card «Manual integrations» lists the windows drawn on an XIC too (engine route api/mantraces, manint::table_text), and its numbers are those stored on the
+"""The card «Integrations» lists the windows drawn on an XIC too (engine route api/mantraces, manint::table_text), and its numbers are those stored on the
 window records: area, height and apex, on an XIC and on the TIC; with the optional columns on (S/N of a noise zone, w1/2, plates, tailing, quality) the engine fills the figures in.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/integrazioni-tracce, mzlab/web/integrazioni-manuali, mzlab/web/rust-bridge

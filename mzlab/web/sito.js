@@ -18,7 +18,6 @@
     try { hideFlow = localStorage.getItem("mzlab.dev.flow") === "0"; } catch (_) { /* storage unavailable: keep Flow visible */ }
   }
   R.classList.toggle("sito-noflow", hideFlow);
-  if (!w.SITO_PUBBLICO.docs) R.classList.add("sito-nodocs");
   if (w.MZLAB_DESKTOP || w.MZLAB_LAB || (w.__TAURI__ && w.__TAURI__.core)) R.classList.add("sito-nodl");
   // the retired Teoria addresses (#/theory, #/practice) go back to the main page before the shell reads the hash
   if (/^#\/(theory|practice)(\/|$)/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);

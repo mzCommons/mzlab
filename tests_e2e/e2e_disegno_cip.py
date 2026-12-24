@@ -37,7 +37,7 @@ try:
         def off_and_note():
             open_editor(pg); assert not pg.is_checked("#cip-show")
             assert pg.inner_text("#cip-note") == pg.evaluate("I18N.t('draw.cip.note')")
-            assert "Mass spectrometry" in pg.inner_text("#cip-note")
+            assert "mass spectrometry" in pg.inner_text("#cip-note")
             assert pg.get_attribute("#cip-status", "role") == "status"
         step("off by default; the note says mass spectrometry cannot tell stereoisomers apart", off_and_note)
 

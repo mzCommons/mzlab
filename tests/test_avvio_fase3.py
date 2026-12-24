@@ -1,5 +1,5 @@
 """Phase 3 of the progressive start: a failed engine start shows a banner (role=alert) and leaves the page usable.
-Node with a fake DOM: banner text == AVVIO.errore, «Copy details» without file names, «Full reset», restoring box removed,
+Node with a fake DOM: banner text == AVVIO.errore, «Copy details» without file names, «Delete everything», restoring box removed,
 a real message with a full stop is not taken for a catalog key, a failure that happened before the module loaded is replayed."""
 import json
 import subprocess
@@ -26,7 +26,7 @@ const body = makeEl('body'); body.insertBefore = (el) => { reg[el.id] = el; body
 global.document = { body, readyState: 'complete', addEventListener() {}, getElementById: id => reg[id] || null, createElement: () => makeEl('') };
 global.window = global;
 Object.defineProperty(global, 'navigator', { value: { userAgent: 'test-agent', clipboard: { writeText: async t => { global.copied = t; } } }, configurable: true });
-global.I18N = { t: (k) => ({ 'load.err.engineStart': 'Cannot start the engine', 'load.fail.copy': 'Copy details', 'reset.all.btn': 'Full reset' })[k] || k };
+global.I18N = { t: (k) => ({ 'load.err.engineStart': 'Cannot start the engine', 'load.fail.copy': 'Copy details', 'reset.all.btn': 'Delete everything' })[k] || k };
 """
 
 
@@ -54,7 +54,7 @@ def test_banner_alert_same_text_as_error_and_restoring_box_removed():
     assert res["role"] == "alert"
     assert res["msg"] == res["errore"] == "Cannot start the engine"
     assert res["shown"] == 1
-    assert res["copia"] == "Copy details" and res["reset"] == "Full reset"
+    assert res["copia"] == "Copy details" and res["reset"] == "Delete everything"
     assert res["openingHidden"] is True and res["wdataHidden"] is False and res["faseHidden"] is True
     assert res["waiting"] is False and res["after"] is False
 

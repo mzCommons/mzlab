@@ -1,6 +1,6 @@
 # RT-m/z map
 
-The map draws every ion of a file as an image: retention time across, m/z up, intensity as color. Compounds appear as spots. The map shows the data; it does not identify anything.
+The map draws every ion of a file as an image: retention time across, m/z up, intensity as color. Compounds appear as spots.
 
 ![RT-m/z map of an example Full Scan file](../img/map.png)
 
@@ -17,7 +17,7 @@ The map draws every ion of a file as an image: retention time across, m/z up, in
 | L | lock the sight |
 | ? | list of every gesture |
 
-The zoom is real: after a moment the region is computed again with finer bins.
+After a moment the enlarged region is computed again with finer bins.
 
 ## The sight
 
@@ -31,7 +31,7 @@ The 3D view draws the same data as a surface you rotate by dragging; it opens on
 
 ## Feature table
 
-The feature table button of the map detects the peaks of the open files, aligns them across files and fills the gaps. It works at unit resolution and at high resolution. You see and set the parameters before it runs, and you can download them as a plan to repeat the run. Each row is a feature with its m/z, RT and area in every file; naming it is up to you.
+The feature table button of the map detects the peaks of the open files, aligns them across files and fills the gaps. It works at unit resolution and at high resolution. You see and set the parameters before it runs, and you can download them as a plan to repeat the run. Each row is a feature with its m/z, RT and area in every file.
 
 ## Comparing two files
 

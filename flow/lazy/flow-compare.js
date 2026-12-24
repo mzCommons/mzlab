@@ -35,20 +35,20 @@
   /** the editor of the variants and tolerances of a comparison @param {any} S @param {any} inst @param {(focus?: string) => void} done */
   F.compareBody = (S, inst, done) => {
     const { el } = F, params = /** @type {any} */ (inst.params = inst.params || {}), real = S.reg.byId.get(String(params.step || "").split("@")[0]);
-    const algs = real ? available(real) : [], variants = params.variants = params.variants || [];
+    const algs = real ? available(real) : [], variants = params.variants = params.variants || [], mine = () => F.byUser(inst, "variants");
     const rows = variants.map((/** @type {any} */ v, /** @type {number} */ k) => {
       const id = `fl-v-${inst.id}-${k}`;
       return el("div", { class: "fl-var" },
-        el("input", { id: `${id}-label`, "data-fk": `${id}-label`, value: v.label || "", "aria-label": `Name of variant ${k + 1}`, onchange: (/** @type {any} */ e) => { v.label = e.target.value; done(`${id}-label`); } }),
-        el("select", { id: `${id}-alg`, "data-fk": `${id}-alg`, "aria-label": `Algorithm of variant ${k + 1}`, onchange: (/** @type {any} */ e) => { v.algorithm = e.target.value; done(`${id}-alg`); } },
+        el("input", { id: `${id}-label`, "data-fk": `${id}-label`, value: v.label || "", "aria-label": `Name of variant ${k + 1}`, onchange: (/** @type {any} */ e) => { v.label = e.target.value; mine(); done(`${id}-label`); } }),
+        el("select", { id: `${id}-alg`, "data-fk": `${id}-alg`, "aria-label": `Algorithm of variant ${k + 1}`, onchange: (/** @type {any} */ e) => { v.algorithm = e.target.value; mine(); done(`${id}-alg`); } },
           ...algs.map((/** @type {any} */ a) => el("option", { value: a.id, text: a.id, selected: a.id === v.algorithm }))),
-        F.btn("x", `Remove variant ${k + 1} of ${inst.id}`, () => { variants.splice(k, 1); done(); }));
+        F.btn("x", `Remove variant ${k + 1} of ${inst.id}`, () => { variants.splice(k, 1); mine(); done(); }));
     });
     const tol = TOLERANCES.map(([name, title, def]) => el("label", { class: "fl-tol" }, el("span", { text: title }),
       el("input", { type: "number", step: "any", min: 0, id: `fl-p-${inst.id}-${name}`, "data-fk": `fl-p-${inst.id}-${name}`, value: params[name] ?? def,
-        onchange: (/** @type {any} */ e) => { const t = e.target.value; if (t === "" || +t === def) delete params[name]; else params[name] = +t; done(e.target.id); } })));
+        onchange: (/** @type {any} */ e) => { const t = e.target.value; if (t === "" || +t === def) delete params[name]; else params[name] = +t; F.byUser(inst, name, name in params); done(e.target.id); } })));
     const add = F.btn("plus", `Add variant to ${inst.id}`, () => { const used = variants.map((/** @type {any} */ v) => v.algorithm); const a = algs.find((/** @type {any} */ x) => !used.includes(x.id)) || algs[0];
-      variants.push({ label: String.fromCharCode(65 + variants.length), algorithm: a ? a.id : "" }); done(); }, "Variant");
+      variants.push({ label: String.fromCharCode(65 + variants.length), algorithm: a ? a.id : "" }); mine(); done(); }, "Variant");
     return el("div", { class: "fl-form" }, el("p", { class: "fl-note", text: `Compares ${params.step || "a step"} on the same inputs; the plan is not run until the comparison step exists in the runner.` }),
       ...rows, add, el("div", { class: "fl-tols" }, ...tol));
   };

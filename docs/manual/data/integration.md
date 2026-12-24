@@ -28,11 +28,11 @@ The table always has an "S/N" column, with the noise measured on the whole trace
 
 This S/N is the peak height above the baseline divided by the standard deviation of the residuals around a straight line fitted in the zone, so a drift is not counted as noise.
 
-This is not the peak-to-peak definition. Compare S/N values only when they use the same definition, and state the one you used in your report.
+The peak-to-peak definition gives other values. State in your report which definition you used.
 
 ## The table of areas
 
-After the first integration the "Manual integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
+After the first integration the "Integrations" table appears below the panels: file, RT, area, height, S/N and, for standards, the concentration. The xlsx button saves it for Excel, "Download CSV" as text, and "Copy table" puts it on the clipboard. Options add the chromatographic parameters and the peak quality measures.
 
 ## Calibration line
 

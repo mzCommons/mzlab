@@ -89,7 +89,7 @@ fn every_parameter_says_where_its_value_comes_from() {
     assert_eq!(row("min_height", value), "1000");
     assert_eq!(row("min_height", default), "500");
     assert_eq!(row("min_height", unit), "counts");
-    assert_eq!(row("min_height", source), SET);
+    assert_eq!(row("min_height", source), USER);
     // the same value as the default
     assert_eq!(row("snr", source), DEFAULT);
     // measured by the step, with its proof
@@ -185,6 +185,6 @@ fn the_json_has_the_cells_of_the_workbook() {
             assert_eq!(cells, b.iter().map(as_text).collect::<Vec<_>>());
         }
     }
-    assert!(text.contains(r#""min_height","",1000,"counts",500,"not the default",null"#), "{text}");
+    assert!(text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#), "{text}");
     assert!(methods_tables(b"{}", None, None).is_err());
 }

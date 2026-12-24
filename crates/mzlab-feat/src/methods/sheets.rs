@@ -1,6 +1,6 @@
 //! The sheets of `report.methods_sheet@1`: everything a methods section needs, as tables instead of prose (owner, 24 Dec 2026). From the
 //! `run-report/2` record of a run, the `samples/1` list of its files and the `step/1` registry it ran with, it builds the seven sheets of one
-//! workbook: parameters with their defaults and where each value comes from, files with roles and times, libraries, versions, steps, levels and
+//! workbook: parameters with their defaults and what the user changed, files with roles and times, libraries, versions, steps, levels and
 //! references. It states what was set and what the run counted, never a verdict. One function for the CLI, the app and the browser.
 
 use mzlab_core::error::{Error, Result};
@@ -10,8 +10,7 @@ use mzlab_core::xlsx::{text, word, Cell, Sheet};
 
 /// Where the value of a parameter comes from.
 const ESTIMATED: &str = "estimated from the data";
-/// Another value than the default. The record does not say who chose it, the user or the automatic plan.
-const SET: &str = "not the default";
+const USER: &str = "changed by you";
 const DEFAULT: &str = "default";
 const NO_DEFAULT: &str = "no default";
 
@@ -112,7 +111,7 @@ fn param_row(s: &Value, step: Option<&Value>, p: &Value, file: &str) -> Vec<Cell
     } else if fallback.is_none() {
         NO_DEFAULT
     } else {
-        SET
+        USER
     };
     vec![
         text(bare(&full)),

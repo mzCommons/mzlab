@@ -93,6 +93,44 @@ LREC = struct.Struct("<iiidiiddd" "iiii" "dddddd" "i" "f" "qq" "i" "id" "iqiii" 
 assert LREC.size == 220
 
 
+def write_lcmsd_uv(root: Path, name: str = "lcsynth.D", n: int = 60, cut: int = 0) -> Path:
+    """An LC/MSD run of two signals (the scans of `write_old`, positive and negative) with its diode array: `dad1.uv`, the UV spectra from 200 to 300 nm by 5 with one peak at 260 nm
+    (`cut` bytes missing at the end), and `dad1A.ch`, the trace at 260 nm. Layouts: docs/agenti/agilent-detectors.md."""
+    d = write_old(root, name, n)
+    (d / "MSD2.MS").write_bytes((d / "data.ms").read_bytes())
+    (d / "data.ms").rename(d / "MSD1.MS")
+    (d / "ACQ.M").mkdir(exist_ok=True)
+    (d / "ACQ.M/ACQ.MS").write_bytes(b"[General]\r\nSignal Summary=EPos\r\nSignal Summary 2=ENeg\r\n")
+
+    def text(b, at, s):
+        b[at : at + 1 + 2 * len(s)] = bytes([len(s)]) + s.encode("utf-16-le")
+
+    times = [round(t * 60000) for t, _ in scans(n)]
+    top = lambda k: 2000 * math.exp(-0.5 * ((k - n / 2) / 4) ** 2)
+    rows = [[round(top(k) * math.exp(-0.5 * ((nm - 260) / 12) ** 2)) for nm in range(200, 301, 5)] for k in range(n)]
+    uv = bytearray(0x1000)
+    uv[0:4] = b"\x03131"
+    uv[0x116:0x11A] = struct.pack(">I", n)
+    uv[0xC0D:0xC15] = struct.pack(">d", 0.05)
+    text(uv, 0xC15, "mAU")
+    for t, row in zip(times, rows):
+        uv += struct.pack("<HHIHHH8x", 67, 22 + 2 * len(row), t, 4000, 6000, 100)
+        uv += struct.pack(f"<{len(row)}h", *(b - a for a, b in zip([0, *row], row)))
+    (d / "dad1.uv").write_bytes(bytes(uv[: len(uv) - cut]))
+    ch = bytearray(0x1800)
+    ch[0:4] = b"\x03130"
+    ch[0x11A:0x122] = struct.pack(">ii", times[0], times[-1])
+    text(ch, 0x104C, "mAU")
+    text(ch, 0x1075, "DAD A, Sig=260,4 Ref=off")
+    ch[0x127C:0x1284] = struct.pack(">d", 0.05)
+    y = [row[12] for row in rows]
+    for a in range(0, n, 100):
+        part = [b - c for b, c in zip(y[a : a + 100], [y[a - 1] if a else 0, *y[a:]])]
+        ch += struct.pack(f">BB{len(part)}h", 0x10, len(part), *part)
+    (d / "dad1A.ch").write_bytes(bytes(ch + b"\0\0"))
+    return d
+
+
 def lzf_literal(b: bytes) -> bytes:
     """An LZF stream that has only literal runs (the shortest valid encoder)."""
     return b"".join(bytes([len(b[i : i + 32]) - 1]) + b[i : i + 32] for i in range(0, len(b), 32))

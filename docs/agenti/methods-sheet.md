@@ -15,7 +15,7 @@ at its byte cap, and a run already writes the record the workbook is made from. 
 - App: route `flow/methods?op=sheet|tables` (`crates/mzlab-desktop/src/flow_methods.rs`), body = the packed `report.json` and `samples.json`.
 - Page: `flow-button-methods.js`, in Export of a finished run, one block for each group. The table is the first sheet: a line for each
   step, the parameter with the name of its form, the value, the default, where the value comes from and its proof. The filters keep the
-  values that are not the default or that were measured. The engine starts when Export opens (`whenOpen` of `flow-button-steps.js`).
+  values the user changed, the ones the plan set or the ones measured on the files. The engine starts when Export opens (`whenOpen` of `flow-button-steps.js`).
   Without the `run-report/2` of the run the button is off and says why. A table of another program has no run here, so no block.
 
 ## Inputs
@@ -28,8 +28,8 @@ at its byte cap, and a run already writes the record the workbook is made from. 
 ## The seven sheets
 1. **Parameters**: step, step version, instance, algorithm, preset, parameter, file, value, unit, default,
    source, evidence. The source is `estimated from the data` when the step measured the value (the evidence
-   is its proof), else `default` when the value is the one of the preset or of the descriptor, `not the
-   default` when it differs, and `no default` when the descriptor has none. A step whose files did not all use
+   is its proof), else `default` when the value is the one of the preset or of the descriptor, `changed by
+   you` when it differs, and `no default` when the descriptor has none. A step whose files did not all use
    the same value (`by_file`) gets one row per file, with the file named.
 2. **Files**: the data files with their type, size and SHA-256, and from the sample list the role, blank
    kind, time, series, replicate, polarity, matrix, batch, sample, concentration, injection order and date.
@@ -48,8 +48,6 @@ Numbers stay numbers in the sheet; a cell the run has nothing for stays empty, n
   the Parameters sheet; the Levels sheet counts rows and states nothing about them.
 - The workbook is the same bytes wherever it is written: the sheets are built once in Rust and the parts are
   stored by `zip::zip_stored` with a fixed date.
-- `not the default` is all the record can say: the automatic plan sets some values too (the search of the products), and neither `prov/1` nor
-  `run-report/2` keeps who chose a value. Never write "changed by you" until they do (#7798).
 - Tests: `crates/mzlab-feat/src/methods/sheets_tests.rs` (where each value comes from, the join with the
   sample list, the parts of the workbook) and `crates/mzlab-cli/src/flow_report_tests.rs` (the file the command
   writes for a real run folder is the workbook of the engine with this registry, and every parameter row of
