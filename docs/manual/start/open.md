@@ -23,7 +23,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 
 `SHA256SUMS` on the release page lists the checksum of every file.
 
-Windows may show "Windows protected your PC" the first time: choose "More info", then "Run anyway", but only for a file downloaded from the official release page. On a Mac, if the app is not signed, hold Ctrl, click the icon and choose "Open".
+Windows may show "Windows protected your PC" the first time: choose "More info", then "Run anyway", but only for a file downloaded from the official release page. On a Mac, if the app is blocked, choose "Open Anyway" in System Settings, Privacy & Security. If the Mac says the app is damaged, follow the [steps for the Mac](https://github.com/mzCommons/mzlab/blob/main/DOWNLOAD.md#open-the-app-on-a-mac-unsigned).
 
 The app checks for updates when it starts and from "Check for updates" in Settings. An update of the page downloads only the files that changed and checks their SHA-256 hash. A new version of the app is downloaded in the background too: with no file open the app relaunches on it by itself, otherwise it is installed when you close the app. If a new version does not start, the previous one is put back.
 

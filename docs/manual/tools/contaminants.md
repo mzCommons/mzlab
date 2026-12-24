@@ -6,7 +6,7 @@
 
 ## Unit resolution
 
-The search is by nominal m/z (±0.5 Da by default, sorted by closeness). At low resolution chance coincidences are frequent: a nominal match is only a clue. Look for homologous series too (PEG: Δ44 Da, siloxanes: Δ74 Da, solvent clusters). No flag appears on unit-resolution spectra by itself: right click on a peak and choose "Check contaminant".
+The search is by nominal m/z (±0.5 Da by default, sorted by closeness). At low resolution many compounds match a list by chance. A homologous series makes a match more likely (PEG: Δ44 Da, siloxanes: Δ74 Da, solvent clusters). No flag appears on unit-resolution spectra by itself: right click on a peak and choose "Check contaminant".
 
 ## High resolution
 

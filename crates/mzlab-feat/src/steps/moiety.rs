@@ -45,7 +45,7 @@ pub fn moiety() -> Step {
         ..Step::core(
             "structure.moiety",
             "Contains moiety",
-            "Keeps the rows of a candidate table whose structure contains a moiety (or the ones that lack it) and writes the number of its matches in a last column. A row kept is a candidate that holds the group, never an identification.",
+            "Keeps the rows of a candidate table whose structure contains a moiety (or the ones that lack it) and writes the number of its matches in a last column.",
         )
     }
 }
