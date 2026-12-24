@@ -2,11 +2,9 @@
 //! take it; on Windows the writes below fail when one is left open.
 #![allow(clippy::unwrap_used)]
 use super::Shelf;
+use crate::idxbuild_nat::tests::thermo;
 use std::path::PathBuf;
 use std::time::Duration;
-
-#[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
 
 /// A shelf of the test alone, a `.raw` on the disk and its bytes.
 struct Case {

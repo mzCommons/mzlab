@@ -189,4 +189,4 @@ fn snapshot(
 
 #[cfg(test)]
 #[path = "idxbuild_nat_tests.rs"]
-mod tests;
+pub(crate) mod tests;

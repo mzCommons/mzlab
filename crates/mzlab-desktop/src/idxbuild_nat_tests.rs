@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
+pub(crate) mod thermo;
 
 fn set(bytes: &[u8]) -> FileSet {
     FileSet {
