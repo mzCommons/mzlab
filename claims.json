@@ -34,5 +34,16 @@
       "tools/moduli/molkit.toml"
     ],
     "seen": 1798077423
+  },
+  "TP-STRUCTURE-LOGP": {
+    "branch": "claude/tp-structure-logp-7764",
+    "created": 1798077922,
+    "expires": 1798092322,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/dati/biotransformer.json"
+    ],
+    "seen": 1798077922
   }
 }
