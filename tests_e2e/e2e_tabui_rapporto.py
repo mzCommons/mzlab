@@ -88,6 +88,13 @@ try:
             assert not re.search(r"(?<![A-Za-z] )(?<!Neutral )(?<!Ion )(?<!\[M\+H\]\+ )\bformula\b", re.sub(r"<[^>]*>", " ", html_bare).replace("Neutral formula", "")), "bare formula in html_bare"
         step("columns Ion formula and Prev. N appear only when provided", conditional_columns)
 
+        def half_lives():
+            tp = json.loads(json.dumps(TPTAB)); tp["rows"][1]["tmax_over_half_life"] = {"series": [], "n": 2, "n_still_rising": 1, "median": 1.8, "min": 0.9, "max": 2.7, "at_least": ["median", "max"]}
+            got = pg.evaluate(BUILD, [tp, TIMES])
+            assert ">Maximum (parent half-lives)</th>" in got and "<td>≥ 1.8 (0.9 to ≥ 2.7, n = 2)</td>" in got
+            assert "parent half-lives" not in html
+        step("the time of the maximum over the half-life of the parent has a column only when it is known", half_lives)
+
         def numbers():
             for r in TPTAB["rows"][1:4]:
                 if r["id"] == 4: assert f"<td>{r['mz']}</td>" in html and f"<td>{r['n_det']}</td>" in html and "<td>9.00e+4</td>" in html

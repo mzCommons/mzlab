@@ -14,7 +14,7 @@ eq(mod([{ row: 3, change: { delta: "+O", neutral_formula: "C8H9NO", on: { mz: 15
 eq(mod([{ row: 3 }]), null);
 // the maximum over the half-life of the parent: a column only when a row has it, the lower bounds marked, one series without a range
 const hl = { n: 3, n_still_rising: 1, median: 1.234, min: 0.5, max: 2, at_least: ["max"] }, half = F.readTptab({ rows: [{ row: 3, tmax_over_half_life: hl }, { row: 4, tmax_over_half_life: { n: 1, median: 3.1, min: 3.1, max: 3.1, at_least: ["median", "min", "max"] } }, { row: 5, tmax_over_half_life: null }] });
-const col = half.head.indexOf("Time of maximum / parent half-life");
+const col = half.head.indexOf("Maximum (parent half-lives)");
 eq(half.rows.map(r => r[col]), ["1.23 (0.5 to ≥ 2, n = 3)", "≥ 3.1", ""]);
 eq(half.rows.map(r => r.length), [half.head.length, half.head.length, half.head.length]);
 const gr = F.readGroups({ conditions: [{ id: "O2", parent: { k: 0.05, half_life: 13.9, remaining: 0.2 } }, { id: "N2", parent: {} }], rows: [{ tp_name: "TP 7", mz: 200.1, rt: 4.5, neutral_formula: "C8H9", cond: [{ present: true, area: 900, ratio_ref: 1 }, { present: false }] }], sets: [{ conditions: ["O2"], rows: [1] }] });
