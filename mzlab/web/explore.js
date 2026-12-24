@@ -623,9 +623,9 @@ function restoreUi(resolved = new Map()) {
   renderFileList(); return true;
 }
 
-// a file of another experiment type: that type becomes the current one (toolbar, precursor list) and the page goes to its block
-function goToFileTab(/** @type {FileAperto} */ f) {
-  setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f.kind);
+// a file of another experiment type: that type becomes the current one (toolbar, precursor list) and the page goes to its block, or stays for the caller to show a panel of it
+function goToFileTab(/** @type {FileAperto} */ f, stay = false) {
+  setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); if (!stay) scrollToBlock(f.kind);
 }
 const flCompact = () => !!(/** @type {any} */ (window).matchMedia && matchMedia("(pointer:coarse), (max-width:1100px)").matches);
 function flGrpGet() { return lsObj(NOMI.KEY("flgrp")); }

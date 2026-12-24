@@ -130,6 +130,7 @@ fn one_step(names: &[&str], step: &str) -> Plan {
         label: None,
         ins: Vec::new(),
         params: Vec::new(),
+        user: Vec::new(),
     }];
     p
 }
