@@ -142,7 +142,7 @@ fn the_time_of_the_maximum_is_given_over_the_half_life_of_the_parent_and_over_th
     for (c, k1, k2) in SERIES {
         let f = fit(&doc, "prod", c);
         let half = 2.0_f64.ln() / k1;
-        let want = (k2 / k1 as f64).ln() / (k2 - k1) / half;
+        let want = (k2 / k1).ln() / (k2 - k1) / half;
         assert!((n(f, "parent_half_life") / half - 1.0).abs() < 0.02);
         assert!(
             (n(f, "tmax_over_half_life") / want - 1.0).abs() < 0.03,
