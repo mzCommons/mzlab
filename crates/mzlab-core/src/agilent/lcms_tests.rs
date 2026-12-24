@@ -32,16 +32,46 @@ fn lzf_literal_and_back_reference() {
     assert!(lzf(&s, 9).is_err());
 }
 
+fn mz(c: &Calibration, id: Option<i32>, i: Option<usize>, own: bool, t: f64) -> Result<f64, Miss> {
+    Ok(c.law(id, i, own)?.mz(&[t]).unwrap()[0])
+}
+
+#[test]
+fn the_powers_of_the_calibration_have_the_bits_of_powi() {
+    let xml = |flags: u32| {
+        let values: String = (0..flags.count_ones())
+            .map(|k| {
+                format!(
+                    "<Value Number=\"{}\">{}</Value>",
+                    k + 3,
+                    1.0 / f64::from(k + 3)
+                )
+            })
+            .collect();
+        format!("<DefaultCalibration DefaultCalibrationID=\"1\"><Step Number=\"1\"><CalibrationFormula>Polynomial</CalibrationFormula><ValueUseFlags>{flags}</ValueUseFlags><Values><Value Number=\"1\">0</Value><Value Number=\"2\">9</Value>{values}</Values></Step></DefaultCalibration>")
+    };
+    for flags in [0b1011_1111u32, 0x8001_4005, u32::MAX] {
+        let c = Calibration::parse(None, Some(xml(flags).as_bytes()));
+        let times: Vec<f64> = (0..400).map(|k| 0.013 + f64::from(k) * 0.021).collect();
+        let got = c.law(None, None, false).unwrap().mz(&times).unwrap();
+        for (t, mz) in times.iter().zip(got) {
+            let powers = (0..32).filter(|p| flags >> p & 1 == 1).zip(3..);
+            let sum: f64 = powers.map(|(p, k)| 1.0 / f64::from(k) * t.powi(p)).sum();
+            assert_eq!(mz.to_bits(), (0.0 - sum).to_bits(), "{flags:b} {t}");
+        }
+    }
+}
+
 #[test]
 fn calibration_uses_the_scan_coefficients_and_never_others() {
     let xml = "<DefaultCalibration DefaultCalibrationID=\"1\"><Step Number=\"1\"><CalibrationFormula>Traditional</CalibrationFormula><ValueUseFlags>0</ValueUseFlags><Values><Value Number=\"1\">0.5</Value><Value Number=\"2\">2</Value></Values></Step><Step Number=\"2\"><CalibrationFormula>Polynomial</CalibrationFormula><ValueUseFlags>1</ValueUseFlags><Values><Value Number=\"1\">0</Value><Value Number=\"2\">100</Value><Value Number=\"3\">3</Value></Values></Step></DefaultCalibration>";
     // a scan without its own coefficients (MassCalOffset 0): the default, (0.5·(10−2))² − 3·10⁰ = 16 − 3
     let c = Calibration::parse(None, Some(xml.as_bytes()));
-    assert_eq!(c.mz(Some(1), None, false, 10.0), Ok(13.0));
-    assert_eq!(c.mz(None, None, false, 10.0), Ok(13.0));
+    assert_eq!(mz(&c, Some(1), None, false, 10.0), Ok(13.0));
+    assert_eq!(mz(&c, None, None, false, 10.0), Ok(13.0));
     // one that has them and no MSMassCal.bin, or names a calibration that is not there: no m/z
-    assert_eq!(c.mz(Some(1), Some(0), true, 10.0), Err(Miss::NoRecord));
-    assert_eq!(c.mz(Some(2), None, false, 10.0), Err(Miss::NoDefault));
+    assert_eq!(mz(&c, Some(1), Some(0), true, 10.0), Err(Miss::NoRecord));
+    assert_eq!(mz(&c, Some(2), None, false, 10.0), Err(Miss::NoDefault));
     let mut cal = vec![0u8; MASS_CAL_HEAD];
     cal.extend(10u32.to_le_bytes());
     for v in [1.0f64, 0.0, 0.0, 100.0, 1.0] {
@@ -51,9 +81,9 @@ fn calibration_uses_the_scan_coefficients_and_never_others() {
     // an emptied record (all zeros)
     cal.extend([0u8; 84]);
     let c = Calibration::parse(Some(&cal), Some(xml.as_bytes()));
-    assert_eq!(c.mz(Some(1), Some(0), true, 10.0), Ok(99.0));
-    assert_eq!(c.mz(Some(1), Some(1), true, 10.0), Err(Miss::NoRecord));
-    assert_eq!(c.mz(Some(1), Some(5), true, 10.0), Err(Miss::NoRecord));
+    assert_eq!(mz(&c, Some(1), Some(0), true, 10.0), Ok(99.0));
+    assert_eq!(mz(&c, Some(1), Some(1), true, 10.0), Err(Miss::NoRecord));
+    assert_eq!(mz(&c, Some(1), Some(5), true, 10.0), Err(Miss::NoRecord));
 }
 
 #[test]

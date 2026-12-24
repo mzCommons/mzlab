@@ -19,6 +19,7 @@ use super::scan::ScanRec;
 use super::AgilentD;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::signal_runs::beside_signal;
 
 /// `ScanType` of a QqQ multiple-reaction-monitoring scan and of a Q-TOF product-ion scan.
 pub const SCAN_MRM: i32 = 256;
@@ -100,20 +101,20 @@ impl AgilentD {
                 .with("scan", r.id.to_string())
                 .with("detail", detail)
         };
-        times
-            .iter()
-            .map(|&t| {
-                self.calibration.mz(id, at, own, t).map_err(|m| match m {
-                    // another calibration would shift the masses: a named error, not a guess
-                    Miss::NoRecord => named(format!("scan {}: no record in MSMassCal.bin", r.id)),
-                    Miss::NoDefault => named(format!(
-                        "scan {}: CalibrationID {id:?} not in DefaultMassCal.xml",
-                        r.id
-                    )),
-                    Miss::NotFinite => bad(format!("scan {}: no m/z for the time {t}", r.id)),
-                })
-            })
-            .collect()
+        let miss = |m: Miss| match m {
+            // another calibration would shift the masses: a named error, not a guess
+            Miss::NoRecord => named(format!("scan {}: no record in MSMassCal.bin", r.id)),
+            Miss::NoDefault => named(format!(
+                "scan {}: CalibrationID {id:?} not in DefaultMassCal.xml",
+                r.id
+            )),
+        };
+        if times.is_empty() {
+            return Ok(Vec::new());
+        }
+        let law = self.calibration.law(id, at, own).map_err(miss)?;
+        law.mz(times)
+            .map_err(|t| bad(format!("scan {}: no m/z for the time {t}", r.id)))
     }
 
     /// The points of a scan of an LC/MS run (and of a GC/MS one: the 16-byte layout is read as before). Sorted by m/z.
@@ -253,8 +254,11 @@ impl AgilentD {
             (f64_at(&u, 0), f64_at(&u, 8), y)
         };
         // nine points in ten may be zero: only the ones that stay get an m/z, with the two ends, which the record states (`check_points`)
-        let (times, y): (Vec<f64>, Vec<f64>) = (0..n)
-            .filter(|&i| i == 0 || i + 1 == n || beside_signal(&y, i))
+        let inside = beside_signal(&y).filter(|&i| i > 0 && i + 1 < n);
+        let ends = (n > 1).then(|| n - 1);
+        let (times, y): (Vec<f64>, Vec<f64>) = (0..n.min(1))
+            .chain(inside)
+            .chain(ends)
             .map(|i| (x0 + i as f64 * dx, f64::from(y[i])))
             .unzip();
         Ok((self.to_mz(r, &times)?, y))
@@ -329,20 +333,9 @@ pub(super) fn linear_axis(
     )
 }
 
-/// The point `i` is not zero, or is next to one that is not.
-fn beside_signal<T: PartialEq + Default>(y: &[T], i: usize) -> bool {
-    let zero = T::default();
-    y[i.saturating_sub(1)..(i + 2).min(y.len())]
-        .iter()
-        .any(|v| *v != zero)
-}
-
 /// Like msconvert, a run of zeros of a profile is cut down to the zero on each side of a non-zero point.
 pub(super) fn trim_zeros(x: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    (0..y.len())
-        .filter(|&i| beside_signal(y, i))
-        .map(|i| (x[i], y[i]))
-        .unzip()
+    beside_signal(y).map(|i| (x[i], y[i])).unzip()
 }
 
 /// The points of a centroid block of `8n` bytes: `n` m/z (`f32`), then `n` intensities, `i32` in the QqQ software of 2006 and `f32` in the GC/TQ one. The
