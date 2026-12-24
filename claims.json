@@ -51,6 +51,7 @@
   },
   "LONG-TRACE-AREA": {
     "branch": "claude/project-thread-mfu1xr",
+    "checkout": "229394acce8f4d69bbe22add065a065b",
     "created": 1798118305,
     "expires": 1798147105,
     "lease": 28800,
