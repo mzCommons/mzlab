@@ -8,11 +8,11 @@ permissions:
   actions: read
 jobs:
   probe:
-    runs-on: macos-15-intel
+    runs-on: ${{ matrix.n == 4 && 'macos-latest' || 'macos-15-intel' }}
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3]
+        n: [1, 2, 3, 4]
     timeout-minutes: 60
     env:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -31,7 +31,8 @@ jobs:
           python tools/ci_tool.py tauri-cli --version 2.12.3
           python tools/build_site.py --no-pyodide
       - run: |
-          r="--case release"
+          r="--case release"; if [ ${{ matrix.n }} = 4 ]; then r="--case release --case alone --case builds"; set -- $r; fi
+          if [ ${{ matrix.n }} = 4 ]; then python crates/mzlab-desktop/tests/e2e_selfupdate.py --package "$(ls bundle/macos/*.app.tar.gz)" $r $r $r; exit; fi
           python crates/mzlab-desktop/tests/e2e_selfupdate.py --package "$(ls bundle/macos/*.app.tar.gz)" $r $r $r $r $r $r $r $r $r $r
       - if: always()
         run: ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | grep -i mzlab || true
