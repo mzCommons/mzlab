@@ -21,6 +21,7 @@
   },
   "WIFF-READ-FAST": {
     "branch": "claude/project-thread-5m5cx0",
+    "checkout": "1c86e5cdb45d45a59e38063543a48bc9",
     "created": 1798155012,
     "expires": 1798183812,
     "lease": 28800,
