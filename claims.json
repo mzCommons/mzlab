@@ -1,4 +1,17 @@
 {
+  "APP-LINUX-DOWNLOADS": {
+    "branch": "claude/app-linux-downloads",
+    "created": 1798118107,
+    "expires": 1798146907,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/export_saved.rs",
+      "crates/mzlab-desktop/src/export_saved_app.rs",
+      "crates/mzlab-desktop/src/export_saved_tests.rs"
+    ],
+    "seen": 1798118107
+  },
   "FEATURES-TWIN-COLUMNS": {
     "branch": "claude/features-twin-columns",
     "checkout": "5dfa57323e064edf981d46b6ea7b6c49",
