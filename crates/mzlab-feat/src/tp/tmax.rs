@@ -2,8 +2,8 @@
 //! are the ones of `groups/1` (mean of the replicates at each treated time, `kin_decay::decay` of the parent), so the page shows one half-life per series.
 //! A product with its maximum at the last time of a series is still rising there: its ratio is a lower bound (`mzlab_core::kinetics::tmax`).
 
-use mzlab_core::json::{round, Value};
-use mzlab_core::jsonb::{num, opt, text, Obj};
+use mzlab_core::json::{round, Out, Value};
+use mzlab_core::jsonb::{num, opt, text, write, Obj};
 use mzlab_core::kinetics::tmax::{ratio, summary, Ratio};
 
 use super::*;
@@ -77,7 +77,7 @@ pub(super) fn courses(t: &Aligned, s: &[Sample]) -> Vec<Course> {
 
 /// The object of a row: `{"series":[{"id","t_max","parent_half_life","value","still_rising"}],"n","n_still_rising","median","min","max","at_least"}` of a row, or `null` for the
 /// parent and for a row with no area in the series.
-pub(super) fn row(t: &Aligned, r: usize, courses: &[Course]) -> Value {
+fn row(t: &Aligned, r: usize, courses: &[Course]) -> Value {
     if r == t.tp.parent_row as usize {
         return Value::Null;
     }
@@ -106,4 +106,12 @@ pub(super) fn row(t: &Aligned, r: usize, courses: &[Course]) -> Value {
     }
     let series = Obj::new().put("series", Value::Arr(list));
     summary(&all).map_or(Value::Null, |s| series.extend(s).done())
+}
+
+/// The key `tmax_over_half_life` of a row; nothing when no series has a half-life.
+pub(super) fn row_json(o: &mut Out, t: &Aligned, r: usize, courses: &[Course]) {
+    if !courses.is_empty() {
+        o.raw(",\"tmax_over_half_life\":")
+            .raw(&write(&row(t, r, courses)));
+    }
 }

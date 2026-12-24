@@ -311,11 +311,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         .raw(",\"max_height\":")
         .num(round(max_h, 1));
     o.raw(",\"tmax\":").opt(tmax);
-    if !courses.is_empty() {
-        let v = super::tmax::row(t, r, courses);
-        o.raw(",\"tmax_over_half_life\":")
-            .raw(&mzlab_core::jsonb::write(&v));
-    }
+    super::tmax::row_json(o, t, r, courses);
     o.raw(",\"in_t0\":")
         .raw(if m_t0 > 0.0 { "true" } else { "false" });
     o.raw(",\"in_blank\":")
