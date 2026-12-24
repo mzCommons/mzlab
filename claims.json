@@ -17,5 +17,22 @@
       "docs/agenti/native-reading.md"
     ],
     "seen": 1798132031
+  },
+  "IDX-PEAK-RUNS": {
+    "branch": "claude/idx-peak-runs",
+    "created": 1798132043,
+    "expires": 1798160843,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzidx.rs",
+      "crates/mzlab-core/src/mzidx/runs.rs",
+      "crates/mzlab-core/src/mzidx/runs_tests.rs",
+      "crates/mzlab-core/src/mzidx/start.rs",
+      "crates/mzlab-core/src/mzidx/tests_start.rs",
+      "crates/mzlab-core/src/mzidx_spill.rs",
+      "docs/agenti/mzidx.md"
+    ],
+    "seen": 1798132043
   }
 }
