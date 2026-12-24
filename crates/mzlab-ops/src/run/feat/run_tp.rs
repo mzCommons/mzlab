@@ -399,7 +399,7 @@ fn imported_of(v: &Value, rule_ways: &BTreeSet<String>) -> Vec<Imported> {
 }
 
 /// The hypotheses, the search in the series and the proofs on `table` for the parent `p`; `hypotheses` has to be the `hypotheses/3` of `tp.generate` for this
-/// parent in this polarity, with the bundled rules and the steps, cap, log, filter or imported compounds its own text records (`recorded_params`, `imported_of`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
+/// parent in this polarity, with the bundled rules and the steps, cap, log, filter or imported compounds its own text records (`recorded_params`, `imported_of`). `min_score` is the lowest score of a product (`tp::score`; None: `tp::SCORE_MIN`). `given` is the polarity the plan sets, if it does, else the files' when the detection took both; the recipe takes the polarity that results. `lap(name)` is called after each phase.
 #[allow(clippy::too_many_arguments)]
 pub fn link_evidence<I: ReadAt>(
     rules: &[u8],
@@ -408,7 +408,7 @@ pub fn link_evidence<I: ReadAt>(
     table: &[u8],
     roles: &TpRoles,
     recipe: &mut Recipe,
-    given: Option<f64>,
+    (given, min_score): (Option<f64>, Option<f64>),
     series_of: Series<I>,
     budget: &MemBudget,
     lap: &mut dyn FnMut(&str),
@@ -440,6 +440,11 @@ pub fn link_evidence<I: ReadAt>(
         &imported,
     )?;
     lap("hypotheses");
+    // every run ranks the products: a plan that writes no `min_score` gets the value of the engine, the same in the site, the app and the CLI
+    let ranking = run::Ranking {
+        pieces: Structure::parse(p.structure)?.pieces,
+        min_score: min_score.unwrap_or(mzlab_feat::tp::SCORE_MIN),
+    };
     let mut with_tp = Vec::new();
     run::evidence_sources_to(
         &mut Slice(table),
@@ -453,6 +458,7 @@ pub fn link_evidence<I: ReadAt>(
         Some(RowSources {
             stored: series_of.peaks_again,
             open: series_of.open,
+            ranking: Some(&ranking),
         }),
         &mut with_tp,
     )?;

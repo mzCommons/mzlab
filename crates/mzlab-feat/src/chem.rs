@@ -86,6 +86,7 @@ mod molfile_read;
 #[cfg(feature = "check")]
 pub mod parent_card;
 pub mod peak_atoms;
+mod pieces;
 pub mod positions;
 #[cfg(feature = "check")]
 pub mod proposal;

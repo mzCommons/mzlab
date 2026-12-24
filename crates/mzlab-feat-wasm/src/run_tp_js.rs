@@ -126,7 +126,7 @@ impl LinkEvidence {
 }
 
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
-/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
+/// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity and the lowest score of a product the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
@@ -140,6 +140,7 @@ pub fn tp_link_evidence(
     samples: &str,
     recipe: &str,
     polarity: f64,
+    min_score: f64,
     budget_mb: f64,
     peaks: js_sys::Array,
     index_read: js_sys::Function,
@@ -172,7 +173,10 @@ pub fn tp_link_evidence(
             table,
             &roles,
             &mut recipe,
-            polarity.is_finite().then_some(polarity),
+            (
+                polarity.is_finite().then_some(polarity),
+                min_score.is_finite().then_some(min_score),
+            ),
             Series {
                 indexes: &mut indexes,
                 peaks: &mut hyp_src,

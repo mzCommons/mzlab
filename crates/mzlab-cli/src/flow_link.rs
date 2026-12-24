@@ -109,7 +109,7 @@ pub fn link_bytes(
         table,
         &roles,
         &mut recipe,
-        polarity,
+        (polarity, param(job, "min_score")),
         LinkSeries {
             indexes: &mut ix,
             peaks: &mut stored,

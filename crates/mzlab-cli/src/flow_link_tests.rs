@@ -181,6 +181,7 @@ pub(crate) fn by_hand_with(
         Some(RowSources {
             stored: &mut again,
             open: &mut reopen,
+            ranking: None,
         }),
         &mut with_tp,
     )
