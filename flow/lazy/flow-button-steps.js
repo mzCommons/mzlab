@@ -204,7 +204,7 @@
       view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
-      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card")].filter(Boolean).join(" · "));
+      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card")].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.export.now"));
   }
 

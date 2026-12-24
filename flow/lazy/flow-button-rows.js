@@ -1,13 +1,7 @@
 // @ts-check
-<<<<<<< HEAD
 // The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: list the formulas
 // that fit each signal. Each one is a `--set` line of the step (`flt`, `frm`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
-// filter kept (flt.json) and the formulas of a row (frm.json).
-=======
-// The two switches of the Align step: leave out what the blank also shows, keep what repeats in the QC files. Each one is a `--set` line of the row filter
-// (`flt`, flow/auto_rows.rs): the engine applies the rule or says why a group cannot use it. After the run its view (flt.json) names the rows it kept, and
-// the files of the search for products say what each row is.
->>>>>>> claude/flow-compound-page
+// filter kept (flt.json), the formulas of a row (frm.json), and what the search for products says of it.
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
@@ -74,20 +68,14 @@
     };
   }
 
-  /** The possible formulas of each row, by ID, as formula.ms1 wrote them. @param {any[]} files of the group @returns {Map<string, any>} */
+  /** The possible formulas of a row, as formula.ms1 wrote them. The search for products numbers the rows again: the m/z and the RT say which is which.
+   * @param {any[]} files of the group @returns {(row: any) => any[]} */
   function formulas(files) {
-    const list = files.find(f => f.name === "frm.json");
-    return new Map(list ? JSON.parse(list.text).features.map((/** @type {any} */ f) => [String(f.id), f]) : []);
+    const list = files.find(f => f.name === "frm.json"), all = list ? JSON.parse(list.text).features : [];
+    return row => all.find((/** @type {any} */ f) => same(f, row))?.result?.candidates || [];
   }
-  /** The formulas in an open row: the first five, each with its mass error and its share of the list. @param {HTMLElement} cell @param {any} found */
-  function fits(cell, found) {
-    const all = found?.result?.candidates || [], list = node("ul");
-    if (!found) return;
-    cell.append(U.chem(node("strong"), I18N.t(all.length ? "flow.formulas.title" : "flow.formulas.empty", { ion: found.ion }), { ions: [found.ion] }));
-    for (const c of all.slice(0, 5)) list.append(U.chem(node("li"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: (c.error_ppm > 0 ? "+" : "") + c.error_ppm.toFixed(1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] }));
-    if (all.length) cell.append(list);
-    if (all.length && !found.result.observed.length) cell.append(node("p", I18N.t("flow.formulas.mass")));
-  }
+  /** The same signal in two files of the run. @param {any} a @param {any} b */
+  const same = (a, b) => Math.abs(a.mz - b.mz) < 2e-5 && Math.abs(a.rt - b.rt) < 2e-3;
 
   /** The rows the filter of a run kept, by ID; null when the run had no filter. @param {any[]} files of the group */
   function kept(files) {
@@ -104,13 +92,6 @@
     line.append(text + " ", press);
     return line;
   }
-<<<<<<< HEAD
-  U.rows = {
-    align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
-    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.formulas.legend", IDENTIFY, sets, changed),
-    skipped, kept, hidden, formulas, fits,
-  };
-=======
   /** What the search says of each row: `tp` as tp.link writes it, and `proposal` with the name, the formula, the change from the molecule and the place in the list. At unit resolution the
    * proposals are in a file of their own (tp.dig_lr) and each row takes its best one; at high resolution they are the nodes of the network (tp.network). Returns whether there is such a file.
    * @param {any} doc attrib/1 @param {any[]} files the outputs of the group */
@@ -138,6 +119,9 @@
     doc.parentMissing = dig.parent_ok === false;
     return true;
   }
-  U.rows = { switches, skipped, kept, hidden, proposals };
->>>>>>> claude/flow-compound-page
+  U.rows = {
+    align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
+    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.formulas.legend", IDENTIFY, sets, changed),
+    skipped, kept, hidden, same, formulas, proposals,
+  };
 })();

@@ -153,7 +153,7 @@
 
   /** The other ions of the compound (ionnet/1). Its rows are the ones before the search for products, which numbers them again: the m/z and the RT say which is which. @param {any} r @param {any} d */
   function ionsOf(r, d) {
-    const g = d.family, same = (/** @type {any} */ x, /** @type {any} */ y) => Math.abs(x.mz - y.mz) < 2e-5 && Math.abs(x.rt - y.rt) < 2e-3, at = g ? g.mz?.findIndex((/** @type {number} */ mz, /** @type {number} */ i) => same(r, { mz, rt: g.rt[i] })) ?? -1 : -1;
+    const g = d.family, { same } = U.rows, at = g ? g.mz?.findIndex((/** @type {number} */ mz, /** @type {number} */ i) => same(r, { mz, rt: g.rt[i] })) ?? -1 : -1;
     if (at < 0 || !g.ion[at]) return [];
     return g.group.flatMap((/** @type {number} */ n, /** @type {number} */ i) => {
       const row = n === g.group[at] && i !== at && g.ion[i] && d.doc.rows.find((/** @type {any} */ x) => same(x, { mz: g.mz[i], rt: g.rt[i] }));
@@ -164,7 +164,10 @@
   /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
   function closed(host, r, d) {
     const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
-    more(host, t("formulas"), others.length, others.length ? [items(others)] : []);
+    const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
+      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
+    const list = fits.length ? fits : others;      // the same question: what the user asked for says more
+    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
     const ions = ionsOf(r, d);
     more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);
     if (r.tp !== "parent" && p.net && d.parent) {

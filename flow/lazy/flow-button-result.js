@@ -367,24 +367,8 @@
     const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
-<<<<<<< HEAD
-    /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
-    async function evidence(cell, r, rivals, cells) {
-      if (group?.origin) {
-        cell.append(node("p", I18N.t("flow.import.id", { program: group.origin.program, id: group.origin.ids.get(r.id) ?? "—" })));
-        return measured(cell, r, doc.files, order, cells);
-      }
-      const place = node("div"), names = [{ name: r.name }, ...rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry);
-      cell.append(place);
-      U.rows.fits(cell, formulas.get(String(r.id)));
-      measured(cell, r, doc.files, order, cells);
-      await G.TPLAZY.load("flow-button-traces.js");
-      await U.traces(place, F, { files, samples, unit, table: bytes, row, libraries, search: searched }, r, names);
-    }
-=======
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
-    const about = { F, order, parent, imported: group?.origin, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
->>>>>>> claude/flow-compound-page
+    const about = { F, order, parent, imported: group?.origin, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
