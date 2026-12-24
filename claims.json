@@ -48,5 +48,21 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798118091
+  },
+  "LONG-TRACE-AREA": {
+    "branch": "claude/project-thread-mfu1xr",
+    "created": 1798118305,
+    "expires": 1798147105,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_auto.rs",
+      "crates/mzlab-core/src/peakq_auto_test.rs",
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/tests/long_trace_areas.rs",
+      "crates/mzlab-picchi/src/signal.rs",
+      "docs/agenti/data-integration.md"
+    ],
+    "seen": 1798118305
   }
 }
