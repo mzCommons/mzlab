@@ -23,5 +23,18 @@
       "docs/schemi/steps-tabui-1.json"
     ],
     "seen": 1798108696
+  },
+  "LR-AUTO-SMOOTH-NOISE": {
+    "branch": "claude/lr-smooth-noise",
+    "created": 1798109233,
+    "expires": 1798112833,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs",
+      "docs/agenti/data-integration.md"
+    ],
+    "seen": 1798109233
   }
 }
