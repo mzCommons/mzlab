@@ -37,11 +37,18 @@
     if (!plain && F.fromFiles) Object.assign(out, F.fromFiles(step));
     return out;
   };
-  /** sets a parameter; a value equal to the default (or null) removes it, so the file keeps only the differences @param {any} inst @param {any} step @param {string} name @param {any} value */
-  F.setParam = (inst, step, name, value) => {
+  /** records whether a person gave the value of `name` (the key `user` of the plan, `origin` in the provenance) or the plan did @param {any} inst @param {string} name @param {boolean} [yes] */
+  F.byUser = (inst, name, yes = true) => {
+    const names = (inst.user || []).filter((/** @type {string} */ x) => x !== name).concat(yes ? [name] : []).sort();
+    if (names.length) inst.user = names; else delete inst.user;
+  };
+  /** sets a parameter; a value equal to the default (or null) removes it, so the file keeps only the differences @param {any} inst @param {any} step @param {string} name @param {any} value
+   * @param {boolean} [user] false when a template or a trial writes the value, not the person */
+  F.setParam = (inst, step, name, value, user = true) => {
     const d = F.defaults(inst, step)[name];
     inst.params = inst.params || {};
     if (value == null || JSON.stringify(value) === JSON.stringify(d)) delete inst.params[name]; else inst.params[name] = value;
+    F.byUser(inst, name, user && name in inst.params);
     if (!Object.keys(inst.params).length) delete inst.params;
   };
   /** switching the algorithm drops the parameters it does not declare @param {any} inst @param {any} step @param {string | null} algorithm */
@@ -62,6 +69,8 @@
       if (s.label) o.label = s.label;
       o.in = s.in || {};
       for (const key of ["algorithm", "preset", "params"]) if (s[key] != null && !(key === "params" && !Object.keys(s.params).length)) o[key] = s[key];
+      const user = (Array.isArray(s.user) ? s.user : []).filter((/** @type {string} */ k) => o.params && k in o.params).sort();
+      if (user.length) o.user = user;
       return o;
     });
     return { format: "mzflow/2", program: plan.program, ...(plan.profile ? { profile: plan.profile } : {}), inputs: plan.inputs.map((/** @type {any} */ f) => ({ name: f.name, sha256: f.sha256 || "", ...(f.type ? { type: f.type } : {}), ...(f.facets ? { facets: f.facets } : {}) })), steps };

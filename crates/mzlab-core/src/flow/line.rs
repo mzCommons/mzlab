@@ -98,6 +98,9 @@ pub fn apply_set(plan: &mut Plan, reg: &[Step], set: &str) -> std::result::Resul
                 .ok_or(format!("--set {set}: {text} is not a value of {name}"))?;
             inst.params.retain(|(n, _)| n != name);
             inst.params.push((name.into(), v));
+            if !inst.user.iter().any(|u| u == name) {
+                inst.user.push(name.into());
+            }
         }
     }
     Ok(())

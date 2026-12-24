@@ -27,6 +27,18 @@ const reg = F.registry(["steps-1", "steps-attributio-1", "steps-tabui-1", "steps
   const alone = F.newPlan(); F.addStep(alone, reg, "spectra.match");
   eq(F.findStep(alone, "spectra.match").in.query, "file:input1.spectra");
 }
+// a value set in the form is the person's (`user`), one a template writes is the plan's; taking a value away takes its name away, and the reader keeps the rest
+{
+  const plan = F.basePlan(reg), detect = F.findStep(plan, "features.detect"), step = reg.byId.get("features.detect");
+  F.setParam(detect, step, "floor", 5000); F.setParam(detect, step, "min_points", 9, false);
+  eq(F.exportPlan(plan).steps.find(s => s.id === "detect").user, ["floor"]);
+  eq(F.importText(F.exportText(plan)).plan.steps.find(s => s.id === "detect").user, ["floor"]);
+  F.setParam(detect, step, "floor", 6000, false);
+  eq(detect.user, undefined);
+  F.setParam(detect, step, "floor", 5000); F.setParam(detect, step, "floor", null); F.setParam(detect, step, "min_points", null);
+  eq([detect.user, detect.params], [undefined, undefined]);
+  for (const wrong of ['"floor"', "[1]"]) eq(F.importText(`{"format":"mzflow/2","inputs":[],"steps":[{"id":"a","step":"index.mzidx@1","in":{},"user":${wrong}}]}`).error.key, "err.flow.shape");
+}
 // the fix buttons, pressed until nothing is left to fix, never close a circle nor add a step twice
 {
   F.message = p => p.key;
