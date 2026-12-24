@@ -51,7 +51,7 @@ pub(super) fn draw() -> Step {
         ..Step::core(
             "structure.draw",
             "Draw a structure",
-            "Opens the structure editor (Ketcher, in a sandboxed frame inside the page) so the student draws the parent or a product. A partial structure carries a Δ in a bracket or an attachment on any atom of a ring, which makes it a level 3 candidate and never an identification.",
+            "Opens the structure editor (Ketcher, in a sandboxed frame inside the page) so the student draws the parent or a product. A partial structure carries a Δ in a bracket or an attachment on any atom of a ring, which makes it a level 3 candidate.",
         )
     }
 }
