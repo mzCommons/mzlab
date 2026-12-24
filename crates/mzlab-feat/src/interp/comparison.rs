@@ -3,6 +3,7 @@
 //! parent (equal) or one of its fragments plus the modification (shifted). Intensities are never compared with the infusion (CID against stepped HCD).
 
 use crate::finder_base::similarity::{pair_components, prepare, Components};
+use crate::sortc::SortC;
 
 use super::tree::LibNode;
 
@@ -35,7 +36,7 @@ impl VsParent {
 /// The shifted fragments and the ones of a common neutral loss, m/z ascending.
 pub fn moved(mut shifted: Vec<f64>, losses: &[f64]) -> Vec<f64> {
     shifted.extend_from_slice(losses);
-    shifted.sort_by(f64::total_cmp);
+    shifted.sortc_by(f64::total_cmp);
     shifted
 }
 

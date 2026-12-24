@@ -105,6 +105,7 @@
 
   const FINISHED = ["done", "reused"];
   /** @type {WeakMap<HTMLElement, () => void>} */ const kept = new WeakMap();
+  let heard = false;
   /** the files the steps of a node wrote in this browser, each with a button that saves it, and what the engine noted: with Auto-run nothing else hands them out @param {string[]} ids @returns {HTMLElement} */
   const madeHere = ids => {
     const { el } = F, box = el("div", { class: "fl-meta fl-made", hidden: true });
@@ -119,9 +120,9 @@
       }, `Save ${f.name}`)), ...notes.map(text => el("p", { class: "fl-note", text })));
     };
     kept.set(box, paint); paint();
+    if (!heard) { heard = true; document.addEventListener("flow:live-view", () => { for (const n of document.querySelectorAll(".fl-made")) kept.get(/** @type {HTMLElement} */ (n))?.(); }); }
     return box;
   };
-  document.addEventListener("flow:live-view", () => { for (const n of document.querySelectorAll(".fl-made")) kept.get(/** @type {HTMLElement} */ (n))?.(); });
 
   /** a title inside a sentence: GNPS and MS2 keep their capitals @param {string} s */
   const inside = s => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
