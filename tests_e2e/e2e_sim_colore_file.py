@@ -44,7 +44,9 @@ def one_of_many(pg):
     pg.set_input_files("#pick", [str(f) for f in MANY])
     wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 3", timeout=90000); pg.click("text=Load data"); ready(pg)
     open_kind(pg, "mrm"); P = "E.panels.find(q => q.type === 'mrm')"
-    wait_for_js(pg, f"!!{P} && !!{P}._a && {P}._a.sr.length === 24", timeout=60000)
+    wait_for_js(pg, "E.files.length === 3 && E.pending.length === 0", timeout=60000)
+    pg.evaluate("() => { fileViewDo(() => E.files.forEach(f => { f.vis = true; })); renderFileList(); redrawAll(); }")      # the first file alone is shown at the start
+    wait_for_js(pg, f"!!{P} && !!{P}._a && {P}._trs?.length === 8 && {P}._a.sr.length % 3 === 0", timeout=60000)
     def drawn(n):
         pg.evaluate(f"n => {{ const p = {P}; p.tr = p._trs.slice(0, n).map(t => t.key); ctl(p); draw(p); }}", n)
         wait_for_js(pg, f"{P}._a.sr.length === {3 * n}", timeout=30000)
