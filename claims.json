@@ -65,6 +65,25 @@
     ],
     "seen": 1798076963
   },
+  "SAVED-ROLE-TWICE": {
+    "branch": "claude/closed-layouts",
+    "created": 1798077136,
+    "expires": 1798080736,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "mzlab/web/open-now-raro.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/session-away.js",
+      "mzlab/web/tabs.js",
+      "tests/test_samples.py",
+      "tests_e2e/e2e_carico_lrhr.py",
+      "tests_e2e/e2e_long_session.py"
+    ],
+    "seen": 1798077136
+  },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
     "checkout": "d1caba762bd04cc397605d43b6327744",
