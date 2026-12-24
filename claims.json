@@ -1,4 +1,16 @@
 {
+  "FLOW-ADVANCED-WHILE-OPENING": {
+    "branch": "claude/flow-advanced-opening",
+    "created": 1798094960,
+    "expires": 1798109360,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_one_plan.py"
+    ],
+    "seen": 1798094960
+  },
   "FLOW-METHODS-SHEET-WEB": {
     "branch": "claude/flow-methods-table",
     "checkout": "63735943a36744a7b2b6bc6411350219",
