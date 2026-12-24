@@ -103,6 +103,30 @@
     try { await view.open(host, item); } catch (e) { host.append(el("p", { class: "fl-note", role: "alert", text: `The file could not be read: ${/** @type {any} */ (e) && /** @type {any} */ (e).message || e}` })); }
   };
 
+  const FINISHED = ["done", "reused"];
+  /** @type {WeakMap<HTMLElement, () => void>} */ const kept = new WeakMap();
+  let heard = false;
+  /** the files the steps of a node wrote in this browser, each with a button that saves it, and what the engine noted: with Auto-run nothing else hands them out @param {string[]} ids @returns {HTMLElement} */
+  const madeHere = ids => {
+    const { el } = F, box = el("div", { class: "fl-meta fl-made", hidden: true });
+    const paint = () => {
+      const x = F.live && F.live.state && F.live.state(), over = ids.map(id => F.liveView && F.liveView.node(id)).filter(e => e && FINISHED.includes(e.state));
+      const files = x ? [...x.files.values()].filter((/** @type {any} */ f) => f.text && over.some(e => e.instance === f.id)) : [], notes = over.map(e => e.note).filter(Boolean), key = JSON.stringify([files.map((/** @type {any} */ f) => [f.name, f.text.length]), notes]);
+      if (box.dataset.key === key) return;
+      box.dataset.key = key; box.hidden = !files.length && !notes.length;
+      box.replaceChildren(...files.map((/** @type {any} */ f) => F.btn("export", `Save ${f.name}`, () => {
+        const now = F.live.state()?.files, last = now && [...now.values()].find((/** @type {any} */ y) => y.id === f.id && y.name === f.name);
+        /** @type {any} */ (globalThis).ATTRIBUTIO_CORE.download(f.name, (last || f).text, "text/plain;charset=utf-8");
+      }, `Save ${f.name}`)), ...notes.map(text => el("p", { class: "fl-note", text })));
+    };
+    kept.set(box, paint); paint();
+    if (!heard) { heard = true; document.addEventListener("flow:live-view", () => { for (const n of document.querySelectorAll(".fl-made")) kept.get(/** @type {HTMLElement} */ (n))?.(); }); }
+    return box;
+  };
+
+  /** a title inside a sentence: GNPS and MS2 keep their capitals @param {string} s */
+  const inside = s => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+
   /** the «Results» block of a node: what the last run made, and a file picker for a file made before @param {any} S @param {any} node @returns {HTMLElement | null} */
   F.resultsCard = (S, node) => {
     const { el } = F, mine = /** @type {{id: string, port: any}[]} */ ([]);
@@ -111,7 +135,7 @@
       for (const p of step ? F.ports(step.out) : []) if (F.viewFor(p.type)) mine.push({ id, port: p });
     }
     if (!mine.length) return null;
-    const box = el("div", { class: "fl-results" }, el("h4", { text: "Results" }));
+    const box = el("div", { class: "fl-results" }, el("h4", { text: "Results" }), madeHere(node.ids || []));
     S.results = S.results || {};
     for (const { id, port } of mine) {
       const made = (S.results[id] || []).filter((/** @type {any} */ r) => r.type === port.type);
@@ -131,7 +155,7 @@
         S.results[id] = [...(S.results[id] || []).filter((/** @type {any} */ r) => r.label !== f.name), item];
         F.openResult(item); if (S.redraw) S.redraw();
       } });
-      box.append(pick, F.btn("import", `Open ${port.title} file from disk`, () => pick.click(), `Open ${port.title.toLowerCase()} file…`));
+      box.append(pick, F.btn("import", `Open ${port.title} file from disk`, () => pick.click(), `Open ${inside(port.title)} file…`));
     }
     for (const f of F.extraResults) { const b = f(S, node); if (b) box.append(b); }
     return box;
