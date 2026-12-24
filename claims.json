@@ -37,6 +37,25 @@
     ],
     "seen": 1798109590
   },
+  "TP-DELTA-TEXT": {
+    "branch": "claude/tp-delta-text-7869",
+    "created": 1798109719,
+    "expires": 1798124119,
+    "lease": 14400,
+    "owner": "claude-tp-delta",
+    "paths": [
+      "TP_Mine/tests/rete_fixture.json",
+      "crates/mzlab-feat/src/interp/edit.rs",
+      "crates/mzlab-feat/src/netarcs.rs",
+      "crates/mzlab-feat/src/product_names.rs",
+      "crates/mzlab-feat/tests/interp.rs",
+      "docs/agenti/interp.md",
+      "docs/agenti/network.md",
+      "docs/schemi/interp-1.json",
+      "docs/schemi/rete-1.json"
+    ],
+    "seen": 1798109719
+  },
   "TP-SCHEME-AUTO": {
     "branch": "claude/tp-scheme-auto-1798109590",
     "created": 1798109644,
