@@ -26,6 +26,7 @@
   },
   "LIB-DIMSPEC-MONA": {
     "branch": "claude/project-thread-vctl1t",
+    "checkout": "056964bb5e3b4ec98a44b895432ffef2",
     "created": 1798156178,
     "expires": 1798184978,
     "lease": 28800,
