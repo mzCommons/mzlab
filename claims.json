@@ -18,6 +18,7 @@
   },
   "DOWNLOAD-PACKAGES": {
     "branch": "claude/download-cli-compressed",
+    "checkout": "33383ea2aae54b80b7c7a298b9799532",
     "created": 1798153141,
     "expires": 1798167541,
     "lease": 14400,
