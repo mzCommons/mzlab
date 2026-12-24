@@ -295,7 +295,7 @@ async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCa
   const nat=f.mzlabNat;if(!nat||nat.members[0].gz)return "";if(nat.members.length===1&&/\.mzml$/i.test(nat.members[0].name))return "";const fam=M.famigliaDi(nat.members.map((/** @type {{ name: string }} */ m)=>m.name));if(!fam)return "";
   if(LETT_FORCE&&nat.members.some((/** @type {{ name: string }} */ m)=>/\.d\//i.test(m.name)))return fam;
   // a sample the engine reads is read by the engine, whatever was opened before. Only a pair of a .wiff has the module's answer (`probed`, once per pair: wiffToMzml), and a variant pair (`mod`) is read through the module with nothing to convert
-  return !nat.mod&&nat.probed?.reasons.length>0?fam:""}
+  return !nat.mod&&nat.probed&&nat.probed.reasons.length>0?fam:""}
 // onFile(file, group): called for every file of the batch as soon as it is ready (a file the module does not take at once, a converted one when its conversion ends), so upload0 can read the first sample while the next ones convert
 async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box,/** @type {CaricaRep} */ rep,/** @type {((f: FileCarica, g: any) => void) | undefined} */ onFile,/** @type {AbortSignal | undefined} */ signal){
   const M=window.LETTORI_MOD;if(!M||!files.length)return files;
