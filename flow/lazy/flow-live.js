@@ -28,15 +28,14 @@
 
   /** one request to the scheduler; an `{error_key, params}` reply is thrown @param {string} op @param {any} [body] */
   const raw = async (op, body) => {
-    const r = await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body || {}) }), t = await r.text(), v = t ? JSON.parse(t) : null;
+    const t = await (await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body || {}) })).text(), v = t ? JSON.parse(t) : null;
     if (v && typeof v === "object" && !Array.isArray(v) && v.error_key) throw Object.assign(new Error(v.error_key), { key: v.error_key, params: v.params || {} });
     return v;
   };
   /** a new scheduler for the plan `text` when the engine worker was replaced: the old jobs stop, the states are read from 0, OPFS is found again by plan_key; inside the queue, so `raw` @param {any} x @param {string} text */
   const relive = async (x, text) => {
     for (const key of x.running.keys()) kit().poolIfAny()?.cancelJob(key);
-    for (const m of [x.running, x.memAsk, x.observing, x.keys, x.nodes]) m.clear();
-    for (const s of [x.waitingInput, x.waitingProfile, x.waitingSource, x.allowed]) s.clear();
+    for (const m of [x.running, x.memAsk, x.observing, x.keys, x.nodes, x.waitingInput, x.waitingProfile, x.waitingSource, x.allowed]) m.clear();
     Object.assign(x, { seq: 0, pooled: 0, sent: text }); view()?.clear();
     await raw("new", { plan: JSON.parse(text), registry: x.registry, version: String(G.MZLAB_VERSION || ""), identities: x.ids });
     if (!following || held) await raw("pause");
@@ -82,7 +81,9 @@
     const stato = memory ? "blocked" : WEB[n.state] || "waiting", info = x.info.get(n.instance) || {};
     const note = n.note;
     const ev = { passo: n.instance, stato, via: known ? "browser" : "computer", parte: n.parte || 0, di: n.di || 0, mb: base(inst) === "features.detect" ? x.peak || null : info.mb ?? null, modo: info.modo ?? null, ...(note ? { note } : {}) };
-    const was = x.last.get(n.instance);
+    const was = x.last.get(n.instance), frac = stato === "running" && typeof n.frac === "number" ? n.frac : null;
+    // the part of a file already read moves only the page that waits for the run: the log and the document keep one event for each change of state
+    if (frac !== null) for (const f of x.listeners) f({ ...ev, frac });
     if (was && was.stato === ev.stato && was.parte === ev.parte && was.di === ev.di && was.mb === ev.mb && was.note === ev.note) return;
     // the last file counted before the end, as the runner of a plan has always reported
     if (stato === "done" && was && was.stato === "running" && was.parte < ev.di) { const last = { ...was, parte: ev.di }; x.last.set(n.instance, last); emitWeb(x, last); }

@@ -183,7 +183,9 @@ const SAMPLES = (() => {
     // the old role: a sample at 0 minutes
     if (k === "t0") { k = "sample"; if (!(f.time === 0)) { f.time = 0; f.tconf = true; } }
     f.role = k; f.type = SAMPLES_DOC.BASE[k] || "sample";
-    if (was !== k && !SAMPLES_DOC.TIMED.has(k)) { f.time = null; f.tconf = true; }
+    if (was !== k && !SAMPLES_DOC.TIMED.has(k)) { if (SAMPLES_DOC.TIMED.has(was)) f.kept = f.time; f.time = null; f.tconf = true; }
+    // back to «sample»: the time it had before (ruoli-carica.js does the same for the rows of the table)
+    else if (k === "sample" && !SAMPLES_DOC.TIMED.has(was) && f.time == null && f.kept >= 0) { f.time = f.kept; f.tconf = true; }
     // a negative time belongs to the dark only
     else if (was === "dark" && k !== "dark" && f.time != null && f.time < 0) { f.time = null; f.tconf = true; }
   }
@@ -271,7 +273,7 @@ const SAMPLES = (() => {
   /** the fields of the entries of NB.session set on the files just built (first loading); returns the entries that found their file */
   const restore = list => restoreSamples(files(), Array.isArray(list) ? list : []);
   /** what a file keeps when the list is rebuilt (a file added later) */
-  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
+  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
   return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();

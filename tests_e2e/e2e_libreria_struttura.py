@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parents[1] / "mzlab" / "web"
 
 def exercise(page):
     files = {"/" + name: WEB / name for name in (
-        "libreria-struttura.js", "mol-svg.js", "vendor/openchemlib.js")}
+        "libreria-struttura.js", "solubility-check.js", "mol-svg.js", "vendor/openchemlib.js")}
     unexpected = []
 
     def serve(route):

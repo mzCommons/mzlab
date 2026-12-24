@@ -99,12 +99,7 @@ impl Sessions {
     }
 
     /// Scan `k` of sample `c` with the mobility of its points (`mobility_frames::pack`).
-    #[cfg(any(
-        feature = "aperti",
-        feature = "bruker",
-        feature = "agilent",
-        feature = "uimf"
-    ))]
+    #[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
     pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         mzlab_core::mobility_frames::pack(&mut **self.reader(h)?, c, k)
     }
@@ -160,6 +155,13 @@ impl Sessions {
         Ok(self
             .reader(h)?
             .mzml_header(c)?
+            .map_or_else(|| "null".into(), |t| header_json(&t)))
+    }
+    /// `file_header` with only what the scan table reads (`Reader::table_header`): the header the index builder asks.
+    pub fn table_header(&mut self, h: u32, c: usize) -> Result<String> {
+        Ok(self
+            .reader(h)?
+            .table_header(c)?
             .map_or_else(|| "null".into(), |t| header_json(&t)))
     }
 }
