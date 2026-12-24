@@ -1,4 +1,15 @@
 {
+  "FLOW-TP-SCORE-SHA": {
+    "branch": "claude/flow-tp-score-1798070000",
+    "created": 1798079662,
+    "expires": 1798086862,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests/data/llm/demo/body.sha256"
+    ],
+    "seen": 1798079662
+  },
   "TP-STRUCTURE-LOGP": {
     "branch": "claude/tp-structure-logp-7764",
     "checkout": "e084689f87384178972c700c0806f7ac",
