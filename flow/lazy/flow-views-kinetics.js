@@ -47,7 +47,8 @@
     const head = f.model === "formation_decay"
       ? T("flow.kin.fitFd", { id: f.id, series: f.series, k1: p4(f.k1), src: f.k1_source, k2: p4(f.k2), lo: p4(ci[0]), hi: p4(ci[1]), tmax: fx(f.t_max, 1), r2, n })
       : T("flow.kin.fit", { id: f.id, series: f.series, k: p4(f.k), lo: p4(ci[0]), hi: p4(ci[1]), half: fx(f.half_life, 2), r2, n });
-    const more = [f.note ? word(NOTE, f.note) : "", f.reliable === false ? T("flow.kin.unreliable") : ""].filter(Boolean);
+    const ratio = f.tmax_over_half_life;
+    const more = [ratio === null || ratio === undefined ? "" : T(f.still_rising ? "flow.kin.halvesMin" : "flow.kin.halves", { n: fx(ratio, 2) }), f.note ? word(NOTE, f.note) : "", f.reliable === false ? T("flow.kin.unreliable") : ""].filter(Boolean);
     return more.length ? `${head}; ${more.join("; ")}` : head;
   };
 
@@ -154,6 +155,10 @@
     if (w.length) host.append(el("ul", { class: "fl-note", "aria-label": T("flow.kin.warnings"), "data-kin": "warnings" }, ...w.map(k => el("li", { text: F.message ? F.message({ key: k, params: {} }) : k }))));
     legend(host);
     for (const p of r.panels) chart(host, p, !!uv.wired);
+    const made = /** @type {any[]} */ (doc.products || []), at = (/** @type {any} */ v, /** @type {string} */ k) => !v ? "" : `${v.at_least.includes(k) ? "≥ " : ""}${fx(v[k], 2)}`;
+    if (made.length) F.drawTable(host, { caption: T("flow.kin.products"), label: T("flow.kin.products"),
+      head: [T("flow.kin.col.product"), T("flow.kin.col.median"), T("flow.kin.col.min"), T("flow.kin.col.max"), T("flow.kin.col.nSeries"), T("flow.kin.col.rising")],
+      rows: made.map(x => { const v = x.tmax_over_half_life; return [x.id, at(v, "median"), at(v, "min"), at(v, "max"), `${v ? v.n : 0} / ${x.n_series}`, v ? String(v.n_still_rising) : ""]; }) });
     F.drawTable(host, { caption: T("flow.kin.files", { label }), label: T("flow.kin.files", { label }),
       head: [T("flow.kin.col.file"), T("flow.kin.col.kind"), T("flow.kin.col.series"), T("flow.kin.col.time"), T("flow.kin.col.uvArea"), T("flow.kin.col.factor"), T("flow.kin.col.uvOff"), T("flow.kin.col.used"), T("flow.kin.col.reason")],
       rows: r.files.map((/** @type {any} */ f) => [f.file, f.kind, f.series, fx(f.time_min, 2), sig(f.uv_area), fx(f.factor, 3), T(f.uv_off ? "flow.kin.yes" : "flow.kin.no"), T(f.used ? "flow.kin.yes" : "flow.kin.no"), f.reason ? word(WHY, f.reason) : ""]) });

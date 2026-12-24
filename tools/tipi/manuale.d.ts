@@ -47,6 +47,9 @@ type LibMem = LibSync & { blob(): Blob };
 type LibPkg = { transport?: { format: string, size: number, sha256: string, pieces: LibPiece[] }, id: string, version: string, sha256: string, size: number, pieces: LibPiece[], reader_min?: number, spectra?: number, peaks?: number, polarity?: number, index?: string, full?: { size: number, sha256: string } };  // an entry of the catalog (`index: "rebuild"`: slim download, `full` = the file once the index is added)
 type LibCatalog = { format: string, libraries: LibPkg[], external?: { id: string, url: string }[], sources?: { id: string, mode: string }[] };
 type LibErr = Error & { key: string, params: Record<string, unknown> };
+type LibComplete = (dir: LibDir, rel: string, pkg: LibPkg, lenient?: boolean, onFrac?: (f: number) => void) => Promise<void>;
+type LibNetJob = { fetchFn: LibFetch, base: string, list: LibPiece[], signal?: AbortSignal, kept: (i: number) => Promise<boolean>, save: (i: number, b: Uint8Array<ArrayBuffer>) => Promise<unknown>, onBytes: (bytes: number, done: number, waiting: boolean) => void };
+type LibNet = { fetchPiece: (f: LibFetch, url: string, pc: LibPiece, signal?: AbortSignal, onBytes?: (n: number, waiting?: boolean) => void) => Promise<Uint8Array<ArrayBuffer>>, fetchAll: (o: LibNetJob) => Promise<void>, sha256: (b: Uint8Array<ArrayBuffer>) => Promise<string> };
 type LibFetch = (url: string, opts?: RequestInit) => Promise<Response>;
 // File System Access API members the bundled libs do not have (libreria-cartella.js reads and writes the folders with them).
 interface FileSystemFileHandle { move(name: string): Promise<void>; move(dir: FileSystemDirectoryHandle, name: string): Promise<void>; createSyncAccessHandle(): Promise<FileSystemSyncAccessHandle> }

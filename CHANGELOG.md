@@ -41,6 +41,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
+- **When a transformation product peaks, in half-lives of the parent**: the table of the products, the report and the kinetics of Flow show the time of the maximum divided by the half-life of the parent, with median and range over the series. A product still rising at the last time is shown as a minimum (≥). New command `table products`.
 - **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.
 - **Shimadzu LCMS-IT-TOF** `.lcd` files open on the site, in the app and in the CLI: MS and MS2 profiles of both polarities, with precursors, and the UV spectra when the file has them. The m/z come from the tuning stored in the file. MS3 has not been tried on a real file.
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
