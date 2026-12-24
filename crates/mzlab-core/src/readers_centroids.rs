@@ -299,7 +299,7 @@ impl Reader for Centroidato {
         self.l.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize) -> Result<()> { self.l.decoded_elsewhere(c) }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.l.decoded_elsewhere(c, k, s) }
     #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.l.listing() }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {
