@@ -133,6 +133,7 @@
   },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
+    "checkout": "d1caba762bd04cc397605d43b6327744",
     "created": 1798080280,
     "expires": 1798094680,
     "lease": 14400,
