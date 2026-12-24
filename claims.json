@@ -1,4 +1,16 @@
 {
+  "APP-MAC-ABORT": {
+    "branch": "claude/app-front-release",
+    "created": 1798097216,
+    "expires": 1798126016,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
+      "crates/mzlab-desktop/tests/selfupdate_places.py"
+    ],
+    "seen": 1798097216
+  },
   "TP-PROCESS-PRESETS": {
     "branch": "claude/flow-tp-process-preset",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
