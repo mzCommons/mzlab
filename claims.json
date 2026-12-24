@@ -1,4 +1,17 @@
 {
+  "FLOW-TP-THRESHOLD": {
+    "branch": "claude/flow-tp-threshold",
+    "created": 1798081351,
+    "expires": 1798095751,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_tests.rs",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798081351
+  },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/flow-wait-drawing",
     "created": 1798079847,
