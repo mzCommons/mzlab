@@ -44,6 +44,7 @@
   },
   "PAGE-ONE-VERSION": {
     "branch": "claude/page-one-version",
+    "checkout": "b39db794205e405e8d021b4a8b43b2aa",
     "created": 1798085617,
     "expires": 1798100017,
     "lease": 14400,
