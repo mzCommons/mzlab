@@ -24,6 +24,18 @@
     ],
     "seen": 1798155769
   },
+  "LIB-DIMSPEC-MONA": {
+    "branch": "claude/project-thread-vctl1t",
+    "created": 1798156178,
+    "expires": 1798184978,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/library-sources.md",
+      "tools/librerie_catalogo.json"
+    ],
+    "seen": 1798156178
+  },
   "SEC-DRAW-FRAME-ORIGIN": {
     "branch": "claude/draw-frame-policy-4860",
     "checkout": "c89555777ae64f26a5b12f0b9b87c197",
