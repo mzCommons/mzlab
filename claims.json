@@ -1,6 +1,7 @@
 {
   "TP-FUKUI-DOCS": {
     "branch": "claude/tp-fukui-sites-7765",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798084827,
     "expires": 1798099227,
     "lease": 14400,
