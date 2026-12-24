@@ -38,6 +38,7 @@
   },
   "WIFF-DECODE-THREADS": {
     "branch": "claude/wiff-decode-threads",
+    "checkout": "e5b0f3f9fef247388c476f1ad4f9c595",
     "created": 1798132304,
     "expires": 1798161104,
     "lease": 28800,
