@@ -1,7 +1,5 @@
 {
   "flow.rows.card": "Card of the step Align after the run, second line; {n} = the signals the rules of the step took out of the table.",
   "flow.rows.left": "Above the table of the results, before the button flow.rows.show; {n} = the signals the rules of the step Align took out.",
-  "flow.formulas.title": "Open row of the results, above the list of candidate formulas; {ion} = the ion they were searched as, for example [M+H]+.",
-  "flow.formulas.empty": "Open row of the results: the search gave no candidate formula; {ion} = the ion it was searched as.",
   "flow.formulas.one": "One candidate of the list; {formula} = the neutral formula, {ppm} = the signed mass error, {share} = its part of the score of the whole list, in percent."
 }

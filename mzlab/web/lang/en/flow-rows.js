@@ -15,8 +15,5 @@ I18N.add("en", {
   "flow.formulas.list": "List the formulas that fit each signal",
   "flow.formulas.unit": "ppm, or less, from the measured mass",
   "flow.formulas.none": "This needs accurate-mass files.",
-  "flow.formulas.title": "Possible formulas, as {ion}",
-  "flow.formulas.empty": "No formula fits as {ion}",
-  "flow.formulas.one": "{formula}, {ppm} ppm, {share} % of the score",
-  "flow.formulas.mass": "From the mass only: this signal has no isotope pattern."
+  "flow.formulas.one": "{formula}, {ppm} ppm, {share} % of the score"
 });

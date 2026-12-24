@@ -1,0 +1,137 @@
+// @ts-check
+// The figures of the page of one compound (flow-button-compound.js): the chromatogram of every sample, the area over time, the isotopes and the MS2 against the one of the molecule.
+// Each one is drawn at the width of its box, so its text keeps one size, and again when the width changes. The numbers come from the engine; nothing is computed here but the places.
+(() => {
+  "use strict";
+  const U = /** @type {any} */ (window).QTOOLS.guided;
+  const NS = "http://www.w3.org/2000/svg", GAP = 12, BOTTOM = 34;
+  /** Fragments that moved with the change of the molecule. */
+  const MOVED = "var(--flow-moved)";
+  /** @param {string} tag @param {Record<string, string | number>} at @param {string} [text] */
+  function el(tag, at, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(typeof v === "number" ? Number(v.toFixed(2)) : v));
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  /** 2.0E+06 @param {number} v */
+  const sci = v => v ? v.toExponential(1).replace(/e([+-])(\d)$/, "E$10$2").replace("e", "E") : "0";
+  /** Round values from `from` to `to`, about `n` of them. @param {number} from @param {number} to @param {number} n */
+  function ticks(from, to, n) {
+    const raw = (to - from) / n || 1, unit = 10 ** Math.floor(Math.log10(raw)), step = unit * ([1, 2, 5].find(k => k * unit >= raw * .99) || 10), out = [];
+    for (let k = Math.ceil(from / step - 1e-9); k * step <= to + step * 1e-6; k++) out.push(Number((k * step).toPrecision(10)));
+    return out;
+  }
+  /** An empty plot with its axes. @param {{ w: number, h: number, left: number, x: number[], y: number[], xs: number[], ys?: number[], unit?: string, xText?: (v: number) => string, yText?: (v: number) => string, label: string }} o */
+  function plot({ w, h, left, x, y, xs, ys = [], unit, xText = String, yText = String, label }) {
+    const svg = el("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label });
+    const X = (/** @type {number} */ v) => left + (v - x[0]) / (x[1] - x[0] || 1) * (w - left - GAP), Y = (/** @type {number} */ v) => h - BOTTOM - (v - y[0]) / (y[1] - y[0] || 1) * (h - GAP - BOTTOM);
+    for (const v of ys) svg.append(el("path", { d: `M${left} ${Y(v).toFixed(1)}H${w - GAP}`, class: "grid" }), el("text", { x: left - 7, y: Y(v) + 4, "text-anchor": "end" }, yText(v)));
+    svg.append(el("path", { d: `M${left} ${h - BOTTOM}H${w - GAP}`, class: "axis" }));
+    for (const v of xs) svg.append(el("text", { x: X(v), y: h - BOTTOM + 15, "text-anchor": "middle" }, xText(v)));
+    if (unit) svg.append(el("text", { x: w - GAP, y: h - 4, "text-anchor": "end" }, unit));
+    return { svg, X, Y };
+  }
+  const line = (/** @type {number[][]} */ points, /** @type {string} */ colour, more = {}) => el("polyline", { points: points.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), stroke: colour, class: "line", ...more });
+
+  /** The signal of the row in every sample, with the edges of its peak. @param {number} w @param {number} h @param {{ name: string, colour: string, rt: number[], y: number[] }[]} traces @param {{ apexRt: number | null, lo: number | null, hi: number | null }} peak */
+  function signal(w, h, traces, peak) {
+    const all = traces.filter(t => t.rt.length > 1), from = Math.min(...all.map(t => t.rt[0])), to = Math.max(...all.map(t => t.rt[t.rt.length - 1])), top = Math.max(1, ...all.map(t => t.y.reduce((a, v) => Math.max(a, v), 0)));
+    const said = [peak.apexRt != null && I18N.t("flow.one.chart.apex", { rt: peak.apexRt.toFixed(2) }), peak.lo != null && peak.hi != null && I18N.t("flow.one.chart.edges", { from: peak.lo.toFixed(2), to: peak.hi.toFixed(2) })].filter(Boolean).join(", ");
+    const { svg, X, Y } = plot({ w, h, left: 62, x: [from, to], y: [0, top * 1.14], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
+    if (peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
+    for (const t of all) { const drawn = line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour); drawn.append(el("title", {}, t.name)); svg.append(drawn); }
+    return svg;
+  }
+
+  /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
+   * @param {number} w @param {number} h @param {{ time: number, area: number, parent?: number | null }[]} points @param {number | null} parentTop @param {string} [unit] of the times */
+  function overTime(w, h, points, parentTop, unit = "min") {
+    const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
+    // times too close to be written side by side keep the first one
+    const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
+    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    const most = Math.max(...points.map(p => p.parent ?? 0));
+    if (most > 0) svg.append(line(points.map(p => [X(p.time), Y((p.parent ?? 0) / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
+    svg.append(line(points.map(p => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
+    for (const p of points) svg.append(el("circle", { cx: X(p.time), cy: Y(share(p.area)), r: 3.2, fill: "var(--accent)" }));
+    return svg;
+  }
+
+  /** Measured and expected isotopes of a formula. @param {number} w @param {number} h @param {any[]} sticks of iso-fit/1 */
+  function isotopes(w, h, sticks) {
+    const name = (/** @type {number} */ k) => k ? "M+" + k : "M", rows = sticks.map(s => ({ at: s.off, seen: s.found ? s.rel_obs : 0, due: s.rel_theo })), last = rows[rows.length - 1].at;
+    const { svg, X, Y } = plot({ w, h, left: 8, x: [-.6, last + .6], y: [0, 112], xs: rows.map(r => r.at), xText: name, label: I18N.t("flow.one.isotopes") + ": " + rows.map(r => I18N.t("flow.one.chart.isotope", { name: name(r.at), seen: r.seen.toFixed(1), due: r.due.toFixed(1) })).join(", ") });
+    for (const r of rows) {
+      const bar = (/** @type {number} */ v, /** @type {number} */ dx, /** @type {string} */ cls) => svg.append(el("rect", { x: X(r.at) + dx, y: Y(v), width: 14, height: Math.max(1, Y(0) - Y(v)), class: cls }));
+      bar(r.seen, -16, "seen");
+      bar(r.due, 2, "due");
+      if (r.at) svg.append(el("text", { x: X(r.at), y: Y(Math.max(r.seen, r.due)) - 7, "text-anchor": "middle", class: "said" }, r.seen.toFixed(1) + " / " + r.due.toFixed(1) + "%"));
+    }
+    return svg;
+  }
+
+  /** The highest peaks get their m/z, when there is room. @param {any} svg @param {{ x: number, y: number, mz: number, high: number, loud: boolean }[]} peaks @param {number} digits @param {number} side 1 above, -1 below */
+  function names(svg, peaks, digits, side) {
+    const used = /** @type {number[]} */ ([]);
+    for (const p of peaks.filter(q => q.high > .02).sort((a, b) => Number(b.loud) - Number(a.loud) || b.high - a.high).slice(0, 40)) {
+      if (used.length > 7 || used.some(x => Math.abs(x - p.x) < 8 * digits + 24)) continue;
+      used.push(p.x);
+      svg.append(el("text", { x: p.x, y: p.y - side * 5 + (side < 0 ? 8 : 0), "text-anchor": "middle", class: "said" }, p.mz.toFixed(digits)));
+    }
+  }
+  /** The MS2 of the row above and the one of the molecule below; the heights are square roots, so the small fragments show. Without the molecule the spectrum stands alone.
+   * @param {number} w @param {number} h @param {any} own {mz, y} @param {any} parent {mz, y} or null @param {{ equal: number[], shifted: number[], by: number } | null} shared @param {number} digits @param {string[]} titles */
+  function spectrum(w, h, own, parent, shared, digits, titles) {
+    const all = [...own.mz, ...(parent ? parent.mz : [])], from = Math.min(...all), to = Math.max(...all), pad = (to - from) * .04 || 1, floor = h - BOTTOM, middle = parent ? floor / 2 : floor, tall = middle - 30;
+    const { svg, X } = plot({ w, h, left: 14, x: [from - pad, to + pad], y: [0, 1], xs: ticks(from, to, w / 110), unit: "m/z", label: titles.join(", ") });
+    const near = (/** @type {number} */ m, /** @type {number[]} */ list) => list.some(v => Math.abs(v - m) < (digits > 1 ? .005 : .3));
+    /** @param {any} s @param {number} side */
+    const draw = (s, side) => {
+      const top = s.y.reduce((/** @type {number} */ a, /** @type {number} */ v) => Math.max(a, v), 0) || 1, peaks = [];
+      for (const [i, mz] of s.mz.entries()) {
+        const high = s.y[i] / top;
+        if (high < .002) continue;
+        const moved = !!shared && near(side > 0 ? mz : mz + shared.by, shared.shifted), equal = !!shared && near(mz, shared.equal), y = middle - side * Math.sqrt(high) * tall, loud = moved || equal;
+        svg.append(el("path", { d: `M${X(mz).toFixed(1)} ${middle}V${y.toFixed(1)}`, stroke: moved ? MOVED : equal || !shared ? "var(--accent)" : "var(--muted)", "stroke-width": loud ? 2 : 1.2, class: loud || !shared ? "peak" : "peak quiet" }));
+        peaks.push({ x: X(mz), y, mz, high, loud });
+      }
+      names(svg, peaks, digits, side);
+    };
+    draw(own, 1);
+    if (parent) {
+      draw(parent, -1);
+      svg.append(el("path", { d: `M14 ${middle}H${w - GAP}`, class: "axis" }), el("text", { x: w - GAP, y: floor - 6, "text-anchor": "end" }, titles[1]));
+    }
+    return svg;
+  }
+
+  /** A box that holds a figure as wide as itself. @param {(w: number) => Node} draw */
+  function fluid(draw) {
+    const box = document.createElement("div");
+    let last = 0;
+    box.className = "flow-figure";
+    new ResizeObserver(() => { const w = Math.floor(box.clientWidth); if (w > 60 && w !== last) { last = w; box.replaceChildren(draw(w)); } }).observe(box);
+    return box;
+  }
+  /** A figure as a PNG at twice its size, with the colours it has on the page. @param {SVGElement} svg @returns {Promise<Blob>} */
+  async function png(svg) {
+    const copy = /** @type {SVGElement} */ (svg.cloneNode(true)), from = [svg, ...svg.querySelectorAll("*")], to = [copy, ...copy.querySelectorAll("*")];
+    for (const [i, e] of from.entries()) { const s = getComputedStyle(e); for (const p of ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-size", "font-family", "font-weight", "text-anchor"]) /** @type {SVGElement} */ (to[i]).style.setProperty(p, s.getPropertyValue(p)); }
+    const { width, height } = svg.getBoundingClientRect(), image = new Image(), canvas = document.createElement("canvas"), g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+    copy.setAttribute("xmlns", NS);
+    copy.setAttribute("width", String(width));
+    copy.setAttribute("height", String(height));
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+    await image.decode();
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    let back = /** @type {Element | null} */ (svg), colour = "";
+    while (back && (!colour || /^(transparent|rgba\(0, 0, 0, 0\))$/.test(colour))) { colour = getComputedStyle(back).backgroundColor; back = back.parentElement; }
+    g.fillStyle = colour;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error("png")), "image/png"));
+  }
+  U.figures = { signal, overTime, isotopes, spectrum, fluid, png };
+})();

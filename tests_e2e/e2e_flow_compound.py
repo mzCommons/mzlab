@@ -1,0 +1,98 @@
+"""The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structure
+shows where a product changed, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
+Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
+# covers: flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+
+if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
+    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm"); sys.exit(0)
+
+tmp = Path(tempfile.mkdtemp(prefix="flow_compound_"))
+site = tmp / "site"
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from lib_sito import add_wasm; add_wasm(site)
+from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
+
+PORT = lib.free_port()
+srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+errs = []
+URL = f"http://127.0.0.1:{PORT}/"
+for _ in range(100):
+    try: urllib.request.urlopen(URL, timeout=2); break
+    except OSError: threading.Event().wait(0.2)
+
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce", permissions=["clipboard-read", "clipboard-write"]).new_page(); pg.set_default_timeout(120000)
+        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
+        pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+        one, table = pg.locator("#flow-review .flow-one"), pg.locator("#flow-review .flow-table")
+        copied = lambda: pg.evaluate("navigator.clipboard.read().then(async all => { const out = {}; for (const i of all) for (const t of i.types) { const b = await i.getType(t); out[t] = t.startsWith('text') ? await b.text() : b.size; } return out; })")
+        def press(name):
+            said = one.get_by_text("Copied", exact=True); expect(said).to_have_count(0)   # the word of the copy before
+            one.get_by_role("button", name=name, exact=True).first.click(); expect(said).to_be_visible(); return copied()
+        def read():
+            expect(one.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
+
+        def named():
+            pg.goto(URL); pg.wait_for_selector("#drop", state="attached")
+            pg.set_input_files("#pick", [str(ROOT / "mzlab" / "web" / "esempi" / n) for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")])
+            pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2"); pg.locator("#flow-start").click()
+            go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000); go.click()
+            expect(table.locator("tbody tr").first).to_be_visible(timeout=120000)
+            first = table.locator("tbody tr[data-uid]").first.locator("td:first-child"); expect(first).to_contain_text("timolol, C13H24N4O3S"); expect(first).to_contain_text("Molecule")
+            expect(table.get_by_role("columnheader", name="Trend, 0 to 10 min")).to_be_visible()
+            assert table.get_by_role("button", name=re.compile("^TP ")).count() >= 3
+        step("the table: the molecule has its name, each product its own, the trend has the times with their unit", named)
+
+        def product():
+            table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
+            title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
+            facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
+            expect(one.locator(".flow-ms2 svg[aria-label]")).to_be_visible(timeout=60000); expect(one.locator(".flow-zone svg")).to_be_visible(timeout=60000)
+            for title in ("Chromatogram", "MS²", "Where it changed", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
+            assert one.locator(".flow-zone svg, .flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time: rises").count() == 1
+            text = one.inner_text()
+            for once in ("333.15", "15.99", "Hydroxylation", "Reaction"): assert text.count(once) == 1, (once, text.count(once))
+            for never in ("HRMS-", "Row ID", "undefined", "null", "NaN", " · "): assert never not in text, never
+        step("a product: its change, its spectrum, its structure and its areas, each datum once", product)
+
+        def copies():
+            whole = press("Copy")["text/plain"]; assert whole.startswith("Name\tTP 333\n") and "From the parent\t+O, +15.99" in whole, whole
+            assert press("Copy m/z")["text/plain"].startswith("333.15")
+            rows = press("Copy table")["text/plain"].split("\n"); assert rows[0] == "Sample\tArea\tOf parent" and len(rows) == 3 and rows[2].startswith("10\u00a0min\t"), rows
+            assert press("Copy figure")["image/png"] > 5000
+        step("the copies: the compound, its m/z, the table of the areas, a figure", copies)
+
+        def along():
+            place = one.locator(".flow-nav"); before = place.inner_text()
+            one.get_by_role("button", name="Previous compound").click(); read(); assert place.inner_text() != before and one.get_by_role("heading", level=2).inner_text() != "TP 333"
+            after = one.get_by_role("button", name="Next compound"); after.focus(); pg.keyboard.press("Enter"); read(); expect(after).to_be_focused(); expect(one.get_by_role("heading", level=2)).to_have_text("TP 333")
+            for w, h in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
+                pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+            pg.set_viewport_size({"width": 1280, "height": 800})
+        step("the arrows go along the table; nothing is cut on a desktop, a tablet and a phone", along)
+
+        def data():
+            one.get_by_role("button", name="Open in Data").click()
+            pg.wait_for_function("S.view === 'data' && E.panels.some(p => p.type === 'xic' && p._a)", timeout=60000); lib.hold(pg, 1500)   # past the moment when the page goes to the block of a file
+            seen, files = pg.evaluate("(() => { const p = E.panels.filter(q => q.type === 'xic').at(-1), r = p.el.getBoundingClientRect(); return [r.top < innerHeight - 100 && r.bottom > 100, plotFiles(p).length]; })()"); assert seen and files == 2, (seen, files)
+            pg.locator('#nav button[data-v="flow"]').click(); expect(one).to_be_visible()
+            one.get_by_role("button", name="Results").click(); expect(one).to_have_count(0); assert pg.evaluate("document.activeElement.textContent").startswith("TP 333")
+        step("Open in Data shows the XIC of every file; Results goes back to the row", data)
+        b.close()
+finally: srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
+for name, state in steps: print(f"{state:4} {name}")
+print("page errors:", errs or "none")
+sys.exit(1 if errs or any(s != "ok" for _, s in steps) else 0)

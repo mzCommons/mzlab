@@ -65,11 +65,7 @@ fn err_id(line: usize, id: &str, key: &str, field: &str, value: &str) -> Value {
 pub(super) fn route(csv: &str, name: &str) -> Result<String> {
     let (mut items, mut errors): (Vec<Value>, Vec<Value>) = (Vec::new(), Vec::new());
     let mut seen = std::collections::BTreeSet::new();
-    let mut rows = csv
-        .trim_start_matches('\u{feff}')
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim_end_matches('\r')))
+    let mut rows = crate::csv_safe::records(csv.trim_start_matches('\u{feff}'))
         .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     if let Some((hl, h)) = rows.next() {
         let sep = separator(h);

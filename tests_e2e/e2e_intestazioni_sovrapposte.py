@@ -46,7 +46,7 @@ def mrm(size, touch):
         wait_for_js(q, "!!document.querySelector('.pnl.mrm canvas') && E.panels.some(p => p.type === 'mrm' && p._a)", 60000)
         q.evaluate("E.files.forEach(f => f.vis = true); syncBrowse(); redrawAll()"); ready(q)
         bad = settled(q); assert not bad, (size, "before integrating", bad)
-        # automatic integration: a click on the peak (14.3 of 20 min) with the tool on; its tools (target file, clear, table) then appear in the bar
+        # automatic integration: a click on the peak (14.3 of 20 min) with the tool on; its tools (target file, table) then appear in the bar
         bar(q, ".pnl.mrm", "iauto"); frames(q, 2)
         b = q.locator(".pnl.mrm canvas").first.bounding_box()
         for f in (0.72, 0.71, 0.70, 0.69):
@@ -54,9 +54,9 @@ def mrm(size, touch):
             # the engine answers from a worker, loaded at the first click: wait for the window it makes, not for a number of frames
             try: wait_for_js(q, "E.panels.some(p => p.type === 'mrm' && p.ints.length)", 8000); frames(q, 3)
             except Exception: continue
-            if bar_loc(q, ".pnl.mrm", "iclr").is_visible(): break
-        assert bar_loc(q, ".pnl.mrm", "iclr").is_visible(), (size, "no integration")
-        assert not q.evaluate("!!document.querySelector('.pnl.mrm .hd [data-a=iclr], .pnl.mrm .hd [data-a=iauto]')"), (size, "tool buttons are not in the header")
+            break
+        assert q.evaluate("E.panels.some(p => p.type === 'mrm' && p.ints.length)"), (size, "no integration")
+        assert not q.evaluate("!!document.querySelector('.pnl.mrm .hd [data-a=iall], .pnl.mrm .hd [data-a=iauto]')"), (size, "tool buttons are not in the header")
         bad = settled(q); assert not bad, (size, "after integrating", bad)
     finally:
         q.context.close()

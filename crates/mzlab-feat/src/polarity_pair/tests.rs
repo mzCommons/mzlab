@@ -237,3 +237,12 @@ fn an_id_with_a_carriage_return_is_quoted_in_the_csv() {
     assert_eq!(super::report::cell("a\rb"), "\"a\rb\"");
     assert_eq!(super::report::cell("plain"), "plain");
 }
+
+/// The ids of a table that mzLab wrote: no `'` of the formula guard, quotes and line breaks kept.
+#[test]
+fn the_ids_of_our_own_table_come_back_as_they_were() {
+    let t = "id,mz,rt\n'=a1,300.1,5\n\"b \"\"x\"\"\n2\",301.1,6\n";
+    let rows = super::table::read("pos", t).unwrap();
+    let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["=a1", "b \"x\"\n2"]);
+}

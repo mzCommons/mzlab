@@ -222,7 +222,9 @@ fn new_group(
     let masse = masses(">");
     let mut label = apex(s.level.max(1));
     if s.level >= 2 && !path.is_empty() {
-        label += &format!(" {}", masses("→"));
+        // an MS2 has one isolation: its masses were isolated together, they are not steps
+        let together = s.level == 2 && path.windows(2).any(|w| w[0] != w[1]);
+        label += &format!(" {}", masses(if together { "+" } else { "→" }));
     }
     if s.level >= 2 && !act.is_empty() {
         label += &format!(

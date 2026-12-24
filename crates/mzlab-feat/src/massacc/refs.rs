@@ -49,7 +49,8 @@ fn bad(line: usize, message: &str) -> Error {
 
 /// The ions of the lab list (`{"lists":[{"items":[{"name","adduct","formula","z","mz","pol"}]}]}`), in the order of the file.
 /// A list marked `"background": false` (target compounds such as pesticides, absent from a clean run) or `"calibration": false` (the other background lists, for matching only) gives no reference ions.
-/// An ion marked `"predicted": true` (an adduct computed from the formula, not observed in a paper) is for matching only too.
+/// An ion marked `"predicted": true` (an adduct computed from the formula, not observed in a paper) is for matching only too, and so is one with more than one charge: the
+/// series of doubly charged PEG and PPG are computed down to molecules too small for two charges, and what is found at their m/z is another ion.
 pub fn background(json: &[u8]) -> Result<Vec<RefIon>> {
     let doc = parse(json)?;
     let mut out = Vec::new();
@@ -60,16 +61,17 @@ pub fn background(json: &[u8]) -> Result<Vec<RefIon>> {
             continue;
         }
         for it in list.get("items").map_or(&[][..], Value::arr) {
-            if it.get("predicted").and_then(Value::bool) == Some(true) {
+            let single = it.get("z").and_then(Value::f64) == Some(1.0);
+            if !single || it.get("predicted").and_then(Value::bool) == Some(true) {
                 continue;
             }
             let text = |k: &str| it.get(k).and_then(Value::str).unwrap_or("");
             let (adduct, listed) = (text("adduct"), it.get("mz").and_then(Value::f64));
             let pol = it.get("pol").and_then(Value::f64).unwrap_or(0.0) as i8;
             // an item of a series (PEG, PPG, Triton: «C2H4Ox10») writes the repeat unit, not the molecule with its end groups: its listed m/z is the right one
-            let single =
-                it.get("z").and_then(Value::f64) == Some(1.0) && it.get("series").is_none();
-            let exact = single
+            let exact = it
+                .get("series")
+                .is_none()
                 .then(|| parse_formula_any(text("formula")).ok())
                 .flatten()
                 .and_then(|f| ion_mz(mass(&f), adduct));

@@ -3,7 +3,8 @@
 Flow is one view (`flow`, section `#v-flow` inside `#v-data`) between Data and Drawing. Its tab (`#flow-start`) is written in `index.html`, so the header keeps its width
 from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in `tpmine-loader.js` makes the section at the start:
 
-- `#flow-page`: the title, Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other.
+- `#flow-page`: the title, Open (`#flow-open`), Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other. The open settings or results have their own title: `headed()` hides
+  the one of the page and puts its buttons in that row.
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
@@ -28,8 +29,8 @@ The page finds the group of a custom plan by its raw files, not by its id, becau
 Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
 
 The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
-The tick of Identify is the line `frm.tol_ppm` (the step `formula.ms1` of `hrms` and `dia`, off at unit resolution). An open row reads its formulas from `frm.json` by row ID; they are never a name or a level. Off removes every `frm.` line. Test: `e2e_flow_formulas.py`.
-The suspect lists (`flow-button-suspects.js`, `U.suspects`) go in the request as libraries with `kind` `suspects`; the match of the MS2 spectra never sees them. The rows of `sus.json` have a tab, a line under the name and a list in the open row; the signal keeps its name. Test: `e2e_flow_suspects.py`.
+The tick of Identify is the line `frm.tol_ppm` (the step `formula.ms1` of `hrms` and `dia`, off at unit resolution). The page of a compound finds its formulas in `frm.json` by m/z and RT (the search for products numbers the rows again); they are never a name or a level. Off removes every `frm.` line. Test: `e2e_flow_formulas.py`.
+The suspect lists (`flow-button-suspects.js`, `U.suspects`) go in the request as libraries with `kind` `suspects`; the match of the MS2 spectra never sees them. The rows of `sus.json`, found by m/z and RT, have a tab, a line under the name and a list in the page of the compound; the signal keeps its name. Test: `e2e_flow_suspects.py`.
 The Export step (`flow-button-export.js`, `U.saves`) is one list: each file with what it is for. The methods text is made when asked, by `F.batch.methods` from the record of the run, and is the one of `flow report --methods`. Test: `e2e_flow_export.py`.
 
 **A saved plan** (`#flow-open` with a `.json`): `tpmine-loader.js` puts the file in `QTOOLS.guidedPlan` and sends `flowplan`; `planFile` of the link takes it, also when it was opened before its files. A group that reads one of its files gets the difference as `--set` lines, or runs it as its own plan. For other files `borrow` takes only the parameters of the steps with the same id and version, never the polarity, and the page names the steps left out.
@@ -44,7 +45,7 @@ The example files propose their own molecule (`EXAMPLES`). The answer of the use
 The molecule is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
 After the run the page reads the table of `tp.link` (`<run>/<id>.mzfeat`, kept by `flow-web-batch.js`): the rows of the group table with their role. A failed group, or a partial one whose molecule is not in the files, shows the text of its `problem`; the partial one keeps its table.
-At unit resolution the search is `tp.dig_lr`: it writes its proposals in a file of its own and leaves the table as it is. `U.proposals` gives each row its best proposal (by `table_row`, checked by RT).
+At unit resolution the search is `tp.dig_lr`: it writes its proposals in a file of its own and leaves the table as it is. At high resolution the products are the nodes of `tp.network` (`rete/1`: `tp_name`, `net_change`). `U.rows.proposals` gives each row its proposal (at unit resolution by `table_row`, checked by RT).
 A run on a molecule opens on its products, the parent first; the other signals are under All. After a run on all signals one button leads back to the molecule box. The m/z search takes ppm, or Da at unit resolution.
 
 A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
@@ -55,10 +56,11 @@ An edit invalidates the previous preview. Only a successful current preflight en
 The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
-The result keeps engine order and displays one expanded signal at a time.
-The open row draws its evidence with `flow-button-traces.js`: `row_traces/2` from the indexes in OPFS, the charts of the feature table (`TPRIGA.parts`), and `LIB.mirror` for the library
-spectrum. `worker-flow-mirror.js` holds the libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Test: `tests_e2e/e2e_flow_row_evidence.py`.
-In a narrow window the result table scrolls sideways in its own focusable region (`.flow-table`) and its numbers and headers stay whole. The open row stays in view (`.flow-detail`).
+The result keeps engine order and opens one signal at a time.
+A row opens a page of its own inside the results (`flow-button-compound.js`, class `flow-single` on the dialog hides the table). Each datum stands there once; a part without data is not drawn. The structure shows only at high resolution, for a signal with an MS2 of its own (`tp.position`). The other ions come from `ion_groups` (`ionnet/1`), matched by m/z and RT because the search for products numbers the rows again.
+Its drawings are SVG (`flow-button-figures.js`). `flow-button-traces.js` reads `row_traces/2` from the indexes in OPFS and draws the library
+spectrum with `LIB.mirror`. `worker-flow-mirror.js` holds the libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Tests: `tests_e2e/e2e_flow_row_evidence.py`, `tests_e2e/e2e_flow_compound.py`.
+In a narrow window the result table scrolls sideways in its own focusable region (`.flow-table`) and its numbers and headers stay whole.
 "Back to default" is shown only beside a value that the user changed: `flow-form.js` gets this from `own` (`edited`, `reset`), because the plan of the engine writes every value.
 
 The synthetic test in tests_e2e/e2e_flow_button.py isolates the interface from the engine; e2e_flow_nascosto.py checks the page, the canvas and the opt-out on the site.

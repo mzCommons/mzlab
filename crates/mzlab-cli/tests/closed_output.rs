@@ -101,10 +101,10 @@ fn a_run_ends_when_nobody_reads_its_progress() {
     assert_eq!(peaks("gone"), peaks("read"));
     #[cfg(target_os = "linux")]
     {
-        // the events are lost, the folder is whole: exit 2 as for every standard output on a full disk
+        // the events are lost, the folder is whole: exit 6 as for every standard output on a full disk
         let (code, o) = flow(&dir, "full", true, full(), Stdio::piped());
         let said = String::from_utf8_lossy(&o.stderr).into_owned();
-        assert_eq!(code, Some(2), "{said}");
+        assert_eq!(code, Some(6), "{said}");
         assert!(said.contains("the standard output could not be written"));
         assert_eq!(peaks("full"), peaks("read"));
         assert!(dir.join("full/prov.json").is_file());
@@ -130,7 +130,7 @@ fn the_mcp_server_outlives_its_stderr() {
     let left = run(&args, &input, closed(), closed());
     assert_eq!(left.status.code(), Some(0));
     #[cfg(target_os = "linux")]
-    assert_eq!(run(&args, &input, full(), closed()).status.code(), Some(2));
+    assert_eq!(run(&args, &input, full(), closed()).status.code(), Some(6));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -143,7 +143,7 @@ fn serve_ends_when_its_address_cannot_be_written() {
     let args = ["serve", dir.to_str().unwrap()];
     let o = run(&args, "", full(), Stdio::piped());
     let said = String::from_utf8_lossy(&o.stderr).into_owned();
-    assert_eq!(o.status.code(), Some(2), "{said}");
+    assert_eq!(o.status.code(), Some(6), "{said}");
     assert!(
         said.contains("the standard output could not be written"),
         "{said}"

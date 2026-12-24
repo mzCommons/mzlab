@@ -3,7 +3,7 @@
 // each count is possible and the size at the end is the one written. Otherwise it is removed and the page says that the browser has no space.
 
 // `message`: the words for the Pipeline panel, whose own catalogue says the message of a key it does not hold
-const noSpace = () => Object.assign(new Error("storage full"), { key: "flow.start.no.space", params: { message: "The browser has no space left. Free space from the settings menu, then start a new run." } });
+export const noSpace = () => Object.assign(new Error("storage full"), { key: "flow.start.no.space", params: { message: "The browser has no space left. Free space from the settings menu, then start a new run." } });
 
 /**
  * The file `name` of `dir`, new, with what `fill` writes at its offsets; resolves with what `fill` returned.

@@ -135,7 +135,7 @@ try:
             assert any("structures=all" in r and "smiles=" in r and "molfile=" in r for r in reqs), reqs[-3:]
             assert not any("structures=n2" in r for r in reqs), "the cuts of every ion come in the one graph request"
             txt = pg.inner_text(".ig-str")
-            assert "C2-O3" in txt and "-0.35 ppm" in txt.replace("−", "-") and "226.0499" in txt and "hypothesis" in txt, txt
+            assert "C2-O3" in txt and "-0.35 ppm" in txt.replace("−", "-") and "226.0499" in txt and "Candidate cuts" in txt, txt
             assert pg.locator(".ig-cuts caption").count() == 1 and pg.locator(".ig-cuts th[scope=col]").count() == 6
             assert pg.get_attribute(".ig-cut", "aria-label")
             sizes = pg.evaluate("[...document.querySelectorAll('.ig-cut')].map(b=>{const r=b.getBoundingClientRect();return Math.min(r.width,r.height)})")

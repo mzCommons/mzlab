@@ -234,7 +234,7 @@ impl Ctx<'_> {
         let m = mean(&rg);
         let pc = self.row_pc.as_ref().map_or(self.pseudo, |v| v[f]);
         let absent = q.blank <= pc;
-        let kept = self.bf.kept.contains(&f);
+        let kept = self.bf.kept.binary_search(&f).is_ok();
         let reason = if !q.blank.is_finite() { "missing_reference" } else if top_i.is_none() { "missing_treated" } else if kept {
             if absent { "absent_in_reference" } else { "above_threshold" }
         } else if top <= 0.0 {

@@ -43,7 +43,7 @@ with sync_playwright() as p:
         assert not re.findall(r"(?<!Neutral )(?<!Ion )\bformula\b", text, re.I), "the word formula alone"
         assert "Choice of the program" in text and FIX["candidates"][FIX["chosen"]]["formula"] in text
         assert "Mass error" in text and "Isotope pattern match" in text and "chemical rules met" in text, text
-        assert "not an identification" in text
+        assert "The share is the part of the total score" in text
         first = rows.nth(0).locator("button")
         assert first.get_attribute("aria-pressed") == "true" and first.inner_text() == "Using"
     step("shows the candidates and the choice of the program", shows)

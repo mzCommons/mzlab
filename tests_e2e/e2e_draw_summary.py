@@ -36,7 +36,8 @@ def molecule(page):
     page.keyboard.press("Escape")
     cutters = page.frame_locator("#kframe").locator("[data-palette]").first
     cutters.press("Enter")
-    page.locator("#cut-grp").wait_for(state="visible", timeout=5000)
+    wait_for_js(page, "!document.querySelector('#cut-grp').hidden", 5000)
+    assert not page.is_visible("#cut-grp"), "nothing to say yet: the panel does not move"
     if page.get_attribute("#cut-line", "aria-pressed") == "true":
         cutters.press("Enter")
     page.evaluate("""() => {
@@ -55,8 +56,7 @@ def molecule(page):
     assert not page.is_visible("#cut-grp")
     cutters.press("Enter")
     cutters.press("Enter")
-    if not page.is_visible("#cut-line"):
-        page.click("#cut-card .rq-tg")
+    assert not page.is_visible("#cut-line") and not page.is_visible("#cut-mode"), "the options of the tool stay in its menu"
     before = page.evaluate("drawTest.editor.struct().bonds.size")
     page.click("#ds-apply", timeout=6000)
     page.wait_for_function("n => drawTest.editor.struct().bonds.size === n - 1", arg=before, timeout=6000)

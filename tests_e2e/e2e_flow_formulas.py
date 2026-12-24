@@ -34,14 +34,14 @@ for _ in range(100):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        def visit(names):
-            """A page with these example files open and the Flow page on its settings, for all the signals."""
+        def visit(names, molecule=False):
+            """A page with these example files open and the Flow page on its settings, for all the signals or for the molecule of the files."""
             pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); pg.set_default_timeout(120000)
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_selector("#drop", state="attached"); pg.set_input_files("#pick", [str(DEMO / n) for n in names])
             pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
-            review = pg.locator("#flow-review"); review.get_by_label("All signals").check(); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
+            review = pg.locator("#flow-review"); molecule or review.get_by_label("All signals").check(); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
             review.get_by_role("tab", name=re.compile("^Identify")).click()
             return pg, review, review.get_by_role("checkbox", name="List the formulas that fit each signal"), review.get_by_role("spinbutton", name="List the formulas that fit each signal")
         def unit():
@@ -56,14 +56,19 @@ try:
             start.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_be_visible(timeout=120000)
             prov = pg.evaluate("FLOW.batch.read('g1/run/prov.json').then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))"); frm = json.loads(prov)["activity"]["frm"]
             assert frm["params"]["tol_ppm"] == 5 and frm["estimates"] == {"ion": "scan polarity of the files"}, frm
-            before = rows.first.inner_text(); rows.first.get_by_role("button").first.click(); open_row = review.locator(".flow-table tbody", has_text="Possible formulas, as [M+H]"); expect(open_row).to_be_visible()
-            said = open_row.inner_text(); assert re.search(r"[+-]?\d\.\d ppm, \d+ % of the score", said), said
-            listed = review.locator(".flow-table li", has_text="% of the score").count(); assert 0 < listed <= 5, listed
+            before = rows.first.inner_text(); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); one.get_by_text("Possible formulas").click()
+            listed = one.locator("li", has_text=re.compile(r"[+\u2212]\d\.\d ppm, \d+ % of the score")).count(); assert 0 < listed <= 5, listed; pg.keyboard.press("Escape"); expect(one).to_have_count(0)
             assert "ppm" not in before, "a formula was used as the name of the signal"
         step("the run records the step, and an open row lists the formulas and not as its name", run)
         def off():
             review.get_by_role("button", name=re.compile("^New run|^Run again|^Back")).first.click(); card.click(); expect(tick).to_be_checked(); tick.uncheck(); expect(start).to_be_enabled(); expect(card).not_to_contain_text("possible formulas")
         step("a new run starts from the same choice, and the tick turns off", off)
+        def product():
+            pg, review, tick, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); tick.check(); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()
+            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); name.first.click(); one = review.locator(".flow-one"); one.get_by_text("Other formulas").click()
+            items = one.locator("li", has_text="% of the score").all_inner_texts(); assert items and not any(x.startswith("C13H24N4O4S,") for x in items), items   # the ones of this signal, without the one in the title
+            assert all(abs(float(re.search(r"([+\u2212]\d+\.\d) ppm", x)[1].replace("\u2212", "-"))) <= 5 for x in items), items; pg.close()
+        step("with a molecule, a product lists the other formulas of its own signal", product)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)
         b.close()
 finally:

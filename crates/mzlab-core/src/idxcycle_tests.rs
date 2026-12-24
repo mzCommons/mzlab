@@ -160,3 +160,45 @@ fn sim_scans_that_take_turns_with_full_scans_are_not_surveys() {
     let mut ix = index(&[NONE, NONE, NONE, SIM, SIM, SIM]);
     assert_eq!(ix.survey_of(Some(1)), ix.own_of(1, Some(1)));
 }
+
+const LOW: &str = "FTMS + p NSI SIM ms [400.0000-405.0000, 550.0000-555.0000]";
+const HIGH: &str = "FTMS + p NSI SIM ms [554.5000-559.5000]";
+const WIDE: &str = "FTMS + p NSI SIM ms [500.0000-560.0000]";
+
+fn how(filters: &[&str]) -> usize {
+    let all: Vec<(&str, i8)> = filters.iter().map(|f| (*f, 1)).collect();
+    cycles(&all).1
+}
+
+#[test]
+fn mass_ranges_in_turn_make_a_cycle() {
+    // the two ranges share half a unit
+    assert_eq!(how(&[LOW, HIGH, LOW, HIGH, LOW]), 3);
+    let halves = [NONE, "FTMS + p NSI Full ms [1500.0000-3000.0000]"];
+    assert_eq!(how(&halves.repeat(4)), 4);
+    let mut ix = index(&[LOW, HIGH, LOW, HIGH]);
+    let si = ix.survey_of(Some(1)).unwrap();
+    assert_eq!(ix.arrays(si).unwrap().rt, [0.5, 2.5]);
+    assert_eq!(
+        ix.trace_adds(1, Some(1)),
+        ",\"mass_ranges\":[\"400.0000-405.0000, 550.0000-555.0000\",\"554.5000-559.5000\"]"
+    );
+}
+
+#[test]
+fn ranges_that_follow_each_other_or_overlap_stay_apart() {
+    // stretches of the run: only the two scans at the border could join
+    assert_eq!(how(&[LOW, LOW, LOW, HIGH, HIGH, HIGH]), 6);
+    // both scans measure the same ions
+    assert_eq!(how(&[LOW, WIDE, LOW, WIDE]), 4);
+    // another kind of scan, and no range at all
+    assert_eq!(how(&[NONE, HIGH, NONE, HIGH]), 4);
+    assert_eq!(how(&["MS1 TOF"; 4]), 4);
+    // product ions: a range is not a reason to join
+    let ms2 = [
+        "ITMS + c Full ms2 300.0@cid30 [50.0-100.0]",
+        "ITMS + c Full ms2 300.0@cid30 [200.0-300.0]",
+    ];
+    let all: Vec<(&str, i8)> = ms2.repeat(3).into_iter().map(|f| (f, 1)).collect();
+    assert_eq!(cycles_of(2, &all), None);
+}

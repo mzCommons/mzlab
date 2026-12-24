@@ -1,9 +1,9 @@
-//! The TDC blocks of the SCIEX TOF instruments (TripleTOF, ZenoTOF) in a `.wiff.scan`: decoded by `dad::decode_tof_block`, turned into m/z with the
-//! calibration the sample keeps for each scan (`dad::TofSampleData`). A point is a bin with its ion count; nothing else is stored, so the scan is
+//! The TDC blocks of the SCIEX TOF instruments (QSTAR, TripleTOF, ZenoTOF) in a `.wiff.scan`: decoded by `dad::decode_tof_block`, turned into m/z with the
+//! calibration the sample keeps for each scan or, on a QSTAR, for the run (`dad::TofSampleData`). A point is a bin with its ion count; nothing else is stored, so the scan is
 //! sparse profile data. Checked against ProteoWizard's mzML in `tests/wiff_tof_reference.rs`.
 
 use super::bad;
-use super::dad::{decode_tof_block, tof_bin_step, TofSampleData};
+use super::dad::{decode_old_tof_block, decode_tof_block, tof_bin_step, TofSampleData};
 use super::modes::is_tof;
 use super::scan::{Block, Points};
 use super::{Experiment, Record};
@@ -21,6 +21,8 @@ pub struct Tof {
     pub t0: f64,
     pub dt: f64,
     pub step: u32,
+    /// The block starts with its tokens (`dad::decode_old_tof_block`).
+    pub old: bool,
 }
 
 impl Tof {
@@ -31,7 +33,7 @@ impl Tof {
 }
 
 /// Sets `Record::tof` of the scans of the TOF experiments (`codes` 8 and 9): the calibration of scan `cycle * n_exp + experiment`, the bin step of the experiment.
-/// A scan with no calibration of its own keeps `None`, so it is counted as damaged and never read with a guess; a TOF sample with no calibration at all is refused.
+/// A scan with no calibration (`TofSampleData::calibration_of`) keeps `None`, so it is counted as damaged and never read with a guess; a TOF sample with no calibration at all is refused.
 pub(super) fn mark(
     ole: &Ole,
     sample: u32,
@@ -56,21 +58,18 @@ pub(super) fn mark(
         {
             continue;
         }
-        let (Some(&Some(step)), Some(&(a, t0, _))) = (
+        let (Some(&Some(step)), Some((a, t0))) = (
             steps.get(r.experiment),
-            data.scan_calibration.get(r.cycle * n_exp + r.experiment),
+            data.calibration_of(r.cycle * n_exp + r.experiment),
         ) else {
             continue;
         };
-        // the calibration of a scan with data is finite; anything else is left unread (damaged), never a guess
-        if !(a.is_finite() && t0.is_finite() && a > 0.0) {
-            continue;
-        }
         r.tof = Some(Tof {
             a,
             t0,
             dt: data.tdc_bin_time_ns,
             step,
+            old: ole.long_heads(),
         });
     }
     Ok(())
@@ -93,7 +92,12 @@ pub(super) fn read_block(
     };
     let mut bytes = vec![0u8; len];
     scan.read_at(r.at, &mut bytes)?;
-    let Ok(points) = decode_tof_block(&bytes, t.step) else {
+    let decode = if t.old {
+        decode_old_tof_block
+    } else {
+        decode_tof_block
+    };
+    let Ok(points) = decode(&bytes, t.step) else {
         return Ok(Block::Damaged);
     };
     if !keep {

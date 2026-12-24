@@ -6,9 +6,9 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 impl Engine {
     /// Length of the buffer `index_xic_into` needs (twice the scans of the level; 0 if the slot has no index).
-    pub fn index_xic_len(&self, slot: u32, level: u8) -> u32 {
+    pub fn index_xic_len(&mut self, slot: u32, level: u8) -> u32 {
         self.idx
-            .get(&slot)
+            .get_mut(&slot)
             .map_or(0, |r| 2 * r.xic_len(level) as u32)
     }
 

@@ -390,6 +390,10 @@ def main() -> None:
     (static / "sw.js").unlink()
     big = "v-" + hashlib.sha1(b"".join(f.name.encode() + f.read_bytes() for f in sorted((static / "vendor").rglob("*")) if f.is_file())).hexdigest()[:8]   # the content, not the size: a same-size change must not be served from the old cache
     (out / "sw.js").write_text(sw.replace("__BIG__", big), encoding="utf-8")
+    kdir = static / "vendor" / "ketcher"
+    if kdir.is_dir():
+        kfiles = sorted(f.relative_to(kdir).as_posix() for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm"))
+        (static / "ketcher-files.json").write_text(json.dumps(kfiles), encoding="utf-8")
     # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
     before, after = js_min.shrink_site(static)
     print(f"scripts shrunk: {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB")
