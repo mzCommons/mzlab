@@ -185,6 +185,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table td:first-child>button:hover{border-color:var(--line)}
 @media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
 #flow-review .flow-table td:first-child>small{display:inline}
+#flow-review .flow-table td:first-child>small+small{display:block}
+@media(min-width:700px){#flow-review .flow-table td:first-child>small{white-space:nowrap}}
 @media(max-width:1150px){
   html:not(.phone) #nav button{padding-inline:5px}
 }
