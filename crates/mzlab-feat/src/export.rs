@@ -153,20 +153,31 @@ pub fn csv_full_cols_to(
     csv_rows(c, mzmine_states, na_state, blank_fold, qc_rsd, emit);
 }
 
+/// The name of each file in the header of a table: without its extension, or with it where another file has the same stem (`S1.raw` beside `S1.mzML`).
+fn columns(samples: &[Sample]) -> Vec<&str> {
+    let mut seen = std::collections::HashMap::new();
+    for s in samples {
+        *seen.entry(stem(&s.file)).or_insert(0) += 1;
+    }
+    let name = |s| if seen[stem(s)] > 1 { s } else { stem(s) };
+    samples.iter().map(|s| name(s.file.as_str())).collect()
+}
+
 /// The header of the CSV full: the fixed columns, three per file, then the opt-in `blank_fold` and QC RSD columns.
 fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
+    let files = columns(c.samples);
+    for f in &files {
         for col in ["area", "height", "feature_state"] {
-            head.push(format!("datafile:{}:{col}", stem(&s.file)));
+            head.push(format!("datafile:{f}:{col}"));
         }
     }
     // the table kept the S/N of its cells (`cell_snr` of `features.align`): one more column per file, after the others; empty cells: no detected peak
     if !c.table.snr.is_empty() {
-        for s in c.samples {
-            head.push(format!("datafile:{}:snr", stem(&s.file)));
+        for f in &files {
+            head.push(format!("datafile:{f}:snr"));
         }
     }
     if blank_fold {
@@ -381,9 +392,9 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
-        head.push(format!("{} area", stem(&s.file)));
-        head.push(format!("{} state", stem(&s.file)));
+    for f in columns(c.samples) {
+        head.push(format!("{f} area"));
+        head.push(format!("{f} state"));
     }
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
