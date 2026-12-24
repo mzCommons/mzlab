@@ -124,11 +124,8 @@ fn sheet_xml(rows: &[Vec<Cell>], bold_first: bool) -> String {
 
 const STYLES: &str = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
 
-/// The workbook of `sheets`, in their order. An empty list gives no bytes.
-pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
-    if sheets.is_empty() {
-        return Vec::new();
-    }
+/// The three parts that name the sheets: `[Content_Types].xml`, `xl/workbook.xml` and the relationships of the workbook, in this order.
+fn named_parts(sheets: &[Sheet]) -> (String, String, String) {
     let mut types = [
         H,
         "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>",
@@ -183,6 +180,15 @@ pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
         "/styles\" Target=\"styles.xml\"/></Relationships>",
     ]
     .concat();
+    (types, book, brels)
+}
+
+/// The workbook of `sheets`, in their order. An empty list gives no bytes.
+pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
+    if sheets.is_empty() {
+        return Vec::new();
+    }
+    let (types, book, brels) = named_parts(sheets);
     let rels = [
         H,
         "<Relationships xmlns=\"",

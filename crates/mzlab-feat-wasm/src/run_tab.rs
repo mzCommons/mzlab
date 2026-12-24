@@ -1,5 +1,5 @@
 //! The Flow table steps that do not fit the `table` module, in the browser (`.wasm` `flowtab`): `table.drift` (`mzlab_feat::flow_drift::drift_text`), `qc.run_order` (`mzlab_feat::runorder::runorder_text`),
-//! `report.methods` (`mzlab_feat::methods::methods_text`), `report.methods_sheet` (`mzlab_feat::methods::sheets`), `export.annotations` (`mzlab_feat::flow_export_annot`), `export.fbmn_bundle` (`mzlab_feat::flow_fbmn`), `quant.semi_estimate` (`mzlab_feat::flow_semi`), `chrom.transitions` (`mzlab_feat::transitions`), `features.group` (`mzlab_feat::ionnet`), `features.companions` (`mzlab_feat::companions`), `features.union` (`mzlab_feat::union::series_csv`, the join is in `rotte`) and `table.plausible` (`mzlab_feat::plausible::plausible_text`), the functions `flow run` calls.
+//! `report.methods` (`mzlab_feat::methods::methods_text`), `export.annotations` (`mzlab_feat::flow_export_annot`), `export.fbmn_bundle` (`mzlab_feat::flow_fbmn`), `quant.semi_estimate` (`mzlab_feat::flow_semi`), `chrom.transitions` (`mzlab_feat::transitions`), `features.group` (`mzlab_feat::ionnet`), `features.companions` (`mzlab_feat::companions`), `features.union` (`mzlab_feat::union::series_csv`, the join is in `rotte`) and `table.plausible` (`mzlab_feat::plausible::plausible_text`), the functions `flow run` calls.
 //! Loaded by the page only when one of these steps runs.
 
 use mzlab_feat::flow_ms2::{json_params, manifest_of, Data, Source};
@@ -72,18 +72,6 @@ pub fn flow_methods(params_json: &str, run: &[u8]) -> std::result::Result<String
     mzlab_feat::methods::methods_text(&params, run).map_err(crate::js_err)
 }
 
-/// The `.xlsx` workbook of `report.methods_sheet` for `run`, a `run-report/2` text: `samples` is the `samples/1` of its files (empty when the plan
-/// has none) and `registry` the `step/1` descriptors of the steps the run used, which give every parameter its default and its unit.
-#[wasm_bindgen]
-pub fn flow_methods_sheet(
-    run: &[u8],
-    samples: &[u8],
-    registry: &[u8],
-) -> std::result::Result<Vec<u8>, JsValue> {
-    let samples = (!samples.is_empty()).then_some(samples);
-    let registry = (!registry.is_empty()).then_some(registry);
-    mzlab_feat::methods::sheets::methods_workbook(run, samples, registry).map_err(crate::js_err)
-}
 
 /// The CSV of `export.annotations` for `table` (the bytes of a `.mzfeat`); the upstream files are packed as `manifest` (JSON `[{"port","name","len"}]`) over the concatenated bytes `blob`.
 /// Errors are JSON `{"error_key","params"}` texts.

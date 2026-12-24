@@ -3,9 +3,14 @@
 What a methods section needs, as tables and not as prose (owner, 24 Dec 2026). Engine
 `crates/mzlab-feat/src/methods/sheets.rs` (`methods_sheets`, `methods_workbook`), workbook writer
 `crates/mzlab-core/src/xlsx.rs`, command `mzlab-cli flow report RUNDIR --sheet BOOK.xlsx [--samples S.json]`
-(`crates/mzlab-cli/src/flow_report.rs`), browser export `flow_methods_sheet` of the `flowtab` module. It is a
-command and not a Flow step: the compact list of the steps is at its byte cap, and a run already writes the
-record the workbook is made from. The prose of `report.methods@1` stays as it is.
+(`crates/mzlab-cli/src/flow_report.rs`). It is a command and not a Flow step: the compact list of the steps is
+at its byte cap, and a run already writes the record the workbook is made from. The prose of
+`report.methods@1` stays as it is.
+
+The browser export and the route of the app come with the download control of the Flow page (#7794), which
+also picks the `.wasm` module: inside `flowtab` the workbook costs about 43 kB and takes that module over its
+cap, and `flowpkg` would need a cap 22 % above its own, more than the 10 % a new function may raise
+(`wasm-caps.md`). Whoever adds it measures the module and sets the cap in the same PR.
 
 ## Inputs
 - `run`: the `run-report/2` record of the run. Another schema is `err.run_report.prov`.
@@ -35,8 +40,8 @@ Numbers stay numbers in the sheet; a cell the run has nothing for stays empty, n
 ## Rules
 - The thresholds of the identification levels are parameters of `annot.level`, so they are already rows of
   the Parameters sheet; the Levels sheet counts rows and states nothing about them.
-- The workbook is the same bytes in the CLI, the app and the browser: the sheets are built once in Rust and
-  the parts are stored by `zip::zip_stored` with a fixed date.
+- The workbook is the same bytes wherever it is written: the sheets are built once in Rust and the parts are
+  stored by `zip::zip_stored` with a fixed date.
 - Tests: `crates/mzlab-feat/src/methods/sheets_tests.rs` (where each value comes from, the join with the
   sample list, the parts of the workbook) and `crates/mzlab-cli/src/flow_report_tests.rs` (the file the command
   writes for a real run folder is the workbook of the engine with this registry, and every parameter row of
