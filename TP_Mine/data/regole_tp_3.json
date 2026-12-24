@@ -66,6 +66,8 @@
       "name": "phase I and II metabolism",
       "inherits": "photocatalysis",
       "rules": [
+        {"id": "o_demethylenation", "name": "o demethylenation", "class": "demethylenation", "formula_delta": "-CH2+H2", "max_steps": 1, "prediction_level": 2, "source": "class:metabolism_I_II", "rt_direction": "more_polar", "requires": {"groups": ["methylenedioxy"]}},
+        {"id": "ketone_reduction", "name": "ketone reduction", "class": "reduction", "formula_delta": "+H2", "max_steps": 1, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "free", "requires": {"groups": ["ketone"]}},
         {"id": "glucuronidation", "name": "glucuronidation", "class": "conjugation", "formula_delta": "+C6H8O6", "max_steps": 2, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "more_polar"},
         {"id": "sulfation", "name": "sulfation", "class": "conjugation", "formula_delta": "+SO3", "max_steps": 2, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "more_polar"},
         {"id": "acetylation", "name": "acetylation", "class": "conjugation", "formula_delta": "+C2H2O", "max_steps": 2, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "free"},
