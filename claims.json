@@ -19,6 +19,7 @@
   },
   "SITE-PACK-PREFIX": {
     "branch": "claude/site-pack-prefix",
+    "checkout": "2422bf9bb55f475e9d33488ac6c6f6bd",
     "created": 1798154210,
     "expires": 1798183010,
     "lease": 28800,
