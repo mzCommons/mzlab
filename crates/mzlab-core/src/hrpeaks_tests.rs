@@ -1,6 +1,10 @@
 use super::*;
 
-const ONE: Made = Made { scans: 1, ppm: 0.0 };
+const ONE: Made = Made {
+    scans: 1,
+    ppm: 0.0,
+    own: None,
+};
 
 /// A TOF-like axis: the spacing grows with the square root of m/z.
 fn axis(from: f64, n: usize) -> Vec<f64> {
@@ -75,9 +79,19 @@ fn the_teeth_of_a_mean_of_scans_are_one_peak() {
     }
     assert!(hr_peaks(&mz, &y, 0.0005, ONE, 0.002).0.len() > 1);
     assert_eq!(
-        hr_peaks(&mz, &y, 0.0005, Made { scans: 2, ppm: 5.0 }, 0.002)
-            .0
-            .len(),
+        hr_peaks(
+            &mz,
+            &y,
+            0.0005,
+            Made {
+                scans: 2,
+                ppm: 5.0,
+                own: None
+            },
+            0.002
+        )
+        .0
+        .len(),
         1
     );
 }
@@ -102,7 +116,8 @@ fn the_noise_of_a_few_counts_does_not_split_a_peak() {
             0.0,
             Made {
                 scans: 10,
-                ppm: 0.0
+                ppm: 0.0,
+                own: None
             },
             0.002
         )
@@ -110,4 +125,72 @@ fn the_noise_of_a_few_counts_does_not_split_a_peak() {
         .len(),
         1
     );
+}
+
+/// The points of scans `shift` apart, each of `share` of the ion at 364.0737, with 4 mDa between the points of one; the step read from them.
+fn moved(scans: &[(f64, f64)]) -> (Vec<f64>, Vec<f64>, Own) {
+    let mut points: Vec<(f64, f64, usize)> = Vec::new();
+    for (k, (shift, share)) in scans.iter().enumerate() {
+        let mz: Vec<f64> = (0..12)
+            .map(|i| 364.05 + shift + 0.004 * f64::from(i))
+            .collect();
+        let y = peak(&mz, 364.0737, 0.0165, 1e6 * share);
+        points.extend(mz.iter().zip(y).map(|(m, y)| (*m, y + 0.25, k)));
+    }
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let own = Own::of(scans.len(), points.iter().map(|p| (p.2, p.0)));
+    let (mz, y) = points.iter().map(|p| (p.0, p.1)).unzip();
+    (mz, y, own)
+}
+
+#[test]
+fn scans_whose_points_moved_make_one_peak_and_no_zero_inside() {
+    for scans in [
+        &[(0.0, 0.95), (0.0005, 0.05)][..],
+        &[(0.0, 0.95), (0.002, 0.05)],
+        &[(0.0, 0.5), (0.0012, 0.04), (0.0025, 0.06), (0.0031, 0.4)],
+    ] {
+        let (mz, y, own) = moved(scans);
+        let made = Made {
+            scans: scans.len(),
+            ppm: 5.0,
+            own: Some(&own),
+        };
+        let (pm, py) = hr_peaks(&mz, &y, 0.0016, made, 0.002);
+        assert_eq!(pm.len(), 1, "{scans:?}: {pm:?} {py:?}");
+        assert!((pm[0] - 364.0737).abs() < 0.002, "{scans:?}: {pm:?}");
+        let line = hr_zeros(&mz, &y, 0.0016, made).1;
+        assert!(line.iter().all(|v| *v > 0.0), "{scans:?}: {line:?}");
+    }
+}
+
+#[test]
+fn scans_on_one_grid_keep_their_valleys_and_their_gaps() {
+    let made = |own| Made {
+        scans: 4,
+        ppm: 5.0,
+        own: Some(own),
+    };
+    // the lowest point between two ions is a valley, also when it is alone
+    let mz: Vec<f64> = (0..9).map(|i| 872.32 + 0.0092 * f64::from(i)).collect();
+    let own = Own::of(4, mz.iter().flat_map(|m| (0..4).map(|k| (k, *m))));
+    for y in [
+        [
+            900.5, 4100.5, 5300.5, 3200.5, 2200.5, 6200.5, 8700.5, 13200.5, 6000.5,
+        ],
+        [
+            90.5, 5000.5, 9000.5, 4500.5, 500.5, 4600.5, 9100.5, 4700.5, 80.5,
+        ],
+    ] {
+        assert_eq!(
+            hr_peaks(&mz, &y, 0.0016, made(&own), 0.002).0.len(),
+            2,
+            "{y:?}"
+        );
+    }
+    // three weak ions of a TOF, no point between them: 30 ppm are more than its step
+    let mz = [387.2286, 387.2322, 387.2404, 387.2440, 387.2522, 387.2558];
+    let own = Own::of(4, mz.iter().map(|m| (0, *m)));
+    let y = [36.5, 20.5, 61.5, 30.5, 25.5, 12.5];
+    assert_eq!(hr_peaks(&mz, &y, 0.0016, made(&own), 0.002).0.len(), 3);
 }

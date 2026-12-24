@@ -7,6 +7,7 @@ use crate::error::Result;
 use crate::hrscans::bin_cells;
 use crate::idxread::{ReadAt, Scan};
 use crate::hrpeaks::{hr_peaks, hr_zeros, Made};
+use crate::hrstep::Own;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
@@ -163,7 +164,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw("{");
         let (mz, y, n) = b.as_ref().map_or((vec![], vec![], 0), |b| (b.mz.clone(), b.y.clone(), b.n));
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
-        spec_json(&mut o, &mz, &y, step, &hr, Made::of(&hr, n, self.msn.opts.sum), true);
+        spec_json(&mut o, &mz, &y, step, &hr, Made::of(&hr, n, self.msn.opts.sum, b.as_ref().and_then(|b| b.own.as_ref())), true);
         o.raw(",\"scans\":").int(n as i64);
         match &b {
             Some(b) => window_tail(&mut o, b),
@@ -279,7 +280,7 @@ impl Picks {
                 self.lines.json(&mut o, mz, y);
             } else {
                 let (mz, y) = merge_cells(mz, y, self.step);
-                spec_json(&mut o, &mz, &y, self.step, &self.lines.hr, Made::of(&self.lines.hr, 1, false), false);
+                spec_json(&mut o, &mz, &y, self.step, &self.lines.hr, Made::of(&self.lines.hr, 1, false, None), false);
             }
             o.raw("}");
         }
@@ -321,11 +322,11 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// The points of `scans` scans in the order of m/z, their sum over `div`, as `spec_json` writes the peaks and the line of a profile.
-pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, (scans, div): (usize, f64), hr: &HrProfile) -> String {
+pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, (scans, div): (usize, f64), hr: &HrProfile, own: Option<&Own>) -> String {
     let (mz, mut y) = merge_cells(mz, y, step);
     y.iter_mut().for_each(|v| *v /= div);
     let mut o = Out::default();
-    spec_json(&mut o, &mz, &y, step, hr, Made::of(hr, scans, div <= 1.0), div > 1.0);
+    spec_json(&mut o, &mz, &y, step, hr, Made::of(hr, scans, div <= 1.0, own), div > 1.0);
     o.0
 }
 
@@ -456,9 +457,9 @@ mod tests {
     fn a_weak_ion_stays_in_the_mean_of_profile_scans() {
         let (mz, y) = ([300.0, 300.1, 300.2], [2.0, 5.0, 2.0]);
         let unit = crate::iteminfo::hr_profile(&[], true, false);
-        let mean = super::peaks_and_line(&mz, &y, 0.1, (200, 200.0), &unit);
+        let mean = super::peaks_and_line(&mz, &y, 0.1, (200, 200.0), &unit, None);
         assert!(mean.contains("0.025") && mean.contains("0.01"), "{mean}");
-        let one = super::peaks_and_line(&mz, &[204.04, 504.04, 204.04], 0.1, (1, 1.0), &unit);
+        let one = super::peaks_and_line(&mz, &[204.04, 504.04, 204.04], 0.1, (1, 1.0), &unit, None);
         assert!(one.contains("[204,504,204]"), "{one}");
     }
 

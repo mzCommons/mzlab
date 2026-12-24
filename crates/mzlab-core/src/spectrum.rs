@@ -101,7 +101,7 @@ pub(crate) const EMPTY: &str = "{\"mode\":\"centroid\",\"mz\":[],\"y\":[],\"scan
 impl Binned {
     /// A window with no scan of the level: no points.
     pub(crate) fn none() -> Binned {
-        Binned { mz: vec![], y: vec![], n: 0, sel: vec![], in_win: vec![], scan_ids: vec![] }
+        Binned { mz: vec![], y: vec![], n: 0, sel: vec![], in_win: vec![], scan_ids: vec![], own: None }
     }
 }
 
@@ -170,6 +170,7 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         let (mut mz, mut y) = (vec![], vec![]);
+        let mut own = (n > 1 && ppm.is_none()).then(|| crate::hrstep::OwnRead::new(ok.len()));
         // `mode=sum`: the sum per cell, not the mean (a spectrum of more than `MAX_CELLS` cells is refused rather than built)
         let (div, cap) = if self.msn.opts.sum { (1.0, MAX_CELLS) } else { (n as f64, usize::MAX) };
         if n > 0 {
@@ -191,6 +192,9 @@ impl<R: ReadAt> Routes<R> {
                     acc = Default::default();
                 }
                 acc.add(v, m);
+                if let Some(o) = &mut own {
+                    o.see(pos, m);
+                }
                 if let Some((t, _)) = &mut together {
                     t.see(pos, cm.len());
                 }
@@ -208,7 +212,7 @@ impl<R: ReadAt> Routes<R> {
             };
             y.iter_mut().for_each(|v| *v /= div);
         }
-        Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids }))
+        Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids, own: own.map(crate::hrstep::OwnRead::done) }))
     }
 }
 
@@ -232,13 +236,15 @@ pub(crate) struct Binned {
     pub sel: Vec<usize>,
     pub in_win: Vec<usize>,
     pub scan_ids: Vec<i64>,
+    /// The step between the points of one scan, for a mean of profile scans.
+    pub own: Option<crate::hrstep::Own>,
 }
 
 /// The answer for a window: the peaks rounded to `nd` decimals (m/z) and 1 (intensity), the scans of the window and, for one scan, its number.
 /// `auto`: the merge was the engine's own choice (the request did not say), which the answer states.
 pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> String {
     let mut o = Out::default();
-    let Binned { mut mz, mut y, n, sel, in_win, scan_ids } = m;
+    let Binned { mut mz, mut y, n, sel, in_win, scan_ids, .. } = m;
     if merge {
         let (a, b) = merge_unit(&mz, &y);
         mz = a;
@@ -275,7 +281,7 @@ mod tests {
     use super::*;
 
     fn two_centroids() -> Binned {
-        Binned { mz: vec![364.0, 364.4], y: vec![1.0, 2.0], n: 1, sel: vec![0], in_win: vec![0], scan_ids: vec![0] }
+        Binned { mz: vec![364.0, 364.4], y: vec![1.0, 2.0], n: 1, sel: vec![0], in_win: vec![0], scan_ids: vec![0], own: None }
     }
 
     #[test]
