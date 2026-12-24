@@ -11,36 +11,35 @@ use mzlab_ops::run::feat::run;
 use mzlab_ops::run::feat::run::meta::{recipe_adjusted, Estimate};
 
 use super::flow_indexes::Indexes;
-use super::open;
 use crate::flow::Lineage;
 
-/// The recipe a lineage means: the one of the panel on its first index, then the parameters of each feature step.
-pub(crate) fn rebuild(lin: &Lineage) -> Result<Recipe> {
+/// The recipe a lineage means: the one of the panel on its first index, then the parameters of each feature step. `ix` = the indexes the step opened.
+pub(crate) fn rebuild(lin: &Lineage, ix: &Indexes) -> Result<Recipe> {
     let first = lin
         .first
         .as_ref()
         .ok_or_else(|| Error::new("err.flow.lineage"))?;
-    let mut r = run::recipe_of_layers(&mut open(first)?, &lin.layers)?;
+    let mut r = run::recipe_of_layers(&mut ix.of(first)?, &lin.layers)?;
     run::with_file_floors(
         &mut r,
         lin.index.len(),
-        |k| open(&lin.index[k]),
+        |k| ix.of(&lin.index[k]),
         &lin.layers,
     )?;
     Ok(r)
 }
 
 /// `rebuild` with the constants of the unit profile: the recipe of the Dig and of the product linking, where a weak product would fall under a measured height.
-pub(crate) fn rebuild_fixed(lin: &Lineage) -> Result<Recipe> {
+pub(crate) fn rebuild_fixed(lin: &Lineage, ix: &Indexes) -> Result<Recipe> {
     let first = lin
         .first
         .as_ref()
         .ok_or_else(|| Error::new("err.flow.lineage"))?;
-    let mut r = run::recipe_of_layers_fixed(&mut open(first)?, &lin.layers)?;
+    let mut r = run::recipe_of_layers_fixed(&mut ix.of(first)?, &lin.layers)?;
     run::with_file_floors_fixed(
         &mut r,
         lin.index.len(),
-        |k| open(&lin.index[k]),
+        |k| ix.of(&lin.index[k]),
         &lin.layers,
     )?;
     Ok(r)
