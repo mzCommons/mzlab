@@ -64,6 +64,32 @@ fn it_serves_wasm_and_refuses_other_hosts_and_methods() {
 }
 
 #[test]
+fn connections_that_send_nothing_do_not_hold_the_others() {
+    let d = site();
+    let root = d.path().canonicalize().unwrap();
+    let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = l.local_addr().unwrap().port();
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|sc| {
+        sc.spawn(|| serve(l, &root, &stop));
+        let idle: Vec<_> = (0..20)
+            .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
+            .collect();
+        let t = std::time::Instant::now();
+        let ok = get(
+            port,
+            &format!("GET /m.wasm HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"),
+        );
+        assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+        // one at a time, the idle ones held it for 5 s each
+        assert!(t.elapsed().as_secs() < 4, "{:?}", t.elapsed());
+        drop(idle);
+        stop.store(true, Ordering::SeqCst);
+        let _ = TcpStream::connect(("127.0.0.1", port));
+    });
+}
+
+#[test]
 fn check_reports_without_opening_a_port_and_a_bad_folder_is_exit_4() {
     let d = site();
     let p = d.path().display().to_string();

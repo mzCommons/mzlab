@@ -61,6 +61,7 @@ fn plan_of(step: &Step, reg: &[Step], algorithm: Option<&str>) -> Plan {
             label: None,
             ins: Vec::new(),
             params: Vec::new(),
+            user: Vec::new(),
         }],
         ..Plan::default()
     };

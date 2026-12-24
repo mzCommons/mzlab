@@ -1,10 +1,10 @@
 # Series views for high resolution
 
-These views work on a feature table and on several files, and they are in "Series statistics" (command "Series statistics" in [Search](../tools/search.md)). They appear in high-resolution mode. Every result is a candidate with its evidence; the program does not say what an ion is.
+These views work on a feature table and on several files, and they are in "Series statistics" (command "Series statistics" in [Search](../tools/search.md)). They appear in high-resolution mode.
 
 ## Feature table
 
-This section does not look for features: it works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. Files without a column in the table get area 0 and are named under the table. Click a row to see the time profile of the ion.
+This section works on a table you bring. To build one in mzLab, use the feature table button of the [RT-m/z map](../data/map.md), the Flow view or [`mzlab-cli features`](../cli/features.md). Import the CSV or TSV export of your feature table (one area column per file), or type a list of ions as `m/z; RT`, one per line. Each ion is then measured in every open file with the same integration as the chromatogram. Files without a column in the table get area 0 and are named under the table. Click a row to see the time profile of the ion.
 
 ![The feature table section with six ions given as m/z and retention time.](../img/hr-feature-table.png)
 
@@ -23,7 +23,7 @@ A file counts as a blank when its "Type" in the sample metadata says so. Without
 
 ## Exploratory PCA
 
-An overview of the samples, not a test: without replicates it says nothing "significant". The filters come first (above the blank, above the intensity threshold, present in at least k samples), then the transform (log2 or none) and the scaling (Pareto, auto or none). "Auto" gives every feature the same variance and, with few samples, inflates the noise.
+The PCA shows which samples are alike. It gives no p-values. The filters come first (above the blank, above the intensity threshold, present in at least k samples), then the transform (log2 or none) and the scaling (Pareto, auto or none). "Auto" gives every feature the same variance and, with few samples, inflates the noise.
 
 ![The exploratory PCA of eight samples and a blank: variance explained, sample scores with a line in time order, and the start of the feature loadings.](../img/hr-pca.png)
 
@@ -58,4 +58,4 @@ An open high-resolution file with MS2 is needed for the evidence. Click a point 
 
 ## Difference from the reference
 
-For every feature of the table: how far it stands above the reference, with the ratio, the log2FC, the shape in time and the replicates. By default the reference is the files at time 0, the blanks and the dark files; you can tick other files, set the factor (threshold = reference ×), the pseudocount (auto or a number) and the minimum. The page says which reference it used and how it was chosen. They are numbers to sort and filter: the shape label is not a verdict.
+For every feature of the table: how far it stands above the reference, with the ratio, the log2FC, the shape in time and the replicates. By default the reference is the files at time 0, the blanks and the dark files; you can tick other files, set the factor (threshold = reference ×), the pseudocount (auto or a number) and the minimum. The page says which reference it used and how it was chosen. Use these numbers to sort and filter the table.

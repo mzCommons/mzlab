@@ -88,7 +88,7 @@ try:
             assert len(a) == len(DOC["links"]) and all(h.startswith("https://") and "noopener" in r for h, r in a), a
             pg.get_by_text("Published reference tables", exact=True).click()
             t = pg.inner_text("#lib-cont")
-            assert "cannot be copied here" in t and "never an identification" in t, t
+            assert "cannot be copied here" in t and "known contaminant" in t, t
         step("the tables that cannot be copied are links, with the candidate note", links)
         shots = os.environ.get("MZLAB_SHOTS")
         if shots: pg.screenshot(path=str(Path(shots) / "contaminant-lists.png"))

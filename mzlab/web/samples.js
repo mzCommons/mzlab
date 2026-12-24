@@ -60,7 +60,9 @@ function matchSavedSamples(open, saved) {
   }
   // left without its file although the name is open: the name belongs to another content, or to two files
   const names = new Set(open.map(named));
-  return { pairs, refused: [...left].filter(e => names.has(e.file)) };
+  // a second entry with the name and the content of one that found its file says nothing new (a work saved while a file came back can hold two)
+  const twice = new Set([...pairs.values()].filter(hash).map(e => e.file + "|" + hash(e)));
+  return { pairs, refused: [...left].filter(e => names.has(e.file) && !twice.has(e.file + "|" + hash(e))) };
 }
 
 /** The copy of the engine session (api/meta). @param {any[]} files */
