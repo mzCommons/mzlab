@@ -5,7 +5,7 @@
 //! `kind: "labels"` (`request` as a JSON object or text) gives the `label/1` of the structures of a drawing (`mzlab-cli mol label`); `kind: "cut"`
 //! (`request` the same way) the `cut/1` of a cut across bonds (`mzlab-cli mol cut`); `kind: "sub"` (`request` the same way) the `substructure/1` of a
 //! substructure search (`mzlab-cli mol search --sub`); `kind: "analysis"` (`request` the same way) the `analysis/1` of one drawn structure
-//! (`mzlab-cli mol anal`); `kind: "check"` the `check/1` of a drawing (`mzlab-cli mol check`), `kind: "cip"` its `cip/1` (`mzlab-cli mol cip`), `kind: "descriptors"` its `descriptors/1` (`mzlab-cli mol measure`), `kind: "hilite"` the `highlight/1` of its evidence colours (`mzlab-cli mol hilite`); `kind: "parent"` the `parent/1` card of a parent compound (`mzlab-cli mol parent`); `kind: "parentms2"` the `parentms2/1` check of its reference MS2: a file of the disk by number `{"fid", "file", "scan", "card_sha256"}` (read in blocks, any size) or a vendor file as `{"members": [{"name", "fid"}], "sample", ...}`; the older requests with base64 bytes (`data`, members' `data`) still answer (`mzlab-cli mol parent-ms2`); `kind: "biot"` the BioTransformer input file of a parent, or the `imported/1` list of its output (`mzlab-cli mol biot`); `kind: "structure_task"` / `"structure_proposals"` the assistant's structure task of one feature card and its checked answer (`mzlab-cli llm context REQUEST.json`); `kind: "ecosar"` the ECOSAR input list of a structures table, or the `ecosar/1` predictions of a result file (`mzlab-cli mol ecosar`);
+//! (`mzlab-cli mol anal`); `kind: "check"` the `check/1` of a drawing (`mzlab-cli mol check`), `kind: "cip"` its `cip/1` (`mzlab-cli mol cip`), `kind: "descriptors"` its `descriptors/1` (`mzlab-cli mol measure`), `kind: "hilite"` the `highlight/1` of its evidence colours (`mzlab-cli mol hilite`); `kind: "parent"` the `parent/1` card of a parent compound (`mzlab-cli mol parent`); `kind: "parentms2"` the `parentms2/1` check of its reference MS2: a file of the disk by number `{"fid", "file", "scan", "card_sha256"}` (read in blocks, any size) or a vendor file as `{"members": [{"name", "fid"}], "sample", ...}`; the older requests with base64 bytes (`data`, members' `data`) still answer (`mzlab-cli mol parent-ms2`); `kind: "biot"` the BioTransformer input file of a parent, or the `imported/1` list of its output (`mzlab-cli mol biot`); `kind: "structure_task"` / `"structure_proposals"` the assistant's structure task of one feature card and its checked answer (`mzlab-cli llm context REQUEST.json`);
 //! `kind: "sdf"` the `.mol`/`.sdf` text of a drawing (`sdf/1`, `mzlab-cli mol export`); `kind: "draw"` the `draw/1` scene, molfile, KET, CDXML, SVG text or PNG bytes of a spec (`mzlab-cli mol draw`); `kind: "open"` the `open/1` text of a structure file given as `{"data": base64}` (`mzlab-cli mol open`); `kind: "mech"` the `mechanism/1` check of the curved arrows
 //! of a mechanism (`mzlab-cli mol mech`); `kind: "sel"` the `selection/1` of a selection (`mzlab-cli mol sel`); `kind: "link"` the `link/1` URLs of
 //! the outside lookups of the right-click menu (`mzlab-cli mol link`);
@@ -26,7 +26,7 @@ use crate::engine::State;
 use crate::rpc::{text, Answer};
 
 /// The kinds whose `request` (an object or its text) goes to one `chem` function and comes back as text.
-const TEXT_KINDS: [&str; 21] = [
+const TEXT_KINDS: [&str; 20] = [
     "labels",
     "cut",
     "sel",
@@ -43,7 +43,6 @@ const TEXT_KINDS: [&str; 21] = [
     "parent",
     "parentms2",
     "biot",
-    "ecosar",
     "structure_task",
     "structure_proposals",
     "fukui_gate",
@@ -102,7 +101,6 @@ impl State {
                     "parent" => parent_card::parent_json(&req)?,
                     "parentms2" => self.parent_ms2(&req)?,
                     "biot" => mzlab_ops::run::feat::run_tp::biot_text(&req)?,
-                    "ecosar" => mzlab_feat::hypo::ecosar_io::ecosar_text(&req)?,
                     "hilite" => hilite::hilite_json(&req)?,
                     "open" => structure_file::open_json(&req)?,
                     "fukui_gate" => mzlab_feat::chem::fukui_3d::gate_json(&req)?,
