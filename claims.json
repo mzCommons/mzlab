@@ -84,23 +84,5 @@
       "tools/attributio_tox_reference.py"
     ],
     "seen": 1798110538
-  },
-  "NIGHT-0856-REDS": {
-    "branch": "claude/night-one-plan-route",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798110035,
-    "expires": 1798117235,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "mzlab/web/archivio.js",
-      "tests_e2e/e2e_affianca_vivo.py",
-      "tests_e2e/e2e_due_tab_reset.py",
-      "tests_e2e/e2e_filelist_scale.py",
-      "tests_e2e/e2e_flow_one_plan.py",
-      "tests_e2e/e2e_mappa_tabella.py"
-    ],
-    "seen": 1798110035
   }
 }
