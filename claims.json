@@ -1,17 +1,4 @@
 {
-  "TP-CUT-WIDER": {
-    "branch": "claude/flow-tp-cut-wider",
-    "checkout": "e9baa0ad091c4d1abe5706418ccf3cdb",
-    "created": 1798112324,
-    "expires": 1798123124,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs"
-    ],
-    "seen": 1798112324
-  },
   "TP-SCHEME-AUTO": {
     "branch": "claude/tp-scheme-auto-1798109590",
     "checkout": "f299b744ad7c46f6ae10359b10517b99",
