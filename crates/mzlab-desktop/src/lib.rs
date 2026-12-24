@@ -97,6 +97,7 @@ mod rpc_nat;
 mod rpc_peaks;
 mod rpc_pfas;
 mod rpc_sequence;
+mod rpc_source;
 mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
