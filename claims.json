@@ -41,6 +41,19 @@
     ],
     "seen": 1798119007
   },
+  "FLOW-PLAN-PARALLEL": {
+    "branch": "claude/flow-plan-parallel",
+    "created": 1798119072,
+    "expires": 1798147872,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_facts.rs",
+      "crates/mzlab-cli/src/flow_facts_tests.rs",
+      "docs/agenti/measurements-rust.md"
+    ],
+    "seen": 1798119072
+  },
   "LONG-TRACE-AREA": {
     "branch": "claude/project-thread-mfu1xr",
     "checkout": "229394acce8f4d69bbe22add065a065b",
