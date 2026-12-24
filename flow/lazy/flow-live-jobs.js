@@ -382,18 +382,17 @@
     // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    let up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), view = "";
+    let on = x.tableOn(inst), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
-    if (up0 && base(up0) === "table.filter" && x.files.get(up0.id)) { view = x.files.get(up0.id).text; up0 = x.inst(String(F.refs(up0, "table")[0] || "").split(".")[0]); }
-    const isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null, up = isTable && base(up0) !== "features.mrm" ? x.upstream(x.alignOf(up0)) : [];
+    if (on.step && base(on.step) === "table.filter" && x.files.get(on.step.id)) { view = x.files.get(on.step.id).text; on = x.tableOn(on.step); }
+    const up = on.file && base(on.series) !== "features.mrm" ? x.upstream(x.alignOf(on.series)) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     const files = csv ? [] : await portTexts(x, p, inst, ["annot", "candidates"]);
-    if (!alKey || !samples || !files || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!on.file || !samples || !files || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
+      const [table] = await wholeRead(x, spec, p, [DIR + on.file]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
       const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path), ...(files.length ? pack(files) : {}) })).text() };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
@@ -406,14 +405,13 @@
   const tableFilter = async (x, spec, inst) => {
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null;
+    const on = x.tableOn(inst);
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
-    if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!on.file || !samples || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) });
     return detached(x, spec, inst, async () => {
-      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]))[0], samples, params }) };
+      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + on.file]))[0], samples, params }) };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });

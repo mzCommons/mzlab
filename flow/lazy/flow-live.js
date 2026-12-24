@@ -151,6 +151,12 @@
     x.onlyFilled = (/** @type {any} */ al) => base(al) === "features.align" && x.readers(al.id).length > 0 && x.readers(al.id).every((/** @type {any} */ s) => base(s) === "features.gapfill");
     // the OPFS key of the table an alignment, a gap filling or an MRM table step keeps (each its own, as `flow run` writes one file per step), null for anything else
     x.tableKey = (/** @type {any} */ inst) => (inst && ["features.align", "features.gapfill", "features.mrm"].includes(base(inst)) && !x.onlyFilled(inst) ? x.keys.get(jk({ instance: inst.id, item: null })) || null : null);
+    // the table on port `table` of a filter or an export: a table of `tableKey`, or the one of a tp.link (the same series with the products it adds). `series`: the step the files are read from
+    x.tableOn = (/** @type {any} */ inst) => {
+      const of = (/** @type {any} */ i) => instOf(x, String([].concat(/** @type {any} */ (i.in.table || []))[0] || "").split(".")[0]);
+      const step = of(inst), link = !!step && base(step) === "tp.link", key = link ? x.keys.get(jk({ instance: step.id, item: null })) : x.tableKey(step);
+      return { step, series: link ? of(step) : step, file: key ? key + (link ? ".tp.mzfeat" : ".mzfeat") : "" };
+    };
     // the detections an alignment reads, in the order of the items: [{ key, path }]
     x.upstream = (/** @type {any} */ al) => {
       const ids = [...new Set(Object.values(al.in || {}).flat().map(String).filter(r => !r.startsWith("file:")).map(r => r.split(".")[0]))], out = /** @type {any[]} */ ([]);
