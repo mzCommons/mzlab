@@ -5,6 +5,13 @@
     "created": 1798077423,
     "expires": 1798091823,
     "lease": 14400,
+    "notes": [
+      {
+        "at": 1798077969,
+        "by": "Claude",
+        "text": "mzlab/web/lang/contesto/errors-a-m.json"
+      }
+    ],
     "owner": "Claude",
     "paths": [
       "crates/mzlab-cli/src/cmd/ion.rs",
