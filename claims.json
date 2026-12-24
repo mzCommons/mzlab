@@ -68,6 +68,7 @@
   },
   "SETTINGS-EMPTY-BOX": {
     "branch": "claude/settings-empty-box",
+    "checkout": "b30e9e4d4ea54d22b1983abb9b4e0136",
     "created": 1798118320,
     "expires": 1798147120,
     "lease": 28800,
