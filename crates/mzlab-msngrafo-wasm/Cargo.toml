@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-msngrafo-wasm"
-description = "wasm-bindgen bridge of mzlab_core::msngraph (the fragmentation graph msn-graph/1 of an MSn infusion); a .wasm of its own, loaded by the worker of the engine on the first request of the graph"
+description = "wasm-bindgen bridge of the MSn fragmentation graph msn-graph/1 (mzlab_core::msngraph, its structure rules, its figure) and of the page of one feature; the .wasm `msngrafo`, loaded on the first request of the graph"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,6 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 js-sys = "0.3.106"
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
-# only the structure cleavages of a node (`strutture=<id>`): no feature besides `chem`
-mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["chem"] }
+# the cleavages of a node (`strutture=<id>`) and the structure rules (`chem`), the figure and the feature card (`figura`)
+mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["chem", "figura"] }
 wasm-bindgen = "0.2"

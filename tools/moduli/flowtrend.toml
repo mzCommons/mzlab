@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowtrend"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_trend"
 senza_default = true
-chiavi = { flowtrend = 54 }
+chiavi = { flowtrend = 18 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 208896

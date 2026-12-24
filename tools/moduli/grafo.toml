@@ -1,8 +1,0 @@
-uscita = "wasm-feat/grafo"
-pacchetto = "mzlab-feat-grafo-wasm"
-chiavi = { grafo = 12 }
-wasm_opt = "@motore"
-parte = "b"
-tetto = 512000
-misura = 281327
-nota = "structure graph, loaded only when the user gives a SMILES; standard cap"

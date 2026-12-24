@@ -100,12 +100,16 @@
         body.before(again);
         source = made;
       }
-      const { result, plans, note } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
+      const { result, plans, note, away } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
       if (!d.open) return;
       if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
       body.replaceChildren();
       await T.guided.results(body, result, F, plans);
-      if (note) body.prepend(node("p", note));
+      if (note) {
+        const line = node("p", note);
+        body.prepend(line);
+        if (away?.length) T.guided.package.follow(F, away, line);
+      }
       if (guide.visible()) title.focus();
     } catch (error) {
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
