@@ -25,6 +25,27 @@
     ],
     "seen": 1798076716
   },
+  "MZXML-OPEN-FAST": {
+    "branch": "claude/mzxml-open-1798074758",
+    "created": 1798076806,
+    "expires": 1798091206,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/src/open/mzdata.rs",
+      "crates/mzlab-lettori/src/open/mzxml.rs",
+      "crates/mzlab-lettori/src/open/mzxml_index.rs",
+      "crates/mzlab-lettori/src/open/mzxml_scan.rs",
+      "crates/mzlab-lettori/src/open/mzxml_window.rs",
+      "crates/mzlab-lettori/src/order.rs",
+      "crates/mzlab-lettori/tests/open_mzxml_reads.rs",
+      "docs/agenti/measurements-speed.md",
+      "mzlab/web/rust-nativo-pagina.js",
+      "tests/test_nativo.py"
+    ],
+    "seen": 1798076806
+  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
