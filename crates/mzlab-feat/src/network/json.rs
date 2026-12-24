@@ -3,20 +3,9 @@
 use mzlab_core::json::{round, Out};
 
 use super::{Arc, Ms2Share, Network, Node};
-use crate::hypo::Counts;
 use crate::product_names::{modification, net_change, product_names, Named};
 
 pub const SCHEMA: &str = "rete/1";
-
-/// The change from `a` to `b` as `+O`, `−2H`, `+O−2H`, `−CH2`: the label of the products table (`product_names::change_label`), so an arc and a product read the same.
-pub(super) fn delta_label(a: &Counts, b: &Counts) -> String {
-    let mut d: Counts = b.clone();
-    for (e, n) in a {
-        *d.entry(e.clone()).or_default() -= n;
-    }
-    d.retain(|_, n| *n != 0);
-    crate::product_names::change_label(&d)
-}
 
 fn signed(v: f64) -> String {
     let t = format!("{:.3}", v.abs());

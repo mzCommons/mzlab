@@ -171,7 +171,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -377,7 +376,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -583,7 +581,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -748,7 +745,7 @@ usage: mzlab-cli flow steps [--json] [--compact] [--id ID[@VERSION] [--template]
   (no option)       one line per step: id@version, `native` when `flow run` executes it (else `page`: only the Flow page does), title
   --json            the step/1 descriptors as a JSON array, each with "executable_native" and "citation" at the end
   --compact         steps-compact/1: per step the id, version, title, ports with their types, parameter names and algorithm ids, no prose;
-                    defaults left out: "version" 1, a port's "type" equal to its name, empty "params" and "algorithms",
+                    defaults left out: "version" 1, a port's "type" equal to its name (or report, when its name is no type), empty "params" and "algorithms",
                     "executable_native" true (a few KB; --json is the full descriptors)
   --id ID[@V]       one step only (with --json one step/1 object); without @V the highest version
   --template        with --id: not the descriptor but a one-step mzflow/2 plan to edit (a file input per required port, every parameter at its default; `flow check` reads it)
