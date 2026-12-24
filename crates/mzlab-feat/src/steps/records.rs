@@ -25,8 +25,7 @@ fn candidates() -> Record {
     Record {
         data_type: "candidates",
         source: "attributio/ms2_engine/insilico.rs (Candidate, Ranked), mzlab-lib (search hit)",
-        doc:
-            "A candidate with its proofs; annot.level decides the level.",
+        doc: "A candidate with its proofs; annot.level decides the level.",
         fields: vec![
             f("id", "string", "Identifier in the list or library"),
             f("name", "string", "Compound name"),
