@@ -167,6 +167,26 @@ impl AgilentD {
         })
     }
 
+    /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
+    fn content(&self) -> Vec<(String, String)> {
+        let mut content = vec![
+            ("MS:1000127".into(), "centroid spectrum".into()),
+            ("MS:1000235".into(), "total ion current chromatogram".into()),
+            ("MS:1000628".into(), "basepeak chromatogram".into()),
+        ];
+        if self.records.iter().any(Self::is_profile) {
+            content[0] = ("MS:1000128".into(), "profile spectrum".into());
+        }
+        let loss = |r: &ScanRec| r.scan_type == super::lcms::SCAN_LOSS;
+        if self.records.iter().any(loss) {
+            content.push((LOSS_SPECTRUM.0.into(), LOSS_SPECTRUM.1.into()));
+            if self.records.iter().any(|r| r.level > 1 && !loss(r)) {
+                content.push(("MS:1000580".into(), "MSn spectrum".into()));
+            }
+        }
+        content
+    }
+
     pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
         let base = self
             .name
@@ -204,21 +224,6 @@ impl AgilentD {
             sources.insert(at, (member.into(), peak_sha1.into()));
         }
         let document = self.document(&sources);
-        let mut content = vec![
-            ("MS:1000127".into(), "centroid spectrum".into()),
-            ("MS:1000235".into(), "total ion current chromatogram".into()),
-            ("MS:1000628".into(), "basepeak chromatogram".into()),
-        ];
-        if self.records.iter().any(Self::is_profile) {
-            content[0] = ("MS:1000128".into(), "profile spectrum".into());
-        }
-        let loss = |r: &ScanRec| r.scan_type == super::lcms::SCAN_LOSS;
-        if self.records.iter().any(loss) {
-            content.push((LOSS_SPECTRUM.0.into(), LOSS_SPECTRUM.1.into()));
-            if self.records.iter().any(|r| r.level > 1 && !loss(r)) {
-                content.push(("MS:1000580".into(), "MSn spectrum".into()));
-            }
-        }
         Header {
             run: base.to_string(),
             sources: sources.iter().map(|s| s.0.clone()).collect(),
@@ -231,7 +236,7 @@ impl AgilentD {
                 ),
             ],
             acquired: self.acquired(),
-            content,
+            content: self.content(),
             extra_software: self.acquisition_software().into_iter().collect(),
             serial: dev.map(|d| d.serial.clone()).filter(|s| !s.is_empty()),
             sample: self
