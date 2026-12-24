@@ -27,27 +27,6 @@
     ],
     "seen": 1798088016
   },
-  "NIGHT-0254-REDS": {
-    "branch": "claude/night-2412-reds",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798087480,
-    "expires": 1798094680,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-canvas.js",
-      "mzlab/web/ms2-annotations.js",
-      "mzlab/web/panel-header.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests/test_solubility_check.py",
-      "tests_e2e/e2e_axe_release.py",
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_ident_analog.py",
-      "tests_e2e/e2e_ident_controlli.py",
-      "tests_e2e/e2e_pochi_picchi.py"
-    ],
-    "seen": 1798087480
-  },
   "OPEN-FORMATS-FAST": {
     "branch": "claude/open-formats-1798082311",
     "checkout": "be28fc2a7d574f8d9b4feab08d4dd1d2",
