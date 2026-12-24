@@ -42,28 +42,5 @@
       "tests_e2e/e2e_integra_hr.py"
     ],
     "seen": 1798101784
-  },
-  "TP-TABLE-LOGP": {
-    "branch": "claude/tp-table-logp",
-    "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
-    "created": 1798101604,
-    "expires": 1798116004,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_link_biot_tests.rs",
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/logp_pred.rs",
-      "crates/mzlab-feat/src/interp/json.rs",
-      "crates/mzlab-feat/src/interp_read.rs",
-      "crates/mzlab-feat/src/steps/tabui_link.rs",
-      "docs/agenti/biotransformer.md",
-      "docs/agenti/interp.md",
-      "docs/agenti/wasm-caps-log.md",
-      "docs/schemi/interp-1.json",
-      "docs/schemi/steps-tabui-1.json",
-      "tools/moduli/interp.toml"
-    ],
-    "seen": 1798101604
   }
 }
