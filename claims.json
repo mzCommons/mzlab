@@ -13,20 +13,6 @@
     ],
     "seen": 1798119499
   },
-  "RAW-BESIDE-WIFF": {
-    "branch": "claude/raw-beside-wiff",
-    "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
-    "created": 1798119480,
-    "expires": 1798148280,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/readers-module.md",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1798119480
-  },
   "XSD-FETCH-RETRY": {
     "branch": "claude/xsd-fetch-retry",
     "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
