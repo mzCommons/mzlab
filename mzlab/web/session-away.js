@@ -9,14 +9,15 @@ let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | nul
 let known = /** @type {Set<string>} */ (new Set());
 const ident = (/** @type {any} */ f) => `${f.file}|${f.sha256 || ""}`;
 const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
-/** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
-const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
+/** The panel can open: its file is here (for a chromatogram, which names none: a file of its own work), and so is a file of its tab. @param {Bag} sp */
+const canOpen = sp => (sp.k ? isHere(sp.k) : !sp.names || sp.names.some(isHere)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
 
 const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHere(f.file));
 
 /** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
 export function part() {
-  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), session = [...(NB.session || []), ...(old.session || [])];
+  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), entries = [...(NB.session || []), ...(old.session || [])],
+    session = entries.filter((e, i) => entries.findIndex(x => ident(x) === ident(e)) === i);      // one entry per file: the open one before the one that waited
   const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);

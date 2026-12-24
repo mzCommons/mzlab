@@ -2,7 +2,7 @@
 A spectrum opened from a chromatogram and closed, and the settings opened and closed, give back their DOM (Chromium: nodes counted after a garbage collection).
 The free of an earlier removal (6 s, history.js) does not touch a file that came back and was removed again, and a file added while its old copy is being freed is loaded again.
 The list of the contaminants loads its rows as the user reaches them, not all of them one block after another."""
-# covers: mzlab/web/pannelli.js, mzlab/web/settings.js, mzlab/web/lista-file.js, mzlab/web/open-now.js, mzlab/web/shell.js, mzlab/web/empty-hint.js, mzlab/web/liste.js
+# covers: mzlab/web/pannelli.js, mzlab/web/settings.js, mzlab/web/lista-file.js, mzlab/web/open-now.js, mzlab/web/shell.js, mzlab/web/empty-hint.js, mzlab/web/liste.js, mzlab/web/tabs.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -24,13 +24,13 @@ try:
             pg.evaluate("HISTORY.clear()"); hold(pg, 300)
             for _ in range(3): cdp.send("HeapProfiler.collectGarbage"); hold(pg, 60)
             return next(int(m["value"]) for m in cdp.send("Performance.getMetrics")["metrics"] if m["name"] == "Nodes")
-        def flat(unit, warm=4, n=8):      # a unit never uses wait_for_selector: it returns a handle, which keeps the element alive
-            """`n` more units may not add more than 10 nodes each: one kept spectrum panel is about 165, one kept settings window about 185."""
+        def flat(unit, warm=4, n=8, most=10):      # a unit never uses wait_for_selector: it returns a handle, which keeps the element alive
+            """`n` more units may not add more than `most` nodes each: one kept spectrum panel is about 165, one kept settings window about 185."""
             cdp = pg.context.new_cdp_session(pg); cdp.send("Performance.enable")
             for _ in range(warm): unit()
             a = nodes(cdp)
             for _ in range(n): unit()
-            b = nodes(cdp); assert b - a <= 10 * n, f"{(b - a) / n:.0f} nodes more after each unit ({a} -> {b})"
+            b = nodes(cdp); assert b - a <= most * n, f"{(b - a) / n:.0f} nodes more after each unit ({a} -> {b})"
         def spectra():
             def unit():
                 pg.evaluate("newSpec(E.panels.find(q=>q.type==='chrom'),5,5.1,E.panels.find(q=>q.type==='spec').k)"); ready(pg, settle=80)
@@ -64,6 +64,13 @@ try:
                 pg.request_gc(); hold(pg, 150); left = pg.evaluate("__gone.filter(w => w.deref()).length")
                 if left <= 1: break
             assert left <= 1, f"{left} of 5 closed panels still in memory"      # the last one can be held by the page for a while (last key, last drag)
+        def sessions():
+            """all the files removed and high-resolution ones opened again: the starting layout of the session before is let go (the list of the automatic layouts held its panels)"""
+            hr = [str(EX / n) for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")]
+            def unit():
+                pg.evaluate("removeAllFiles()"); wait_for_js(pg, "!E.files.some(f => !f.gone) && !E.panels.length"); pg.locator("#pick").set_input_files(hr)
+                wait_for_js(pg, "E.files.filter(f => !f.gone).length === 4 && OPENNOW.busy() === 0 && E.panels.length > 2", 60000); hold(pg, 800)
+            flat(unit, warm=2, n=4, most=300)      # one kept session is about 700; the page may still hold the last one closed
         step("a panel open during a garbage collection is freed when it closes", collected)
         def came_back():
             """a file picked while the engine starts, that the saved session brings back at the same time: its waiting row goes (same name and size: nothing to load, and the row stayed for good)"""
@@ -111,12 +118,13 @@ try:
         def meanwhile():
             """the user adds the file in the very moment its old copy is freed (held open here: with a large file it lasts longer)"""
             name = NAMES[2]; pg.evaluate("HISTORY.clear()")
-            pg.evaluate("""() => { const f = window.fetch; window.__free = 0; window.fetch = (u, o) => String(u).includes('api/remove') ? (window.__free = 1, f(u, o).then(async r => { await new Promise(k => { window.__go = k; }); return r; })) : f(u, o); }""")
+            pg.evaluate("""() => { const f = window.fetch; window.__fetch = f; window.__free = 0; window.fetch = (u, o) => String(u).includes('api/remove') ? (window.__free = 1, f(u, o).then(async r => { await new Promise(k => { window.__go = k; }); return r; })) : f(u, o); }""")
             pg.evaluate("removeFile(E.files.find(f=>f.file===%r))" % name); wait_for_js(pg, "window.__free === 1 && !!window.__go", 15000)
-            pg.locator("#pick").set_input_files([str(EX / name)]); hold(pg, 400); pg.evaluate("__go()")
+            pg.locator("#pick").set_input_files([str(EX / name)]); hold(pg, 400); pg.evaluate("window.fetch = __fetch; __go()")
             wait_for_js(pg, f"{LIVE}.length === 3", 15000); loaded(pg); ready(pg)
             assert name in pg.evaluate(LIVE) and pg.evaluate("ST.files.map(f=>f.name)").count(name) == 1
         step("a file added while its old copy is being freed is loaded again", meanwhile)
+        step("the panels of a session whose files were all removed are freed when the next one opens", sessions)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
