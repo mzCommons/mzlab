@@ -4,6 +4,7 @@
   "error.grafo.cut.mode": "Engine error message; {mode} = type of cleavage requested.",
   "error.badIndex": "A damaged or incomplete index of a file; {file} = the name of the file being read when a Flow step raised it (absent when the page raised it).",
   "err.http": "Network error without details; {status} = HTTP code.",
+  "error.fukuisites.sites": "Engine error message; {reason} = what is wrong in the sites/1 (json, format, kind, atom...).",
   "error.fixedLimit": "A fixed limit of the program (not memory): {what} = the part of the file, English words from the engine; {limit_mb} = the limit in MB.",
   "err.engine.index": "{name} = file name.",
   "err.engine.indexWhy": "The index of a file could not be built. {name} = file name, {detail} = technical cause.",

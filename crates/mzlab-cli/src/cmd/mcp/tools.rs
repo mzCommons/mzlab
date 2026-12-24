@@ -93,14 +93,19 @@ pub(crate) fn tool_name(e: &Entry) -> String {
 
 pub(crate) fn object_schema(props: Vec<(&str, Value)>, required: &[&str]) -> Value {
     let p = props.into_iter().fold(Obj::new(), |o, (k, v)| o.put(k, v));
-    Obj::new()
+    object(p, required)
+}
+
+/// The schema of an object; `required` only when something is (absent means the same as an empty list).
+pub(crate) fn object(props: Obj, required: &[&str]) -> Value {
+    let o = Obj::new()
         .put("type", text("object"))
-        .put("properties", p.done())
-        .put(
-            "required",
-            Value::Arr(required.iter().map(|r| text(r)).collect()),
-        )
-        .done()
+        .put("properties", props.done());
+    if required.is_empty() {
+        return o.done();
+    }
+    let names = required.iter().map(|r| text(r)).collect();
+    o.put("required", Value::Arr(names)).done()
 }
 
 pub(crate) fn typed(t: &str, d: &str) -> Value {
@@ -126,15 +131,24 @@ pub(crate) fn definition(name: &str, description: &str, input: Value) -> Value {
         .done()
 }
 
+/// What a tool does and how it is called: the usage line without `mzlab-cli` and the words of the command, which are the name of the tool
+/// (`rpc::INSTRUCTIONS` says so once for all).
+fn description(e: &Entry) -> String {
+    let u = usage_of(e);
+    let line = u.synopsis.strip_prefix(e.name).unwrap_or(&u.synopsis);
+    match line.trim_start() {
+        "" => u.summary.to_string(),
+        line => format!("{} Usage: {line}", u.summary).trim_start().into(),
+    }
+}
+
 /// The `tools` of `tools/list`: the generated ones, then the plan flow and `read_output`.
 pub(crate) fn list() -> Value {
     let mut out: Vec<Value> = tool_entries()
         .map(|e| {
-            let u = usage_of(e);
-            let d = format!("{} Usage: mzlab-cli {}", u.summary, u.synopsis);
             definition(
                 &tool_name(e),
-                d.trim_start(),
+                &description(e),
                 super::schema::input_schema(e),
             )
         })

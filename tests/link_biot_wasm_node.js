@@ -14,7 +14,7 @@ const idx = names.map((n) => read(path.join("work", "idx-" + n + ".mzidx")));
 const peaks = names.map((n) => new Uint8Array(read(path.join("work", "det-" + n + ".mzfeatf"))));
 const indexRead = (k, off, len) => new Uint8Array(idx[k].subarray(off, off + len));
 const sizes = idx.map((b) => b.length);
-const ev = w.tp_link_evidence(fs.readFileSync(rules), parent, "", registry, read(path.join("work", "gap.mzfeat")), text("samples.json"), recipe, NaN, 0, peaks, indexRead, sizes);
+const ev = w.tp_link_evidence(fs.readFileSync(rules), parent, "", registry, read(path.join("work", "gap.mzfeat")), text("samples.json"), recipe, NaN, NaN, 0, peaks, indexRead, sizes);
 let tp = Buffer.alloc(0);
 const write = (off, bytes) => {
   const end = off + bytes.length;
