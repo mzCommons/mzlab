@@ -1,16 +1,4 @@
 {
-  "FLOW-WAIT-PROGRESS": {
-    "branch": "claude/flow-wait-drawing",
-    "checkout": "8e4515f6325c417db728686aae6edee9",
-    "created": 1798099342,
-    "expires": 1798102942,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/contract_tests.rs"
-    ],
-    "seen": 1798099342
-  },
   "TP-TABLE-LOGP": {
     "branch": "claude/tp-table-logp",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
