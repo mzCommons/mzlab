@@ -1,6 +1,6 @@
 //! The file control of the Flow parent card in the app: `feat/grafo` kind `open` of the file bytes (base64), then kind `parent` of the molfile
 //! text, gives the `parent/1` bytes of every case of `tests/dati/parent_file.json` (an SDF of two records, a UTF-16 molfile). The same fixture is
-//! checked against the molkit and parentcard `.wasm` and `mzlab-cli mol parent FILE` in tests/test_parent_file_wasm.py.
+//! checked against the molkit `.wasm` and `mzlab-cli mol parent FILE` in tests/test_parent_file_wasm.py.
 
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;

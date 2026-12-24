@@ -52,6 +52,19 @@
     }
     return { paths, away };
   }
+  /** What waits for a file to open in Data, by the element it will change. @type {Map<Element, () => void>} */ const waiting = new Map();
+  let settle = 0;
+  addEventListener("mzlab-index", () => {
+    if (!waiting.size) return;
+    clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      const all = [...waiting];
+      waiting.clear();
+      for (const [place, again] of all) if (place.isConnected) again();
+    }, 300);
+  });
+  /** Once, when the files that are opening have settled and `place` is still on the page. @param {Element} place @param {() => void} again */
+  const whenOpened = (place, again) => { waiting.set(place, again); };
   const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {any} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
 
   /** What a file made from the scans needs: the indexes of the table's files and their polarity. A raw file that is not open stops the work, by its name. @param {any} F @param {string[]} files
@@ -132,5 +145,5 @@
     show(o.hits);
     host.append(box);
   }
-  U.programs = { index, line, detail, indexes, mount, mztab };
+  U.programs = { whenOpened, index, line, detail, indexes, mount, mztab };
 })();

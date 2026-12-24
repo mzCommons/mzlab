@@ -128,6 +128,19 @@ try:
             pg.context.close(); other.context.close()
         step("a search for products opens again with the name of its molecule", molecule)
 
+        def opened_later():
+            """The raw files are opened after the saved result, one at a time, as the page asks: the page of a compound and the table follow without a new visit."""
+            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); pg.locator("#flow-review tbody button").first.click()
+            one, data = pg.locator("#flow-review .flow-one"), pg.get_by_role("button", name="Open in Data")
+            expect(one).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML"); expect(data).to_be_disabled()
+            pg.set_input_files("#pick", str(RAW[0])); pg.locator("#flow-start").click()
+            expect(one.get_by_text("The signal is in the raw files")).not_to_contain_text("HRMS-0min.mzML"); expect(one).to_contain_text("HRMS-10min.mzML")
+            pg.set_input_files("#pick", str(RAW[1])); pg.locator("#flow-start").click()
+            expect(one.get_by_text("The signal is in the raw files")).to_have_count(0); expect(one.locator("svg").first).to_be_visible(); expect(data).to_be_enabled()
+            pg.locator("#flow-review .flow-back").click(); expect(pg.get_by_text("The raw files are not open")).to_have_count(0)
+            pg.context.close()
+        step("raw files opened after the saved result: the compound shows its signal and nothing asks for them any more", opened_later)
+
         def by_mass():
             """The engine finds the first ion, in the run and in its saved file, by the m/z the CLI finds it with."""
             table = tmp / "g1" / "run" / "gap.mzfeat"; first = json.loads(cli("table", "attrib", table, "--samples", tmp / "g1" / "samples.json", "--json").stdout)["rows"][0]

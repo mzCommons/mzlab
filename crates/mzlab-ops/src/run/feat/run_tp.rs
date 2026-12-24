@@ -1,6 +1,6 @@
 //! What `tp.generate` does, shared by the native executor (`mzlab-cli`, `flow_generate.rs`) and the browser (the export `tp_generate` below): the parent file, the
 //! parameters of the hypotheses and the registry `hypotheses/3`. The structure graph of a SMILES comes in as text (the CLI makes it with `chem`, the page with the
-//! `grafo` .wasm), so this module needs no chemistry. The same goes for `tp.link@2` up to the proofs (`link_evidence`, export `tp_link_evidence`): the interpretation of
+//! `molkit` .wasm), so this module needs no chemistry. The same goes for `tp.link@2` up to the proofs (`link_evidence`, export `tp_link_evidence`): the interpretation of
 //! the rows comes after, from the `LinkRun` this gives (`interp.rs`).
 
 use super::run::{self, RowSources};

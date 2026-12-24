@@ -88,6 +88,7 @@ fn the_rows_and_the_arcs_come_from_the_interpretation() {
     let vs = VsParent {
         equal: vec![100.0, 116.0],
         shifted: vec![132.0],
+        losses: vec![120.0],
         ..VsParent::default()
     };
     let mut none = interp(3, "C9H8N2O2", None);
@@ -112,7 +113,12 @@ fn the_rows_and_the_arcs_come_from_the_interpretation() {
     assert!(v[0].has_ms2 && !v[1].has_ms2);
     assert_eq!(
         (v[0].equal.len(), v[0].shifted.len(), v[0].tmax),
-        (2, 1, Some(10.0))
+        (2, 2, Some(10.0))
+    );
+    assert_eq!(
+        v[0].shifted,
+        [120.0, 132.0],
+        "the peak of a common neutral loss moved with the change"
     );
 
     let rules = Rules::parse(include_bytes!("../../../TP_Mine/data/regole_tp_3.json")).unwrap();
@@ -132,7 +138,7 @@ fn the_rows_and_the_arcs_come_from_the_interpretation() {
     );
     assert_eq!(
         r.arcs[0].reason,
-        "shares 3 fragments, 1 shifted by +15.995; the source peaks first"
+        "shares 4 fragments, 2 shifted by +15.995; the source peaks first"
     );
     assert!(r.arcs[1].ms2.is_none());
 }

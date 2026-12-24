@@ -204,7 +204,8 @@
     try {
       const got = await U.traces.read(d.F, d.o, r);
       if (!at.signal.isConnected) return;
-      if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); return; }
+      if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
+      if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
       const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
@@ -239,14 +240,14 @@
     title.tabIndex = -1;
     title.setAttribute("aria-level", "1");
     back.className = "flow-back";
-    const box = el("article", "flow-one"), role = d.role(r), at = { signal: el("section", ""), said: node("p", I18N.t("flow.traces.reading")), isotopes: node("div"), fragments: node("div"), library: node("div") };
+    const box = el("article", "flow-one"), role = d.role(r), at = { signal: el("section", ""), said: node("p", I18N.t("flow.traces.reading")), isotopes: node("div"), fragments: node("div"), library: node("div"), data: toData(r, m) };
     at.said.setAttribute("role", "status");
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
     const where = zone(r, d), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
     const time = drawn && part([t("overTime"), course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
-    box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && toData(r, m)),
+    box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m),
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
     closed(rest, r, d);

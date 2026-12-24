@@ -1,5 +1,5 @@
 """The msn.figure of the native side (`mzlab-cli msn figure`, Rust SVG) and of the browser (the page drawer on the graph the .wasm gives) show the same
-ion and loss texts on the public synthetic infusion. The page draws its figure in JS (the Flow step msn.figure has the .wasm msnfigura, tests_e2e/e2e_flow_web_struct.py), so here the parity is on the
+ion and loss texts on the public synthetic infusion. The page draws its figure in JS (the Flow step msn.figure has the .wasm msngrafo, tests_e2e/e2e_flow_web_struct.py), so here the parity is on the
 labels, not on the bytes of the SVG; the graph itself is byte-equal in both sides (tests/test_msngrafo_wasm.py). Skipped without cargo, wasm-bindgen or node."""
 import collections
 import html

@@ -1,8 +1,0 @@
-uscita = "wasm-feat/parentcard"
-pacchetto = "mzlab-parent-wasm"
-chiavi = { parentcard = 44 }
-wasm_opt = "@motore"
-parte = "b"
-tetto = 454656
-misura = 438513
-nota = "parent/1 card of the Flow input `parent` (formula, adducts, isotopes, logP and pKa as predictions, reference MS2 link); a module of its own because inside `molkit` the card grew that module +14.9 % (532,329 -> 611,579 B after wasm-opt, local build with the CI steps), over the growth limit; 413,434 B after wasm-opt (local build with the CI steps), cap = measurement x 1.05 rounded down to 1000 B; cap 434000 to 439000 (+1.2 %) on 4 Dec 2026 for the InChI reader (CI size step 438,513 B, +4.48 % over the 419,707 B of main), decided by the Coordinator; cap 442368 to 454656 (+0.93 %, the smallest 4 KiB step above the measurement) on 5 Dec 2026 for the stored card made again (`card` request key, CI size step 442,934 B, +3,786 B over the 439,148 B of main)"

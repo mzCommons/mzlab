@@ -2,7 +2,7 @@ uscita = "wasm-feat/flowmethods"
 pacchetto = "mzlab-feat-wasm"
 feature = "flow_methods"
 senza_default = true
-chiavi = { flowmethods = 56 }
+chiavi = { flowmethods = 52 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 98304

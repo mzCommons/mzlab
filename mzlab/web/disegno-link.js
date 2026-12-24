@@ -1,7 +1,7 @@
 // @ts-strict
 // @ts-noany
 // The outside lookups of the canvas menu (PubChem, ChEBI, BioTransformer) for the selection or the whole drawing. URLs, row order and what to copy
-// are the `link/1` of the Rust graph (crates/mzlab-feat chem::link, through the `.wasm` `grafo` or the app's `feat/grafo`). The page never fetches
+// are the `link/1` of the Rust graph (crates/mzlab-feat chem::link, through the `.wasm` `molkit` or the app's `feat/grafo`). The page never fetches
 // them: a row opens its URL in a new tab (noopener, noreferrer) only when clicked, copying the SMILES first when the site takes no structure in its URL.
 
 import { loadWasm } from "./disegno-frammenti.js";

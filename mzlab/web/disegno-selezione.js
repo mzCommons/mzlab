@@ -1,7 +1,7 @@
 // @ts-strict
 // @ts-noany
 // «Info…» of the canvas menu: what the selection (or the whole drawing) is, as drawn. The numbers are the `selection/1` of the Rust graph (crates/mzlab-feat
-// chem::sel, through the `.wasm` `grafo` or the app's `feat/grafo`), fed with the V2000 molfile of the piece: open valences are filled with H. InChI and
+// chem::sel, through the `.wasm` `molkit` or the app's `feat/grafo`), fed with the V2000 molfile of the piece: open valences are filled with H. InChI and
 // InChIKey come from Indigo (Ketcher). Loaded on the first «Info…» click; the page only lays the values out.
 
 import { loadWasm } from "./disegno-frammenti.js";
