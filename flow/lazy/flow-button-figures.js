@@ -49,8 +49,8 @@
   function overTime(w, h, points, parentTop, unit = "min") {
     const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
     // times too close to be written side by side keep the first one
-    const room = (w - 70) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
-    const { svg, X, Y } = plot({ w, h, left: 52, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
+    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
     const most = Math.max(...points.map(p => p.parent ?? 0));
     if (most > 0) svg.append(line(points.map(p => [X(p.time), Y((p.parent ?? 0) / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
     svg.append(line(points.map(p => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
