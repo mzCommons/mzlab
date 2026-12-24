@@ -161,7 +161,10 @@ pub fn result_sheets(products: Option<&[u8]>) -> Result<Vec<Sheet>> {
         return Ok(vec![]);
     };
     let doc = parse(bytes)?;
-    let rows: Vec<Value> = doc.get("rows").map(|v| v.arr().to_vec()).unwrap_or_default();
+    let rows: Vec<Value> = doc
+        .get("rows")
+        .map(|v| v.arr().to_vec())
+        .unwrap_or_default();
     if rows.is_empty() {
         return Ok(vec![]);
     }

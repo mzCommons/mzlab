@@ -37,7 +37,8 @@ fn cell(s: &Sheet, row: usize, col: usize) -> String {
 #[test]
 fn a_run_with_no_products_has_no_result_sheet() {
     assert!(result_sheets(None).unwrap().is_empty());
-    let empty = r#"{"schema":"tptab/1","parent":0,"times":[],"controls":{"t0":0,"blank":0},"rows":[]}"#;
+    let empty =
+        r#"{"schema":"tptab/1","parent":0,"times":[],"controls":{"t0":0,"blank":0},"rows":[]}"#;
     assert!(result_sheets(Some(empty.as_bytes())).unwrap().is_empty());
 }
 
@@ -60,7 +61,11 @@ fn the_codes_of_the_block_are_written_as_words() {
     let s = sheets();
     let head: Vec<String> = (0..HEAD.len()).map(|c| cell(&s[0], 0, c)).collect();
     let at = |name: &str| head.iter().position(|h| h == name).expect(name);
-    let (st, kin, via) = (at("status"), at("kinship with the parent"), at("explained by"));
+    let (st, kin, via) = (
+        at("status"),
+        at("kinship with the parent"),
+        at("explained by"),
+    );
     assert_eq!(cell(&s[0], 1, st), "product");
     assert_eq!(cell(&s[0], 2, st), "parent");
     assert_eq!(cell(&s[0], 3, st), "formed, not explained");

@@ -70,11 +70,15 @@ type Sheets<T> = fn(&[u8], Option<&[u8]>, Option<&[u8]>, Option<&[u8]>) -> Resul
 /// The instance of the first step `tp.link` of the run: the table it left carries the block of the products.
 pub(crate) fn linked(run: &str) -> Option<String> {
     let doc = parse(run.as_bytes()).ok()?;
-    doc.get("steps")?.arr().iter().find_map(|s| {
-        let step = s.get("step").and_then(Value::str)?;
-        let bare = step.split('@').next().unwrap_or(step);
-        (bare == "tp.link").then(|| s.get("instance").and_then(Value::str))?
-    }).map(str::to_string)
+    doc.get("steps")?
+        .arr()
+        .iter()
+        .find_map(|s| {
+            let step = s.get("step").and_then(Value::str)?;
+            let bare = step.split('@').next().unwrap_or(step);
+            (bare == "tp.link").then(|| s.get("instance").and_then(Value::str))?
+        })
+        .map(str::to_string)
 }
 
 /// The products of the run, the same bytes `table products` writes (`tptab/1`), when a step `tp.link` left its table in the folder. A run with
