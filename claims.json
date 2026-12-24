@@ -20,18 +20,5 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798118008
-  },
-  "MRM-MIRROR-PRECURSOR": {
-    "branch": "claude/mrm-mirror-precursor",
-    "checkout": "1e69ccd75e68443b82b87bbd4effc39a",
-    "created": 1798117134,
-    "expires": 1798145934,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_mrm_two_panels.py"
-    ],
-    "seen": 1798117134
   }
 }
