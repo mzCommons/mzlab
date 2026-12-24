@@ -25,19 +25,6 @@
     ],
     "seen": 1798119107
   },
-  "APP-WIN-CONSOLE-FLASH": {
-    "branch": "claude/app-win-console",
-    "checkout": "de3aca9484d44f4ab0dd3303ba679394",
-    "created": 1798118121,
-    "expires": 1798146921,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/selfupdate_procs.rs",
-      "tests/test_desktop_console_window.py"
-    ],
-    "seen": 1798118121
-  },
   "FILE-NAME-SIGNS": {
     "branch": "claude/file-name-signs",
     "checkout": "dc950c17d7fd4ace98d9c911e8d421b3",
