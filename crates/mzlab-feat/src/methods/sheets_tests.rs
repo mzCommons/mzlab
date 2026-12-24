@@ -4,7 +4,7 @@
 use super::*;
 
 const RUN: &str = r#"{"schema":"run-report/2",
- "engine":{"name":"mzLab","version":"1.2.0","commit":"abcdef1","platform":"native","modules":{"mzlab-cli":"aa"}},
+ "engine":{"name":"mzLab","version":"9.9.9","commit":"abcdef1","platform":"native","modules":{"mzlab-cli":"aa"}},
  "plan_sha256":"ff","total_ms":1500,
  "inputs":[{"name":"t0.mzML","bytes":120,"sha256":"11","type":"mzml"},
            {"name":"t30.mzML","bytes":130,"sha256":"22","type":"mzml"}],
@@ -122,7 +122,7 @@ fn without_a_sample_list_the_role_columns_stay_empty() {
 fn the_versions_steps_levels_and_references_hold_the_run() {
     let all = sheets();
     assert_eq!(find(&all[2], "massbank.mzlib", 1), "library");
-    assert_eq!(find(&all[3], "version", 1), "1.2.0");
+    assert_eq!(find(&all[3], "version", 1), "9.9.9");
     assert_eq!(find(&all[3], "commit", 1), "abcdef1");
     assert_eq!(find(&all[3], "module mzlab-cli", 1), "aa");
     // the time of a step is in seconds, the warnings are on its row
