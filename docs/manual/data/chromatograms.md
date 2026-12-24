@@ -26,7 +26,7 @@ The padlock ("Lock y scale") is in the panel bar when a spectrum is the active p
 | Log scale | shows weak signals next to strong ones |
 | Correction | none, subtract another file (a blank), subtract the average of a stretch without peaks, automatic background, or a baseline fitted under the peaks (flat window, polynomial, arPLS) |
 
-"Amplify region…" (right click, under "More panel actions") draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
+"Amplify region…" (right click) draws a range of the chromatogram larger, so that a weak peak is visible beside a strong one.
 
 ## Zoom
 
