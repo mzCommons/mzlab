@@ -76,6 +76,10 @@
           "provenance": {
             "type": "string",
             "description": "For BioTransformer: reaction, enzyme, biosystem and precursor."
+          },
+          "smiles": {
+            "type": "string",
+            "description": "Structure of the compound, as the list gives it; written only when the list has one."
           }
         }
       }

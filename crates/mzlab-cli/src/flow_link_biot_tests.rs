@@ -14,7 +14,7 @@ use super::{by_hand_with, fixture, plan, series, FORMULA};
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 const OUTPUT: &str = include_str!("../../../tests/dati/biotransformer_output.csv");
 /// A product of the series that a rule explains too (`+O-5H-N`): its row has a hypothesis of both sources.
-pub(crate) const MINE: &str = "Metabolite ID,Molecular formula,Reaction,Enzyme(s),Biosystem,Precursor ID\nSYN0001,C22H26N2O5S,Oxidative deamination,CYP3A4,Human,parent\n";
+pub(crate) const MINE: &str = "Metabolite ID,Molecular formula,Reaction,Enzyme(s),Biosystem,Precursor ID,SMILES\nSYN0001,C22H26N2O5S,Oxidative deamination,CYP3A4,Human,parent,CCCCNS(=O)(=O)c1ccc(cc1)C(=O)Nc1ccc(OC(=O)C2CCC2)cc1\n";
 
 /// The plan of `flow_link_tests::plan` with `tp.generate` on the two lists before `tp.link`, and `tp.filter` after it.
 pub(crate) fn plan_with_lists() -> String {
@@ -84,6 +84,22 @@ fn the_imported_hypotheses_are_proved_and_keep_their_provenance() {
     assert!(
         row.contains("\"source\":\"rule\",\"provenance\":\"BioTransformer; reaction=Oxidative deamination; enzyme=CYP3A4; biosystem=Human; precursor=parent\""),
         "{row}"
+    );
+    // the structure the list gave for that product travels with it, from the list to the row of the table
+    assert!(
+        row.contains("\"smiles\":\"CCCCNS(=O)(=O)c1ccc(cc1)C(=O)Nc1ccc(OC(=O)C2CCC2)cc1\""),
+        "{row}"
+    );
+    // the structure travels with the provenance: a hypothesis from a rule alone has none
+    assert!(
+        rows.iter()
+            .all(|r| !r.contains("\"smiles\":\"") || r.contains("\"provenance\"")),
+        "a row with a structure but no provenance"
+    );
+    assert!(
+        rows.iter()
+            .any(|r| r.contains("\"source\":\"rule\"") && !r.contains("\"smiles\":\"")),
+        "every product of a rule carries a structure"
     );
     // a second run gives the same bytes
     assert_eq!(run(&dir).unwrap(), (got, filtri));
