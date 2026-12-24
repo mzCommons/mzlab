@@ -198,3 +198,53 @@ fn the_facts_of_a_moving_window_are_read_on_the_joined_windows() {
     crate::idx_cache::set(None);
     assert_eq!(windows(&kept), [true, false]);
 }
+
+/// Two runs of one name in two folders are two inputs of the plan, and `flow run` finds both in the paths given to it.
+#[test]
+fn two_files_of_one_name_in_two_folders_are_both_planned_and_found_again() {
+    let d = tempfile::tempdir().unwrap();
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
+    let mut files = Vec::new();
+    for (day, from) in [
+        ("day1", "FullScan-0min.mzML"),
+        ("day2", "FullScan-10min.mzML"),
+        ("day3", "FullScan-0min.mzML"),
+    ] {
+        std::fs::create_dir(d.path().join(day)).unwrap();
+        files.push(d.path().join(day).join("S1.mzML"));
+        std::fs::copy(ex.join(from), files.last().unwrap()).unwrap();
+    }
+    let (facts, lost) = super::read_all(&files, None).ok().unwrap();
+    assert!(lost.is_empty());
+    let names: Vec<&str> = facts.iter().map(|(_, f)| f.name.as_str()).collect();
+    assert_eq!(names, ["S1.mzML", "S1 (day2).mzML", "S1 (day3).mzML"]);
+
+    let text = |p: &Path| p.to_string_lossy().into_owned();
+    let (out, runs) = (text(&d.path().join("plans")), text(&d.path().join("run")));
+    let mut args: Vec<String> = files.iter().map(|p| text(p)).collect();
+    args.extend(["--out".to_string(), out.clone(), "--json".into()]);
+    let auto = super::super::flow_auto::run(args);
+    let doc = String::from_utf8(auto.stdout).unwrap();
+    assert_eq!(auto.code, 0, "{doc}");
+    // day3 holds the bytes of day1: a copy, not another run
+    assert!(
+        doc.contains("\"reason\":\"duplicate\"") && !doc.contains("duplicate_name"),
+        "{doc}"
+    );
+    let plan = format!("{out}/g1/mzflow.json");
+    let folders: Vec<String> = ["day1", "day2", "day3"]
+        .iter()
+        .map(|x| text(&d.path().join(x)))
+        .collect();
+    for given in [
+        folders,
+        vec![text(&files[2]), text(&files[1]), text(&files[0])],
+    ] {
+        let mut args = vec![plan.clone(), "--in".into()];
+        args.extend(given);
+        args.push(format!("{out}/g1/samples.json"));
+        args.extend(["--out".to_string(), runs.clone(), "--dry-run".into()]);
+        let r = crate::flow_run::run(args, None);
+        assert_eq!(r.code, 0, "{}", r.stderr);
+    }
+}

@@ -127,7 +127,26 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
     }
     match first {
         Some(o) if facts.is_empty() => Err(o),
-        _ => Ok((facts, out)),
+        _ => {
+            tell_apart(&mut facts);
+            Ok((facts, out))
+        }
+    }
+}
+
+/// A plan knows a file by its name alone: a later file with the name of an earlier one takes the folder it is in, `S1 (day2).mzML`, as in the list of the page.
+fn tell_apart(facts: &mut [(PathBuf, Facts)]) {
+    // the samples `NAME@ID` of one container share its name: one name per file, not per sample
+    let mut files: Vec<PathBuf> = facts.iter().map(|(p, _)| p.clone()).collect();
+    files.dedup();
+    let named = files.iter().map(|p| name_of(p)).collect();
+    let names = select::members::told_apart(&files, named);
+    for (path, f) in facts {
+        let old = name_of(path);
+        let new = files.iter().position(|p| p == path).map(|i| &names[i]);
+        if let Some((new, id)) = new.zip(f.name.strip_prefix(&old)) {
+            f.name = format!("{new}{id}");
+        }
     }
 }
 
