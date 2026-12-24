@@ -61,7 +61,8 @@ try:
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "panels", "the first file opened by itself"
             assert pg.evaluate("E.files.filter(f => f.vis && !f.gone).length") == 1 and pg.evaluate("E.files.find(f => f.vis && !f.gone).k") == pg.evaluate("firstOpenK(S.sess)"), "only the first file is shown"
             assert not pg.is_visible("#drop") and not pg.is_visible("#wtable"), "the landing is gone"
-            assert pg.locator(".convprog, .cp-spin, #fl-up .fl").count() == 0, "nothing of the loading is left"
+            # the last repaint of the side rows waits its turn (RUOLI.coalesce: 8 times what the one before cost), a few frames on a slow machine
+            wait_for_js(pg, "!document.querySelector('.convprog, .cp-spin, #fl-up .fl')", 2000)
             txt = pg.inner_text("body")
             assert "Loading finished" not in txt and "Loading the files" not in txt, "no end-of-loading text"
         step("the first file opens by itself, the others wait in the list", landing_then_click)
