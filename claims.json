@@ -84,5 +84,16 @@
       "tools/attributio_tox_reference.py"
     ],
     "seen": 1798110538
+  },
+  "FLOW-TEST-SCRATCH": {
+    "branch": "claude/flow-test-scratch",
+    "created": 1798111096,
+    "expires": 1798114696,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/zk_prov2.py"
+    ],
+    "seen": 1798111096
   }
 }
