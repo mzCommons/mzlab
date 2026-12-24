@@ -72,27 +72,6 @@
     ],
     "seen": 1798118305
   },
-  "SITE-PACK-DRAW": {
-    "branch": "claude/site-pack-draw",
-    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
-    "created": 1798118801,
-    "expires": 1798133201,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/sito-rust.yml",
-      "docs/agenti/service-worker.md",
-      "mzlab/web/sw-packs.js",
-      "mzlab/web/sw.js",
-      "tests/sw_packs_node.mjs",
-      "tests/test_app_wasm_guard.py",
-      "tests/test_site_packs.py",
-      "tools/site_packs.py",
-      "tools/tipi/manuale-worker.d.ts",
-      "tools/tipi/worker.json"
-    ],
-    "seen": 1798118801
-  },
   "STAT-NEW-TABLE": {
     "branch": "claude/stat-new-table",
     "checkout": "b30e9e4d4ea54d22b1983abb9b4e0136",
