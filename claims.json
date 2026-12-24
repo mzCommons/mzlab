@@ -57,18 +57,6 @@
     ],
     "seen": 1798087778
   },
-  "PAGE-ONE-VERSION": {
-    "branch": "claude/page-one-version",
-    "checkout": "b39db794205e405e8d021b4a8b43b2aa",
-    "created": 1798087978,
-    "expires": 1798102378,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/browser.js"
-    ],
-    "seen": 1798087978
-  },
   "SMALL-INTENSITY": {
     "branch": "claude/simple-laws",
     "checkout": "13ec6b5f1ea84142870ffa9c00a1563d",
