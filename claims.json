@@ -1,6 +1,7 @@
 {
   "FLOW-SCHED-LOST2": {
     "branch": "claude/flow-sched-lost",
+    "checkout": "98cf91a7ca684051922c7d694edf6090",
     "created": 1798081521,
     "expires": 1798088721,
     "lease": 7200,
