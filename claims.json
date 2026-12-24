@@ -56,6 +56,7 @@
   },
   "TRACE-LONG-RUN-KERNELS": {
     "branch": "claude/peak-labels-long-run-1798098594",
+    "checkout": "f199b3582f7f441b9246feea4e426450",
     "created": 1798099571,
     "expires": 1798117571,
     "lease": 18000,
