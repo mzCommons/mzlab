@@ -16,20 +16,6 @@
     ],
     "seen": 1798152993
   },
-  "DOWNLOAD-PACKAGES": {
-    "branch": "claude/download-cli-compressed",
-    "checkout": "33383ea2aae54b80b7c7a298b9799532",
-    "created": 1798153141,
-    "expires": 1798167541,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/use-with-claude.md",
-      "tests/test_public_site.py",
-      "tools/build_public.py"
-    ],
-    "seen": 1798153141
-  },
   "HR-PROFILE-MEAN-SPLIT": {
     "branch": "claude/hr-profile-mean-179815072331522",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
