@@ -192,6 +192,20 @@ class Mac(Linux):
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
 
+    def front(self) -> None:
+        """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
+        def info(*what: str) -> str:
+            return subprocess.run(["lsappinfo", *what], capture_output=True, text=True, check=False, timeout=60).stdout.strip()
+
+        def ahead() -> bool:
+            if not info("find", f"bundleid={IDENT}"):          # not known to the system yet: asked now, it would start a second one
+                return False
+            subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to activate'], check=False, timeout=60)
+            time.sleep(1)
+            return IDENT in info("info", "-only", "bundleid", info("front"))
+        if not until(ahead, 60):
+            print("the window did not come to the front", file=sys.stderr)
+
 
 class Windows:
     platforms = ["windows-x86_64", "windows-aarch64"]
@@ -355,6 +369,8 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append(f"{kind}: something changed")
         return fails
     if kind not in AT_CLOSE:
+        if MAC and kind in ("alone", "builds"):
+            app.front()
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
         if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
             fails.append(f"{kind}: somebody else asked for the install")
