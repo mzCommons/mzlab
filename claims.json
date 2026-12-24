@@ -1,4 +1,32 @@
 {
+  "LIB-GNPS-DEPOSITED": {
+    "branch": "claude/gnps-optional-packages",
+    "created": 1798155281,
+    "expires": 1798184081,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      "crates/mzlab-desktop/src/download/zip_source.rs",
+      "crates/mzlab-desktop/tests/download_zip.rs",
+      "docs/agenti/library-sources.md",
+      "docs/manual/hr/library-build.md",
+      "mzlab/web/lang/contesto/library-auto.json",
+      "mzlab/web/lang/en/library-auto.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-tip.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_librerie_gnps.py",
+      "tests_e2e/e2e_library_coverage.py",
+      "tools/ci_pages_lib.py",
+      "tools/librerie_catalogo.json",
+      "tools/librerie_gnps.py",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1798155281
+  },
   "QUEUE-REPORTS": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "37b9185dd2ca44e69161bf8acd1717b9",
