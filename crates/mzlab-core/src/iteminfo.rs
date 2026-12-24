@@ -570,7 +570,7 @@ pub(crate) fn facts_with<M: ReadAt>(
     // a file read as it is has no mzML text for its arrays: its first scan says it
     #[cfg(feature = "mobility")]
     if let Some((l, c)) = m.r.reader()
-        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb" | "bruker-tdf")
+        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb" | "bruker-tdf" | "agilent-d" | "uimf")
     {
         f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
     }

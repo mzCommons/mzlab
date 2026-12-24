@@ -1,6 +1,6 @@
 // @ts-check
 // Flow (administrator mode): the known background ions of a feature table as the page shows them (column, chip, map filter). The verdict is the `background/1` text of
-// table.background, asked once when the table appears: `flow_background` of the `flowstat` .wasm in the page, the native `feat/table` route `background` in the app (the same
+// table.background, asked once when the table appears: `flow_background` of the `flowtab` .wasm in the page, the native `feat/table` route `background` in the app (the same
 // function, the same bytes as `mzlab-cli flow run`). The lists are the file the site serves (`contaminanti.json`) or the one the program embeds. Nothing is removed from the table.
 (() => {
   "use strict";
@@ -23,7 +23,7 @@
     const ask = async () => {
       if (G.MZLAB_DESKTOP) return (await G.ATTRIBUTIO_CORE.pool()).table("background", { samples: session.samples, sha256: session.sha });
       const pool = await F.runners.web.kit.getPool();
-      return pool.ident("flowstat", "flow_background", { params: "{}", table: session.bytes, samples: new TextEncoder().encode(session.samples || ""), lists: await lists() });
+      return pool.ident("flowtab", "flow_background", { params: "{}", table: session.bytes, samples: new TextEncoder().encode(session.samples || ""), lists: await lists() });
     };
     // asked after the first paint of the table: the call is a search per row, never a reason to hold the page
     Promise.resolve().then(ask).then(text => { for (const r of JSON.parse(text).rows) rows.set(r.id, r); done("ready", ""); }, e => done("off", say(e)));

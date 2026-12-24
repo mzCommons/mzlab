@@ -66,6 +66,80 @@ def profile_peaks(mz, y, min_rel: float = 0.002):
     return sm / np.maximum(sw, np.finfo(float).tiny), s[j]
 
 
+def _gaps(mz, step: float, ppm: float):
+    """For each pair of points (i - 1, i), i from 1: the local step and whether they follow each other. The spacing of a TOF, Orbitrap or FT-ICR grows with
+    m/z, so the step is the shortest of the three spacings before and after (of points within 2 % of m/z, at most 1e-4 of m/z)."""
+    n, out = len(mz), []
+    for i in range(1, n):
+        near = [mz[j] - mz[j - 1] for j in range(max(i - 3, 1), min(i + 3, n - 1) + 1)
+                if j != i and mz[j] - mz[i] <= 0.02 * mz[i] and mz[i - 1] - mz[j - 1] <= 0.02 * mz[i]]
+        s = max(min([*near, 1e-4 * mz[i]]), step)
+        out.append((s, bool(mz[i] - mz[i - 1] <= max(1.5 * s, 1e-6 * ppm * mz[i]))))
+    return out
+
+
+def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: float = 0.002):
+    """Peaks of a high-resolution profile: (m/z, height). A peak ends at a gap, or at a valley under half of the lower of the two tops beside it (in a sum of
+    scans, valleys narrower than `ppm` are teeth; in detector counts, a valley no deeper than three sigma of its noise is none).
+    `scans`: how many this mean is made of. m/z = weighted mean of the points above half height, height = the highest point."""
+    mz, y = [float(v) for v in mz], [float(v) for v in y]
+    n = len(mz)
+    if n == 0:
+        return np.zeros(0), np.zeros(0)
+    e, a = [], 0
+    for i in range(n):
+        half = 0.5e-6 * ppm * mz[i]
+        while mz[i] - mz[a] > half:
+            a += 1
+        b = i
+        while b + 1 < n and mz[b + 1] - mz[i] <= half:
+            b += 1
+        e.append(max(y[a:b + 1]))
+    out = []
+    counts = all(abs(v * scans - round(v * scans)) <= 1e-6 * max(v * scans, 1.0) for v in y)
+
+    def deep(low, top):
+        return low < 0.5 * top and not (counts and (top - low) * scans <= 3.0 * math.sqrt((top + low) * scans))
+
+    def close(a, b, top):
+        if y[top] <= 0:
+            return
+        s = m = 0.0
+        for i in range(a, b):
+            if y[i] >= y[top] / 2:
+                s += y[i]
+                m += y[i] * mz[i]
+        out.append((m / s, y[top]))
+
+    a = top = low = 0
+    for i, (_, joined) in enumerate(_gaps(mz, step, ppm), 1):
+        if not joined:
+            close(a, i, top)
+            a = top = low = i
+        elif deep(e[low], min(y[top], y[i])):
+            close(a, low + 1, top)
+            a, top, low = low + 1, i, i
+        elif y[i] > y[top]:
+            top = low = i
+        elif e[i] < e[low]:
+            low = i
+    close(a, n, top)
+    least = min_rel * max(max(y), 0.0)
+    out = [p for p in out if p[1] >= least]
+    return np.array([p[0] for p in out]), np.array([p[1] for p in out])
+
+
+def hr_zeros(mz, y, step: float, ppm: float = 0.0):
+    """`pad_zeros` of a high-resolution profile: each gap is judged on the step around it."""
+    mz, y = np.asarray(mz, dtype=float), np.asarray(y, dtype=float)
+    if len(mz) < 2:
+        return pad_zeros(mz, y, step)
+    zeros = [z for i, (s, joined) in enumerate(_gaps(mz.tolist(), step, ppm), 1) if not joined for z in (mz[i - 1] + s, mz[i] - s)]
+    out_m, out_y = np.r_[mz, zeros], np.r_[y, np.zeros(len(zeros))]
+    o = np.argsort(out_m, kind="stable")
+    return out_m[o], out_y[o]
+
+
 def merge_unit(mz, y):
     """Centroids of the same unit window become one peak (intensity = sum, m/z = weighted mean), like a unit-resolution instrument sees them."""
     mz = np.asarray(mz, dtype=float)

@@ -307,7 +307,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Ok(v) => v,
         Err(o) => return o,
     };
-    let (mut entries, mut notes, mut bad) = (Vec::new(), String::new(), false);
+    let (mut entries, mut notes, mut bad) = (Vec::new(), String::new(), 0);
     for f in &files {
         let sample = match p.sample(f) {
             Ok(s) => s,
@@ -320,7 +320,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             }
             Err(e) if crate::raw_cmd::whole_run(&e) => return crate::sample_select::fail(&e),
             Err(e) => {
-                bad = true;
+                bad += 1;
+                // the values come from the other files: the one left out is said with its reason
+                notes += &format!(
+                    "warning: {}: {}\n",
+                    f.display(),
+                    crate::error_text::human_error(&e)
+                );
                 let t = crate::raw_cmd::error_entry(f, &e, "estimate");
                 entries.push(json::parse(t.as_bytes()).unwrap_or(Value::Null));
             }
@@ -387,7 +393,27 @@ pub(crate) fn with_citation(answer: &str) -> String {
 }
 
 /// Said when every value is empty: the files hold no spectra the parameters can be measured on (an MRM file, for example).
-const NOTHING_MEASURED: &str = "nothing could be measured: the files have no spectra to estimate these values from (an MRM file has none)";
+const NOTHING_MEASURED: &str = "nothing could be measured: the files have no MS1 spectra to estimate these values from (a file of MRM channels or of MS2 scans only has none)";
+
+/// Said when no file could be read: a line for each one says why.
+const NO_FILE_READ: &str = "nothing could be measured: no file could be read";
+
+/// The notes of the document, a line each.
+fn note_lines(doc: &Value) -> String {
+    let mut notes = String::new();
+    for n in doc.get("notes").map_or(&[][..], Value::arr) {
+        // the note's own text (`key` and `params` are what the document carries), never the raw JSON object
+        let params = n.get("params").map_or_else(Vec::new, |m| {
+            m.entries()
+                .iter()
+                .map(|(k, v)| (k.clone(), value_text(v)))
+                .collect()
+        });
+        let key = n.get("key").and_then(Value::str).unwrap_or_default();
+        notes += &format!("note: {}\n", crate::error_text::notice_text(key, params));
+    }
+    notes
+}
 
 /// Puts the entries together (`mzlab_core::estimates::route`) and prints the form asked for; exit 1 when a file gave no estimate or nothing was measured.
 fn answer(
@@ -396,9 +422,10 @@ fn answer(
     plan: Value,
     roles: Value,
     mut notes: String,
-    bad: bool,
+    bad: usize,
     as_json: bool,
 ) -> Outcome {
+    let given = entries.len();
     let blank_body = write(
         &Obj::new()
             .put("files", Value::Arr(entries.clone()))
@@ -438,17 +465,7 @@ fn answer(
         .map_or(&[][..], Value::arr)
         .iter()
         .all(|v| v.get("median").is_none_or(Value::is_null));
-    for n in doc.get("notes").map_or(&[][..], Value::arr) {
-        // the note's own text (`key` and `params` are what the document carries), never the raw JSON object
-        let params = n.get("params").map_or_else(Vec::new, |m| {
-            m.entries()
-                .iter()
-                .map(|(k, v)| (k.clone(), value_text(v)))
-                .collect()
-        });
-        let key = n.get("key").and_then(Value::str).unwrap_or_default();
-        notes += &format!("note: {}\n", crate::error_text::notice_text(key, params));
-    }
+    notes += &note_lines(&doc);
     let out = if as_json {
         with_citation(&answer)
     } else if p.get("--emit-set").is_some() {
@@ -459,12 +476,17 @@ fn answer(
     let mut o = crate::emit(out, &p.out());
     if o.code == 0 {
         o.stderr = notes;
-        if bad || no_estimate > 0.0 || empty {
+        if bad > 0 || no_estimate > 0.0 || empty {
             o.code = crate::exit::DATA;
         }
         if empty {
             // the first line of the error: without it only the notes were left, and one of them passed for the cause
-            o.stderr = format!("error: {NOTHING_MEASURED}\n{}", o.stderr);
+            let cause = if bad == given {
+                NO_FILE_READ
+            } else {
+                NOTHING_MEASURED
+            };
+            o.stderr = format!("error: {cause}\n{}", o.stderr);
         }
     }
     o

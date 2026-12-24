@@ -129,6 +129,12 @@ try:
             assert "assoc_answer:si" in pg.evaluate("window.__calls")
             pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
         step("the setting row tells when mzLab is already the default, forgets the old answer and asks again; only Yes changes anything", settings_row)
+        def settings_row_silent():
+            pg.evaluate("window.__standing = 'other'; window.__calls = []")
+            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); pg.wait_for_function("window.__calls.includes('assoc_get')"); frames(pg, 2)
+            assert pg.evaluate("(e => [e.textContent, e.offsetHeight])(document.getElementById('uip-predef-st'))") == ["", 0], "a row with nothing to say draws an empty box"
+            pg.keyboard.press("Escape")
+        step("when mzLab is not the default app the settings row shows no empty box", settings_row_silent)
         def opened_files_reach_the_side_list():
             # the real upload (not the recorder above): the files appear in the side list; the drop area stays visible and usable while they load,
             # and a second file added during loading is queued next to the first

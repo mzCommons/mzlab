@@ -1,7 +1,7 @@
 //! The text of `table.trend@1` (`trend/1`): how every feature changes across ordered samples (time points, or before and after a treatment) and a
 //! priority score from its trend, its intensity and, with an `annot/1` document, its identification level. Each part and its weight is printed, with the
 //! number of points behind the trend, so a two-point change is never read as a curve. It sorts (`rank`): no row is removed. Bytes in, text out, so
-//! `flow run` and the browser module `flowcompare` write the same bytes.
+//! `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_compare::{load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{columns, duplicate_names, mean_of, Col};
@@ -234,7 +234,7 @@ fn level_part(level: Option<&str>) -> f64 {
 }
 
 /// `id -> level` of an `annot/1` text.
-fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
+pub(crate) fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
     let bad = |d: &str| Error::new("err.compare.input").with("detail", format!("levels: {d}"));
     let v = parse(b).map_err(|e| bad(&e.to_string()))?;
     if v.get("format").and_then(Value::str) != Some("annot/1") {

@@ -108,6 +108,8 @@ pub(super) struct FunctionExt {
     /// Collision energy ramp (start, end) in eV.
     pub(super) rampa: Option<(f64, f64)>,
     pub(super) ce: Option<f64>,
+    /// The energy of the MS/MS mode, which a triple quadrupole writes next to the one of its MS mode.
+    pub(super) ce_msms: Option<f64>,
 }
 
 #[derive(Debug, Default)]
@@ -181,7 +183,11 @@ fn energy(e: &mut Extern, ramps: &mut Ramps, n: u32, b: &str, v: &str) {
     } else if !b.contains("Use ") && !b.contains("Manual") && !b.contains("Ramp ") {
         // the other lines of a ramp are its masses (Da) and its ends at those masses; a zero is a field the method left empty
         let f = e.funzioni.entry(n).or_default();
-        f.ce = f.ce.or(number(v).filter(|&x| x > 0.0));
+        let ce = number(v).filter(|&x| x > 0.0);
+        f.ce = f.ce.or(ce);
+        if b == "MSMS Mode Collision Energy" {
+            f.ce_msms = ce;
+        }
     }
 }
 
@@ -257,6 +263,11 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             }
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
+            }
+            // a Quattro writes `Collision`, the value set and the value read back
+            ("Collision", Some(n)) => {
+                let set = v.split(';').next().unwrap_or("");
+                energy(&mut e, &mut ramps, n, "Collision", set);
             }
             (b, Some(n)) if b.contains("Collision Energy") => {
                 energy(&mut e, &mut ramps, n, b, &v);

@@ -1,5 +1,5 @@
-// `flow_report_map` of the flowemerging .wasm (wasm-bindgen --target nodejs); see tests/test_flow_emerging_wasm.py.
-// usage: node flow_emerging_node.js <flowemerging pkg dir> <request file> <out file>
+// `flow_report_map` of the flowtab .wasm (wasm-bindgen --target nodejs); see tests/test_flow_emerging_wasm.py.
+// usage: node flow_emerging_node.js <flowtab pkg dir> <request file> <out file>
 const fs = require("fs");
 const path = require("path");
 const [dir, request, out] = process.argv.slice(2);

@@ -105,6 +105,11 @@ fn generate_params(d: &HypoParams) -> Vec<Param> {
             .default_num(d.max_per_generation as f64)
             .doc("Most net formulas one generation keeps, the best prediction level first; 0 means no cap")
             .advanced(),
+        Param::boolean("rule_network", "Reaction network")
+            .default_bool(d.rule_network)
+            .doc("A step may use the functional groups an earlier step of the same path made, not only those of the parent: an aldehyde made by one reaction is oxidised by the next. Needs the structure of the parent")
+            .tip("Lets a reaction use what the one before it made.")
+            .advanced(),
         Param::boolean("generation_log", "Log the generations")
             .default_bool(d.generation_log)
             .doc("Writes the rules used and the formulas formed per generation in the registry (written also when a cap is set)")

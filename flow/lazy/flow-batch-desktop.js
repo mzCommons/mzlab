@@ -17,7 +17,7 @@
   /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
   const make = async q => {
     const { lists } = await G.QTOOLS.flowBoot(G.QTOOLS.ctx), steps = JSON.stringify(F.registry(lists).steps);
-    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
+    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes, kind: l.kind })) }), q);
   };
 
   /** the estimate before Start: the budget is the one of the engine; how much each detection needs is known to the engine only @param {any} q */
@@ -52,7 +52,7 @@
     const prov = await readText(g.run + "/prov.json").catch(() => "");
     if (!prov) return none;
     const made = Object.values(JSON.parse(prov).entity || {}).map((/** @type {any} */ e) => String(e.label || "")), files = [];
-    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
+    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html|svg)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
     return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
   };
 

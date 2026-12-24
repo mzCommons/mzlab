@@ -1,5 +1,5 @@
 //! The reading half of the block `interp` of a `.mzfeat` (`interp/1`, written by `interp::store`): the meta key and the text of one row. Outside the feature
-//! `interp` so that a step that only reads the block (`tp.pillars`, `.wasm` `flowkinclass`) does not carry the interpretation engine.
+//! `interp` so that a step that only reads the block (`tp.pillars`, `.wasm` `flowtab`) does not carry the interpretation engine.
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;

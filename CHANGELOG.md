@@ -48,6 +48,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
 - `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
+- **Transformation scheme** in Flow (`tp.scheme`): a figure of how the products come from the parent, in columns by number of reactions, with the reaction on each arrow and the formula, m/z, RT and level in each box, and the same arrows as a table (CSV). On the site, in the app and in the command line.
 
 ## [1.2.0] - 2026-12-16
 

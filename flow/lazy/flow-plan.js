@@ -27,14 +27,14 @@
     }
     return out;
   };
-  /** the name of what a port needs: two ports with one name can read the same file. The type `library` holds four kinds of file (spectra, suspects, regulatory lists, hazard tables), so its ports go by
+  /** the name of what a port needs: two ports with one name can read the same file. The type `library` holds three kinds of file (spectra, suspects, regulatory lists), so its ports go by
    * their own name @param {string} stepId @param {FlowPort} port */
   F.needKey = (stepId, port) => (port.type === "library" ? port.name : port.type === "structure" || port.type === "design" ? port.type : `${stepId}.${port.name}`);
   const HITS = ["table.match", "spectra.match", "spectra.insilico"];
   /** the steps that may feed a port by themselves, the first is preferred; [] = only a file of the user. The type alone does not say it: a report can hold anything. A port not listed takes any output that fits */
   F.SOURCES = /** @type {Record<string, string[]>} */ ({
     "annot.level.candidates": [...HITS, "screen.suspects"], "rt.predict.candidates": [...HITS, "screen.suspects"], "rt.predict.standards": [], "spectra.insilico.suspects": ["screen.suspects"], "structure.moiety.candidates": [],
-    "annot.regulatory.annot": ["annot.hazard", "annot.level"], "annot.hazard.annot": ["annot.regulatory", "annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"],
+    "annot.regulatory.annot": ["annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"],
     "msn.library_export.graph": ["spectra.msn_graph"], "msn.table_export.graph": ["spectra.msn_graph"], "msn.figure.graph": ["spectra.msn_graph"], "report.methods.run": [],
     "quant.calibrate.curves": [], "quant.curve.responses": [], "quant.curve.standards": [], "quant.semi_estimate.standards": [], "quant.kinetics.areas": ["quant.targets"], "quant.targets.targets": ["features.union"],
   });

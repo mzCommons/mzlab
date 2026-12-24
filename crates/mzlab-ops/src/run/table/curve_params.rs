@@ -16,7 +16,7 @@ pub(super) struct Settings {
     pub(super) model: Model,
     pub(super) weight: Weight,
     pub(super) zero: bool,
-    /// (analyte or empty = every analyte, internal standard)
+    /// (analyte or empty = every other analyte, internal standard or empty = none for that analyte)
     pub(super) istd: Vec<(String, String)>,
     /// (analyte or `*`, sample, the user's reason)
     pub(super) exclude: Vec<(String, String, String)>,
@@ -95,6 +95,19 @@ fn exclusions(params: &[(String, Value)]) -> Result<Vec<(String, String, String)
     Ok(exclude)
 }
 
+/// The internal standards of the Data view, `[analyte, standard]` with literal names: analyte `""` = every analyte without a pair of its own,
+/// standard `""` = none for that analyte.
+fn pairs(rows: &[Value]) -> Result<Vec<(String, String)>> {
+    rows.iter()
+        .map(|row| match row.arr() {
+            [Value::Str(a), Value::Str(is)] if !(a.trim().is_empty() && is.trim().is_empty()) => {
+                Ok((a.trim().to_string(), is.trim().to_string()))
+            }
+            _ => Err(bad_param("istd", "expected pairs of names")),
+        })
+        .collect()
+}
+
 pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     let text = |n: &str, d: &'static str| {
         param(params, n)
@@ -130,6 +143,8 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
     // The browser selects one literal label. CLI strings retain their A|B;C|D syntax.
     let istd = if let Some(label) = alternative(params, "istd", "istd_literal")? {
         vec![(String::new(), label.trim().to_string())]
+    } else if let Some(Value::Arr(rows)) = param(params, "istd") {
+        pairs(rows)?
     } else if let Some(Value::Obj(fields)) = param(params, "istd") {
         match fields.as_slice() {
             [(key, Value::Str(name))] if key == "literal" && !name.trim().is_empty() => {
@@ -220,4 +235,19 @@ fn literal_standard_is_distinct_from_analyte_mapping() {
     assert_eq!(legacy.istd, vec![("A".into(), "B".into())]);
     let empty = mzlab_core::json::parse(br#"{"literal":" "}"#).unwrap();
     assert!(settings(&[("istd".into(), empty)]).is_err());
+}
+
+#[test]
+fn pairs_of_names_give_each_analyte_its_own_standard() {
+    let v = mzlab_core::json::parse(br#"[[""," D3;x "],["A|1","D7"],["B",""]]"#).unwrap();
+    let cfg = settings(&[("istd".into(), v)]).unwrap();
+    let pair = |a: &str, s: &str| (a.to_string(), s.to_string());
+    assert_eq!(
+        cfg.istd,
+        [pair("", "D3;x"), pair("A|1", "D7"), pair("B", "")]
+    );
+    for bad in [r#"[["",""]]"#, r#"[["A"]]"#, r#"["A","B"]"#] {
+        let v = mzlab_core::json::parse(bad.as_bytes()).unwrap();
+        assert!(settings(&[("istd".into(), v)]).is_err(), "{bad}");
+    }
 }

@@ -82,8 +82,10 @@ pub mod flow_pfas;
 mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
-#[cfg(feature = "attributio")]
-pub mod flow_hazard;
+pub mod flow_scheme;
+mod flow_scheme_react;
+mod flow_scheme_svg;
+mod flow_scheme_tree;
 #[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
@@ -134,8 +136,7 @@ pub mod nature;
 pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
-#[cfg(any(feature = "legacy", feature = "interp"))]
-mod product_names;
+pub mod product_names;
 pub mod nominal_hint;
 pub mod nearest;
 pub mod norm;

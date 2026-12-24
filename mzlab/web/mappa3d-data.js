@@ -25,14 +25,68 @@ export function holdScans(raw, nrt, nmz, rts, rt0, rt1) {
   return filled;
 }
 
-/** Gaussian smoothing of the height grid, sigma `s` in cells (edges repeat). */
+/** Gaussian smoothing of the height grid, sigma `s` in cells (edges repeat). The weights are added in the same order for every cell, first along m/z and then
+ * along RT; a row without heights is skipped, and along RT whole rows are added so that the memory is read in order. */
 export function blur(/** @type {Float32Array} */ Z, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ s) {
   const r = Math.ceil(3 * s), k = new Float32Array(2 * r + 1); let sum = 0;
   for (let i = -r; i <= r; i++) { k[i + r] = Math.exp(-i * i / (2 * s * s)); sum += k[i + r]; } for (let i = 0; i < k.length; i++) k[i] /= sum;
-  const t = new Float32Array(Z.length), o = new Float32Array(Z.length);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let acc = 0; for (let d = -r; d <= r; d++) acc += k[d + r] * Z[i * ny + Math.min(ny - 1, Math.max(0, j + d))]; t[i * ny + j] = acc; }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let acc = 0; for (let d = -r; d <= r; d++) acc += k[d + r] * t[Math.min(nx - 1, Math.max(0, i + d)) * ny + j]; o[i * ny + j] = acc; }
+  const t = new Float32Array(Z.length), o = new Float32Array(Z.length), wide = new Float64Array(ny + 2 * r), acc = new Float64Array(ny), full = new Uint8Array(nx);
+  for (let i = 0; i < nx; i++) {
+    const row = Z.subarray(i * ny, (i + 1) * ny); let j = 0; while (j < ny && row[j] === 0) j++;
+    if (j === ny) continue;
+    full[i] = 1; wide.set(row, r); wide.fill(row[0], 0, r); wide.fill(row[ny - 1], ny + r);
+    for (j = 0; j < ny; j++) { let a = 0; for (let d = 0; d <= 2 * r; d++) a += k[d] * wide[j + d]; t[i * ny + j] = a; }
+  }
+  for (let i = 0; i < nx; i++) {
+    acc.fill(0);
+    for (let d = -r; d <= r; d++) {
+      const f = Math.min(nx - 1, Math.max(0, i + d)), w = k[d + r]; if (!full[f]) continue;
+      for (let j = 0, q = f * ny; j < ny; j++, q++) acc[j] += w * t[q];
+    }
+    o.set(acc, i * ny);
+  }
   return o;
+}
+
+/** The measures of a grid that its picture starts from, on at most 131,072 to 262,143 of its cells: the 99.5th percentile and the maximum (of all the cells) of the absolute values that are not zero, and
+ * the percentile `q` as a share of the maximum (`auto`, at most 0.5) when over 5 % of the cells hold a signal. `of` = the grid measured.
+ * @param {Float32Array} raw @param {number} q @returns {{ of: Float32Array, q995: number, max: number, auto: number | null, bins?: Float64Array }} */
+export function signals(raw, q) {
+  const n = raw.length, st = Math.max(1, n >> 17), nz = new Float32Array(Math.ceil(n / st));   // a Float32Array sorts natively
+  let m = 0; for (let i = 0; i < n; i += st) { const x = Math.abs(raw[i]); if (x > 0) nz[m++] = x; }
+  nz.subarray(0, m).sort();
+  let max = 0; for (let i = 0; i < n; i++) { const x = Math.abs(raw[i]); if (x > max) max = x; }
+  return { of: raw, max, q995: m ? nz[Math.min(m - 1, Math.floor(m * 0.995))] : 1, auto: max > 0 && m > 0.05 * nz.length ? Math.min(0.5, nz[Math.floor(m * q)] / max) : null };
+}
+
+/** How many cells fall in each of `nb` equal steps of log10(|value| / top), from a millionth to 1. @param {Float32Array} raw @param {number} top @param {number} nb */
+export function signalBins(raw, top, nb) {
+  const h = new Float64Array(nb), st = Math.max(1, raw.length >> 18);
+  for (let i = 0; i < raw.length; i += st) { const x = Math.abs(raw[i]) / top; if (x > 0) h[Math.min(nb - 1, Math.max(0, Math.floor((Math.log10(Math.min(1, x)) + 6) / 6 * nb)))]++; }
+  return h;
+}
+
+/** Marching squares: the edges (0 = towards the next RT row at this m/z, then around) that a contour line joins, by which corners are above the level.
+ * @type {number[][][]} */
+const JOINS = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[3, 0]], []];
+/** The contour lines of |height| on the floor: marching squares on a grid of at most 256 cells a side, 8 levels up to `top` (6 dark ones without a palette: a difference map).
+ * Six numbers a point (x and z from -0.5 to 0.5 with y = 0, then the colour), two points a segment.
+ * @param {Float32Array} Z @param {number} nrt @param {number} nmz @param {ArrayLike<number> | null} tab @param {number} top */
+export function floorLines(Z, nrt, nmz, tab, top) {
+  const st = Math.max(1, Math.ceil(Math.max(nrt, nmz) / 256)), nx = Math.ceil(nrt / st), ny = Math.ceil(nmz / st), L = tab ? 8 : 6, seg = [], H = new Float32Array(nx * ny);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) H[i * ny + j] = Math.abs(Z[Math.min(nrt - 1, i * st) * nmz + Math.min(nmz - 1, j * st)]);
+  const X = (/** @type {number} */ i) => Math.min(i * st, nrt - 1) / (nrt - 1) - 0.5, Y = (/** @type {number} */ j) => 0.5 - Math.min(j * st, nmz - 1) / (nmz - 1);
+  for (let l = 1; l <= L; l++) {
+    const lev = Math.max(l / (L + 1) * top, 1e-6), q = Math.round(l / (L + 1) * 255) * 4, col = tab ? [tab[q] / 255, tab[q + 1] / 255, tab[q + 2] / 255] : [0.1, 0.1, 0.1];
+    const lerp = (/** @type {number} */ a0, /** @type {number} */ a1) => (lev - a0) / (a1 - a0 || 1e-9);
+    for (let i = 0; i < nx - 1; i++) for (let j = 0, p = i * ny; j < ny - 1; j++, p++) {
+      const v0 = H[p], v1 = H[p + ny], v2 = H[p + ny + 1], v3 = H[p + 1], c = (v0 > lev ? 1 : 0) | (v1 > lev ? 2 : 0) | (v2 > lev ? 4 : 0) | (v3 > lev ? 8 : 0);
+      if (c === 0 || c === 15) continue;
+      const x0 = X(i), x1 = X(i + 1), y0 = Y(j), y1 = Y(j + 1), e = [[x0 + lerp(v0, v1) * (x1 - x0), y0], [x1, y0 + lerp(v1, v2) * (y1 - y0)], [x0 + lerp(v3, v2) * (x1 - x0), y1], [x0, y0 + lerp(v0, v3) * (y1 - y0)]];
+      for (const [a, b] of JOINS[c]) seg.push(e[a][0], 0, e[a][1], ...col, e[b][0], 0, e[b][1], ...col);
+    }
+  }
+  return new Float32Array(seg);
 }
 
 /** @typedef {{ txt: string, q: number[], q2: number[] }} Tick3d  a tick: its label, its foot on the floor edge and its outer end, both in screen px */

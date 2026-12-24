@@ -35,6 +35,20 @@ pub(crate) fn given(place: &Path, name: &str) -> Option<PathBuf> {
     }
 }
 
+/// The input `NAME (FOLDER).EXT` at the `--in` path `place`, a file `flow auto` told apart from another `NAME.EXT` (`members::told_apart`): the file `NAME.EXT` in a
+/// folder called FOLDER, given as itself, by its folder or by the folder above.
+pub(crate) fn given_apart(place: &Path, name: &str) -> Option<PathBuf> {
+    let (stem, ext) = name.rsplit_once(").")?;
+    let (stem, folder) = stem.rsplit_once(" (")?;
+    let (plain, whole) = (format!("{stem}.{ext}"), std::path::absolute(place).ok()?);
+    let is = |p: &Path| p.file_name().is_some_and(|n| n.to_string_lossy() == folder);
+    if whole.parent().is_some_and(is) || is(&whole) {
+        given(place, &plain)
+    } else {
+        given(&crate::fence::below(place, folder)?, &plain)
+    }
+}
+
 fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(io)?

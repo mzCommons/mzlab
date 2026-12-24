@@ -1,7 +1,7 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
 //! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
-//! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres, 5 scans per centre, each centre spread over half the run), or a list
+//! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres or one in 20 scans, 5 scans per centre, each centre spread over half the run), or a list
 //! where each precursor has its own time window, when the Thermo filters say that no scan was picked from a survey scan (no flag `d`);
 //! DDA: every MSn scan is tied to a survey scan, but for the first ones of a run cut in time (the Thermo data-dependent flag `d` of the filter on every scan wins over the DIA look of a dense run and the PRM look of a sparse one). The reason is a stable code a person or an agent can read in `file info` (`acq_why`).
 //! SRM scans of a triple quadrupole are not product-ion scans, so they get no name here (their cycling list is not PRM).
@@ -18,6 +18,9 @@ const ALL_IONS_WIDTH: f64 = 50.0;
 /// A PRM list: scans per centre, and the share of the run each centre must span.
 const PRM_SCANS: f64 = 5.0;
 const PRM_SPAN: f64 = 0.5;
+/// One ion alone in this many scans is the ion of the method (a triple quadrupole's product-ion scan beside its full scan): picking from the survey
+/// scans gives more than one.
+const ONE_ION_SCANS: usize = 20;
 
 /// Yes when a window of this width (m/z) is a DIA one (a width computed from two edges may miss the round number by a rounding).
 pub fn dia_wide(width: f64) -> bool {
@@ -82,7 +85,7 @@ fn cut(v: &mut Vec<f64>) {
     v.dedup();
 }
 
-/// A fixed precursor list cycling over the whole run: MS2 only, several precursors, each seen often and spread over the run.
+/// A fixed precursor list cycling over the whole run: MS2 only, several precursors (or one in many scans), each seen often and spread over the run.
 pub fn cycling(sc2: &[&Scan]) -> bool {
     if sc2.is_empty() || sc2.iter().any(|s| s.level != 2) {
         return false;
@@ -103,7 +106,7 @@ pub fn cycling(sc2: &[&Scan]) -> bool {
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
             (a.min(s.rt), b.max(s.rt))
         });
-    by.len() >= 2
+    (by.len() >= 2 || sc2.len() >= ONE_ION_SCANS)
         && sc2.len() as f64 / by.len() as f64 >= PRM_SCANS
         && by
             .values()
@@ -187,7 +190,9 @@ pub fn of_file(phys1: &[&Scan], phys2: &[&Scan]) -> (Option<(&'static str, &'sta
     } else {
         None
     };
-    let linked = !phys1.is_empty() && tied(&phys2);
+    // all ions fragmented together: a scan without a window was picked by nothing, though a survey comes before it
+    let picked = why.is_some() || plain.len() < phys2.len();
+    let linked = !phys1.is_empty() && picked && tied(&phys2);
     (why, linked && !matches!(why, Some(("DIA" | "PRM", _))))
 }
 

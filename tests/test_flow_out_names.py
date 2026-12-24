@@ -37,7 +37,7 @@ def test_every_name_the_page_writes_is_one_of_the_command():
     assert len(got) > 30, got
     assert [g for g in got if g[1] not in known] == []
     tp = [g for g in got if g[0] == "flow-web-tp.js"]
-    assert tp and {e for _, e in tp} == {".json"}, tp
+    assert tp and {e for _, e in tp} == {".json", ".csv", ".svg"}, tp  # .csv and .svg: tp.scheme
 
 
 @pytest.mark.skipif(not shutil.which("node") and not os.environ.get("GITHUB_ACTIONS"), reason="node not available")

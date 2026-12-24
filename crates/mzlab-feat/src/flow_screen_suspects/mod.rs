@@ -240,7 +240,7 @@ pub fn screen_text(
         polarity,
         &adducts,
         &sources,
-        &mzs,
+        (&mzs, &rts),
         (&groups, dropped),
         (scans.as_ref().map(Vec::len), supported.as_deref()),
     ))
@@ -444,11 +444,13 @@ fn cand(o: &mut Out, c: &Cand) {
 }
 
 /// One hit: the feature, the adduct and the candidates of an isomer group.
-fn hit(o: &mut Out, g: &Group, mz: f64, level: i64) {
+fn hit(o: &mut Out, g: &Group, (mz, rt): (f64, f64), level: i64) {
     o.raw("{\"feature\":")
         .int(g.feature as i64)
         .raw(",\"mz\":")
-        .num(round(mz, 6));
+        .num(round(mz, 6))
+        .raw(",\"rt\":")
+        .num(round(rt, 4));
     o.raw(",\"adduct\":")
         .str(g.adduct)
         .raw(",\"delta_ppm\":")
@@ -470,7 +472,7 @@ fn write(
     polarity: i8,
     adducts: &[(&str, f64)],
     sources: &[Source],
-    mz: &[f64],
+    (mz, rt): (&[f64], &[f64]),
     (groups, dropped): (&[Group], usize),
     (ms2, supported): (Option<usize>, Support),
 ) -> String {
@@ -490,7 +492,7 @@ fn write(
             5
         };
         o.raw(if i > 0 { "," } else { "" });
-        hit(&mut o, g, mz[g.feature - 1], level);
+        hit(&mut o, g, (mz[g.feature - 1], rt[g.feature - 1]), level);
     }
     o.raw("]}");
     o.0

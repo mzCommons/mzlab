@@ -376,16 +376,16 @@
     await Promise.all(files.map((/** @type {any} */ f) => canali(f.k).catch(() => null)));
     const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, tr = albero(files).filter(isTr), grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
     // SIM / SRM: the line comes from SIMUI.style with the place of the ion among ALL the ions of the panel (one sample: colour = ion; several: colour = sample); the other channels keep a slot of the panel (the first ticked takes the first colour)
-    const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr;
+    const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr, nOn = sims ? sims.inPlay(keys.length, files.length, list.length) : keys.length;
     const slots = /** @type {Map<string, number>} */ (p._slot ||= new Map()), slot = (/** @type {string} */ g) => { if (!slots.has(g)) slots.set(g, slots.size); return /** @type {number} */ (slots.get(g)); };
     const sty = (/** @type {any} */ f, /** @type {number} */ fi, /** @type {string} */ g, /** @type {number | undefined} */ rank = undefined) => {
       const k = grpKey.get(g);
-      if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank, files.length);
+      if (k != null && sims) return sims.style(f, keys.indexOf(k), list.includes(g) ? nOn : keys.length, rank, files.length);
       return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: [], w: one ? fwidth(f) : !sims ? 1 : sims.WIDTHS[fi % 4] };
     };
     // the line of every row of the picker, written once here from the same call as the traces (the swatches of the rows read it)
     const look = /** @type {Record<string, any>} */ ({}), first = files[0];
-    if (first && sims) [...new Set([...tr.map(n => n.group), ...list, ...slots.keys()])].forEach(g => { look[grpKey.get(g) ?? g] = sims.lookOf(sty(first, 0, g, 0), grpKey.has(g) ? keys.length : one ? 1 : 2, files.length); });
+    if (first && sims) [...new Set([...tr.map(n => n.group), ...list, ...slots.keys()])].forEach(g => { look[grpKey.get(g) ?? g] = sims.lookOf(sty(first, 0, g, 0), grpKey.has(g) ? (list.includes(g) ? nOn : keys.length) : one ? 1 : 2, files.length); });
     for (let ci = 0; ci < list.length; ci++) {
       const group = list[ci];
       const got = await Promise.all(files.map(async (/** @type {any} */ f, /** @type {number} */ fi) => {

@@ -24,7 +24,6 @@ export class ReportSession {
 
 
 PAYLOAD = """
-export default async function init() {}
 export class PayloadSession {
  count = 0;
  run(readiness) {
@@ -49,14 +48,14 @@ export function flow_report_payloads(readiness) {
 def check_evidence(dialog, page, partial):
     expect(dialog).to_contain_text("101 / 101")
     dialog.get_by_text("Next page", exact=True).click()
-    expect(dialog.get_by_text("Signal 25 · uid25", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Signal 25, uid25", exact=True)).to_be_visible()
     dialog.get_by_text("Previous page", exact=True).click()
     search = dialog.get_by_role("searchbox")
     search.fill("uid17")
     expect(dialog).to_contain_text("1 / 101")
-    dialog.get_by_text("Alpha · uid17", exact=True).click()
+    dialog.get_by_text("Alpha, uid17", exact=True).click()
     dialog.get_by_text("Reverse order", exact=True).click()
-    expect(dialog.get_by_text("Alpha · uid17", exact=True)).to_have_attribute("aria-expanded", "true")
+    expect(dialog.get_by_text("Alpha, uid17", exact=True)).to_have_attribute("aria-expanded", "true")
     check_open(dialog, page)
     with page.expect_download() as download:
         dialog.get_by_text("Export filtered evidence", exact=True).click()
@@ -124,17 +123,13 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
 """, content_type="text/javascript")
         if name == "manifest.json":
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"},
-                                       "flowreports": {"js": "payload.js", "wasm": "payload.wasm",
-                                                       "sha256": hashlib.sha256(b"payload").hexdigest()},
                                        "flowtab": {"js": "report.js", "wasm": "fixture.wasm",
                                                    "sha256": hashlib.sha256(b"fixture").hexdigest()}})
-        if name == "payload.wasm":
-            return route.fulfill(body=b"payload", content_type="application/wasm")
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
-        scripts = {"engine.js": batch, "feat-desktop-pool.js": POOL, "table.js": table, "report.js": MODULE, "payload.js": PAYLOAD.replace("SUMMARY", evidence)}
+        scripts = {"engine.js": batch, "feat-desktop-pool.js": POOL, "table.js": table, "report.js": MODULE + PAYLOAD.replace("SUMMARY", evidence)}
         if name == "report.js" and requests.count("report.js") > 1:
-            scripts[name] = MODULE.replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
+            scripts[name] = scripts[name].replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
         path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence", "flow-report", "worker-flow")) else WEB / name
@@ -181,7 +176,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
         summary.press("Enter")
     dialog.get_by_label("Blanks and carry-over").check()
     dialog.get_by_label("Batch quality").check()
-    assert "fixture.wasm" not in requests and "payload.wasm" not in requests
+    assert "fixture.wasm" not in requests
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
     partial = evidence == "partial"
@@ -190,27 +185,27 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
           {file:"b",state:"error",step:"det",error_key:"flow.start.no.space"}]}""")
     page.evaluate("window.finish()")
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
-    expect(dialog).to_contain_text("Batch quality · Report unavailable")
-    expect(dialog.get_by_role("heading", name="Blanks and carry-over · " + heading, exact=True)).to_be_visible()
+    expect(dialog).to_contain_text("Batch quality: Report unavailable")
+    expect(dialog.get_by_role("heading", name="Blanks and carry-over: " + heading, exact=True)).to_be_visible()
     if evidence in ("partial", "missing"):
         dialog.get_by_text("Check injection order.", exact=True).click()
-        expect(dialog).to_contain_text("batch · B1")
-        expect(dialog).to_contain_text("code · missing_order")
-    dialog.get_by_text("Supply input · order").click()
+        expect(dialog).to_contain_text("batch: B1")
+        expect(dialog).to_contain_text("code: missing_order")
+    dialog.get_by_text("Supply input: order").click()
     expect(dialog).to_contain_text("unique injection order")
     dialog.get_by_text("Results and methods").click()
-    expect(dialog).to_contain_text("eligible · 2")
-    expect(dialog).to_contain_text("method · median")
+    expect(dialog).to_contain_text("eligible: 2")
+    expect(dialog).to_contain_text("method: median")
     check_evidence(dialog, page, partial)
     summary.click()
     summary.click()
     dialog.get_by_text("Run selected reports", exact=True).click()
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible()
     dialog.get_by_text("Results and methods").click()
-    expect(dialog).to_contain_text("detected · 2")
-    dialog.get_by_text("Alpha · uid17", exact=True).click()
+    expect(dialog).to_contain_text("detected: 2")
+    dialog.get_by_text("Alpha, uid17", exact=True).click()
     expect(dialog).to_contain_text("101 / 101")
-    assert requests.count("fixture.wasm") == requests.count("payload.wasm") == 1
+    assert requests.count("fixture.wasm") == 1
     dialog.get_by_text("Run selected reports", exact=True).click()
     dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
     expect(dialog).to_contain_text("Report run cancelled")
@@ -222,7 +217,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     assert page.evaluate("window.selectedFile") == "a"
     if partial:
         expect(dialog.get_by_role("heading", name="Partial results")).to_be_visible()
-        expect(dialog).to_contain_text("File omitted · b · det · The browser has no space left.")
+        expect(dialog).to_contain_text("File omitted, b, det, The browser has no space left.")
         page.evaluate("window.outcome = null; window.finish = null")
         dialog.get_by_role("button", name="Retry with the same settings").click()
         page.wait_for_function("typeof window.finish === 'function'")

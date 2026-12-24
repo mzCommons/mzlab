@@ -67,12 +67,14 @@
   /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
   function facts(r, d, m) {
     const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
-    const shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const traits = d.traits(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
     return el("dl", "flow-facts",
       r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && p.change && fact(t("reaction"), [p.change]),
+      traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
+      traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
       r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
@@ -153,7 +155,7 @@
 
   /** The other ions of the compound (ionnet/1). Its rows are the ones before the search for products, which numbers them again: the m/z and the RT say which is which. @param {any} r @param {any} d */
   function ionsOf(r, d) {
-    const g = d.family, same = (/** @type {any} */ x, /** @type {any} */ y) => Math.abs(x.mz - y.mz) < 2e-5 && Math.abs(x.rt - y.rt) < 2e-3, at = g ? g.mz?.findIndex((/** @type {number} */ mz, /** @type {number} */ i) => same(r, { mz, rt: g.rt[i] })) ?? -1 : -1;
+    const g = d.family, { same } = U.rows, at = g ? g.mz?.findIndex((/** @type {number} */ mz, /** @type {number} */ i) => same(r, { mz, rt: g.rt[i] })) ?? -1 : -1;
     if (at < 0 || !g.ion[at]) return [];
     return g.group.flatMap((/** @type {number} */ n, /** @type {number} */ i) => {
       const row = n === g.group[at] && i !== at && g.ion[i] && d.doc.rows.find((/** @type {any} */ x) => same(x, { mz: g.mz[i], rt: g.rt[i] }));
@@ -164,7 +166,13 @@
   /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
   function closed(host, r, d) {
     const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
-    more(host, t("formulas"), others.length, others.length ? [items(others)] : []);
+    const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
+      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
+    const list = fits.length ? fits : others;      // the same question: what the user asked for says more
+    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
+    const suspects = d.suspects(r);
+    more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
+    for (const s of d.traits(r).series) more(host, I18N.t("flow.traits.unit", { unit: s.unit }), s.members.length, [items(s.members.map((/** @type {any} */ x) => ["m/z " + x.mz.toFixed(d.digits) + ", RT " + x.rt.toFixed(2) + NB + "min"]))]);
     const ions = ionsOf(r, d);
     more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);
     if (r.tp !== "parent" && p.net && d.parent) {
@@ -176,6 +184,14 @@
     const { name } = d.name(r), seen = new Set([d.info.status, ...d.info.rivals.map((/** @type {any} */ x) => [x.name, x.entry, x.score != null && I18N.t("flow.start.score") + x.score, x.why === "lower_score" ? I18N.t("flow.start.lowerScore") : x.why === "gates" && I18N.t("flow.start.failedGates") + (x.failed?.join(", ") || "\u2014")].filter(Boolean).join(", ")), ...(r.alternatives || []).filter((/** @type {string} */ x) => !d.info.rivals.some((/** @type {any} */ v) => v.name === x))].filter(x => x && x !== name));
     more(host, t("candidates"), seen.size, seen.size ? [items([...seen].map(x => [x]))] : []);
     if (d.info.said) { const box = node("div"); U.programs.detail(box, d.info.said); more(host, I18N.t("flow.programs.title"), 0, [box]); }
+    if (d.scheme && r.tp && r.tp !== "none") {
+      const svg = document.importNode(new DOMParser().parseFromString(d.scheme, "image/svg+xml").documentElement, true), box = el("div", "flow-scheme");
+      box.style.cssText = "background:#fff;border-radius:6px;padding:.4rem";
+      svg.setAttribute("aria-label", t("scheme"));
+      svg.style.cssText = "display:block;width:100%;height:auto";
+      box.append(svg);
+      more(host, t("scheme"), 0, [box]);
+    }
     if (p.formula && r.tp !== "parent") known(p.formula).then(found => more(host, t("known"), found.length, found.length ? [items(found.map(x => [x.name]))] : []), () => {});
   }
   /** @param {string} smiles */

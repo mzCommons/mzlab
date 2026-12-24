@@ -62,12 +62,12 @@ LANES = {
               "mzlab-filemethod-wasm", "mzlab-figure-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm",
               "mzlab-search-wasm", "mzlab-specdeconv-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
-              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_methods", "flow_package", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
+              "mzlab-feat-import-wasm", *_finder("interp", "flow_tab", "finder")),
         # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
         _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-cascadefig-wasm", "mzlab-lib-wasm"),
         # Attributio and the regulatory lists, then the package module (a variant no other lane has)
-        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula", "flow_emerging"),
+        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula"),
               "mzlab-zip-wasm"),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane

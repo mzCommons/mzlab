@@ -39,7 +39,7 @@ The "experiment type" is a label and a heuristic for the defaults; the tools wor
   Targets of a precursor list with the same nominal mass (> 0.005 apart, each m/z seen >= 5 times) are a channel each, named to 3 decimals (`ms:ms2 300.151 @hcd`). One precursor at several energies is one channel and its label states no energy.
 - `dd:<level>[:<tag>]`: aggregate of the data-dependent MSn (DDA, IDA EMS→EPI) when the distinct keys of that level exceed 64 (same cap as `infusion.rs`): a single channel with the scans and the precursors as an on-demand sub-view (not 3 000 channels).
 - `srm:<q1>><q3>[@ce]` (one MRM/SRM/CRM transition), `sim:<id>` (SIC chromatograms), `uv:twc`, `uv:<nm>[±bw]` (wavelength asked by the user: derived channel), `uv:auto` (CLI only: the proposed band), `an:<i>` (pressure, flow, single UV).
-- `group`: key to overlay different files (level + nominal masses of the path + activation + rounded CE; q1/q3 at 0.1; nm). Two files share a channel if they have the same `group`.
+- `group`: key to overlay different files (level + nominal masses of the path + activation + rounded CE; q1/q3 at 0.1, exact when two transitions of the file round to the same; nm). Two files share a channel if they have the same `group`.
 
 **Structure in Rust (`crates/mzlab-core/src/channels.rs` and `channels/`; field names in English in the code).**
 ```rust

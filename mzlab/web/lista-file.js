@@ -35,6 +35,8 @@ const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   renderFileList.now(); renderNav(); redrawAll(); uiSave();
 };
+/** The box of a group with only some files shown is neither on nor off: a closed group says it too. @param {any} x */
+const groupBox = x => { x.indeterminate = !x.checked && E.files.some(f => !f.gone && f.vis && grpOf(f) === x.dataset.g); };
 /** Toggle one file checkbox in place (row, siblings, enclosing group checkbox, plots); falls back to a full redraw when other rows or panels change. @param {CampoDati} x */
 function toggleFileBox(x) {
   const f0 = E.files[+x.dataset.k]; if (!f0) return;
@@ -45,7 +47,7 @@ function toggleFileBox(x) {
   if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
   const host = Q("#flst"), grps = new Set();
   sibs.forEach(f => { const c = /** @type {HTMLInputElement | null} */ (host?.querySelector(`input[data-k="${f.k}"]`)); if (c) { c.checked = !!f.vis; const g = c.closest(".grp-files"); if (g) grps.add(g); } });
-  grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); } });
+  grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); groupBox(all); } });
   renderNav();
   host?.querySelectorAll(".fl[data-k]").forEach(el => { const on = /** @type {HTMLElement} */ (el).dataset.k === String(E.cur); if (el.classList.contains("cur") !== on) { el.classList.toggle("cur", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); } });
   syncWorkEmpty(); redrawAll(); uiSave();      // no «filelist»: the list has the same files; who reads the ticks follows the change of the box

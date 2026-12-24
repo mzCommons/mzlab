@@ -26,7 +26,7 @@ const AREALBL = (() => {
       if (!free(ay)) { if (it.id !== p.isel) continue; ay = y0; }
       if (Math.abs(ay - y0) > 1 || Math.abs(cx - ax) > 1) { g.strokeStyle = s.color; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, ay + 3); g.lineTo(ax, top - 2); g.stroke(); }   // a thin leader to its apex
       g.lineWidth = 4; g.strokeStyle = ecss("--panel"); g.strokeText(lab, cx, ay); g.fillStyle = many ? s.color : ecss("--ink"); g.fillText(lab, cx, ay); g.lineWidth = 1;
-      lbls.push({ x: bx, y: ay - 2 - 13 * fz(), w: bw, h: bh, int: it, text: lab, copy: it.none ? null : I18N.sciE(q.area, 5) }); g.font = fpx(12);
+      lbls.push({ x: bx, y: ay - 2 - 13 * fz(), w: bw, h: bh, int: it, text: lab, copy: it.none || !Number.isFinite(q.area) ? null : I18N.sciE(q.area, 5) }); g.font = fpx(12);
     }
   }
   return { draw, flush };

@@ -17,7 +17,7 @@ pub struct Peak {
 
 pub const MIN_SCANS_RELIABLE: usize = 6;
 
-use crate::signal::{asls_baseline, cwt_ricker, median_in, snip_baseline, solve3};
+use crate::signal::{asls_baseline, cwt_ricker, interp, median_in, snip_baseline, solve3};
 pub use crate::signal::{noise_level, savgol};
 
 /// The quadratic fit over `i ± 2` of `_parabola_apex`, on the stack: the points relative to the apex time, the normal matrix, the coefficients and the
@@ -286,26 +286,55 @@ fn ridge_apexes(
     found
 }
 
+/// The last index of the walk down from the apex along `path`: it stops under `floor` and at a valley, which is a rise over the lowest point met;
+/// in the upper half of the peak, flat at its top, a rise of `ripple` is none.
+fn border(
+    ys: &[f64],
+    apex: usize,
+    path: impl Iterator<Item = usize>,
+    floor: f64,
+    ripple: f64,
+) -> usize {
+    let mut low = apex;
+    for j in path {
+        let rise = if ys[low] > ys[apex] / 2.0 {
+            ripple
+        } else {
+            0.0
+        };
+        if ys[j] <= floor || ys[j] > ys[low] + rise + 1e-12 {
+            break;
+        }
+        if ys[j] <= ys[low] + 1e-12 {
+            low = j;
+        }
+    }
+    low
+}
+
 /// Borders, area and height of each apex; the peaks with fewer scans than `min_scans` are dropped; by decreasing height.
 fn peaks_of(
     found: Vec<(usize, f64, f64)>,
     rt: &[f64],
     yc: &[f64],
     ys: &[f64],
+    noise: f64,
     params: &Params,
 ) -> Vec<Peak> {
     let n = ys.len();
-    let mut peaks = Vec::new();
+    let mut peaks: Vec<Peak> = Vec::new();
     for (apex, rsn, _w) in found {
         let h = ys[apex];
-        let mut lo = apex;
-        while lo > 0 && ys[lo - 1] > params.frac * h && ys[lo - 1] <= ys[lo] + 1e-12 {
-            lo -= 1;
-        }
-        let mut hi = apex;
-        while hi < n - 1 && ys[hi + 1] > params.frac * h && ys[hi + 1] <= ys[hi] + 1e-12 {
-            hi += 1;
-        }
+        let floor = params.frac * h;
+        // the ripple of the noise on a peak of many points is not a valley (the Python engine stops there); where peaks fill the run the noise is
+        // overestimated, so a quarter of the height always is one
+        let ripple = if params.scale_to_width {
+            (5.0 * noise).min(h / 4.0)
+        } else {
+            0.0
+        };
+        let lo = border(ys, apex, (0..apex).rev(), floor, ripple);
+        let hi = border(ys, apex, apex + 1..n, floor, ripple);
         let lo2 = lo.saturating_sub(1);
         let hi2 = (hi + 1).min(n - 1);
         let hh = parabola_height(rt, ys, apex);
@@ -313,6 +342,16 @@ fn peaks_of(
         let ns = hi2 - lo2 + 1;
         if ns < params.min_scans {
             continue;
+        }
+        // two apexes with only ripple between them are one peak: the taller stays
+        if let Some(q) = peaks
+            .last()
+            .filter(|q| ripple > 0.0 && q.hi >= apex && lo2 <= q.apex_i)
+        {
+            if q.height >= hh {
+                continue;
+            }
+            peaks.pop();
         }
         peaks.push(Peak {
             apex_i: apex,
@@ -351,10 +390,97 @@ pub fn width_scale(y: &[f64]) -> f64 {
     (sigma / 3.0).max(1.0)
 }
 
+/// Points a trace keeps at least when neighbours are averaged before the search.
+const DENSE: usize = 2_500;
+/// The fewest points worth averaging: under 3 the search at full density still follows the peaks.
+const PAYS: usize = 3;
+
+/// How many neighbouring points `detect_full` averages into one: a run read fast has hundreds of points per peak, and then the borders stop at the
+/// ripple of the noise, the baseline of a long trace climbs the peaks and the wavelets take a time that grows with the square of the points.
+/// The narrow peaks keep 3 points of sigma, so a long run of peaks of a few points is searched as it is (1). Two peaks narrower than all the others
+/// (a valve that turns, the injection) do not decide for the run: they keep at least one point across their half height.
+fn group_of(y: &[f64]) -> usize {
+    let most = y.len() / DENSE;
+    if most < PAYS {
+        return 1;
+    }
+    let sure = 20.0 * noise_level(y);
+    let mut widths: Vec<usize> = Vec::new();
+    // where peaks fill the run, or are all weak, none stands clear of the noise: the tallest speaks for them
+    let mut tallest = (0.0, 0);
+    for (k, part) in y.chunks(y.len().div_ceil(64)).enumerate() {
+        let low = part.iter().copied().fold(f64::INFINITY, f64::min);
+        let top = (0..part.len()).fold(0, |a, i| if part[i] > part[a] { i } else { a });
+        let height = part[top] - low;
+        if height <= sure && height <= tallest.0 {
+            continue;
+        }
+        let (half, at) = ((part[top] + low) / 2.0, k * y.len().div_ceil(64) + top);
+        let after = y[at..].iter().take_while(|&&v| v > half).count();
+        let before = y[..at].iter().rev().take_while(|&&v| v > half).count();
+        if height > tallest.0 {
+            tallest = (height, before + after);
+        }
+        // a spike of one or two points is not a peak
+        if height > sure && before + after >= 3 {
+            widths.push(before + after);
+        }
+    }
+    if widths.is_empty() {
+        widths.push(tallest.1);
+    }
+    crate::sortc::ord(&mut widths);
+    let usual = widths[if widths.len() < 8 { 0 } else { 2 }];
+    let g = ((usual as f64 / 2.355 / 3.0) as usize)
+        .min(widths[0])
+        .min(most);
+    if g < PAYS {
+        1
+    } else {
+        g
+    }
+}
+
+/// `detect_full` on the means of `g` neighbouring points, brought back to the points of the trace: heights and areas are those of the means.
+fn detect_grouped(rt: &[f64], y: &[f64], params: Params, g: usize) -> Detection {
+    let n = y.len();
+    let mean = |v: &[f64]| -> Vec<f64> {
+        v.chunks(g)
+            .map(|c| c.iter().sum::<f64>() / c.len() as f64)
+            .collect()
+    };
+    let (rg, yg) = (mean(rt), mean(y));
+    let mut d = detect_full(&rg, &yg, params);
+    if d.yc.is_empty() {
+        return d;
+    }
+    let base: Vec<f64> = yg.iter().zip(&d.yc).map(|(a, b)| a - b).collect();
+    d.yc = (0..n).map(|i| y[i] - interp(rt[i], &rg, &base)).collect();
+    d.ys = savgol(&d.yc, params.smooth, 2)
+        .into_iter()
+        .map(|v| v.max(0.0))
+        .collect();
+    d.noise = noise_level(&d.yc).max(1e-9);
+    for p in &mut d.peaks {
+        let first = p.apex_i * g;
+        p.apex_i =
+            (first..(first + g).min(n)).fold(first, |a, i| if d.ys[i] > d.ys[a] { i } else { a });
+        (p.lo, p.hi) = (p.lo * g, (p.hi * g + g - 1).min(n - 1));
+        p.n_scans = p.hi - p.lo + 1;
+    }
+    d
+}
+
 pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
     let n = y.len();
     if n < 7 || !y.iter().any(|&v| v > 0.0) {
         return Detection::default();
+    }
+    if params.scale_to_width && rt.len() == n {
+        let g = group_of(y);
+        if g > 1 {
+            return detect_grouped(rt, y, params, g);
+        }
     }
     let k = if params.scale_to_width {
         width_scale(y)
@@ -376,7 +502,7 @@ pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
     let c = cwt_ricker(&ys, &widths);
     let ridges = ridge_lines(&c, &widths);
     let found = ridge_apexes(&ridges, &widths, &ys, noise, params.snr);
-    let peaks = peaks_of(found, rt, &yc, &ys, &params);
+    let peaks = peaks_of(found, rt, &yc, &ys, noise, &params);
     Detection {
         yc,
         ys,

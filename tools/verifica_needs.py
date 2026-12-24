@@ -168,7 +168,6 @@ NEEDS: dict[str, set[str]] = {
     "e2e_telefono_tracce_sito": {"wasm"},
     "e2e_thermo_modulo": {"sito"},
     "e2e_untarget": {"sito"},
-    "e2e_untarget_ecosar": {"wasm"},
     "e2e_variable_bond": {"wasm"},
     "e2e_view_layout": {"sito"},  # the engine route lr_layout_check lives in the `rotte` .wasm that tools/prepara_sito.py builds
     "e2e_waters": {"sito"},

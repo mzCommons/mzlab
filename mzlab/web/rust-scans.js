@@ -3,6 +3,8 @@
 // of the mzML read by offset in the worker (the table of the scans of the index gives where each <spectrum> starts and ends). A refusal of the engine
 // (a scan outside the file: `{"error_key",..}`) is the answer, with status 400 as the desktop's errors; null = the route is not answered here.
 export const refusal = r => !r.dead && typeof r.error === "string" && r.error.startsWith("{") ? { status: 400, text: r.error } : null;
+/** The refusal of a route that reads the file itself when that file is gone or was replaced (`err.file.gone`); null for any other answer. */
+export const goneRefusal = r => typeof r.error === "string" && r.error.includes('"err.file.gone"') ? refusal(r) : null;
 
 // The JSON text of a single scan, or a refusal.
 async function scanRoute({ slots, rpc, stats }, k, path, query) {

@@ -11,7 +11,6 @@
         "properties":{},
         "required":[],
         "x-executable-native":[
-          "annot.hazard",
           "annot.level",
           "annot.regulatory",
           "chrom.transitions",
@@ -81,6 +80,7 @@
           "tp.pillars",
           "tp.position",
           "tp.review",
+          "tp.scheme",
           "tp.suspects"
         ]
       }
@@ -95,7 +95,6 @@
         "properties":{
           "step":{
             "enum":[
-              "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
               "chrom.transitions@3",
@@ -166,6 +165,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           }
@@ -219,22 +219,6 @@
         },
         "required":["instance"],
         "oneOf":[
-          {
-            "properties":{
-              "step":{"const":"annot.hazard@1"},
-              "name":{"enum":["algorithm","campaign"]},
-              "value":{
-                "anyOf":[
-                  {"enum":["tiers"]},
-                  {
-                    "type":"string",
-                    "description":"Campaign whose registry members name the identities; empty: every campaign"
-                  }
-                ]
-              }
-            },
-            "required":["step","name","value"]
-          },
           {
             "properties":{
               "step":{"const":"annot.level@1"},
@@ -3993,6 +3977,7 @@
                   "adduct",
                   "max_steps",
                   "max_per_generation",
+                  "rule_network",
                   "generation_log",
                   "min_mz",
                   "max_suspects",
@@ -4025,6 +4010,11 @@
                     "minimum":0,
                     "default":0,
                     "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"A step may use the functional groups an earlier step of the same path made, not only those of the parent: an aldehyde made by one reaction is oxidised by the next. Needs the structure of the parent"
                   },
                   {
                     "type":"boolean",
@@ -4271,6 +4261,18 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.scheme@1"},
+              "name":{"enum":["arcs"]},
+              "value":{
+                "enum":["main","all"],
+                "default":"main",
+                "description":"main: the best supported arrow into each product; all: the others too, thin and with no words"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.suspects@1"},
               "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
               "value":{
@@ -4336,7 +4338,6 @@
             "type":"array",
             "items":{
               "enum":[
-                "annot.hazard@1",
                 "annot.level@1",
                 "annot.regulatory@1",
                 "chrom.transitions@3",
@@ -4407,6 +4408,7 @@
                 "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
+                "tp.scheme@1",
                 "tp.suspects@1"
               ]
             },

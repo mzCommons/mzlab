@@ -63,7 +63,8 @@ try:
 
         def early():
             page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
-            q = pg.context.new_page(); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); q.set_default_timeout(120000); q.goto(URL)   # a browser of its own: a second tab opens the files of the first again
+            q.wait_for_selector("#drop", state="attached")
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
@@ -82,13 +83,14 @@ try:
             """The plan of the page takes long: what was opened or edited before it is still there."""
             text = pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()
             q = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block").new_page(); q.on("pageerror", lambda e: errs.append(str(e)))      # nothing kept from before: the engine is fetched
-            q.route("**/wasm-feat/flowplan/*.wasm", lambda r: None)
+            held, shut = [], [True]      # every held request is answered in the end: one left open ended in a traceback when the browser closed
+            q.route("**/wasm-feat/flowplan/*.wasm", lambda r: held.append(r) if shut else r.continue_())
             def there(): q.set_input_files("#pick", [str(f) for f in RAW]); q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.filter(f => !f.gone).length >= 2")
             q.goto(URL); q.wait_for_selector("#drop", state="attached"); there(); q.locator("#flow-start").click()
             q.wait_for_function("document.querySelector('#flow-review') && !!window.FLOW?.planWasm")
             # the module of the plans is held until its `batch` waits for `go()`: the files are read, no plan is made
             q.evaluate("() => { const w = FLOW.planWasm, make = w.batch, gate = new Promise(done => { window.go = done; }); window.asked = 0; w.batch = async (...a) => { window.asked++; await gate; return make(...a); }; }")
-            q.unroute("**/wasm-feat/flowplan/*.wasm")      # goes on
+            shut.clear(); [r.continue_() for r in held]      # goes on
             q.locator("#flow-open-file").set_input_files({"name": "kept.json", "mimeType": "application/json", "buffer": text})
             q.wait_for_function("QTOOLS.guidedPlan === null && window.asked > 0")      # the settings read it and wait for their plan
             q.evaluate("removeAllFiles()"); expect(q.locator("#flow-page")).to_contain_text("Open the files for kept.json in Data.")
@@ -102,7 +104,7 @@ try:
             q.locator("#flow-back").click(); expect(q.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(timeout=60000)
             q.locator("#flow-advanced").click(); q.wait_for_function(CANVAS)      # opened again: the plan of the page
             assert q.evaluate("names => FLOW.samplesFor(FLOW.current, names).cs?.length", [f.name for f in RAW]) == 2, "the tables of Advanced know the roles of the files"
-            q.context.close()
+            q.close()
         step("the plan of the page comes late: an opened plan is not lost with its files, an edited canvas stays, and Advanced has the sample list", late)
 
         def value():
@@ -157,7 +159,7 @@ try:
             other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
             pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
             expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
-            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution · HRMS-0min.mzML +1", "dda at hr resolution · HRMS-neg.mzML"])
+            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution, HRMS-0min.mzML +1", "dda at hr resolution, HRMS-neg.mzML"])
             edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
             pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
             back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")

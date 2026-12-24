@@ -148,6 +148,15 @@ fn grouped<'a>(
         .collect()
 }
 
+/// The flag of a row: its `peak` cell, or `no_peak` in a table of integrations (no such column) for a window the engine carried to a sample that has no
+/// peak there (`origin`): the area of the noise in it is not a response.
+fn flag_of(f: &[String], peak: Option<usize>, origin: Option<usize>) -> Option<&str> {
+    match peak {
+        Some(_) => Some(cell(f, peak)),
+        None => Some(cell(f, origin)).filter(|o| *o == "no_peak"),
+    }
+}
+
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
 /// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
 /// Several integrated peaks of one analyte in one sample are one `Resp` without a signal (`several`).
@@ -206,8 +215,8 @@ pub(super) fn parse_responses(
                 .with("analyte", analyte)
                 .with("sample", s));
         }
-        let status = cell(f, peak);
-        let is_peak = peak.is_none() || states::has(accepted, flag_state(status));
+        let status = flag_of(f, peak, origin);
+        let is_peak = status.is_none_or(|s| states::has(accepted, flag_state(s)));
         let engine_row = auto_area && matches!(cell(f, origin), "auto" | "unmatched");
         let value = csv
             .num(cell(f, Some(if engine_row { own } else { signal })))
@@ -222,7 +231,7 @@ pub(super) fn parse_responses(
             sample: s,
             signal: value.filter(|_| is_peak),
             snr: sn.filter(|v| *v > 0.0 && is_peak),
-            peak: (peak.is_some() && status != "ok").then(|| status.to_string()),
+            peak: status.filter(|s| *s != "ok").map(str::to_string),
             bad_snr: sn.filter(|v| *v <= 0.0 && is_peak),
             several: 0,
             seen_snr: sn,

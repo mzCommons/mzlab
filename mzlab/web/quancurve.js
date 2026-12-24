@@ -10,7 +10,7 @@ const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.redu
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(/(\.(mzml|mzxml|raw|wiff|d|cdf|mzidx|gz))+$/i, "");
 /** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001). */
 const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/\.?0+$/, "");
-const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", exclude: [], src: 0, why: "" };
+const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", istds: {}, exclude: [], src: 0, why: "" };
 const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
 /** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */
 const keep = () => { const { why, ...q } = S; NB.qcal = structuredClone(q); nbSave(); };
@@ -20,7 +20,9 @@ function recall() {
   if (["linear", "quadratic"].includes(q.model)) S.model = q.model;
   if (WEIGHTS.includes(q.weight)) S.weight = q.weight;
   if (["area", "height"].includes(q.signal)) S.signal = q.signal;
-  S.zero = q.zero === true; S.istd = typeof q.istd === "string" ? q.istd : ""; S.src = q.src === 1 ? 1 : 0;
+  S.zero = q.zero === true; S.istd = typeof q.istd === "string" ? q.istd : "";
+  S.istds = Object.fromEntries(Object.entries(q.istds && typeof q.istds === "object" ? q.istds : {}).filter(([, v]) => typeof v === "string"));
+  S.src = q.src === 1 ? 1 : 0;
   S.exclude = (Array.isArray(q.exclude) ? q.exclude : []).filter(e => e && [e.a, e.s, e.why].every(v => typeof v === "string" && v)).map(({ a, s, why }) => ({ a, s, why }));
 }
 let tables = [], last = null, revision = 0, sampleRevision = 0;
@@ -39,18 +41,25 @@ function csvRows(text) {
   return out.map(r => r.map(plain));
 }
 
-/** The analytes of a peak table (the curve's order: `label`, else `channel`), for the internal standard choice. */
-function analytes(text) {
+/** The [analyte, sample] of every row of a peak table that is not a total (the curve's analyte: `label`, else `channel`). */
+function peaks(text) {
   const all = csvRows(text), head = all[0] || [], iL = head.indexOf("label"), iC = head.indexOf("channel"), iS = head.indexOf("sample");
   const bounds = ["start_min", "end_min"].map(k => head.indexOf(k));
   const total = r => r[iS] === "sum" && bounds.every(i => i >= 0 && !r[i]?.trim());
-  return [...new Set(all.slice(1).filter(r => r[iS] && !total(r)).map(r => (iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : "")).filter(Boolean))];
+  return all.slice(1).filter(r => r[iS] && !total(r)).map(r => [(iL >= 0 && r[iL]) || (iC >= 0 ? r[iC] : ""), r[iS]]).filter(([a]) => a);
 }
+/** The analytes of a peak table in the curve's order, for the internal standard choice. */
+const analytes = text => [...new Set(peaks(text).map(([a]) => a))];
 
-/** The step's parameters. A choice that names an analyte the table does not hold now is kept for later and not sent. */
+/** The internal standard of one analyte: its own choice (`S.istds`, "" = none), else the one of the whole table. */
+const istdOf = a => S.istds[a] ?? S.istd;
+
+/** The step's parameters. A choice that names an analyte, or a standard of it, the table does not hold now (a closed file) is kept for later and not sent: the engine refuses it. */
 function params() {
-  const names = new Set(analytes(tables[S.src] || "")), out = S.exclude.filter(e => names.has(e.a));
-  return { model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(names.has(S.istd) ? { istd: { literal: S.istd } } : {}),
+  const held = peaks(tables[S.src] || ""), names = new Set(held.map(([a]) => a)), out = S.exclude.filter(e => held.some(([a, s]) => a === e.a && s === e.s));
+  const own = Object.entries(S.istds).filter(([a, v]) => names.has(a) && a !== v && (!v || names.has(v))), all = names.has(S.istd);
+  const istd = own.length ? [...(all ? [["", S.istd]] : []), ...own] : all ? { literal: S.istd } : null;
+  return { model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(istd ? { istd } : {}),
     ...(out.length ? { exclude: out.map(e => [e.a, e.s, e.why]) } : {}) };
 }
 
@@ -97,13 +106,19 @@ function plot(c) {
     + line + dots + "</svg>";
 }
 
+/** The choice of the internal standard of one analyte beside its name (isotope dilution: each analyte over its own labelled standard); "" when the table holds too few analytes to choose. */
+function istdPick(a) {
+  const names = analytes(tables[S.src] || "").filter(n => n !== a), cur = istdOf(a);
+  return names.length < 2 ? "" : h`<label title="${t("qcal.istd.tip")}">${t("qcal.istd")} <select data-is="${a}">${raw(opt("", cur, t("qcal.istd.none")) + names.map(n => opt(n, cur, n)).join(""))}</select></label>`;
+}
+
 /** The caption of a curve: equation, R², n, range and the ICH limits (the method names stay on hover). */
 function caption(c) {
   if (c.error) return h`<p class="qcal-err">${t(c.error)}</p>`;
   const term = v => (+v < 0 ? ` − ${fx(-v)}` : ` + ${fx(v)}`);
   const eq = `y = ${fx(c.a)}${term(c.b)}·x` + (+c.c ? `${term(c.c)}·x²` : "");
   const lim = (arr, k) => (arr || []).filter(l => l.value != null).map(l => h`<span title="${l.method}">${t(k)} (${t(l.method.startsWith("sn_") ? "qcal.sn" : "qcal.ich")}) ${fx(l.value, 3)}</span>`).join(" · ");
-  return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
+  return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd && !istdPick(c.analyte) ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
 }
 
 /** The results of one analyte: every sample of the concentrations CSV; a standard has its «use» box (unticked = left out with the reason). */
@@ -175,7 +190,7 @@ async function draw(d) {
   const body = last.error ? h`<p class="qcal-err">${t(last.error, last.params)}</p>` : (() => {
     const all = csvRows(last.csv), head = all[0] || [], rows = all.slice(1), cs = last.cal.curves || [];
     const warn = last.warnings.length ? h`<p class="qcal-warn">${last.warnings.map(w => t(w)).join(" ")}</p>` : "";
-    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><h4>${c.analyte}</h4>${raw(caption(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1 1 810px;min-width:0;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") : h`<p>${t("qcal.none")}</p>`);
+    return warn + (cs.length ? cs.map(c => h`<section class="qcal-one"><div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline"><h4>${c.analyte}</h4>${raw(istdPick(c.analyte))}</div>${raw(caption(c))}<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${raw(plot(c))}<div style="flex:1 1 810px;min-width:0;overflow-x:auto">${raw(results(c, rows, head))}</div></div></section>`).join("") : h`<p>${t("qcal.none")}</p>`);
   })();
   // Follow the current control even if the user moved on while the request was pending.
   const focus = document.activeElement === document.body ? pendingFocus :
@@ -183,6 +198,7 @@ async function draw(d) {
   d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
   if (focus && d.open) {
     const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) :
+      focus.is ? [...d.querySelectorAll("[data-is]")].find(el => el.dataset.is === focus.is) :
       [...d.querySelectorAll("[data-use]")].find(el => el.dataset.a === focus.a && el.dataset.use === focus.use);
     target?.focus();
   }
@@ -194,8 +210,14 @@ async function draw(d) {
   });
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
-    if (k === "src") { S.istd = ""; S.exclude = []; }
+    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; }
     if (k !== "why") { keep(); draw(d); }
+  }));
+  d.querySelectorAll("[data-is]").forEach(el => el.addEventListener("change", () => {
+    if (request !== revision) return;
+    const { [el.dataset.is]: _, ...rest } = S.istds;
+    S.istds = el.value === S.istd ? rest : { ...rest, [el.dataset.is]: el.value };
+    keep(); draw(d);
   }));
   d.querySelectorAll("[data-use]").forEach(el => el.addEventListener("change", () => {
     if (request !== revision) return;

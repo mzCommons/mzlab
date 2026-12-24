@@ -14,7 +14,7 @@ INVENTED campaign (no real data): same as the `tests/fixtures/synthetic_campaign
 | `02 Data/Data Synth/2 - SIRIUS/output POS/structure_identifications.tsv` | `df7dcc6e6f98759416dd5163112603c67ce8877aa315cf8d31251cc113a23a37` |
 | `02 Data/Data Synth/3 - GNPS/GNPS2_output_pos/nf_output/library/merged_results_with_gnps.tsv` | `d45047b5668b10f252b706369067bae9bdd5f23de403b0113f5cc8160a6dd7b1` |
 | `02 Data/Data Synth/3 - GNPS/GNPS2_output_pos/nf_output/networking/clustersummary_with_network.tsv` | `27c584990e38f4e8fb276e1ba427eae81b421dc0328ece329b7bc13a43299af1` |
-| `03 Stats/scripts/qc_expected.toml` | `1d0dd7a1e5dfed0423a077ed19f6dd3568e83d68cef79ef867d39b539398ab62` |
+| `03 Stats/scripts/qc_expected.toml` | `32343ed0a5e10e3245018ee58e18fc91f070e87cfc93086f9d616d7059d38e8f` |
 | `03 Stats/scripts/shared/feature_decisions.csv` | `62282334517709db9b4911b045d618cb5f03adefce37e96b89b9d17a161835dc` |
 | `campaign.toml` | `4b24076dcae543b9c2c2658772d6339adb423b8a11122a4f437eb04580313032` |
 | `library/ms2_pos.json` | `05d845806d09b3c77fe546cd7eca75e579b40f33a21879e272c870bad3f01830` |

@@ -1,5 +1,4 @@
-//! `table.compare` in the browser (`.wasm` `flowcompare`): the `compare/1` text of `mzlab_feat::flow_compare`, the function `flow run` calls.
-//! A module of its own: the reference engine and the shared name parser would take `flowstat` past its growth rule; loaded only when the step runs.
+//! `table.compare` in the browser (`.wasm` `flowtab`): the `compare/1` text of `mzlab_feat::flow_compare`, the function `flow run` calls.
 
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;

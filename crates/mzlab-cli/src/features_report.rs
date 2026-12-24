@@ -18,7 +18,7 @@ use crate::convert::Notice;
 /// One member of the series: how it is called, what the index says and whether its profile scans are centroided.
 struct Member {
     name: String,
-    /// The column of the table (`sample_label`), only for a sample chosen with `--sample`.
+    /// The column of the table, only where it is not the file name: a sample chosen with `--sample` (`sample_label`), a file with a twin (`told_apart`).
     column: Option<String>,
     note: Note,
     centroid: bool,
@@ -48,6 +48,10 @@ fn members(
                     ),
                     Some(c.to_string()),
                 ),
+                // a file whose name another one has: its label is the whole name of the column
+                Some((c, None)) if !c.is_empty() => {
+                    (files[k].display().to_string(), Some(c.to_string()))
+                }
                 _ => (files[k].display().to_string(), None),
             };
             let signature = if measure {
@@ -243,7 +247,7 @@ pub(crate) fn plan_text(
     Ok(o.0)
 }
 
-/// `,"column":"..."` of a member chosen with `--sample`: the label its column has in the table (a run without `--sample` keeps its bytes).
+/// `,"column":"..."` of a member whose column is not its file name: the label the column has in the table.
 fn column(o: &mut Out, x: &Member) {
     if let Some(c) = &x.column {
         o.raw(",\"column\":").str(c);

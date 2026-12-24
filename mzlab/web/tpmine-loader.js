@@ -49,7 +49,8 @@
       const s = document.createElement("script");
       s.onload = () => { s.remove(); res(); };
       s.onerror = () => { s.remove(); if (!again) runScript(name, 1).then(res, rej); else rej(new Error("script " + name)); };
-      s.src = DIR + name; document.head.appendChild(s);
+      // WebKit answers every later request of an address whose preload failed with that failure, until the page is reloaded: the second try has its own address
+      s.src = DIR + name + (again ? "?again" : ""); document.head.appendChild(s);
     });
   }
   /** runs the names one after the other (each tag goes in when the previous one has run; their downloads are already started), a given promise in place of a name already running
@@ -343,7 +344,7 @@
       phase = state; guide.cancel = guide.more = null; look();
       host.textContent = I18N.t("flow.page.wait");
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-traits.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();

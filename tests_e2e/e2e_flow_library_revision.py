@@ -50,7 +50,7 @@ def run(page, library):
     start = page.locator("#flow-review").get_by_role("button", name="Start", exact=True)
     expect(start).to_be_enabled(timeout=120000)
     page.get_by_role("tab", name="Identify").click()
-    page.locator("#flow-panel-identify input[type=file]").first.set_input_files(text_file("lib.mgf" if "BEGIN" in library else "lib.msp", library))
+    page.locator("#flow-panel-identify input[accept='.msp,.mgf']").first.set_input_files(text_file("lib.mgf" if "BEGIN" in library else "lib.msp", library))
     expect(page.get_by_role("tab", name="Identify")).to_contain_text("1 librar")
     expect(start).to_be_enabled(timeout=120000)
     start.click()

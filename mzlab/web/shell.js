@@ -146,10 +146,10 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
       if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.gC=f.conc!=null}if(!isCal(f)){f.conc=null;f.gC=false}}
       // the table is sorted again when a value is committed (change/blur/Enter), never while typing. A change caused by leaving the field (click on another field, Tab) is applied
       // once the focus has moved (a browser may fire the change before the mousedown moves it, so this is always deferred), and the focus goes back to the field that received it: the rebuilt table must not swallow the click
-      const go=()=>{const a=/** @type {HTMLElement} */(document.activeElement),ok=a&&el.contains(a),nk=/** @type {{ name: string, k?: string, rm?: number, mv?: number } | null} */ (ok&&a.dataset.k?{name:F[+(a.dataset.i||0)].name,k:a.dataset.k}:ok&&a.dataset.rm?{name:F[+a.dataset.rm].name,rm:1}:ok&&a.dataset.mv?{name:a.dataset.mv,mv:1}:keep);
+      const go=()=>{let at;const a=/** @type {HTMLElement} */(document.activeElement),ok=a&&el.contains(a),nk=/** @type {{ name: string, k?: string, rm?: number, at?: string } | null} */ (ok&&a.dataset.k?{name:F[+(a.dataset.i||0)].name,k:a.dataset.k}:ok&&a.dataset.rm?{name:F[+a.dataset.rm].name,rm:1}:ok&&(at=["mv","dl","open","exp"].find(q=>a.dataset[q]))?{name:a.dataset[at],at}:keep);
         // the open files take the edit AFTER the focus is read: their refresh rebuilds this table, and a rebuild before the read loses the field under the click
         if(k==="use")OPENNOW.tick(f,x.checked);else OPENNOW.edit(f);CONVROWS.thaw();sortFiles();renderFiles();
-        if(nk){const i=F.findIndex((/** @type {FileRiga} */ q)=>q.name===nk.name),b=el.querySelector(nk.rm?`[data-rm="${i}"]`:nk.mv?`[data-mv="${CSS.escape(nk.name)}"]`:`[data-i="${i}"][data-k="${nk.k}"]`);if(b){b.focus();if(b.type==="text")b.setSelectionRange(b.value.length,b.value.length)}}};
+        if(nk){const i=F.findIndex((/** @type {FileRiga} */ q)=>q.name===nk.name),b=el.querySelector(nk.rm?`[data-rm="${i}"]`:nk.at?`[data-${nk.at}="${CSS.escape(nk.name)}"]`:`[data-i="${i}"][data-k="${nk.k}"]`);if(b){b.focus();if(b.type==="text")b.setSelectionRange(b.value.length,b.value.length)}}};
       setTimeout(go,0)};
     if(x.dataset.k==="conc")x.addEventListener("keydown",(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"){F[+x.dataset.i].gC=false;x.classList.remove("guess");x.title="";modeNote()}})});
   el.querySelectorAll("[data-dl]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>CONV.menu(b,b.dataset.dl||null));const npc=$("#cvcomp");if(npc)npc.onchange=()=>{CONV.compression=npc.value;CONV.paintSizes();const e=$("#cvest");if(e)e.textContent=CONV.estimate()};const nbs=$("#cvnameby");if(nbs)nbs.onchange=()=>CONV.setNameBy(nbs.value);const adv=$("#advconv");if(adv){const dm=()=>{if(adv.open&&(/** @type {any} */(window).CONVDAD||E.files.some((/** @type {any} */ f)=>f&&!f.gone&&f.pda)))loadScript("m:conv-dad.js").then(()=>/** @type {any} */(window).CONVDAD.mount(CONV)).catch(()=>{})};adv.ontoggle=dm;dm()}if(CONV.nameBy==="sample")CONV.syncNames();const dla=$("#dlall");if(dla)dla.onclick=()=>CONV.menu(dla,null);const rma=$("#rmall");if(rma)rma.onclick=confirmRemoveAll;const sva=$("#saveall");if(sva)sva.onclick=()=>CONVQ.saveAll();
@@ -284,9 +284,9 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
     CONVROWS.drop(e.row)}
   return res}
 // Rule R (docs/agenti/readers-module.md): the readers module (lettori-modulo.js) writes the mzML of what the engine does not read, into OPFS, and the mzML enters upload() as any other: a file with an extension of the
-// module, a sample the engine refused with an error of variant (File with `mzlabModulo`, made by LETTORI_MOD.stand), an mzML with numpress arrays, a dataset the module's probe says the engine cannot do, and, with ?lettori=modulo, a .D folder (proof of the path).
+// module, a sample the engine refused with an error of variant (File with `mzlabModulo`, made by LETTORI_MOD.stand), an mzML with numpress arrays, a .wiff pair the module's probe says the engine cannot do, and, with ?lettori=modulo, a .D folder (proof of the path).
 const LETT_FORCE=/[?&]lettori=modulo\b/.test(location.search);
-/** the family whose module takes `f` ("" = none): a sample the engine refused, a file with an extension only a module reads, a dataset the module of its family says the engine cannot do (probe) */
+/** the family whose module takes `f` ("" = none): a sample the engine refused, a file with an extension only a module reads, a .wiff pair the module says the engine cannot do (probe) */
 async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCarica} */ f){
   if(f.mzlabModulo)return f.mzlabModulo.fam;if(f.mzlabGz)return "";const n=f.name.toLowerCase();
   if(M.extensions().some((/** @type {string} */ e)=>n.endsWith(e)))return M.famigliaDi([n]);
@@ -294,11 +294,8 @@ async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCa
   if(n.endsWith(".mzml")&&!f.mzlabNat){const v=await M.variante(f);if(v)return v}
   const nat=f.mzlabNat;if(!nat||nat.members[0].gz)return "";if(nat.members.length===1&&/\.mzml$/i.test(nat.members[0].name))return "";const fam=M.famigliaDi(nat.members.map((/** @type {{ name: string }} */ m)=>m.name));if(!fam)return "";
   if(LETT_FORCE&&nat.members.some((/** @type {{ name: string }} */ m)=>/\.d\//i.test(m.name)))return fam;
-  if(!M.loaded)return "";
-  // a sample of a .wiff: the pair was probed once (wiffToMzml); a full read of the .wiff.scan per sample made the loading wait minutes
-  if(nat.mod)return "";      // a variant pair: the engine reads it through its module, nothing to convert
-  if(nat.probed)return nat.probed.reasons.length>0?fam:"";
-  try{return (await M.probe(fam,nat.members)).reasons.length>0?fam:""}catch(_){return ""}}
+  // a sample the engine reads is read by the engine, whatever was opened before. Only a pair of a .wiff has the module's answer (`probed`, once per pair: wiffToMzml), and a variant pair (`mod`) is read through the module with nothing to convert
+  return !nat.mod&&nat.probed&&nat.probed.reasons.length>0?fam:""}
 // onFile(file, group): called for every file of the batch as soon as it is ready (a file the module does not take at once, a converted one when its conversion ends), so upload0 can read the first sample while the next ones convert
 async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box,/** @type {CaricaRep} */ rep,/** @type {((f: FileCarica, g: any) => void) | undefined} */ onFile,/** @type {AbortSignal | undefined} */ signal){
   const M=window.LETTORI_MOD;if(!M||!files.length)return files;
@@ -383,15 +380,15 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   // a row of the wait whose file entered under another name (converted) or not at all goes with the batch, also when the saved session brought every file back meanwhile
   const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
   const box=$("#up");fail();await filesFreed();
-  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files);if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
+  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
   OPENNOW.given(demo||files.map(f=>f.name));if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
   try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
     rowsOut();FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note();window.ZIPOPEN&&window.ZIPOPEN.sweep()}}}
-// a file the user gives with "#" in its name enters with "_" (hashFree, conversione.js) and the notice says so, once per .wiff pair
-function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
-  return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
+// a file the user gives with a sign the list cannot hold in its name enters with "_" (signFree, conversione.js) and the notice says so, once per .wiff pair; spaces at the ends go without a word
+function signRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
+  return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?signFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n)&&n!==f.name.trim())rep.notes.push(I18N.t("load.note.signRenamed",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}
 // A maker's file in the batch: a folder or a pair already grouped into one native sample keeps its mzML name, so its members say what it is
 function makerFile(/** @type {FileCarica} */ f){const lot=/** @type {any} */ (f).mzlabNat||/** @type {any} */ (f).mzlabModulo;
@@ -401,7 +398,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
   files=await zipToFiles(files,rep);
-  files=hashRename(clashRename(files,rep),rep);
+  files=signRename(clashRename(files,rep),rep);
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
   if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}

@@ -55,7 +55,9 @@ ${list(t("blank.kept"), r.kept, "blank-kept")}${list(t("blank.discarded"), r.dis
 ${tb ? "" : `<p class="sm">${t("blank.err.table")}</p>`}<div id="blank-msg" class="sm bad" role="alert"></div><div id="blank-res"></div>`;
     paintRes(box);
   }
+  let curBox = null;
   function mount(box) {
+    curBox = box;
     paint(box);
     box.onsubmit = async e => {
       e.preventDefault();
@@ -70,7 +72,8 @@ ${tb ? "" : `<p class="sm">${t("blank.err.table")}</p>`}<div id="blank-msg" clas
     };
     box.onkeydown = e => { const tr = e.target.closest && e.target.closest("tbody tr[data-mz]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tr.click(); } };
   }
-  document.addEventListener("tabella", () => { res = null; });
+  // another table: the old lists and the note «load the table first» no longer belong to it
+  document.addEventListener("tabella", () => { res = null; if (curBox && curBox.isConnected) paint(curBox); });
   if (typeof STAT !== "undefined") STAT.add({ id: "blank", title: "blank.title", hr: true, visible: () => true, mount });
   return { mount, run, get params() { return st; }, get result() { return res; } };
 })();

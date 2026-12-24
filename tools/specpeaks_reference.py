@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from mzlab.peaks import merge_unit, pad_zeros, profile_peaks  # noqa: E402
+from mzlab.peaks import hr_peaks, hr_zeros, merge_unit, pad_zeros, profile_peaks  # noqa: E402
 
 
 def profile(rng, step, n_peaks, noise, gaps):
@@ -51,6 +51,19 @@ def main() -> None:
     for mz, y in plateau:
         mz, y = np.asarray(mz, float), np.asarray(y, float)
         out.append({"kind": "profile", "mz": mz.tolist(), "y": y.tolist(), "min_rel": 0.0, "peaks": [a.tolist() for a in profile_peaks(mz, y, 0.0)]})
+    for k in range(40):                                   # a TOF: the spacing grows with m/z, the empty points are left out
+        root = np.sqrt(rng.uniform(80, 1500)) + 2e-4 * np.arange(int(rng.integers(0, 600)))
+        mz = root ** 2
+        y = np.zeros(len(mz))
+        for c in rng.choice(mz, 8) if len(mz) else []:
+            y += rng.uniform(50, 5000) * np.exp(-4 * np.log(2) * ((mz - c) / rng.uniform(5e-5, 2e-4) / c) ** 2)
+        keep = y > 1.0
+        scans = int(rng.choice([1, 7]))
+        mz, y = mz[keep], np.round(rng.poisson(y[keep] / (1 if k % 3 else 40)) / scans, 9) * (0.37 if k % 5 == 0 else 1)
+        step, ppm = float(rng.choice([0.0, 0.002, 0.004])), float(rng.choice([0.0, 5.0, 30.0]))
+        row = {"mz": mz.tolist(), "y": y.tolist(), "step": step, "ppm": ppm, "scans": scans}
+        out.append({**row, "kind": "hr", "peaks": [a.tolist() for a in hr_peaks(mz, y, step, ppm, scans)]})
+        out.append({**row, "kind": "hrpad", "peaks": [a.tolist() for a in hr_zeros(mz, y, step, ppm)]})
     for k in range(40):
         n = int(rng.integers(0, 300))
         mz = rng.uniform(50, 500, n)

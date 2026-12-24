@@ -101,6 +101,11 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-rows label{flex:1 1 16rem}
 #flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
 #flow-review .flow-rows input[type=number]{width:5rem}
+#flow-review .flow-saves{list-style:none;margin:0;padding:0}
+#flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+#flow-review .flow-saves button{min-width:17rem;margin-inline:0;text-align:start}
+#flow-review .flow-saves [role=status]{margin:0}
+#flow-review .flow-saves small{flex:1 1 16rem;margin:0}
 #flow-page{padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
 #flow-page :is(.fp-hd,.fp-bar){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 #flow-page>.fp-hd{margin-bottom:.75rem}
@@ -183,6 +188,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table td:first-child>button:hover{border-color:var(--line)}
 @media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
 #flow-review .flow-table td:first-child>small{display:inline}
+#flow-review .flow-table td:first-child>small+small{display:block}
+@media(min-width:700px){#flow-review .flow-table td:first-child>small{white-space:nowrap}}
 @media(max-width:1150px){
   html:not(.phone) #nav button{padding-inline:5px}
 }

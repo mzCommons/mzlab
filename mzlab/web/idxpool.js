@@ -12,7 +12,7 @@
 // for the { op: "progress" } messages of the worker, and the worker's `done` message may carry `parts` (the result's `parts`). A worker that has done its
 // part of the work and only waits from then on says { op: "side" }: it runs beside the pool, as a `side` job, until its job ends.
 //  - helpers: with cross-origin isolation a builder gets the places of the pool no other file uses, as helper workers that decode its arrays (idx-aiuti.js).
-// A job's result: { ok: true, stats, parts } or { ok: false, reason: "unavailable" | "cancelled" | "crash" | "memory" | "error", text }.
+// A job's result: { ok: true, stats, told, parts } or { ok: false, reason: "unavailable" | "cancelled" | "crash" | "memory" | "error", text }.
 import { SHARES_MODULE } from "./rust-supervisor.js";
 
 export function poolSize(small, cores) {
@@ -110,7 +110,7 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
       if (m.op === "ready") { inited = true; started(1); send(); return; }
       if (m.op === "progress" || m.op === "side") { if (m.op === "side" && n) { active -= n; if (gate) gate.used -= n; n = 0; job.side = true; wake(); } else if (m.op === "progress" && job.onProgress) job.onProgress(m); return; }      // side: a worker that goes on waiting (a `.raw` kept open, tic-nativo.js) gives its place back
       if (m.op === "unavailable") return noStart(m.text);
-      if (m.op === "done") { end(plainJob(job) && m.heap <= KEEP_HEAP); finish(job, { ok: true, stats: m.stats, ms: m.ms, parts: m.parts }); wake(); return; }
+      if (m.op === "done") { end(plainJob(job) && m.heap <= KEEP_HEAP); finish(job, { ok: true, stats: m.stats, told: m.told, ms: m.ms, parts: m.parts }); wake(); return; }
       if (m.op === "error") {
         if (m.fatal) return retry("crash", m.text);
         end();

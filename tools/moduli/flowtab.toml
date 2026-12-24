@@ -5,6 +5,12 @@ senza_default = true
 chiavi = { flowtab = 8 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 585728
-misura = 583214
-nota = "table.drift and the table steps that no longer fit `table`; optional Flow report inputs, local wasm-opt -O3 560928 -> 583214 bytes, unchanged cap"
+tetto = 1658880
+misura = 1578542
+nota = "the steps of the Flow on tables, their statistics, features.mrm, quant.targets, the Flow package and the reports; lazy, loaded at the first of them; WASM-JOIN-FLOW (23 Dec 2026): thirteen modules of 3,394,495 B in all joined, 1,578,542 B (local build), cap 585,728 -> 1,658,880 (x 1.05, 4 KiB; the thirteen caps summed to 3,452,928)"
+
+# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
+[exception]
+cap = 1658880
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces flowtab, flowstat, flowcompare, flowkinclass, flowpillars, flowtrend, flowpkg, flowmethods, flowscheme, flowreports, flowemerging, quanttargets and quantions"

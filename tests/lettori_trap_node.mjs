@@ -81,6 +81,26 @@ assert.deepStrictEqual(ext.loaded(), [], "a trap in early_tic drops the module t
   let build = null; const table = createEsterno(o => { build = o; }, true); await table.prepara(raw, [{ name: "a.raw", size: 1, sha1: "aa" }]);
   assert.strictEqual(build(raw, sizes, engine).file_header(0), "table 2");
 }
+// the traces the index builder asked go to the engine, whose session answers them without asking the module: the same text, for that sample of that dataset alone
+{
+  globalThis.fakeMode = "ok"; await ext.prepara(raw);
+  let build = null; const table = createEsterno(o => { build = o; }, true); await table.prepara(raw);
+  const log = globalThis.fakeLog, asked = () => log.splice(0).filter(x => x.startsWith("chrom")), of = told => open(raw, sizes, Object.assign(() => new Uint8Array(0), { told }));
+  const fill = () => { const b = build(raw, sizes, rd); b.chromatograms(2); b.chromatogram(2, "TIC"); b.chromatogram(2, "BPC"); assert.throws(() => b.chromatogram(2, "refused")); return table.told.out(); };
+  log.length = 0; const told = fill();
+  assert.deepStrictEqual(told, { c: 2, list: "list 2", by: [["TIC", "2 TIC"], ["BPC", "2 BPC"]] }, "a refused trace is not kept");
+  assert.strictEqual(table.told.out(), null, "given once");
+  ext.told.give("k", 2, told); asked();
+  assert.deepStrictEqual([of("k").chromatograms(2), of("k").chromatogram(2, "TIC"), of("k").chromatogram(2, "BPC")], ["list 2", "2 TIC", "2 BPC"]);
+  assert.deepStrictEqual(asked(), [], "the module is not asked");
+  of("k").chromatogram(2, "UV"); of("k").chromatogram(1, "TIC"); of("j").chromatogram(2, "TIC"); open(raw, sizes, rd).chromatogram(2, "TIC");
+  assert.deepStrictEqual(asked(), ["chrom 2 UV", "chrom 1 TIC", "chrom 2 TIC", "chrom 2 TIC"], "another trace, sample or dataset, or a session without a key, is asked");
+  assert.strictEqual(ext.told.out(), null, "the engine notes nothing");
+  ext.told.give("k", 2, null); of("k").chromatogram(2, "TIC"); assert.deepStrictEqual(asked(), ["chrom 2 TIC"], "an index without traces takes the old ones away");
+  const big = "x".repeat(6 << 20); for (const k of ["a", "b", "c"]) ext.told.give(k, 0, { c: 0, list: big, by: [] });
+  of("a").chromatograms(0); of("b").chromatograms(0); of("c").chromatograms(0); assert.deepStrictEqual(asked(), ["chroms 0"], "past 16 MB the oldest goes");
+  ext.told.clear(); of("c").chromatograms(0); assert.deepStrictEqual(asked(), ["chroms 0"]);
+}
 // a SCIEX pair (lettore-esterno.js): the engine has no .wiff reader, every pair opens on the module with the part the engine asks
 const pair = ["v.wiff", "v.wiff.scan"], two = Float64Array.from([1, 1]);
 globalThis.fakeMode = "ok";
@@ -91,4 +111,14 @@ open(pair, two, rd, undefined, 3); assert.strictEqual(globalThis.fakePart, 3, "t
 open(pair, two, rd, undefined, -2); assert.strictEqual(globalThis.fakePart, -2, "the listing");
 await ext.prepara(pair, undefined, "sciex");      // the old mark of a variant changes nothing
 assert.ok(JSON.parse(ext.direct(pair, "native_samples")()).instance > 0, "the listing comes from the module");
+{ // a pair opens ahead too, whole; the engine tells which copies it already reads, so no other sample of them is opened ahead
+  const log = globalThis.fakeLog, mine = Object.assign(() => Uint8Array.of(3), { told: "copies" }); await ext.prepara(pair); log.length = 0;
+  ext.ahead(pair, two, ["aa", "bb"], rd, 0); assert.strictEqual(globalThis.fakePart, -1); assert.deepStrictEqual(log, ["header"]);
+  assert.strictEqual(ext.has("copies"), false, "opened ahead is not yet the engine's");
+  await ext.prepara(pair, [{ name: pair[0], size: 1, sha1: "aa" }, { name: pair[1], size: 1, sha1: "bb" }]);
+  const s = open(pair, two, mine, undefined, -1); assert.strictEqual(ext.has("copies"), true); assert.strictEqual(ext.has("others"), false);
+  s.file_header(0); assert.deepStrictEqual(log, ["header"], "the pair opened ahead is taken");
+  s.close(); assert.strictEqual(ext.has("copies"), false);
+  open(pair, two, mine, undefined, 2); assert.strictEqual(ext.has("copies"), false, "one injection alone (the index builder) is not the dataset");
+}
 console.log("ok");

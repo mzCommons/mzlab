@@ -137,6 +137,7 @@ async function handle(m) {
         if (m.nat) p.nat = { key: m.nat.key, c: m.nat.c, id: m.nat.id, centroid: m.nat.centroid, members: await members(m.nat.members) };      // a sample of a maker's file: its members stay on the disk
         else if (m.blob) p.fid = await fileId(m.blob, m.op === "lr_put" || m.op === "lr_warm" || m.op === "lr_warm_claim" ? m.name : undefined);
         if (m.op === "natsamples" || m.op === "natsame") p.members = await members(m.members);
+        if (m.op === "natlabels") p.members = m.members;                              // the samples to name, plain `{ file, id, sample }`: no Blob among them
         if (m.op === "idxopen") tileName.set(m.slot, m.name);
         if (m.op === "lr_metodo_m") {                                                 // the files of a *.m folder: one buffer as base64, the lengths as a list
           let bin = ""; for (let i = 0; i < m.data.length; i += 0x8000) bin += String.fromCharCode(...m.data.subarray(i, i + 0x8000));

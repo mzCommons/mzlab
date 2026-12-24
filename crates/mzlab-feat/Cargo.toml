@@ -10,12 +10,10 @@ crate-type = ["rlib"]
 
 [features]
 # `chem`: the structure graph (SMILES -> groups, cleavages). On by default; the engine of the proofs (`mzlab-feat-wasm`) turns it off so its .wasm does not carry it. It counts the hydrogens of the aromatic rings of a molfile with `mzlab-mol` (`chem::aromatic_h`).
-default = ["chem", "legacy", "ions"]
+default = ["chem", "legacy"]
 chem = ["dep:mzlab-mol"]
 # `record`: the structure graph built from a `mol/1` record (`graph::Mol::from_record`, crate `mzlab-mol`) and the substructure search. Off by default and in every .wasm.
 record = ["chem", "dep:mzlab-mol", "sub"]
-# `ions`: the opt-in ion scale of `quant.targets` (`quant_targets/ions.rs`: the factor of each file, the peak in ions). On by default; the `.wasm` `quanttargets` builds without it and the `.wasm` `quantions` (feature `quant_ions` of `mzlab-feat-wasm`) with it, so only the runs that ask for ions load the larger module.
-ions = []
 # `sub`: the substructure search `chem::substructure` (`substructure/1`, `substructure_db/1` over a structure list). Off by default; the molkit `.wasm` (`mzlab-mol-wasm`) carries it.
 sub = ["chem", "dep:mzlab-mol"]
 # `check`: `check/1`, the structure check of a drawing (`chem::check`), `cip/1`, its CIP descriptors (`chem::cip`), `highlight/1`, the atoms of its evidence colours (`chem::hilite`, with `sub`), `sdf/1`, the drawing as a molfile or SDF (`chem::sdf`), and `descriptors/1`, its logP, TPSA and formula analysis (`chem::descriptors`), on the molfile read by `mzlab-mol`. Off by default; the molkit `.wasm` (`mzlab-mol-wasm`), the CLI and the desktop app carry it.
@@ -214,13 +212,13 @@ name = "perf_batch5"
 required-features = ["untargeted"]
 
 [[test]]
-name = "quant_targets_ions"
-required-features = ["ions"]
-
-[[test]]
 name = "contaminant"
 required-features = ["interp"]
 
 [[test]]
 name = "pillars"
+required-features = ["interp"]
+
+[[test]]
+name = "scheme"
 required-features = ["interp"]

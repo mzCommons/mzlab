@@ -7,12 +7,15 @@ use mzlab_core::readers::Limits;
 
 const A: usize = 22;
 const B: usize = 30;
-/// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions,
+/// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions and the centroid scans of a quadrupole,
 /// 0x4C centroid scans the acquisition stored already calibrated, 0x5C the same for the MS2 scans of a Fast DDA run.
 const MARKS: [u8; 4] = [0x18, 0x4c, 0x08, 0x5c];
 /// The bit of the mark that says the acquisition already calibrated the m/z: the polynomial of `_HEADER.TXT` is not applied again. The other bits do not
 /// change the m/z.
 const CALIBRATED: u8 = 0x40;
+/// The bit of every mark an acquisition writes, and the one of a continuum scan: a quadrupole that stores peaks sets the first alone.
+const WRITTEN: u8 = 0x08;
+const CONTINUUM: u8 = 0x10;
 /// Low bits of the word at byte 4: the records of the scan (the bits above are flags).
 const COUNT: u32 = 0x003F_FFFF;
 
@@ -33,6 +36,11 @@ pub(super) struct Row {
 impl Row {
     pub(super) fn calibrated(&self) -> bool {
         self.mark & CALIBRATED != 0
+    }
+
+    /// Whether the row says its points are peaks. A row with no mark (a converter wrote it) says nothing.
+    pub(super) fn centroid(&self) -> bool {
+        self.mark & (WRITTEN | CONTINUUM) == WRITTEN
     }
 
     /// Whether the row is a scan of the acquisition: with records, or written with none (the instrument found no peak). A row lost with a cut DAT is not,

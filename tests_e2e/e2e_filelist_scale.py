@@ -9,7 +9,7 @@
    (a file removed meanwhile would come back); the state after one tick is the state a full redraw gives; the width of
    the picker follows a rename and the text size of Settings.
 Needs the built site: python3 tools/prepara_sito.py"""
-import base64, os, shutil, socket, struct, subprocess, sys, tempfile, threading
+import base64, json, os, shutil, socket, struct, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT, frames, free_port, wait_for_js
@@ -119,11 +119,11 @@ def check_checkbox_invariants(pg, n):
         active_k: document.activeElement?.dataset?.k ?? null,
         last_k: document.querySelectorAll('#flst input[data-k]')[document.querySelectorAll('#flst input[data-k]').length - 1].dataset.k,
         vis_n: E.files.filter(f => f.vis).length,
-        gall: document.querySelector('#flst .gall')?.checked,
+        gall: document.querySelector('#flst .gall')?.checked, some: document.querySelector('#flst .gall')?.indeterminate,
         colors: [...document.querySelectorAll('#flst input[data-k]')].map(e => e.style.getPropertyValue('--fc')),
     })""")
     assert st["active_k"] == st["last_k"], f"focus lost on Space toggle: {st}"
-    assert st["vis_n"] == n - 1 and st["gall"] is False, f"expected some-ticked state: {st}"
+    assert st["vis_n"] == n - 1 and st["gall"] is False and st["some"] is True, f"expected some-ticked state: {st}"
     assert st["colors"] == colors0, "colour squares must stay unchanged"
     assert st["filelist"] == before["filelist"] and st["flst_mut"] == before["flst_mut"] and st["nw"] == before["nw"], f"checkbox rebuilt list: {before} -> {st}"
 
@@ -153,6 +153,9 @@ def check_checkbox_invariants(pg, n):
     saved_vis = pg.evaluate("E.files.filter(f => f.vis).map(f => f.file).sort()")
     pg.reload(wait_until="domcontentloaded", timeout=60000)
     wait_for_js(pg, f"crossOriginIsolated === true && typeof E !== 'undefined' && E.files.length === {n}", 60000)
+    # the list is there before the saved session is put back on it (explore.js reads its parts first): wait for the ticks, then they must stay
+    try: wait_for_js(pg, f"JSON.stringify(E.files.filter(f => f.vis).map(f => f.file).sort()) === JSON.stringify({json.dumps(saved_vis)})", 20000)
+    except Exception: pass
     frames(pg, 2)
     assert pg.evaluate("E.files.filter(f => f.vis).map(f => f.file).sort()") == saved_vis, "ticks must survive reload"
     print("  PASS 2: in-place Space/focus, all/some/none group box, Shift+click, undo, Group by, colours, reload")

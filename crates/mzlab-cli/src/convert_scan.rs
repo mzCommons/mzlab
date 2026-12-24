@@ -91,11 +91,34 @@ pub(crate) fn gather(
         }
     });
     if out.is_empty() && left.is_empty() {
-        return Err("nothing to convert in the inputs".into());
+        return Err(match inputs.iter().find_map(|p| zip_under(p, 0)) {
+            Some(z) => format!(
+                "nothing to convert in the inputs; {} is an archive: unpack it first with `mzlab-cli file unzip`",
+                z.display()
+            ),
+            None => "nothing to convert in the inputs".into(),
+        });
     }
     left.sort();
     left.dedup();
     Ok((out, left))
+}
+
+/// The first `.zip` in the folder `dir`, a few folders deep.
+fn zip_under(dir: &Path, depth: usize) -> Option<PathBuf> {
+    let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    found.sort();
+    let zip = found
+        .iter()
+        .find(|p| p.is_file() && lower(p).ends_with(".zip"));
+    zip.cloned().or_else(|| {
+        let deeper = found.iter().filter(|p| depth < 4 && p.is_dir());
+        deeper.into_iter().find_map(|p| zip_under(p, depth + 1))
+    })
 }
 
 /// One `note:` line per mzML left aside, for the stderr of the run (the dry run says the same).

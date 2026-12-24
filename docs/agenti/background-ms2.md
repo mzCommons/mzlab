@@ -1,5 +1,5 @@
 # Spectrum evidence for the background tag (`table.background`, #6141)
-Engine `crates/mzlab-feat/src/background/ms2.rs`; the rest of the step is in `background-ions.md`. Site `.wasm` `flowstat` (`flow_background`, arguments `hits` and `keys`, `flow-web-stat.js`); native `flow_background.rs`.
+Engine `crates/mzlab-feat/src/background/ms2.rs`; the rest of the step is in `background-ions.md`. Site `.wasm` `flowtab` (`flow_background`, arguments `hits` and `keys`, `flow-web-stat.js`); native `flow_background.rs`.
 
 ## What it does
 - Optional ports `hits` (`candidates/1` of `table.match`, scored by entropy, query = row id) and `keys` (`contaminants/1`, the site's `chiavi.json`; built in CI, never in git, CC BY 4.0, attribution kept). Wire both or neither: one alone is `err.flow.port.missing` (`Ms2::of`).

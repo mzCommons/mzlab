@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 use super::super::read;
 use super::*;
-use crate::mzmlwrite::MzmlWriter;
+use crate::mzmlwrite::{MzmlWriter, Options};
 
 /// Forty bell-shaped peaks, `width` wide at half height, sampled every `step`; `width` 0: pairs of centroids `step` apart.
 fn scan(k: usize, width: f64, step: f64) -> Spectrum {
@@ -39,6 +39,10 @@ fn scan(k: usize, width: f64, step: f64) -> Spectrum {
 }
 
 fn table(components: &[(&str, &str, &str)], width: f64, step: f64) -> Table {
+    written(components, width, step, Options::default())
+}
+
+fn written(components: &[(&str, &str, &str)], width: f64, step: f64, o: Options) -> Table {
     let components = components
         .iter()
         .map(|(k, a, n)| (k.to_string(), a.to_string(), n.to_string()))
@@ -47,7 +51,7 @@ fn table(components: &[(&str, &str, &str)], width: f64, step: f64) -> Table {
         components,
         ..Header::default()
     };
-    let mut w = MzmlWriter::new(Vec::new(), &h).unwrap();
+    let mut w = MzmlWriter::with_options(Vec::new(), &h, o).unwrap();
     for k in 0..20 {
         w.spectrum(&scan(k, width, step)).unwrap();
     }
@@ -69,6 +73,18 @@ fn sharp_profile_peaks_say_high_resolution_and_unit_ones_do_not() {
             assert!(!table(first, 0.6, step).hr1, "{step}");
         }
     }
+}
+
+/// A profile scan of a time of flight over a wide range takes more than 1 MB of text.
+#[test]
+fn the_scans_of_a_run_with_large_ones_are_looked_at() {
+    let plain = Options {
+        livello: 0,
+        ..Options::default()
+    };
+    let t = written(&[], 0.02, 0.000_07, plain);
+    assert!(t.rows.iter().all(|r| r.end - r.start > 1 << 20));
+    assert!(t.hr1 && t.rows.iter().all(|r| r.an == FROM_DATA));
 }
 
 #[test]
