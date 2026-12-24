@@ -64,6 +64,9 @@ Step of sparse profiles (product MS2 and EPI of the 3200 QTRAP: few points per s
 
 Tried with it and dropped: in the weak pass, no quality measure for the rows that are not candidates (strong, too few points): −1 to −2 %, inside the noise.
 
+## Base of a peak (PEAK-BASE-ONCE, `peak_base::Around`)
+The running means, the lowest of them and the noise are taken once per peak, not in each of up to five rounds. `features` on 8 dense HR DDA mzML (4 vCPU cloud, `cli` profile, 2 alternated runs, mean, `main` 5d3a8f0): 10.8 s before, 9.7 s after; CPU 36.7 and 32.1 s. Same CSV by `cmp`, same bits on 400,000 random traces.
+
 ## Peak detectors and quality measures (`peakq.rs` against `peaks::detect_peaks`, native, release, mean of 20 rounds, synthetic 15 min trace with three Gaussian peaks and noise)
 | Trace points | CWT (ms) | prominence + local minimum (ms) | quality measures (µs per peak) |
 |---|---|---|---|
