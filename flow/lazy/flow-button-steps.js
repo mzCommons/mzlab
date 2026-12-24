@@ -251,7 +251,7 @@
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }), left ? I18N.t("flow.rows.card", { n: left }) : "");
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
