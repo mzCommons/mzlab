@@ -67,6 +67,7 @@
   },
   "RAW-OPEN-WAITS": {
     "branch": "claude/raw-open-waits-1798075632",
+    "checkout": "b667b20f157744e29a7fd9f4b9314a94",
     "created": 1798077180,
     "expires": 1798091580,
     "lease": 14400,
