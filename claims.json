@@ -13,20 +13,6 @@
     ],
     "seen": 1798119499
   },
-  "PEAK-BASE-ONCE": {
-    "branch": "claude/peak-base-once",
-    "checkout": "a4bac2fd0367474ca1008110703a19e1",
-    "created": 1798119751,
-    "expires": 1798148551,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/peak_base.rs",
-      "crates/mzlab-feat/src/peak_base_tests.rs",
-      "docs/agenti/measurements-rust.md"
-    ],
-    "seen": 1798119751
-  },
   "RAW-BESIDE-WIFF": {
     "branch": "claude/raw-beside-wiff",
     "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
