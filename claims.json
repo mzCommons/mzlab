@@ -38,5 +38,19 @@
       "tools/moduli/interp.toml"
     ],
     "seen": 1798082246
+  },
+  "TP-METAB-RULES": {
+    "branch": "claude/flow-tp-metab-rules",
+    "created": 1798083925,
+    "expires": 1798105525,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/data/regole_tp_3.json",
+      "crates/mzlab-feat/src/chem/groups.rs",
+      "crates/mzlab-feat/tests/groups.rs",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798083925
   }
 }
