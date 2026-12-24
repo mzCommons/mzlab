@@ -92,6 +92,15 @@ try:
             assert pg.evaluate("document.activeElement.closest('#wtable') !== null"), "Enter on the button puts the focus on the table"
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "landing"
         step("«Sample table» sits below the list and works after the X", table_button_after_close)
+        def role_and_time():
+            name = pg.evaluate("ST.files.find(f => f.time === 30).name")
+            both = f"[ST.files.find(f => f.name === '{name}'), E.files.find(f => f.file === '{name}')].map(f => f.type + ' ' + f.time).join()"
+            role = pg.locator("#flist tr", has=pg.locator(f".ldname[title='{name}']")).locator("select[data-k=type]")
+            role.select_option("blank"); wait_for_js(pg, both + " === 'blank null,blank null'", 10000)
+            role.select_option("sample"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'std' }}])"); wait_for_js(pg, both + " === 'standard null,standard null'", 10000)      # the same from the list of the files
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'sample' }}])"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+        step("a sample that becomes a blank or a standard and then a sample again has the time it had", role_and_time)
         def hr_aside():
             pg.set_input_files("#pick", [str(HR)])
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 4 && !document.querySelector('#hrmix').hidden", 60000)
