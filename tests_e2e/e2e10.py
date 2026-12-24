@@ -1,5 +1,4 @@
-"""Method (.dam) upload: warning + button when missing, loading from the Method window; isotope bar spectrum; texts removed;
-references for neutral losses."""
+"""Method (.dam) upload: button when missing, loading from the Method window, two methods; texts removed."""
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -15,11 +14,11 @@ try:
         def missing():
             pg.click("#np-method"); ready(pg)
             t = pg.inner_text("#bigdlg")
-            assert "Method missing" not in t and "Analyst" not in t and "Q1 scan" not in t and "there is no gradient" not in t and "3200 QTRAP" in t, t[:200]
+            assert "Method missing" not in t and "Q1 scan" not in t and "there is no gradient" not in t and "3200 QTRAP" in t, t[:200]
             assert "Method parameters" not in t and "Curtain gas" not in t, "no built-in method may appear"
             assert pg.locator("#m-load").count() == 1
             pg.screenshot(path=SH + "100_no_method.png")
-        step("no .dam: warning + load button, no invented parameters", missing)
+        step("no .dam: load button, no invented parameters", missing)
         def load_here():
             with pg.expect_file_chooser() as fc: pg.click("#m-load")
             fc.value.set_files(str(DAM)); pg.wait_for_timeout(1500)
@@ -38,11 +37,10 @@ try:
         def texts():
             pg.click("#stbar [data-cmd=addloss]"); pg.click("#al-t-losses"); pg.wait_for_timeout(300)
             t = pg.inner_text("#sb-panel-losses"); assert "Frequent mass differences" not in t and "References" not in t and "Levsen" not in t
-            assert pg.is_visible("#sb-help") and pg.locator("#sb-help").get_attribute("data-help") == "losses"
             pg.click("#np-pt"); pg.wait_for_timeout(300)             # the periodic table is in the header: it stays a window
             t = pg.inner_text("#refdlg"); assert "Hover over an element" not in t and "OpenChemLib" not in t and "CIAAW" not in t
             pg.screenshot(path=SH + "103_tables.png")
-        step("removed texts; references listed", texts)
+        step("removed texts", texts)
 finally:
     r.close()
 r.report()

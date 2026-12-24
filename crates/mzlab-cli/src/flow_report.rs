@@ -63,11 +63,55 @@ fn reports(bytes: &[u8], request: bool) -> Result<String> {
     String::from_utf8(bytes.to_vec()).map_err(|_| Error::new("err.flow.followUp.missing"))
 }
 
-/// `flow report RUNDIR|FILE [--inclusion ID] [--out FILE]`: the report of a run folder or of a request file, or the inclusion list of one MS2 action.
+/// The methods workbook of a run folder: the `run-report/2` of the folder as the sheets of `mzlab_feat::methods::sheets`, with the roles and
+/// times of `samples` when the caller names that file and the defaults of the step registry of this build.
+fn sheet(dir: &Path, samples: Option<&Path>, out: &Path) -> Result<()> {
+    let run = report(dir)?;
+    let samples = match samples {
+        Some(p) => Some(std::fs::read(p).map_err(io(p))?),
+        None => None,
+    };
+    let registry = mzlab_core::step::json::registry_json(&crate::flow::steps());
+    let book = mzlab_feat::methods::sheets::methods_workbook(
+        run.as_bytes(),
+        samples.as_deref(),
+        Some(registry.as_bytes()),
+    )?;
+    std::fs::write(out, book).map_err(io(out))
+}
+
+/// The reports of a request or saved file: the readiness and payloads of `flow-reports.md`, the tracks of the emerging signals (`--map`) or the
+/// inclusion list of one reviewed MS2 action. MCP removes trailing whitespace, so every transport emits the same payload.
+fn of_file(
+    path: &Path,
+    inputs: bool,
+    map: bool,
+    action: Option<&str>,
+    out: &Option<PathBuf>,
+) -> Outcome {
+    let answer = std::fs::read(path)
+        .map_err(io(path))
+        .and_then(|bytes| match map {
+            true => mzlab_feat::flow_reports::emerging_map(&bytes),
+            false => reports(&bytes, inputs || action.is_none()),
+        })
+        .and_then(|doc| match (action, map) {
+            (Some(id), false) => mzlab_feat::flow_reports::inclusion(&doc, id),
+            _ => Ok(doc),
+        });
+    match answer {
+        Ok(text) => crate::emit(text, out),
+        Err(e) => Outcome::fail_error(&e),
+    }
+}
+
+/// `flow report RUNDIR|FILE [--inclusion ID] [--sheet FILE.xlsx] [--out FILE]`: the report of a run folder or of a request file, the methods
+/// workbook of a run folder, or the inclusion list of one MS2 action.
 pub fn run(args: Vec<String>) -> Outcome {
     let (mut inputs, mut map) = (false, false);
     let mut it = args.into_iter();
     let (mut dir, mut out, mut action) = (None, None, None);
+    let (mut book, mut samples) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--inputs" if !inputs => inputs = true,
@@ -77,6 +121,14 @@ pub fn run(args: Vec<String>) -> Outcome {
                 None => {
                     return Outcome::fail("--inclusion needs the id of a recommended MS2 action")
                 }
+            },
+            "--sheet" => match it.next() {
+                Some(p) => book = Some(PathBuf::from(p)),
+                None => return Outcome::fail("--sheet needs a path for the workbook"),
+            },
+            "--samples" => match it.next() {
+                Some(p) => samples = Some(PathBuf::from(p)),
+                None => return Outcome::fail("--samples needs a path"),
             },
             "--out" => match it.next() {
                 Some(p) => out = Some(PathBuf::from(p)),
@@ -96,26 +148,20 @@ pub fn run(args: Vec<String>) -> Outcome {
     if map && action.is_some() {
         return Outcome::fail("--map and --inclusion cannot be used together");
     }
-    if inputs || action.is_some() || Path::new(&dir).is_file() {
-        // MCP removes trailing whitespace. Emit exactly the same payload
-        // across all transports, leaving the old folder mode untouched.
-        let path = Path::new(&dir);
-        let answer = std::fs::read(path)
-            .map_err(io(path))
-            .and_then(|bytes| match map {
-                // the tracks of the emerging-signals report (`emerging-map/1`), not the readiness of the reports
-                true => mzlab_feat::flow_reports::emerging_map(&bytes),
-                false => reports(&bytes, inputs || action.is_none()),
-            })
-            .and_then(|doc| match (&action, map) {
-                // the reviewed action of the follow-up report, as an inclusion list
-                (Some(id), false) => mzlab_feat::flow_reports::inclusion(&doc, id),
-                _ => Ok(doc),
-            });
-        return match answer {
-            Ok(text) => crate::emit(text, &out),
+    if let Some(book) = book {
+        if action.is_some() || inputs || map || out.is_some() {
+            return Outcome::fail("--sheet reads a run folder and names its own file: not with --inclusion, --inputs, --map or --out");
+        }
+        return match sheet(Path::new(&dir), samples.as_deref(), &book) {
+            Ok(()) => Outcome::ok(Vec::new()),
             Err(e) => Outcome::fail_error(&e),
         };
+    }
+    if samples.is_some() {
+        return Outcome::fail("--samples goes with --sheet");
+    }
+    if inputs || action.is_some() || Path::new(&dir).is_file() {
+        return of_file(Path::new(&dir), inputs, map, action.as_deref(), &out);
     }
     match report(Path::new(&dir)) {
         Ok(mut text) => {

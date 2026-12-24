@@ -122,10 +122,6 @@ function seqColor(/** @type {number} */ u) {
 }
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10.5 3l-5 5 5 5" : "M5.5 3l5 5-5 5"}"/></svg>`;
-// width factor of a file's line (never a dash): the plain one, or, with the colour-blind / black-and-white palettes, by file rank as a second code besides the colour
-// true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
-let PLAIN = false;
-const FILE_W = [1, 1.7, 2.4, 0.65], fwidth = (/** @type {FileAperto} */ f) => (!PLAIN && PALS[UIP.pal].dash && f.rank != null ? FILE_W[f.rank % 4] : 1);
 /** @type {(s: string) => any} */
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);
@@ -350,7 +346,7 @@ function uiSave(now = false) {
       ionRatio: INTOPT.ir, // The engine derives the reference and tolerances from the standards.
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
-      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
+      tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, place: f.place, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
       panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), mrmIds: 1
     };
     nbSave(now);
@@ -596,8 +592,8 @@ function restoreUi(resolved = new Map()) {
   INTOPT.ir = u.ionRatio === true;
   if (typeof u.ionRatio !== "boolean" && u.panels?.some((/** @type {Bag} */ p) => p.type === "mrm" && p.ints?.length)) window.toast(I18N.t("canali.manint.ir.notSaved"));
   if (u.ref) { const r = u.ref, i = r.k === "auto" ? -1 : E.files.findIndex((/** @type {FileAperto} */ f) => f.file === r.k); S.ref = { ...S.ref, ...r, k: i < 0 ? "auto" : i, on: { ...(r.on || {}) } }; }      // also when no panel opens yet: session-away.js keeps the reference only while its file is missing
-  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
-  saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; f.vis = sf.vis !== false; if (typeof sf.color === "string" && /^#[0-9a-f]{6}$/i.test(sf.color)) { f.color = sf.color; f.colorSet = true; } if (sf.gone) { f.gone = true; f.vis = false; } });
+  if (!u.panels || !u.panels.length) { saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); if (!f || sf.gone) return; f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (sf.place >= 0) f.place = sf.place; if (/^#[0-9a-f]{6}$/i.test(sf.color || "")) { f.color = sf.color; f.colorSet = true; } }); if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved)); paintFiles(); return false; }  // an empty work area keeps the user groups of the restored E.ugBy
+  saved.forEach((/** @type {Bag} */ sf) => { const f = E.files.find((/** @type {FileAperto} */ x) => x.file === sf.file); f.label = sf.label || f.label; if (sf.ugrp) f.ugrp = sf.ugrp; if (sf.place >= 0) f.place = sf.place; f.vis = sf.vis !== false; if (typeof sf.color === "string" && /^#[0-9a-f]{6}$/i.test(sf.color)) { f.color = sf.color; f.colorSet = true; } if (sf.gone) { f.gone = true; f.vis = false; } }); paintFiles();
   if (saved.some((/** @type {Bag} */ sf) => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(saved));
   const order = u.files.map((/** @type {Bag} */ f) => f.file), gone = new Set(u.files.filter((/** @type {Bag} */ f) => f.gone).map((/** @type {Bag} */ f) => f.file));      // the places of the saved records are the ones of this list
   STATO.file(Math.max(0, E.files.findIndex((/** @type {FileAperto} */ f) => f.file === order[u.cur || 0])), "notebook"); migrateBrowse(u); STATO.scheda(pickTab(u.tab), "notebook");
@@ -627,42 +623,6 @@ function restoreUi(resolved = new Map()) {
   renderFileList(); return true;
 }
 
-// File colours. Full Scan files of type sample WITH a time: one sequential scale ordered by time, spread over the n files of the tab (rank, not the real
-// time, so 7 files at 0-5-10-15-30-45-60 min are as far apart as 3 files; hiding a file does not change any colour, removing one does). Blank and
-// Full Scan standards are outside the scale (neutral grey, dashed); Full Scan samples without a time use the categorical colours. MS2 and MRM files keep
-// the categorical colours (MRM: transition, not time). A colour chosen by the student (colorSet) is never overwritten.
-function paintFiles() {
-  if (E.files.length) queueMicrotask(renderNav);
-  const byTime = (/** @type {string} */ kind) => E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === kind && f.type === "sample" && f.time != null && !(window.SAMPLES_DOC && SAMPLES_DOC.kindOf(f) === "dark")).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.time - b.time || a.k - b.k);
-  const scales = [byTime("full"), byTime("mrm")], inScale = new Set(scales.flat());
-  // until the student picks a palette the files are coloured by file (the soft palette): the same colours for any tint and any set of files; «By time» is a choice
-  if (UIP.palAuto) UIP.pal = "file";
-  setPal(UIP.pal);
-  const P = PALS[UIP.pal], dark = isDark();
-  const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
-  const stdCol = dark && P.stdDark ? P.stdDark : P.std;
-  E.files.forEach((/** @type {FileAperto} */ f) => { f.rank = null; });
-  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === "mrm" && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
-  PLAIN = !!P.plain || (UIP.pal === "time" && !inScale.size && !cal.length);
-  // nothing to draw on a time scale: a different colour per file, never grey or black
-  if (PLAIN) {
-    let m = 0;
-    E.files.forEach((/** @type {FileAperto} */ f) => { if (f.type === "blank") { if (!f.colorSet) f.color = blankCol; } else if (!f.colorSet) f.color = PAL[m++ % PAL.length]; else m++; });
-    return;
-  }
-  scales.forEach(scale => scale.forEach((/** @type {FileAperto} */ f, /** @type {number} */ i) => { f.rank = i; if (!f.colorSet) f.color = seqColor(scale.length > 1 ? i / (scale.length - 1) : 0.5); }));
-  cal.forEach((/** @type {FileAperto} */ f, /** @type {number} */ i) => { if (!f.colorSet) f.color = stdColor(cal.length > 1 ? i / (cal.length - 1) : 0.6); });
-  let n = 0;
-  E.files.forEach((/** @type {FileAperto} */ f) => {
-    if (inScale.has(f) || inCal.has(f)) return;
-    const own = f.colorSet;
-    if (f.type === "blank") { if (!own) f.color = blankCol; }
-    else if (f.type === "standard") { if (f.kind === "full") { if (!own) f.color = stdCol; } else if (!own) f.color = PAL[(n++ + 3) % PAL.length]; }
-    else if (!own) f.color = PAL[n++ % PAL.length]; else n++;
-  });
-}
-// back to the automatic colours of the current palette (the student's own colours are dropped)
-function resetColors() { E.files.forEach((/** @type {FileAperto} */ f) => { f.colorSet = false; }); paintFiles(); renderFileList(); redrawAll(); uiSave(); }
 // a file of another experiment type: that type becomes the current one (toolbar, precursor list) and the page goes to its block, or stays for the caller to show a panel of it
 function goToFileTab(/** @type {FileAperto} */ f, stay = false) {
   setTab(f.kind); STATO.file(f.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); if (!stay) scrollToBlock(f.kind);

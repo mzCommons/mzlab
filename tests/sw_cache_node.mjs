@@ -498,4 +498,21 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   assert.equal(await (await w.get("static/wasm-feat/a.wasm", { cache: "no-cache" })).text(), "new");
   assert.ok(w.netCount("static/sw-manifest.json") >= 2, "sw-manifest.json was revalidated");
 }
+{ // on a reload WebKit asks with its own If-None-Match, so the answer is a bare 304: the file is asked again by address, and the page gets a 200 with its body
+  for (const known of [true, false]) {
+    const w = mondo({ ...FILES, "static/app.js": "older()" }, known ? manifest() : JSON.stringify({ app: "abc", files: {} })), base = w.ctx.fetch, asked = [];
+    w.ctx.fetch = async (r, init) => {
+      const byAddress = typeof r === "string";
+      if (!/app\.js$/.test(byAddress ? r : r.url)) return base(r, init);
+      asked.push(byAddress ? init.cache : 304);
+      if (byAddress) return base(r, init);
+      const raw = new Response("", { status: 200 });
+      return new Proxy(raw, { get: (o, k) => k === "status" ? 304 : typeof o[k] === "function" ? o[k].bind(o) : o[k] });      // a 304 with a body, which only a browser can make
+    };
+    const res = await w.get("static/app.js");
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "older()");
+    assert.deepEqual(asked, known ? [304, "reload", 304, "reload"] : [304, "reload"]);
+  }
+}
 console.log("sw_cache_node ok");

@@ -1,6 +1,7 @@
 I18N.add("en", {
   "app.title": "Mass spectrometry · {app}",
   "common.close": "Close",
+  "common.logs.impossible": "No solubility estimate: the method returns an impossible value for this structure.",
   "dialog.discard": "Close and lose your unsaved changes?",
   "common.cancel": "Cancel",
   "common.help": "Help",
