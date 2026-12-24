@@ -72,6 +72,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `order` of table.filter)
   // (the parameter `functions` of index.mzidx)
   // (the default `baseline` of chrom.transitions)
+  // (the parameter `min_score` of tp.link)
+  if (tools.includes("fbabb2e52f99cccc35ed969abe3015fd96b916e555e8f39e4af5abd8846b33c7")) {
+    tools.push("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041");
+  }
   if (tools.includes("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041")) {
     tools.push("cfe9f3a577e84b4561a89d02b0f7f9eb3697d78558ce828d54b1f62470dbbf5b");
   }
