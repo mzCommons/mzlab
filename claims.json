@@ -1,4 +1,21 @@
 {
+  "APP-APPIMAGE-ENV": {
+    "branch": "claude/app-appimage-env",
+    "created": 1798117318,
+    "expires": 1798146118,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/src/export_saved_app.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/links.rs",
+      "crates/mzlab-desktop/src/selfupdate_admin.rs",
+      "crates/mzlab-desktop/src/sys_command.rs",
+      "crates/mzlab-desktop/src/sys_command_tests.rs"
+    ],
+    "seen": 1798117318
+  },
   "MRM-MIRROR-PRECURSOR": {
     "branch": "claude/mrm-mirror-precursor",
     "checkout": "1e69ccd75e68443b82b87bbd4effc39a",
