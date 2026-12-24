@@ -83,6 +83,7 @@
   },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
+    "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
     "created": 1798072542,
     "expires": 1798079742,
     "lease": 7200,
