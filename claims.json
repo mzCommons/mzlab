@@ -17,5 +17,21 @@
       "mzlab/web/rust-scans.js"
     ],
     "seen": 1798121723
+  },
+  "NIGHT-1235-REDS": {
+    "branch": "claude/night-1335-reds",
+    "created": 1798121901,
+    "expires": 1798129101,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/area-etichette.js",
+      "mzlab/web/explore.js",
+      "tests/nb_retry_node.cjs",
+      "tests_e2e/e2e_area_copia.py",
+      "tests_e2e/e2e_chiusura_rapida.py",
+      "tests_e2e/e2e_lista_casella.py"
+    ],
+    "seen": 1798121901
   }
 }
