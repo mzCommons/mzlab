@@ -69,30 +69,18 @@ pub mod run_ms2;
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
-#[cfg(feature = "flow_tab")]
-pub mod run_tab;
-#[cfg(feature = "flow_tab")]
-pub mod run_reports;
-#[cfg(feature = "flow_tab")]
-pub mod run_mrm;
-#[cfg(feature = "flow_tab")]
-pub mod run_stat;
-#[cfg(feature = "flow_tab")]
-pub mod run_compare;
-#[cfg(feature = "flow_tab")]
-pub mod run_kinclass;
-#[cfg(feature = "flow_tab")]
-pub mod run_pillars;
-#[cfg(feature = "flow_tab")]
-pub mod run_trend;
-#[cfg(feature = "flow_tab")]
-pub mod run_scheme;
-#[cfg(feature = "flow_tab")]
-pub mod run_methods;
-#[cfg(feature = "flow_tab")]
-pub mod run_package;
-#[cfg(feature = "flow_tab")]
-pub mod run_quant;
+#[cfg(feature = "flow_tab")] pub mod run_tab;
+#[cfg(feature = "flow_tab")] pub mod run_reports;
+#[cfg(feature = "flow_tab")] pub mod run_mrm;
+#[cfg(feature = "flow_tab")] pub mod run_stat;
+#[cfg(feature = "flow_tab")] pub mod run_compare;
+#[cfg(feature = "flow_tab")] pub mod run_kinclass;
+#[cfg(feature = "flow_tab")] pub mod run_pillars;
+#[cfg(feature = "flow_tab")] pub mod run_trend;
+#[cfg(feature = "flow_tab")] pub mod run_scheme;
+#[cfg(feature = "flow_tab")] pub mod run_methods;
+#[cfg(feature = "flow_tab")] pub mod run_package;
+#[cfg(feature = "flow_tab")] pub mod run_quant;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-wasm/1";

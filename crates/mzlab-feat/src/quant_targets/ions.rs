@@ -4,7 +4,7 @@
 use mzlab_core::error::Result;
 use mzlab_core::ionscale::{ScanKind, Source};
 use mzlab_core::json::Out;
-use mzlab_core::quant_ions::{FileScale, PeakIons, peak_ions};
+use mzlab_core::quant_ions::{peak_ions, FileScale, PeakIons};
 
 use super::params::Params;
 use super::run::Hit;
