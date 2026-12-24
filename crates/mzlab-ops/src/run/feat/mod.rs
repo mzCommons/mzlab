@@ -16,6 +16,7 @@ pub mod run;
 #[cfg(feature = "detect")]
 pub mod run_estimate;
 pub mod run_evid;
+pub mod run_preview;
 pub mod run_tp;
 #[cfg(feature = "proofs")]
 pub mod state;

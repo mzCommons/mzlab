@@ -211,6 +211,7 @@ fn a_file_with_no_ms1_scan_has_no_notice() {
         profile: 0,
         scans: 0,
         notices: lr_note::notices_of(0, 0),
+        own: None,
     };
     assert!(n.notices.is_empty());
     // no notice of the engine, but the reader is told why the file gives no row

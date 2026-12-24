@@ -292,6 +292,8 @@ mod blank;
 mod drift;
 #[path = "estimate_nominal_tests.rs"]
 mod nominal;
+#[path = "estimate_profile_tests.rs"]
+mod profile;
 
 /// Three synthetic `estimates/1` of one axis: FWHM 0.12 min (7.2 s) as the median, dead time 0.5 min.
 pub(crate) fn synthetic_body(axis: &str, plan: &str) -> String {

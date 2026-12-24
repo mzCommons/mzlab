@@ -6,6 +6,7 @@ use mzlab_core::flow::value_text;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Value;
 use mzlab_feat::axis::MassAxis;
+use mzlab_feat::params_height::UnitLevels;
 use mzlab_feat::recipe::Recipe;
 
 /// Key of the notice for unit-resolution data that are mostly profile scans; its parameters are `profile` and `scans`.
@@ -53,6 +54,8 @@ pub struct Note {
     pub profile: usize,
     pub scans: usize,
     pub notices: Vec<Notice>,
+    /// Floor and minimum height the file suggests, when `LEVELS_HIGH` holds.
+    pub own: Option<(f64, f64)>,
 }
 
 /// The notices of `profile` profile scans among `scans` MS1 scans at unit resolution: the file counts as profile from half of its MS1 scans, the share
@@ -121,13 +124,23 @@ fn screened<R: ReadAt>(
     n
 }
 
-/// The notice `LEVELS_HIGH` of a high-resolution file, when it holds.
-fn levels_high<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<Notice> {
+/// The levels a high-resolution file suggests on its own noise.
+fn own_levels<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<UnitLevels> {
+    let si = index.survey_of(recipe.detect.polarity)?;
+    mzlab_feat::params_height::high_levels(index, si).ok()?
+}
+
+/// The notice `LEVELS_HIGH` of a high-resolution file, when it holds. A profile file is judged on the centroids it is detected on, whose heights are areas
+/// several times the points of the profile; they are made only when the points call for the notice.
+fn levels_high<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<(Notice, (f64, f64))> {
     let d = &recipe.detect;
-    let si = index.survey_of(d.polarity)?;
-    let own = mzlab_feat::params_height::high_levels(index, si).ok()??;
+    let high = |own: &UnitLevels| d.min_height >= LEVELS_RATIO * own.min_height;
+    let mut own = own_levels(recipe, index).filter(high)?;
+    if let Some(mut c) = mzlab_feat::lrscreen::centroids_of(index, recipe).ok()? {
+        own = own_levels(recipe, &mut c.index).filter(high)?;
+    }
     let whole = |x: f64| x.round().max(1.0) as usize;
-    (d.min_height >= LEVELS_RATIO * own.min_height).then(|| Notice {
+    let notice = Notice {
         key: LEVELS_HIGH,
         params: vec![
             ("floor", whole(d.floor)),
@@ -135,7 +148,8 @@ fn levels_high<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<Notic
             ("own_floor", whole(own.floor)),
             ("own_min", whole(own.min_height)),
         ],
-    })
+    };
+    Some((notice, (own.floor, own.min_height)))
 }
 
 /// The note of the file `index` measured with `recipe`.
@@ -152,36 +166,49 @@ pub fn note_of<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Note {
             profile,
             scans,
             notices: screened(notices_of(profile, scans), recipe, index, CENTROIDED),
+            own: None,
         },
-        // a profile high-resolution file cut in ppm channels splits one ion into several rows: centroided by `auto`, warned with `off`
-        MassAxis::Ppm => Note {
-            unit: false,
-            defect: 0.0,
-            floor: d.floor,
-            min_height: d.min_height,
-            profile,
-            scans,
-            notices: {
-                let mut n = screened(
-                    notices_keyed(profile, scans, PROFILE_HR),
-                    recipe,
-                    index,
-                    CENTROIDED_HR,
-                );
-                if n.is_empty()
-                    && mzlab_feat::lrscreen::centroid_wanted(index, recipe)
-                    && mzlab_feat::lrscreen::bin_of(index).is_some()
-                {
-                    n.push(Notice {
-                        key: BINS_JOINED,
-                        params: vec![("scans", scans)],
-                    });
-                }
-                n.extend(levels_high(recipe, index));
-                n
-            },
-        },
+        MassAxis::Ppm => {
+            let (notices, own) = notices_hr(recipe, index, (profile, scans));
+            Note {
+                unit: false,
+                defect: 0.0,
+                floor: d.floor,
+                min_height: d.min_height,
+                profile,
+                scans,
+                notices,
+                own,
+            }
+        }
     }
+}
+
+/// The notices of a high-resolution file with `profile` profile scans among `scans`, and the levels of `Note::own`. A profile file cut in ppm channels splits one
+/// ion into several rows: centroided by `auto`, warned with `off`.
+fn notices_hr<R: ReadAt>(
+    recipe: &Recipe,
+    index: &mut Index<R>,
+    (profile, scans): (usize, usize),
+) -> (Vec<Notice>, Option<(f64, f64)>) {
+    let mut n = screened(
+        notices_keyed(profile, scans, PROFILE_HR),
+        recipe,
+        index,
+        CENTROIDED_HR,
+    );
+    if n.is_empty()
+        && mzlab_feat::lrscreen::centroid_wanted(index, recipe)
+        && mzlab_feat::lrscreen::bin_of(index).is_some()
+    {
+        n.push(Notice {
+            key: BINS_JOINED,
+            params: vec![("scans", scans)],
+        });
+    }
+    let (high, own) = levels_high(recipe, index).unzip();
+    n.extend(high);
+    (n, own)
 }
 
 /// The notices as the JSON value `[{"key", "params": {name: number}}]`, the one shape of `estimates/1` and of the notes file of the CLI.
