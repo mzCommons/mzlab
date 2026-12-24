@@ -30,7 +30,7 @@ On start or resume, load only the matching guidance. Use installed skills or rea
 ## Where a new file goes
 The repository root is frozen: `tests/test_root_layout.py` lists every allowed entry and fails on a new one. Place new files by this table.
 - Rust crate `crates/<kebab-case>/`; fuzz target `fuzz/`; script `tools/`; GitHub files and workflows `.github/`.
-- Web code `mzlab/web/`; Python module `mzlab/<snake_case>/`; static dataset `data/<snake_case>/` (a new folder: list it in the root test with its first dataset); test data with invented values `tests/data/<topic>/`.
+- Web code `mzlab/web/`; Python module `mzlab/<snake_case>/`; static dataset `data/<snake_case>/`; test data with invented values `tests/data/<topic>/`.
 - Pytest `tests/test_<topic>.py`; browser tests `tests_e2e/` (becomes `tests/e2e/` with #6085).
 - Docs: users `docs/users/` and `docs/manual/`, agents `docs/agenti/`, decisions `docs/adr/`. Studies, plans and strategy go to the private repo.
 - Moving a path: `python3 tools/path_refs.py OLD --files` first, `--check` after. A folder: rehearse with `tools/layout_move.py OLD NEW` in a worktree.

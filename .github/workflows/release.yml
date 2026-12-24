@@ -258,24 +258,24 @@ jobs:
         with:
           path: site/static/mzfinder/sospetti
           key: sospetti-${{ hashFiles('tools/genera_sospetti.py') }}
-      # the regulatory lists are committed text (normative/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
+      # the regulatory lists are committed text (data/regulatory/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
       - name: Restore the regulatory-list package from the cache
         id: normcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('normative/lists/**', 'normative/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       - name: Pack the regulatory lists (mzlab-cli db normative pack, no network)
         if: steps.normcache.outputs.cache-hit != 'true'
         run: |
           cargo build --locked --release -p mzlab-cli
-          target/release/mzlab-cli db normative pack normative/ site/static/normative/
+          target/release/mzlab-cli db normative pack data/regulatory/ site/static/normative/
       - name: Save the regulatory-list package in the cache
         if: steps.normcache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('normative/lists/**', 'normative/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       # the in-silico candidates are the PubChemLite structures in mass-range pieces, packed natively; downloaded by the user on a click, never code in a .wasm
       - name: Restore the in-silico candidate package from the cache
         id: inscache
