@@ -104,7 +104,7 @@ def test_a_file_of_the_desktop_app_keeps_its_number_and_size_when_it_is_renamed(
 def test_give_groups_the_datasets_of_a_mixed_list_and_leaves_loose_files_alone():
     """What the desktop app hands over after a drop of a .D folder, a Waters .raw folder and a loose file: one run each, not their single files."""
     code = STUB + r"""
-      const got=[]; global.I18N={t:k=>k}; global.ST={files:[]}; global.document={getElementById:()=>null}; global.AVVIO=undefined;
+      const got=[]; global.I18N={t:k=>k}; global.ST={files:[]}; global.givenRows=async()=>new Map(); global.document={getElementById:()=>null}; global.AVVIO=undefined;
       global.upload=async(fs,into)=>{got.push([fs.map(f=>f.name),into])};
       const runs=(re,ext)=>fs=>{const by=new Map(),rest=[];for(const f of fs){const m=re.exec(c.dir(f));if(!m){rest.push(f);continue}by.set(m[1],[...(by.get(m[1])||[]),f])}return{runs:[...by].map(([n,l])=>({n,l})),rest}};
       const mzml=rs=>rs.map(x=>new File(['x'],x.n+'.mzML'));

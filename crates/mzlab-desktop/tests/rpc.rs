@@ -77,6 +77,28 @@ fn validate_mzml_gives_the_bytes_of_the_command_line_report() {
 }
 
 #[test]
+fn a_file_given_again_is_told_by_its_bytes() {
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
+    let data = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    // the same name and size in another folder, one byte apart near the start
+    let mut bytes = std::fs::read(&ex).unwrap();
+    let copy = data.path().join("copy.mzML");
+    std::fs::write(&copy, &bytes).unwrap();
+    bytes[600] ^= 1;
+    let other = data.path().join("other.mzML");
+    std::fs::write(&other, &bytes).unwrap();
+    let id = |p: &Path| st.pick(p.to_path_buf()).unwrap().0;
+    st.rpc("lr_put", &json!({"name": "S.mzML", "fid": id(&ex)}), &[]).unwrap();
+    st.rpc("lr_index", &json!({"name": "S.mzML"}), &[]).unwrap();
+    let same = |p: &Path| text(st.rpc("lr_same", &json!({"name": "S.mzML", "fid": id(p)}), &[]).unwrap());
+    assert_eq!(same(&copy), "{\"same\":true}");
+    assert_eq!(same(&other), "{\"same\":false}");
+}
+
+#[test]
 fn a_file_warmed_ahead_is_hidden_and_claimed_with_the_same_index() {
     let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
