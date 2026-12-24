@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { interp = 10 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 630784
+tetto = 634880
 misura = 623200
-nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion"
+nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion; cap raised 630784 to 634880 (+0.65 %, the smallest 4 KiB step) on 24 Dec 2026 for `fukui_sites` (the changed sites of a run against the reactivity of its parent): the same local build with and without the function is 749,209 vs 739,044 B after wasm-opt (+10,165 B, +1.38 %, @motore, binaryen 133); the CI size step is authoritative"

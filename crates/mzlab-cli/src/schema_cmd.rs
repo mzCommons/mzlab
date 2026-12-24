@@ -34,6 +34,7 @@ embed!(
     "fukui-drawn-1.json",
     "fukui-fixed-1.json",
     "fukui-gate-1.json",
+    "fukui-sites-1.json",
     "fukui-view-1.json",
     "commands-2.json",
     "commands-find-1.json",
