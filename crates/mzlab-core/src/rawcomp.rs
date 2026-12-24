@@ -120,7 +120,7 @@ fn params_of(q: &Query) -> Result<Params> {
 pub struct Ask {
     pub mz: f64,
     pub rt: (f64, f64),
-    /// The whole masses searched, `lo..=hi` (default M - 100 to 2M + 50, never under 1).
+    /// The whole masses searched, `lo..=hi` (default M - 100 to 2M + 50, never under 1 nor more than `MAX_BINS`).
     pub lo: i64,
     pub hi: i64,
     /// Whether the range is the default one (logged as a choice).
@@ -145,7 +145,10 @@ impl Ask {
         let rt = pair(q, "rt")?.ok_or_else(|| bad("rt", ""))?;
         let m = mz.round();
         let given = pair(q, "mz_range")?;
-        let (lo, hi) = given.unwrap_or(((m - 100.0).max(1.0), 2.0 * m + 50.0));
+        let low = (m - 100.0).max(1.0);
+        // the default question is never refused: a heavy ion is asked over as many masses as there may be
+        let high = (2.0 * m + 50.0).min(low + MAX_BINS as f64 - 1.0);
+        let (lo, hi) = given.unwrap_or((low, high));
         let (lo, hi) = (lo.round().max(1.0) as i64, hi.round() as i64);
         if hi < lo || (hi - lo + 1) as usize > MAX_BINS {
             return Err(Error::new("err.raw.companions.range")
@@ -170,6 +173,11 @@ impl Ask {
             limit: whole(q, "limit", LIMIT, 0.0)?,
             p: params_of(q)?,
         })
+    }
+
+    /// Whether the masses searched reach the dimers of M.
+    pub fn dimers(&self) -> bool {
+        self.hi as f64 >= 2.0 * self.mz.round()
     }
 
     /// The relations in force for `ions`: isotopes and dimers, then the user list or the default adducts and losses.
@@ -247,9 +255,7 @@ impl<R: ReadAt> Routes<R> {
             let m = self.sweep_matrix(&centres, &vec![0.5; centres.len()], ask.level, None)?;
             (
                 m.rt.iter().map(|&x| round(x, 4)).collect(),
-                m.y.iter()
-                    .map(|c| c.iter().map(|&v| round(v, 1)).collect())
-                    .collect(),
+                m.y.iter().map(|c| crate::smallint::rounded(c)).collect(),
             )
         };
         self.forget_sweep();

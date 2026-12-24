@@ -17,7 +17,7 @@
   /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
   const make = async q => {
     const { lists } = await G.QTOOLS.flowBoot(G.QTOOLS.ctx), steps = JSON.stringify(F.registry(lists).steps);
-    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
+    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes, kind: l.kind })) }), q);
   };
 
   /** the estimate before Start: the budget is the one of the engine; how much each detection needs is known to the engine only @param {any} q */
@@ -52,7 +52,7 @@
     const prov = await readText(g.run + "/prov.json").catch(() => "");
     if (!prov) return none;
     const made = Object.values(JSON.parse(prov).entity || {}).map((/** @type {any} */ e) => String(e.label || "")), files = [];
-    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
+    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html|svg)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
     return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
   };
 
@@ -62,7 +62,7 @@
     seen.n += list.length;
     for (const { group, event: e } of list) {
       const stato = e.kind === "node" ? WORDS[e.state] : "";
-      if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
+      if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, frac: e.frac ?? null, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
     }
   };
 
@@ -88,6 +88,7 @@
     } finally { running = false; }
   };
 
+  const signals = async (/** @type {string} */ group, /** @type {string[]} */ files, /** @type {number} */ most) => (await call("signals", { group, files, most })).value;
   const cancel = () => { cancelled = true; if (running) call("cancel").catch(() => { /* nothing runs any more */ }); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
   const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { path, text }); };
@@ -118,5 +119,5 @@
     return r.text();
   };
 
-  F.batch = { ...web, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+  F.batch = { ...web, signals, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
 })();

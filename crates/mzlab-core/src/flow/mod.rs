@@ -10,6 +10,7 @@ mod auto_plan;
 mod auto_roles;
 mod auto_rows;
 pub mod auto_tp;
+mod auto_tp_text;
 pub mod batch;
 mod batch_json;
 mod batch_own;
@@ -122,6 +123,8 @@ pub struct Instance {
     pub ins: Vec<(String, Vec<Ref>)>,
     /// Only the values that differ from the defaults, in the order written.
     pub params: Vec<(String, Value)>,
+    /// The names in `params` whose value a person gave (`--set`, the Flow form), the key `user` of the file; the other values were written by whoever made the plan.
+    pub user: Vec<String>,
 }
 
 impl Instance {

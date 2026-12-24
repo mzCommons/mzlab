@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 
 
 def run(code):
-    prelude = "const a=require(%r);const F=(n,p)=>{const f=new File(['x'],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};" % str(JS)
+    prelude = "global.plainName=require(%r).plainName;const a=require(%r);const F=(n,p)=>{const f=new File(['x'],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};" % (str(JS.with_name("conversione.js")), str(JS))
     out = subprocess.run(["node", "-e", prelude + "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r))})()"], check=True, capture_output=True, encoding="utf-8").stdout
     return json.loads(out)
 
@@ -49,9 +49,9 @@ def test_chemstation_scan_sim_and_lc_msd_folders_are_runs():
 
 
 def test_the_signals_of_an_lc_msd_run_and_its_method_go_to_the_engine():
-    code = """(()=>{const fs=[F('MSD1.MS','x/l.D/'),F('MSD2.MS','x/l.D/'),F('ACQ.MS','x/l.D/ACQ.M/'),F('MSACQINF.REG','x/l.D/'),F('dad1.uv','x/l.D/'),F('MSD2.MS','x/only.D/')];
+    code = """(()=>{const fs=[F('MSD1.MS','x/l.D/'),F('MSD2.MS','x/l.D/'),F('ACQ.MS','x/l.D/ACQ.M/'),F('MSACQINF.REG','x/l.D/'),F('dad1.uv','x/l.D/'),F('dad1A.CH','x/l.D/'),F('old.ch','x/l.D/sub/'),F('MSD2.MS','x/only.D/')];
       const g=a.group(fs);return g.runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
-    assert run(code) == [["l.D", ["msd", "msd2", "x:ACQ.M/ACQ.MS", "x:MSACQINF.REG", "x:dad1.uv"], []], ["only.D", ["msd2"], []]]
+    assert run(code) == [["l.D", ["msd", "msd2", "x:ACQ.M/ACQ.MS", "x:MSACQINF.REG", "x:dad1.uv", "x:dad1A.CH"], []], ["only.D", ["msd2"], []]]
 
 
 def test_a_folder_that_is_not_whole_lists_what_was_received_with_sizes():

@@ -355,14 +355,14 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     }};
     const $ = s => document.querySelector(s);
     const ST = {{ files: [] }};
-    const CartCarica = {{ note: () => {{}} }};
+    const CartCarica = {{ note: () => {{}} }}, plainName = n => n;
     let UPBUSY = 0;
     const CONVROWS = {{ clearDone: () => {{}}, paint: () => {{}}, onCancel: null, find: () => null, add: () => {{}}, set: () => {{}}, drop: () => {{}}, finish: () => {{}}, ready: () => "", skip: new Set() }};
     const FILETAB = {{ flush: () => {{}} }};
     function syncWork() {{}}
     // a table row that is not open is ticked again, not refused (dropDups): here the first copy is open
     const GORD = {{ full: 0 }};
-    const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}} }};
+    const OPENNOW = {{ note: () => {{}}, isOpen: () => true, tick: () => {{}}, given: () => {{}} }};
     function fail() {{}}
     const filesFreed = async () => {{}};      // lista-file.js: no removed file is being freed here
     const IDLE = [];

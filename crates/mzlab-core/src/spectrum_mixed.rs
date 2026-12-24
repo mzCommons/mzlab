@@ -82,7 +82,7 @@ impl<R: ReadAt> Routes<R> {
         let mut p = self.of_kind(true, |r| {
             r.binned_cells(level, lo, hi, prec, filt, rint(step))
         })?;
-        (p.mz, p.y) = profile_peaks(&p.mz, &p.y, 0.002);
+        (p.mz, p.y) = profile_side(&p, step, l.hr, self.msn.opts.sum);
         let c = self.of_kind(false, |r| {
             r.binned_lines(
                 level,
@@ -127,4 +127,13 @@ impl<R: ReadAt> Routes<R> {
         }
         Ok(Some(json))
     }
+}
+
+/// The peaks of the profile scans of the window, by the rule of their resolution.
+fn profile_side(p: &Binned, step: f64, hr: &HrProfile, sum: bool) -> (Vec<f64>, Vec<f64>) {
+    if hr.on {
+        let made = crate::hrpeaks::Made::of(hr, p.n, sum);
+        return crate::hrpeaks::hr_peaks(&p.mz, &p.y, step, made, 0.002);
+    }
+    profile_peaks(&p.mz, &p.y, 0.002)
 }

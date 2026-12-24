@@ -46,7 +46,7 @@
     "to": {"type": "integer", "minimum": 1},
     "rule": {"type": "string"},
     "scope": {"enum": ["literature", "class", "generic"]},
-    "delta": {"type": "string", "description": "change of the ion formula, gains first, true minus"},
+    "delta": {"type": "string", "description": "change of the ion formula, gains first, true minus, one sign for the elements that share it ('−CH2', '+2O')"},
     "dm": {"type": "number", "description": "change of mass, Da"},
     "ppm": {"type": "number"},
     "delta_rt": {"type": "number", "description": "RT of the target minus RT of the source, min"},

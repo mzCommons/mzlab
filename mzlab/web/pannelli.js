@@ -214,18 +214,18 @@ const visNow = () => E.files.filter((/** @type {MzFile} */ f) => f.vis).map((/**
 function untickAll() { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = false; }); renderFileList(); renderNav(); syncWork(); }
 function visBack(/** @type {string[]} */ names) { E.files.forEach((/** @type {MzFile} */ f) => { f.vis = names.includes(f.file) && !f.gone; }); }
 
-/** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. */
-function closeAllPanels() {
+/** The X of the toolbar: every panel closes and no file stays ticked; one entry of the stack opens them all again with the ticks. `leaving`: their files close too, so the saved work keeps the panels and the caller has its own undo (open-now-raro.js) */
+function closeAllPanels(leaving = false) {
   const recs = E.panels.map((/** @type {Pannello} */ p) => /** @type {[number, any]} */ ([p.id, panelRec(p)])), places = placesNow(), vis0 = visNow();
   const go = () => {
     const had = holdsFocus(E.panels); E.panels.slice().forEach((/** @type {Pannello} */ p) => closePanel(p));
-    untickAll(); relayout(); fitHost(); uiSave();
+    untickAll(); relayout(); fitHost(); if (!leaving) uiSave();
     if (tabFiles("ms2").length) renderFileList();
     redrawAll();
     workClosedAll(); focusAfterClose(had);
   };
   go();
-  if (!HISTORY || !recs.length) return;
+  if (leaving || !HISTORY || !recs.length) return;
   HISTORY.removed({ what: I18N.t("history.panels"), data: JSON.stringify(recs.map((/** @type {any[]} */ r) => r[1])), redo: go, undo: () => {
     visBack(vis0); workClosedAll(false);
     const made = recs.map((/** @type {[number, any]} */ [id, rec]) => reopenAs(id, rec)); placesBack(places);
@@ -700,8 +700,8 @@ function ctl(/** @type {Pannello} */ p) {
   const T = p.tab || E.tab, TF = tabFiles(T), sfl = scanFiles(TF), mlo = minOf(sfl.map((/** @type {MzFile} */ x) => x.mz_min ?? Infinity)), mhi = maxOf(sfl.map((/** @type {MzFile} */ x) => x.mz_max ?? -Infinity));
   const mzbar = `<label class="muted" title="${I18N.t("ctl.mz.title")}"><i>m/z</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" aria-label="m/z ${I18N.t("ctl.range.from")}" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz0 != null ? fmz(p.mz0) : ""}" placeholder="${isFinite(mlo) ? mlo.toFixed(mzd(p)) : ""}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" aria-label="m/z ${I18N.t("ctl.range.to")}" inputmode="decimal" autocomplete="off"${ms2c ? " disabled" : ""} value="${p.mz1 != null ? fmz(p.mz1) : ""}" placeholder="${isFinite(mhi) ? mhi.toFixed(mzd(p)) : ""}"></label>`;
   const rtbar = p.type === "map" ? "" : `<label class="muted" title="${I18N.t("ctl.rt.title")}"><i>RT</i> ${I18N.t("ctl.range.from")} <input data-o="rt0" class="mzf" aria-label="RT ${I18N.t("ctl.range.from")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[0]) : ""}" placeholder="${I18N.t("ctl.rt.min")}"> ${I18N.t("ctl.range.to")} <input data-o="rt1" class="mzf" aria-label="RT ${I18N.t("ctl.range.to")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[1]) : ""}" placeholder="${I18N.t("ctl.rt.max")}"> min</label>`;
-  const hasScan = sfl.length > 0, ms2s = TF.filter((/** @type {MzFile} */ x) => x.kind === "ms2"), hasPda = TF.some((/** @type {MzFile} */ x) => x.pda);
-  const firstPress = { done: false }, anKinds = [...new Map(TF.flatMap((/** @type {MzFile} */ x) => x.analog || []).map((/** @type {Bag} */ a) => [a.kind === "pressure" && !firstPress.done && (firstPress.done = true) ? "press" : "an:" + a.id, a])).entries()];  // [value, trace] of the analog traces of the files of the tab
+  const hasScan = sfl.length > 0, ms2s = TF.filter((/** @type {MzFile} */ x) => x.kind === "ms2"), UF = shownFor(p), hasPda = (p.kind === "pda" || !UF.length ? TF : UF).some((/** @type {MzFile} */ x) => x.pda);   // detectors of the files this panel shows (never of a hidden one: the panel would open empty); the one it plots now stays
+  const firstPress = { done: false }, anKinds = [...new Map(TF.flatMap((/** @type {MzFile} */ x) => x.analog || []).map((/** @type {Bag} */ a) => [a.kind === "pressure" && !firstPress.done && (firstPress.done = true) ? "press" : "an:" + a.id, a])).entries()].filter(([v, a]) => v === p.kind || !UF.length || UF.some((/** @type {MzFile} */ x) => (x.analog || []).some((/** @type {Bag} */ b) => v === "press" ? b.kind === "pressure" : b.id === a.id)));  // [value, trace] of the analog traces of the files of the tab
   if (p.type === "chrom" && ((!hasScan && p.kind === "bpc") || (!hasPda && p.kind === "pda") || (isAnalog(p.kind) && p.kind !== "reg" && !anKinds.some(([v]) => v === p.kind)) || (p.kind === "reg" && !(window.REGISTRO && REGISTRO.has(TF) !== false)))) p.kind = "tic";  // options that make no sense for these files are switched off
   const precs = [...new Set(ms2s.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b);
   const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}" aria-label="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";

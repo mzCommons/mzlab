@@ -3,7 +3,8 @@
 Copies site/ (the page as published) to crates/mzlab-desktop/dist/ and changes only a few things there: the CSP of index.html allows the
 mzlab:// protocol, static/rust-worker.js is the native one and static/desktop-shim.js is loaded before browser.js, desktop-titlebar.css after app.css; the start-up packs are left out.
 With --require-modules (the packages of a release) every module of `tools/moduli.py --list-app` must be in the folder: the page of the app calls those itself, and the
-app must work on a computer with no internet. Nothing of mzlab/web or tools/ is touched. Stdlib only."""
+app must work on a computer with no internet. On a Mac (or with --web-file) the folder is also packed in web.pack, which that app reads in place of a page compiled into
+the program (web_file.py). Nothing of mzlab/web or tools/ is touched. Stdlib only."""
 import argparse
 import json
 import re
@@ -11,6 +12,9 @@ import shutil
 import sys
 import tomllib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import web_file  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -71,6 +75,7 @@ def prepare(site: Path = SITE, dist: Path = DIST, require_modules: bool = False)
     shutil.copy(HERE / "shim" / "desktop-menu.js", static / "desktop-menu.js")
     shutil.copy(HERE / "shim" / "export-saved.js", static / "export-saved.js")
     shutil.copy(HERE / "shim" / "drop-hint.js", static / "drop-hint.js")
+    shutil.copy(HERE / "shim" / "own-files.js", static / "own-files.js")
     shutil.copy(HERE / "shim" / "header-drag.js", static / "header-drag.js")
     shutil.copy(HERE / "shim" / "caption.js", static / "caption.js")
     shutil.copy(HERE / "shim" / "session-last.js", static / "session-last.js")
@@ -84,4 +89,8 @@ def prepare(site: Path = SITE, dist: Path = DIST, require_modules: bool = False)
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--require-modules", action="store_true", help="stop when a module of `tools/moduli.py --list-app` is not in the built site")
-    prepare(require_modules=ap.parse_args().require_modules)
+    ap.add_argument("--web-file", action="store_true", default=sys.platform == "darwin", help="also write web.pack (always on a Mac)")
+    args = ap.parse_args()
+    prepare(require_modules=args.require_modules)
+    if args.web_file:
+        web_file.build(DIST, HERE / web_file.NAME)

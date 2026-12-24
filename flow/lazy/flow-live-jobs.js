@@ -300,18 +300,21 @@
     });
   };
 
-  /** tp.filter@2, tp.position, tp.network, tp.review, tp.pillars (flow-web-tp.js `post`): a text made by the pool from the `.tp.mzfeat` of the tp.link they follow, kept like the MSn results under the key of the job */
+  /** tp.filter@2, tp.position, tp.network, tp.review, tp.pillars, tp.scheme (flow-web-tp.js `post`): a text made by the pool from the `.tp.mzfeat` of the tp.link they follow, kept like the MSn results under the key of the
+   * job; the second output of tp.scheme (`more`) is a second entry, `<key>-figure`, and a hit needs both */
   const tpPost = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), two = base(inst) === "tp.scheme" ? "figure" : "";
+    const show = async (/** @type {any} */ r, /** @type {string} */ id) => { x.files.set(id, { id: inst.id, name: r.name, text: r.text }); await F.webMsn.keep(r.name, r.text); };
+    const hit = await recall(p, key, inst.id), more = hit && two ? await recall(p, `${key}-${two}`, inst.id) : null;
+    if (hit && (!two || more)) { await show(hit, inst.id); if (more) await show(more, `${inst.id}.${two}`); await x.call("cached", { job: j }); return {}; }
     const t0 = performance.now();
     /** @type {any} */ let r = null;
     try { r = F.webTp ? await F.webTp.post({ x, p, dir: DIR }, inst) : null; } catch (e) { if (!(e && e.held)) { await x.call("started", { job: j }); await fail(x, spec, inst, e); } return {}; }
     if (!r) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     return detached(x, spec, inst, async () => {
-      await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
-      x.files.set(inst.id, { id: inst.id, ...r });
+      await show(r, inst.id); await remember(p, key, r);
+      if (r.more) { await show(r.more, `${inst.id}.${r.more.port}`); await remember(p, `${key}-${r.more.port}`, r.more); }
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };
@@ -339,6 +342,12 @@
 
   /** the steps whose table is kept in OPFS under the key of their job (`x.tableKey`) */
   const TABLES = ["features.align", "features.gapfill", "features.mrm"];
+  /** the table on port `table` of a filter or an export: one of TABLES, or the one of a tp.link (the same series with the products it adds); `series`: the step its files are read from @param {any} x @param {any} inst */
+  const tableOn = (x, inst) => {
+    const of = (/** @type {any} */ i) => x.inst(String(F.refs(i, "table")[0] || "").split(".")[0]), step = of(inst), link = !!step && base(step) === "tp.link";
+    const key = link ? x.keys.get(x.jk({ instance: step.id, item: null })) : x.tableKey(step);
+    return { step, series: link ? of(step) : step, file: key ? key + (link ? ".tp.mzfeat" : ".mzfeat") : "" };
+  };
   /** the table on port `port` of `inst`: the alignment (or gap filling, or MRM table) of the plan kept in OPFS, or the table a `table.filter` view of it stands for (`flow_table_of_view` of the `table` .wasm, the Rust
    * `flow run` calls before a step that reads a table); `key` names it for the cache, `read` gives its bytes. null when this browser does not hold it @param {any} x @param {any} p @param {any} inst @param {string} port @param {number} [nth] which of the tables wired to a many port (the first by default) */
   const tableOf = async (x, p, inst, port, nth = 0) => {
@@ -382,18 +391,17 @@
     // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    let up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), view = "";
+    let on = tableOn(x, inst), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
-    if (up0 && base(up0) === "table.filter" && x.files.get(up0.id)) { view = x.files.get(up0.id).text; up0 = x.inst(String(F.refs(up0, "table")[0] || "").split(".")[0]); }
-    const isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null, up = isTable && base(up0) !== "features.mrm" ? x.upstream(x.alignOf(up0)) : [];
+    if (on.step && base(on.step) === "table.filter" && x.files.get(on.step.id)) { view = x.files.get(on.step.id).text; on = tableOn(x, on.step); }
+    const up = on.file && base(on.series) !== "features.mrm" ? x.upstream(x.alignOf(on.series)) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     const files = csv ? [] : await portTexts(x, p, inst, ["annot", "candidates"]);
-    if (!alKey || !samples || !files || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!on.file || !samples || !files || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      const [table] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
+      const [table] = await wholeRead(x, spec, p, [DIR + on.file]), hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", table))].map(b => b.toString(16).padStart(2, "0")).join("");
       const r = { name: inst.id + (csv ? ".csv" : ".mzTab"), text: await (await p.tableFile({ table, samples, sha: hex, kind, view, paths: up.map((/** @type {any} */ u) => u.path), ...(files.length ? pack(files) : {}) })).text() };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
@@ -406,14 +414,13 @@
   const tableFilter = async (x, spec, inst) => {
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null;
+    const on = tableOn(x, inst);
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
-    if (!alKey || !samples || !await has(p, DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    if (!on.file || !samples || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) });
     return detached(x, spec, inst, async () => {
-      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat"]))[0], samples, params }) };
+      const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + on.file]))[0], samples, params }) };
       await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
       x.files.set(inst.id, { id: inst.id, ...r });
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
@@ -436,7 +443,7 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), budgetMb: safeMb(), peaks, paths });
+      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, budgetMb: safeMb(), peaks, paths });
       const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
       await p.fs.write(path, out.slice());
       await p.fs.write(notes, new TextEncoder().encode(ev.pairing));
@@ -445,5 +452,5 @@
     });
   };
 
-  F.liveJobs = { detections, msnKey, tableOf, portTexts, pack, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "annot.hazard": (...a) => F.webSuspects.hazard(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
+  F.liveJobs = { detections, msnKey, tableOf, portTexts, pack, "tp.generate": tpGenerate, "tp.link": tpLink, "tp.filter": tpPost, "tp.position": tpPost, "tp.network": tpPost, "tp.review": tpPost, "tp.pillars": tpPost, "tp.scheme": tpPost, "tp.dig_lr": tpDig, "export.table_csv": tableExport, "export.mztab": tableExport, "table.filter": tableFilter, "table.drift": (...a) => F.webDrift.run(...a), "table.plausible": (...a) => F.webPlausible.run(...a), "rt.predict": (...a) => F.webRtPredict.run(...a), "features.group": (...a) => F.webGroup.run(...a), "features.companions": (...a) => F.webCompanions.run(...a), "features.union": (...a) => F.webUnion.run(...a), "features.pair": (...a) => F.webPair.run(...a), "tp.suspects": (...a) => F.webTpTable.run(...a), "table.stats": (...a) => F.webStat.run(...a), "table.pca": (...a) => F.webStat.run(...a), "table.kmd": (...a) => F.webStat.run(...a), "table.halogen": (...a) => F.webStat.run(...a), "table.background": (...a) => F.webStat.run(...a), "table.compare": (...a) => F.webStat.run(...a), "table.kinetic_class": (...a) => F.webStat.run(...a), "table.trend": (...a) => F.webStat.run(...a), "structure.render": (...a) => F.webStruct.run(...a), "structure.reactivity": (...a) => F.webStruct.run(...a), "structure.moiety": (...a) => F.webStruct.run(...a), "msn.figure": (...a) => F.webStruct.run(...a), "features.estimate": (...a) => F.webEstimate.run(...a), "chrom.transitions": (...a) => F.webTransitions.run(...a), "features.mrm": (...a) => F.webTransitions.mrm(...a), "quant.targets": (...a) => F.webQuantTargets.run(...a), "quant.calibrate": (...a) => F.webQuant.run(...a), "quant.curve": (...a) => F.webQuant.curve(...a), "quant.kinetics": (...a) => F.webQuant.kinetics(...a), "chrom.uv_peaks": (...a) => F.webUv.run(...a), "export.annotations": (...a) => F.webExportAnnot.run(...a), "export.fbmn_bundle": (...a) => F.webFbmn.run(...a), "quant.semi_estimate": (...a) => F.webSemi.run(...a), "export.inclusion": (...a) => F.webInclusion.run(...a), "spectra.msn_graph": msn, "msn.library_export": msn, "msn.table_export": msn, "spectra.lookup": (...a) => F.webIdent.lookup(...a), "spectra.match": (x, spec, inst) => (inst.algorithm === "tree" ? msn : F.webIdent.match)(x, spec, inst), "spectra.ms2": (...a) => F.webIdent.ms2(...a), "table.match": (...a) => F.webIdent.tableMatch(...a), "formula.ms2": (...a) => F.webIdent.ms2Formula(...a), "annot.level": (...a) => F.webIdent.level(...a), "qc.mass_accuracy": (...a) => F.webQc.run(...a), "features.ms2_link": (...a) => F.webMs2Links.run(...a), "screen.suspects": (...a) => F.webSuspects.run(...a), "annot.regulatory": (...a) => F.webSuspects.regulatory(...a), "spectra.insilico": (...a) => F.webInsilico.run(...a), job, sha, recall, remember, detached, guard, RUN_LOCK, has, raiseBudget, wholeRead, readBudget, holdRead, "spectra.centroid": centroid, "index.mzidx": index, "features.detect": detect, "features.align": align, "features.gapfill": align, DIR, LATEST, fresh, strings, "qc.run_order": (...a) => F.webQcReport.runOrder(...a), "report.methods": (...a) => F.webQcReport.methods(...a) };
 })();

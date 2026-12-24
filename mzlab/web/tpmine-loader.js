@@ -49,7 +49,8 @@
       const s = document.createElement("script");
       s.onload = () => { s.remove(); res(); };
       s.onerror = () => { s.remove(); if (!again) runScript(name, 1).then(res, rej); else rej(new Error("script " + name)); };
-      s.src = DIR + name; document.head.appendChild(s);
+      // WebKit answers every later request of an address whose preload failed with that failure, until the page is reloaded: the second try has its own address
+      s.src = DIR + name + (again ? "?again" : ""); document.head.appendChild(s);
     });
   }
   /** runs the names one after the other (each tag goes in when the previous one has run; their downloads are already started), a given promise in place of a name already running
@@ -192,18 +193,22 @@
       if (run) { /** @type {HTMLButtonElement} */ (e).type = "button"; e.onclick = run; }
       return e;
     };
-    const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
+    const sec = mk("section", "v-flow"), page = mk("div", "flow-page"), head = mk("div", ""), bar = mk("div", ""), none = mk("div", ""), host = mk("div", "flow-guided"), canvas = mk("div", "flow-canvas");
     sec.setAttribute("aria-label", "Flow");
     sec.hidden = canvas.hidden = none.hidden = true;
     const title = mk("h1", ""), advanced = mk("button", "flow-advanced", "flow.page.advanced", openCanvas), back = mk("button", "flow-back", "flow.page.back", closeCanvas);
     title.textContent = "Flow";
+    const canvasTitle = mk("h1", "");                             // the canvas hides the page and its title: the view keeps a level-one heading for screen readers
+    canvasTitle.className = "sr-only"; canvasTitle.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
     advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
     pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
     // one saved result or plan, or the tables of another program: they are read together
     pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";
-    head.append(title, last, open, pick, advanced);
+    bar.className = "fp-bar";
+    bar.append(last, open, pick, advanced);
+    head.append(title, bar);
     const examples = mk("button", "", "load.demo.button", () => {
       const menu = document.getElementById("demobtn");
       if (!menu?.checkVisibility?.()) openView("data");      // the panel beside the page has the same menu
@@ -215,18 +220,18 @@
     none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
-    sec.append(page, canvas);
+    sec.append(page, canvasTitle, canvas);
     (document.getElementById("v-data") || document.body).append(sec);      // beside the side panel, in the place of the work area
     /** @type {HTMLElement} */ (tab.closest("header") || document.body).prepend(back);
     tab.onclick = () => openView("flow");
 
     let shown = false, overlay = false, opened = false;
     const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
-    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said);
+    const { refresh, load } = flowGuide(host, none, over => shown && (over || !overlay), () => { overlay = false; openView("flow"); }, { open, last }, said, titles(head, bar));
     at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
-      page.hidden = overlay; canvas.hidden = !overlay;
+      page.hidden = overlay; canvas.hidden = canvasTitle.hidden = !overlay;
       document.documentElement.classList.toggle("flow-canvas", shown && overlay);
     };
     function openCanvas() {
@@ -246,44 +251,58 @@
     for (const event of ["filelist", "stato:cambiato", "change", "tpview"]) { at(event, refresh); at(event, offer); }
     if (atFlow()) openView("flow");                               // its own address: the section did not exist when the shell read it
   }
-  /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
-   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
-   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason */
-  function flowGuide(host, none, visible, show, buttons, said) {
-    // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
-    const open = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
-    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || open().some(f => f?._pre);
-    let waits = 0;
-    /** No event tells that a loading ended without a file: the line is read again until then. */
-    function reason() {
-      clearTimeout(waits);
-      if (none.hidden || !visible()) return;
-      const busy = opening(), key = busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : open().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name });
-      if (said.textContent !== text) said.textContent = text;
-      if (busy) waits = window.setTimeout(reason, 500);
+  /** One title in view: the open settings or results have theirs, and the buttons of the page stand in that row.
+   * @param {HTMLElement} head the title of the page @param {HTMLElement} bar its buttons @returns {(dialog: Element | null) => void} */
+  const titles = (head, bar) => dialog => {
+    head.hidden = !!dialog;
+    if (!dialog) { if (bar.parentElement !== head) head.append(bar); } else if (bar.parentElement !== dialog) dialog.querySelector("h2")?.after(bar);
+  };
+  // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
+  const openFiles = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+  const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || openFiles().some(f => f?._pre);
+  /** The names of the files that can run. Data opens only the first trace by default: a checked file still belongs to the batch. */
+  function readyNames() {
+    const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
+    const selected = new Map(rows.map(r => [r.name, r.use]));
+    const names = new Set();
+    for (const f of openFiles()) {
+      if (!f || f.gone || f._pre || !f.file) continue;
+      const name = String(f.file).split("#")[0];
+      if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
     }
-    const names = () => {
-      const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
-      // Data opens only the first trace by default. A checked file still belongs to the batch.
-      const selected = new Map(rows.map(r => [r.name, r.use]));
-      const names = new Set();
-      for (const f of open()) {
-        if (!f || f.gone || f._pre || !f.file) continue;
-        const name = String(f.file).split("#")[0];
-        if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
-      }
-      return [...names];
-    };
+    return /** @type {string[]} */ ([...names]);
+  }
+  /** The ready files and the ones on their way in. @param {string[]} ready */
+  const allNames = ready => new Set([...ready, ...(typeof OPENNOW === "undefined" ? [] : /** @type {string[]} */ (OPENNOW.incoming()))]);
+  /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
+   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {(over?: boolean) => boolean} visible `over`: also under Advanced @param {() => void} show
+   * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason
+   * @param {(dialog: Element | null) => void} headed */
+  function flowGuide(host, none, visible, show, buttons, said, headed) {
+    let waits = 0, now = false, wait = false;      // now: the user goes on with the files that are ready; wait: the first settings wait for files that are opening
+    const use = document.createElement("button");
+    use.type = "button";
+    use.onclick = () => { now = true; refresh(); };
+    said.after(use, " ");
+    /** Why there are no settings yet. @param {boolean} busy @param {string[]} ready */
+    function reason(busy, ready) {
+      const k = ready.length, n = allNames(ready).size, many = busy && n > 1;
+      const key = many ? "flow.files.ready" : busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : openFiles().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name, k, n });
+      if (said.textContent !== text) said.textContent = text;
+      use.hidden = !many || !k || k === n;
+      use.textContent = I18N.t(k === 1 ? "flow.files.now.one" : "flow.files.now", { k });
+    }
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
     const held = () => phase === "run" || phase === "results";
     /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
-      host, visible, show, ensure: ensureLoaded, cancel: null,
+      host, visible, show, headed, ensure: ensureLoaded, cancel: null, more: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
     };
     // a run in progress keeps the page; the last batch is offered while its results are not in view
     function look() {
+      headed(host.querySelector("#flow-review[open]"));
       /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
       if (held()) buttons.last.hidden = true;
       else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
@@ -301,30 +320,38 @@
       if (phase === "settings" || phase === "results") guide.cancel?.();
       else { phase = ""; refresh(); }
     }
-    function refresh() {
-      if (!visible()) return;
-      look();
-      const selected = names(), key = selected.join("\n");
-      none.hidden = !!selected.length || held();
-      reason();
-      if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
+    /** While files are opening the open settings stay as they are, and the first ones wait for all the files: a list that grows would start them again at each file. */
+    function refresh(/** @type {any} */ again = 0) {
+      clearTimeout(waits);
+      if (!visible(wait)) return;      // Advanced opened during the wait takes the plan of these settings, so the wait goes on under it
+      if (again !== true) look();
+      const selected = readyNames(), key = selected.join("\n"), busy = opening(), mine = asked.split("\n");
+      if (busy && !held()) waits = window.setTimeout(refresh, 500, true);      // no event tells that a loading ended
+      now &&= busy;
+      const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)); wait = busy && !now && !next && phase !== "settings";
+      none.hidden = !!selected.length && !wait || held();
+      if (!none.hidden) reason(busy, selected);
+      guide.more?.(stay ? allNames(selected).size - mine.length : 0);
+      if (phase === "settings") { if (key !== asked && !stay) guide.cancel?.(); return; }
       if (held() || (phase === "failed" && key === asked)) return;
-      host.replaceChildren();
+      headed(null); host.replaceChildren();
       asked = key; phase = "";
       if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
-      else if (selected.length) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
+      else if (selected.length && !wait) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     }
     /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
     async function visit(state, more, run) {
-      phase = state; guide.cancel = null; look();
+      phase = state; guide.cancel = guide.more = null; look();
+      host.textContent = I18N.t("flow.page.wait");
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-traits.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
-        if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
+        if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();
         phase = "";
       } catch (error) {
-        host.textContent = String(error);
+        console.error("Flow page:", error);
+        headed(null); host.textContent = I18N.t("flow.page.broken");
         phase = "failed";
       }
       refresh();

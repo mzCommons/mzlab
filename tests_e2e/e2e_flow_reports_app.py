@@ -41,9 +41,9 @@ def run(browser):
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=12000)
-    expect(dialog).to_contain_text("Batch quality · Report unavailable")
+    expect(dialog).to_contain_text("Batch quality: Report unavailable")
     dialog.get_by_text("Results and methods").click()
-    expect(dialog).to_contain_text("eligible · 2")
+    expect(dialog).to_contain_text("eligible: 2")
 
     sent = page.evaluate("window.sent")
     assert [route for route, _ in sent] == ["flow/reports"], sent

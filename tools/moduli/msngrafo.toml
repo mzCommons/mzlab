@@ -3,6 +3,12 @@ pacchetto = "mzlab-msngrafo-wasm"
 chiavi = { msngrafo = 16 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 790528
-misura = 713373
-nota = "zlib-rs +30 KB, mzlab-picchi at O3 +1.1 KB; fragmentation graph of an MSn infusion (msngrafo/1), loaded on the first request of the graph"
+tetto = 991232
+misura = 940414
+nota = "the fragmentation graph of an MSn infusion, its structure rules, its figure and the page of a feature; loaded on the first request of the graph, the first msn.figure or the first Card; WASM-JOIN-MOLECULE (23 Dec 2026): msngrafo, msnregole and msnfigura joined, 1,170,039 -> 940,414 B (local build, two codegen units; 920,073 on the commit of the first number), cap 790,528 -> 991,232 (x 1.05, 4 KiB; the three caps summed to 1,499,136)"
+
+# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
+[exception]
+cap = 991232
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces msngrafo, msnregole and msnfigura"

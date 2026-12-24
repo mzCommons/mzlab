@@ -79,8 +79,14 @@ const CONV = {
     }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
   },
-  // the files that can be saved, in the order of the list
-  listed() { return [...new Set([...this.files.keys(), ...this.native()])]; },
+  // the files that can be saved, in the order of the list; the samples of one maker's file by their number: they are ready in any order, and of two with one name the later one yields, as in the CLI
+  listed() {
+    const list = [...new Set([...this.files.keys(), ...this.native()])], id = (/** @type {string} */ n) => this.meta.get(n)?.id ?? 0, sets = /** @type {Map<string, string[]>} */ (new Map());
+    const of = (/** @type {string} */ n) => { const m = this.meta.get(n)?.members[0]; return m ? m.name.split("/")[0] + ":" + m.blob.size : n; };
+    for (const n of list) sets.set(of(n), [...sets.get(of(n)) || [], n]);
+    for (const v of sets.values()) v.sort((a, b) => id(a) - id(b));
+    return list.map(n => /** @type {string} */ (/** @type {string[]} */ (sets.get(of(n))).shift()));
+  },
   // the name a file is saved under: its own, or with «sample name» the one the route gave
   nameOf(/** @type {string} */ name) { const r = this.nameBy === "sample" ? this.renames.get(name) : null; return r ? r.out : name; },
   // the names of every file as the engine gives them (`api/samples/mzml_names`, the function of `mzlab-cli file convert --name sample`): the page only tells it, per file, the file it came from, the sample
@@ -358,7 +364,7 @@ const CONVROWS = {
   // the table of the loading: the columns have a fixed width from the first row, so no phase moves them; `head` = the row of headings, `body` = the rows, `conc` = the concentration column is there
   table(/** @type {string} */ head, /** @type {string} */ body, conc = true, extra = 0, time = true) {
     // the narrowest table: 140 px for the file names (the one column without a width) plus the widths of app-dialogs.css (.ldtab col); in less room the box scrolls
-    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 112;
+    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 124;
     return `<div class="ldwrap"><table class="ldtab" style="--ldmin:${min}px"><colgroup><col class="c-use"><col><col class="c-exp"><col class="c-typ">${time ? '<col class="c-tim">' : ""}${conc ? '<col class="c-con">' : ""}<col class="c-siz">${'<col class="c-x">'.repeat(extra)}<col class="c-act"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   },
   // the count of the ended rows by kind of file (full scan, MS2, MRM, infusion, mixed, other), the failed, cancelled and truncated ones, and the time from the first start to the last end
@@ -453,12 +459,14 @@ function convName(/** @type {string} */ rawName, /** @type {Iterable<string> | n
   const base = String(rawName).replace(/\.raw$/i, "");
   return freeMzml(base, ".raw", new Set([...(taken || [])].map(n => String(n).toLowerCase())));
 }
-// "#" separates a file from its items in the list ("x.mzML#MS1", lr.rs) and every page that splits there takes the first one: a file the user gives with a "#"
-// enters under the name with "_" (null when the name has none). Both files of a .wiff pair get the same name (the list name of their samples is made later);
-// another file takes a free name ("x_1_2.mzML"), `taken` = names in use (any case).
-function hashFree(/** @type {string} */ name, /** @type {Iterable<string> | null | undefined} */ taken) {
-  if (!String(name).includes("#")) return null;
-  const n = String(name).replace(/#/g, "_");
+// The name of a file as the list can hold it: "#" separates a file from its items ("x.mzML#MS1", lr.rs), the engine takes no `< > : " | ? *`, path sign or control
+// character (`safeName`, lr.js); macOS and Linux allow them all in a file name. Spaces at the ends go too.
+function plainName(/** @type {string} */ name) { return String(name).trim().replace(/[\x00-\x1f<>:"|?*\\/#]/g, "_"); }
+// the name a file with such a sign enters under, null when it stays as it is. Both files of a .wiff pair get the same name (the list name of their samples is made
+// later); another file takes a free name ("x_1_2.mzML"), `taken` = names in use (any case).
+function signFree(/** @type {string} */ name, /** @type {Iterable<string> | null | undefined} */ taken) {
+  const n = plainName(name);
+  if (n === String(name)) return null;
   if (/\.wiff(\.scan)?$/i.test(n)) return n;
   const used = new Set([...(taken || [])].map(x => String(x).toLowerCase())), m = /^(.*?)((?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/.exec(n) || [n, n, ""];
   let out = n;
@@ -474,7 +482,7 @@ function freeMzml(/** @type {string} */ base, /** @type {string} */ ext, /** @ty
   }
 }
 // name of the mzML of a sample of a SCIEX .wiff: its DATA name, else "x.mzML" or "x_s3.mzML" (sample number, for a sample without a name in a .wiff with several);
-// a name taken by ANOTHER kind of file goes through the counter of freeMzml ("S.wiff.mzML"), as a .raw; `label` (the engine's `sample_labels`, the column of `features --sample`) replaces the cleaning for a file with several: the mzML is the label without its extension, "#" as "_" (`hashFree`)
+// a name taken by ANOTHER kind of file goes through the counter of freeMzml ("S.wiff.mzML"), as a .raw; `label` (the engine's `sample_labels`, the column of `features --sample`) replaces the cleaning for a file with several: the mzML is the label without its extension, "#" as "_" (`plainName`)
 function wiffName(/** @type {string} */ stem, /** @type {number | string} */ sample, /** @type {boolean} */ several, /** @type {Iterable<string> | null | undefined} */ taken, /** @type {string | null | undefined} */ sampleName, /** @type {string | null | undefined} */ label) {
   if (label) return freeMzml(label.replace(/\.[^.]*$/, "").replace(/#/g, "_"), ".wiff", new Set([...(taken || [])].map(n => String(n).toLowerCase())));  const nm = sampleName == null ? null : String(sampleName);
   // the reader names a lone sample without a DATA name "<file> #<number>" (names.rs): the extension as the file has it, the number of the container
@@ -494,4 +502,4 @@ function convElapsed(/** @type {number} */ ms) {
   return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(r).padStart(2, "0");
 }
 
-if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, ConvUI, convName, wiffName, hashFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };
+if (typeof module !== "undefined") module.exports = { CONV, CONVROWS, ConvUI, convName, wiffName, plainName, signFree, convRowKey, convStKey, convPhase, convFraction, convPercent, convTotalPercent, convElapsed, convMB };

@@ -17,6 +17,8 @@ use crate::{extract, Outcome};
 pub const HELP: &str = "mzlab-cli flow report: the report of a run (run-report/2), or with --lib what a new version of its library changes.
 
 usage: mzlab-cli flow report RUNDIR [--out FILE]
+       mzlab-cli flow report RUNDIR --sheet BOOK.xlsx [--samples SAMPLES.json]
+       mzlab-cli flow report RUNDIR --tables [--samples SAMPLES.json] [--out FILE]
        mzlab-cli flow report REQUEST.json [--inclusion ID] [--out FILE]
        mzlab-cli flow report RUN --lib FILE... [--old-lib FILE...] [--in PATH...] [--search ID] [--out FILE]
 
@@ -28,6 +30,10 @@ usage: mzlab-cli flow report RUNDIR [--out FILE]
   --search ID     the library search to repeat, when the run has more than one
   REQUEST.json    the inputs of the optional reports (flow-report-input/1), or a saved answer
   --inclusion ID  the inclusion list (CSV) of one recommended MS2 action of the follow-up report
+  --sheet BOOK    the methods workbook of the run: every parameter with its unit, its default and whether it was changed, the files, the
+                  libraries, the versions, what each step did, the levels and the references, on seven sheets
+  --tables        the same seven sheets as JSON (methods-sheets/1)
+  --samples FILE  with --sheet or --tables: the samples/1 of the run, for the role, time and condition columns
 output with --lib: library-revision/1. For each row the candidates gained, lost, stable or with another rank, a new tie, and the change of score, evidence and level.
 A review holds only where nothing changed (`review_after`); the run keeps its own. No peak is integrated.
 exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged; 4 a file is missing; 6 --out cannot be written

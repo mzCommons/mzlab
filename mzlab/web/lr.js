@@ -69,9 +69,9 @@ const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @
 };
 /** an mzML's whole-file fraction from its stage (mzmlFrac, progresso.js: each stage weighs its measured cost); a stage it does not know (a queued notice) counts as nothing */
 const mzF = (/** @type {number} */ size, /** @type {string} */ phase, /** @type {number} */ local) => { const f = /** @type {any} */ (globalThis).mzmlFrac; return f ? f(size, phase, local) : 0; };
-/** The app's data folder could not be read, written or was damaged (`err.store.*` in the engine error `raw`): the user reads it in the message area, never only a failed request. */
+/** The app's data folder could not be read, written or was damaged (`err.store.*` in the engine error `raw`), or a module did not download: the user reads it in the message area, never only a failed request. */
 function told(/** @type {(key: string, params?: any) => void} */ notify, /** @type {string} */ raw) {
-  try { const j = JSON.parse(raw); if (/^err\.store\./.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
+  try { const j = JSON.parse(raw); if (/^(err\.store\.|errori\.load$)/.test(j.error_key)) notify(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
 }
 /** Why the conversion of a vendor file lost something (`losses.cause` of its read report): the index of the converted mzML, which is whole, cannot say it. */
 function convertedCause(/** @type {string} */ name) {
@@ -159,6 +159,8 @@ export function createLr({ rb, notify = () => {} }) {
 
   api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
 
+  const methodsAgain = () => mr.refresh().catch((/** @type {any} */ e) => told(notify, e.raw));      // their module may not download (no connection): files and notebook open all the same, the next request tries again
+
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
     const list = JSON.parse(r.info);
@@ -172,7 +174,7 @@ export function createLr({ rb, notify = () => {} }) {
         files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
       } catch (_) { /* unreadable: it is left out of the list */ }
     }
-    await mr.refresh();
+    await methodsAgain();
     if (fresh) return;
     try {
       const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
@@ -190,7 +192,7 @@ export function createLr({ rb, notify = () => {} }) {
       const hit = nat || gz || !/\.mzml$/i.test(n) ? null : await warmClaim(rpc, n, blob), put = hit || await rpc({ op: "lr_put", name: n, blob, nat, gz, copies: copiesOf(), rank: typeof CONVROWS !== "undefined" ? CONVROWS.rank(name) : -1 }, nat ? p => tellIndex(n, W.copy * p.frac, "read", p) : p => tellIndex(n, mzF(blob.size, "load", p.frac), "load", p));
       if (nat && rb.markNative) rb.markNative(n);
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
-      if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the engine reads it when asked
+      if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the worker reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
         fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || convertedCause(n)); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
@@ -249,12 +251,13 @@ export function createLr({ rb, notify = () => {} }) {
     const n = safeName(body.name);
     if (!n) return fail("err.file.notAccepted", { name: body.name }, `file type not accepted: ${body.name}`);
     await rpc({ op: "lr_remove", name: n });
-    files.delete(n); earlyTics.delete(n); await mr.refresh();
+    files.delete(n); earlyTics.delete(n); await methodsAgain();
     if (items) {
       items = items.filter(it => base(it.file.split("#")[0]) !== n);      // a mixed file's items are named `file#tag`
       if (!items.length) { items = null; hr = lr = false; }
     }
-    rb.noteRemove(n); rb.noteExplore(items ? { samples: items.map(it => ({ file: it.file })) } : null);      // the files left open again at their new indexes (the page follows by name: reindexAfterFree)
+    // the files left are opened again at their new indexes (the page follows by name: reindexAfterFree) at the next request: «Remove all files» is a run of removals, and each one opened again files about to go
+    rb.noteRemove(n); if (items) rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); else rb.noteExplore(null);
     return json({ files: sorted(), methods: mr.list() });
   }
 

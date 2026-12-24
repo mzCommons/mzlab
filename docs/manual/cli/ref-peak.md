@@ -272,7 +272,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--scan-type` | string | type |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
+| `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
 | `--params` | path | numbers |
 
 Output: Csv. With `--json`: JSON.

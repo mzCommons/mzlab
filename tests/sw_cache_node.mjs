@@ -22,7 +22,7 @@ const FILES = { "index.html": "<html>", "static/app.js": "app()", "static/lazy.j
 const manifest = (over = {}) => JSON.stringify({ app: "abc", files: Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, sha(v)])), nofill: ["static/esempi/a.mzML"], ...over });
 
 /** Runs sw.js; `net` maps a path to its body (undefined: 404, "throw": offline). */
-function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
+function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc") {
   const listeners = {}, timers = [], stores = new Map(), st = { fetches: [], updates: 0, waits: 0, offline: false, net, skew: 0, preload: [], posted: [], skip: 0 };
   const key = (r, o) => { const u = new URL(typeof r === "string" ? r : r.url); if (o?.ignoreSearch) u.search = ""; return u.href; };
   const open = async name => {
@@ -32,15 +32,16 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
       async match(r, o) { for (const [k, v] of m) if (key(k, o) === key(r, o)) { const c = v.clone(); c.dalCache = true; return c; } },   // the tag tells a cache answer from a wrapped copy
       async put(r, res) { m.set(key(r), res.clone()); },
       async keys() { return [...m.keys()].map(url => ({ url })); },
+      async delete(r) { return m.delete(key(r)); },
     };
   };
   const navigationPreload = { enable: async () => { st.preload.push("on"); }, disable: async () => { st.preload.push("off"); } };
-  const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() {}, matchAll: async () => [{ postMessage: m => st.posted.push(m) }] },
+  const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() { st.skip++; }, clients: { claim() { st.claims = (st.claims || 0) + 1; }, matchAll: async o => st.open ? st.open.filter(c => o?.type === "all" || c.type === "window") : [{ postMessage: m => st.posted.push(m) }], get: () => new Promise(() => {}) },      // Firefox: no answer until that client is ready, and a worker that loads its scripts is not
     registration: { update: async () => { st.updates++; }, navigationPreload, active: null, installing: null, waiting: null } };
   const ctx = {
     self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {}, NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: isolates },
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
-    caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => stores.has(o.cacheName) ? (await open(o.cacheName)).match(r, o) : undefined },
+    caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => { for (const n of o?.cacheName ? [o.cacheName].filter(x => stores.has(x)) : stores.keys()) { const hit = await (await open(n)).match(r, o); if (hit) return hit; } } },
     fetch: async (r, init) => {
       const u = new URL(typeof r === "string" ? r : r.url);
       st.fetches.push(u.pathname.slice(1));
@@ -50,10 +51,10 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true) {
       return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200 });
     },
   };
-  vm.runInNewContext(src, ctx);
-  const get = async (p, extra = {}, preloadResponse = undefined) => {
+  vm.runInNewContext(src.replace('APPV = "abc"', `APPV = "${app}"`), ctx);
+  const get = async (p, extra = {}, preloadResponse = undefined, ids = {}) => {
     let out; const later = [];
-    const e = { request: { method: "GET", url: O + p, headers: new Headers(), cache: "default", mode: "same-origin", ...extra }, preloadResponse, respondWith: x => { out = x; }, waitUntil(x) { later.push(x); st.waits++; } };
+    const e = { request: { method: "GET", url: O + p, headers: new Headers(), cache: "default", mode: "same-origin", ...extra }, preloadResponse, clientId: "", resultingClientId: "", ...ids, respondWith: x => { out = x; }, waitUntil(x) { later.push(x); st.waits++; } };
     listeners.fetch(e);
     if (!out) return null;
     const res = await out;
@@ -450,6 +451,16 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()", "unchanged too");
   assert.equal(w.st.updates >= 1, true);
 }
+{ // a newer worker waits: it is told to take over once the page is quiet, not while the page still asks for its files
+  const w = mondo(); await pieno(w);
+  const told = []; w.sw.registration.waiting = { postMessage: m => told.push(m.op) };
+  const ask = async () => { const t = w.timers.filter(f => f.ms === 250); assert.equal(t.length, 1, "one question under way"); w.timers.splice(w.timers.indexOf(t[0]), 1)[0](); await new Promise(r => setTimeout(r, 20)); };
+  await w.get("static/app.js"); await w.get("static/lazy.js");
+  await ask();
+  assert.deepEqual(told, [], "the page asked a moment ago");
+  w.st.skew += 1500; await ask();
+  assert.deepEqual(told, ["sw-attiva"]);
+}
 { // the first install in nav=cache (no active worker) does not wait: skipWaiting and the background fill as by default
   const w = mondo();
   await NAVON(w);
@@ -497,5 +508,90 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   assert.equal(await (await w.get("static/wasm-feat/manifest.json", { cache: "no-cache" })).text(), '{"v":2}');
   assert.equal(await (await w.get("static/wasm-feat/a.wasm", { cache: "no-cache" })).text(), "new");
   assert.ok(w.netCount("static/sw-manifest.json") >= 2, "sw-manifest.json was revalidated");
+}
+// A page keeps the version it was loaded with. V1 is the version of this worker ("abc"), V2 the one a deploy puts on the server ("zzz").
+const V2 = { ...FILES, "static/lazy.js": "lazy() v2", "static/late.js": "late() v2" }, V1 = { ...FILES, "static/late.js": "late()" };
+const manOf = (app, files, commit) => manifest({ app, commit, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, sha(v)])) });
+/** A client of the mocked scope, with the messages it got. */
+const client = (id, type = "window") => { const c = { id, type, told: [], postMessage: m => c.told.push(m.op) }; return c; };
+/** The server and its manifest become the ones of V2. */
+const deploy = w => { for (const [k, v] of Object.entries(V2)) w.st.net[k] = v; const net = w.ctx.fetch; w.ctx.fetch = async (r, i) => new URL(typeof r === "string" ? r : r.url).pathname === "/static/sw-manifest.json" ? new Response(manOf("zzz", V2, "c2")) : net(r, i); };
+/** The worker the browser starts next, on the same caches: of the same version (stopped and started again) or, sealed as V2, the one a deploy brings. */
+const next = (w, v2) => { const o = mondo({ ...V2 }, manOf("zzz", V2, "c2"), true, v2 ? "zzz" : "abc"); for (const [k, v] of w.stores) o.stores.set(k, v); o.st.open = w.st.open; return o; };
+const NAV = { mode: "navigate", destination: "document" };
+const from = clientId => [{}, undefined, { clientId }];
+/** V1 with one page open («p1») that has read lazy.js, then a deploy. */
+const opened = async () => {
+  const w = mondo({ ...V1 }, manOf("abc", V1, "c1"));
+  w.st.open = [client("p1")];
+  await w.get("", NAV, undefined, { resultingClientId: "p1" });
+  assert.equal(await (await w.get("static/lazy.js", ...from("p1"))).text(), "lazy()");
+  deploy(w);
+  return w;
+};
+{ // the open page gets its own files after the deploy: from the worker that knows of it, from the same one started again, and from the newer one
+  const w = await opened();
+  await w.get("", NAV, undefined, { resultingClientId: "p2" });        // a second tab: the newer page, and the worker is stale from here on
+  w.st.open.push(client("p2"));
+  for (const [name, x] of [["stale", w], ["started again", next(w, false)], ["newer", next(w, true)]]) {
+    assert.equal(await (await x.get("static/lazy.js", ...from("p1"))).text(), "lazy()", name + ": the page of V1 keeps V1");
+    assert.equal(await (await x.get("static/lazy.js", ...from("p2"))).text(), "lazy() v2", name + ": the page of V2 gets V2");
+    assert.deepEqual(w.st.open.map(c => c.told.length), [0, 0], name + ": nothing to say");
+  }
+}
+{ // a file the open page had not read yet: unchanged, it comes from the network and is checked; changed, the page gets the newer one and is told
+  const w = await opened(), x = next(w, true);
+  assert.equal(await (await x.get("static/app.js", ...from("p1"))).text(), "app()");
+  assert.deepEqual(w.st.open[0].told, []);
+  assert.ok(await (await x.ctx.caches.open("mzlab-app-abc")).match(O + "static/app.js"), "kept with the version of the page");
+  assert.equal(await (await x.get("static/late.js", ...from("p1"))).text(), "late() v2");
+  assert.deepEqual(w.st.open[0].told, ["sw-old"]);
+  assert.equal(await (await x.ctx.caches.open("mzlab-app-abc")).match(O + "static/late.js"), undefined, "never stored as a file of V1");
+}
+{ // the workers of the page, and a page inside the page, are of its version; so is a worker made from a blob, which no request announces
+  const w = await opened();
+  await w.get("static/app.js", ...from("p1"));
+  const x = next(w, true);
+  await x.get("static/app.js", { destination: "worker" }, undefined, { clientId: "p1", resultingClientId: "w1" });
+  await x.get("static/app.js", { mode: "navigate", destination: "iframe" }, undefined, { clientId: "p1", resultingClientId: "f1" });
+  x.st.open.push(client("w1", "worker"), client("f1"), client("blob", "worker"));
+  for (const id of ["w1", "f1", "blob", "still loading"]) assert.equal(await (await next(x, true).get("static/lazy.js", ...from(id))).text(), "lazy()", id);
+}
+{ // the earlier cache stays while a page of its version is open, and goes once it is closed
+  const fill = async x => { x.listeners.install(x.ev()); x.timers[0](); for (let i = 0; i < 200 && !await x.ctx.caches.match(O + ".fill-done", { cacheName: "mzlab-app-zzz" }); i++) await new Promise(r => setTimeout(r, 10)); await new Promise(r => setTimeout(r, 50)); };
+  const w = await opened(), x = next(w, true);
+  await fill(x);
+  assert.ok(x.stores.has("mzlab-app-abc"), "a page of V1 is open");
+  w.st.open.length = 0;
+  const y = next(x, true);
+  await fill(y);
+  assert.ok(!y.stores.has("mzlab-app-abc"), "closed: its cache goes");
+}
+{ // a page loaded without the worker (Shift+reload, first visit) says its commit: it gets its version and this worker
+  const w = await opened(), say = async (x, c, commit) => { const e = { data: { op: "sw-page", commit }, source: c, ...x.ev() }; x.listeners.message(e); await Promise.all(e.later); };
+  const p3 = client("p3"); w.st.open.push(p3);
+  const x = next(w, true);
+  await say(x, p3, "c1");
+  assert.equal(x.st.claims, 1);
+  assert.equal(await (await x.get("static/lazy.js", ...from("p3"))).text(), "lazy()");
+  await say(x, w.st.open[0], "c2");
+  assert.equal(await (await x.get("static/lazy.js", ...from("p1"))).text(), "lazy()", "a version already known does not change");
+}
+{ // on a reload WebKit asks with its own If-None-Match, so the answer is a bare 304: the file is asked again by address, and the page gets a 200 with its body
+  for (const known of [true, false]) {
+    const w = mondo({ ...FILES, "static/app.js": "older()" }, known ? manifest() : JSON.stringify({ app: "abc", files: {} })), base = w.ctx.fetch, asked = [];
+    w.ctx.fetch = async (r, init) => {
+      const byAddress = typeof r === "string";
+      if (!/app\.js$/.test(byAddress ? r : r.url)) return base(r, init);
+      asked.push(byAddress ? init.cache : 304);
+      if (byAddress) return base(r, init);
+      const raw = new Response("", { status: 200 });
+      return new Proxy(raw, { get: (o, k) => k === "status" ? 304 : typeof o[k] === "function" ? o[k].bind(o) : o[k] });      // a 304 with a body, which only a browser can make
+    };
+    const res = await w.get("static/app.js");
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "older()");
+    assert.deepEqual(asked, known ? [304, "reload", 304, "reload"] : [304, "reload"]);
+  }
 }
 console.log("sw_cache_node ok");

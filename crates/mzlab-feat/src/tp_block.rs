@@ -14,6 +14,18 @@ pub const ST_ISF: u8 = 2;
 pub const ST_UNEXPLAINED: u8 = 3;
 pub const ST_PARENT: u8 = 4;
 
+/// The word of a status, in `attrib/1` and in the CSV of the table.
+pub fn status_word(code: u8) -> &'static str {
+    match code {
+        ST_TP => "tp",
+        ST_CONTROL => "control",
+        ST_ISF => "in-source fragment",
+        ST_UNEXPLAINED => "unexplained",
+        ST_PARENT => "parent",
+        _ => "none",
+    }
+}
+
 /// Notes of a row (`TpBlock::notes`, bits).
 pub const NOTE_T0_PRESENT: u8 = 1;
 pub const NOTE_ISF_COELUTES: u8 = 2;
@@ -33,6 +45,8 @@ pub const VIA_IMPORTED: u8 = 4;
 pub const VIA_MS2: u8 = 8;
 /// An arc of the network of mass differences (`rete`) explains the row.
 pub const VIA_NETWORK: u8 = 16;
+/// The formula of the row, found from its mass inside the elements of the parent, reaches the score asked for (`tp::score`).
+pub const VIA_FORMULA: u8 = 32;
 
 /// Kinship with the parent (`TpBlock::kinship`).
 pub const KIN_NONE: u8 = 0;
@@ -151,4 +165,29 @@ pub struct FitCandidate {
     pub ms2_explained: Option<f64>,
     pub isotope_fit: Option<f64>,
     pub total: f64,
+    /// The score of the product and its parts (`tp::score`), when the rows were ranked.
+    pub ranked: Option<Ranked>,
+}
+
+/// How much a formula looks like a product of the parent, and what says so (`tp::score`). A part is `None` when nothing could be measured.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Ranked {
+    pub score: f64,
+    /// Bonds of the parent to cut for the nearest piece with the same heavy atoms (0 = the whole skeleton); `None` = no such piece within two cuts, or
+    /// no structure given.
+    pub cuts: Option<u8>,
+    /// Oxygens and hydrogens of the formula minus those of that piece.
+    pub d_o: i32,
+    pub d_h: i32,
+    /// Share of the MS2 of the row with the same m/z as a fragment of the parent, and with the same neutral loss.
+    pub shared: Option<f64>,
+    pub losses: Option<f64>,
+    /// Share of the MS2 of the row that sub-formulas of the candidate explain.
+    pub explained: Option<f64>,
+    /// Observed M+1/M over the one of the formula.
+    pub m1: Option<f64>,
+    /// Shape quality of the peak of the row, 0 to 1 (`quality.rs`); `None` when it was not measured.
+    pub shape: Option<f64>,
+    /// Group added whole to the rest of the formula before the comparison with the parent (`glucuronide`, `sulfate`, ...), when the formula needed one.
+    pub group: Option<String>,
 }

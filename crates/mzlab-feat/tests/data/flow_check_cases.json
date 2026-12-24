@@ -42,7 +42,7 @@
             "polarity": 1
           },
           "preset": "hr",
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "al",
@@ -87,7 +87,7 @@
     "expect": [
       "a||err.flow.step.unknown|step=spectra.nothing",
       "b||err.flow.instance.duplicate|",
-      "b||err.flow.step.version|step=features.detect,version=7,available=2"
+      "b||err.flow.step.version|step=features.detect,version=7,available=3"
     ],
     "name": "unknown step, wrong version and a duplicated id",
     "plan": {
@@ -207,7 +207,7 @@
             "polarity": 1
           },
           "preset": "hr",
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "al",
@@ -225,7 +225,7 @@
               "al.table"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         }
       ]
     }
@@ -357,7 +357,7 @@
             "nope": 1,
             "polarity": 7
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "algorithm": "threshold",
@@ -365,7 +365,7 @@
           "in": {
             "index": "file:a.mzML"
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "algorithm": "wavelets",
@@ -373,7 +373,7 @@
           "in": {
             "index": "file:a.mzML"
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "d4",
@@ -381,7 +381,7 @@
             "index": "file:a.mzML"
           },
           "preset": "medium",
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         }
       ]
     }
@@ -424,7 +424,7 @@
             ],
             "snr": 10
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "algorithm": "masstrace",
@@ -438,7 +438,7 @@
             "min_points": 2.5,
             "snr": 3
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         }
       ]
     }
@@ -478,7 +478,7 @@
               "gone.index"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "de2",
@@ -487,7 +487,7 @@
               "ix.nothing"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         }
       ]
     }
@@ -607,7 +607,7 @@
               "file:x"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         }
       ]
     }
@@ -721,7 +721,7 @@
               "file:a.mzidx"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "al",
@@ -837,7 +837,7 @@
               "file:a.mzidx"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "al",
@@ -890,7 +890,7 @@
               "file:a.mzidx"
             ]
           },
-          "step": "features.detect@2"
+          "step": "features.detect@3"
         },
         {
           "id": "al",

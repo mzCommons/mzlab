@@ -163,3 +163,77 @@ fn a_reviewed_ms2_action_becomes_an_inclusion_list() {
     );
     assert_eq!(run(&["flow", "report", &result, "--inclusion"]).code, 2);
 }
+
+/// `flow report RUNDIR --sheet BOOK.xlsx` writes the workbook of the engine for that run, with the defaults of this build's step registry.
+#[test]
+fn the_sheet_of_a_run_folder_is_the_workbook_of_the_engine() {
+    let dir = crate::flow_ident_tests::fixture("foglio");
+    let text = report(&dir);
+    let (work, book) = (dir.join("work"), dir.join("m.xlsx"));
+    let (w, b) = (work.to_str().unwrap(), book.to_str().unwrap());
+    let run = |a: &[&str]| crate::execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let o = run(&["flow", "report", w, "--sheet", b]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stdout.is_empty());
+    let registry = mzlab_core::step::json::registry_json(&crate::flow::steps());
+    let reg = Some(registry.as_bytes());
+    let want =
+        mzlab_feat::methods::sheets::methods_workbook(text.as_bytes(), None, reg, None).unwrap();
+    assert_eq!(std::fs::read(&book).unwrap(), want);
+    // the same sheets as JSON, on stdout
+    let o = run(&["flow", "report", w, "--tables"]);
+    let want =
+        mzlab_feat::methods::sheets::methods_tables(text.as_bytes(), None, reg, None).unwrap();
+    assert_eq!(
+        (o.code, String::from_utf8(o.stdout).unwrap()),
+        (0, want + "\n")
+    );
+    // the record of a real run names steps of this registry, so every parameter row knows where its value comes from
+    let sheets =
+        mzlab_feat::methods::sheets::methods_sheets(text.as_bytes(), None, reg, None).unwrap();
+    let sources: Vec<String> = sheets[0]
+        .rows
+        .iter()
+        .skip(1)
+        .map(|r| match &r[10] {
+            mzlab_core::xlsx::Cell::Word(s) => s.clone(),
+            _ => String::new(),
+        })
+        .collect();
+    assert!(!sources.is_empty(), "no parameter row");
+    assert!(
+        sources.iter().all(|s| !s.is_empty()),
+        "a parameter with no source: {sources:?}"
+    );
+    assert!(
+        sources.iter().any(|s| s == "default"),
+        "no default value: {sources:?}"
+    );
+    // the workbook is the run folder alone, and names its own file
+    for a in [
+        &["flow", "report", w, "--sheet", b, "--inputs"][..],
+        &["flow", "report", w, "--sheet", b, "--out", b],
+        &["flow", "report", w, "--samples", b],
+        &["flow", "report", w, "--sheet"],
+        &["flow", "report", w, "--sheet", b, "--tables"],
+        &["flow", "report", w, "--tables", "--inputs"],
+    ] {
+        assert_eq!(run(a).code, 2, "{a:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The table that carries the products is the one of the step `tp.link`: the workbook finds it by the instance of that step, and a run without
+/// it has no product sheet at all.
+#[test]
+fn the_products_of_the_workbook_come_from_the_table_of_the_link_step() {
+    let with = r#"{"schema":"run-report/2","steps":[
+      {"instance":"det","step":"features.detect@3"},{"instance":"lnk","step":"tp.link@2"},{"instance":"pil","step":"tp.pillars@1"}]}"#;
+    assert_eq!(crate::flow_report::linked(with).as_deref(), Some("lnk"));
+    let without =
+        r#"{"schema":"run-report/2","steps":[{"instance":"det","step":"features.detect@3"}]}"#;
+    assert_eq!(crate::flow_report::linked(without), None);
+    // a record that is not a run report at all, and one whose steps are not an array: no table, no sheet, no error
+    assert_eq!(crate::flow_report::linked("{}"), None);
+    assert_eq!(crate::flow_report::linked("not json"), None);
+}

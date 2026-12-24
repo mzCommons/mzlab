@@ -25,7 +25,7 @@ def mount(page, prefix, files):
     page.add_script_tag(content=WORKER)
     page.evaluate("""([answer, doc, files, places]) => { window.answer = answer; window.places = places; window.calls = []; QTOOLS.ctx ??= {base: location.href};
       E.files = files.map((file, i) => ({file, k: i + 1, vis: true})); E.panels = [];
-      window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
+      window.setView = () => {}; window.reveal = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.file]); E.panels.push({_a: true}); };
       window.ricGoRt = rt => calls.push(["rt", rt]);
       const host = document.createElement("div"), area = document.createElement("div");
@@ -180,19 +180,19 @@ def run(browser, width, height, theme, contrast):
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], unexpected, "")
     area = mount(page, "", ["s1.mzML", "w1.mzML", "qc2.mzML"])
-    expect(area.get_by_role("heading", name="Batch quality · Partial evidence")).to_be_visible()
+    expect(area.get_by_role("heading", name="Batch quality: Partial evidence")).to_be_visible()
     check_quality(area)
     check_blank(area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     area = mount(page, "studies_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
-    expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
+    expect(area.get_by_role("heading", name="Method agreement: Partial evidence")).to_be_visible()
     check_samples(area)
     check_studies(area)
     area = mount(page, "joined_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
-    expect(area.get_by_role("heading", name="Method agreement · Partial evidence")).to_be_visible()
+    expect(area.get_by_role("heading", name="Method agreement: Partial evidence")).to_be_visible()
     check_joined(area)
     area = mount(page, "counts_", ["v1.mzML", "v2.mzML", "v3.mzML", "v4.mzML"])
-    expect(area.get_by_role("heading", name="Mixtures · Partial evidence")).to_be_visible()
+    expect(area.get_by_role("heading", name="Mixtures: Partial evidence")).to_be_visible()
     check_counts(area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_no_targets(page)

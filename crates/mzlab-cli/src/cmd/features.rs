@@ -20,8 +20,11 @@ mod table_long_cmd;
 mod table_mobility_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
+#[path = "../table_products_cmd.rs"]
+mod table_products_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
+pub(crate) use table_products_cmd::answer as products_answer;
 pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;
@@ -136,15 +139,53 @@ fn expand(a: &Args) -> mzlab_core::error::Result<(Vec<PathBuf>, Vec<String>, Str
                 crate::sample_select::members::first_sample_note(f, "note.features.firstSample")
             })
             .collect();
-        return Ok((a.files.clone(), vec![String::new(); a.files.len()], notes));
+        return Ok(twins(
+            a.files.clone(),
+            vec![String::new(); a.files.len()],
+            notes,
+        ));
     };
     let m = crate::sample_select::members::expand(&a.files, want)?;
     let notes = crate::sample_select::members::notes(&m);
-    Ok((
+    Ok(twins(
         m.iter().map(|x| x.path.clone()).collect(),
         m.into_iter().map(|x| x.label).collect(),
         notes,
     ))
+}
+
+/// Files of one name in different folders: every later one gets a label with its folder (`members::told_apart`) and a note, so no two columns share a name.
+fn twins(
+    files: Vec<PathBuf>,
+    mut labels: Vec<String>,
+    mut notes: String,
+) -> (Vec<PathBuf>, Vec<String>, String) {
+    let named: Vec<String> = files
+        .iter()
+        .zip(&labels)
+        .map(|(f, l)| match crate::flow_set::split_sample(l) {
+            (column, Some(_)) => column.to_string(),
+            _ => f
+                .file_name()
+                .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+        })
+        .collect();
+    let apart = crate::sample_select::members::told_apart(&files, named.clone());
+    for (k, (new, old)) in apart.into_iter().zip(named).enumerate() {
+        if new == old || !labels[k].is_empty() {
+            continue;
+        }
+        let said = crate::convert::Notice {
+            key: "note.features.columnTwin",
+            params: vec![
+                ("column", new.clone()),
+                ("file", files[k].display().to_string()),
+            ],
+        };
+        notes += &format!("note: {}\n", crate::error_text::warning(&said));
+        labels[k] = new;
+    }
+    (files, labels, notes)
 }
 
 /// `params` (the JSON text of the recipe, empty for the defaults) with the string key `key` set to `mode` (`--centroid`, `--mz-offset`).
@@ -177,7 +218,7 @@ fn notes_target(a: &Args) -> Option<PathBuf> {
 
 /// The notes of the series (`features-notes/1`, kept in `tmp` next to the first index) are copied to `--notes` or beside `--out`; with neither they
 /// stay on stderr.
-fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String> {
+fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), Outcome> {
     let Some(to) = notes_target(a) else {
         return Ok(());
     };
@@ -185,7 +226,7 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
     match std::fs::read(tmp.join("0.notes.json")).and_then(|b| crate::emit::write_whole(&to, &b)) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("{}: {e}", to.display())),
+        Err(e) => Err(out_failure(&to, &e)),
     }
 }
 
@@ -241,8 +282,8 @@ fn run(args: Vec<String>) -> Outcome {
         plan.stderr += &said;
         return plan;
     }
-    if let Err(e) = notes {
-        return Outcome::fail(&e);
+    if let Err(o) = notes {
+        return o;
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
     if csv.lines().nth(1).is_none() {
@@ -323,7 +364,7 @@ table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
 table_mobility_cmd::ENTRY,
 table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
-table_long_cmd::ENTRY,
+table_long_cmd::ENTRY, table_products_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",

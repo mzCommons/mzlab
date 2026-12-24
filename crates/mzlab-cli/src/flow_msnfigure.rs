@@ -1,5 +1,5 @@
 //! The native executor of `msn.figure@1`: the figure of the fragmentation graph `msn-graph/1` of `spectra.msn_graph` as an SVG, a stand-alone HTML or a PNG,
-//! the same bytes as `mzlab-cli msn figure` and, for svg and html, as the `.wasm` `msnfigura` of the browser. It is a step of its own, after the
+//! the same bytes as `mzlab-cli msn figure` and, for svg and html, as the `.wasm` `msngrafo` of the browser. It is a step of its own, after the
 //! graph: the figure needs only the graph (the raw file is not read again), and a Flow output holds one file, so each format is one run of the step
 //! (`--set figure.format=html`).
 
@@ -29,7 +29,7 @@ pub fn figure_step() -> Step {
                 .doc("tree: columns by MS level; radial: the precursor in the centre, one ring per step of the best path (the HTML has both and opens on this one)"),
         ],
         runs_in: RunsIn {
-            wasm: Some("msnfigura"),
+            wasm: Some("msngrafo"),
             wasm_ceiling_bytes: Some(512_000),
             native: true,
         },
@@ -37,7 +37,7 @@ pub fn figure_step() -> Step {
         ..Step::core(
             "msn.figure",
             "MSn graph as a figure",
-            "Draws the fragmentation graph as an SVG, a stand-alone HTML or a PNG: ions with m/z, relative intensity, MS levels and the proposed formulas, arrows for the neutral losses. The formulas are candidates of the graph, not identifications.",
+            "Draws the fragmentation graph as an SVG, a stand-alone HTML or a PNG: ions with m/z, relative intensity, MS levels and the proposed formulas, arrows for the neutral losses.",
         )
     }
 }
@@ -56,7 +56,7 @@ fn figure_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         param(job, "format").unwrap_or("svg"),
         param(job, "view").unwrap_or("tree"),
     );
-    // png is rasterized here (resvg, feature `png`); svg and html are the text the `.wasm` `msnfigura` writes too
+    // png is rasterized here (resvg, feature `png`); svg and html are the text the `.wasm` `msngrafo` writes too
     let bytes = if format == "png" {
         let text = String::from_utf8(graph).map_err(|_| Error::new("err.msnfigura.bad"))?;
         let view = View::from_name(view).ok_or_else(|| bad_param("view", view))?;

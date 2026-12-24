@@ -100,11 +100,11 @@ fn set_own_floors(
     if idxs.len() < 2 || !recipe.detect.axis.is_da() || recipe.floor_basis.is_none() {
         return Ok(());
     }
-    let floors = idxs
+    let own = idxs
         .iter()
-        .map(|p| Ok(own_recipe(params, &mut open(p)?, recipe)?.fill.floor))
-        .collect::<Result<Vec<f64>>>()?;
-    recipe.screen.set_file_floors(floors);
+        .map(|p| Ok(own_recipe(params, &mut open(p)?, recipe)?.into_owned()))
+        .collect::<Result<Vec<_>>>()?;
+    recipe.screen.set_file_levels(own);
     Ok(())
 }
 
@@ -190,6 +190,8 @@ fn index_one(files: &[PathBuf], labels: &[String], idxs: &[PathBuf], k: usize) -
             mzlab_core::budget_auto::native_index_budget(),
         )
     })
+    // the files of a series are read side by side: the last progress line is not the one that failed
+    .map_err(|e| crate::error_text::of_file(e, shown(files, labels, k)))
 }
 
 fn detect_one(

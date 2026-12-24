@@ -48,7 +48,7 @@ def sections(pg):
 r = Run(port=8932, wd="/tmp/wdstat")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
+        pg = r.page(p, qaqc=True)
         load(pg, [D / "S_t0.mzML", D / "S_t30.mzML", D / "S_t60.mzML", D / "Blank_1.mzML"], 4)
         def lr_sections():
             assert pg.locator("#stbar [data-cmd=stat]").count() == 0 and pg.locator("#np-stat").count() == 0, "no button for it"
@@ -134,7 +134,7 @@ finally:
 r2 = Run(port=8933, wd="/tmp/wdstathr")
 try:
     with sync_playwright() as p:
-        pg = r2.page(p)
+        pg = r2.page(p, qaqc=True)
         load(pg, sorted(HRD.glob("*.mzML")), 4)
         def hr_profile():
             assert pg.evaluate("BANCO.on()"), "high resolution"
@@ -191,7 +191,7 @@ finally:
 r3 = Run(port=8934, wd="/tmp/wdstatpca")
 try:
     with sync_playwright() as p:
-        pg = r3.page(p)
+        pg = r3.page(p, qaqc=True)
         load(pg, sorted(PCD.glob("*.mzML")), 9)
         drawer(pg, "stat"); pg.wait_for_selector("#feat-list")
         def pca_table():
@@ -243,6 +243,16 @@ try:
             pg.select_option("#pca-sc", "auto"); assert pg.is_visible("#pca-scnote"), "the note on auto scaling"
             pg.click("#pca-go"); pg.wait_for_function("PCA.result.r.scaling==='auto'", timeout=30000)
         step("HR: the «?» explains the arch effect; auto scaling carries its warning", pca_help)
+        def new_table():
+            new = "TABELLA.fromText('row ID,row m/z,row retention time,' + SAMPLES.files()[0].file + ' Peak area\\n1,200.1,3,1000')"
+            need = pg.evaluate("[I18N.t('blank.err.table'), I18N.t('pca.needtable')]"); shown = lambda: pg.evaluate("['blank', 'pca'].map(s => document.querySelector(`details.stat-sec[data-s=${s}]`).textContent)")
+            assert pg.locator("#blank-kept, #pca-scores").count() == 2, "the two sections hold the results of the table before"
+            pg.evaluate(new)
+            assert pg.locator("#blank-kept, #blank-disc, #pca-scores").count() == 0, "results of the old table under the new one"
+            pg.evaluate("document.querySelector('#feat-clear').click()"); assert all(n in t for n, t in zip(need, shown())), "no table: both sections say so"
+            pg.evaluate(new)
+            assert not any(n in t for n, t in zip(need, shown())), "a table is loaded and a section still asks for it"
+        step("HR: another table clears the lists and the PCA of the old one, and the sections ask for a table only without one", new_table)
 finally:
     r3.close()
 for s in steps: print(s)

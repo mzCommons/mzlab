@@ -2,6 +2,8 @@
 //! its parameters) with the version of the step, and the text starts with the version of mzLab. It states only what was set, never a result. Bytes in, text out: `flow run` (`mzlab-cli`) and
 //! the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same Markdown bytes.
 
+pub mod results;
+pub mod sheets;
 mod templates;
 
 use mzlab_core::error::{Error, Result};
@@ -231,7 +233,12 @@ fn sentence(s: &Step) -> String {
             out.push(' ');
             out.push_str(&fill(t, s));
         }
+        let foot = value_of(s, "area_base") == "foot";
         match value_of(s, "area_from").as_str() {
+            _ if foot => {
+                out.push(' ');
+                out.push_str(templates::AREA_FOOT);
+            }
             "window" => {
                 out.push(' ');
                 out.push_str(templates::AREA_WINDOW);

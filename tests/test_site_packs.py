@@ -1,4 +1,4 @@
-"""The packs of the offline copy: tools/site_packs.py writes them, tools/build_site.py seals them, mzlab/web/sw.js fills an empty cache from them (docs/agenti/service-worker.md)."""
+"""The packs of the offline copy: tools/site_packs.py writes them, tools/build_site.py seals them, mzlab/web/sw-packs.js fills an empty cache from them (docs/agenti/service-worker.md)."""
 import hashlib
 import json
 import re
@@ -52,7 +52,7 @@ def test_groups_keep_a_pack_small_and_leave_out_what_the_page_already_has():
 
 
 def test_the_worker_can_name_every_type_of_a_pack():
-    sw = (ROOT / "mzlab" / "web" / "sw.js").read_text(encoding="utf-8")
+    sw = (ROOT / "mzlab" / "web" / "sw-packs.js").read_text(encoding="utf-8")
     mime = re.search(r"const MIME = \{(.*?)\};", sw).group(1)
     assert set(re.findall(r"(\w+): \"", mime)) == {t[1:] for t in (*site_packs.TEXT, ".wasm")}
 
@@ -75,6 +75,22 @@ def test_seal_writes_packs_that_hold_the_files_of_the_manifest(tmp_path):
         assert at == len(raw)
     build_site.write_manifest(out, "x")
     assert not [p for p in read(out, "manifest.json")["files"] if p.startswith(site_packs.DIR)], "the desktop app never downloads them"
+
+
+@pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
+def test_the_drawing_editor_has_its_own_packs_with_the_hashes_of_its_files(tmp_path):
+    out, files = site(tmp_path), {"index.html": b"<k>", "assets/a.js": b"k()", "assets/w.wasm": b"\0asm w", "LICENSE.txt": b"text"}
+    for rel, body in files.items():
+        (out / site_packs.DRAW / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / site_packs.DRAW / rel).write_bytes(body)
+    build_site.seal_sw(out, packs=True)
+    draw = json.loads((out / site_packs.DIR / "draw.json").read_text(encoding="utf-8"))
+    assert [[p.removeprefix(site_packs.DRAW) for p, _ in pk["files"]] for pk in draw["packs"]] == [["index.html", "assets/a.js"], ["assets/w.wasm"]], "text first"
+    assert draw["sums"] == {site_packs.DRAW + p: hashlib.sha256(b).hexdigest() for p, b in files.items() if p != "LICENSE.txt"}
+    raw = [subprocess.run(["zstd", "-dc"], input=(out / pk["file"]).read_bytes(), capture_output=True, check=True).stdout for pk in draw["packs"]]
+    assert raw == [b"<k>k()", b"\0asm w"]
+    index = json.loads((out / site_packs.DIR / "index.json").read_text(encoding="utf-8"))
+    assert not [p for pk in index for p, _ in pk["files"] if p.startswith(site_packs.DRAW)], "not in the copy of the program"
 
 
 def test_the_sources_of_the_texts_stay_out_of_the_offline_copy_and_a_site_without_packs_says_nothing(tmp_path, monkeypatch):

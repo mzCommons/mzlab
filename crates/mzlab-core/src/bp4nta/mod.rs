@@ -1,7 +1,7 @@
 //! The BP4NTA reporting sheet (`bp4nta/1`) of a run: the categories of the Non-Targeted Analysis Study Reporting Tool (Peter et al., Anal. Chem. 2021,
 //! 93, 13870), each field filled from the `mzrun/2` record, from the chemist's notes, or listed as missing; with a `pfas/1` document, the PFAS
 //! confidence level of every feature (Charbonnet et al., Environ. Sci. Technol. Lett. 2022, 9, 473) beside its Schymanski level.
-//! One text for the CLI (`flow bp4nta`), the app (the same native code) and the site (`.wasm` `flowstat`), byte for byte.
+//! One text for the CLI (`flow bp4nta`), the app (the same native code) and the site (`.wasm` `flowtab`), byte for byte.
 
 mod fields;
 mod pfas_level;

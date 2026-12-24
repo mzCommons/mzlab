@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js, axe_path; PORT = free_port()
-from lib_flow import add_step
+from lib_flow import add_step, place_step
 TAB = '#nav button[data-v="flow"]'
 steps = []
 def step(name, fn):
@@ -77,7 +77,7 @@ try:
             pg.click("#flx-run")
             wait_for_js(pg, "document.querySelector('#flx-run').getAttribute('aria-busy') === 'true'")
             assert pg.locator(".fl-add").first.is_enabled(), "the rest of the bar stays usable"
-            pg.click('.fl-add[data-add="identify"]'); pg.wait_for_selector(".flx-pop button", timeout=10000); pg.keyboard.press("Escape")
+            pg.click('.fl-add[data-add="identify"]'); pg.wait_for_selector(".flx-pick-row", timeout=10000); pg.keyboard.press("Escape")
         step("a click that needs a late module waits on that button only (aria-busy), the rest stays usable", late_busy)
         def late_arrives():
             release("late"); release("wasm")
@@ -85,7 +85,7 @@ try:
             wait_for_js(pg, "document.querySelector('#flx-run').getAttribute('aria-busy') !== 'true' && !!document.querySelector('.fl-cli')", 30000)
         step("once the late modules arrive the waiting Run proceeds (the command box opens)", late_arrives)
         def works():
-            add_step(pg, "Confidence level")
+            add_step(pg, "Molecular formulas"); place_step(pg, "annot.level")
             pg.click('.fln:has-text("Confidence level")')
             wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Confidence level'")
             assert pg.locator('.fl-insp input[type=file][webkitdirectory]').count() == 1
@@ -108,7 +108,7 @@ try:
             # the Flow page keeps the same edits as `--set` lines: a number is a line, an empty field takes the line away
             lines = pg.evaluate("""async value => {
               await TPLAZY.load("flow-button.js", "flow-button-steps.js");
-              const step = FLOW.current.reg.steps.find(s => s.id === "features.detect"), sets = new Map(), out = [], bare = { id: "det", step: "features.detect@2" };
+              const step = FLOW.current.reg.steps.find(s => s.id === "features.detect"), sets = new Map(), out = [], bare = { id: "det", step: "features.detect@3" };
               for (const [was, now] of [[bare, { ...bare, params: { floor: value } }], [{ ...bare, params: { floor: value } }, bare]]) { QTOOLS.guided.steps.record(FLOW, step, was, now, sets); out.push([...sets].join()); }
               return out; }""", 20000)
             assert lines == ["det.floor,20000", ""], lines

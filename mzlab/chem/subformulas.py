@@ -8,6 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..i18n import UserError
+from ..peaks import levels, shown
 from .elements import MASS, fmt, parse_formula
 
 ELECTRON = 0.00054858
@@ -86,10 +87,10 @@ def measure(table, f: dict, subs: list[tuple[str, float]], ppm: float, max_rows:
         w = table.inten[sl].astype(float)
         err = float((np.average(table.mz[sl].astype(float), weights=w) - mzs[i]) / mzs[i] * 1e6) if w.sum() > 0 else None
         rows.append({"formula": subs[i][0], "mz": round(float(mzs[i]), 5), "ppm": None if err is None else round(err, 2),
-                     "int": round(float(y[apex]), 1), "rt": round(float(table.rt[apex]), 4),
+                     "int": shown(y[apex]), "rt": round(float(table.rt[apex]), 4),
                      "r": None if i == full_i else (None if (r := pearson(y, full)) is None else round(r, 3))})
     idx = np.flatnonzero(used)
     comb = np.bincount(table.pos[idx], weights=table.inten[idx], minlength=n) if len(idx) else np.zeros(n)
     rows.sort(key=lambda r: -r["int"])
-    return {"rt": [round(float(v), 4) for v in table.rt], "y": [round(float(v), 1) for v in comb],
-            "full": [round(float(v), 1) for v in full], "n_sub": len(subs), "n_hit": len(rows), "rows": rows[:max_rows]}
+    return {"rt": [round(float(v), 4) for v in table.rt], "y": levels(comb),
+            "full": levels(full), "n_sub": len(subs), "n_hit": len(rows), "rows": rows[:max_rows]}

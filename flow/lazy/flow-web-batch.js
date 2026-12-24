@@ -8,6 +8,7 @@
 //   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
+//   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
 //   F.batch.running()
 // request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
 // `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
@@ -21,7 +22,7 @@
   const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   /** the request of the last start, the session of the group that runs and whether Cancel was asked */
   /** @type {any} */ let last = null;
-  /** @type {{ S: any, cancelled: boolean } | null} */ let now = null;
+  /** @type {{ S: any, group?: string, cancelled: boolean } | null} */ let now = null;
 
   /** @type {Promise<any> | null} */ let regP = null;
   /** the registry of the steps the Flow page uses */
@@ -35,25 +36,32 @@
   const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
   /** the role of an item of Data, as the engine calls it; "" when it has none @param {any} i */
   const roleOf = i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i);
-  /** what the name of each file says, asked once */
-  const NAMED = /** @type {Map<string, string>} */ (new Map());
+  /** the role and the minutes the name of each file says by itself, asked once. Without the other names: the files that are left can be too few to show a series */
+  const NAMED = /** @type {Map<string, { role: string, time: number | null }>} */ (new Map());
   /** @param {string[]} names */
   const nameThem = async names => {
     const todo = names.filter(n => !NAMED.has(n));
     if (!todo.length) return;
-    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
-    for (const s of doc?.samples || []) NAMED.set(s.file, roleOf({ ...s, role: s.kind }));
+    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ alone: true, files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
+    for (const s of doc?.samples || []) NAMED.set(s.file, { role: roleOf({ ...s, role: s.kind, time: s.time_min }), time: s.time_min ?? null });
   };
-  /** Gives each file the role set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
+  /** the time of the table for a sample, when it is not the one of its name: minutes, null for none, undefined when there is nothing to say @param {any[]} items @param {number | null} named */
+  const timeOf = (items, named) => {
+    const all = [...new Set(items.filter(i => roleOf(i) === "sample").map(i => i.time ?? null))];
+    return all.length !== 1 || all[0] === named || (all[0] !== null && named !== null && Math.abs(all[0] - named) < 1e-6) ? undefined : all[0];
+  };
+  /** Gives each file the role and the time set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
    * When the table says what the name says, has no role or has two that disagree, the engine reads the name, and tells when it is in doubt. @param {any[]} files @returns {boolean} whether one changed */
   const roles = files => {
     let changed = false;
     for (const f of files) {
-      const all = [...new Set(itemsOf(f.name).map(roleOf))], set = all.filter(r => r && r !== "sample");
-      const said = set.length === 1 ? set[0] : all.length === 1 ? all[0] : "", role = said === NAMED.get(f.name) ? "" : said;
-      if ((f.role || "") === role) continue;
+      const items = itemsOf(f.name), all = [...new Set(items.map(roleOf))], set = all.filter(r => r && r !== "sample"), named = NAMED.get(f.name);
+      const said = set.length === 1 ? set[0] : all.filter(Boolean).length === 1 ? all.filter(Boolean)[0] : "", role = said === named?.role ? "" : said;
+      const time = said === "sample" ? timeOf(items, named?.time ?? null) : undefined;
+      if ((f.role || "") === role && f.time_min === time) continue;
       changed = true;
       if (role) f.role = role; else delete f.role;
+      if (time === undefined) delete f.time_min; else f.time_min = time;
     }
     return changed;
   };
@@ -101,7 +109,7 @@
     return b;
   };
   /** the batch of a request: the groups of the engine @param {any} q */
-  const make = async q => own(await F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
+  const make = async q => own(await F.planWasm.batch(q.files, { preset: q.preset, tp: q.tp, sets: q.sets, unreadable: q.unreadable, steps: JSON.stringify((await registry()).steps), libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes, kind: l.kind })) }), q);
   /** @param {any} b @param {string[]} written */
   const answer = async (b, written) => { const r = await room(), json = b.document(r.mb, r.workers, written.join("\n")); return { json, doc: JSON.parse(json) }; };
 
@@ -214,7 +222,7 @@
         kept.add(name);
       };
       const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
-      me.S = S;
+      me.S = S; me.group = g.id;
       await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
@@ -257,6 +265,17 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
+  /** the strongest signals (`signals/1`, `most` at most) of files of the group that runs, null for a file not read yet @param {string} group @param {string[]} files @param {number} most */
+  const signals = async (group, files, most) => {
+    const x = F.live && F.live.state(), det = now && x && x.S === now.S && now.group === group && x.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
+    if (!det) return [];
+    const p = await kit().getPool();
+    return Promise.all(files.map(async item => {
+      const key = x.keys.get(x.jk({ instance: det.id, item })), path = F.liveJobs.DIR + key + ".mzfeatf";
+      return key && await F.liveJobs.has(p, path) ? kit().ask({ op: "signals", paths: [], stored: [path], most }) : null;
+    }));
+  };
+
   /** the bytes of an output of the last batch @param {string} path under its folder */
   const read = async path => (await kit().getPool()).fs.read(OUT + path);
   /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
@@ -279,5 +298,5 @@
     return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
   };
 
-  F.batch = { libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { signals, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();

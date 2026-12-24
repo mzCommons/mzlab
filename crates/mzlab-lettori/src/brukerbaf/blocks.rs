@@ -83,12 +83,9 @@ pub fn profile(rec: &[u8], id: u32, limits: &Limits) -> Result<Vec<f64>> {
     }
 }
 
-/// The samples that say something, with their indices: those above zero and the zeros beside them. A Q-TOF spectrum is a million samples, nearly all zero, and
-/// between two zeros the profile stays at zero.
+/// The samples that say something, with their indices (`beside_signal`): between two zeros the profile stays at zero.
 pub fn without_gaps(y: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let full = |i: usize| y.get(i).is_some_and(|v| *v != 0.0);
-    (0..y.len())
-        .filter(|&i| full(i) || full(i + 1) || (i > 0 && full(i - 1)))
+    mzlab_core::signal_runs::beside_signal(y)
         .map(|i| (i as f64, y[i]))
         .unzip()
 }

@@ -47,6 +47,25 @@ fn the_centroids_of_an_index_are_those_of_the_centroid_mzml() {
     }
 }
 
+/// A file that says no polarity, or not that of every scan: its unsigned scans are in the sections of both, and each scan keeps its centroids.
+#[test]
+fn a_scan_with_no_polarity_has_its_centroids_too() {
+    let term = r#"<cvParam cvRef="MS" accession="MS:1000130" name="positive scan" value=""/>"#;
+    let src = String::from_utf8(profile_file(40, true)).unwrap();
+    assert_eq!(src.matches(term).count(), 40);
+    let signed = peaks_of(src.as_bytes());
+    assert!(signed.len() >= 40 * 3);
+    assert_eq!(peaks_of(src.replace(term, "").as_bytes()), signed);
+    assert_eq!(peaks_of(src.replacen(term, "", 7).as_bytes()), signed);
+}
+
+fn peaks_of(mzml: &[u8]) -> Vec<(usize, f64, f64)> {
+    let mut ix = index_of(mzml);
+    let made = centroid_index(&mut ix, Over::default()).unwrap().unwrap();
+    let n = made.bytes.len() as u64;
+    peaks(&mut Index::open(made.bytes, n).unwrap())
+}
+
 /// The note says where the width comes from: measured (an estimate, with its proof) or given by the plan (not an estimate).
 #[test]
 fn the_note_tells_a_measured_width_from_a_given_one() {

@@ -15,11 +15,12 @@ export const concOfSample = name => concOf(fileOf(name));
 /** Changes when a concentration of the sample table does. */
 export const concKey = () => files().map(concOf).join("|");
 
-/** The calibration (`NB.qcal`, quancurve.js) names its internal standard and the standards left out by analyte: they follow a new name, unless a row (`names`) still has the old one.
+/** The calibration (`NB.qcal`, quancurve.js) names its internal standards and the standards left out by analyte: they follow a new name, unless a row (`names`) still has the old one.
  * @param {string} old @param {string} nm @param {(string | null)[]} names */
 export function renameInCal(old, nm, names) {
   const q = NB.qcal; if (!q || names.includes(old)) return;
-  NB.qcal = { ...q, istd: q.istd === old ? nm : q.istd, exclude: (q.exclude || []).map((/** @type {any} */ e) => (e.a === old ? { ...e, a: nm } : e)) };
+  const now = (/** @type {any} */ v) => (v === old ? nm : v);
+  NB.qcal = { ...q, istd: now(q.istd), istds: Object.fromEntries(Object.entries(q.istds || {}).map(([a, v]) => [now(a), now(v)])), exclude: (q.exclude || []).map((/** @type {any} */ e) => (e.a === old ? { ...e, a: nm } : e)) };
 }
 
 /** The rows of a CSV with quoted fields, without the `'` the engine puts before a name that starts like a formula (`keep`: with it). @param {string} text @param {boolean} [keep] */

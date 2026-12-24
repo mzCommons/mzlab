@@ -1,10 +1,10 @@
 // @ts-check
 // Flow (administrator mode): the steps of the transformation products that run in this browser. `tp.generate` calls the `hr` .wasm of the site in the page (the registry `hypotheses/3` of a parent
-// is a few milliseconds of work) with the rules of the campaign (regole_tp_3.json) and, for a SMILES, the structure the `grafo` .wasm gives: the same text as the native `flow run`. English only.
+// is a few milliseconds of work) with the rules of the campaign (regole_tp_3.json) and, for a SMILES, the structure the `molkit` .wasm gives: the same text as the native `flow run`. English only.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.pillars", "tp.dig_lr"];
+  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.pillars", "tp.scheme", "tp.dig_lr"];
   /** @type {Promise<any> | null} */ let loaded = null;
   const fail = (/** @type {string} */ key, /** @type {any} */ params = {}) => Object.assign(new Error(key), { key, params });
 
@@ -17,14 +17,14 @@
     return mod;
   };
 
-  /** the `proofs` and `grafo` modules and the rules, loaded once */
+  /** the `proofs` and `molkit` modules and the rules, loaded once */
   const engine = async () => {
     if (loaded) return loaded;
     loaded = (async () => {
       const c = await F.tpCtx("regole_tp_3.json"), man = await (await fetch(new URL("wasm-feat/manifest.json", c.base).href)).json();
       const rules = c.files["regole_tp_3.json"];
       if (!rules || !man.proofs) throw fail("error.featFailed");
-      return { hr: await open(c.base, man.proofs), grafo: man.grafo ? await open(c.base, man.grafo) : null, rules: typeof rules === "string" ? new TextEncoder().encode(rules) : rules };
+      return { hr: await open(c.base, man.proofs), molkit: man.molkit ? await open(c.base, man.molkit) : null, rules: typeof rules === "string" ? new TextEncoder().encode(rules) : rules };
     })().catch(e => { loaded = null; throw e; });
     return loaded;
   };
@@ -37,7 +37,7 @@
     const ref = (F.refs(inst, "parent")[0] || "").replace(/^file:/, ""), text = F.parentText(S, ref);
     if (!text) throw fail("err.flow.tp.parent", { input: ref });
     const e = await engine(), smiles = JSON.parse(e.hr.tp_parent(text)).smiles;
-    return { ...e, text, structure: smiles ? (e.grafo ? e.grafo.analyse(smiles) : (() => { throw fail("error.featFailed"); })()) : "" };
+    return { ...e, text, structure: smiles ? (e.molkit ? e.molkit.analyse(smiles) : (() => { throw fail("error.featFailed"); })()) : "" };
   };
 
   /** the indexes of the series of the live session `x`, in the order of its items (the centroids of a profile file when the plan centroids) @param {any} x @returns {string[]} */
@@ -104,8 +104,8 @@
     return key && await c.p.fs.exists(c.dir + key + ".tp.mzfeat") ? (await F.liveJobs.wholeRead(c.x, F.liveJobs.job({ instance: inst.id }), c.p, [c.dir + key + ".tp.mzfeat"], false))[0] : null;
   };
 
-  /** the text a tp.filter, tp.position, tp.network, tp.review or tp.pillars job asks of the pool (the same Rust as `flow run`): its name and text, or null when an input stays with the computer
-   * @param {{ x: any, p: any, dir: string }} c @param {any} inst */
+  /** the text a tp.filter, tp.position, tp.network, tp.review, tp.pillars or tp.scheme job asks of the pool (the same Rust as `flow run`): its name and text (and its second output, `more`), or null when an input
+   * stays with the computer * @param {{ x: any, p: any, dir: string }} c @param {any} inst */
   const post = async (c, inst) => {
     const S = c.x.S, kind = step(inst), tp = await tpFile(c, inst, "tp");
     if (!tp) return null;
@@ -123,12 +123,22 @@
         const { hr, text, structure } = await parentOf(S, inst), pf = JSON.parse(hr.tp_parent(text));
         m.smiles = pf.smiles; m.formula = pf.formula || (structure && JSON.parse(structure).formula) || "";
       } else if (kind === "tp.pillars") {
-        // `flow_tp_pillars` of the `flowpillars` .wasm; the name is the one `flow run` reads: the file tp.link wrote
+        // `flow_tp_pillars` of the `flowtab` .wasm; the name is the one `flow run` reads: the file tp.link wrote
         const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = sref ? S.samplesJson && S.samplesJson[sref] : "";
         if (samples === undefined || samples === null) return null;
         const rules = G.QTOOLS.ctx.files["regole_tp_3.json"], up = String(F.refs(inst, "tp")[0] || "").split(".")[0];
         const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t;
-        return { name: inst.id + ".json", text: await c.p.ident("flowpillars", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
+        return { name: inst.id + ".json", text: await c.p.ident("flowtab", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
+      } else if (kind === "tp.scheme") {
+        // `flow_tp_scheme` of the `flowtab` .wasm; the network and the levels are texts of earlier steps or files of the plan, asked for only when wired
+        const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t, given = /** @type {Record<string, any>} */ ({});
+        for (const port of ["network", "levels"]) {
+          const t = F.refs(inst, port).length ? await F.webIdent.textOf(c.x, c.p, inst, port) : { text: "" };
+          if (!t) return null;
+          given[port] = enc(t.text);
+        }
+        const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_scheme", { params, tp, ...given, rules: enc(G.QTOOLS.ctx.files["regole_tp_3.json"]) }));
+        return { name: inst.id + ".csv", text: r.csv, more: { port: "figure", name: inst.id + ".svg", text: r.svg } };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");

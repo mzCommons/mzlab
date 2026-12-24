@@ -4,7 +4,7 @@ use crate::error::Result;
 use crate::mzidx_spill::{Parts, Spill};
 
 /// The budget ran out with a scratch file: what is kept goes to it in the order of the scans (the groups merged by scan number), and the next scans follow it.
-#[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the groups just counted; `f32` groups hold widened `f32` values
+#[allow(clippy::indexing_slicing)] // the indexes come from the groups just counted
 pub(super) fn start(groups: &mut [Group], sp: &mut dyn Spill) -> Result<Parts> {
     let mut counts = vec![0u64; NB];
     for g in groups.iter() {
@@ -27,18 +27,21 @@ pub(super) fn start(groups: &mut [Group], sp: &mut dyn Spill) -> Result<Parts> {
         let Some((i, pos)) = best else {
             break;
         };
-        while let Some((mz, it, p)) = groups[i].peak(next[i]) {
-            if p != pos {
-                break;
-            }
-            next[i] += 1;
-            if groups[i].f32 {
-                // the kept values are `f32` widened: narrowing them back is exact
-                parts.push32(sp, mz as f32, it as f32, pos)?;
-            } else {
-                parts.push(sp, mz, it, pos, groups[i].level == 1)?;
-            }
+        let (g, at) = (&groups[i], next[i]);
+        let n = (at..)
+            .take_while(|&j| g.peak(j).is_some_and(|p| p.2 == pos))
+            .count();
+        if g.f32 {
+            parts.push32(sp, (n, pos), &|j| {
+                (g.kept32[at + j].mz, g.kept32[at + j].it)
+            })?;
+        } else {
+            let ms1 = g.level == 1;
+            parts.push(sp, (n, pos, ms1), &|j| {
+                (g.kept[at + j].mz, g.kept[at + j].it)
+            })?;
         }
+        next[i] += n;
     }
     Ok(parts)
 }

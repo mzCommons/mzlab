@@ -49,6 +49,18 @@ fn a_precursor_list_cycling_over_the_run_is_prm_with_or_without_survey() {
     assert_eq!(kind(true, &tied), Some(("PRM", "precursor_list_cycling")));
 }
 
+/// A triple quadrupole that alternates a full scan and the product ions of one ion: no scan was picked from the survey.
+#[test]
+fn one_ion_in_many_scans_is_the_ion_of_the_method() {
+    for tied in [false, true] {
+        let v = cycle(&[512.8, 512.8], 1.0, 30, tied);
+        assert_eq!(kind(tied, &v), Some(("PRM", "precursor_list_cycling")));
+    }
+    // a few scans of one ion tied to a survey can be an excerpt of a DDA run
+    let few = cycle(&[512.8], 1.0, 8, true);
+    assert_eq!(kind(true, &few), Some(("DDA", "tied_to_survey")));
+}
+
 #[test]
 fn a_dda_run_stays_dda_and_untied_scans_stay_ms2() {
     let v: Vec<Scan> = (0..60)
@@ -92,6 +104,16 @@ fn scans_without_windows_have_no_rule() {
         ..Default::default()
     }];
     assert_eq!(kind(true, &v), None);
+    // each after a survey scan, but nothing was picked from it: no DDA
+    let all_ions = Scan {
+        parent: Some(1),
+        ..v[0].clone()
+    };
+    let survey = Scan {
+        level: 1,
+        ..Default::default()
+    };
+    assert_eq!(of_file(&[&survey], &[&all_ions, &all_ions]), (None, false));
 }
 
 #[test]

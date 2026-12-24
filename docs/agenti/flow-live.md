@@ -116,3 +116,10 @@ A per-file step that estimates on each file (`features.detect`: floor, mass defe
 - Values are read after `lrscreen::adjusted` (`run_meta::recipe_adjusted`; `flow run` and the site alike).
 - `flow run --json` and `report.json` carry `by_file`. Detection proofs name "the file it detects"; align and gapfill "the first file of the series" (`run_meta::measured_on`).
 - **One writer per run folder**: `F.liveJobs.guard` (`flow-live-jobs.js`) takes the Web Lock `mzlab-flow-run` (`ifAvailable`) for every run and job of a tab; a second tab gets `err.cli.run.busy` (`path` `mzlab/flow`), as `flow run` on `cache/run.lock`. Outputs go through `.part` then move (`writeFile`, `feat-worker.js`). Proofs: `tests_e2e/e2e_flow_run_lock.py`, `tests/test_flow_run_lock_parity.py`.
+- The scheduler lives in the engine worker (`sched_route.rs`, one per worker). When the page replaces that worker (recycler, cancel, fault) the next call answers `err.flow.sched`: `call` of `flow-live.js` then stops the jobs of the old scheduler, sends `new` again with the plan sent last (`relive`) and repeats the call; OPFS is found again by `plan_key` (FLOW-SCHED-LOST, #7781). Test: `tests_e2e/e2e_flow_lr_template.py`.
+
+## The page of Flow during a run
+
+`flow-button-wait.js` (`U.wait`) shows one bar `#flow-running` (percentage, the step at work with the line of `F.nameOf`, Cancel) and the five cards as a list. The bar stands above the cards and moves to the other pages while the
+user is there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, a long step (`LONG`) counts for four, each group by its files. It never goes back and stops at 99 until the
+results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`). A step without a count moves only the strip of its card. Export is done after the other cards, also when the table is written before the searches end.

@@ -1,5 +1,5 @@
-// Writes the .mzfeat the browser makes for features.mrm: flow_mrm of the flowstat .wasm over the mzML files read by blocks as the page reads them (wasm-bindgen --target nodejs);
-// see tests/test_flowstat_mrm_wasm.py. Prints the warnings. usage: node flowstat_mrm_node.js <flowstat pkg dir> <params json> <out.mzfeat> <file.mzML>...
+// Writes the .mzfeat the browser makes for features.mrm: flow_mrm of the flowtab .wasm over the mzML files read by blocks as the page reads them (wasm-bindgen --target nodejs);
+// see tests/test_flowstat_mrm_wasm.py. Prints the warnings. usage: node flowstat_mrm_node.js <flowtab pkg dir> <params json> <out.mzfeat> <file.mzML>...
 const fs = require("fs");
 const path = require("path");
 const tab = require(path.join(process.argv[2], "mzlab_feat_wasm.js"));

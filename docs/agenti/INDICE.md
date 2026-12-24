@@ -60,7 +60,6 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | Drawing right-click menu (`#ctx`, `disegno-menu.js`, `menuAdd` registry, touch copy/cut/paste `disegno-appunti.js`, "Information…", outside searches, `selection/1`, `link/1`; CDXML/CDX files: routes, `open/1`, RDKit fixtures) | `docs/agenti/drawing-menu.md` |
 | Disegno: unsaved changes (`disegno-pulito.js`, `confirmDiscard`, `beforeunload`, the «not saved» dialog, Tauri window close) | `docs/agenti/drawing-unsaved.md` |
 | Drawing (Ketcher) | `docs/agenti/drawing.md` |
-| ECOSAR by file exchange (`mol ecosar`: input list, result file as `ecosar/1`, `_pred` columns joined to a table, `hypo/ecosar_io.rs`) | `docs/agenti/ecosar.md` |
 | the Italian still left in the repository (counts per area, families to rename in order, what is kept on purpose; `tools/check_english.py`) | `docs/agenti/english-remaining.md` |
 | parameters measured on the data (`mzlab-cli estimate`, `estimate/1`, `estimates.rs`: median over files, `--set` lines with evidence, skipped, left out, choices; `lr_estimate`, `estimate_set`; AU-6 slice 1) | `docs/agenti/estimate.md` |
 | export of all user data: browser storage inventory, ZIP writer (`zip.rs`); chunked exports in OPFS (`dl()`, `export-pezzi.js`, `export-worker.js`, provenance, `export/` cleanup) | `docs/agenti/export-data.md` |
@@ -155,7 +154,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | mzML conformance matrix (variants, `tools/mzml_variants.py` fixtures, known gaps); sweep of 524 public mzML: `docs/studies/MZML_ANY_FILE_STUDY.md` | `docs/agenti/mzml-matrix.md` |
 | `mzrun/2` file (`*.mzrun.json`: record and presets of an analysis, `self_sha256` fingerprint, application rules, schema `docs/schemi/mzrun-2.json`); BP4NTA sheet and PFAS levels (`flow bp4nta`, `bp4nta/1`) | `docs/agenti/mzrun.md` |
 | native reading of `.raw`, `.wiff`, `.D` in the site (samples, OPFS, progress, mzML on request) | `docs/agenti/native-reading.md` |
-| product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason) | `docs/agenti/network.md` |
+| product network (`crates/mzlab-feat/src/network/`, `rete/1`: edges by rule on `tp/2`, steps, coordinates, edge reason); transformation scheme (`tp.scheme`, CSV + SVG) | `docs/agenti/network.md` |
 | derived files (`.mzidx`, `.mzfeat`, `.mzfeatf`) of a newer format than the program: `error.newerFormat`, read-only | `docs/agenti/new-format.md` |
 | builder of the EU and US regulatory lists (`mzlab-cli db normative build`, `crates/mzlab-cli/src/normative/`, `normative/sources.json`, sources, pin, `resolve`, output) | `docs/agenti/normative.md` |
 | hand-typed numeric fields (`campi.js`, `CAMPI.num`, `data-num`, calculators, `campo.*` rejection note, `numIt` without Infinity, `lib_campi.sweep`) | `docs/agenti/number-fields.md` |
@@ -244,7 +243,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | choosing samples of a `.wiff` (or other multi-sample file): listing, `selection::suggest`, `--sample LIST`, the page dialog `wiff-choose.js`, what is not built | `docs/agenti/wiff-sample-choice.md` |
 | other SCIEX instruments, sMRM, PIS/NL, feature `estesi` (area: `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff-variants.md` |
 | `.wiff` + `.wiff.scan` reader (`crates/mzlab-core/src/wiff/`) | `docs/agenti/wiff.md` |
-| writing public text without the marks of AI prose (word lists, patterns, form; from Wikipedia's Signs of AI writing) | `docs/agenti/writing-style.md` |
+| writing public text and interface strings without the marks of AI prose (12 rules, how to replace a defensive caveat with a concrete limit, what never to delete) | `docs/agenti/writing-style.md` |
 | XIC before the index: `readerxic`, `readerxic_par` (`Job`, `Warm`), op `natxic` (site `xic-nativo.js`, app `nat_xic.rs`), «XIC m/z» field of the provisional TIC (`xic-provvisorio.js`), `raw xic` with no index (`rawxic_reader.rs`) | `docs/agenti/xic-before-index.md` |
 | signed offset after the m/z or formula in the "Extract ions" window (`288.2+16`), `split_offset`, `mzlab-cli ion mz`, `err.formula.offset`, `err.formula.mzLow`; "m/z from / to" fields and m/z / RT pairs (`xic-bordi.js`, `ctl.range.order`); `tabNuovo`, `msg.noFiles` | `docs/agenti/xic-discard.md` |
 | `file unzip` / a `.zip` dropped: spectrometry files inside a zip (`zipread.rs`, `.wasm` `zip`, `pick_zip`) | `docs/agenti/zip-open.md` |

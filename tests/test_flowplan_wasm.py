@@ -54,6 +54,7 @@ CASES = [
     (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["det.max_gap=2"], None),
     (["FullScan-0min.mzML", "FullScan-5min.mzML"], "q1", ["flt.min_detected=2", "flt.blank_ratio=3"], None),
     (["HRMS-0min.mzML", "HRMS-10min.mzML"], "hrms", [], "FullScan-0min.mzML"),
+    (["HRMS-0min.mzML", "HRMS-10min.mzML", "FullScan-0min.mzML"], "auto", ["frm.tol_ppm=5"], None),
 ]
 
 
@@ -222,6 +223,24 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_pa
         mine = out / g["id"]
         assert json.loads((mine / "mzflow.json").read_text(encoding="utf-8")) == g["plan"]
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
+
+
+def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, pkg_tp, tmp_path):
+    query, profile = "C10H12N2O2", "metabolism_I_II"
+    want = cli_batch(FULL, "--dry-run", "--tp", query, "--tp-profile", profile)
+    job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": [], "adduct": "", "max": 0, "confirmed": False, "profile": profile}}
+
+    def page(show):
+        f = tmp_path / f"batch-{show or 'doc'}.json"
+        f.write_text(json.dumps({**job, "batch": {**ROOM, "passes": None, **({"show": show} if show else {})}}), encoding="utf-8")
+        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(f)).stdout
+
+    assert page(None) == want
+    out = tmp_path / "plans"
+    cli("flow", "auto", "--json", "--out", str(out), "--tp", query, "--tp-profile", profile, *[str(EX / n) for n in FULL])
+    for g in json.loads(page("groups")):
+        text = (out / g["id"] / "parent.json").read_text(encoding="utf-8")
+        assert g["parent"] == text and json.loads(text)["profile"] == profile
 
 
 def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_cli(pkg, pkg_tp, tmp_path):

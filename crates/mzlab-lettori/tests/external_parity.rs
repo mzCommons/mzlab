@@ -27,6 +27,7 @@ impl Module for ViaSession {
     fn scan(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.scan(self.h, c, k) }
     fn scan_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.scan_extra(self.h, c, k) }
     fn row_extra(&mut self, c: usize, k: usize) -> Result<Vec<u8>> { self.s.row_extra(self.h, c, k) }
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Vec<u8>>> { self.s.scan_profile(self.h, c, k) }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> { self.s.scan_header(self.h, c, k) }
     fn chromatograms(&mut self, c: usize) -> Result<String> { self.s.chromatograms(self.h, c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
@@ -57,6 +58,20 @@ fn rows(l: &mut dyn Reader) -> String {
     mzidx_reader::rows_json(&mut t, &index)
 }
 
+/// The profile points of every scan that keeps them apart from its peaks, as text with the name of the scan.
+fn profiles(l: &mut dyn Reader) -> Vec<Option<String>> {
+    let n = l.index(0).unwrap().len();
+    (0..n)
+        .map(|k| {
+            let s = l.scan_profile(0, k).unwrap()?;
+            Some(format!(
+                "{} {} {:?} {:?}",
+                s.id, s.filter, s.mz, s.intensity
+            ))
+        })
+        .collect()
+}
+
 /// The mzML and the rows of the index of `b`, through the session and from the linked reader: equal, and returned.
 fn both(b: &[u8]) -> (String, String) {
     let mut direct = mzlab_lettori::open_bare(set(b), &Limits::sito()).unwrap();
@@ -72,6 +87,8 @@ fn both(b: &[u8]) -> (String, String) {
     );
     let (ra, rd) = (rows(&mut ext), rows(&mut *direct));
     assert!(ra == rd, "the rows of the index differ");
+    let (pa, pd) = (profiles(&mut ext), profiles(&mut *direct));
+    assert!(pa == pd, "the profile kept beside the centroids differs");
     (a, ra)
 }
 
@@ -95,6 +112,12 @@ fn an_orbitrap_dda_run_is_the_same_through_the_session() {
     );
     let b = std::fs::read(&p).unwrap();
     std::fs::remove_dir_all(&d).ok();
+    let mut l = mzlab_lettori::open_bare(set(&b), &Limits::sito()).unwrap();
+    let kept = profiles(&mut *l).iter().flatten().count();
+    assert!(
+        kept > 0,
+        "the MS1 scans keep a profile for `both` to compare"
+    );
     let (mzml, rows) = both(&b);
     // what the session used to lose: the activation of the file (not a fixed CID), the offsets of the window, the trailer of the scan
     assert!(mzml.contains("MS:1000422"), "HCD activation");

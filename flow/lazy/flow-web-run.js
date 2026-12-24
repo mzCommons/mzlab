@@ -29,7 +29,9 @@
       const d = await dirOf(["mzlab", "idx"], false);
       for await (const [name, h] of /** @type {any} */ (d).entries()) {
         if (h.kind !== "file" || !name.endsWith(".mzidx")) continue;
-        const f = await h.getFile(), one = { name, path: "mzlab/idx/" + name, key: `${f.size}:${f.lastModified}`, cen: null };
+        const f = await h.getFile().catch(() => null);      // gone since it was listed: the temporary index of a centroid copy
+        if (!f) continue;
+        const one = { name, path: "mzlab/idx/" + name, key: `${f.size}:${f.lastModified}`, cen: null };
         if (name.endsWith(".cen.mzidx")) cens.set(name.replace(/\.cen\.mzidx$/, ".mzidx"), one); else out.push(one);
       }
     } catch (_) { return []; }
@@ -65,7 +67,7 @@
     const url = new URL("mzfinder/feat-worker.js", c.base).href;
     const mod = await import(/* webpackIgnore: true */ url);
     const w = (/** @type {any} */ m) => ({ jsUrl: u(m.js), wasmUrl: u(m.wasm), sha256: m.sha256 });
-    pool = mod.createFeatPool({ workerUrl: url, size: mod.poolSize(false, navigator.hardwareConcurrency), wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.interp ? { interp: w(man.interp) } : {}), ...(man.table ? { table: w(man.table) } : {}), ...(man.untargeted ? { untargeted: w(man.untargeted) } : {}), ...(man.finder_lr ? { finder_lr: w(man.finder_lr) } : {}), ...(man.attributio_ms2 ? { attributio_ms2: w(man.attributio_ms2) } : {}), ...(man.formula ? { formula: w(man.formula) } : {}), ...(man.flowtab ? { flowtab: w(man.flowtab) } : {}), ...(man.flowstat ? { flowstat: w(man.flowstat) } : {}), ...(man.flowcompare ? { flowcompare: w(man.flowcompare) } : {}), ...(man.flowkinclass ? { flowkinclass: w(man.flowkinclass) } : {}), ...(man.flowpillars ? { flowpillars: w(man.flowpillars) } : {}), ...(man.flowtrend ? { flowtrend: w(man.flowtrend) } : {}), ...(man.flowpkg ? { flowpkg: w(man.flowpkg) } : {}), ...(man.import ? { import: w(man.import) } : {}), ...(man.quanttargets ? { quanttargets: w(man.quanttargets) } : {}), ...(man.quantions ? { quantions: w(man.quantions) } : {}), ...(man.flowcal ? { flowcal: w(man.flowcal) } : {}), ...(man.flowkin ? { flowkin: w(man.flowkin) } : {}), ...(man.chem ? { chem: w(man.chem) } : {}), ...(man.msnfigura ? { msnfigura: w(man.msnfigura) } : {}), ...(man.molkit ? { molkit: w(man.molkit) } : {}) } });
+    pool = mod.createFeatPool({ workerUrl: url, size: mod.poolSize(false, navigator.hardwareConcurrency), wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.interp ? { interp: w(man.interp) } : {}), ...(man.table ? { table: w(man.table) } : {}), ...(man.untargeted ? { untargeted: w(man.untargeted) } : {}), ...(man.finder_lr ? { finder_lr: w(man.finder_lr) } : {}), ...(man.attributio_ms2 ? { attributio_ms2: w(man.attributio_ms2) } : {}), ...(man.formula ? { formula: w(man.formula) } : {}), ...(man.flowtab ? { flowtab: w(man.flowtab) } : {}), ...(man.import ? { import: w(man.import) } : {}), ...(man.flowcal ? { flowcal: w(man.flowcal) } : {}), ...(man.chem ? { chem: w(man.chem) } : {}), ...(man.msngrafo ? { msngrafo: w(man.msngrafo) } : {}), ...(man.molkit ? { molkit: w(man.molkit) } : {}) } });
     pool.featWasm = w(man.feat);
     pool.rotteWasm = man.rotte ? w(man.rotte) : null;   // the recipe and the lineage of a job read the plan: the module of the planner (worker-flow-web.js)
     pool.limit = Math.max(1, mod.poolSize(false, navigator.hardwareConcurrency));

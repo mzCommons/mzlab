@@ -1,9 +1,10 @@
 //! The TP option of `flow auto`: one molecule chosen by the user becomes the parent card (name, formula, structure), the rules of one generation and the
 //! chain that searches its transformation products in each group. HR groups get `tp.generate`, `tp.link`, `tp.filter` and, for the products the table
-//! misses, `tp.suspects`, `features.union`, `quant.targets`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
+//! misses, `tp.suspects`, `features.union`, `quant.targets`, then `tp.network`, `tp.scheme` and, with a structure, `tp.position`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
+use super::auto_tp_text::{drawn, formula_of};
 use crate::elements::{self, PROTON};
 use crate::json::Out;
 
@@ -20,7 +21,7 @@ pub struct Candidate {
 /// What the user asks for with the TP option.
 #[derive(Debug, Clone, Default)]
 pub struct TpRequest {
-    /// The name, synonym or formula typed (or the name of the chosen record).
+    /// The name, synonym, formula or SMILES typed (or the name of the chosen record).
     pub query: String,
     /// The catalogue records found for it, in any order.
     pub candidates: Vec<Candidate>,
@@ -30,12 +31,14 @@ pub struct TpRequest {
     pub max_per_generation: u32,
     /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
     pub roles_confirmed: bool,
+    /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
+    pub profile: String,
 }
 
 /// How the typed molecule was read.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Parent {
-    /// One record: name, formula and structure are known.
+    /// One record: name, formula and structure are known. A typed SMILES is a record without a name.
     Found(Candidate),
     /// A formula only: no structure, so the rules with groups are not used.
     Formula(String),
@@ -54,25 +57,7 @@ fn norm(s: &str) -> String {
         .collect()
 }
 
-/// A formula written the way `elements::fmt` writes it, or why it is not one.
-fn formula_of(q: &str) -> Option<std::result::Result<String, String>> {
-    let t = q.trim();
-    let shaped = !t.is_empty()
-        && t.starts_with(|c: char| c.is_ascii_uppercase())
-        && t.chars().any(|c| c.is_ascii_digit())
-        && t.chars()
-            .all(|c| c.is_ascii_alphanumeric() || "()[]".contains(c));
-    if !shaped {
-        return None;
-    }
-    match elements::parse_formula(t) {
-        Ok(f) if f.is_empty() || f.iter().all(|(_, n)| *n == 0) => Some(Err("no atoms".into())),
-        Ok(f) => Some(Ok(elements::fmt(&f))),
-        Err(_) => Some(Err("an element or a count that does not exist".into())),
-    }
-}
-
-/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a formula.
+/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a SMILES, then a formula.
 pub fn resolve(req: &TpRequest) -> Parent {
     let q = norm(&req.query);
     let mut hit: Vec<&Candidate> = req
@@ -88,6 +73,9 @@ pub fn resolve(req: &TpRequest) -> Parent {
         [one] => return Parent::Found((*one).clone()),
         [] => {}
         many => return Parent::Ambiguous(many.iter().map(|c| (*c).clone()).collect()),
+    }
+    if let Some(c) = drawn(&req.query) {
+        return Parent::Found(c);
     }
     match formula_of(&req.query) {
         Some(Ok(f)) => Parent::Formula(f),
@@ -156,6 +144,8 @@ pub struct GroupTp {
     pub expected_mz: Option<f64>,
     pub kinetics: &'static str,
     pub steps: Vec<String>,
+    /// The role no file of the group has and `tp.link` needs: `control` (a time zero, a blank or a dark control), `treated` or empty.
+    pub missing: &'static str,
 }
 
 /// The extra inputs and steps of a group (JSON fragments to append) and its summary.
@@ -200,7 +190,7 @@ pub fn chain_of(
     list: &[crate::samples::Sample],
 ) -> Chain {
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
-    let sha = parent_json(parent, &adduct)
+    let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
     let times: std::collections::BTreeSet<u64> = list
         .iter()
@@ -208,25 +198,25 @@ pub fn chain_of(
         .collect();
     let mut c = chain(req, parent, f, pol, &sha, times.len() > 1);
     if c.info.status == "planned" {
-        c.notes.extend(roles_note(list));
+        c.info.missing = crate::samples::missing_role(list);
+        c.notes.extend(roles_note(list, c.info.missing));
     }
     c
 }
 
 /// What the roles of the group mean for `tp.link`, said before the run: the one that is missing, or treated files without a time.
-fn roles_note(list: &[crate::samples::Sample]) -> Option<String> {
-    let r = crate::samples::per_tp(list);
-    let missing = if r.treated.is_empty() && r.untimed.is_empty() {
-        "a treated file (role sample)"
-    } else if r.t0.is_empty() && r.blank.is_empty() && r.dark.is_empty() {
-        "a file to compare with (role t0, blank or dark)"
-    } else {
-        return r.treated.is_empty().then(|| {
-            "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
-        });
+fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> {
+    let needs = match missing {
+        "treated" => "a treated file (role sample)",
+        "control" => "a file to compare with (role t0, blank or dark)",
+        _ => {
+            return crate::samples::per_tp(list).treated.is_empty().then(|| {
+                "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
+            });
+        }
     };
     Some(format!(
-        "tp.link needs {missing} and the group has none: set it in the sample list"
+        "tp.link needs {needs} and the group has none: set it in the sample list"
     ))
 }
 
@@ -248,13 +238,17 @@ fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str,
     params
 }
 
+/// Da on each side of an m/z for the targets made of a high-resolution table and for their areas: the 0.5 Da the steps start from belongs to unit
+/// resolution, and here it would join neighbouring ions and sum the background of a whole mass into the area.
+const HR_DA: f64 = 0.01;
+
 fn hr_steps(
     o: &mut Out,
     req: &TpRequest,
     polarity: &str,
     adduct: &str,
     cap: u32,
-    time_known: bool,
+    (time_known, structure): (bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(polarity, adduct, cap);
@@ -278,6 +272,14 @@ fn hr_steps(
         ],
         &[("polarity", polarity.to_string())],
     );
+    // the table the page shows: the rows of `gap` and the products `tp.link` adds, numbered again. `csv` stays, for when `tp.link` cannot run
+    step(
+        o,
+        "tpc",
+        "export.table_csv@1",
+        &[("table", "tpl.tp"), ("samples", "file:samples.json")],
+        &[],
+    );
     step(
         o,
         "tpf",
@@ -297,16 +299,16 @@ fn hr_steps(
         "tpu",
         "features.union@1",
         &[("table", "tps.table,gap.table")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
     step(
         o,
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
-    let mut ids: Vec<String> = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"]
+    let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
         .to_vec();
     if req.roles_confirmed && time_known {
@@ -319,7 +321,29 @@ fn hr_steps(
         );
         ids.push("tpk".into());
     }
+    evidence(o, structure, &mut ids);
     ids
+}
+
+/// What the MS2 and the masses say about the products `tp.link` found: which rule joins one to another, and, with a structure, which zone of the parent changed.
+fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
+    let tp = "tpl.tp";
+    let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
+    step(o, "tpn", "tp.network@1", &ins, &[]);
+    ids.push("tpn".into());
+    step(
+        o,
+        "tpd",
+        "tp.scheme@1",
+        &[("tp", tp), ("network", "tpn.network")],
+        &[],
+    );
+    ids.push("tpd".into());
+    if structure {
+        let ins = [("tp", tp), ("parent", "file:parent.json")];
+        step(o, "tpp", "tp.position@1", &ins, &[]);
+        ids.push("tpp".into());
+    }
 }
 
 fn notes_of(
@@ -411,7 +435,8 @@ pub fn chain(
     let mut o = Out::default();
     let ids = if hr {
         let polarity = if pol < 0 { "-1" } else { "1" };
-        hr_steps(&mut o, req, polarity, &adduct, cap, time_known)
+        let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
+        hr_steps(&mut o, req, polarity, &adduct, cap, (time_known, structure))
     } else {
         lr_steps(&mut o)
     };
@@ -438,13 +463,15 @@ pub fn chain(
             expected_mz: Some(mass + delta),
             kinetics,
             steps: ids,
+            missing: "",
         },
         notes,
     }
 }
 
-/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, and `adduct` when it is not the one of the polarity).
-pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, `adduct` when it is not the one of the polarity, and `profile` when the user
+/// chose a set of reactions: without them the bytes are the same as before).
+pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
@@ -460,6 +487,13 @@ pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
     if !by_polarity(adduct) {
         o.raw(",\"adduct\":").str(adduct);
     }
+    if !profile.is_empty() {
+        o.raw(",\"profile\":").str(profile);
+    }
     o.raw("}\n");
     Some(o.0)
 }
+
+#[cfg(test)]
+#[path = "auto_tp_tests.rs"]
+mod tests;

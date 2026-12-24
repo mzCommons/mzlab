@@ -6,7 +6,6 @@ Cap rule for all of them: never raise a `.wasm` cap; the `hr` and `table` module
 ## Open
 | gap | stage | size | target | where it stands |
 |---|---|---|---|---|
-| `annot.hazard` executor | 12 annotation | S | `attributio-all` | listed in `HOLES` (`flow_rule_tests.rs`) and `SOLO_APP`: "descriptor only" |
 | `arpls` baseline and `LocalMax` mass detector as `features.detect@2` params | 1-4 detection | S-M | `untargeted` | `steps/detect.rs` exposes only `smooth_window` |
 | Blank subtraction with `Matching::Batch` / `Matching::Matrix` | 8 blank filtering | M | `flowtab` (`filters_blank.rs`) | refused unless matching is `All` |
 | `formula.ms1` on cohorts above 256 MiB in the browser | 11 formulas | M-L | lazy `formula` | `MAX_MZML` in `flow/lazy/flow-web-ident.js`; needs range-sliced `.mzidx` reads |
@@ -25,4 +24,4 @@ Cap rule for all of them: never raise a `.wasm` cap; the `hr` and `table` module
 - Everything else compared is either implemented or rejected above.
 
 ## Next step
-The `annot.hazard` executor first.
+None listed.

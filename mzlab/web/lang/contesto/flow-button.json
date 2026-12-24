@@ -7,9 +7,9 @@
   "flow.libs.over": "Step Identify of the Flow page; {n} = most libraries in one search, {names} = file names of the installed libraries left out.",
   "flow.mass.count": "Guided Flow mass search. {n} is the number of matching families, each shown once.",
   "flow.mass.family": "Describes an observed ion in guided Flow. {name} is its family name or row identifier.",
+  "flow.outputs.step": "Panel Export of the results of Flow, a table that is not the main one; {step} = name of the step that wrote it, {name} = its format, such as CSV.",
   "flow.outputs.steps": "Closed list in the panel Export of the results of Flow; {n} = number of files it holds.",
   "flow.outputs.table": "Panel Export of the results of Flow; {name} = format of the main table, such as CSV.",
-  "flow.outputs.step": "Panel Export of the results of Flow, a table that is not the main one; {step} = name of the step that wrote it, {name} = its format, such as CSV.",
   "flow.package.no.traces": "Note above the table of a saved result opened in the Flow page without its raw files; {files} = names of the files to open in Data.",
   "flow.start.size": "Settings of the Flow page, one line for each group; {size} = size of its files in MB, {room} = most memory the run may use in MB.",
   "flow.step.changed": "Card of a step of the Flow page before the run; {n} = number of settings that differ from the automatic plan.",
@@ -22,7 +22,6 @@
   "flow.step.libraries.one": "Singular form. Card Identify of the Flow page before the run; {n} = number of spectral libraries chosen.",
   "flow.step.named": "Card Identify of the Flow page after the run; {n} = signals with a name. The filter «With a name» of the table shows the same rows.",
   "flow.step.outputs": "Card Export of the Flow page after the run; {n} = number of files that can be saved.",
-  "flow.step.part": "Card of a step while Flow runs, after the name of the step; {k} = file in progress, {n} = number of files.",
   "flow.step.signals": "Card Find signals of the Flow page after the run; {n} = rows of the result tables.",
   "flow.step.signals.one": "Singular form. Card Find signals of the Flow page after the run; {n} = rows of the result tables.",
   "flow.tp.card.products": "Card Identify of the Flow page after the run; {n} = signals that can be transformation products of the molecule.",
@@ -32,5 +31,9 @@
   "flow.tp.group.polarity": "Molecule box of the step Identify, one line per group of files; {adduct} = the ion chosen.",
   "flow.tp.group.weak": "Molecule box of the step Identify, one line per group of unit-resolution files; {mz} = expected m/z of the molecule, {adduct} = its ion.",
   "flow.tp.impossible": "Molecule box of the step Identify; {reason} = why the engine refuses the formula.",
-  "flow.tp.matches": "Read by screen readers after a search in the molecule box; {n} = molecules in the list."
+  "flow.tp.matches": "Read by screen readers after a search in the molecule box; {n} = molecules in the list.",
+  "flow.wait.files": "Beside the name of the step at work while Flow runs; {k} = files the step has finished, {n} = files of the run.",
+  "flow.wait.signal": "Beside the pointer, on a dot of the drawing of a Flow run; {rt} = retention time, {file} = file name.",
+  "flow.wait.signals": "Over the drawing of a Flow run; {n} = signals found so far, {k} = files already read, {m} = files of the run.",
+  "flow.wait.percent": "Large number while Flow runs; {n} = whole number from 0 to 99."
 }

@@ -5,8 +5,6 @@
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
 pub mod biot;
-pub mod ecosar_io;
-mod ecosar_read;
 mod filter;
 pub mod m2obs;
 mod rules;
@@ -80,6 +78,9 @@ pub struct HypoParams {
     pub max_per_generation: usize,
     /// Write the `generations` block (rules used, counts per generation) in the registry, also without a cap.
     pub generation_log: bool,
+    /// Walk the rules as a network: a step may use the functional groups an earlier step of the same path made (`Rule::creates`), not only those of the
+    /// parent. Needs the structure; without it, or with no rule that creates a group, the result is the flat table.
+    pub rule_network: bool,
 }
 
 impl Default for HypoParams {
@@ -99,6 +100,7 @@ impl Default for HypoParams {
             m2_obs: None,
             max_per_generation: 0,
             generation_log: false,
+            rule_network: false,
         }
     }
 }
@@ -124,6 +126,9 @@ pub struct Hypothesis {
     pub alternatives: Vec<String>,
     /// Where an imported compound came from (tool, reaction, enzyme, precursor); empty otherwise and then not written in the registry.
     pub provenance: String,
+    /// Structure of the product, when the list that brought the hypothesis gives one; empty for a hypothesis made from a rule, and then not written in the
+    /// registry. A rule changes a formula, not a structure, so only an imported hypothesis can carry it.
+    pub smiles: String,
 }
 
 /// What the search of one hypothesis gave (filled by `target`).
@@ -282,6 +287,9 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
                     l.level.min(h.level)
                 };
                 l.rt_ref = l.rt_ref.or(h.rt_ref);
+                if l.smiles.is_empty() {
+                    l.smiles = h.smiles;
+                }
                 if l.provenance.is_empty() {
                     l.provenance = h.provenance;
                 } else {
@@ -336,7 +344,8 @@ pub fn generate(rules: &Rules, inp: &Inputs, p: &HypoParams) -> Result<Registry>
         suspects_cut: cut,
         impossible,
         filter,
-        generations: (p.generation_log || p.max_per_generation > 0).then_some(gens),
+        generations: (p.generation_log || p.max_per_generation > 0 || p.rule_network)
+            .then_some(gens),
     })
 }
 
@@ -436,6 +445,9 @@ impl Registry {
 fn generations_json(o: &mut Out, g: &GenLog) {
     o.raw(",\"generations\":{\"profile\":").str(&g.profile);
     o.raw(",\"max_per_generation\":").int(i64::from(g.cap));
+    if g.network {
+        o.raw(",\"rule_network\":true");
+    }
     o.raw(",\"rules_skipped\":").int(i64::from(g.skipped));
     o.raw(",\"rules\":[");
     for (i, r) in g.rules.iter().enumerate() {
@@ -490,6 +502,9 @@ fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
     o.raw("]");
     if !h.provenance.is_empty() {
         o.raw(",\"provenance\":").str(&h.provenance);
+    }
+    if !h.smiles.is_empty() {
+        o.raw(",\"smiles\":").str(&h.smiles);
     }
     o.raw(",\"outcome\":");
     match out {

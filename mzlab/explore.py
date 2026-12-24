@@ -12,9 +12,9 @@ from xml.sax.saxutils import unescape
 import numpy as np
 
 from .bigfiles import hr_profile
-from .differenza import subtract_spectrum, whole_ions
+from .differenza import subtract_mean, whole_ions
 from .i18n import UserError
-from .peaks import join_lines, mean_digits, precursor_tol
+from .peaks import join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, is_ei, mass_profile
@@ -48,7 +48,7 @@ def part_label(part: dict, scans) -> str:
         head = f"MS{part['level']}"
         return head + part["tag"].removeprefix(head)
     ms2 = [x for x in scans if x.level >= 2]
-    dda = any(x.level == 1 for x in scans) and bool(ms2) and all(x.parent is not None for x in ms2)
+    dda = any(x.level == 1 for x in scans) and any(x.iso for x in ms2) and all(x.parent is not None for x in ms2)
     name = "Full Scan" if mode == "ms1" else "MRM" if mode == "mrm" else "DDA" if dda else "MS2"
     head = "MS1" if mode == "ms1" else "MRM" if mode == "mrm" else "MS2"
     return name + part["tag"].removeprefix(head)
@@ -191,7 +191,7 @@ class Item:
                 md = r.__dict__["_md"] = r.metadata()
             return {**({"ei": True} if is_ei(r, md.get("components", [])) else {}), "prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
-                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
+                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("AIF", ""))[0] not in ("DIA", "PRM", "AIF"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
                     "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
                     "mode2": "profile" if any(s.profile for s in sc2[:50]) else "centroid" if sc2 else None}
         except Exception as e:  # noqa: BLE001 -- the fallback is the behaviour of today
@@ -226,7 +226,7 @@ class Item:
         for s in sc2:
             lo, hi = by.get(round(s.precursor * 10), (s.rt, s.rt)); by[round(s.precursor * 10)] = (min(lo, s.rt), max(hi, s.rt))
         span = max(s.rt for s in sc2) - min(s.rt for s in sc2)
-        return len(by) >= 2 and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+        return (len(by) >= 2 or len(sc2) >= 20) and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
 
     @staticmethod
     def _why(survey, sc2):
@@ -285,7 +285,7 @@ class Item:
         return {"level": level, "n": int(n), "sid": [int(i) for i in ids], "no": [self._no(sc[int(i)]) for i in ids],
                 "rt": [round(float(sc[int(i)].rt), 4) for i in ids], "tic": [float(sc[int(i)].tic) for i in ids],
                 "prec": [None if pr(sc[int(i)]) is None else round(pr(sc[int(i)]), 5) for i in ids],
-                "bpmz": [round(float(v), 5) for v in bpm], "bpint": [round(float(v), 1) for v in bpi]}
+                "bpmz": [round(float(v), 5) for v in bpm], "bpint": levels(bpi)}
 
     def file_info(self) -> dict:
         """What the mzML says about the file and the instrument (not the status log nor the method of Xcalibur: they are not in an mzML)."""
@@ -443,7 +443,7 @@ class Item:
             unit = self.run.chromatogram_unit(c["index"])
             out.append({"id": c["index"], "q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""),
                         "dwell": c.get("dwell"), **({"polarity": p[0]} if (p := re.findall(r"\bpolarity=(positive|negative)\b", c["id"]) or [{"- S": "negative", "+ S": "positive"}[s] for s in (c["id"][:3],) if s in ("- S", "+ S")]) else {}), **({"intensity_unit": unit} if unit else {}),
-                        "rt": [round(float(v), 4) for v in t], "y": [round(float(v), 1) for v in y]})
+                        "rt": [round(float(v), 4) for v in t], "y": levels(y)})
         return out
 
     def method(self) -> dict:
@@ -556,7 +556,7 @@ class Item:
         for q1 in np.unique(u[:, 0]):
             ix = np.flatnonzero(u[:, 0] == q1)
             ix = ix[np.argsort(-tot[ix], kind="stable")][:top]
-            out += [{"q1": float(q1), "q3": float(u[i, 1]), "y": round(float(tot[i]), 1)} for i in sorted(ix, key=lambda i: u[i, 1])]
+            out += [{"q1": float(q1), "q3": float(u[i, 1]), "y": shown(tot[i])} for i in sorted(ix, key=lambda i: u[i, 1])]
         return out
 
     def _total(self, kind: str, level: int, mz0, mz1):
@@ -798,8 +798,8 @@ class Item:
     # ------------------------------------------------------------------ DDA and single scans as they are in the file
     @staticmethod
     def _no(s) -> int:
-        """Scan number as the instrument software shows it: the 'scan=N' of the id (Thermo), otherwise the position in the file + 1."""
-        m = re.search(r"scan=(\d+)", s.native or "")
+        """Scan number: the 'scan=N' of the id (Thermo); without one, or with one counted anew in every frame (`frame=`), the position in the file + 1."""
+        m = None if (s.native or "").startswith("frame=") else re.search(r"scan=(\d+)", s.native or "")
         return int(m.group(1)) if m else s.index + 1
 
     def dda(self, hr: bool = True) -> dict:
@@ -829,7 +829,7 @@ class Item:
         mz, y = r.read(sid)
         d = self.profile(s.level, hr)["dec"] + 1
         return {"sid": sid, "no": self._no(s), "parent_no": self._no(r.scans[s.parent]) if s.parent is not None else None,
-                "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": [round(float(v), 1) for v in y],
+                "rt": round(float(s.rt), 4), "level": s.level, "mz": [round(float(v), d) for v in mz], "y": levels(y),
                 "prec": round(float(s.precursor), d) if s.precursor else round(float(sum(s.iso) / 2), d) if s.iso else None, "lo": round(float(s.iso[0]), d) if s.iso else None, "hi": round(float(s.iso[1]), d) if s.iso else None,
                 "act": s.act, "ce": s.collision_energy, "nce": bool(r.nce), "res": s.res, "an": s.an, "parent": s.parent, "filter": s.filter,
                 "profile": bool(s.profile)}
@@ -853,7 +853,7 @@ class Item:
             mz, y = join_lines(inv, np.repeat(np.arange(len(parts)), [len(p[0]) for p in parts]), mz, y, prof["tol"]) if prof["hr"] and len(sids) > 1 else (mz, y)
         d = prof["dec"] + 1
         return {"sids": sids, "level": level, "n": len(sids), "rt": round(float(np.mean([r.scans[i].rt for i in sids])), 4),
-                "mz": [round(float(v), d) for v in mz], "y": [mean_digits(v) for v in y]}
+                "mz": [round(float(v), d) for v in mz], "y": means(y)}
 
     def scan_count(self, level: int = 1, precursor: float | None = None, prec_tol: float = 0.6, filt: str | None = None) -> int:
         """Number of scans of that level (and precursor) = the length of the chromatogram of the same selection."""
@@ -930,10 +930,9 @@ class Item:
         """
         u, smz, sy, n = whole_ions(self, level, hr, self._binned(rt0, rt1, level, precursor, prec_tol, bin_da, hr, raw1=bg is None, filt=filt), bg is not None)
         if bg is not None and len(u):
-            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr))
+            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr), least=0.0)
             if bn and len(bu):
-                smz, sy = subtract_spectrum(smz, sy, bmz, by, float(bg.get("factor", 1.0)), unit=not self.hr_on(level, hr),
-                                            tol=float(bg.get("tol", 5.0)), clip=bool(bg.get("clip", True)))
+                smz, sy = subtract_mean(self, level, hr, (smz, sy), (bmz, by), bg)
         if min_rel > 0 and len(sy):
             keep = sy >= min_rel * sy.max()
             smz, sy = smz[keep], sy[keep]
@@ -1141,7 +1140,8 @@ class Session:
             hr = hr or bool(it.profile(level)["hr"])
         if not rts or not mzs:
             return {"rt0": 0.0, "rt1": 1.0, "nrt": 1, "mz0": 0.0, "dmz": dmz, "nmz": 1}
-        rt0, rt1 = float(np.floor(min(rts))), float(np.ceil(max(rts)))
+        rt0 = float(np.floor(min(rts)))
+        rt1 = max(float(np.ceil(max(rts))), rt0 + 1.0)                 # scans of one whole minute (a single scan at 0): an axis still needs a width
         nrt = int(min(600, max(50, round((rt1 - rt0) / rt_bin))))
         mz0 = float(np.floor(min(mzs))) - (0.0 if hr else 0.2)         # low resolution: bin n = [n - 0.2; n + 0.8], the nominal mass
         return {"rt0": rt0, "rt1": rt1, "nrt": nrt, "mz0": mz0, "dmz": dmz, "nmz": int(max(1, np.ceil((max(mzs) - mz0) / dmz + 1e-9)))}

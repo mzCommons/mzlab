@@ -24,8 +24,19 @@ fn labels_use_the_true_minus_and_put_gains_first() {
     assert_eq!(label(&diff(&f("C13H24N4O4S"), &p)), "+O");
     assert_eq!(label(&diff(&f("C13H22N4O3S"), &p)), "\u{2212}2H");
     assert_eq!(label(&diff(&f("C13H22N4O4S"), &p)), "+O\u{2212}2H");
-    assert_eq!(label(&diff(&f("C12H22N4O3S"), &p)), "\u{2212}C\u{2212}2H");
+    assert_eq!(label(&diff(&f("C13H24N4O5S"), &p)), "+2O");
     assert_eq!(label(&diff(&p, &p)), "");
+}
+
+#[test]
+fn the_elements_of_one_sign_share_that_sign() {
+    let p = f("C13H24N4O3S");
+    // a loss of methylene is \u{2212}CH2, never \u{2212}C\u{2212}2H, and the losses of the table of the sites read the same
+    assert_eq!(label(&diff(&f("C12H22N4O3S"), &p)), "\u{2212}CH2");
+    assert_eq!(label(&diff(&f("C11H20N4O3S"), &p)), "\u{2212}C2H4");
+    assert_eq!(label(&diff(&f("C12H20N4O4S"), &p)), "+O\u{2212}CH4");
+    // a mixed change keeps one sign per group
+    assert_eq!(label(&diff(&f("C13H23ClN4O3S"), &p)), "+Cl\u{2212}H");
 }
 
 fn hyp(formula: &str, mz: f64, src: &str) -> Hyp {
@@ -37,6 +48,7 @@ fn hyp(formula: &str, mz: f64, src: &str) -> Hyp {
         sources: vec![src.into()],
         alternatives: vec![],
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 

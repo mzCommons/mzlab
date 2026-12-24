@@ -1,5 +1,5 @@
 //! `commands --find` for the compound list (`mol find`): the words of a person who looks for a pesticide or a drug by name reach the command; the same for the
-//! BioTransformer files (`mol biot`) and the ECOSAR files (`mol ecosar`).
+//! BioTransformer files (`mol biot`).
 
 use super::{search, words};
 
@@ -77,25 +77,6 @@ fn a_pasted_inchi_text_is_found_from_the_task() {
         assert!(
             got.iter().any(|g| g == want),
             "{q:?}: {want} not in {got:?}"
-        );
-    }
-}
-
-#[test]
-fn the_ecosar_files_are_found_from_the_task() {
-    for q in [
-        "export structures for ecosar",
-        "import ecosar predictions as a column of the table",
-        "aquatic toxicity prediction fish daphnid algae result file",
-    ] {
-        let got: Vec<String> = search(&words(q))
-            .into_iter()
-            .take(3)
-            .map(|(it, _, _)| it.name)
-            .collect();
-        assert!(
-            got.iter().any(|g| g == "mol ecosar"),
-            "{q:?}: mol ecosar not in {got:?}"
         );
     }
 }

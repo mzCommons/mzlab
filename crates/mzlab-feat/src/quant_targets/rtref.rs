@@ -163,7 +163,7 @@ pub(super) fn measure<R: ReadAt>(
     if !m.is_empty() {
         let (rt, y) = m.column(0);
         let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
-        let y: Vec<f64> = y.iter().map(|&v| round(v, 1)).collect();
+        let y = mzlab_core::smallint::rounded(&y);
         let (hit, peaks, _, edge) = peak_in(&rt, &y, search, p);
         out.peaks = peaks;
         if peaks >= 2 {

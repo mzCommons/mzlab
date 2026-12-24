@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::{Facts, Library, Skipped};
 
+use crate::partial_read;
 use crate::sample_select as select;
 use crate::Outcome;
 
@@ -112,8 +113,18 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
         )));
     }
     let (mut facts, mut out, mut first) = (Vec::new(), Vec::new(), None);
-    for f in files {
-        match facts_of(f, wanted) {
+    // the index of each file is most of the wait: the files are read together, on threads that keep the cache, the time limit and the options of the command,
+    // and the answers and what each read left out come back in the order of the files
+    let workers = crate::flow_inputs::threads(files.len());
+    let read = crate::par::par_map_with(workers, files.len(), |k| {
+        let _core = mzlab_core::spare::busy(1);
+        let seen = partial_read::count();
+        let made = facts_of(&files[k], wanted);
+        (made, partial_read::take(seen))
+    });
+    for (f, (made, left_out)) in files.iter().zip(read) {
+        partial_read::give(left_out);
+        match made {
             Ok((x, lost)) => {
                 facts.extend(x.into_iter().map(|x| (f.clone(), x)));
                 out.extend(lost);
@@ -127,7 +138,26 @@ pub(crate) fn read_all(files: &[PathBuf], wanted: Option<&[u32]>) -> Result<Read
     }
     match first {
         Some(o) if facts.is_empty() => Err(o),
-        _ => Ok((facts, out)),
+        _ => {
+            tell_apart(&mut facts);
+            Ok((facts, out))
+        }
+    }
+}
+
+/// A plan knows a file by its name alone: a later file with the name of an earlier one takes the folder it is in, `S1 (day2).mzML`, as in the list of the page.
+fn tell_apart(facts: &mut [(PathBuf, Facts)]) {
+    // the samples `NAME@ID` of one container share its name: one name per file, not per sample
+    let mut files: Vec<PathBuf> = facts.iter().map(|(p, _)| p.clone()).collect();
+    files.dedup();
+    let named = files.iter().map(|p| name_of(p)).collect();
+    let names = select::members::told_apart(&files, named);
+    for (path, f) in facts {
+        let old = name_of(path);
+        let new = files.iter().position(|p| p == path).map(|i| &names[i]);
+        if let Some((new, id)) = new.zip(f.name.strip_prefix(&old)) {
+            f.name = format!("{new}{id}");
+        }
     }
 }
 
@@ -159,6 +189,46 @@ pub(crate) fn role_word(word: &str) -> Result<(String, String), String> {
         format!("--file-role {word}: the role is one of {known}")
     })?;
     Ok((name.to_string(), role.to_string()))
+}
+
+/// The `NAME=MINUTES` of `--file-time`; `none` takes away the time of the name.
+pub(crate) fn time_word(word: &str) -> Result<(String, Option<f64>), String> {
+    let bad = || format!("--file-time {word}: FILE=MINUTES, or FILE=none");
+    let (name, time) = word
+        .rsplit_once('=')
+        .filter(|(n, _)| !n.is_empty())
+        .ok_or_else(bad)?;
+    if time == "none" {
+        return Ok((name.to_string(), None));
+    }
+    let minutes = time
+        .parse()
+        .ok()
+        .filter(|t: &f64| t.is_finite() && *t >= 0.0);
+    Ok((name.to_string(), Some(minutes.ok_or_else(bad)?)))
+}
+
+/// Gives the times of `--file-time` to their files, as `give_roles` does with the roles.
+pub(crate) fn give_times(
+    facts: &mut [(PathBuf, Facts)],
+    times: &[(String, Option<f64>)],
+) -> Result<(), Outcome> {
+    for (name, time) in times {
+        let mut found = false;
+        for (path, f) in facts.iter_mut() {
+            if f.name == *name || name_of(path) == *name {
+                f.time_min = Some(*time);
+                found = true;
+            }
+        }
+        if !found {
+            let m = format!("--file-time {name}: no such file among the inputs");
+            return Err(Outcome::fail_error(
+                &Error::new("err.cli.usage").with("message", m),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Gives the roles of `--file-role` to their files: `NAME`, or `NAME@ID` for one sample of a container (`NAME` alone is all of them). The last one of a file wins;

@@ -23,6 +23,8 @@ mod flow_facts;
 mod flow_package_cmd;
 #[path = "../flow_report_libraries.rs"]
 mod flow_report_libraries;
+#[path = "../flow_signals_cmd.rs"]
+mod flow_signals_cmd;
 #[path = "../flow_tp_args.rs"]
 mod flow_tp_args;
 #[path = "../recipe_cmd.rs"]
@@ -74,8 +76,9 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow check", "mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity", crate::flow_json::check).schema("flowcheck/1"),
     Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),
+    Entry::new("flow signals", flow_signals_cmd::USAGE, flow_signals_cmd::run).schema("signals/1").exits(&[0, 2, 4, 6]),
     Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   parameters", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
-    Entry::new("flow report", "mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
+    Entry::new("flow report", "mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),
     Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record", crate::flow_mzrun::record).schema("mzrun/2"),
     Entry::new("flow bp4nta", "mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA", crate::flow_mzrun::bp4nta::run).schema("bp4nta/1"),
     Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),

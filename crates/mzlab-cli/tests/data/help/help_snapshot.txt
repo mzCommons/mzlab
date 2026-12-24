@@ -24,6 +24,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
        mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -42,8 +43,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -161,6 +163,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -168,7 +171,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -227,6 +229,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
        mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -245,8 +248,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -364,6 +368,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -371,7 +376,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -430,6 +434,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
        mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT
@@ -448,8 +453,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -567,6 +573,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -574,7 +581,6 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol frag-atoms REQUEST.json|-   atoms behind MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
-       mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -643,8 +649,9 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -667,8 +674,9 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -687,7 +695,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
-hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
+hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow signals, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help
@@ -700,7 +708,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
   FILE...            mzML, or any single file the app reads (.raw, mzXML, .cdf, ...); several files form one series, in the order given
   --sample LIST      of a file with several samples (.wiff) only these, by id: 1,3,5 or 2-4, each one a member of the series (the others are
                      not read; an id the file does not have: exit 5); without it the first sample of such a file. A column is the sample name plus
-                     the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column
+                     the file's extension (NAME.wiff); two equal names become NAME (FILESTEM #ID).wiff; stderr logs every column.
+                     A file whose name an earlier FILE has takes its folder: NAME (FOLDER).mzML
   --centroid MODE    auto (default) centroids a file that is mostly profile scans before detecting, at unit and at high resolution; on does it
                      for every file with profile scans, off detects the profile points as they are (and warns)
   --mz-offset SPEC   the instrument's m/z offset (observed - true, |DA| <= 0.6) or auto:MZ[@RT], measured per file on that known ion: m/z is corrected before the
@@ -737,7 +746,7 @@ usage: mzlab-cli flow steps [--json] [--compact] [--id ID[@VERSION] [--template]
   (no option)       one line per step: id@version, `native` when `flow run` executes it (else `page`: only the Flow page does), title
   --json            the step/1 descriptors as a JSON array, each with "executable_native" and "citation" at the end
   --compact         steps-compact/1: per step the id, version, title, ports with their types, parameter names and algorithm ids, no prose;
-                    defaults left out: "version" 1, a port's "type" equal to its name, empty "params" and "algorithms",
+                    defaults left out: "version" 1, a port's "type" equal to its name (or report, when its name is no type), empty "params" and "algorithms",
                     "executable_native" true (a few KB; --json is the full descriptors)
   --id ID[@V]       one step only (with --json one step/1 object); without @V the highest version
   --template        with --id: not the descriptor but a one-step mzflow/2 plan to edit (a file input per required port, every parameter at its default; `flow check` reads it)
@@ -1190,7 +1199,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               (transitions of one Q1, or SIM ions whose windows have the same name; `quant` in the name marks the quantifier, else it is the most intense ion)
   --times PATH    a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
-              [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points"}] (the bytes of the page's api/manfollow);
+              [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow);
               found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
               {"schema": "peak-windows/1", "windows", "log", "groups", "unmatched"} (the bytes of the page's api/manauto); no windows file is needed.
@@ -1424,7 +1433,8 @@ usage: mzlab-cli file validate FILE.mzML... [--json] [--help]
 
 Without --json each finding is a line `error|warning PATH MESSAGE` (PATH is the XML path, MESSAGE starts with the code of the check); with
 several files each line starts with `FILE: `. The summary of every file goes to the standard error. Exit code: 0 no error in any file,
-1 at least one error (the document stays on the standard output), 2 usage, 4 a file that cannot be read (one error/1 under --json). Warnings (obsolete terms, a value without its unit) never change the code.
+1 at least one error (the document stays on the standard output), 2 usage, 4 a file that cannot be read (one error/1 under --json). Warnings (obsolete terms, a value without its unit) never change the code;
+the first 1000 are listed and the rest counted (`unlisted_warnings` under --json). A file with 1000 errors is not read further.
 --- stderr
 
 === mzlab-cli db normative --help
@@ -1496,6 +1506,8 @@ exit 0
 mzlab-cli flow report: the report of a run (run-report/2), or with --lib what a new version of its library changes.
 
 usage: mzlab-cli flow report RUNDIR [--out FILE]
+       mzlab-cli flow report RUNDIR --sheet BOOK.xlsx [--samples SAMPLES.json]
+       mzlab-cli flow report RUNDIR --tables [--samples SAMPLES.json] [--out FILE]
        mzlab-cli flow report REQUEST.json [--inclusion ID] [--out FILE]
        mzlab-cli flow report RUN --lib FILE... [--old-lib FILE...] [--in PATH...] [--search ID] [--out FILE]
 
@@ -1507,6 +1519,10 @@ usage: mzlab-cli flow report RUNDIR [--out FILE]
   --search ID     the library search to repeat, when the run has more than one
   REQUEST.json    the inputs of the optional reports (flow-report-input/1), or a saved answer
   --inclusion ID  the inclusion list (CSV) of one recommended MS2 action of the follow-up report
+  --sheet BOOK    the methods workbook of the run: every parameter with its unit, its default and whether it was changed, the files, the
+                  libraries, the versions, what each step did, the levels and the references, on seven sheets
+  --tables        the same seven sheets as JSON (methods-sheets/1)
+  --samples FILE  with --sheet or --tables: the samples/1 of the run, for the role, time and condition columns
 output with --lib: library-revision/1. For each row the candidates gained, lost, stable or with another rank, a new tie, and the change of score, evidence and level.
 A review holds only where nothing changed (`review_after`); the run keeps its own. No peak is integrated.
 exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged; 4 a file is missing; 6 --out cannot be written

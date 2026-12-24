@@ -1,0 +1,154 @@
+// @ts-check
+// The Flow page while a run goes on: how far it is, the step at work in words, Cancel, and the five cards as a list to read.
+// Every number comes from the events of the engine: the jobs that ended and the part of a file already read. A step that gives no count leaves the percentage where it is.
+(() => {
+  "use strict";
+  const U = /** @type {any} */ (window).QTOOLS.guided;
+  const { node, button } = U;
+  /** @type {Record<string, string>} */
+  const STATES = { none: "flow.step.none", waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
+  const ENDED = /^(done|reused|skipped|error|refused|cancelled)$/;
+  /** The steps that take most of a run count for four of the others, so that the percentage follows the time better. */
+  const LONG = /^(features\.(detect|mrm|table)|tp\.dig|(table|spectra)\.match)/;
+  /** The files of a plan: a large group moves the percentage more than a small one. @param {any} plan */
+  const filesOf = plan => (plan.inputs || []).filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").length || 1;
+
+  /** The state of a run from its events. No DOM.
+   * @param {any[]} plans @param {(step: string) => string} stage the card of a step */
+  function track(plans, stage) {
+    const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({
+      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: (LONG.test(s.step) ? 4 : 1) * filesOf(p.plan), state: "waiting", part: 0, of: 0, share: 0, counted: false,
+    })));
+    let percent = 0;
+    /** the step to name, of the ones at work: the longest @param {any[]} list */
+    const lead = list => list.filter(s => s.state === "running").sort((a, b) => b.weight - a.weight)[0];
+    const share = (/** @type {any[]} */ list) => list.reduce((n, s) => n + s.weight * s.share, 0) / (list.reduce((n, s) => n + s.weight, 0) || 1);
+    /** @param {string} id */
+    const card = id => {
+      const mine = all.filter(s => s.card === id), ended = mine.filter(s => ENDED.test(s.state)).length, now = lead(mine);
+      let state = !mine.length ? "none" : ended === mine.length ? "done" : ended || now || mine.some(s => s.part) ? "running" : "waiting";
+      // the table is written before the searches end: Export is done after all the others
+      if (id === "export" && ended && !now && all.some(s => s.card !== id && !ENDED.test(s.state))) state = "waiting";
+      return { state, share: share(mine), now, counted: !now || now.counted };
+    };
+    return {
+      card,
+      percent: () => percent,
+      over: () => all.every(s => ENDED.test(s.state)),
+      now: () => lead(all),
+      /** @param {any} ev */
+      event(ev) {
+        const s = all.find(x => x.group === ev.group && x.id === ev.passo);
+        if (!s) return;
+        const files = ev.di > 1;
+        Object.assign(s, { state: ev.stato, part: ev.parte || 0, of: ev.di || 0, counted: files || typeof ev.frac === "number" });
+        s.share = ENDED.test(s.state) ? 1 : Math.min(1, Math.max(files ? s.part / s.of : 0, ev.frac || 0));      // between two files a step waits: what it read stays
+        percent = Math.max(percent, Math.min(99, Math.floor(100 * share(all) + 1e-9)));      // a pass made again without a bad file does not go back
+      },
+    };
+  }
+
+  const counted = (/** @type {any} */ s) => s.of > 1 ? I18N.t("flow.wait.files", { k: s.part, n: s.of }) : "";
+
+  /** The five cards as a list to read, not to open. @param {any} F @param {any} run from `track` @param {number} files */
+  function board(F, run, files) {
+    const list = node("ol"), cards = new Map(), names = U.steps.names;
+    list.className = "flow-steps";
+    list.setAttribute("aria-label", I18N.t("flow.step.list"));
+    for (const id of Object.keys(names)) {
+      const card = node("li"), strip = node("i");
+      strip.append(node("b"));
+      strip.hidden = true;
+      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip);
+      cards.set(id, card);
+      list.append(card);
+    }
+    const first = cards.get("files");
+    first.children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
+    first.dataset.state = "done";
+    cards.delete("files");
+    // the bar names the longest step at work: a card names its own only when it is another one
+    const draw = () => {
+      for (const [id, card] of cards) {
+        const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
+        card.dataset.state = c.state;
+        value.textContent = I18N.t(STATES[c.state]);
+        note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
+        strip.hidden = c.state !== "running";
+        strip.classList.toggle("uncounted", !c.counted);
+        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
+      }
+    };
+    return { list, draw };
+  }
+
+  /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
+  function show(guide, F, choice, cancel) {
+    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
+    box.className = "flow-wait";
+    box.append(cards.list, ...(drawing ? [drawing.box] : []), node("p", I18N.t("flow.page.running")));
+
+    const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
+    const progress = document.createElement("progress");
+    bar.id = "flow-running";
+    progress.value = 0;
+    progress.setAttribute("aria-label", "Flow");
+    number.setAttribute("aria-live", "off");      // the bar has the value; only the name of the step is read out
+    live.setAttribute("aria-live", "polite");
+    words.append(live, part, why);
+    const stop = button(I18N.t("flow.start.cancel"), () => {
+      stop.disabled = true;
+      say(I18N.t("flow.start.stopping.flow"));
+      cancel();
+    });
+    bar.append(number, words, stop, progress);
+
+    /** @param {string} text @param {string} [count] @param {string} [reason] */
+    function say(text, count = "", reason = "") {
+      if (live.textContent !== text) live.textContent = text;      // the same text again would be read again
+      part.textContent = count && " " + count;
+      why.textContent = reason;
+    }
+    function draw() {
+      const n = run.percent(), now = run.now();
+      number.textContent = I18N.t("flow.wait.percent", { n });
+      progress.value = n / 100;
+      cards.draw();
+      if (stop.disabled) return;
+      if (run.over()) return say(I18N.t("flow.wait.results"));
+      if (!now) return;      // between two steps the last one stays
+      const [name, , reason] = F.nameOf(now.step), group = choice.plans.length > 1 ? U.words.group({ group: now.group }, choice.plans) + ": " : "";
+      say(group + name, counted(now), reason);
+    }
+    // One bar: on the page above the cards, over the other pages while the user works there.
+    const place = () => { if (guide.visible()) box.prepend(bar); else document.body.append(bar); };
+    draw();
+    guide.host.append(box);
+    place();
+    document.addEventListener("tpview", place);
+    if (guide.visible()) stop.focus();
+    return {
+      /** @param {any} ev */
+      event(ev) { run.event(ev); draw(); drawing?.event(ev); },
+      /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
+       * @param {HTMLElement} title @param {string} text */
+      end(title, text) {
+        document.removeEventListener("tpview", place);
+        drawing?.end();
+        box.remove();
+        if (guide.visible()) { bar.remove(); title.focus(); return; }
+        const said = node("span", text);
+        said.setAttribute("role", "status");
+        const leave = () => {
+          if (!guide.visible()) return;
+          bar.remove();
+          document.removeEventListener("tpview", leave);
+        };
+        document.addEventListener("tpview", leave);
+        bar.className = "over";
+        bar.replaceChildren(said, button(I18N.t("flow.page.show"), () => { guide.show(); leave(); title.focus(); }));
+      },
+    };
+  }
+  U.wait = { show, track };
+})();

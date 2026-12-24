@@ -33,6 +33,24 @@ def reopen_all():
             assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
     finally:
         r.close()
+def slow_first_read():
+    r = Run(port=8855, wd="/tmp/wd_chiusura_lenta")
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p)
+            pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+            # a slow start: the stored notebook arrives when the file is already open and the page has already tried to save
+            pg.evaluate("""() => { const f = window.fetch, held = new Promise(k => { window.letRead = k; });
+                window.fetch = async (u, o) => { const r = await f(u, o); if (String(u).includes('api/notebook') && !(o && o.method === 'POST')) await held; return r; }; }""")
+            stage(pg, [str(EX / f"{A}.mzML")])
+            wait_for_js(pg, "E.files.length > 0 && !E.files[0]._pre && !readingBatch.has(E.files)", 120000)
+            pg.evaluate("uiSave(true)")
+            assert pg.evaluate("!nbEverLoaded && !!NB.session"), "the page must save before the notebook is read"
+            pg.evaluate("letRead()"); wait_for_js(pg, "nbEverLoaded", 60000)
+            saved(pg)
+    finally:
+        r.close()
 step("the files of the notebook kept in localStorage open again after the reload", reopen_all)
+step("a file opened while the stored notebook is still being read is saved in it", slow_first_read)
 print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

@@ -118,7 +118,7 @@ fn organic(c: &[char], i: &mut usize) -> Atom {
 }
 
 /// The formula of a SMILES, `None` when it is not one this reader counts.
-pub(super) fn formula_of(t: &str) -> Option<String> {
+pub(crate) fn formula_of(t: &str) -> Option<String> {
     let c: Vec<char> = t.chars().collect();
     let mut atoms: Vec<Atom> = Vec::new();
     let mut prev: Option<usize> = None;

@@ -34,7 +34,7 @@
 /* tight header of an MS² panel: the formulas button gives way (ellipsis, full text in its title) so the close X stays inside at 440 px */
 .pnl.spec .hd.hd-tight>[data-ms2-setup]{flex-shrink:1;min-width:3ch}
 /* the title gives way too (ellipsis): app-side-panels.css keeps it whole on every other spectrum header */
-.pnl.spec .hd.hd-tight .ttl{flex-shrink:1}
+.pnl.spec .hd.hd-tight .ttl{flex-shrink:1}.pnl.spec .hd.hd-tight .ttl+.rtl{margin:0 0 0 4px}
 /* the secondary label «spectrum of FILE» gives way long before the title (the file chooser of the same header names the file) */
 .pnl.spec .hd.hd-tight .pscan{flex-shrink:99999;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (pointer:coarse){.pnl.spec .hd.hd-tight>[data-ms2-setup]{min-width:44px}}   /* a finger: never under the 44 px floor of the headers; what is still too wide goes into «⋯» */

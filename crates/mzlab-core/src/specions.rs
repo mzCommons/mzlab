@@ -3,6 +3,7 @@
 //! mean spectrum (`Cells`): one per ion at high resolution, one per nominal mass at unit resolution, the tops of the averaged line at a profile level.
 
 use crate::error::{Error, Result};
+use crate::hrpeaks::Made;
 use crate::hrroutes::precursor_tol;
 use crate::idxread::ReadAt;
 use crate::isogroup::{group, Peaks, Rule, D_13C};
@@ -177,14 +178,22 @@ impl<R: ReadAt> Routes<R> {
         }
         let scans = t.n as f64;
         Ok(match cells {
-            Cells::Hr(_) if profile => {
+            Cells::Hr(ppm) if profile => {
                 // a cell that takes two points of a scan holds their mean, not their sum
                 let y: Vec<f64> = y
                     .iter()
                     .zip(&n)
                     .map(|(v, n)| v / scans.max(*n as f64))
                     .collect();
-                tops(&key, &mz, &y)
+                tops(
+                    &key,
+                    &mz,
+                    &y,
+                    Made {
+                        scans: t.n,
+                        ppm: if t.n > 1 { ppm } else { 0.0 },
+                    },
+                )
             }
             Cells::Hr(ppm) => {
                 let (mz, y) = together.join(&mz, &y, ppm);
@@ -268,44 +277,18 @@ fn between(lines: impl Iterator<Item = (f64, f64)>, half: impl Fn(f64) -> f64) -
     out
 }
 
-/// The tops of a high-resolution profile: a peak ends at a gap, or at a valley under half of the lower of the two tops beside it. m/z = the mean of the points
-/// above half height, weighted by them.
-fn tops(key: &[i64], mz: &[f64], y: &[f64]) -> Vec<Line> {
-    let mut out = Vec::new();
-    // the running peak: its first cell and its top; the lowest cell after the top
-    let (mut a, mut top, mut low) = (0usize, 0usize, 0usize);
-    let mut close = |a: usize, b: usize, top: usize| {
-        if y[top] <= 0.0 {
-            return;
-        }
-        let (mut s, mut m) = (0.0, 0.0);
-        for i in (a..b).filter(|i| y[*i] >= y[top] / 2.0) {
-            s += y[i];
-            m += y[i] * mz[i];
-        }
-        out.push(Line {
-            mz: m / s,
-            y: y[top],
-            span: (mz[a], mz[b - 1]),
-        });
+/// The tops of a high-resolution profile (`hrpeaks::tops`): a peak ends at a gap of empty cells wider than the spacing of the points around it.
+fn tops(key: &[i64], mz: &[f64], y: &[f64], made: Made) -> Vec<Line> {
+    let joined = |i: usize| key[i] - key[i - 1] <= GAP || crate::hrpeaks::next_to(mz, i, 0.0, 0.0);
+    let line = |t: crate::hrpeaks::Top| Line {
+        mz: t.mz,
+        y: t.y,
+        span: (mz[t.span.0], mz[t.span.1]),
     };
-    for i in 1..key.len() {
-        if key[i] - key[i - 1] > GAP {
-            close(a, i, top);
-            (a, top, low) = (i, i, i);
-        } else if y[low] < 0.5 * y[top].min(y[i]) {
-            close(a, low + 1, top);
-            (a, top, low) = (low + 1, i, i);
-        } else if y[i] > y[top] {
-            (top, low) = (i, i);
-        } else if y[i] < y[low] {
-            low = i;
-        }
-    }
-    if !key.is_empty() {
-        close(a, key.len(), top);
-    }
-    out
+    crate::hrpeaks::tops(mz, y, made, joined)
+        .into_iter()
+        .map(line)
+        .collect()
 }
 
 /// `"ions":[...]`: a row per line, with the charge and the monoisotopic ion where the isotopes show them.

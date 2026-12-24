@@ -204,9 +204,13 @@ impl Reader for Finished {
         self.inner.worker_cache_bytes()
     }
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        if self.row_error(c, k).is_some() {
+            return None; // the caller's reader refuses it and counts it
+        }
         let s = self.inner.worker_scan(c, k, limit)?;
         spectrum(Ok(s), k, self.open_arrays()).ok()
     }
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.inner.decoded_elsewhere(c, k, s) }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         if let Some(e) = self.row_error(c, k) {
             return Err(e);

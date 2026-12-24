@@ -1,4 +1,4 @@
-//! `feat/table` `background`: the `background/1` of the held table (`mzlab_feat::background`), the bytes of `table.background` in `flow run` and in the page's `flowstat` `.wasm`.
+//! `feat/table` `background`: the `background/1` of the held table (`mzlab_feat::background`), the bytes of `table.background` in `flow run` and in the page's `flowtab` `.wasm`.
 //! The lists are the file the site serves, embedded; `samples` (the `samples/1` of the session, empty = no blank rule) gives the blank fold.
 
 use mzlab_core::error::Result;

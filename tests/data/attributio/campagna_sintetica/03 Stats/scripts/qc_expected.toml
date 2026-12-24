@@ -44,28 +44,6 @@ matrix = "all"
 "inventory | ambiguous" = 1
 "inventory | contaminant" = 1
 "inventory | natural" = 8
-"hazard | acute Acute 1" = 0
-"hazard | acute Acute 2" = 0
-"hazard | acute Acute 3" = 1
-"hazard | acute Not classified" = 0
-"hazard | acute Not assessable" = 8
-"hazard | acute tier T1" = 0
-"hazard | acute tier T2" = 1
-"hazard | acute tier T3" = 0
-"hazard | acute tier T4" = 0
-"hazard | acute tier T5" = 8
-"hazard | chronic Chronic 1" = 0
-"hazard | chronic Chronic 2" = 0
-"hazard | chronic Chronic 3" = 1
-"hazard | chronic Chronic 4" = 0
-"hazard | chronic Not classified" = 0
-"hazard | chronic Not assessable" = 8
-"hazard | chronic tier T1" = 0
-"hazard | chronic tier T2" = 1
-"hazard | chronic tier T3" = 0
-"hazard | chronic tier T4" = 0
-"hazard | chronic tier T5" = 8
-"hazard | anthropogenic without hazard" = 0
 
 [[history]]
 date = "2026-09-24"
@@ -92,7 +70,3 @@ date = "2026-09-28"
 reason = "Synthetic: POS 13 excluded by a feature decision (group ambiguous, core 1.7.0)"
 moved = "identities | total (Lvl 1-3): 10 -> 9; identities | Lvl3: 6 -> 5; inventory | ambiguous: None -> 1; inventory | natural: 9 -> 8"
 
-[[history]]
-date = "2026-10-05"
-reason = "core 1.12.0: aquatic hazard metrics of the identities (ecotox.hazard)"
-moved = "hazard | acute Acute 1: None -> 0; hazard | acute Acute 2: None -> 0; hazard | acute Acute 3: None -> 1; hazard | acute Not classified: None -> 0; hazard | acute Not assessable: None -> 8; hazard | acute tier T1: None -> 0; hazard | acute tier T2: None -> 1; hazard | acute tier T3: None -> 0; hazard | acute tier T4: None -> 0; hazard | acute tier T5: None -> 8; hazard | chronic Chronic 1: None -> 0; hazard | chronic Chronic 2: None -> 0; hazard | chronic Chronic 3: None -> 1; hazard | chronic Chronic 4: None -> 0; hazard | chronic Not classified: None -> 0; hazard | chronic Not assessable: None -> 8; hazard | chronic tier T1: None -> 0; hazard | chronic tier T2: None -> 1; hazard | chronic tier T3: None -> 0; hazard | chronic tier T4: None -> 0; hazard | chronic tier T5: None -> 8; hazard | anthropogenic without hazard: None -> 0"

@@ -5,11 +5,12 @@
 use super::folder::{damage, u16_at, u32_at};
 use mzlab_core::error::Result;
 
-/// The `Cal Function N` polynomial of `_HEADER.TXT`. `T0` is no correction.
+/// The `Cal Function N` polynomial of `_HEADER.TXT`: of the m/z itself (`T0`, the quadrupoles) or of its square root (`T1`, the times of flight, whose
+/// result is then squared).
 #[derive(Debug, Clone, Default)]
 pub(super) struct Calibration {
     pub(super) coef: Vec<f64>,
-    pub(super) t1: bool,
+    pub(super) root: bool,
 }
 
 impl Calibration {
@@ -23,7 +24,7 @@ impl Calibration {
         let coef: Option<Vec<f64>> = parts.iter().map(|p| p.parse().ok()).collect();
         Some(Calibration {
             coef: coef?,
-            t1: kind == "T1",
+            root: kind == "T1",
         })
     }
 
@@ -40,20 +41,29 @@ impl Calibration {
     pub(super) fn label(&self, stored: bool) -> &'static str {
         if stored {
             "as stored by the acquisition (bit 0x40 of the index mark, as in 0x4C: already calibrated)"
-        } else if self.t1 {
+        } else if self.gives() {
             "polynomial of _HEADER.TXT applied by mzLab"
         } else {
             "none (no Cal Function line for this function)"
         }
     }
 
+    /// Whether there is a correction: an instrument never calibrated writes a lone 0, or nothing.
+    fn gives(&self) -> bool {
+        self.coef.len() > 1
+    }
+
     pub(super) fn apply(&self, mz: f64) -> f64 {
-        if !self.t1 || self.coef.is_empty() || mz <= 0.0 {
+        if !self.gives() || mz <= 0.0 {
             return mz;
         }
-        let t = mz.sqrt();
+        let t = if self.root { mz.sqrt() } else { mz };
         let v = self.coef.iter().rev().fold(0.0, |acc, &c| acc * t + c);
-        v * v
+        if self.root {
+            v * v
+        } else {
+            v
+        }
     }
 }
 
@@ -85,9 +95,9 @@ impl Encoding {
         }
     }
 
-    /// Whether the points are a profile (the 12-byte records of a centroided acquisition are peaks).
-    pub(super) fn profilo(self) -> bool {
-        self != Encoding::E
+    /// Whether the points of an index row are a profile. The 12-byte records are peaks; the shorter ones hold both, and the row says which.
+    pub(super) fn profilo(self, row: &super::idx::Row) -> bool {
+        self != Encoding::E && !row.centroid()
     }
 }
 

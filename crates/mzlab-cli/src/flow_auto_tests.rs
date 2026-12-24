@@ -22,6 +22,7 @@ pub(super) fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         sample: String::new(),
         functions: String::new(),
         role: String::new(),
+        time_min: None,
         polarity_from: String::new(),
     }
 }

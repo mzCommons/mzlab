@@ -238,6 +238,7 @@ pub use outcome::{
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
@@ -308,7 +309,7 @@ pub trait Reader {
     /// What the format holds and the mzML of the conversion does not carry, as (field, reason) with the reasons of `conv`: the account `conversion/1` gives.
     #[rustfmt::skip]    fn not_carried(&self) -> &'static [(&'static str, &'static str)] { &[] }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize) -> Result<()> { Ok(()) } // a scan of sample `c` decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here
+    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize, _k: usize, _s: &Spectrum) -> Result<()> { Ok(()) } // scan `k` of sample `c`, decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here and forwards it, a reader that notes something of its scans takes it from `s`
     #[rustfmt::skip]    fn listing(&mut self) -> Listing { Listing::default() } // `unindexed`: data sections the index lacks (an incomplete copy): (recovered, left out); `listing`: what `list_samples` adds, from the index alone; a wrapper forwards it
     #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
@@ -427,6 +428,7 @@ pub mod plausible;
 pub mod ranges;
 pub mod report;
 pub mod selection;
+pub(crate) mod sim;
 mod skips;
 
 #[cfg(test)]

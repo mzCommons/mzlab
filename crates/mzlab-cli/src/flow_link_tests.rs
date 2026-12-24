@@ -101,7 +101,7 @@ pub(crate) fn plan(params: &str) -> String {
     format!(
         r#"{{"format":"mzflow/2","inputs":[{},{{"name":"samples.json","type":"samples"}},{{"name":"parent.json","type":"structure"}},{{"name":"hyp.json","type":"transform"}}],"steps":[
         {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{}]}}}},
-        {{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}}},
+        {{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}}}},
         {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
         {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}}}},
         {{"id":"lnk","step":"tp.link@2","in":{{"table":"gap.table","samples":"file:samples.json","parent":"file:parent.json","index":["idx.index"],"hypotheses":"file:hyp.json"}},"params":{params}}}]}}"#,
@@ -166,6 +166,11 @@ pub(crate) fn by_hand_with(
     )
     .unwrap();
     let mz = 434.210804;
+    // the run ranks the products: the same ranking as `run_tp::link_evidence`, with no structure and the threshold of the engine
+    let ranking = run::Ranking {
+        pieces: mzlab_feat::hypo::Structure::parse("").unwrap().pieces,
+        min_score: mzlab_feat::tp::SCORE_MIN,
+    };
     let mut with_tp = Vec::new();
     let mut again = Files(peaks);
     let mut reopen = |k: usize| open(&idx[k]);
@@ -181,6 +186,7 @@ pub(crate) fn by_hand_with(
         Some(RowSources {
             stored: &mut again,
             open: &mut reopen,
+            ranking: Some(&ranking),
         }),
         &mut with_tp,
     )
@@ -359,6 +365,8 @@ fn a_series_without_t0_is_flagged_in_the_report() {
 #[test]
 fn a_series_without_times_gives_its_products_and_a_missing_role_is_named() {
     let Some(out) = series("notimes") else { return };
+    // the values of the fixture are invented, so the score of the engine does not apply to them: this test is about the roles
+    let params = r#"{"min_score":-99}"#;
     let parent = format!(r#"{{"formula":"{FORMULA}","rt":1.0}}"#);
     let dir = fixture(&out, &parent, &hypotheses());
     let timed = std::fs::read(dir.join("samples.json")).unwrap();
@@ -367,7 +375,7 @@ fn a_series_without_times_gives_its_products_and_a_missing_role_is_named() {
         let rows = (0..t.len()).filter(|&r| t.tp.status[r] == mzlab_feat::tp::ST_TP);
         rows.map(|r| t.mz[r].to_bits()).collect()
     };
-    let want = products(&run(&dir, "{}").unwrap());
+    let want = products(&run(&dir, params).unwrap());
     assert!(!want.is_empty());
     // the same files without times: the treated ones have the kind `role`, the controls `control`
     let link = |role: &str, control: &str| {
@@ -378,7 +386,7 @@ fn a_series_without_times_gives_its_products_and_a_missing_role_is_named() {
         }
         std::fs::write(dir.join("samples.json"), to_json(&list)).unwrap();
         let work = dir.join("work");
-        let got = crate::flow::run_plan(plan("{}").as_bytes(), &dir, &work, 2, None);
+        let got = crate::flow::run_plan(plan(params).as_bytes(), &dir, &work, 2, None);
         got.unwrap().1
     };
     let prov = link("sample", "blank");

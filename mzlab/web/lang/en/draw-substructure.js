@@ -1,6 +1,6 @@
 I18N.add("en", {
   "draw.sub.heading": "Substructure search",
-  "draw.sub.intro": "Looks for the drawn moiety in a list of structures. A hit is a candidate that contains it, never an identification of a compound.",
+  "draw.sub.intro": "Looks for the drawn moiety in a list of structures.",
   "draw.sub.source": "Where to search",
   "draw.sub.source.cat": "Catalog of the program",
   "draw.sub.source.file": "My list",
@@ -32,7 +32,7 @@ I18N.add("en", {
   "draw.sub.col.id": "Id",
   "draw.sub.col.matches": "Matches",
   "draw.sub.col.atoms": "Matched atoms (for each match) or reason not read",
-  "draw.sub.note": "A substructure hit is a candidate to check, not an identification.",
+  "draw.sub.note": "Structures of the list that contain the drawn moiety.",
   "draw.sub.empty": "Nothing to search: the canvas is empty.",
   "draw.sub.query.sel": "Query: the selection ({n} atoms).",
   "draw.sub.query.whole": "Query: the whole drawing ({n} atoms).",

@@ -74,6 +74,15 @@ try:
             pt = spot(); rclick(pt[0], pt[1]); pick("Copy coordinates")
             wait_for_js(pg, "navigator.clipboard.readText().then(t => t.startsWith('RT '))"); t = pg.evaluate("navigator.clipboard.readText()"); assert t.startswith("RT ") and "m/z" in t and "intensity" in t, t
         step("3D: copy the coordinates", copy)
+        def still():
+            # the pointer moves the cursor on the overlay; the scene is drawn again only when the time plane follows it
+            pg.evaluate("""(()=>{const g=document.querySelector('.m3d-gl').getContext('webgl2'),f=g.clear;window.__draws=0;g.clear=function(m){window.__draws++;return f.call(this,m)}})()""")
+            pt = spot(); pg.mouse.move(pt[0], pt[1]); frames(pg, 6); pg.evaluate("window.__draws = 0"); a = pg.evaluate("window.__m3d.V.cur"); ink = "document.querySelector('.m3d-ov').toDataURL()"; before = pg.evaluate(ink)
+            pg.mouse.move(pt[0] + 60, pt[1] + 25); pg.wait_for_function("a => window.__m3d.V.cur.i !== a.i || window.__m3d.V.cur.j !== a.j", arg=a); frames(pg, 6)
+            assert pg.evaluate("window.__draws") == 0 and pg.evaluate(ink) != before
+            pg.evaluate("(()=>{const x=document.querySelector('.m3d [data-m=pl]');x.checked=true;x.dispatchEvent(new Event('change'))})()"); wait_for_js(pg, "window.__draws > 0"); frames(pg, 3); pg.evaluate("window.__draws = 0")
+            pg.mouse.move(pt[0], pt[1]); wait_for_js(pg, "window.__draws > 0"); pg.evaluate("(()=>{const x=document.querySelector('.m3d [data-m=pl]');x.checked=false;x.dispatchEvent(new Event('change'))})()")
+        step("3D: moving the cursor leaves the scene as it is, unless the time plane is on", still)
         def lock():
             pt = spot(); pg.mouse.move(pt[0], pt[1]); wait_for_js(pg, "window.__m3d.V.cur")
             cur = pg.evaluate("window.__m3d.V.cur"); assert cur

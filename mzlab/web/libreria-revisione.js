@@ -264,11 +264,12 @@ export function molecule(V, r, controller, delta) {
   const panel = controller((/** @type {any} */ p) => {
     if (!mol.isConnected || !d.open) return;
     info.replaceChildren();
-    /** @param {string} key @param {Array<string|null>} items */
-    function add(key, items) {
+    /** @param {string} key @param {Array<string|null>} items @param {string} [why] tooltip of the line */
+    function add(key, items, why) {
       const values = items.filter(Boolean);
       if (!values.length) return;
       const line = document.createElement("div");
+      if (why) line.title = why;
       line.textContent = t(key) + "  " + values.join(" · "); info.append(line);
     }
     const a = p.calculated, e = p.estimates;
@@ -276,7 +277,9 @@ export function molecule(V, r, controller, delta) {
     add("lw.view.reported", [$(".lw-meta [data-lw-copy=formula]") ? null : p.reportedFormula, delta == null ? null : "ΔRT " + (delta > 0 ? "+" : "") + delta.toFixed(3) + " min"]);
     if (a) add("lw.view.calculated", [!a.isotopes.length && a.formula !== p.reportedFormula ? a.formula : null,
       a.neutralExactMassDa == null ? null : a.neutralExactMassDa.toFixed(5) + " Da", a.tpsaA2 == null ? null : "TPSA " + a.tpsaA2.toFixed(0) + " Å²"]);
-    if (e) add("lw.view.estimated", [e.logP == null ? null : "logP " + e.logP.toFixed(2), e.logSMolPerL == null ? null : "logS (mol/L) " + e.logSMolPerL.toFixed(2)]);
+    if (e) add("lw.view.estimated", [e.logP == null ? null : "logP " + e.logP.toFixed(2),
+      e.logSImpossible ? "logS (mol/L) –" : e.logSMolPerL == null ? null : "logS (mol/L) " + e.logSMolPerL.toFixed(2)],
+      e.logSImpossible ? t("common.logs.impossible") : undefined);
     if (!p.svg) { mol.hidden = true; if (!p.smiles) info.append(t("lw.view.unknown")); return; }
     info.title = p.engine.name + " " + p.engine.version;
     mol.hidden = false; mol.innerHTML = p.svg;

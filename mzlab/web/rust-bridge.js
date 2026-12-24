@@ -8,7 +8,7 @@
 // retried as it is: once the engine restarts with half the budget, a second time the engine is off with `error.memoryBudget`, never a loop of restarts.
 // The .wasm is compiled once here and the same WebAssembly.Module goes to every worker of the engine (null = the worker compiles it).
 import { infoRoute } from "./rust-bridge-info.js";
-import { hasScan, scanRoutes, refusal } from "./rust-scans.js";
+import { hasScan, scanRoutes, refusal, goneRefusal } from "./rust-scans.js";
 import { diffRoute } from "./rust-diff.js";
 import { makeConvertCentroids, makeFlowCentroid } from "./rust-centroidi.js";
 import { wiffApi } from "./rust-convert.js";
@@ -99,7 +99,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   function open(k, s) {
     const gen = s.gen;
     return rpc({ op: "idxopen", slot: k, name: s.name, pol: s.pol, part: s.part }).then(r => {
-      if (s.gen !== gen) return;                                              // the worker died and respawn() started a new open: this stale answer must not touch the slot
+      if (s.gen !== gen || slots[k] !== s) return;                            // the worker died and respawn() started a new open, or the session changed: this stale answer must not touch the slot, nor read a whole file nobody shows
       s.idx = r.dead || r.error ? null : JSON.parse(r.info);                 // { scans, hr1 }
       if (!s.idx) { s.mzml = refusedMemory(r.error, notify) ? (s.bad = true, Promise.resolve()) : openMzml(k, s); return s.mzml; }      // no memory beside the open files (routes_open.rs): the whole mzML would need more, so it is not tried
     });
@@ -152,7 +152,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   async function indexRoute(s, k, path, u, t0) {
     let r = path === "/api/spectrum" && s.blob ? await rpc({ op: "specexact", slot: k, query: u.search, blob: s.blob }) : null;   // the op with the file too: one scan of a centroid HR file (exact peaks), the spacing of a single-precision profile level, a short window of a very long index (scan_window.rs); when it cannot be read, the index alone
     if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search });      // the channels also read the chromatograms of the mzML (SRM, UV)
-    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/raw(checks|ms2)$/.test(path) && r.error) ? refusal(r) : null;   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
+    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/raw(checks|ms2)$/.test(path) && r.error) ? refusal(r) : goneRefusal(r);   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
     stats.rust++;
     return { status: 200, text: r.info, ms: performance.now() - t0 };
   }
@@ -187,7 +187,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
       await Promise.all(ks.map(k => slots[k].opening));
       if (!ks.every(k => slots[k] && slots[k].idx && !slots[k].bad && slots[k].blob)) return null;
       const rs = await Promise.all(ks.map(k => rpc({ op: "mrm", slot: k, blob: slots[k].blob })));     // all requests in flight at once, the parts keep the order of ks
-      if (rs.some(r => r.dead || r.error || !r.info)) return null;
+      if (rs.some(r => r.dead || r.error || !r.info)) return rs.map(goneRefusal).find(Boolean) || null;
       const parts = ks.map((k, i) => `{"k":${k},"transitions":${rs[i].info}}`);
       stats.rust++;
       return { status: 200, text: `{"files":[${parts.join(",")}]}`, ms: performance.now() - t0 };

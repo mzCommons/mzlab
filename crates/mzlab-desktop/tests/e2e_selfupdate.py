@@ -22,15 +22,14 @@ PATH: the `.AppImage`, `.app.tar.gz` or NSIS `.exe` of a build with `createUpdat
 `.dmg` put mzLab on this computer and take it away: outside CI only with --here.
 Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
+import faulthandler
 import http.server
-import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -47,6 +46,7 @@ OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build 
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
 MARK_FILE = "Contents/Resources/e2e-mark"
 LIMIT = 180                       # src/selfupdate.rs: how long a new version has to confirm
+STUCK = 1200                      # a case that takes longer hangs: the check ends with the line where it waits, before the limit of the step takes the log away too
 
 
 def sign(path: Path, other: bool = False, version: str = VERSION) -> str:
@@ -60,6 +60,12 @@ def sign(path: Path, other: bool = False, version: str = VERSION) -> str:
         key.unlink()
     subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", version, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
     return path.with_name(path.name + ".sig").read_text().strip()
+
+
+def unsealed(app: Path) -> str:
+    """Why macOS would call a downloaded copy of this bundle damaged; empty when its signature covers every file."""
+    r = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], capture_output=True, text=True, check=False)
+    return (r.stderr or f"codesign: exit {r.returncode}").strip() if r.returncode else ""
 
 
 def serve(root: Path) -> tuple[http.server.ThreadingHTTPServer, int]:
@@ -166,19 +172,16 @@ class Mac(Linux):
         return dict(os.environ, HOME=str(self.home))
 
     def payload(self, pub: Path, broken: bool) -> Path:
-        """The same archive with the mark, or with a program that exits at once."""
+        """The same app with the mark, or with a program that exits at once, signed again as the build signs it."""
         out = pub / "mzlab-new.app.tar.gz"
-        exe = f"{self.unit.name}/Contents/MacOS/{self.program.name}"
-        with tarfile.open(self.package) as src, tarfile.open(out, "w:gz", compresslevel=1) as dst:
-            for m in src.getmembers():
-                data = src.extractfile(m) if m.isfile() else None
-                if broken and m.name.removeprefix("./") == exe:
-                    body = b"#!/bin/sh\nexit 1\n"
-                    m.size, data = len(body), io.BytesIO(body)
-                dst.addfile(m, data)
-            m = tarfile.TarInfo(f"{self.unit.name}/{MARK_FILE}")
-            m.size = len(MARK)
-            dst.addfile(m, io.BytesIO(MARK))
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["tar", "-xzf", str(self.package), "-C", t], check=True)
+            app = Path(t) / self.unit.name
+            (app / MARK_FILE).write_bytes(MARK)
+            if broken:
+                (app / "Contents" / "MacOS" / self.program.name).write_bytes(b"#!/bin/sh\nexit 1\n")
+            subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
+            subprocess.run(["tar", "-czf", str(out), "--options", "compression-level=1", "-C", t, app.name], check=True)
         return out
 
     def new(self) -> bool:
@@ -189,6 +192,22 @@ class Mac(Linux):
 
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
+
+    def front(self, first: subprocess.Popen) -> None:
+        """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
+        output = lambda what: subprocess.run(what, capture_output=True, text=True, check=False, timeout=60).stdout.strip()  # noqa: E731
+        info = lambda *what: output(["lsappinfo", *what])  # noqa: E731
+
+        def ahead() -> bool:
+            if not info("find", f"bundleid={IDENT}"):          # not known to the system yet: asked now, it would start a second one
+                return False
+            subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to activate'], check=False, timeout=60)
+            time.sleep(1)
+            return IDENT in info("info", "-only", "bundleid", info("front"))
+        if not until(lambda: first.poll() is not None or ahead(), 60):
+            print(f"the window did not come to the front; there is {info('info', '-only', 'name', info('front'))}", file=sys.stderr)
+            told = output(["sample", str(first.pid), "1", "-mayDie"])          # it hangs, or the system asks something
+            print(told[told.find("Call graph"):][:6000], file=sys.stderr)
 
 
 class Windows:
@@ -318,6 +337,8 @@ def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
             fails.append(f"{kind}: the previous version was not put back")
         if rolled.get("version") != VERSION:
             fails.append(f"{kind}: rolled.json {rolled}")
+    if MAC and app.unit.exists() and (why := unsealed(app.unit)):
+        fails.append(f"{kind}: the installed app is not whole for macOS: {why}")
     time.sleep(3)
     if not app.running():
         fails.append(f"{kind}: the app is not running at the end")
@@ -353,6 +374,8 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append(f"{kind}: something changed")
         return fails
     if kind not in AT_CLOSE:
+        if MAC and kind in ("alone", "builds"):
+            app.front(first)
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
         if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
             fails.append(f"{kind}: somebody else asked for the install")
@@ -481,10 +504,14 @@ def main() -> int:
             if k == "release" and os.environ.get(OWNER) != "owner":
                 print("release: skipped, the published version only trusts the owner's key", file=sys.stderr)
             elif k in host.cases:
+                print(f"{host.__name__} {k}", file=sys.stderr, flush=True)
+                faulthandler.dump_traceback_later(STUCK, exit=True)
                 try:
                     fails += case(host, k, package, a.timeout)
                 except (OSError, subprocess.SubprocessError, KeyError, ValueError):          # red, but the cases after it still say what they find
                     fails.append(f"{host.__name__} {k}: {traceback.format_exc()}")
+                finally:
+                    faulthandler.cancel_dump_traceback_later()
     if wm:
         wm.terminate()
     for f in fails:

@@ -74,8 +74,8 @@ const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.fou
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
   const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", msd2: "MSD2.MS", msd3: "MSD3.MS", msd4: "MSD4.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
-  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs)
-  const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|dad1\.uv)$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), and the detector files of a ChemStation run
+  const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D
   function locate(f) {
@@ -121,7 +121,7 @@ const AgilentD = (() => {
 
   // name of the mzML of a run: «x.D» → «x.mzML»; two runs of the same name in different folders take the name of the folder above (as cartella-carica.js does for equal names)
   function mzmlName(run, taken) {
-    const base = run.name.replace(/\.d$/i, "").replace(/#/g, "_");
+    const base = plainName(run.name.replace(/\.d$/i, ""));
     const above = run.root.split("/").filter(Boolean).slice(0, -1).pop() || "";
     const seen = new Set(taken.map(n => n.toLowerCase()));
     let name = base + ".mzML";

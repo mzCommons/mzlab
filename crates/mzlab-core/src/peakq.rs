@@ -218,16 +218,26 @@ pub(crate) fn reach_min(ys: &[f64], rev: bool) -> Vec<f64> {
 /// summed on the RAW signal above the straight line between the two limits (trapezoid, RT in minutes); a limit shared with the next peak is
 /// a valley and counts as a drop line down to the level of the other limit.
 pub fn detect_prominence(rt: &[f64], y: &[f64], p: ProminenceParams) -> Vec<Peak> {
+    detect_above(rt, y, p, 0.0)
+}
+
+/// `detect_prominence` with the maxima searched, and their heights judged, above the level `zero` (0 or less).
+pub(crate) fn detect_above(rt: &[f64], y: &[f64], p: ProminenceParams, zero: f64) -> Vec<Peak> {
     let n = y.len().min(rt.len());
-    if n < 7 || !y.iter().any(|&v| v > 0.0) {
+    if n < 7 || !y.iter().any(|&v| v > zero) {
         return Vec::new();
     }
-    let ys: Vec<f64> = savgol(&y[..n], p.smooth, 2).into_iter().map(|v| v.max(0.0)).collect();
+    let ys: Vec<f64> = savgol(&y[..n], p.smooth, 2).into_iter().map(|v| (v - zero).max(0.0)).collect();
     let noise = noise_level(&y[..n]).max(1e-9);
-    let top = ys.iter().copied().fold(0.0, f64::max);
-    let need = (p.snr * noise).max(p.rel_prominence * top);
     // local maxima and their prominence
     let (left_min, right_min) = (reach_min(&ys, false), reach_min(&ys, true));
+    // under zero the highest point says little (one deep dip lifts it all): the tallest peak is the measure there
+    let top = if zero < 0.0 {
+        (0..n).map(|j| ys[j] - left_min[j].max(right_min[j])).fold(0.0, f64::max)
+    } else {
+        ys.iter().copied().fold(0.0, f64::max)
+    };
+    let need = (p.snr * noise).max(p.rel_prominence * top);
     let mut cand: Vec<(usize, f64)> = Vec::new();
     for j in 1..n - 1 {
         if !(ys[j] > ys[j - 1] && ys[j] >= ys[j + 1] && ys[j] > 0.0) {
@@ -244,7 +254,7 @@ pub fn detect_prominence(rt: &[f64], y: &[f64], p: ProminenceParams) -> Vec<Peak
             continue;
         }
         let (a, b) = (j.saturating_sub(LOCAL_NOISE_HALF), (j + LOCAL_NOISE_HALF + 1).min(n));
-        let local = ((a..b).map(|i| (y[i] - ys[i]).powi(2)).sum::<f64>() / (b - a) as f64).sqrt();
+        let local = ((a..b).map(|i| (y[i] - zero - ys[i]).powi(2)).sum::<f64>() / (b - a) as f64).sqrt();
         if prom >= p.local_snr * local {
             cand.push((j, prom));
         }
@@ -288,7 +298,7 @@ pub fn detect_prominence(rt: &[f64], y: &[f64], p: ProminenceParams) -> Vec<Peak
             .map(|i| (y[i] - if span > 0.0 { yl + (yh - yl) * (rt[i] - rt[lo2]) / span } else { yl }).max(0.0))
             .collect();
         let area = (1..seg.len()).map(|i| (seg[i] + seg[i - 1]) / 2.0 * (rt[lo2 + i] - rt[lo2 + i - 1])).sum();
-        out.push(Peak { apex_i: apex, height: parabola_height(rt, &ys, apex), area, lo: lo2, hi: hi2, n_scans: hi2 - lo2 + 1, snr: prom / noise });
+        out.push(Peak { apex_i: apex, height: parabola_height(rt, &ys, apex) + zero, area, lo: lo2, hi: hi2, n_scans: hi2 - lo2 + 1, snr: prom / noise });
     }
     crate::sortc::by(&mut out, |a, b| crate::sortc::desc_nan_last(a.height, b.height));
     out

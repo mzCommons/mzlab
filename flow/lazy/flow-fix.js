@@ -69,7 +69,7 @@
     // the settings a template starts with, by step id: {"table.filter": {blank_ratio: 3}}
     for (const [stepId, values] of Object.entries(tpl.params || {})) {
       const inst = F.findStep(S.plan, stepId), step = inst && reg.byId.get(stepId);
-      if (inst && step) for (const [name, v] of Object.entries(values)) F.setParam(inst, step, name, v);
+      if (inst && step) for (const [name, v] of Object.entries(values)) F.setParam(inst, step, name, v, false);
     }
     return S.plan;
   };
@@ -82,7 +82,7 @@
     for (const cand of S.reg.steps) {
       if (cand.id === "meta.compare") continue;
       for (const port of F.ports(cand.in)) {
-        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok" && F.wireable(p, port));
+        const o = outs.find((/** @type {FlowPort} */ p) => F.fit(S.reg, p.type, port) === "ok" && F.feeds(step.id, p, cand.id, port));
         if (o && !port.optional) { res.push({ step: cand, port, out: o }); break; }
       }
     }
@@ -101,22 +101,28 @@
     if (p.key === "err.flow.port.missing" && step) {
       const port = F.ports(step.in).find((/** @type {FlowPort} */ x) => x.name === p.port);
       if (port) {
-        const what = F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), fix = fixFor(S, inst, port), prod = F.INPUT_TYPES.includes(port.type) || (fix && fix.label.startsWith("Connect")) ? null : producerOf(S, port);
+        const need = F.NEEDS[F.needKey(step.id, port)], what = need ? need.words : F.INPUT_NAMES[port.type] ? F.INPUT_NAMES[port.type].toLowerCase() : port.title.toLowerCase(), fix = fixFor(S, inst, port), prod = F.INPUT_TYPES.includes(port.type) || (fix && fix.label.startsWith("Connect")) ? null : producerOf(S, port, step.id);
         return { text: prod ? `Needs ${what}: it comes from “${F.nameOf(prod.id)[0]}”, which this plan does not have yet.` : `Needs ${what}.`, fix };
       }
     }
     return { text: F.message(p), fix: null };
   };
-  /** the output of `step` the page may wire to the port by itself @param {any} S @param {any} step @param {FlowPort} port */
-  const outputFor = (S, step, port) => F.ports(step.out).find((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok" && F.wireable(o, port));
-  /** the first step the plan lacks that makes what the port reads @param {any} S @param {FlowPort} port */
-  const producerOf = (S, port) => S.reg.steps.find((/** @type {any} */ s) => s.id !== "meta.compare" && !F.findStep(S.plan, s.id) && !!outputFor(S, s, port));
+  /** the output of `step` the page may wire to the port by itself @param {any} S @param {any} step @param {FlowPort} port @param {string} to the step of the port */
+  const outputFor = (S, step, port, to) => F.ports(step.out).find((/** @type {FlowPort} */ o) => F.fit(S.reg, o.type, port) === "ok" && F.feeds(step.id, o, to, port));
+  /** the first step the plan lacks that makes what the port reads @param {any} S @param {FlowPort} port @param {string} to the step of the port */
+  const producerOf = (S, port, to) => F.makersOf(S, port, to).find((/** @type {any} */ s) => !F.findStep(S.plan, s.id));
+  /** the steps that make what a port reads, the one to propose first in front: F.SOURCES, then the analyses, then the others @param {any} S @param {FlowPort} port @param {string} to the step of the port @returns {any[]} */
+  F.makersOf = (S, port, to) => {
+    const first = [...(F.SOURCES[F.needKey(to, port)] || []), ...F.ADDONS.flatMap((/** @type {any} */ a) => a.steps)], rank = (/** @type {any} */ s) => { const k = first.indexOf(s.id); return k < 0 ? first.length : k; };
+    return S.reg.steps.filter((/** @type {any} */ s) => s.id !== "meta.compare" && s.id !== to && !!outputFor(S, s, port, to)).sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b));
+  };
   /** @param {any} S @param {any} inst @param {FlowPort} port */
   const fixFor = (S, inst, port) => {
+    const to = inst.step.split("@")[0];
     if (F.INPUT_TYPES.includes(port.type)) {
       // a sample list is filled from the files open in Data in the same click when there are any
       const data = port.type === "samples" && F.samplesFromData ? F.samplesFromData() : null;
-      return { label: data ? "Add sample list from Data" : `Add ${F.INPUT_NAMES[port.type].toLowerCase()}`, run() {
+      return { label: data ? "Add sample list from Data" : `Add ${((F.NEEDS[F.needKey(to, port)] || {}).title || F.INPUT_NAMES[port.type]).toLowerCase()}`, run() {
         const input = F.addInput(S.plan, port.type); F.setPort(inst, port, ["file:" + input.name]);
         if (data) void F.samplesSet(S, input, data).then(() => { if (S.redraw) S.redraw(); });
       } };
@@ -124,11 +130,11 @@
     // the plan may have it already (a step added after this one)
     const have = F.candidates(S.plan, S.reg, inst.id, port).filter((/** @type {any} */ c) => c.fit === "ok" && c.sure && !(c.many && !port.many)).pop();
     if (have) return { label: `Connect “${F.nameOf((F.instanceOf(S.plan, have.ref.split(".")[0]) || { step: "" }).step.split("@")[0])[0]}”`, run() { F.setPort(inst, port, [have.ref]); } };
-    const prod = producerOf(S, port);
+    const prod = producerOf(S, port, to);
     if (!prod) return null;
     return { label: `Add “${F.nameOf(prod.id)[0]}”`, run() {
       // what reads from this step (a network made from the link) cannot feed the step added for it: that would be a circle
-      const made = F.addStep(S.plan, S.reg, prod.id, inst.id), o = /** @type {FlowPort} */ (outputFor(S, prod, port));
+      const made = F.addStep(S.plan, S.reg, prod.id, inst.id), o = /** @type {FlowPort} */ (outputFor(S, prod, port, to));
       F.setPort(inst, port, [`${made.id}.${o.name}`]);
     } };
   };
@@ -169,10 +175,12 @@
     const baseSteps = new Set(F.BASE.flatMap((/** @type {any} */ g) => g.steps)), files = plan.inputs.filter(scans);
     if (files.length) nodes.push({ key: "import", kind: "files", col: "files", title: "Data files", why: "The files open in Data.", cat: "input", ids: [], files, locked: true });
     for (const f of files) owner.set("file:" + f.name, "import");
+    // the card says what the steps take the file for: a library input can be a spectral library or a list of suspects
+    const titleOf = (/** @type {any} */ f) => [...F.usesOf(plan, S.reg, f.name), (S.fileUses || {})[f.name]].map((/** @type {string} */ k) => (F.NEEDS[k] || {}).title).find(Boolean) || F.INPUT_NAMES[f.type] || f.type;
     for (const f of plan.inputs) {
       const key = "file:" + f.name;
       if (owner.has(key)) continue;
-      nodes.push({ key, kind: "input", col: "files", title: F.importedList(plan, f.name) && F.biotTitle ? F.biotTitle() : F.INPUT_NAMES[f.type] || f.type, why: "Your data files.", cat: "input", ids: [], file: f });
+      nodes.push({ key, kind: "input", col: "files", title: F.importedList(plan, f.name) && F.biotTitle ? F.biotTitle() : titleOf(f), why: "Your data files.", cat: "input", ids: [], file: f });
       owner.set(key, key);
     }
     for (const inst of plan.steps) {

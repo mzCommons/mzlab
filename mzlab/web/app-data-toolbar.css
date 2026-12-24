@@ -19,6 +19,8 @@
 #tools>#g-add.adaptive button{display:inline-block;text-align:center;flex:none;padding-inline:5px;min-width:var(--target);white-space:nowrap}
 #tools>#g-add.adaptive button:not([data-why]):not(:disabled){border-color:transparent}
 #tools #hrbar button:not(:disabled){border-color:transparent}#tools:not(.nolab) #hrbar [data-hb]:not([data-hb=add])>svg{display:none}   /* the bench at high resolution: words only, as the row above (#g-add) */
+/* folded, the group is one button: the room of its labels goes back to the file name (toolbar-groups.js takes the class off to measure) */
+#tools>#g-add.adaptive.slim{flex-basis:0}
 #tools>#g-add .pl{position:relative;top:-.07em}   /* the «+» glyph sits low: lift it to the middle of the letters */
 #tools>#g-add.adaptive button[hidden],#tools>#g-add.deck button:not(#np-add-panel){display:none}
 /* first paint, before toolbar-groups.js measures the labels: fold them into the + menu where they do not fit (the width the script folds at, English labels) */

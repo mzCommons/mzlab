@@ -43,7 +43,7 @@
   const observed = v => ({ resolution: (v && v.resolution || []).filter((/** @type {any} */ x) => typeof x === "string"), polarity: (v && v.polarity || []).filter(Number.isFinite), ms_levels: (v && v.ms_levels || []).filter(Number.isFinite) });
 
   const ROOT = ["format", "program", "profile", "inputs", "steps", "operations", "final_table"], INPUT = ["name", "sha256", "bytes", "type", "facets"];
-  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params"];
+  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params", "user"];
   /** @param {string} path @param {string} expected */
   const shape = (path, expected) => fail("err.flow.shape", { path, expected });
   const isObj = (/** @type {any} */ x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -64,7 +64,10 @@
         for (const [k, x] of members(st, path, STEP)) {
           const at = `${path}.${k}`;
           if (k === "params" && !isObj(x)) throw shape(at, "object");
-          else if (k === "in") {
+          else if (k === "user") {
+            if (!Array.isArray(x)) throw shape(at, "array");
+            x.forEach((y, j) => needText(y, `${at}[${j}]`));
+          } else if (k === "in") {
             for (const [port, r] of members(x, at, Object.keys(isObj(x) ? x : {}))) {
               const p = `${at}.${port}`;
               if (Array.isArray(r)) r.forEach((y, j) => needText(y, `${p}[${j}]`));
@@ -283,7 +286,7 @@
       ["", "import.raw export.mztab msn.library_export msn.figure report.methods"], [".mzML", "convert.mzml spectra.centroid"], [".mzidx", "index.mzidx"],
       [".mzfeatf", "features.detect"], [".mzfeat", "features.align features.gapfill tp.suspects"], [".json .mzfeat", "qc.mass_accuracy"],
       [".json .features.mzfeat", "table.kinetic_class"], [".mzfeat .pairing.json", "tp.link"], [".mgf", "spectra.ms2 spectra.chimeric spectra.lookup"],
-      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"],
+      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"], [".csv .svg", "tp.scheme"],
       [".semi.csv .semi.json", "quant.semi_estimate"], [".fbmn.quant.csv .fbmn.mgf .fbmn.pairs.csv", "export.fbmn_bundle"],
       [".csv", "features.table export.table_csv export.inclusion export.annotations msn.table_export quant.calibrate chrom.uv_peaks chrom.transitions structure.moiety"],
     ]) for (const id of ids.split(" ")) out[id] = ends ? ends.split(" ") : [];

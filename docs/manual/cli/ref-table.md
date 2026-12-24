@@ -289,6 +289,29 @@ Output: Text.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
+## `table products`
+
+Transformation products.
+
+```
+mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | path | samples/1 file |
+| `--out` | path | output file |
+
+Output: JSON, schema `tptab/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `tp.link`, `tp.pillars`, `quant.kinetics`, [`table kinetics`](#table-kinetics).
+
 ## `table kinetics`
 
 A feature over time.

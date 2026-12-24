@@ -71,6 +71,26 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `mz_tol` of features.detect and the values the files give)
   // (the parameter `order` of table.filter)
   // (the parameter `functions` of index.mzidx)
+  // (the parameter `area_base` of features.detect)
+  // (the parameter `min_score` of tp.link on top of the area from the foot of the peak)
+  // (the parameter `rule_network` of tp.generate)
+  if (tools.includes("21eff777f24224198cb20c4bdc3cd457f8eadba41a1ab1c4d1497a94d9feff5f")) {
+    tools.push("1282723a8d930d41456612efe9a4d3974cfed411ee1b58178f8a34871426f2e1");
+  }
+  // (the step annot.hazard was removed)
+  if (tools.includes("1282723a8d930d41456612efe9a4d3974cfed411ee1b58178f8a34871426f2e1")) {
+    tools.push("1b386c43e0963bd8ee60447edbae9ba9092a20752c956c8fde90d4ae63eab3fe");
+  }
+  // (the step tp.scheme)
+  if (tools.includes("1b386c43e0963bd8ee60447edbae9ba9092a20752c956c8fde90d4ae63eab3fe")) {
+    tools.push("63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4");
+  }
+  if (tools.includes("63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4")) {
+    tools.push("defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0");
+  }
+  if (tools.includes("defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0")) {
+    tools.push("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041");
+  }
   // (the default `baseline` of chrom.transitions)
   if (tools.includes("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041")) {
     tools.push("cfe9f3a577e84b4561a89d02b0f7f9eb3697d78558ce828d54b1f62470dbbf5b");

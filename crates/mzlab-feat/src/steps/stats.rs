@@ -1,48 +1,17 @@
-//! Descriptors of the statistics steps over the feature table (`stat/`): `table.stats`, `table.pca`, `table.kmd`, `table.compare`. They run natively and in the `.wasm` `flowstat` (`flow_stat`;
-//! `table.compare` in `flowcompare`, `flow_compare`; `table.kinetic_class` in `flowkinclass`), never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
+//! Descriptors of the statistics steps over the feature table (`stat/`): `table.stats`, `table.pca`, `table.kmd`, `table.compare`. They run natively and in the `.wasm` `flowtab`,
+//! never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
 use mzlab_core::statcmp::fileresp::BAND;
 use mzlab_core::statref::{RefOpts, FLOOR};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
-fn flowstat() -> RunsIn {
+/// In the browser the `.wasm` `flowtab`, natively in `flow run` and the app.
+pub(super) fn flowtab() -> RunsIn {
     RunsIn {
-        wasm: Some("flowstat"),
+        wasm: Some("flowtab"),
         wasm_ceiling_bytes: Some(super::FEAT_CEILING),
         native: true,
-    }
-}
-
-/// `table.kinetic_class` has a `.wasm` of its own too: the shape fits and the bootstrap took `flowcompare` +21 %, over the growth rule.
-pub(super) fn flowkinclass() -> RunsIn {
-    RunsIn {
-        wasm: Some("flowkinclass"),
-        ..flowstat()
-    }
-}
-
-/// `table.trend` has a `.wasm` of its own: inside `flowcompare` the series, the rank correlation and the fit took it past its cap.
-pub(super) fn flowtrend() -> RunsIn {
-    RunsIn {
-        wasm: Some("flowtrend"),
-        ..flowstat()
-    }
-}
-
-/// `tp.pillars` has a `.wasm` of its own: inside `flowkinclass` the row reader and the transformation rules took it +27 %, over the growth rule.
-pub(super) fn flowpillars() -> RunsIn {
-    RunsIn {
-        wasm: Some("flowpillars"),
-        ..flowstat()
-    }
-}
-
-/// `table.compare` has a `.wasm` of its own: the shared name parser and the reference engine would take `flowstat` past its growth rule.
-fn flowcompare() -> RunsIn {
-    RunsIn {
-        wasm: Some("flowcompare"),
-        ..flowstat()
     }
 }
 
@@ -75,7 +44,7 @@ pub(super) fn stats() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "Tests per comparison, ANOVA and heat map data (stat/1)").format("stat/1")],
         params,
-        runs_in: flowstat(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput", "error.stats.param", "error.stats.noReference", "error.stats.condition"],
         ..Step::core(
             "table.stats",
@@ -134,7 +103,7 @@ pub(super) fn pca() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "Scores, loadings, explained variance, stability and ellipses")],
         params,
-        runs_in: flowstat(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput", "error.stats.param", "err.stat.pca.few", "err.stat.pca.nofeatures", "err.stat.pca.param", "err.stat.blank.param"],
         ..Step::core(
             "table.pca",
@@ -165,12 +134,12 @@ pub(super) fn kmd() -> Step {
         ins: vec![Port::new("table", DataType::Table, "Feature table")],
         outs: vec![Port::new("report", DataType::Report, "Kendrick values per ion and the candidate series").format("kmd/1")],
         params,
-        runs_in: flowstat(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput"],
         ..Step::core(
             "table.kmd",
             "Kendrick mass defect",
-            "KM and KMD of every ion and the series of ions that share the KMD, with their members, steps and retention trend. A series is a candidate with its evidence, never an identification.",
+            "KM and KMD of every ion and the series of ions that share the KMD, with their members, steps and retention trend.",
         )
     }
 }
@@ -208,7 +177,7 @@ pub(super) fn compare() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "Each feature against the reference and the blank (compare/1)")],
         params,
-        runs_in: flowcompare(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.overlap", "err.compare.duplicate", "err.compare.samples", "err.compare.quantity", "err.compare.noiseIndex", "err.stat.ref.notreated"],
         ..Step::core(
             "table.compare",
@@ -246,7 +215,7 @@ pub(super) fn kinetic_class() -> Step {
             Port::new("features", DataType::Table, "The table with the class columns, same rows (only with columns on)").format("mzfeat"),
         ],
         params,
-        runs_in: flowkinclass(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.compare.noiseIndex", "err.kinclass.noTreated"],
         ..Step::core(
             "table.kinetic_class",
@@ -278,7 +247,7 @@ pub(super) fn trend() -> Step {
         ],
         outs: vec![Port::new("report", DataType::Report, "Trend and priority per feature, with the parts of the score (trend/1)").format("trend/1")],
         params,
-        runs_in: flowtrend(),
+        runs_in: flowtab(),
         errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.duplicate", "err.compare.quantity", "err.trend.points"],
         ..Step::core(
             "table.trend",
@@ -316,7 +285,7 @@ pub(super) fn plausible() -> Step {
         ..Step::core(
             "table.plausible",
             "Value plausibility",
-            "Seven checks of the numbers the table shows: finite values, m/z and RT inside a real run, no negative area or height, a width and an apex for every detected peak, rows with no peak in any file and the ppm error of the identity columns. Numbers only: a flagged row is a value to look at, never a verdict.",
+            "Seven checks of the numbers the table shows: finite values, m/z and RT inside a real run, no negative area or height, a width and an apex for every detected peak, rows with no peak in any file and the ppm error of the identity columns. Look at the values of a flagged row.",
         )
     }
 }

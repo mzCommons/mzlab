@@ -6,7 +6,8 @@
 use crate::error::Result;
 use crate::hrscans::bin_cells;
 use crate::idxread::{ReadAt, Scan};
-use crate::iteminfo::hr_profile;
+use crate::hrpeaks::{hr_peaks, hr_zeros, Made};
+use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
@@ -161,7 +162,8 @@ impl<R: ReadAt> Routes<R> {
         let mut o = Out::default();
         o.raw("{");
         let (mz, y, n) = b.as_ref().map_or((vec![], vec![], 0), |b| (b.mz.clone(), b.y.clone(), b.n));
-        spec_json(&mut o, &mz, &y, step, line_decimals(&hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"))), true);
+        let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
+        spec_json(&mut o, &mz, &y, step, &hr, Made::of(&hr, n, self.msn.opts.sum), true);
         o.raw(",\"scans\":").int(n as i64);
         match &b {
             Some(b) => window_tail(&mut o, b),
@@ -226,7 +228,7 @@ impl<R: ReadAt> Routes<R> {
         };
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
         let centroid = picks.iter().map(|&(sid, _)| !self.idx.scans[sid as usize].profile).collect();
-        let lines = Lines { centroid, nd: line_decimals(&hr), hr: hr.on, bin, merge: q.get("merge") != Some("0") };
+        let lines = Lines { centroid, hr, bin, merge: q.get("merge") != Some("0") };
         Ok(Some(Picks { si, step, i0, n: sel.len(), positions, picks, lines }))
     }
 }
@@ -243,11 +245,10 @@ struct Picks {
 }
 
 /// How the picked centroid scans are written: which ones they are, or cells of `bin` Da merged per nominal mass
-/// when the level is not high resolution (`hr`). `nd`: the decimals of m/z, of the profile scans too.
+/// when the level is not high resolution (`hr`, which gives the decimals of m/z too, those of the profile scans as well).
 struct Lines {
     centroid: Vec<bool>,
-    nd: usize,
-    hr: bool,
+    hr: HrProfile,
     bin: f64,
     merge: bool,
 }
@@ -256,13 +257,13 @@ impl Lines {
     /// As `/api/spectra` writes a scan of a level of centroids.
     fn json(&self, o: &mut Out, mz: &[f64], y: &[f64]) {
         let (mut mz, mut y) = (mz.to_vec(), y.to_vec());
-        if !self.hr {
+        if !self.hr.on {
             (mz, y) = bin_cells(&mz, &y, self.bin);
             if self.merge {
                 (mz, y) = merge_unit(&mz, &y);
             }
         }
-        o.raw("\"mode\":\"centroid\",\"mz\":").rounded(&mz, self.nd).raw(",\"y\":").rounded(&y, 1);
+        o.raw("\"mode\":\"centroid\",\"mz\":").rounded(&mz, line_decimals(&self.hr)).raw(",\"y\":").levels(&y);
     }
 }
 
@@ -278,7 +279,7 @@ impl Picks {
                 self.lines.json(&mut o, mz, y);
             } else {
                 let (mz, y) = merge_cells(mz, y, self.step);
-                spec_json(&mut o, &mz, &y, self.step, self.lines.nd, false);
+                spec_json(&mut o, &mz, &y, self.step, &self.lines.hr, Made::of(&self.lines.hr, 1, false), false);
             }
             o.raw("}");
         }
@@ -319,12 +320,12 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
     (om, oy)
 }
 
-/// The points of one scan, or of several in the order of m/z (`div`: how many), m/z to `nd` decimals, as `spec_json` writes the peaks and the line of a profile.
-pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, div: f64, nd: usize) -> String {
+/// The points of `scans` scans in the order of m/z, their sum over `div`, as `spec_json` writes the peaks and the line of a profile.
+pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, (scans, div): (usize, f64), hr: &HrProfile) -> String {
     let (mz, mut y) = merge_cells(mz, y, step);
     y.iter_mut().for_each(|v| *v /= div);
     let mut o = Out::default();
-    spec_json(&mut o, &mz, &y, step, nd, div > 1.0);
+    spec_json(&mut o, &mz, &y, step, hr, Made::of(hr, scans, div <= 1.0), div > 1.0);
     o.0
 }
 
@@ -351,12 +352,17 @@ pub(crate) fn rint(step: f64) -> impl Fn(f64) -> i64 {
     move |m| (m / step).round_ties_even() as i64
 }
 
-/// `"mode":"profile","mz":..,"y":..,"pmz":..,"py":..` of `_spec_json`: peaks (m/z to `nd` decimals, height to 1, or as a `mean` needs) and the padded profile line.
-fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize, mean: bool) {
-    let (pm, py) = profile_peaks(mz, y, 0.002);
-    let (lm, ly) = pad_zeros(mz, y, step);
+/// `"mode":"profile","mz":..,"y":..,"pmz":..,"py":..` of `_spec_json`: peaks (height to 1, or as a `mean` needs) and the padded profile line. `made`: from
+/// which scans. High resolution has its own peaks (`hrpeaks`): several per nominal mass, as high as the line.
+fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, hr: &HrProfile, made: Made, mean: bool) {
+    let nd = line_decimals(hr);
+    let ((pm, py), (lm, ly)) = if hr.on {
+        (hr_peaks(mz, y, step, made, 0.002), hr_zeros(mz, y, step, made))
+    } else {
+        (profile_peaks(mz, y, 0.002), pad_zeros(mz, y, step))
+    };
     let height = |o: &mut Out, v: &[f64]| {
-        if mean { o.means(v) } else { o.rounded(v, 1) };
+        if mean { o.means(v) } else { o.levels(v) };
     };
     o.raw("\"mode\":\"profile\",\"mz\":").rounded(&pm, nd).raw(",\"y\":");
     height(o, &py);
@@ -365,7 +371,7 @@ fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize, mean: boo
 }
 
 /// The decimals of m/z a level is written with, centroid or profile: one more than its resolution needs, 3 when it is not high resolution.
-pub(crate) fn line_decimals(hr: &crate::iteminfo::HrProfile) -> usize {
+pub(crate) fn line_decimals(hr: &HrProfile) -> usize {
     if hr.on { hr.dec + 1 } else { 3 }
 }
 
@@ -449,10 +455,11 @@ mod tests {
     #[test]
     fn a_weak_ion_stays_in_the_mean_of_profile_scans() {
         let (mz, y) = ([300.0, 300.1, 300.2], [2.0, 5.0, 2.0]);
-        let mean = super::peaks_and_line(&mz, &y, 0.1, 200.0, 3);
+        let unit = crate::iteminfo::hr_profile(&[], true, false);
+        let mean = super::peaks_and_line(&mz, &y, 0.1, (200, 200.0), &unit);
         assert!(mean.contains("0.025") && mean.contains("0.01"), "{mean}");
-        let one = super::peaks_and_line(&mz, &[2.04, 5.04, 2.04], 0.1, 1.0, 3);
-        assert!(one.contains("[2,5,2]"), "{one}");
+        let one = super::peaks_and_line(&mz, &[204.04, 504.04, 204.04], 0.1, (1, 1.0), &unit);
+        assert!(one.contains("[204,504,204]"), "{one}");
     }
 
     // intensities normalized to a tiny scale weigh the m/z as any other

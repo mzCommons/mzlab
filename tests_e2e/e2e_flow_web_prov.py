@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+lib.AUTO_TIMES = False          # the times of the names, as `flow batch` reads them: a time written in the page would be one the user gave
 
 import versione   # the release version the browser and the CLI write into the plan
 steps = []
@@ -127,10 +128,11 @@ FAILED = """async () => {
   return r && { prov: r.prov, kept: await (await (await d.getFileHandle('prov.json')).getFile()).text() };
 }"""
 # a batch of files open in Data, then the folder it left in OPFS (base64): the run folder of its group, with the samples and the molecule beside it
-BATCH = """async ({ files, library, tp, sets }) => {
+BATCH = """async ({ files, library, tp, sets, suspects }) => {
   window.MZLAB_RUST.budgetMb = 192;
   const b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
-  const libraries = library ? [{ name: "lib.msp", text: library, bytes: library.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(library)))].map(v => v.toString(16).padStart(2, "0")).join("") }] : [];
+  const held = async (name, text, kind) => ({ name, text, kind, bytes: text.length, sha256: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(v => v.toString(16).padStart(2, "0")).join("") });
+  const libraries = [...(library ? [await held("lib.msp", library)] : []), ...(suspects ? [await held("list.csv", suspects, "suspects")] : [])];
   const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(files), preset: "auto", libraries, sets: sets || [], ...(tp ? { tp: { query: tp, candidates: [] } } : {}) }, {});
   let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
   const read = async at => { const out = {}; for await (const [n, h] of at.entries()) if (h.kind === "file") out[n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); return out; };
@@ -148,6 +150,10 @@ FORMULA = """async csv => {
   for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
   return null;
 }"""
+# the rows the results page shows, by ID, for a table with products: the file of the page alone, without its dialog
+KEPT_ROWS = """async files => {
+  QTOOLS.guided ||= {}; await TPLAZY.load('flow-button-rows.js');
+  return [...QTOOLS.guided.rows.kept(files, true)].map(String); }"""
 # the fields of a record that differ by nature between the two runs: times, the memory peak, who ran it and whether the step was reused
 def diff(a, b, path=""):
     if isinstance(a, dict) and isinstance(b, dict):
@@ -240,9 +246,9 @@ try:
             q.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
             lib.wait_for_js(q, "async () => (await FLOW.runners.web.kit.listIdx()).length >= %d" % len(files), timeout=60000)
             return q
-        def presets(g, q=None, tp="", sets=()):
+        def presets(g, q=None, tp="", sets=(), suspects=""):
             files, library = GROUPS[g.split("-")[0]]; nat = run / g / "g1" / "run"
-            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp, "sets": list(sets)})
+            r = (q or opened(files)).evaluate(BATCH, {"files": [Path(f).name for f in files], "library": library, "tp": tp, "sets": list(sets), "suspects": suspects})
             assert r.get("record"), "the batch gave no record"
             page = tmp / ("page_" + g) / "run"; page.mkdir(parents=True)
             for at, d in ((page.parent, r["group"]), (page, r["run"])):
@@ -279,13 +285,37 @@ try:
             presets("profile-rows", sets=sets); lines = {g: (run / g / "g1" / "run" / "csv.csv").read_text().count("\n") for g in ("profile", "profile-rows")}
             assert lines["profile-rows"] < lines["profile"], lines
         step("the rows a blank shows are left out: the page writes the same view and the same CSV as flow batch", rows)
+        def formulas():
+            # the tick of Identify; the second line names an ion of the other polarity, which both records warn about
+            for name, sets in (("hr-formulas", ["frm.tol_ppm=5"]), ("hr-ion", ["frm.tol_ppm=5", "frm.ion=[M-H]-"])):
+                o = cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / name, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
+                presets(name, sets=sets); step_of = json.loads((tmp / ("page_" + name) / "run" / "prov.json").read_text())["activity"]["frm"]; assert ("warnings" in step_of) == (name == "hr-ion"), step_of
+        step("the formulas of the signals: the page writes the same formulas and the same record as flow batch", formulas)
+        def suspects():
+            # a list with the mass of a row, and with the formulas of the signals the step reads them too
+            head, row = (run / "hr" / "g1" / "run" / "csv.csv").read_text().splitlines()[:2]; mass = float(row.split(",")[head.split(",").index("mz")]) - 1.007276
+            text = f"name,inchikey,formula,mass\nInvented S,{'S' * 14}-{'S' * 10}-N,C2H6O,{mass}\n"; at = run / "list.csv"; at.write_text(text)
+            for name, sets in (("hr-suspects", []), ("hr-both", ["frm.tol_ppm=5"])):
+                o = cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / name, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--suspects", at, *[x for s in sets for x in ("--set", s)]); assert o.returncode == 0, o.stderr[-900:]
+                presets(name, sets=sets, suspects=text); assert "Invented S" in (tmp / ("page_" + name) / "run" / "sus.json").read_text()
+        step("the suspects of the signals: the page finds the same ones and writes the same record as flow batch", suspects)
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
-        def molecule(g, tp):
+        def molecule(g, tp, *sets):
             q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())
             assert tp, "a row of the table that a formula fits"
-            cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / g, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--tp", tp)
-            presets(g, q, tp)
-        step("with a molecule: the record tells the TP steps as flow batch does", lambda: molecule("hr-tp", ""))
+            cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / g, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--tp", tp, *[x for s in sets for x in ("--set", s)])
+            presets(g, q, tp, sets); return q
+        def table(g, name): return [line.split(",") for line in (run / g / "g1" / "run" / name).read_text().splitlines()]
+        def products():
+            # the table with the products numbers its rows again (#7801): its CSV says what each row is
+            molecule("hr-tp", ""); head, *rows = table("hr-tp", "tpc.csv"); assert "parent" in [r[head.index("tp_status")] for r in rows], head
+        def product_rows():
+            head, *rows = table("hr-tp", "tpc.csv"); areas = sorted(max(float(v or 0) for h, v in zip(head, r) if h.endswith(":area")) for r in rows)
+            q = molecule("hr-tp-rows", "", f"flt.min_area={areas[len(areas) // 2]}"); files = [{"name": n, "text": (run / "hr-tp-rows" / "g1" / "run" / n).read_text()} for n in ("flt.json", "tpv.json")]
+            shown = q.evaluate(KEPT_ROWS, files); left = [r[0] for r in table("hr-tp-rows", "tpc.csv")[1:]]
+            assert sorted(shown) == sorted(left) and 0 < len(left) < len(rows), (len(shown), len(left), len(rows))
+        step("with a molecule: the record tells the TP steps as flow batch does", products)
+        step("with a molecule and a rule of Align: the page hides the rows its CSV leaves out", product_rows)
         step("with a molecule absent from the files: the record keeps the error of the step, as flow batch writes it", lambda: molecule("hr-absent", "C10H12N2O2"))
 
         b.close()

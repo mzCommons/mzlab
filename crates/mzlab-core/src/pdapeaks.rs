@@ -266,7 +266,7 @@ fn write_peak(
         o.raw(if i > 0 { ",{\"mz\":" } else { "{\"mz\":" })
             .num(round(*mz, 4))
             .raw(",\"y\":")
-            .num(round(*y, 1));
+            .num(crate::smallint::rounded_one(*y));
         o.raw(",\"rel\":")
             .num(if base > 0.0 {
                 (y / base * 1e4).round() / 100.0

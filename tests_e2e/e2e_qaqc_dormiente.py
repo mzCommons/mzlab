@@ -1,5 +1,5 @@
-"""The switch of QA/QC: by default the button, the panel and the palette command are there, for HR and LR files, with no address or setting; with it
-off (?qaqc=0 / mzlab.dev.qaqc = 0) nothing of it is in the DOM, the bar, «Altro», the palette, the tour or the notebook and the console is quiet."""
+"""QA/QC is hidden for now: with the switch off (default) nothing of it is in the DOM, the bar, «Altro», the palette, the tour or the notebook, a work
+saved with it opens, and the console is quiet; with it on (?qaqc=1 / mzlab.dev.qaqc = 1) the button, the panel and the palette command are there."""
 # covers: mzlab/web/qaqc.js, mzlab/web/qaqc-corpo.js, mzlab/web/features.js
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +25,7 @@ def palette(pg, q):
 r = Run(port=8958, wd="/tmp/wd_qaqc_dorm")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, qaqc=False)
+        pg = r.page(p)
         pg.set_viewport_size({"width": 1500, "height": 1000})
         stage(pg, [EX]); pg.click("text=Load data"); ready(pg)
 
@@ -33,7 +33,7 @@ try:
             assert not pg.evaluate("window.FEATURES.qaqc") and not pg.evaluate(HAS), "no QA/QC element in the DOM"
             assert "QA/QC" not in pg.inner_text("#stbar"), pg.inner_text("#stbar")
             assert "QA/QC" not in open_search(pg); pg.keyboard.press("Escape")
-        step("off (mzlab.dev.qaqc = 0): not in the DOM, the bar or Search's «Not in the bar»", spento)
+        step("off (default): not in the DOM, the bar or Search's «Not in the bar»", spento)
 
         def palette_off():
             for q in ("qaqc", "QA/QC", "quality control", "report"):
@@ -50,13 +50,25 @@ try:
             assert pg.evaluate("window.QAQC && typeof QAQC.roleOf") == "function", "roles (QC, dark) still work"
         step("off: not in the drawer, the tour or the notebook; the roles of the files remain", tour_notebook)
 
+        def saved_work():
+            """A bar left on QA/QC and a work saved with its ions, from when the panel was visible."""
+            pg.evaluate("""() => { for (const k of ['lr', 'hr']) localStorage.setItem('mzlab.bar.' + k, JSON.stringify({ tab: 'qaqc', open: true, w: 320, last: 'qaqc' }));
+                localStorage.setItem('mzlab.qaqc', JSON.stringify({ ions: [{ id: 1, label: '250.1', mz: 250.1, rt: 5, kind: 'is' }], thr: 10, win: 0.4 })); }""")
+            pg.reload(); ready(pg)
+            assert not pg.evaluate(HAS) and "QA/QC" not in pg.inner_text("body")
+            wf = pg.evaluate("WORKFLOW.buildWorkflow()")
+            assert wf["parameters"]["qaqc"]["ions"], "the saved ions are kept"
+            assert pg.evaluate("wf => WORKFLOW.applyWorkflow(wf, 'saved.mzworkflow')", wf) is not False
+            assert not pg.evaluate(HAS) and "QA/QC" not in pg.inner_text("body")
+        step("off: a bar and a work saved with QA/QC open without it, and keep its ions", saved_work)
+
         def pulita():
             bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
             assert not bad, bad
         step("off: no errors in the console", pulita)
         r.close()
 
-        r = Run(port=8959, wd="/tmp/wd_qaqc_dorm2"); pg = r.page(p)
+        r = Run(port=8959, wd="/tmp/wd_qaqc_dorm2"); pg = r.page(p, qaqc=True)
         pg.set_viewport_size({"width": 1500, "height": 1000})
         stage(pg, [EX]); pg.click("text=Load data"); ready(pg)
 
@@ -64,7 +76,7 @@ try:
             assert pg.evaluate("window.FEATURES.qaqc") and pg.locator("#stbar [data-cmd=qaqc]").count() == 1
             assert "QA/QC" in palette(pg, "qaqc")
             drawer(pg, "qaqc"); pg.wait_for_selector("#sb-panel-qaqc select[data-role]")
-        step("on (default): button, palette command and panel", acceso)
+        step("on (mzlab.dev.qaqc = 1): button, palette command and panel", acceso)
 
         def one_file():
             pg.fill("#qq-in", "250.1"); pg.fill("#qq-rt", "5"); pg.click("#qq-addb")
@@ -74,9 +86,11 @@ try:
         step("one file: no line of the RT drift", one_file)
 
         def address():
+            pg.goto(f"http://127.0.0.1:{r.port}/?qaqc=1"); pg.wait_for_function("window.FEATURES")
+            assert pg.evaluate("window.FEATURES.qaqc")
             pg.goto(f"http://127.0.0.1:{r.port}/?qaqc=0"); pg.wait_for_function("window.FEATURES")
             assert not pg.evaluate("window.FEATURES.qaqc") and not pg.evaluate("!!document.querySelector('#sb-panel-qaqc')")
-        step("?qaqc=0 hides it", address)
+        step("?qaqc=1 shows it, ?qaqc=0 hides it", address)
         r.close()
 except Exception as e:
     steps.append(("setup", "FAIL " + str(e)[:400]))

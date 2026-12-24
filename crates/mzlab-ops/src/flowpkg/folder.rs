@@ -37,27 +37,32 @@ fn part(role: Role, name: &str, bytes: Vec<u8>) -> Part {
     }
 }
 
-/// The `samples/1` of the run: `samples.json` in the folder, else the one beside it if the record has its SHA-256.
-fn samples(dir: &dyn Files, prov: &Value) -> Result<Option<Vec<u8>>> {
-    if let Some(b) = dir.read("samples.json")? {
-        return Ok(Some(b));
-    }
+/// The input of the run of this type, in the folder or beside it, if the record has its SHA-256: its name and its bytes.
+fn input<'a>(dir: &dyn Files, prov: &'a Value, kind: &str) -> Result<Option<(&'a str, Vec<u8>)>> {
     let entities = prov.get("entity").map_or(&[][..], Value::entries);
     for (key, e) in entities {
         let Some(name) = key
             .strip_prefix("file:")
-            .filter(|_| field(e, "type") == "samples")
+            .filter(|n| field(e, "type") == kind && mzlab_core::pack::safe_path(n))
         else {
             continue;
         };
         for at in [name.to_string(), format!("../{name}")] {
             let same = |b: &Vec<u8>| sha256_hex(b) == field(e, "sha256");
             if let Some(b) = dir.read(&at)?.filter(same) {
-                return Ok(Some(b));
+                return Ok(Some((name, b)));
             }
         }
     }
     Ok(None)
+}
+
+/// The `samples/1` of the run: `samples.json` in the folder, else the one the record names.
+fn samples(dir: &dyn Files, prov: &Value) -> Result<Option<Vec<u8>>> {
+    match dir.read("samples.json")? {
+        Some(b) => Ok(Some(b)),
+        None => Ok(input(dir, prov, "samples")?.map(|f| f.1)),
+    }
 }
 
 /// The tables the record names, in its order, and the one to show: `final_table` of the plan, else the last one.
@@ -192,6 +197,12 @@ pub fn gather(
             Role::Output
         };
         parts.push(part(role, name, bytes));
+    }
+    // the molecule of a search for products: the tables have only its formula
+    let taken = |name: &str| parts.iter().any(|p| p.name == name);
+    let own = |f: &(&str, Vec<u8>)| !f.0.contains('/') && !taken(f.0);
+    if let Some((name, b)) = input(dir, &doc, "structure")?.filter(own) {
+        parts.push(part(Role::Output, name, b));
     }
     let list = match &samples {
         Some(b) => Some(text(b.clone())?),

@@ -2,6 +2,7 @@
 //! system here. A group opened together (one dialog, one drop) is ONE entry; the page gets labels and a `missing` flag, never a full path.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// Entries kept; the oldest one falls off.
@@ -20,6 +21,7 @@ pub enum Kind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     /// Sorted, so the same set of files is the same entry whatever the order they came in.
+    #[serde(with = "crate::path_text::list")]
     pub paths: Vec<PathBuf>,
     pub kind: Kind,
     /// Seconds since 1970 of the last opening.
@@ -34,6 +36,8 @@ pub struct View {
     pub name: String,
     pub n: usize,
     pub parent: String,
+    /// In how many folders the files are: with more than one, `parent` (of the first file) does not name them all.
+    pub folders: usize,
     pub kind: Kind,
     pub opened: u64,
     pub missing: bool,
@@ -114,6 +118,12 @@ impl Recent {
                     name,
                     n: e.paths.len(),
                     parent,
+                    folders: e
+                        .paths
+                        .iter()
+                        .map(|p| p.parent())
+                        .collect::<HashSet<_>>()
+                        .len(),
                     kind: e.kind,
                     opened: e.opened,
                     missing: !e.paths.iter().all(|p| exists(p)),

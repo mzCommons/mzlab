@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use self::screen_suspects::{hazard_job, regulatory_job, screen_job};
+use self::screen_suspects::{regulatory_job, screen_job};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job, Outcome, Runner};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
@@ -347,7 +347,6 @@ const EXECUTORS: &[(&str, Exec)] = &[
     ("annot.level", Exec::File("annot", level_job)),
     ("screen.suspects", Exec::File("screen", screen_job)),
     ("annot.regulatory", Exec::File("annot", regulatory_job)),
-    ("annot.hazard", Exec::File("annot", hazard_job)),
     (
         "tp.network",
         Exec::File("network", crate::flow_network::network_job),

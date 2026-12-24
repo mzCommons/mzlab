@@ -22,7 +22,7 @@ declare var FileSystemObserver: any;
 declare var IMPCOMP: any;
 
 /** An entry of the loading table (ST.files) as ruoli-*.js reads it: `role`/`sub` are samples/1 `kind` and `blank_kind`, `time` is in minutes, `gR`, `gT` = role and time proposed from the name (until the student edits them). */
-type Voce = { name: string; kind?: string; use: boolean; type: string; role?: string; sub?: string | null; time: number | null; gR?: boolean; gT?: boolean; conc?: number | null; prop?: number; ed?: number };
+type Voce = { name: string; kind?: string; use: boolean; type: string; role?: string; sub?: string | null; time: number | null; kept?: number | null; gR?: boolean; gT?: boolean; conc?: number | null; prop?: number; ed?: number };
 
 /** What a `catch` of the page receives: an Error, an `api/` answer `{error, error_key, params}` or `{json}` of a failed fetch; `message` is typed as present (as on an Error), the other fields are optional and the code checks what it reads. */
 type Lanciato = { message: string; name?: string; key?: string; fatal?: boolean; stack?: string; error?: string; error_key?: string; params?: any; json?: any; [k: string]: any };
@@ -47,6 +47,9 @@ type LibMem = LibSync & { blob(): Blob };
 type LibPkg = { transport?: { format: string, size: number, sha256: string, pieces: LibPiece[] }, id: string, version: string, sha256: string, size: number, pieces: LibPiece[], reader_min?: number, spectra?: number, peaks?: number, polarity?: number, index?: string, full?: { size: number, sha256: string } };  // an entry of the catalog (`index: "rebuild"`: slim download, `full` = the file once the index is added)
 type LibCatalog = { format: string, libraries: LibPkg[], external?: { id: string, url: string }[], sources?: { id: string, mode: string }[] };
 type LibErr = Error & { key: string, params: Record<string, unknown> };
+type LibComplete = (dir: LibDir, rel: string, pkg: LibPkg, lenient?: boolean, onFrac?: (f: number) => void) => Promise<void>;
+type LibNetJob = { fetchFn: LibFetch, base: string, list: LibPiece[], signal?: AbortSignal, kept: (i: number) => Promise<boolean>, save: (i: number, b: Uint8Array<ArrayBuffer>) => Promise<unknown>, onBytes: (bytes: number, done: number, waiting: boolean) => void };
+type LibNet = { fetchPiece: (f: LibFetch, url: string, pc: LibPiece, signal?: AbortSignal, onBytes?: (n: number, waiting?: boolean) => void) => Promise<Uint8Array<ArrayBuffer>>, fetchAll: (o: LibNetJob) => Promise<void>, sha256: (b: Uint8Array<ArrayBuffer>) => Promise<string> };
 type LibFetch = (url: string, opts?: RequestInit) => Promise<Response>;
 // File System Access API members the bundled libs do not have (libreria-cartella.js reads and writes the folders with them).
 interface FileSystemFileHandle { move(name: string): Promise<void>; move(dir: FileSystemDirectoryHandle, name: string): Promise<void>; createSyncAccessHandle(): Promise<FileSystemSyncAccessHandle> }
@@ -64,7 +67,7 @@ type Pendiente = { file: string; label: string; state: string; msg?: string };
 /** A file as the loading code handles it: the File of the picker or of a converter, plus the records that makers (Rust engine, readers module) attach. */
 type FileCarica = File & { mzlabNat?: { members: { name: string; blob: Blob; gz?: boolean }[]; probed?: { reasons: string[] }; c?: number; [k: string]: any }; mzlabModulo?: { fam: string; members?: { name: string; blob: Blob }[]; c?: number; [k: string]: any }; mzlabGz?: { name: string; size: number }; mzlabTemp?: string; mzlabZipError?: string };
 /** What one loading collects for the notice after it (shell.js reportLoad). */
-type CaricaRep = { unopen: { name: string; ext: string; label: string; st: string }[]; other: string[]; errs: Record<string, string[]>; moved: { dam: string[]; data: string[] }; notes: string[]; diag?: Record<string, any>; [k: string]: any };
+type CaricaRep = { unopen: { name: string; ext: string; label: string; st: string }[]; other: string[]; errs: Record<string, string[]>; methods: string[]; notes: string[]; diag?: Record<string, any>; [k: string]: any };
 
 /** Loose record from the untyped engine: a panel, a session entry or a JSON reply (explore.js). */
 type Bag = Record<string, any>;

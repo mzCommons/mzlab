@@ -15,7 +15,7 @@ import { makeSpill } from "./idx-spill.js";
 
 const { build_mzidx, build_mzidx_streamed, build_mzidx_native, native_early_tic, native_early_scan, native_external, NativeXic, NativeScans, prepare_upload } = wasm;
 // a Thermo .raw is read through the `thermo` module, loaded here on the first one (lettore-esterno.js)
-const ext = createEsterno(native_external);
+const ext = createEsterno(native_external, true);
 
 // The pool sends one message first, { op: "module", module }: the .wasm compiled once for all the workers, or null (this worker compiles it itself).
 let ready = null, startInit = null, wasmModule = null, memory = /** @type {WebAssembly.Memory | null} */ (null);
@@ -219,7 +219,7 @@ async function build(m) {
     await dropSpill();
     const st = JSON.parse(stats);
     if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
-    postMessage({ op: "done", stats: st, ms: Math.round(performance.now() - t0), heap: memory ? memory.buffer.byteLength : Infinity });      // heap: the pool gives the next mzML to a worker whose memory stayed small
+    postMessage({ op: "done", stats: st, told: m.nat ? ext.told.out() : null, ms: Math.round(performance.now() - t0), heap: memory ? memory.buffer.byteLength : Infinity });      // heap: the pool gives the next mzML to a worker whose memory stayed small
   } catch (e_) { let e = /** @type {Lanciato|string} */ (e_); try { if (fonte) lostOf([fonte], [m.name]); } catch (g) { e = /** @type {string} */ (g); }      // a File read in place that changed: told by name, whatever the builder said
     // no room even to open or empty the files of this build (nothing written yet): the index is counted from its source, else a full disk is told as a crash of the worker
     if (!fullAt && e && typeof e === "object" && e.name === "QuotaExceededError") fullAt = Math.ceil((m.nat ? m.nat.files.reduce((a, f) => a + f.size, 0) : m.blob ? m.blob.size : 0) * (ROOM - 1)) || 1;

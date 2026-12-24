@@ -2569,6 +2569,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "rayon",
+ "ruzstd",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -2594,15 +2595,6 @@ dependencies = [
  "mzlab-mol",
  "serde_json",
  "sha2 0.11.3",
-]
-
-[[package]]
-name = "mzlab-feat-grafo-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2683,15 +2675,6 @@ dependencies = [
 
 [[package]]
 name = "mzlab-flowcal-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-ops",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-flowkin-wasm"
 version = "1.2.0"
 dependencies = [
  "mzlab-core",
@@ -2822,28 +2805,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-msnfigura-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-msngrafo-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-msnregole-wasm"
-version = "1.2.0"
-dependencies = [
  "mzlab-core",
  "mzlab-feat",
  "wasm-bindgen",
@@ -2872,15 +2837,6 @@ version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-parent-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
  "wasm-bindgen",
 ]
 

@@ -62,6 +62,48 @@ fn a_peak_below_zero_has_the_area_it_has_above() {
     }
 }
 
+/// The peaks (limits and area) of high resolution on `y`.
+fn high(t: &[f64], y: &[f64]) -> Vec<(usize, usize, f64)> {
+    let found = auto_integrate(t, y, 0.0, 10.0, AutoParams::default());
+    found.iter().map(|p| (p.lo, p.hi, p.area)).collect()
+}
+
+/// The apexes were picked on the trace cut at 0, so a trace wholly under it had no peak and one that crosses it lost some.
+#[test]
+fn every_peak_of_high_resolution_is_found_at_any_level() {
+    let up = {
+        let (t, y) = uv(40.0);
+        high(&t, &y)
+    };
+    assert_eq!(up.len(), 2);
+    for start in [10.0, -10.0, -300.0] {
+        let (t, y) = uv(start);
+        let down = high(&t, &y);
+        assert_eq!(down.len(), 2, "from {start}: {down:?}");
+        for (u, d) in up.iter().zip(&down) {
+            assert_eq!((u.0, u.1), (d.0, d.1), "from {start}");
+            assert!((u.2 - d.2).abs() < 1e-3 * u.2, "from {start}: {u:?} {d:?}");
+        }
+    }
+}
+
+/// The dip of the injection goes hundreds of units under zero: a peak of 3 beside one of 80 is still found.
+#[test]
+fn a_deep_dip_hides_no_small_peak() {
+    let (t, mut y) = uv(-5.0);
+    for (x, v) in t.iter().zip(y.iter_mut()) {
+        *v -= 900.0 * (-0.5 * ((x - 1.0) * 20.0).powi(2)).exp();
+        *v += 3.0 * (-0.5 * ((x - 8.5) * 15.0).powi(2)).exp();
+    }
+    let got = high(&t, &y);
+    for c in [4.0, 7.0, 8.5] {
+        assert!(
+            got.iter().any(|p| t[p.0] < c && c < t[p.1]),
+            "no peak at {c} min: {got:?}"
+        );
+    }
+}
+
 #[test]
 fn a_line_on_counts_is_held_at_zero_and_on_a_trace_below_zero_at_its_lowest_point() {
     let line = Baseline::Line {

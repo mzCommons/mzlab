@@ -12,7 +12,7 @@ CONTRACT = json.loads((ROOT / "docs/studies/workflow/contract.schema.json").read
 STEPS = json.loads((ROOT / "docs/schemi/steps-attributio-1.json").read_text())
 RECORDS = json.loads((ROOT / "docs/schemi/records-1.json").read_text())
 IDS = ["spectra.chimeric", "formula.ms1", "formula.ms2", "spectra.match", "spectra.insilico", "rt.predict",
-       "annot.level", "screen.suspects", "annot.regulatory", "annot.hazard"]
+       "annot.level", "screen.suspects", "annot.regulatory"]
 
 
 def refs(step):
@@ -26,7 +26,7 @@ def test_descriptor_validates_against_the_contract(step):
     assert not errors, [f"{list(e.path)}: {e.message}" for e in errors]
 
 
-def test_the_ten_steps_in_order_and_all_need_high_resolution():
+def test_the_nine_steps_in_order_and_all_need_high_resolution():
     assert [s["id"] for s in STEPS] == IDS
     for s in STEPS:
         assert s["package"] == "attributio" and s["schema"] == "step/1"

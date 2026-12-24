@@ -10,8 +10,6 @@
     files: "flow.step.files", find: "flow.step.find", align: "flow.step.align", identify: "flow.step.identify", export: "flow.step.export",
   };
   const STEPS = Object.keys(NAMES);
-  /** @type {Record<string, string>} */
-  const STATES = { none: "flow.step.none", waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
   /** @type {Record<string, string>} */
@@ -55,8 +53,9 @@
   /** the step of the page a step of the plan belongs to @param {string} id */
   const stage = id => /** @type {any} */ (window).FLOW.stageOf(id);
 
-  function row() {
-    const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map();
+  /** @param {boolean} [shut] no panel is open at first */
+  function row(shut) {
+    const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
     list.setAttribute("aria-label", I18N.t("flow.step.list"));
@@ -65,10 +64,12 @@
     function open(id, focus) {
       for (const [k, tab] of tabs) {
         tab.setAttribute("aria-selected", String(k === id));
-        tab.tabIndex = k === id ? 0 : -1;
+        tab.tabIndex = k === (id || STEPS[0]) ? 0 : -1;
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
+      for (const job of waiting.get(id) || []) void job();
+      waiting.delete(id);
     }
     for (const id of STEPS) {
       const tab = node("button"), panel = node("div");
@@ -94,10 +95,12 @@
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
     };
-    open("files");
+    open(shut ? "" : "files");
     return {
       box, open,
       panel: (/** @type {string} */ id) => panels.get(id),
+      /** Work that waits for the first time a panel opens. @param {string} id @param {() => Promise<void>} job */
+      whenOpen(id, job) { if (panels.get(id).hidden) waiting.set(id, [...waiting.get(id) || [], job]); else void job(); },
       /** @param {string} id @param {string} value @param {string} [note] */
       say(id, value, note = "") {
         const [, v, n] = tabs.get(id).children;
@@ -135,16 +138,30 @@
     return fits;
   }
 
+  /** The box of the forms of a panel. An edit counts at its `change`, not at every key: until then the field is marked and `forms` leaves it alone.
+   * @param {any} view */
+  function formBox(view) {
+    const box = node("div");
+    box.className = "flow-forms";
+    box.addEventListener("input", (/** @type {any} */ e) => { e.stopPropagation(); e.target.dataset.typed = "1"; });
+    box.addEventListener("change", (/** @type {any} */ e) => { delete e.target.dataset.typed; view.late = null; });      // the edit asks for new forms
+    box.addEventListener("focusout", (/** @type {any} */ e) => { delete e.target.dataset.typed; const draw = view.late; view.late = null; if (draw) setTimeout(draw); });
+    return box;
+  }
+
   /** The forms of the plan in their panels. The first group that has a step shows it; an edit goes to every group.
    * @param {any} F @param {any[]} steps the registry @param {any} view @param {any[]} plans @param {Map<string, string>} sets @param {() => void} changed */
   function forms(F, steps, view, plans, sets, changed) {
+    // a field taken away with text in it gives no `change` in Firefox and Safari, and the text is lost: the new forms wait until the field is left
+    view.late = null;
+    if (view.box.contains(document.activeElement) && document.activeElement?.matches("[data-typed]")) { view.late = () => forms(F, steps, view, plans, sets, changed); return; }
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
     const open = new Set(["find", "align", "identify"].filter(id => view.panel(id).querySelector(".flow-rest[open]")));
     const hosts = Object.fromEntries(["find", "align", "identify"].map(id => {
       let host = view.panel(id).querySelector(".flow-forms");
-      if (!host) { host = node("div"); host.className = "flow-forms"; view.panel(id).append(host); }
+      if (!host) { host = formBox(view); view.panel(id).append(host); }
       host.replaceChildren();
       if (plans.length > 1) host.append(node("p", I18N.t("flow.step.groups", { n: plans.length })));
       return [id, host];
@@ -202,40 +219,9 @@
       const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0])).length;
       view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
-    view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"), molecule);
+    view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
+      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("table.background@")) && I18N.t("flow.traits.card.background"), all.some(s => s.step.startsWith("table.halogen@")) && I18N.t("flow.traits.card.halogen"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card")].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.export.now"));
-  }
-
-  /** The same cards while Flow runs: a list to read, not to open. `event` takes the step events of the batch.
-   * @param {any} F @param {any[]} plans @param {number} files */
-  function progress(F, plans, files) {
-    const box = node("ol"), states = new Map(), cards = new Map();
-    box.className = "flow-steps";
-    box.setAttribute("aria-label", I18N.t("flow.step.list"));
-    for (const id of STEPS) {
-      const card = node("li");
-      card.append(node("span", I18N.t(NAMES[id])), node("strong"), node("small"));
-      cards.set(id, card);
-      box.append(card);
-    }
-    const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({ key: p.id + "/" + s.id, id: stage(s.step), step: s.step })));
-    /** @param {any} [now] the event that has just come */
-    const draw = now => {
-      for (const id of STEPS.slice(1)) {
-        const mine = all.filter(s => s.id === id), [, value, note] = cards.get(id).children;
-        const ended = mine.filter(s => /^(done|reused|skipped|error|cancelled)$/.test(states.get(s.key))).length;
-        const state = !mine.length ? "none" : ended === mine.length ? "done" : ended || mine.some(s => states.get(s.key) === "running") ? "running" : "waiting";
-        cards.get(id).dataset.state = state;
-        value.textContent = I18N.t(STATES[state]);
-        const step = now && mine.find(s => s.key === now.group + "/" + now.passo);
-        if (state !== "running") note.textContent = "";
-        else if (step) note.textContent = F.nameOf(step.step.split("@")[0])[0] + (now.di > 1 ? " " + I18N.t("flow.step.part", { k: now.parte, n: now.di }) : "");
-      }
-    };
-    cards.get("files").children[1].textContent = count("flow.step.count.one", "flow.step.count", files);
-    cards.get("files").dataset.state = "done";
-    draw();
-    return { box, event: (/** @type {any} */ ev) => { states.set(ev.group + "/" + ev.passo, ev.stato); draw(ev); } };
   }
 
   /** The engine calls a signal without a name "Unknown". @param {any} r a row of attrib/1 */
@@ -249,7 +235,7 @@
     view.say("find", count("flow.step.signals.one", "flow.step.signals", rows.length));
     view.say("align", I18N.t("flow.step.everywhere", { n: rows.filter(r => r.files && r.detected === r.files).length }), left ? I18N.t("flow.rows.card", { n: left }) : "");
     const searched = rows.some(r => r.tp && r.tp !== "none"), products = rows.filter(r => r.tp === "tp").length, returned = tables.reduce((n, t) => n + (t.returned || 0), 0);
-    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(" · "));
+    view.say("identify", I18N.t("flow.step.named", { n: rows.filter(named).length }), [doc.groups.some((/** @type {any} */ g) => g.notes?.some(unsearched)) && I18N.t("flow.step.no.library"), searched && (tables.some(t => t.proposed) ? I18N.t("flow.goal.card", { n: products }) : count("flow.tp.card.products.one", "flow.tp.card.products", products)), returned && I18N.t("flow.programs.card", { n: returned })].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.outputs", { n: outputs }));
   }
   /** What each step did, for the reader of the results: its algorithm and the values the plan states.
@@ -259,11 +245,11 @@
       const id = stage(inst.step), line = node("p");
       if (id === "export") continue;
       const values = Object.entries(inst.params || {}).map(([k, v]) => k + " " + (word(v) ?? "…"));
-      line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(" · ")));
+      line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(", ")));
       view.panel(id).append(line);
     }
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));
   }
   U.words = say;
-  U.steps = { row, used, unsearched, noLibrary, forms, plan, progress, found, named, record, stage, word };
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, names: NAMES };
 })();

@@ -387,3 +387,44 @@ fn the_same_sample_twice_is_numbered_and_the_note_says_so() {
     assert!(numbered.contains("numbered [2], [3]"), "{numbered}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn files_of_one_name_get_their_folder_in_the_column_and_a_note() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_twins_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut files = Vec::new();
+    for at in ["day1/S1", "day2/S1", "other/day2/S1", "day2/S2"] {
+        let p = dir.join(at).with_extension("mzML");
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, crate::tests::mzml(1.0)).unwrap();
+        files.push(p.display().to_string());
+    }
+    let mut a = vec!["features"];
+    a.extend(files.iter().map(String::as_str));
+    let report = dir.join("report.json").display().to_string();
+    let mut full = a.clone();
+    full.extend(["--report", report.as_str()]);
+    let o = run(&full);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(
+        areas(&header(&o)),
+        [
+            "datafile:S1",
+            "datafile:S1 (day2)",
+            "datafile:S1 (day2 2)",
+            "datafile:S2"
+        ]
+    );
+    let said = format!("Column S1 (day2).mzML is the file {}", files[1]);
+    assert!(o.stderr.contains(&said), "{}", o.stderr);
+    assert_eq!(o.stderr.matches("note.features.columnTwin").count(), 2);
+    // the plan and the report name the file by its path and say its column
+    let plan = run(&[&a[..], &["--dry-run"]].concat());
+    let plan = String::from_utf8_lossy(&plan.stdout).into_owned();
+    for text in [plan, std::fs::read_to_string(&report).unwrap()] {
+        let want = format!(r#""member":"{}","column":"S1 (day2).mzML""#, files[1]);
+        assert!(text.contains(&want), "{text}");
+        assert_eq!(text.matches(r#""column":"#).count(), 2, "{text}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

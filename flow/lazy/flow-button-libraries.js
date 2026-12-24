@@ -38,10 +38,14 @@
     label.className = "flow-check";
     input.type = "checkbox";
     input.oninput = () => choose(input.checked);
-    text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(" · ")));
+    text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(", ")));
     label.append(input, text);
     return label;
   }
+
+  /** What redraws the box of the page that is open. One listener for all of them: a listener of its own would keep every page closed before in memory. @type {() => void} */
+  let redraw = () => {};
+  addEventListener("mzlab-libs", () => redraw());
 
   /** The box of the installed libraries. @param {() => void} changed called when the choice or the libraries change */
   function libraries(changed) {
@@ -50,11 +54,11 @@
     /** @type {{ modes: string, rows: Promise<any[]> } | null} */ let known = null;
     said.setAttribute("role", "status");
     const refresh = () => {
-      if (!box.isConnected) return removeEventListener("mzlab-libs", refresh);
+      if (!box.isConnected) return;
       known = null;
       changed();
     };
-    addEventListener("mzlab-libs", refresh);
+    redraw = refresh;
     const more = button(t("more"), async () => {
       await G.LIB.open();
       document.getElementById("libdlg")?.addEventListener("close", refresh, { once: true });

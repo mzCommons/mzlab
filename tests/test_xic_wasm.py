@@ -28,12 +28,13 @@ def work(tmp_path_factory):
     build("-p", "mzlab-cli")
     build_example("mzlab-core", "mzidx")
     ds.full_scan(d / "scan.mzML", 10.0, np.random.default_rng(7))
+    ds.full_scan(d / "small.mzML", 10.0, np.random.default_rng(7), scale=1e-6)
     return d
 
 
-def wasm_xic(work, mz, smooth):
-    mzml = work / "scan.mzML"
-    idx = work / "scan.mzidx"
+def wasm_xic(work, mz, smooth, name="scan"):
+    mzml = work / f"{name}.mzML"
+    idx = work / f"{name}.mzidx"
     if not idx.exists():
         example("mzlab-core", "mzidx", str(mzml), str(idx))
     query = f"mz={mz}&tol={TOL}&level=1&smooth={smooth}"
@@ -49,8 +50,8 @@ def tokens(text, key):
     return body.split(",") if body else []
 
 
-def cli_points(work, *args):
-    doc = cli("trace", "xic", str(work / "scan.mzML"), "--da", TOL, *args).stdout
+def cli_points(work, *args, name="scan"):
+    doc = cli("trace", "xic", str(work / f"{name}.mzML"), "--da", TOL, *args).stdout
     return [m.groups() for m in re.finditer(r"\[([-0-9.e]+),([-0-9.e]+)\]", doc.split('"points":')[1])]
 
 
@@ -60,6 +61,15 @@ def test_wasm_route_and_cli_give_the_same_trace(work, smooth):
     want = cli_points(work, "--mz", ION, "--smooth", str(smooth))
     assert list(zip(tokens(got, "rt"), tokens(got, "y"))) == want
     assert len(want) > 10
+
+
+def test_small_intensities_give_the_same_trace_scaled(work):
+    """The same file x 1e-6: the page and the CLI write the same digits, and the trace is the one of the large values."""
+    ion = "305.3"
+    got = tokens(wasm_xic(work, ion, 3, "small"), "y")
+    assert got == [y for _, y in cli_points(work, "--mz", ion, "--smooth", "3", name="small")]
+    large = np.array(tokens(wasm_xic(work, ion, 3), "y"), float)
+    np.testing.assert_allclose(np.array(got, float) * 1e6, large, atol=1e-5 * large.max())
 
 
 def test_wasm_route_and_cli_give_the_same_wide_csv(work):

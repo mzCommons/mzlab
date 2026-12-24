@@ -25,8 +25,7 @@ fn candidates() -> Record {
     Record {
         data_type: "candidates",
         source: "attributio/ms2_engine/insilico.rs (Candidate, Ranked), mzlab-lib (search hit)",
-        doc:
-            "A hypothesis with its proofs, never an identity; the level is decided by annot.level.",
+        doc: "A candidate with its proofs; annot.level decides the level.",
         fields: vec![
             f("id", "string", "Identifier in the list or library"),
             f("name", "string", "Compound name"),
@@ -81,7 +80,6 @@ fn annot() -> Record {
             f("rt_group", "integer", "Group of features of one identity separated in RT"),
             f("feature_decision", "string", "Reason the chemist wrote, when a decision moved the feature"),
             f("regulatory", "object[]", "List memberships (annot.regulatory)"),
-            f("hazard", "object", "Acute and chronic aquatic hazard record (annot.hazard)"),
         ],
     }
 }

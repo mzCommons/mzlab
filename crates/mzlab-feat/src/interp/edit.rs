@@ -35,30 +35,9 @@ pub fn diff(a: &Formula, b: &Formula) -> BTreeMap<String, i64> {
     d
 }
 
-/// Element order of a label: C, H, N, O, S, then alphabetical.
-fn rank(e: &str) -> (usize, String) {
-    let k = ["C", "H", "N", "O", "S"]
-        .iter()
-        .position(|x| *x == e)
-        .unwrap_or(5);
-    (k, e.to_string())
-}
-
-/// `+O`, `−2H`, `+O−2H`: gains first, then losses.
+/// `+O`, `−2H`, `+O−2H`, `−CH2`: the label of a change (`product_names::change_label`).
 pub fn label(d: &BTreeMap<String, i64>) -> String {
-    let mut items: Vec<(&String, &i64)> = d.iter().collect();
-    items.sortc_by_key(|(e, _)| rank(e));
-    let mut out = String::new();
-    for sign in [1i64, -1] {
-        for &(e, &n) in items.iter().filter(|(_, n)| n.signum() == sign) {
-            out.push(if sign > 0 { '+' } else { MINUS });
-            if n.abs() != 1 {
-                out.push_str(&n.abs().to_string());
-            }
-            out.push_str(e);
-        }
-    }
-    out
+    crate::product_names::change_label(d)
 }
 
 /// One way to the formula of a row.
@@ -71,6 +50,9 @@ pub struct Candidate {
     pub source: &'static str,
     /// Where the hypothesis came from when it was imported (`hypo::biot`); empty otherwise and then not written.
     pub provenance: String,
+    /// Structure of the product, when the hypothesis carried one; empty otherwise and then not written. A rule changes a formula, not a structure, so only an
+    /// imported hypothesis has one.
+    pub smiles: String,
 }
 
 /// The `source` of a hypothesis from the names the registry gives its sources.
@@ -123,6 +105,7 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
             ppm,
             source: source_of(h),
             provenance: h.provenance.clone(),
+            smiles: h.smiles.clone(),
         };
         if !out.iter().any(|o| o.neutral_formula == c.neutral_formula) {
             out.push(c);
@@ -147,6 +130,7 @@ pub fn of_network(f: &Formula, parent: &Formula, mz: f64, shift: f64) -> Candida
         ppm: (mz - ion) / ion * 1e6,
         source: "network",
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 

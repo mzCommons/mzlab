@@ -134,6 +134,10 @@ fn locate(
     plan_dir: &Path,
 ) -> Result<HashMap<String, PathBuf>, (Error, String)> {
     let mut found = HashMap::new();
+    let apart = |name: &str| -> Vec<PathBuf> {
+        let found = ins.iter().map(|p| crate::flow_set::given_apart(p, name));
+        found.flatten().collect()
+    };
     for f in &plan.inputs {
         // `NAME@ID` is the sample ID of the dataset NAME (`convert.mzml`, `index.mzidx`): the file or folder is NAME
         let name = crate::flow_set::dataset_name(&f.name);
@@ -143,6 +147,14 @@ fn locate(
             .collect();
         if ins.is_empty() {
             hits.extend(crate::fence::below(plan_dir, name).filter(|p| p.exists()));
+        }
+        if hits.is_empty() {
+            hits = apart(name);
+        } else if hits.len() > 1 {
+            // two files of one name: the ones that are another input of the plan, `NAME (FOLDER).EXT`, are not this one
+            let others = plan.inputs.iter().filter(|o| o.name != f.name);
+            let theirs: Vec<PathBuf> = others.flat_map(|o| apart(&o.name)).collect();
+            hits.retain(|p| !theirs.contains(p));
         }
         match hits.len() {
             1 => found.insert(f.name.clone(), hits.remove(0)),
@@ -247,6 +259,21 @@ mod lines;
 #[cfg(test)]
 pub(crate) use lines::{lobes_line, rt_warp_line};
 pub(crate) use lines::{memory_advice, progress_line};
+/// What `tp.link` of `plan` will stop on with this sample list, in the words of its error; None when it can run or the plan has no such step. The step comes
+/// after the long ones, so the commands say it before they start.
+pub(crate) fn link_warning(plan: &Plan, samples: &str) -> Option<String> {
+    if !plan.steps.iter().any(|s| s.step == "tp.link") {
+        return None;
+    }
+    let list = mzlab_core::samples::from_json(samples.as_bytes()).ok()?;
+    let key = match mzlab_core::samples::missing_role(&list) {
+        "control" => "err.flow.link.noControl",
+        "treated" => "err.flow.link.noTreated",
+        _ => return None,
+    };
+    Some(crate::error_text::human_error(&Error::new(key)))
+}
+
 /// What `--dry-run` prints: the inputs where they were found and every instance in order with its canonical parameters.
 fn dry_text(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> String {
     let mut s = String::from("inputs:\n");
@@ -347,6 +374,14 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         Ok(r) => r,
         Err(o) => return o,
     };
+    let list = ready
+        .inputs
+        .iter()
+        .find(|f| f.ty.as_deref() == Some("samples"));
+    let list = list.and_then(|f| std::fs::read_to_string(found.get(&f.name)?).ok());
+    if let Some(line) = list.and_then(|text| link_warning(&ready, &text)) {
+        eprintln!("warning: {line}");
+    }
     if a.dry {
         let text = if a.style.json {
             crate::flow_json::dry_json(&ready, &reg, &found)

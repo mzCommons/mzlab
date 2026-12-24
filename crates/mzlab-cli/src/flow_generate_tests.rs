@@ -32,6 +32,11 @@ fn run(d: &Path, params: &str) -> Result<String, String> {
 
 /// The registry the page asks for: the structure (or none) and the formula of the parent.
 fn engine(smiles: Option<&str>, p: &HypoParams) -> String {
+    engine_set(smiles, None, p)
+}
+
+/// The same with the set of reactions the parent file asks for.
+fn engine_set(smiles: Option<&str>, profile: Option<&str>, p: &HypoParams) -> String {
     let structure = smiles.map(|s| analyse_json(s).unwrap()).unwrap_or_default();
     let st = Structure::parse(&structure).unwrap();
     let inp = Inputs {
@@ -42,7 +47,7 @@ fn engine(smiles: Option<&str>, p: &HypoParams) -> String {
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let rules = Rules::parse_profile(RULES, st.profile.as_deref()).unwrap();
+    let rules = Rules::parse_profile(RULES, profile.or(st.profile.as_deref())).unwrap();
     generate(&rules, &inp, p).unwrap().to_json()
 }
 
@@ -240,5 +245,90 @@ fn an_isotopes_record_gives_the_filter_its_observed_m2_with_file_and_sigma() {
         let e = run_iso(&d, r#"{"formula_filter":true}"#, bad).unwrap_err();
         assert!(e.contains("error.hypo.m2Record"), "{e}");
     }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_profile_of_the_parent_file_chooses_the_reactions() {
+    let d = dir("prof");
+    let file = |profile: &str| {
+        let key = if profile.is_empty() {
+            String::new()
+        } else {
+            format!(r#","profile":"{profile}""#)
+        };
+        std::fs::write(
+            d.join("parent.txt"),
+            format!(r#"{{"formula":"{FORMULA}","smiles":"{SMILES}"{key}}}"#),
+        )
+        .unwrap();
+    };
+    file("metabolism_I_II");
+    let got = run(&d, "{}").unwrap();
+    assert_eq!(
+        got,
+        engine_set(
+            Some(SMILES),
+            Some("metabolism_I_II"),
+            &HypoParams::default()
+        )
+    );
+    // a reaction only that set has
+    assert!(got.contains("glucuronidation"), "{got}");
+    // without the key the rules use the set they call their own, which has no conjugation
+    file("");
+    let plain = run(&d, "{}").unwrap();
+    assert!(!plain.contains("glucuronidation"), "{plain}");
+    assert_eq!(plain, engine(Some(SMILES), &HypoParams::default()));
+    // a set the rule file does not have is an error, never a silent fall back
+    file("no such set");
+    assert!(run(&d, "{}").unwrap_err().contains("error.hypo.profile"));
+}
+
+#[test]
+fn the_reaction_network_is_a_parameter_and_the_step_gives_the_engine_bytes() {
+    let d = dir("net");
+    let smiles = "CSc1ccccc1";
+    std::fs::write(d.join("parent.txt"), format!("{smiles}\n")).unwrap();
+    let flat = run(&d, r#"{"max_steps":2}"#).unwrap();
+    assert!(
+        !flat.contains("desulfonylation_so2"),
+        "no sulfone in the parent"
+    );
+    let net = run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap();
+    // the sulfone made by the first step lets the second one lose SO2
+    assert!(
+        net.contains("s_oxidation_sulfone+desulfonylation_so2"),
+        "{net}"
+    );
+    assert!(net.contains("\"rule_network\":true"));
+    let p = HypoParams {
+        max_steps: 2,
+        rule_network: true,
+        ..HypoParams::default()
+    };
+    let st = Structure::parse(&analyse_json(smiles).unwrap()).unwrap();
+    let inp = Inputs {
+        parent: "C7H8S",
+        suspects: None,
+        families: &[],
+        imported: &[],
+        fragments: &st.fragments,
+        groups: st.groups.as_deref(),
+    };
+    let rules = Rules::parse(RULES).unwrap();
+    assert_eq!(net, generate(&rules, &inp, &p).unwrap().to_json());
+    assert_eq!(
+        net,
+        run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap()
+    );
+    // a formula has no structure: the network is the flat table and the bytes are the default ones plus the block
+    std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
+    let off = run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap();
+    let base = run(&d, r#"{"max_steps":2}"#).unwrap();
+    assert!(!off.contains("\"rule_network\":true"));
+    let list = |t: &str| t.split("\"hypotheses\":").nth(1).map(String::from);
+    assert!(list(&off).is_some());
+    assert_eq!(list(&off), list(&base));
     let _ = std::fs::remove_dir_all(&d);
 }

@@ -22,14 +22,11 @@ Attributio lives inside Flow (`flow/`), which registers in `QTOOLS` unconditiona
 - **Panel and `.wasm`**: level table, crate `mzlab-attributio-wasm`, desktop route and page in `docs/agenti/attributio-pannello.md`; Bench 2b (review, checklist, alternatives, decisions) is in `docs/agenti/attributio-banco.md`.
 - **Synthetic campaign**: `tests/data/attributio/campagna_sintetica/` (invented, 148 KB, 15 features: POS 1-6 and 8-14, NEG 1-2; `livelli_attesi.csv` with columns `_pol;_id;mz;rt;level;level_sub;level_basis;name;level_decisive`); provenance and sha256 in `tests/data/attributio/README.md`.
 - **Review (AT-05)**: spectral matching, library index, sources and settings in `crates/mzlab-feat/src/attributio/review/`; modules, intended differences and tests in `docs/agenti/attributio-revisione.md`.
-- **Registry data, lists and hazard**: `crates/mzlab-feat/src/attributio/tox/`, text snapshots, no network:
+- **Registry data and lists**: `crates/mzlab-feat/src/attributio/tox/`, text snapshots, no network:
   - `vocab.rs`: English words, Italian aliases read-only.
-  - `ghs.rs`: acute and chronic CLP/GHS categories (`classify`, `from_h_codes`).
-  - `registry.rs`: pure registry rules (representative CID, CAS/DTXSID from synonyms, aquatic H codes, PubChemLite categories, SusDat predicted toxicity, counts).
-  - `hazard.rs`: acute and chronic T1-T5 hazard record (`resolve_blocks`, `record`, `coverage`); ECOSAR with usage rules and «no effect at saturation».
-  - `candidates.rs` and `ecosar.rs`: candidates per level (curated, measured, notified, predicted) and choice of the best; ECOSAR per-taxon values with the usage rules.
+  - `registry.rs`: pure registry rules (representative CID, CAS/DTXSID from synonyms, PubChemLite categories, counts).
   - `amenability.rs`: generic LC-ESI rules of the lists (`lc_esi_amenable`); RDKit's `detection_form` and `structure_from_smiles` are not ported (they need InChIKey).
-  - `snapshot.rs`: typed readers of `compound_registry.csv`, `reglist_membership.csv`, `ecotox_values.csv`, `ecosar_endpoints.csv`.
+  - `snapshot.rs`: typed readers of `compound_registry.csv`, `reglist_membership.csv`.
   - `reglists/` (regulatory lists): `catalog.rs` (list of lists and their order, generated), `b1.rs` (`match_campaign`: B1 by full InChIKey, first flagged block; tables `ident`, `long`, `summary`, `coverage`), `p3.rs` (`cross_table`: comparison between campaigns).
   - `reglists/` (continued): `schema.rs` (20-column A1 schema: `read_list`/`write_list`, `collapse_by_skeleton`, long and wide membership tables).
   - `reglists/` (continued): `screen.rs` and `screen_types.rs` (B2: `screen_campaign` on plain rows of suspects, features and evidence; 5 adducts, 5 ppm, classes A-D and X, robust RT~logP line; logP is XLogP3 and, for a suspect with SMILES but no XLogP, our own Crippen (`fill_logp`, source «Crippen (own)», with the `record` or `crippen` features); without logP the RT is «n.a.»).

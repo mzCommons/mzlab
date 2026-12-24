@@ -4,11 +4,13 @@
 //! the source's (`Found::shape`), so an interference that keeps the apex in place still shows.
 
 use super::{
-    channel_of, edges_area, key_of, parse, peak_area, samples_and_keys, Baseline, Error, Item, Key,
-    Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
+    channel_of, edges_area, key_of,
+    level::baseline_on,
+    parse, peak_area, samples_and_keys,
+    snr::{drifting, peak_near},
+    Baseline, Error, Item, Key, Result, Sample, Trace, Value,
 };
 use crate::json::{each_element, Out};
-use crate::peak1d::find_peak;
 use crate::peakq_lr::near_idx;
 
 /// The points under which `Found::shape` is left empty (the count is still given).
@@ -62,7 +64,7 @@ fn shape_of(
 }
 
 /// The window `a..b` of the channel `src` applied to the same channel `dst` of another sample: the apex is searched within the window's width on each
-/// side (`peak1d::find_peak`, S/N ≥ `FOLLOW_SN`); an apex inside the window keeps its edges (`applied`), one outside moves the window by the apex's offset
+/// side (`snr::peak_near`, S/N ≥ `FOLLOW_SN`); an apex inside the window keeps its edges (`applied`), one outside moves the window by the apex's offset
 /// from the source's (`shifted`), none leaves it where it was (`no_peak`). With `max_shift` a move longer than it is refused: the window stays where it was
 /// (`too_far`, rigid mode at 0). `off` (min) is what the internal RT reference already explains (target shift - source shift, `manint_rtref`): the
 /// search starts from the edges moved by it and the shift found, the one `max_shift` judges, is only the rest. Returns the shift applied (min, `off`
@@ -75,9 +77,10 @@ fn follow(
     max_shift: Option<f64>,
 ) -> (f64, Option<Found>, &'static str) {
     let width = b0 - a0;
+    let sy = drifting(src).map_or(&src.y, |d| &d.above);
     let sa = (near_idx(&src.t, a0)..=near_idx(&src.t, b0))
         .fold(None::<usize>, |m, j| match m {
-            Some(k) if src.y[k] >= src.y[j] => Some(k),
+            Some(k) if sy[k] >= sy[j] => Some(k),
             _ => Some(j),
         })
         .map_or((a0 + b0) / 2.0, |k| src.t[k]);
@@ -92,16 +95,7 @@ fn follow(
             points,
         })
     };
-    let found = find_peak(
-        &dst.t,
-        &dst.y,
-        Some((a + b) / 2.0),
-        width / 2.0 + width,
-        SN_SMOOTH,
-        SN_POINTS,
-    )
-    .filter(|f| f.ok && f.snr.is_finite() && f.snr >= FOLLOW_SN);
-    match found {
+    match peak_near(dst, (a + b) / 2.0, width / 2.0 + width) {
         None => (off, None, "no_peak"),
         Some(f) if f.apex_rt >= a && f.apex_rt <= b => (
             off,
@@ -124,27 +118,39 @@ const CUT_MIN: f64 = 0.10;
 /// The part (0..1) of the peak that the window `it`, applied to another sample with its edges kept, leaves out there: against the same window moved by
 /// the shift the search found, from `CUT_MIN` on. A wide window holds the same area in both places, and a window that already cuts the peak it was
 /// drawn on loses nothing more.
-pub(super) fn cut_of(it: &Item, tr: &Trace, base: Baseline) -> Option<f64> {
-    let d = it.found?.shift;
-    if d == 0.0 || it.origin == "shifted" {
-        return None;
+fn cut_of(it: &Item, w: &Value, samples: &[Sample], base: Baseline) -> Result<Option<f64>> {
+    let Some(d) = it.found.map(|f| f.shift).filter(|&d| d != 0.0) else {
+        return Ok(None);
+    };
+    if it.origin == "shifted" {
+        return Ok(None);
     }
-    let area = |d: f64| {
-        let (a, b) = (it.a + d, it.b + d);
-        let base = match base {
-            Baseline::Line { t0, y0, t1, y1 } => {
-                let (t0, t1) = (t0 + d, t1 + d);
-                Baseline::Line { t0, y0, t1, y1 }
-            }
-            b => b,
-        };
+    let tr = &samples[it.file].1[it.tr];
+    let area = |a: f64, b: f64, base: Baseline| {
         peak_area(&tr.t, &tr.y, a, b, base)
             .map_or_else(|| edges_area(&tr.t, &tr.y, a, b)[0], |v| v[0])
     };
-    let moved = area(d);
-    (moved > 0.0)
-        .then(|| (1.0 - area(0.0) / moved).min(1.0))
-        .filter(|&c| c >= CUT_MIN)
+    let to = Item {
+        a: it.a + d,
+        b: it.b + d,
+        shift: it.shift + d,
+        origin: "shifted",
+        ..*it
+    };
+    let moved = area(to.a, to.b, baseline_on(w, &to, samples)?);
+    Ok((moved > 0.0)
+        .then(|| (1.0 - area(it.a, it.b, base) / moved).min(1.0))
+        .filter(|&c| c >= CUT_MIN))
+}
+
+/// The baseline the item `it` of the window `w` is measured on, and what the window leaves out of the peak there (`cut_of`).
+pub(super) fn base_and_cut(
+    it: &Item,
+    w: &Value,
+    samples: &[Sample],
+) -> Result<(Baseline, Option<f64>)> {
+    let base = baseline_on(w, it, samples)?;
+    Ok((base, cut_of(it, w, samples, base)?))
 }
 
 /// The `max_shift` of a window or of the windows document (min, a number ≥ 0): absent = a window moves as far as its apex is.
@@ -336,7 +342,8 @@ fn identities(files: &str) -> Result<String> {
 /// The other samples' windows for one window of the request (`{"file", "tr", "a", "b"}`) as JSON, `[{"file", "tr", "a", "b", "shift", "origin"}]` in the
 /// order of the samples: the edges and the origin `table_text` gives the rows of a window with `follow`, and `found_shift` (min, `null` without a peak):
 /// the shift the apex search found, also when `max_shift` (a key of the window) refused it (`too_far`, `shift` 0), `shape` (`null` without a peak or under
-/// `SHAPE_MIN` points) and `shape_points` (0 without a peak). A sample with no such channel is left out.
+/// `SHAPE_MIN` points) and `shape_points` (0 without a peak); a window with a `line` also gets `"line": [t0, y0, t1, y1]`, the one that measures it on
+/// that sample (`baseline_on`). A sample with no such channel is left out.
 /// A request with `batch_identity: true` instead reports every {file, tr, identity}, including the source.
 /// Identity is null for missing or ambiguous evidence. No window is applied in this mode.
 pub fn follow_text(files: &str, window: &str) -> Result<String> {
@@ -357,23 +364,25 @@ pub fn follow_text(files: &str, window: &str) -> Result<String> {
         gkey: a,
         found: None,
     };
-    let out: Vec<String> = followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w))
-        .iter()
-        .map(|f| {
-            format!(
-                "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"shift\":{},\"found_shift\":{},\"origin\":\"{}\",\"shape\":{},\"shape_points\":{}}}",
-                f.file,
-                f.tr,
-                f.a,
-                f.b,
-                f.shift,
-                f.found.map_or("null".to_string(), |d| d.shift.to_string()),
-                f.origin,
-                f.found.and_then(|d| d.shape).map_or("null".to_string(), |v| v.to_string()),
-                f.found.map_or(0, |d| d.points)
-            )
-        })
-        .collect();
+    let mut out = Vec::new();
+    for f in followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w)) {
+        let line = match baseline_on(&w, &f, &samples)? {
+            Baseline::Line { t0, y0, t1, y1 } => format!(",\"line\":[{t0},{y0},{t1},{y1}]"),
+            _ => String::new(),
+        };
+        out.push(format!(
+            "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"shift\":{},\"found_shift\":{},\"origin\":\"{}\",\"shape\":{},\"shape_points\":{}{line}}}",
+            f.file,
+            f.tr,
+            f.a,
+            f.b,
+            f.shift,
+            f.found.map_or("null".to_string(), |d| d.shift.to_string()),
+            f.origin,
+            f.found.and_then(|d| d.shape).map_or("null".to_string(), |v| v.to_string()),
+            f.found.map_or(0, |d| d.points)
+        ));
+    }
     Ok(format!("[{}]", out.join(",")))
 }
 

@@ -13,20 +13,19 @@ use crate::baseline::{peak_area, Baseline};
 use crate::error::{Error, Result};
 use crate::json::{parse, Value};
 use crate::numfmt::sci;
-use crate::peak1d::find_peak;
 use crate::peakq_lr::near_idx;
 use crate::valley;
+
+#[path = "manint_snr.rs"]
+mod snr;
+use snr::snr_of;
+pub use snr::FOLLOW_SN;
 
 /// The baselines a window can name (`baseline::MODES`).
 pub const BASELINES: [&str; 3] = ["zero", "edges", "line"];
 /// The header of the table.
 pub const HEAD: &str =
     "channel,sample,time_min,label,apex_rt_min,area,start_min,end_min,height,snr,baseline,overlap,pv,origin,sample_id,file,shift_min\n";
-/// Smoothing and points across the peak of the S/N (`peak1d::find_peak` around the window, the defaults of `chrom.transitions@3`).
-const SN_SMOOTH: usize = 3;
-const SN_POINTS: usize = 3;
-/// The S/N under which a window applied to another sample finds no peak there: the `snr_min` of `chrom.transitions@3`.
-pub const FOLLOW_SN: f64 = 3.0;
 /// The longest name the user gives a window (characters), as the page's input allows.
 pub const LABEL_MAX: usize = 40;
 
@@ -221,20 +220,6 @@ fn channel_of<'a>(w: &Value, samples: &'a [Sample]) -> Result<(usize, &'a Trace,
     }
 }
 
-/// The S/N of `peak1d::find_peak` around `a..b`.
-fn snr_of(tr: &Trace, a: f64, b: f64) -> Option<f64> {
-    find_peak(
-        &tr.t,
-        &tr.y,
-        Some((a + b) / 2.0),
-        (b - a) / 2.0,
-        SN_SMOOTH,
-        SN_POINTS,
-    )
-    .map(|f| f.snr)
-    .filter(|v| v.is_finite())
-}
-
 /// Where one row's window sits: the sample, the channel's place in its list, and the edges in order, with how it came to be and the start of the
 /// window its peak group comes from.
 #[derive(Clone, Copy)]
@@ -260,7 +245,7 @@ fn measure(
     keys: &[Channel],
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
-    let base = baseline_of(w, it.shift)?;
+    let (base, cut) = follow::base_and_cut(it, w, samples)?;
     let (bl, zone) = fig::inputs(base, w, it.file);
     let ch = keys
         .iter()
@@ -287,7 +272,7 @@ fn measure(
             origin: it.origin,
             gkey: it.gkey,
             found: it.found,
-            cut: follow::cut_of(it, tr, base),
+            cut,
             ion: ionratio::Ion::default(),
         };
     let (lo, hi) = (near_idx(&tr.t, a), near_idx(&tr.t, b));
@@ -462,6 +447,8 @@ use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]
 mod follow;
+#[path = "manint_level.rs"]
+mod level;
 pub use follow::follow_text;
 #[path = "manint_auto.rs"]
 mod auto;

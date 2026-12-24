@@ -82,7 +82,6 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 
 
 /* Guided Flow uses the Slate palette of the open workspace. */
-#flow-running{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 12px 48px #0003}
 /* Flow stands in the place of the work area; the side panel stays as Data left it */
 html.in-flow :is(#v-workspace,#v-data>h1),html.flow-canvas #dfiles,#v-data.sb-sheet.sb-open #v-flow{display:none!important}
 html.flow-canvas #v-data{display:block;padding:0}
@@ -91,13 +90,25 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-files label{display:flex;align-items:center;gap:6px;min-height:32px;padding:0;cursor:pointer}
 #flow-review .flow-files label:not(.flow-kind){padding-inline-start:1.5rem}
 #flow-review .flow-files small{margin:0}
-@media(pointer:coarse){#flow-review .flow-files :is(label,summary){min-height:44px}}
+#flow-review .flow-files .flow-file{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#flow-review .flow-file>label{flex:1 1 16rem;min-width:0}
+#flow-review .flow-file select,#flow-review .flow-file input[type=text]{min-height:28px}
+#flow-review .flow-file input[type=text]{width:4rem;text-align:end}
+#flow-review .flow-need{border-inline-start:4px solid var(--warn,var(--accent));padding:.25rem .75rem;margin-block:.75rem}
+#flow-review .flow-need label{display:inline-flex;align-items:center;gap:8px;margin-inline-end:8px}
+@media(pointer:coarse){#flow-review .flow-files :is(label,summary,select,input[type=text]){min-height:44px}}
 #flow-review .flow-rows>div:not([role]){display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem}
 #flow-review .flow-rows label{flex:1 1 16rem}
 #flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
 #flow-review .flow-rows input[type=number]{width:5rem}
-#flow-page{max-width:60rem;margin:0 auto;padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
-#flow-page>.fp-hd{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
+#flow-review .flow-saves{list-style:none;margin:0;padding:0}
+#flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+#flow-review .flow-saves button{min-width:17rem;margin-inline:0;text-align:start}
+#flow-review .flow-saves [role=status]{margin:0}
+#flow-review .flow-saves small{flex:1 1 16rem;margin:0}
+#flow-page{padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
+#flow-page :is(.fp-hd,.fp-bar){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#flow-page>.fp-hd{margin-bottom:.75rem}
 #flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}
 #flow-page .fp-hd h1{flex:1}
 #flow-page :is(.fp-hd,.fp-none) button,#flow-back,#flow-group{min-height:36px}
@@ -110,10 +121,15 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #flow-review .primary:disabled{opacity:var(--off)}
 html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
-#flow-review[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.5rem}
-#flow-review>*{grid-column:1/-1}
-#flow-review h2{margin:0 0 .8rem;grid-area:1/1}
-#flow-review>:is(.flow-actions,button){grid-area:1/2}
+/* one row: the title, the buttons of the page, the main button; on a phone the buttons go under */
+#flow-review[open]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.75rem .5rem}
+#flow-review>*{flex:0 0 100%;min-width:0}
+#flow-review>h2{flex:1 0 auto;max-width:100%;margin:0}
+/* a title takes the focus for screen readers; it is not a control */
+#flow-review h2[tabindex="-1"]{outline:0}
+#flow-review>:is(.fp-bar,.flow-actions,button,span){flex:0 0 auto;max-width:100%}
+#flow-review>:is(.fp-bar,.flow-actions,button),#flow-review>:is(.fp-bar,.flow-actions) button{margin:0}
+#flow-review>.flow-actions{display:flex;gap:.5rem}
 #flow-review .fl-form{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem;align-items:center}
 #flow-review .fl-form label{padding:0}
 #flow-review .fl-form .fl-tipnote{grid-column:2;color:var(--muted)}
@@ -143,7 +159,10 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-molecule p{margin:.4rem 0}
 #flow-review .flow-molecule label:not(.flow-check){padding:0;font-size:.875rem;font-weight:600}
 #flow-review .flow-molecule select{display:block;margin-top:10px;min-height:34px;font-weight:400}
-@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check{min-height:44px}}
+#flow-review .flow-profile{border:0;margin:.6rem 0 0;padding:0}
+#flow-review .flow-profile legend{padding:0;font-size:.875rem;font-weight:600}
+#flow-review .flow-profile>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
+@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check,#flow-review .flow-profile>.flow-check{min-height:44px}}
 #flow-review .flow-mass{display:flex;flex-wrap:wrap;align-items:end;gap:0 .75rem}
 #flow-review .flow-mass input{display:block;width:9rem}
 #flow-review .flow-mass button{margin:0 0 .75rem}
@@ -158,7 +177,6 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review :is(td,th){padding:.4rem;border-bottom:1px solid var(--line)}
 #flow-review .num{text-align:right}
 #flow-review td small{display:block;margin-inline-start:.25rem}
-#flow-review .flow-traces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.5rem 1rem;align-items:start}
 #flow-review .flow-mirror{display:block;width:100%;height:240px}
 /* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
 #flow-review .flow-table{overflow-x:auto}
@@ -167,21 +185,11 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table td:first-child{min-width:7rem}
 #flow-review .flow-table tbody>tr>td{padding-block:.15rem}
 #flow-review .flow-table td:first-child>button{min-height:28px;margin:0;padding:2px .3rem;border-color:transparent;background:none;text-align:start}
-#flow-review .flow-table td:first-child>button:is(:hover,[aria-expanded=true]){border-color:var(--line)}
+#flow-review .flow-table td:first-child>button:hover{border-color:var(--line)}
 @media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
 #flow-review .flow-table td:first-child>small{display:inline}
-.flow-trend{display:block;overflow:visible}
-.flow-trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
-.flow-trend :is(circle,rect){fill:var(--accent)}
-#flow-review .flow-detail{position:sticky;left:.4rem;width:fit-content;max-width:calc(100vw - 4rem);overflow-wrap:anywhere}
-@media(max-width:700px){
-  /* a setting under its name, so a choice is read whole */
-  #flow-review .fl-form{grid-template-columns:minmax(0,1fr)}
-  #flow-review .fl-form>*,#flow-review .fl-form .fl-tipnote{grid-column:1}
-  #flow-review .fl-form>span:empty{display:none}
-}
-#flow-running{position:fixed;bottom:1rem;left:5%;max-width:80%;z-index:1100;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
-
+#flow-review .flow-table td:first-child>small+small{display:block}
+@media(min-width:700px){#flow-review .flow-table td:first-child>small{white-space:nowrap}}
 @media(max-width:1150px){
   html:not(.phone) #nav button{padding-inline:5px}
 }
@@ -191,4 +199,3 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
   html:not(.phone) header #nav{margin-inline-start:0;padding-inline:2px;gap:1px}
   #flow-start svg{display:none}
 }
-#flow-review details:not([open])>label{display:none}

@@ -20,6 +20,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
+    &["mol", "sites", "/no/s.json", "--reactivity", "/no/r"],
     &["sample", "design", "propose", "--samples", "/no/s.json"],
     &["sample", "design", "validate", "/nonexistent/d.json"],
     &["sample", "design", "canonical", "/nonexistent/d.json"],
@@ -33,6 +34,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "products", "/no/t.mzfeat"],
     &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "attrib", "/no/t.mzfeat"],
     &["table", "long", "/no/t.json", "--kind", "areas"],
@@ -192,14 +194,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["flow", "check", "/nonexistent/p.json"],
     &["flow", "report", "/nonexistent/run"],
-    &[
-        "flow",
-        "archive",
-        "/nonexistent/run",
-        "--out",
-        "/nonexistent/a.zip",
-    ],
+    &["flow", "archive", "/no/run", "--out", "/no/a.zip"],
     &["flow", "tables", "/nonexistent/run"],
+    &["flow", "signals", "/nonexistent/det.mzfeatf"],
     &[
         "flow",
         "record",
@@ -300,8 +297,6 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "parent", "/nonexistent/p.mol"],
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
-    &["mol", "ecosar", "/nonexistent/s.csv"],
-    &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).

@@ -4,6 +4,7 @@
 // `api/manint` (the table of the integrations drawn by hand: the api/mrm transitions of the files measured again by the engine, manint.rs) and
 // `api/manvalley` (where one of them splits at its valleys).
 // Returns { status, text, ms } or null (the route is unavailable: browser.js answers err.route.unavailable).
+import { goneRefusal } from "./rust-scans.js";
 import { cercaRoute, grafoRoute, libreriaRoute } from "./rust-msngrafo-pagina.js";
 
 /** @param {string} path  @param {URL} u  @param {{slots: any[], rpc: (m: any) => Promise<any>, base: (n: string) => string, stats: any, t0: number, init?: any}} env */
@@ -51,7 +52,7 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
     const s = slots[ks[0]];
     if (ks.length !== 1 || !s.blob) return null;
     const r = await rpc({ op: "fileinfo", slot: ks[0], name: base(s.name).split("#")[0], blob: s.blob });
-    return r.dead || r.error || !r.info ? null : done(r.info);
+    return r.dead || r.error || !r.info ? goneRefusal(r) : done(r.info);
   }
   // an MRM file: the chromatogram of the mzML of that kind (the m/z window, precursor and filter do not apply); the DAD (`pda`, with or without a band in nm)
   // is not read from the mzML's chromatograms: null, so lr-method.js answers it (mrm_chrom would give the TWC for any band)
@@ -59,7 +60,7 @@ export async function infoRoute(path, u, { slots, rpc, base, stats, t0, init }) 
     const s = slots[ks[0]];
     if (ks.length !== 1 || s.idx.scans || !s.blob || q.get("kind") === "pda") return null;
     const r = await rpc({ op: "mrmchrom", slot: ks[0], kind: q.get("kind") || "tic", blob: s.blob });
-    return r.dead || r.error || !r.info ? null : done(r.info);
+    return r.dead || r.error || !r.info ? goneRefusal(r) : done(r.info);
   }
   // ms2tr: the precursor > fragment pairs of the MS2 scans of each file
   const parts = [];

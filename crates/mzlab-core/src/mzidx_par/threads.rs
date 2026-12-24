@@ -70,7 +70,7 @@ pub(crate) fn rows_before<'a>(
             match m {
                 Msg::Row(k, s, seen, here) => {
                     if !here {
-                        l.decoded_elsewhere(c)?;
+                        l.decoded_elsewhere(c, k, &s)?;
                         skips.take(l, (c, k), Ok(Spectrum::default()))?;
                     }
                     to_first(&mut before, seen, &s)?;

@@ -341,6 +341,9 @@ impl Reader for SrmFromScans {
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
         self.inner.worker_scan(c, k, limit)
     }
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> {
+        self.inner.decoded_elsewhere(c, k, s)
+    }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         self.inner.scan(c, k)
     }
@@ -384,6 +387,7 @@ impl Reader for SrmFromScans {
     }
     #[cfg(any(
         not(target_family = "wasm"),
+        feature = "agilent",
         feature = "sciex",
         feature = "thermo",
         feature = "waters",

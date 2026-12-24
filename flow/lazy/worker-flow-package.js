@@ -5,6 +5,7 @@
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
 //   { op: "needs" | "revise", body }  a packed run (and a new library): answers { text }, what the page must bring or `library-revision/1` (docs/agenti/flow-library-revision.md)
+//   { op: "sheet" | "tables", run, samples, registry, products }  a run-report/2, its samples/1, the step/1 list and the tptab/1 of the run: answers { bytes }, the workbook of its methods and results, or { text }, the same sheets as JSON
 import { load } from "./worker-flow-wasm.js";
 
 self.onmessage = async ({ data }) => {
@@ -14,7 +15,12 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ text: data.op === "needs" ? mod.flow_library_needs(data.body) : mod.flow_library_revision(data.body) });
       return;
     }
-    const pack = await load("flowpkg");
+    if (data.op === "sheet" || data.op === "tables") {
+      const mod = await load("flowtab"), of = [data.run, data.samples, data.registry, data.products || new Uint8Array()];
+      self.postMessage(data.op === "sheet" ? { bytes: mod.flow_methods_sheet(...of) } : { text: mod.flow_methods_tables(...of) });
+      return;
+    }
+    const pack = await load("flowtab");
     if (data.op === "save" || data.op === "import") {
       const from = data.op === "import" ? await load("import") : null, report = data.what === "report";
       const body = from ? from.flow_import(report ? "report" : "folder", data.polarity, data.body) : data.body;

@@ -139,6 +139,13 @@ impl State {
                     _ => text(entry),
                 }
             }
+            "lr_same" => {                                                                   // a file given again: was the row `name` made from it?
+                let slot = self.open_lr(eng, s("name"))?;
+                let mut file = std::fs::File::open(self.picked(u("fid"))?.path).map_err(|e| io_error(&e))?;
+                let size = file.metadata().map_err(|e| io_error(&e))?.len();
+                let same = eng.idx.get(&slot).ok_or_else(bad_index)?.idx.built_from(&mut file, size)?;
+                text(json!({ "same": same }).to_string())
+            }
             "lr_items" => {
                 use mzlab_core::json::Value as J;
                 let name = s("name");
@@ -201,10 +208,8 @@ impl State {
             }
             "lr_remove" => {
                 let name = s("name");
-                if let Some(slot) = eng.lr_slot.get(name).copied() {
-                    eng.idx.remove(&slot);
-                    eng.nat.forget(slot);
-                }
+                State::drop_slot(eng, name);
+                crate::heap_rest::soon();
                 self.forget_lr(name)?;
                 text("{}")
             }
@@ -255,6 +260,7 @@ impl State {
         eng.labs.clear();
         eng.labs_sig = None;
         eng.wiff_docs.clear();
+        crate::heap_rest::soon();
         if !self.clear_store(p)? {
             return text(json!({ "stay": true }).to_string());
         }
@@ -441,6 +447,7 @@ impl State {
             eng.idx.remove(&slot);
             eng.nat.forget(slot);
         }
+        crate::natives::warm::WARM.forget(&members); // the files may have been written again
         self.indexer()?.remove(name);
         let n = crate::store::Nat {
             ds: nat["key"].as_str().unwrap_or("").to_string(),

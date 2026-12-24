@@ -9,7 +9,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
-use crate::profspec::{line_decimals, peaks_and_line};
+use crate::profspec::peaks_and_line;
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 use crate::specpeaks::merge_unit;
@@ -56,7 +56,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw("{\"n\":").int(p.n as i64).raw(",\"scans\":[");
         for (k, r) in p.rows.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" }).raw("{\"i\":").int(r.j as i64).raw(",\"sid\":").int(r.sid);
-            o.raw(",\"rt\":").num(round(r.rt, 4)).raw(",\"mode\":\"centroid\",\"mz\":").rounded(&r.mz, p.nd).raw(",\"y\":").rounded(&r.y, 1).raw("}");
+            o.raw(",\"rt\":").num(round(r.rt, 4)).raw(",\"mode\":\"centroid\",\"mz\":").rounded(&r.mz, p.nd).raw(",\"y\":").levels(&r.y).raw("}");
         }
         o.raw("]}");
         Ok(Some(o.0))
@@ -133,13 +133,13 @@ impl<R: ReadAt> Routes<R> {
             p => p,
         };
         let hr = hr_profile(scans, s.level == 1, q.get("hr") != Some("0"));
-        let (d, line_nd) = (hr.dec + 1, line_decimals(&hr));
+        let d = hr.dec + 1;
         let ((mz, y), mobility) = mzml.spettro_mobilita(s)?;
         let extra = mzml.extra_arrays(s)?;
         // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
         let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
         let level = s.level;
-        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, 1.0, line_nd)) } else { None };
+        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, (1, 1.0), &hr)) } else { None };
         let scans = &self.idx.scans;
         let s = &scans[sid];
         let mut o = Out::default();
@@ -151,12 +151,12 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64);
         match &picked {
             Some(p) => o.raw(",").raw(p),
-            None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1),
+            None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").levels(&y),
         };
         // `profile=1`: the points the reader keeps apart from the peaks above (the profile of a Thermo scan whose peaks are the maker's centroids)
         let apart = if q.get("profile") == Some("1") && !s.profile { mzml.profile_points(s)? } else { None };
         if let Some((pm, py)) = apart {
-            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").rounded(&py, 1);
+            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").levels(&py);
         }
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
@@ -242,7 +242,7 @@ impl<R: ReadAt> Routes<R> {
         if let Some(step) = grid {
             crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
             let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
-            o.raw(",").raw(&peaks_and_line(&mz, &y, step, div, line_decimals(&hr))).raw("}");
+            o.raw(",").raw(&peaks_and_line(&mz, &y, step, (sids.len(), div), &hr)).raw("}");
             return Ok(Some(o.0));
         }
         let mut keys = if hr.on && sids.len() > 1 { cells.keys.clone() } else { Vec::new() };
@@ -364,7 +364,7 @@ fn write_mobility(o: &mut Out, m: &crate::mzml::Mobility, peaks: usize, d: usize
     if let Some(v) = m.values.as_ref().filter(|v| v.len() == n && (asked || m.apart.is_none())) {
         o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
         if let Some((mz, y)) = points {
-            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").rounded(y, 1);
+            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").levels(y);
         }
     }
     if let Some((v, u)) = m.scan {

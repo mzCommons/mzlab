@@ -29,6 +29,7 @@ pub(super) fn schema(data: &Data) -> Option<Guess> {
             found: format!("{major}.{minor}"),
             read_as: format!("{a}.{b}"),
             place: format!("analysis.tdf: schema {major}.{minor} is newer than {a}.{b}, the newest checked on a real file; its tables were read by name"),
+            head: String::new(),
         }
     })
 }
@@ -79,6 +80,7 @@ pub(super) fn compression(
                 found: shown,
                 read_as: kind.to_string(),
                 place,
+                head: String::new(),
             };
             return Ok((kind, Some(guess)));
         }

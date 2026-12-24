@@ -59,14 +59,24 @@ pub(super) fn link() -> Step {
                 .unit("ppm")
                 .doc("Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent")
                 .advanced(),
+            Param::number("min_score", "Lowest score of a product")
+                .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine")
+                .tip("Rows from this score up are products; empty uses the value of the engine."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),
-        references: vec![Reference {
-            doi: "10.1186/s13321-020-00477-w",
-            citation_key: "helmus2021patroon",
-            note: "components linking a parent and its products by MS2 similarity",
-        }],
+        references: vec![
+            Reference {
+                doi: "10.1186/s13321-020-00477-w",
+                citation_key: "helmus2021patroon",
+                note: "components linking a parent and its products by MS2 similarity",
+            },
+            Reference {
+                doi: "10.1021/ci990307l",
+                citation_key: "wildman1999prediction",
+                note: "Crippen logP of the structure of an imported product (logp_pred)",
+            },
+        ],
         ..tabui_step(
             "tp.link",
             "Link MS2 of products",
@@ -238,7 +248,7 @@ pub(super) fn network() -> Step {
         ..tabui_step(
             "tp.network",
             "Product network",
-            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. A network is evidence of kinship and never an identification: it raises no level.",
+            "Draws the parent and the accepted products in columns by the number of steps from the parent, with an arc wherever a rule of the transformation table takes the ion formula of one to that of another. The source of an arc is the product that peaks first; an arc from the parent carries the fragments of the MS2 that are equal or shifted by the change. The network raises no level.",
             TABLE_WASM,
             TABLE_CEILING,
         )

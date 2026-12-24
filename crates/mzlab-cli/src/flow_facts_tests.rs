@@ -198,3 +198,117 @@ fn the_facts_of_a_moving_window_are_read_on_the_joined_windows() {
     crate::idx_cache::set(None);
     assert_eq!(windows(&kept), [true, false]);
 }
+
+/// Two runs of one name in two folders are two inputs of the plan, and `flow run` finds both in the paths given to it.
+#[test]
+fn two_files_of_one_name_in_two_folders_are_both_planned_and_found_again() {
+    let d = tempfile::tempdir().unwrap();
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
+    let mut files = Vec::new();
+    for (day, from) in [
+        ("day1", "FullScan-0min.mzML"),
+        ("day2", "FullScan-10min.mzML"),
+        ("day3", "FullScan-0min.mzML"),
+    ] {
+        std::fs::create_dir(d.path().join(day)).unwrap();
+        files.push(d.path().join(day).join("S1.mzML"));
+        std::fs::copy(ex.join(from), files.last().unwrap()).unwrap();
+    }
+    let (facts, lost) = super::read_all(&files, None).ok().unwrap();
+    assert!(lost.is_empty());
+    let names: Vec<&str> = facts.iter().map(|(_, f)| f.name.as_str()).collect();
+    assert_eq!(names, ["S1.mzML", "S1 (day2).mzML", "S1 (day3).mzML"]);
+
+    let text = |p: &Path| p.to_string_lossy().into_owned();
+    let (out, runs) = (text(&d.path().join("plans")), text(&d.path().join("run")));
+    let mut args: Vec<String> = files.iter().map(|p| text(p)).collect();
+    args.extend(["--out".to_string(), out.clone(), "--json".into()]);
+    let auto = super::super::flow_auto::run(args);
+    let doc = String::from_utf8(auto.stdout).unwrap();
+    assert_eq!(auto.code, 0, "{doc}");
+    // day3 holds the bytes of day1: a copy, not another run
+    assert!(
+        doc.contains("\"reason\":\"duplicate\"") && !doc.contains("duplicate_name"),
+        "{doc}"
+    );
+    let plan = format!("{out}/g1/mzflow.json");
+    let folders: Vec<String> = ["day1", "day2", "day3"]
+        .iter()
+        .map(|x| text(&d.path().join(x)))
+        .collect();
+    for given in [
+        folders,
+        vec![text(&files[2]), text(&files[1]), text(&files[0])],
+    ] {
+        let mut args = vec![plan.clone(), "--in".into()];
+        args.extend(given);
+        args.push(format!("{out}/g1/samples.json"));
+        args.extend(["--out".to_string(), runs.clone(), "--dry-run".into()]);
+        let r = crate::flow_run::run(args, None);
+        assert_eq!(r.code, 0, "{}", r.stderr);
+    }
+}
+
+/// The files are read on several threads: the facts, the files left out and the notes of the partial reads are those of a pass over one file at a time.
+#[test]
+fn many_files_read_together_answer_in_their_order() {
+    use crate::convert_fixtures::{folder, mzxml};
+    let d = folder("facts_order");
+    let whole = mzxml::mzxml(
+        &mzxml::run(),
+        mzxml::Opz {
+            zlib: false,
+            ..mzxml::FLAT
+        },
+    );
+    let files: Vec<PathBuf> = (0..12)
+        .map(|k| {
+            let (name, bytes) = match k % 4 {
+                1 => (format!("cut{k}.mzXML"), &whole[..whole.len() / 2]),
+                3 => (format!("bad{k}.mzXML"), &b"nothing to read"[..]),
+                _ => (format!("whole{k}.mzXML"), &whole[..]),
+            };
+            let f = d.join(name);
+            std::fs::write(&f, bytes).unwrap();
+            f
+        })
+        .collect();
+    let told = |files: &[PathBuf]| {
+        let seen = crate::partial_read::count();
+        let (facts, out) = read_all(files, None).unwrap_or_default();
+        let notes: Vec<String> = crate::partial_read::take(seen)
+            .into_iter()
+            .map(|p| p.message)
+            .collect();
+        (facts, out, notes)
+    };
+    let (facts, out, notes) = told(&files);
+    assert_eq!(
+        (facts.len(), out.len(), notes.len()),
+        (9, 3, 3),
+        "{notes:?}"
+    );
+    let mut one = (Vec::new(), Vec::new());
+    for f in &files {
+        let (x, _, n) = told(std::slice::from_ref(f));
+        one.0.extend(x);
+        one.1.extend(n);
+    }
+    assert_eq!(format!("{facts:?}"), format!("{:?}", one.0));
+    assert_eq!(notes, one.1);
+    let left: Vec<String> = out.iter().map(|s| s.file.clone()).collect();
+    assert_eq!(left, ["bad3.mzXML", "bad7.mzXML", "bad11.mzXML"]);
+    // the threads work with the cache of the command: the indexes of the two different good files are kept
+    let cache = d.join("cache");
+    let mut flag = vec!["--cache".to_string(), cache.to_string_lossy().into_owned()];
+    crate::idx_cache::take_flag(&mut flag).unwrap();
+    let (again, ..) = told(&files);
+    crate::idx_cache::set(None);
+    let kept = std::fs::read_dir(&cache).map_or(0, |e| {
+        e.flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "mzidx"))
+            .count()
+    });
+    assert_eq!((again.len(), kept), (9, 2));
+    let _ = std::fs::remove_dir_all(&d);
+}

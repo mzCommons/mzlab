@@ -3,15 +3,15 @@
 import { load } from "./worker-flow-wasm.js";
 
 async function open() {
-  const [tab, engine] = await Promise.all([load("flowtab"), load("flowreports")]);
-  return { session: new tab.ReportSession(), engine, payloads: engine?.PayloadSession ? new engine.PayloadSession() : null };
+  const tab = await load("flowtab");
+  return { session: new tab.ReportSession(), engine: tab, payloads: tab.PayloadSession ? new tab.PayloadSession() : null };
 }
 /** @type {ReturnType<typeof open> | undefined} */ let opened;
 
 self.onmessage = async ({ data }) => {
   try {
     if (data.inclusion) {
-      const engines = await load("flowreports");
+      const engines = await load("flowtab");
       self.postMessage({ csv: engines.flow_follow_inclusion(JSON.stringify(data.inclusion.payload), data.inclusion.id) });
       return;
     }
@@ -29,9 +29,7 @@ self.onmessage = async ({ data }) => {
     let result = run(request), map = null;
     // The emerging-signals report reads explicit tracks. Given the campaigns in time order, propose them and run the report again on them.
     if (asked) {
-      const em = await load("flowemerging");
-      if (!em) throw Error("flowemerging");
-      map = JSON.parse(em.flow_report_map(JSON.stringify({ attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked })));
+      map = JSON.parse(engine.flow_report_map(JSON.stringify({ attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked })));
       const sha = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(map.mappings))));
       const history = "proposed:" + Array.from(sha, b => b.toString(16).padStart(2, "0")).join("");
       result = run({ ...request, reports: { ...reports, emerging: { campaigns: asked.campaigns, mappings: map.mappings, sources: { history } } } });

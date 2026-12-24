@@ -44,6 +44,8 @@ pub struct Facts {
     pub functions: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
     pub role: String,
+    /// The sampling time the user gave a sample, in minutes (`Some(None)`: it has none); None: the file name decides.
+    pub time_min: Option<Option<f64>>,
 }
 
 impl Facts {
@@ -69,6 +71,8 @@ pub struct Options {
     /// `auto` or the id of a preset.
     pub preset: String,
     pub libraries: Vec<Library>,
+    /// The suspect lists (`.mzsus` or CSV) to search in the high-resolution tables.
+    pub suspects: Vec<Library>,
     /// `INSTANCE.NAME=VALUE` edits of the user (they win over every other value).
     pub sets: Vec<String>,
     /// The TP option: one molecule whose transformation products are searched in every group.
@@ -135,6 +139,8 @@ pub struct Auto {
     pub skipped: Vec<Skipped>,
     /// How the molecule of the TP option was read (None: the option is off).
     pub tp: Option<super::auto_tp::Parent>,
+    /// The set of reactions the user chose for the TP option (empty: the default one); `parent.json` carries it.
+    pub tp_profile: String,
 }
 
 /// One preset of the file.
@@ -347,10 +353,10 @@ pub(super) fn lead<'a>(members: &[&'a Facts]) -> &'a Facts {
 }
 
 /// Compiles the plans of `files` (any order: the result does not depend on it).
-/// Two libraries with one file name, or a name the plan keeps for its own inputs, would overwrite each other in the folder of a plan.
-fn check_library_names(libs: &[Library]) -> Result<()> {
+/// Two libraries or suspect lists with one file name, or a name the plan keeps for its own inputs, would overwrite each other in the folder of a plan.
+fn check_library_names(opts: &Options) -> Result<()> {
     let mut names: Vec<&str> = vec!["samples.json", "parent.json"];
-    for l in libs {
+    for l in opts.libraries.iter().chain(&opts.suspects) {
         if names.contains(&l.name.as_str()) {
             return Err(Error::new("err.flow.auto.library").with("name", l.name.clone()));
         }
@@ -391,20 +397,8 @@ fn as_full_scan(members: &[&Facts]) -> Vec<Facts> {
         .collect()
 }
 
-pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
-    let defs = presets()?;
-    let want = if opts.preset.is_empty() {
-        "auto"
-    } else {
-        opts.preset.as_str()
-    };
-    if !defs.iter().any(|d| d.id == want) {
-        return Err(Error::new("err.flow.auto.preset").with("preset", want));
-    }
-    check_library_names(&opts.libraries)?;
-    let mut sorted: Vec<&Facts> = files.iter().collect();
-    in_order(&mut sorted);
-    let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
+/// The files in the order given, without the ones that repeat the name or the bytes of an earlier one; those are `skipped` with their reason.
+fn without_copies<'a>(sorted: Vec<&'a Facts>, skipped: &mut Vec<Skipped>) -> Vec<&'a Facts> {
     let mut seen: Vec<&Facts> = Vec::new();
     for f in sorted {
         if let Some(o) = seen.iter().find(|o| o.name == f.name || same_bytes(o, f)) {
@@ -418,6 +412,24 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         }
         seen.push(f);
     }
+    seen
+}
+
+pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
+    let defs = presets()?;
+    let want = if opts.preset.is_empty() {
+        "auto"
+    } else {
+        opts.preset.as_str()
+    };
+    if !defs.iter().any(|d| d.id == want) {
+        return Err(Error::new("err.flow.auto.preset").with("preset", want));
+    }
+    check_library_names(opts)?;
+    let mut sorted: Vec<&Facts> = files.iter().collect();
+    in_order(&mut sorted);
+    let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
+    let seen = without_copies(sorted, &mut skipped);
     let planned: Vec<Facts> = seen.iter().flat_map(|f| by_polarity(f)).collect();
     for f in &planned {
         match plannable(f) {
@@ -473,5 +485,9 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         groups,
         skipped,
         tp,
+        tp_profile: opts
+            .tp
+            .as_ref()
+            .map_or_else(String::new, |t| t.profile.clone()),
     })
 }

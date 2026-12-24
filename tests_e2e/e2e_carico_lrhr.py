@@ -1,6 +1,6 @@
 """Low- and high-resolution files together in the loading table: the world of the first file read opens, the files of the other world stay unticked in the list and a gentle note
 (no error) offers «Switch»; the switch closes one world and opens the other; ticking a file of the other world leaves it aside."""
-# covers: mzlab/web/open-now.js
+# covers: mzlab/web/open-now.js, mzlab/web/open-now-raro.js, mzlab/web/session-away.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
@@ -11,7 +11,7 @@ def step(name, fn):
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "lrhr_tmp"; D.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng
-ds.full_scan(D / "B_FullMass-t0.mzML", 0, rng(1)); ds.full_scan(D / "B_FullMass-t5.mzML", 5, rng(2)); ds.hr_dda(D / "HR_DDA-Exploris-t0.mzML", rng(3))
+ds.full_scan(D / "B_FullMass-t0.mzML", 0, rng(1)); ds.full_scan(D / "B_FullMass-t5.mzML", 5, rng(2)); ds.full_scan(D / "B_FullMass-t9.mzML", 9, rng(4)); ds.hr_dda(D / "HR_DDA-Exploris-t0.mzML", rng(3))
 r = Run(port=8885, wd="/tmp/wd85")
 try:
     with sync_playwright() as p:
@@ -36,6 +36,17 @@ try:
             assert ticked().count(True) == (2 if w else 1), ticked()
             assert not pg.evaluate("window.MZLAB_LR_MISS && window.MZLAB_LR_MISS.length"), pg.evaluate("JSON.stringify(window.MZLAB_LR_MISS)")
         step("«Switch» closes the open world and opens the other one", switch)
+        def again():
+            """each world keeps its own panels, however often it is left (the chromatogram of one world also opened in the other, one more at each return), even with a slow engine"""
+            kinds = lambda: pg.evaluate("E.panels.map(q => [q.type, q.type === 'spec' ? E.files[q.k].file : ''])")
+            pg.evaluate("""() => { const f = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('api/new')) await new Promise(k => setTimeout(k, 1200)); return f(u, o); }; }""")      # longer than the delay of the save
+            seen = {}
+            for _ in range(5):
+                w = world(); wait_for_js(pg, "E.panels.length > 1"); now = kinds(); assert seen.setdefault(w, now) == now, f"{seen[w]} -> {now}"
+                n = pg.evaluate("HISTORY.stack.v.length"); show_table(pg); pg.click("#hrmix-lr" if w else "#hrmix-hr")
+                wait_for_js(pg, f"OPENNOW.busy() === 0 && OPENNOW.world() === {'false' if w else 'true'}", 60000); hold(pg, 400)
+                assert pg.evaluate("HISTORY.stack.v.length") == n + 1, "one step to undo"
+        step("switching again and again gives each world its panels back, once", again)
         def retick():
             show_table(pg); w = world(); i = ticked().index(False)
             pg.locator("#flist input[data-k=use]").nth(i).click()
@@ -43,6 +54,14 @@ try:
             assert world() == w, "a file of the other world does not join the open one"
             assert not pg.evaluate("window.MZLAB_LR_MISS && window.MZLAB_LR_MISS.length"), pg.evaluate("JSON.stringify(window.MZLAB_LR_MISS)")
         step("ticking a file of the other world leaves it aside", retick)
+        def more():
+            """one drop can come in several batches: the note counts what the sample table has set aside, not the last batch"""
+            if not world(): pg.click("#hrmix-hr"); wait_for_js(pg, "OPENNOW.busy() === 0 && OPENNOW.world() === true", 60000)
+            pg.evaluate("window.__notes = []; const n0 = directNote; window.directNote = (k, o) => { window.__notes.push([k, o && o.m]); return n0(k, o); }")
+            pg.set_input_files("#pick", [str(D / "B_FullMass-t9.mzML")])
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 4 && window.__notes.length > 0")
+            assert pg.evaluate("window.__notes.at(-1)") == ["files.drop.mixed", 3], pg.evaluate("window.__notes")
+        step("the note counts every file set aside", more)
         def load():
             open_first(pg); ready(pg)
             assert pg.locator("#gomsg .fail").count() == 0, pg.inner_text("#gomsg")

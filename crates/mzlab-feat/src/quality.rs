@@ -43,9 +43,12 @@ pub struct QParams {
     /// The area of a row is the trapezoid of its trace on the real retention times over its scans (`area_from` = `xic`), as the XIC of
     /// the chromatogram integrates it: no median scan interval, so MS1 scans spaced unevenly by MS2 events keep their weight.
     pub area_xic: bool,
+    /// The area of a row is measured from the base of its peak (`peak_base`, `area_base` = `foot`), on the same trace and times as `area_xic`,
+    /// whatever `area_window` and `area_xic` say; off, it counts everything down to zero.
+    pub area_foot: bool,
 }
 
-// written by hand so that `area_window` and `area_xic` appear only when on: the fingerprints of the recipes without it stay the same
+// written by hand so that `area_window`, `area_xic` and `area_foot` appear only when on: the fingerprints of the recipes without it stay the same
 impl std::fmt::Debug for QParams {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut d = f.debug_struct("QParams");
@@ -59,6 +62,9 @@ impl std::fmt::Debug for QParams {
         }
         if self.area_xic {
             d.field("area_xic", &self.area_xic);
+        }
+        if self.area_foot {
+            d.field("area_foot", &self.area_foot);
         }
         d.finish()
     }
@@ -74,12 +80,13 @@ impl Default for QParams {
             min_points: 5,
             area_window: false,
             area_xic: false,
+            area_foot: false,
         }
     }
 }
 
 /// Median of a slice (sorted copy; even length = mean of the middle pair).
-fn median(v: &mut [f64]) -> f64 {
+pub(crate) fn median(v: &mut [f64]) -> f64 {
     if v.is_empty() {
         return 0.0;
     }
@@ -263,7 +270,14 @@ pub(crate) fn row_quality(
     );
     let area_win = y[wa - w0..=wb - w0].iter().sum::<f64>() * f.dt;
     // the formula of the pieces of `resolve::look`, so a row and its pieces are measured alike
-    let area = if q.area_xic {
+    let area = if q.area_foot {
+        Some(crate::peak_base::area(
+            &rt[w0..w0 + y.len()],
+            y,
+            (slo - w0, shi - w0),
+            f.dt,
+        ))
+    } else if q.area_xic {
         Some(trapezoid(&rt[slo..=shi], &y[slo - w0..=shi - w0], f.dt))
     } else {
         q.area_window

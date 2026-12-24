@@ -105,6 +105,28 @@ const out = {};
   out.reset_keeps = true;
 }
 
+// CLOSE-REREAD: the session is closed while an index opens, and the index is gone: the file nobody shows is not read whole. Files that leave one after
+// the other (noteOrder) open the ones left once, at the next request
+{
+  const { b } = make();
+  session(b, 3);
+  const w = workers[0];
+  await until(() => sent(w, "idxopen").length === 3);
+  b.noteExplore(null);
+  for (const m of sent(w, "idxopen")) w.reply({ id: m.id, error: "no index" });
+  await sleep(20);
+  assert.equal(sent(w, "open").length, 0, "CLOSE-REREAD: no whole file is read for a closed session");
+  session(b, 3);
+  const opened = sent(w, "idxopen").length, resets = sent(w, "reset").length;
+  b.noteOrder({ samples: [{ file: "a.mzML" }, { file: "a.mzML" }] });
+  b.noteOrder({ samples: [{ file: "a.mzML" }] });
+  assert.equal(sent(w, "idxopen").length, opened, "CLOSE-REREAD: nothing opens between two removals");
+  b.ready([0]);
+  assert.equal(sent(w, "idxopen").length, opened + 1);
+  assert.equal(sent(w, "reset").length, resets + 1);
+  out.close_reread = true;
+}
+
 // V8: the requests of /api/xic and /api/mrm overlap, the parts keep the order of k, the first error gives null
 for (const route of ["xic", "mrm"]) {
   const { b } = make();

@@ -104,6 +104,27 @@ Output: JSON, schema `fukui-fixed/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
+## `mol sites`
+
+Changed sites vs reactivity.
+
+```
+mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `SITES.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--reactivity` | path | reatt/1 of the parent |
+| `--out` | path | output file |
+
+Output: Text, schema `fukui-sites/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `mol measure`
 
 LogP, TPSA, H-bonds, rotors.
@@ -226,7 +247,7 @@ mzlab-cli mol biot SPEC|OUT.csv
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SPEC|OUT.csv` | path | yes |
+| `SPEC\|OUT.csv` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -257,31 +278,6 @@ mzlab-cli mol sel REQUEST.json|-
 Output: JSON, schema `selection/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-## `mol ecosar`
-
-ECOSAR input, results.
-
-```
-mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
-```
-
-| Argument | Kind | Required |
-|---|---|---|
-| `STRUCTURES.csv` | path | yes |
-
-| Flag | Type | Meaning |
-|---|---|---|
-| `--read` | string | result file |
-| `--table` | string | feature table |
-| `--out` | path | output file |
-| `--id` | string | step or channel id |
-
-Output: Text. With `--json`: JSON.
-
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-See also: [`mol parent`](#mol-parent), `table row`, [`mol biot`](#mol-biot).
 
 ## `mol link`
 

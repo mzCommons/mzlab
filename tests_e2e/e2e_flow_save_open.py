@@ -62,10 +62,10 @@ try:
             return pg
         def rows(pg):
             """Every row of the table: its key and what the user reads."""
-            expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
+            expect(pg.locator("#flow-review .flow-table tbody tr").first).to_be_visible(timeout=120000)
             more = pg.get_by_role("button", name="Show more")
             while more.is_visible(): more.click()
-            return pg.locator("#flow-review tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
+            return pg.locator("#flow-review .flow-table tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
         def save(pg):
             pg.get_by_role("tab", name="Export").click()
             with pg.expect_download() as d: pg.get_by_role("button", name="Save result").click()
@@ -78,7 +78,7 @@ try:
             start = ran.locator("#flow-review").get_by_role("button", name="Start", exact=True)
             expect(start).to_be_enabled(timeout=120000); expect(ran.locator("#flow-last")).to_be_hidden()
             ran.get_by_role("tab", name="Identify").click()
-            ran.locator("#flow-panel-identify input[type=file]").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
+            ran.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
             expect(ran.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(start).to_be_enabled(timeout=120000)
             start.click()
             made["rows"] = rows(ran); assert len(made["rows"]) > 5 and all(r[0] for r in made["rows"]), made["rows"][:3]
@@ -92,7 +92,7 @@ try:
 
         def with_files():
             pick(ran, "kept.flowpkg", made["pkg"])
-            expect(ran.locator("#flow-review-title")).to_have_text("Flow results · kept.flowpkg"); assert rows(ran) == made["rows"]
+            expect(ran.locator("#flow-review-title")).to_have_text("Flow results: kept.flowpkg"); assert rows(ran) == made["rows"]
             expect(ran.get_by_text("The raw files are not open")).to_have_count(0)
         step("opened beside its raw files: the same rows, and no word about the traces", with_files)
 
@@ -115,6 +115,32 @@ try:
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
+        def molecule():
+            pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("Transformation products of one molecule").check()
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = rows(pg); name, data = save(pg)
+            folder = tmp / "tp"
+            for path, text in pg.evaluate(FOLDER).items():
+                to = folder / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
+            word = json.loads((folder / "parent.json").read_text())["name"]; assert word and before[0][1].startswith(word), before[0]
+            o = cli("flow", "save", folder / "run", "--out", tmp / "tp.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
+            assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
+            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; assert save(other)[1] == data
+            pg.context.close(); other.context.close()
+        step("a search for products opens again with the name of its molecule", molecule)
+
+        def opened_later():
+            """The raw files are opened after the saved result, one at a time, as the page asks: the page of a compound and the table follow without a new visit."""
+            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); pg.locator("#flow-review tbody button").first.click()
+            one, data = pg.locator("#flow-review .flow-one"), pg.get_by_role("button", name="Open in Data")
+            expect(one).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML"); expect(data).to_be_disabled()
+            pg.set_input_files("#pick", str(RAW[0])); pg.locator("#flow-start").click()
+            expect(one.get_by_text("The signal is in the raw files")).not_to_contain_text("HRMS-0min.mzML"); expect(one).to_contain_text("HRMS-10min.mzML")
+            pg.set_input_files("#pick", str(RAW[1])); pg.locator("#flow-start").click()
+            expect(one.get_by_text("The signal is in the raw files")).to_have_count(0); expect(one.locator("svg").first).to_be_visible(); expect(data).to_be_enabled()
+            pg.locator("#flow-review .flow-back").click(); expect(pg.get_by_text("The raw files are not open")).to_have_count(0)
+            pg.context.close()
+        step("raw files opened after the saved result: the compound shows its signal and nothing asks for them any more", opened_later)
+
         def by_mass():
             """The engine finds the first ion, in the run and in its saved file, by the m/z the CLI finds it with."""
             table = tmp / "g1" / "run" / "gap.mzfeat"; first = json.loads(cli("table", "attrib", table, "--samples", tmp / "g1" / "samples.json", "--json").stdout)["rows"][0]
@@ -136,11 +162,11 @@ try:
             o = cli("flow", "save", run, "--out", tmp / "decided.flowpkg", "--json"); assert o.returncode == 0 and json.loads(o.stdout)["decisions"] == 1, (o.stdout[-600:], o.stderr[-600:])
             pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
             got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
-            pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review tbody tr")).to_have_count(1)
-            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Decision: L3 · checked · 2026-12-22")
+            pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review .flow-table tbody tr")).to_have_count(1)
+            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
             # dropped on Data, and a file with a changed byte
             pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
-            expect(pg.locator("#flow-review-title")).to_have_text("Flow results · again.flowpkg"); assert rows(pg) == made["rows"]
+            expect(pg.locator("#flow-review-title")).to_have_text("Flow results: again.flowpkg"); assert rows(pg) == made["rows"]
             bad = bytearray(made["pkg"]); bad[len(bad) // 2] ^= 1; pick(pg, "bad.flowpkg", bytes(bad))
             expect(pg.locator("#flow-review")).to_contain_text("The result could not be opened."); expect(pg.locator("#flow-review")).not_to_contain_text("err.")
             pg.context.close()
@@ -169,9 +195,9 @@ try:
             panel.locator("section input[type=file]").set_input_files(files)
             expect(panel).to_contain_text("structure_identifications: 1 of 2 results are on a row"); expect(panel).to_contain_text("Left out: 1 with a row ID that this table does not have (999999)")
             def back(pg):
-                pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review tbody tr"); expect(shown).to_have_count(2)
+                pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review .flow-table tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71")
+                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

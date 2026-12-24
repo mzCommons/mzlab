@@ -26,7 +26,7 @@ const BARRA = (() => {
   const LIBRARIES = ["libs", "lists"];
   const OLD_IDS = /** @type {Record<string, string>} */ ({ labcont: "lists" });      // the laboratory list is a section of the one Contaminants window: the old command id still opens it
 
-  let _tab = "file";
+  let _tab = "file", _dataTab = "";
   let _prev = "";                   // the tool shown before the current one while the panel stayed open: a second click on the current one goes back to it
   let _sub = "adducts";             // the tab of the Adducts & losses page ("adducts" | "losses"): the last one used is remembered
   const SUBS = ["adducts", "losses"];
@@ -63,7 +63,7 @@ const BARRA = (() => {
   const defaultW = () => (isHrMode() || _tab === "idn" ? 340 : MIN_W);      // the candidates and the mirror need the wide panel for a low-resolution GC-MS file too
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
-  const inFlow = () => typeof S !== "undefined" && S.view === "flow", /* Flow keeps the list of the files: the other tools read a chart, and Flow has none */ dock = () => inDataOrOpening() || landing() || inFlow();
+  const inFlow = () => typeof S !== "undefined" && S.view === "flow", /* Flow keeps the list of the files: the other tools read a chart, and Flow has none; the tool of Data comes back with Data */ flowTab = () => { if (inFlow() && _tab !== "file") { _dataTab = _tab; _tab = "file"; } }, dock = () => inDataOrOpening() || landing() || inFlow();
   // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
   const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
@@ -203,7 +203,7 @@ const BARRA = (() => {
     if (SUBS.includes(s.sub)) _sub = s.sub;
     if (SUBS.includes(s.tab)) { _sub = s.tab; s.tab = "addloss"; }         // a state saved while Adducts or Losses had their own panels
     if (s.tab === "calc") s.tab = "addloss";                              // a state saved while the calculator had its own panel
-    _tab = validTab(s.tab) ? s.tab : "file";
+    _tab = validTab(s.tab) ? s.tab : "file"; _dataTab = ""; flowTab();
     _open = s.open === undefined ? !narrower(AUTO_W) : s.open === true;      // first visit: the panel (File list) is open, except on a narrow screen where it would replace the workspace
     _landOpen = typeof s.open === "boolean" ? s.open : undefined;
     if (landing()) _open = _landOpen !== false && !sheet();
@@ -225,7 +225,7 @@ const BARRA = (() => {
 
   function saveState() {
     try {
-      localStorage.setItem(storageKey(), JSON.stringify({ tab: _tab, sub: _sub, open: landing() ? _landOpen : _open || _restore, w: _w, u: _wUser, last: _last }));
+      localStorage.setItem(storageKey(), JSON.stringify({ tab: _dataTab || _tab, sub: _sub, open: landing() ? _landOpen : _open || _restore, w: _w, u: _wUser, last: _last }));
       localStorage.setItem(K_SIDE, _side);
     } catch (_) { /* no storage */ }
   }
@@ -238,13 +238,14 @@ const BARRA = (() => {
     // long names widen the panel only as far as the toolbar of Data (#tools) keeps every item at its own width: its items shrink before the row overflows, so
     // the free gap (.sp, flex 1 1 0) is the measure; the widest width that leaves it open is searched between the default and the names' width (a dragged width stays free)
     const tb = Q1("#tools"), sp = Q1("#tools>.sp"), dflt = defaultW();
-    if (_wUser || _appliedW <= dflt || !tb || !sp || !tb.clientWidth || !Q1("#v-data.sb-open:not(.sb-sheet)")) return;
+    if (_wUser || _appliedW <= dflt || !tb || !sp || !tb.clientWidth || !Q1("#v-data.sb-open:not(.sb-sheet)")) return _namesW;
     const fits = () => sp.getBoundingClientRect().width >= 1 && tb.scrollWidth <= tb.clientWidth;
-    if (fits()) return;
+    if (fits()) return _namesW;
     let lo = dflt, hi = _appliedW;
-    set(lo); if (!fits()) return;
+    set(lo); if (!fits()) return _namesW;
     while (hi - lo > 4) { const mid = Math.round((lo + hi) / 2); set(mid); if (fits()) lo = mid; else hi = mid; }
     set(lo);
+    return _namesW;
   }
 
   // one redraw per frame, whatever fires it: the workspace changes width when the panel shows, hides or is resized
@@ -322,9 +323,8 @@ const BARRA = (() => {
       tg.classList.toggle("on", on);
       const tl = tg.querySelector(".tl"); if (tl) { if (narrower(SHEET)) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
-    const h = Q1("#sidebar-resize-handle");
-    if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
-    applyWidth();
+    const h = Q1("#sidebar-resize-handle"), w = change ? _namesW : applyWidth();
+    if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(w || effW())); }
   }
 
   function setPanelVisible(/** @type {string} */ id) {
@@ -993,7 +993,7 @@ const BARRA = (() => {
       if (_open !== o) { if (_open && validTab(_tab) && _painted !== _tab) renderPane(_tab); updateButtons(); }
       applyLayout(); schedFit();
     });
-    let wasData = false, lastTop = 0, dataTab = "";
+    let wasData = false, lastTop = 0;
     // the view is hidden before "tpview" fires and a hidden element reads scrollTop 0: the scroll is followed as it happens
     document.addEventListener("scroll", e => { const t = /** @type {HTMLElement | null} */ (e.target); if (t && t.id === "sb-panels") lastTop = t.scrollTop; }, true);
     document.addEventListener("tpview", () => {
@@ -1005,8 +1005,8 @@ const BARRA = (() => {
         FRAME.next(() => { const e = Q1("#sb-panels"); if (e) e.scrollTop = top; });
       }
       wasData = here;
-      if (inFlow()) { if (_tab !== "file") { dataTab = _tab; _tab = "file"; } if (sheet()) _open = false; renderPane("file"); }      // the tool of Data comes back with Data; a sheet would cover the page
-      else if (dataTab) { if (_tab === "file") _tab = dataTab; dataTab = ""; }
+      if (inFlow()) { flowTab(); if (sheet()) _open = false; renderPane("file"); }      // a sheet would cover the page
+      else if (_dataTab) { if (_tab === "file") _tab = _dataTab; _dataTab = ""; }
       syncMode();
       if (_open && inData() && validTab(_tab) && _painted !== _tab) renderPane(_tab);
       applyLayout(); syncVisibility(); updateButtons(); fit();
@@ -1054,7 +1054,7 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (bar) FRAME.ro(bar, () => schedFit());
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    if (_open && inData() && validTab(_tab)) renderPane(_tab);
+    if (_open && (inData() || inFlow()) && validTab(_tab)) renderPane(_tab);
     applyLayout();
     updateButtons();
   }

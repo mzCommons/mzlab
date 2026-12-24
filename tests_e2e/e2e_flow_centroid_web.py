@@ -66,6 +66,15 @@ JOBS = """async () => { const S = document.querySelector('.flx-list').__flow, c 
   if (!c) return null;
   const ask = async op => (await (await fetch('api/flow/sched/' + op, { method: 'POST', body: '{"since":0}' })).json()), ev = await ask('events');
   return (await ask('jobs')).filter(j => j.instance === c.id).map(j => { const e = ev.filter(e => e.kind === 'job' && e.instance === j.instance && e.item === j.item).pop(); return [j.item, j.state, (e && e.blocked_by) || '']; }); }"""
+# the temporary index of a centroid copy, gone between the listing of the folder and the reading of its size
+GONE = """async () => {
+  const kit = FLOW.runners.web.kit, names = async () => (await kit.listIdx()).map(f => f.name), P = FileSystemFileHandle.prototype, get = P.getFile, gone = "a.mzML.cen-tmp.mzML.mzidx";
+  let d = await navigator.storage.getDirectory(); for (const p of ["mzlab", "idx"]) d = await d.getDirectoryHandle(p);
+  const before = await names();
+  await d.getFileHandle(gone, { create: true });
+  P.getFile = function () { return this.name === gone ? Promise.reject(new DOMException("gone", "NotFoundError")) : get.call(this); };
+  try { return [before, await names()]; } finally { P.getFile = get; await d.removeEntry(gone); }
+}"""
 def open_flow(pg):
     pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
     pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
@@ -113,6 +122,9 @@ try:
             r = pg.evaluate(RUN, plan); assert not r.get("err"), r.get("err")
             assert pg.evaluate(CENS) == made, ("the copies were made again", made, pg.evaluate(CENS))
         step("a second run takes the copies it made", again)
+        def vanished():
+            before, now = pg.evaluate(GONE); assert len(before) == 2 and now == before, (before, now)
+        step("an index that goes away while the folder is read does not hide the others", vanished)
         step("no request was left unserved by the engine", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         pg.context.close()
 
