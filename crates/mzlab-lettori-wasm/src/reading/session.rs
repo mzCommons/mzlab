@@ -162,6 +162,13 @@ impl Sessions {
             .mzml_header(c)?
             .map_or_else(|| "null".into(), |t| header_json(&t)))
     }
+    /// `file_header` with only what the scan table reads (`Reader::table_header`): the header the index builder asks.
+    pub fn table_header(&mut self, h: u32, c: usize) -> Result<String> {
+        Ok(self
+            .reader(h)?
+            .table_header(c)?
+            .map_or_else(|| "null".into(), |t| header_json(&t)))
+    }
 }
 
 #[cfg(test)]

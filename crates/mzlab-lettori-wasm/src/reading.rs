@@ -393,4 +393,5 @@ pub fn read_report(h: u32, c: u32) -> Result<String, JsValue> {
 pub fn file_header(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.file_header(h, c as usize))
 }
+#[rustfmt::skip] #[wasm_bindgen] pub fn table_header(h: u32, c: u32) -> Result<String, JsValue> { with_sessions(|s| s.table_header(h, c as usize)) } // what the scan table reads of it, for the index builder
 #[rustfmt::skip] #[wasm_bindgen] pub fn close(h: u32) { SESSIONS.with(|s| s.borrow_mut().close(h)); }
