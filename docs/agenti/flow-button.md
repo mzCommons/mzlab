@@ -26,7 +26,8 @@ Before the run the plan has only automatic values and these lines: Reset drops t
 **One plan with the canvas** (`flow-button-canvas.js`, `U.canvas.link`, #6798). Advanced puts the plan of the group on the canvas (`F.current`: plan, `samplesJson`, `parents`; Undo there gives back the earlier plan); `#flow-group` in the header picks the group when there are more.
 Back to Flow compares it with what was put there. Changed values that lines can hold become `--set` lines. Anything else (steps, wiring, inputs, sample list) makes `{ plan, texts }` for that group, sent as `plans` of the batch request: the engine runs it as it is (`flow batch --plan`, [batch](flow-batch.md)) and the page never builds it again.
 The page finds the group of a custom plan by its raw files, not by its id, because the ids follow the files checked. Two groups have the same files when these hold both polarities: then the polarity the plan writes tells them apart (`sameSide` of `flow-web-batch.js`). `flowbatch/1` marks the group with `own_plan`. Its forms are hidden, its cards say Custom plan, and Use the automatic plan or Reset drops it.
-Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
+The end of the settings, by Start or by a change of files, keeps their choices in memory (`keep` and `recall` of `flow-button-dialog.js`): the next settings that share a file start from them. A page reload forgets them.
+While files are opening (`refresh()` of `flowGuide`) the first settings wait for all of them, with a count and a button to go on with the ready ones. Open settings are not touched; the title row says how many files Start leaves out (`guide.more`). When all are open the settings are made once more.
 
 The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
 
@@ -54,6 +55,7 @@ The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
 The result keeps engine order and opens one signal at a time.
+What needs a raw file that is still closed waits with `U.programs.whenOpened(place, again)`.
 A row opens a page of its own inside the results (`flow-button-compound.js`, class `flow-single` on the dialog hides the table). Each datum stands there once; a part without data is not drawn. The structure shows only at high resolution, for a signal with an MS2 of its own (`tp.position`). The other ions come from `ion_groups` (`ionnet/1`), matched by m/z and RT because the search for products numbers the rows again.
 Its drawings are SVG (`flow-button-figures.js`). `flow-button-traces.js` reads `row_traces/2` from the indexes in OPFS and draws the library
 spectrum with `LIB.mirror`. `worker-flow-mirror.js` holds the libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Tests: `tests_e2e/e2e_flow_row_evidence.py`, `tests_e2e/e2e_flow_compound.py`.

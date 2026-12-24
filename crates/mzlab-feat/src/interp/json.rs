@@ -85,6 +85,10 @@ fn change(o: &mut Out, r: &RowInterp) {
     if !c.provenance.is_empty() {
         o.raw(",\"provenance\":").str(&c.provenance);
     }
+    // the structure the list gave for this product; the predicted logP of that structure is not written here (the modules of the products carry no chemistry: #7806)
+    if !c.smiles.is_empty() {
+        o.raw(",\"smiles\":").str(&c.smiles);
+    }
     // only a change read on another ion of the family, so the other rows keep their bytes
     if let Some((mz, role)) = r.on {
         o.raw(",\"on\":{\"mz\":")

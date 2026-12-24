@@ -95,12 +95,15 @@
     for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
-  /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.
+  /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.
    * @type {any} */ let last = null;
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
+  /** @param {any} q */
+  const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
   function keep(q, { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign }) {
+    U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, off: list.off(), settings: settings.value, sets: [...sets],
       libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
@@ -108,7 +111,7 @@
   }
   /** @param {any} q @param {any} form */
   function recall(q, { preset, list, settings, sets, libs, installed, molecule, dialog, sign }) {
-    if (last?.files !== same(q)) return;
+    if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
     list.set(last.off);
@@ -172,7 +175,7 @@
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true });
       const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
-      recall(q, form);
+      recall(q, form); U.leave = () => keep(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
       async function update() {

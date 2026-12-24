@@ -45,6 +45,7 @@ fn a_version_that_was_not_checked_is_an_assumed_part() {
         found: "70",
         read_as: "66",
         verified: false,
+        head: "",
     };
     let r = build(&Losses::complete(3), &[], Some(v));
     assert_eq!(r.get("complete").unwrap().bool(), Some(false));
@@ -75,6 +76,7 @@ fn the_version_of_the_notes_is_one_part_and_not_two() {
         found: found.into(),
         read_as: "3.8".into(),
         place: "a sentence".into(),
+        head: String::new(),
     };
     let doc = |g: &[crate::version_guess::Guess]| -> Vec<Value> {
         let text = |g: &crate::version_guess::Guess| g.note().unwrap().json();

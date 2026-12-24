@@ -93,6 +93,10 @@ impl BrukerReader {
         };
         let newer = (!tsf).then(|| guess::schema(&data)).flatten();
         header.guesses = newer.into_iter().chain(guessed).collect();
+        // how the database of an unverified version is made, for the user who wants to share it
+        for g in &mut header.guesses {
+            g.head = mzlab_core::version_guess::head::tables(db.layout());
+        }
         let samples = vec![Sample {
             id: 0,
             name: cartella(&db_m.name).unwrap_or("").to_string(),

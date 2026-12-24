@@ -254,41 +254,47 @@
     head.hidden = !!dialog;
     if (!dialog) { if (bar.parentElement !== head) head.append(bar); } else if (bar.parentElement !== dialog) dialog.querySelector("h2")?.after(bar);
   };
+  // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
+  const openFiles = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
+  const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || openFiles().some(f => f?._pre);
+  /** The names of the files that can run. Data opens only the first trace by default: a checked file still belongs to the batch. */
+  function readyNames() {
+    const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
+    const selected = new Map(rows.map(r => [r.name, r.use]));
+    const names = new Set();
+    for (const f of openFiles()) {
+      if (!f || f.gone || f._pre || !f.file) continue;
+      const name = String(f.file).split("#")[0];
+      if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
+    }
+    return /** @type {string[]} */ ([...names]);
+  }
+  /** The ready files and the ones on their way in. @param {string[]} ready */
+  const allNames = ready => new Set([...ready, ...(typeof OPENNOW === "undefined" ? [] : /** @type {string[]} */ (OPENNOW.incoming()))]);
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
    * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
    * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason
    * @param {(dialog: Element | null) => void} headed */
   function flowGuide(host, none, visible, show, buttons, said, headed) {
-    // a file on screen before its index is ready (`_pre`, tic-provvisorio.js) cannot run yet
-    const open = () => typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files || []);
-    const opening = () => typeof UPBUSY !== "undefined" && UPBUSY > 0 || typeof OPENNOW !== "undefined" && OPENNOW.busy() > 0 || open().some(f => f?._pre);
-    let waits = 0;
-    /** No event tells that a loading ended without a file: the line is read again until then. */
-    function reason() {
-      clearTimeout(waits);
-      if (none.hidden || !visible()) return;
-      const busy = opening(), key = busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : open().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name });
+    let waits = 0, now = false;      // now: the user goes on with the files that are ready
+    const use = document.createElement("button");
+    use.type = "button";
+    use.onclick = () => { now = true; refresh(); };
+    said.after(use, " ");
+    /** Why there are no settings yet. @param {boolean} busy @param {string[]} ready */
+    function reason(busy, ready) {
+      const k = ready.length, n = allNames(ready).size, many = busy && n > 1;
+      const key = many ? "flow.files.ready" : busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : openFiles().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name, k, n });
       if (said.textContent !== text) said.textContent = text;
-      if (busy) waits = window.setTimeout(reason, 500);
+      use.hidden = !many || !k || k === n;
+      use.textContent = I18N.t(k === 1 ? "flow.files.now.one" : "flow.files.now", { k });
     }
-    const names = () => {
-      const rows = typeof ST === "undefined" ? [] : /** @type {any[]} */ (ST.files || []);
-      // Data opens only the first trace by default. A checked file still belongs to the batch.
-      const selected = new Map(rows.map(r => [r.name, r.use]));
-      const names = new Set();
-      for (const f of open()) {
-        if (!f || f.gone || f._pre || !f.file) continue;
-        const name = String(f.file).split("#")[0];
-        if (name && (selected.get(name) ?? (f.vis !== false))) names.add(name);
-      }
-      return [...names];
-    };
     // "" nothing on the page · settings · run · results · failed. Only the settings follow the files checked in Data.
     let phase = "", asked = "";
     const held = () => phase === "run" || phase === "results";
     /** a result to open as soon as the page is free @type {File | File[] | "last" | null} */ let next = null;
     /** @type {any} */ const guide = {
-      host, visible, show, headed, ensure: ensureLoaded, cancel: null,
+      host, visible, show, headed, ensure: ensureLoaded, cancel: null, more: null,
       /** @param {string} p */ phase(p) { phase = p; look(); },
     };
     // a run in progress keeps the page; the last batch is offered while its results are not in view
@@ -311,30 +317,38 @@
       if (phase === "settings" || phase === "results") guide.cancel?.();
       else { phase = ""; refresh(); }
     }
-    function refresh() {
+    /** While files are opening the open settings stay as they are, and the first ones wait for all the files: a list that grows would start them again at each file. */
+    function refresh(/** @type {any} */ again = 0) {
+      clearTimeout(waits);
       if (!visible()) return;
-      look();
-      const selected = names(), key = selected.join("\n");
-      none.hidden = !!selected.length || held();
-      reason();
-      if (phase === "settings") { if (key !== asked) guide.cancel?.(); return; }
+      if (again !== true) look();
+      const selected = readyNames(), key = selected.join("\n"), busy = opening(), mine = asked.split("\n");
+      if (busy && !held()) waits = window.setTimeout(refresh, 500, true);      // no event tells that a loading ended
+      now &&= busy;
+      const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)), wait = busy && !now && !next && phase !== "settings";
+      none.hidden = !!selected.length && !wait || held();
+      if (!none.hidden) reason(busy, selected);
+      guide.more?.(stay ? allNames(selected).size - mine.length : 0);
+      if (phase === "settings") { if (key !== asked && !stay) guide.cancel?.(); return; }
       if (held() || (phase === "failed" && key === asked)) return;
       headed(null); host.replaceChildren();
       asked = key; phase = "";
       if (next) { const source = next; next = null; none.hidden = true; visit("results", ["flow-button-package.js"], () => /** @type {any} */ (reg).guidedOpen(guide, source)); }
-      else if (selected.length) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
+      else if (selected.length && !wait) visit("settings", [], () => /** @type {any} */ (reg).guidedFlow(guide, selected));
     }
     /** @param {string} state @param {string[]} more scripts @param {() => Promise<void>} run */
     async function visit(state, more, run) {
-      phase = state; guide.cancel = null; look();
+      phase = state; guide.cancel = guide.more = null; look();
+      host.textContent = I18N.t("flow.page.wait");
       try {
         await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
-        if (next || (state === "settings" && names().join("\n") !== asked)) { phase = ""; return refresh(); }
+        if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();
         phase = "";
       } catch (error) {
-        headed(null); host.textContent = String(error);
+        console.error("Flow page:", error);
+        headed(null); host.textContent = I18N.t("flow.page.broken");
         phase = "failed";
       }
       refresh();

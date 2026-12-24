@@ -84,7 +84,7 @@ fn with_interp(bytes: &[u8]) -> Vec<u8> {
             2,
             "C13H24N4O4S",
             "C13H25N4O4S",
-            "{\"ref\":\"dda\",\"equal\":[100.1,116.2],\"shifted\":[132.2],\"losses\":[]}",
+            "{\"ref\":\"dda\",\"equal\":[100.1,116.2],\"shifted\":[132.2],\"losses\":[120.2]}",
         ),
         row(3, "C13H24N4O5S", "C13H25N4O5S", "null"),
     ];
@@ -133,7 +133,7 @@ fn the_arcs_come_from_the_interpretation_and_the_time_course_from_the_roles() {
     let first = &v.get("arcs").unwrap().arr()[0];
     assert_eq!(
         first.get("reason").and_then(|r| r.str()),
-        Some("shares 3 fragments, 1 shifted by +15.995; the source peaks first")
+        Some("shares 4 fragments, 2 shifted by +15.995; the source peaks first")
     );
     assert_eq!(v.get("parent").and_then(|p| p.f64()), Some(1.0));
 }

@@ -71,6 +71,9 @@ pub struct Candidate {
     pub source: &'static str,
     /// Where the hypothesis came from when it was imported (`hypo::biot`); empty otherwise and then not written.
     pub provenance: String,
+    /// Structure of the product, when the hypothesis carried one; empty otherwise and then not written. A rule changes a formula, not a structure, so only an
+    /// imported hypothesis has one.
+    pub smiles: String,
 }
 
 /// The `source` of a hypothesis from the names the registry gives its sources.
@@ -123,6 +126,7 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
             ppm,
             source: source_of(h),
             provenance: h.provenance.clone(),
+            smiles: h.smiles.clone(),
         };
         if !out.iter().any(|o| o.neutral_formula == c.neutral_formula) {
             out.push(c);
@@ -147,6 +151,7 @@ pub fn of_network(f: &Formula, parent: &Formula, mz: f64, shift: f64) -> Candida
         ppm: (mz - ion) / ion * 1e6,
         source: "network",
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 

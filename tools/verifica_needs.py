@@ -5,7 +5,7 @@
 - The Flow tests of «This browser» (`sito`) build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it.
 - The Flow, feature-finder, cut-line and llm tests (`wasm`) need modules built with cargo, over 600 s on a cold runner.
 - The drawing tests (`wasm`: Ketcher and the drawing engine) are green in the nightly, which has the CI-built .wasm, and red in `e2e-cambiati`, which builds the site alone.
-- The Pipeline steps and the parent card (molkit, parentcard) read static/wasm-feat, built only by the CI jobs."""
+- The Pipeline steps and the parent card (molkit) read static/wasm-feat, built only by the CI jobs."""
 
 NEEDS: dict[str, set[str]] = {
     "e2e10": {"dam"},
@@ -43,14 +43,14 @@ NEEDS: dict[str, set[str]] = {
     "e2e_disegno_cip": {"wasm"},
     "e2e_disegno_esporta": {"wasm"},
     "e2e_disegno_evidenza": {"wasm"},
-    "e2e_disegno_fukui": {"wasm"},  # the Reactivity tab of the whole site: grafo, molkit and chem
+    "e2e_disegno_fukui": {"wasm"},  # the Reactivity tab of the whole site: molkit and chem
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels
     "e2e_disegno_sottostruttura": {"wasm"},
     "e2e_disegno_verifica": {"wasm"},
     "e2e_draw_drop_late": {"sito"},  # holds back the editor and a script of the built site
     "e2e_draw_input": {"wasm"},
     "e2e_draw_sidebar": {"wasm"},  # the active molecule panel loads molkit
-    "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine grafo
+    "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},
     "e2e_feat_na": {"wasm"},
@@ -114,7 +114,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_maker_names": {"sito"},
     "e2e_mappa_pda_raw": {"sito"},
     "e2e_meccanismo": {"wasm"},
-    "e2e_memoria": {"wasm"},  # its formula and mass labels come from the grafo module, which the site of prepara_sito does not build
+    "e2e_memoria": {"wasm"},  # its formula and mass labels come from the molkit module, which the site of prepara_sito does not build
     "e2e_memoria_riduzioni": {"wasm"},
     "e2e_memoria_sonda": {"sito"},
     "e2e_menu_copia": {"wasm"},  # formula and mass use the selection engine, just like the link menu

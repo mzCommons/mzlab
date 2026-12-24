@@ -126,6 +126,9 @@ pub struct Hypothesis {
     pub alternatives: Vec<String>,
     /// Where an imported compound came from (tool, reaction, enzyme, precursor); empty otherwise and then not written in the registry.
     pub provenance: String,
+    /// Structure of the product, when the list that brought the hypothesis gives one; empty for a hypothesis made from a rule, and then not written in the
+    /// registry. A rule changes a formula, not a structure, so only an imported hypothesis can carry it.
+    pub smiles: String,
 }
 
 /// What the search of one hypothesis gave (filled by `target`).
@@ -284,6 +287,9 @@ fn merge(mut raw: Vec<Hypothesis>, nominal: bool) -> Vec<Hypothesis> {
                     l.level.min(h.level)
                 };
                 l.rt_ref = l.rt_ref.or(h.rt_ref);
+                if l.smiles.is_empty() {
+                    l.smiles = h.smiles;
+                }
                 if l.provenance.is_empty() {
                     l.provenance = h.provenance;
                 } else {
@@ -492,6 +498,9 @@ fn hypothesis_json(o: &mut Out, h: &Hypothesis, out: Outcome) {
     o.raw("]");
     if !h.provenance.is_empty() {
         o.raw(",\"provenance\":").str(&h.provenance);
+    }
+    if !h.smiles.is_empty() {
+        o.raw(",\"smiles\":").str(&h.smiles);
     }
     o.raw(",\"outcome\":");
     match out {
