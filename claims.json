@@ -1,6 +1,7 @@
 {
   "DETECT-DENSE-TRACE": {
     "branch": "claude/detect-dense-trace",
+    "checkout": "1ad67bbfb15249d782445ae0afd80044",
     "created": 1798122364,
     "expires": 1798151164,
     "lease": 28800,
