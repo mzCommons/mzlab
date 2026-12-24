@@ -81,6 +81,7 @@
           "tp.pillars",
           "tp.position",
           "tp.review",
+          "tp.scheme",
           "tp.suspects"
         ]
       }
@@ -166,6 +167,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           }
@@ -285,6 +287,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           },
@@ -4349,6 +4352,18 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.scheme@1"},
+              "name":{"enum":["arcs"]},
+              "value":{
+                "enum":["main","all"],
+                "default":"main",
+                "description":"main: the best supported arrow into each product; all: the others too, thin and with no words"
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.suspects@1"},
               "name":{"enum":["algorithm","rt","rt_win","rt_end"]},
               "value":{
@@ -4530,6 +4545,7 @@
                 "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
+                "tp.scheme@1",
                 "tp.suspects@1"
               ]
             },

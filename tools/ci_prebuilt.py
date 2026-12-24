@@ -63,7 +63,7 @@ LANES = {
               "mzlab-search-wasm", "mzlab-specdeconv-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowkin-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
-              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_package", "flow_pillars", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
+              "mzlab-feat-import-wasm", *_finder("interp", "flow_compare", "flow_kinclass", "flow_package", "flow_pillars", "flow_scheme", "flow_trend", "quant_targets", "flow_tab", "flow_stat", "finder")),
         # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features), the MSn figure
         _wasm("mzlab-feat-grafo-wasm", "mzlab-mol-wasm", "mzlab-parent-wasm", "mzlab-msngrafo-wasm", "mzlab-msnregole-wasm",
               "mzlab-cascadefig-wasm", "mzlab-lib-wasm", "mzlab-msnfigura-wasm"),

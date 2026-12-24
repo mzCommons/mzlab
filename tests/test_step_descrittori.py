@@ -13,7 +13,7 @@ CONTRACT = json.loads((ROOT / "docs/studies/workflow/contract.schema.json").read
 STEPS = json.loads((ROOT / "docs/schemi/steps-1.json").read_text())
 SKETCH = json.loads((ROOT / "docs/studies/workflow/step.features.detect.json").read_text())
 IDS = ["import.raw", "convert.mzml", "index.mzidx", "features.estimate", "features.detect", "features.align",
-       "features.gapfill", "table.filter", "table.drift", "features.group", "features.companions", "features.union", "features.pair", "table.stats", "table.pca", "table.kmd", "table.halogen", "table.background", "table.compare", "table.kinetic_class", "table.trend", "tp.pillars", "table.plausible", "features.ms2_link", "export.table_csv",
+       "features.gapfill", "table.filter", "table.drift", "features.group", "features.companions", "features.union", "features.pair", "table.stats", "table.pca", "table.kmd", "table.halogen", "table.background", "table.compare", "table.kinetic_class", "table.trend", "tp.pillars", "tp.scheme", "table.plausible", "features.ms2_link", "export.table_csv",
        "export.inclusion", "export.mztab"]
 
 

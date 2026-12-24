@@ -83,6 +83,8 @@ pub mod run_compare;
 pub mod run_kinclass;
 #[cfg(feature = "flow_pillars")]
 pub mod run_pillars;
+#[cfg(feature = "flow_scheme")]
+pub mod run_scheme;
 #[cfg(feature = "flow_trend")]
 pub mod run_trend;
 #[cfg(feature = "flow_package")]

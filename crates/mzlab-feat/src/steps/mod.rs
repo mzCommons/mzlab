@@ -18,6 +18,7 @@ mod instrument_presets;
 mod moiety;
 mod pair;
 mod pillars;
+mod scheme;
 pub use ident_spectra::table_match;
 pub use moiety::moiety;
 mod qcreport;
@@ -94,6 +95,7 @@ pub fn registry() -> Vec<Step> {
         stats::kinetic_class(),
         stats::trend(),
         pillars::pillars(),
+        scheme::scheme(),
         stats::plausible(),
         detect::ms2_link(),
         table::export_csv(),

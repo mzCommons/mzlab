@@ -82,6 +82,10 @@ pub mod flow_pfas;
 mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
+pub mod flow_scheme;
+mod flow_scheme_react;
+mod flow_scheme_svg;
+mod flow_scheme_tree;
 #[cfg(feature = "attributio")]
 pub mod flow_hazard;
 #[cfg(feature = "attributio")]
@@ -212,6 +216,7 @@ pub mod tablediff;
 pub mod target;
 pub mod tp;
 mod tp_block;
+pub mod tp_name;
 pub mod trace;
 mod trace_base;
 pub mod trace_estimate;

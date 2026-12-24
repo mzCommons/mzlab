@@ -151,6 +151,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
         "is this product linked to the parent: ms2, rt shift and kinetics side by side",
         "tp.pillars",
     ),
+    ("transformation scheme of the products as a figure", "tp.scheme"),
     ("centroid profile spectra", "spectra.centroid"),
     ("export the feature table as CSV", "export.table_csv"),
     ("NA for a cell the file did not measure in the table CSV", "export.table_csv"),

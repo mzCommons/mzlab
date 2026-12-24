@@ -283,7 +283,7 @@
       ["", "import.raw export.mztab msn.library_export msn.figure report.methods"], [".mzML", "convert.mzml spectra.centroid"], [".mzidx", "index.mzidx"],
       [".mzfeatf", "features.detect"], [".mzfeat", "features.align features.gapfill tp.suspects"], [".json .mzfeat", "qc.mass_accuracy"],
       [".json .features.mzfeat", "table.kinetic_class"], [".mzfeat .pairing.json", "tp.link"], [".mgf", "spectra.ms2 spectra.chimeric spectra.lookup"],
-      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"],
+      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"], [".csv .svg", "tp.scheme"],
       [".semi.csv .semi.json", "quant.semi_estimate"], [".fbmn.quant.csv .fbmn.mgf .fbmn.pairs.csv", "export.fbmn_bundle"],
       [".csv", "features.table export.table_csv export.inclusion export.annotations msn.table_export quant.calibrate chrom.uv_peaks chrom.transitions structure.moiety"],
     ]) for (const id of ids.split(" ")) out[id] = ends ? ends.split(" ") : [];

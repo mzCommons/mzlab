@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use mzlab_core::elements::parse_formula;
 
 use super::Entry;
+use crate::tp_name::{names, Named};
 
 const MINUS: char = '\u{2212}';
 const NONE: &str = "\u{2014}";
@@ -116,16 +117,6 @@ pub fn modification(name: &str, unexpected: bool) -> String {
         .unwrap_or_default()
 }
 
-fn letters(i: usize) -> String {
-    let (mut s, mut i) = (String::new(), i + 1);
-    while i > 0 {
-        let r = (i - 1) % 26;
-        s.insert(0, (b'A' + r as u8) as char);
-        i = (i - 1) / 26;
-    }
-    s
-}
-
 /// `"net_change"` and `"modification"` of a row (`—` for the parent, empty for an unexpected ion).
 pub fn words_json(o: &mut mzlab_core::json::Out, e: &Entry, parent: &str) {
     let net = if e.unexpected {
@@ -139,83 +130,36 @@ pub fn words_json(o: &mut mzlab_core::json::Out, e: &Entry, parent: &str) {
         .str(&modification(&e.name, e.unexpected));
 }
 
-/// Names the entries of one integer m/z: the formulas of `byf` (key -> indexes of `es`) and their isomers.
-fn name_group(es: &[Entry], nom: i64, byf: &BTreeMap<String, Vec<usize>>, out: &mut [String]) {
-    let min_mz = |v: &Vec<usize>| v.iter().map(|&i| es[i].mz).fold(f64::INFINITY, f64::min);
-    let mut keys: Vec<(&String, f64)> = byf.iter().map(|(k, v)| (k, min_mz(v))).collect();
-    keys.sortc_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(b.0)));
-    let mut n = 2;
-    if keys.len() > 1 {
-        while n < 6 {
-            let mut d: Vec<String> = keys.iter().map(|k| digits(k.1, n)).collect();
-            d.sortc();
-            d.dedup();
-            if d.len() == keys.len() {
-                break;
-            }
-            n += 1;
-        }
-    }
-    for (k, mz) in &keys {
-        let base = if keys.len() > 1 {
-            format!("TP {nom}_{}", digits(*mz, n))
-        } else {
-            format!("TP {nom}")
-        };
-        let mut iso = byf[*k].clone();
-        iso.sortc_by(|&a, &b| {
-            let (x, y) = (es[a].ref_rt, es[b].ref_rt);
-            x.is_none()
-                .cmp(&y.is_none())
-                .then(x.unwrap_or(0.0).total_cmp(&y.unwrap_or(0.0)))
-                .then(es[a].id.cmp(&es[b].id))
-        });
-        for (j, &i) in iso.iter().enumerate() {
-            out[i] = if iso.len() > 1 {
-                format!("{base} {}", letters(j))
-            } else {
-                base.clone()
-            };
-        }
-    }
-}
-
-/// The `tp_name` of every entry, in the order of `es`. `TP 362`: the ion m/z rounded to an integer. Another formula with the same integer (without a formula,
-/// another m/z at 0.01) adds `_` and the digits after the point of its m/z (2, or more when two collide): `TP 362_31`. The same formula with another RT
-/// (isomers) adds ` A`, ` B`... in the order of RT. The parent is `Parent`; a candidate searched but not detected gets no TP name (`Candidate`) and does not count in the groups.
+/// The `tp_name` of every entry, in the order of `es` (`crate::tp_name`). The parent is `Parent`; a candidate searched but not detected gets no TP name
+/// (`Candidate`) and does not count in the groups.
 pub fn tp_names(es: &[Entry], detected: &[bool]) -> Vec<String> {
-    let mut out = vec![String::new(); es.len()];
-    let mut groups: BTreeMap<i64, BTreeMap<String, Vec<usize>>> = BTreeMap::new();
-    for (i, e) in es.iter().enumerate() {
-        if e.label == "parent" {
-            out[i] = "Parent".into();
-            continue;
-        }
-        if !detected[i] {
-            out[i] = "Candidate".into();
-            continue;
-        }
-        let key = if e.formula.is_empty() {
-            format!("mz{:.2}", e.mz)
-        } else {
-            e.formula.clone()
-        };
-        groups
-            .entry((e.mz + 0.5).floor() as i64)
-            .or_default()
-            .entry(key)
-            .or_default()
-            .push(i);
-    }
-    for (nom, byf) in groups {
-        name_group(es, nom, &byf, &mut out);
+    let found: Vec<usize> = (0..es.len())
+        .filter(|&i| es[i].label != "parent" && detected[i])
+        .collect();
+    let named: Vec<Named> = found
+        .iter()
+        .map(|&i| Named {
+            id: es[i].id,
+            mz: es[i].mz,
+            formula: &es[i].formula,
+            rt: es[i].ref_rt,
+        })
+        .collect();
+    let mut out: Vec<String> = es
+        .iter()
+        .map(|e| {
+            if e.label == "parent" {
+                "Parent"
+            } else {
+                "Candidate"
+            }
+            .to_string()
+        })
+        .collect();
+    for (i, n) in found.into_iter().zip(names(&named)) {
+        out[i] = n;
     }
     out
-}
-
-fn digits(mz: f64, n: usize) -> String {
-    let s = format!("{mz:.6}");
-    s.split('.').nth(1).unwrap_or("").chars().take(n).collect()
 }
 
 #[cfg(test)]
