@@ -1,4 +1,4 @@
-//! The ops of `rpc` that the site serves with the `msngrafo`, `msnregole` and centroid code of `rust-worker.js`: `msngrafo` (the fragmentation graph, its exports
+//! The ops of `rpc` that the site serves with the `msngrafo` and centroid code of `rust-worker.js`: `msngrafo` (the fragmentation graph, its exports
 //! and the library entry/search of `api/msn_grafo*`, `api/msnlib/*`), `mzml2cen` (a profile mzML as a centroid copy), `lr_index_cen` and `natsrm`.
 //! `msngrafo` is the twin of `crates/mzlab-msngrafo-wasm` (same `mzlab-core` / `mzlab-feat` calls, files read through memory maps); `tests/parity_msn.rs` holds the bytes together.
 
@@ -288,7 +288,7 @@ fn stop_set(indexer: &crate::idxbuild::IdxBuilder, name: &str) -> bool {
         .load(Ordering::Relaxed)
 }
 
-/// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msnregole`); a SMILES that does not parse is left to the graph.
+/// `regole=1` with a `smiles`: the expectations of the structure rules go into the query as `attese` (the `.wasm` `msngrafo`); a SMILES that does not parse is left to the graph.
 fn add_expected(q: &mut Query) {
     if q.get("rules") != Some("1") || q.some("smiles").is_none() || q.some("expected").is_some() {
         return;

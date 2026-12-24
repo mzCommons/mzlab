@@ -87,7 +87,7 @@ pub fn table_slots(
 }
 
 /// The `feature-card-docs/1` of the row with `id`: the table's side of its card (slots, row, kinetics, recipe, files), drawn into the page by `card_page` of the
-/// `.wasm` `msnfigura`; `output` names the table (empty: none), `links` is the `ms2links/1` (absent: none).
+/// `.wasm` `msngrafo`; `output` names the table (empty: none), `links` is the `ms2links/1` (absent: none).
 #[wasm_bindgen]
 pub fn table_card_docs(
     table_read: Function,

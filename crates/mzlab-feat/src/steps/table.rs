@@ -222,7 +222,7 @@ pub(super) fn filter() -> Step {
     Step {
         version: 2,
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),
         ],
         outs: vec![Port::new("table", DataType::Table, "Table view with the rows kept").lineage()],
@@ -378,7 +378,7 @@ pub(super) fn export_csv() -> Step {
         .doc("full and full_mzmine: adds qc_rsd_area, qc_rsd_height, qc_rsd_norm (with a normalisation) and qc_n over the qc files; off: unchanged")];
     Step {
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port::new("samples", DataType::Samples, "Roles and times of the files"),
         ],
         outs: vec![Port::new("report", DataType::Report, "Table as CSV").format("csv")],

@@ -144,6 +144,8 @@ pub struct Hyp {
     pub alternatives: Vec<String>,
     /// Where an imported hypothesis came from (`hypotheses/3` writes it only for those); empty otherwise.
     pub provenance: String,
+    /// Structure of the product, when the list that brought the hypothesis gave one; empty for a hypothesis made from a rule.
+    pub smiles: String,
 }
 
 /// The registry `hypotheses/3` by id, and the number of hypotheses tried and found.
@@ -186,6 +188,11 @@ pub fn registry(text: &str) -> Res<(HashMap<u32, Hyp>, u32, u32)> {
                 alternatives: strs(h, "alternatives"),
                 provenance: h
                     .get("provenance")
+                    .and_then(Value::str)
+                    .unwrap_or_default()
+                    .to_string(),
+                smiles: h
+                    .get("smiles")
                     .and_then(Value::str)
                     .unwrap_or_default()
                     .to_string(),

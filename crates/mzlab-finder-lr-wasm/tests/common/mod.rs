@@ -188,6 +188,9 @@ pub fn dig_for(files: &str, parent: &str, idxs: &[Vec<u8>]) -> lr::LrDig {
     dig_with(files, parent, "{}", idxs)
 }
 
+/// Lists every unexpected ion: a row of a truth file may rank after the 40 that the page shows.
+pub const ALL: &str = r#"{"max_unexpected": 500}"#;
+
 /// `dig_for` with the settings of the page (`plan::settings`).
 pub fn dig_with(files: &str, parent: &str, settings: &str, idxs: &[Vec<u8>]) -> lr::LrDig {
     dig_at(files, parent, settings, idxs, None)

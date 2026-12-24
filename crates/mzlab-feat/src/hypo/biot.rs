@@ -160,6 +160,7 @@ pub fn read_csv(text: &str) -> Result<Parsed> {
             formula: fm,
             mass: m,
             provenance: prov.join("; "),
+            smiles: one_line(get(smiles)),
         });
     }
     Ok(out)
@@ -195,8 +196,11 @@ pub fn list_json(p: &Parsed) -> String {
         o.raw(",\"mass\":")
             .opt(c.mass)
             .raw(",\"provenance\":")
-            .str(&c.provenance)
-            .raw("}");
+            .str(&c.provenance);
+        if !c.smiles.is_empty() {
+            o.raw(",\"smiles\":").str(&c.smiles);
+        }
+        o.raw("}");
     }
     o.raw("]}");
     o.0
@@ -217,6 +221,7 @@ fn from_json(v: &Value) -> Result<Parsed> {
             formula: s(c, "formula"),
             mass: c.get("mass").and_then(Value::f64),
             provenance: s(c, "provenance"),
+            smiles: s(c, "smiles"),
         })
         .collect();
     let skipped = v

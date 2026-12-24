@@ -94,6 +94,20 @@ fn the_output_gives_compounds_with_provenance_and_logs_what_it_leaves_out() {
     assert_eq!(back.skipped, p.skipped);
     assert_eq!(back.kept[1].provenance, p.kept[1].provenance);
     assert_eq!(read_list(&output()).unwrap().kept.len(), 3);
+    // the structure of the file is kept and read back as it was
+    assert_eq!(p.kept[0].smiles, "CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1");
+    assert_eq!(back.kept[0].smiles, p.kept[0].smiles);
+    assert!(j.contains("\"smiles\":\"CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1\""));
+}
+
+/// A list with no structure writes no `smiles`, so the bytes of every list read before stay as they were.
+#[test]
+fn a_list_without_structures_keeps_its_bytes() {
+    let csv = "ID,Molecular formula,Major Isotope Mass\na,C6H6,78.0470\n";
+    let p = read_csv(csv).unwrap();
+    assert_eq!(p.kept.len(), 1);
+    assert!(p.kept[0].smiles.is_empty());
+    assert!(!list_json(&p).contains("smiles"));
 }
 
 #[test]
@@ -131,8 +145,11 @@ fn tp_generate_keeps_the_provenance_and_merges_the_same_ion() {
     assert!(text.contains("\"provenance\":\"BioTransformer; reaction=Hydroxylation; enzyme=CYP3A4"));
     // the two hydroxylations are one ion and keep both origins
     assert!(text.contains(" | BioTransformer; reaction=Hydroxylation, aromatic"));
-    // without the list the registry has no provenance key: the bytes of every earlier registry are unchanged
+    // the structure of an imported compound reaches the registry, beside its origin
+    assert!(text.contains("\"smiles\":\"CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1\""));
+    // without the list the registry has no provenance and no smiles key: the bytes of every earlier registry are unchanged
     assert!(!none.to_json().contains("provenance"));
+    assert!(!none.to_json().contains("smiles"));
     assert_eq!(
         none.to_json(),
         generate(&rules, &inp(&[]), &HypoParams::default())
@@ -161,6 +178,7 @@ fn a_provenance_that_is_part_of_another_is_still_kept() {
         formula: "C12H17ClN2O4S".into(),
         mass: None,
         provenance: prov.into(),
+        smiles: String::new(),
     };
     let imported: &'static [Imported] = Box::leak(Box::new([
         it("a", "BioTransformer; reaction=Hydroxylation; precursor=12"),

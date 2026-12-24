@@ -10,7 +10,7 @@ use mzlab_core::error::Result;
 use mzlab_core::json::parse;
 use mzlab_feat::tp::TpRoles;
 
-/// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `grafo` .wasm for the structure of the SMILES before `tp_generate`.
+/// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn tp_parent(parent: &str) -> String {

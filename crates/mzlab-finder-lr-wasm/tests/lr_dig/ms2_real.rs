@@ -56,7 +56,7 @@ fn the_row_without_signal_gets_no_ms2_scans() {
     );
     let ms2_idx: Vec<&Vec<u8>> = idxs[full.len()..].iter().collect();
     let d = linked(
-        dig_for(&files, &parent, &idxs[..full.len()]),
+        dig_with(&files, &parent, ALL, &idxs[..full.len()]),
         &idxs[..full.len()],
         &ms2_idx,
     );

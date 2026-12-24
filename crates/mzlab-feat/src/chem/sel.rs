@@ -2,7 +2,7 @@
 //! piece as drawn, read by the molfile reader of the cuts (`graph::Mol::from_molfile`: open valences filled with H); formula, charge, monoisotopic
 //! mass and m/z are the ones of `label/1` (same code), the average weight is `mzlab_mol::Mol::molecular_weight`, rings are the cycle count of the
 //! graph, aromatic bonds are the ones written aromatic (type 4) plus the Hückel perception of `mzlab-mol` on the Kekulé ones (our rule). Only the
-//! graph goes to `mzlab-mol`, not its molfile reader, so the `.wasm` `grafo` stays small. Values come from the structure only: nothing is fitted to data.
+//! graph goes to `mzlab-mol`, not its molfile reader, so the `.wasm` `molkit` stays small. Values come from the structure only: nothing is fitted to data.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out, Value};

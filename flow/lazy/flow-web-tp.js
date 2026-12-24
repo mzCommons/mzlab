@@ -1,6 +1,6 @@
 // @ts-check
 // Flow (administrator mode): the steps of the transformation products that run in this browser. `tp.generate` calls the `hr` .wasm of the site in the page (the registry `hypotheses/3` of a parent
-// is a few milliseconds of work) with the rules of the campaign (regole_tp_3.json) and, for a SMILES, the structure the `grafo` .wasm gives: the same text as the native `flow run`. English only.
+// is a few milliseconds of work) with the rules of the campaign (regole_tp_3.json) and, for a SMILES, the structure the `molkit` .wasm gives: the same text as the native `flow run`. English only.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
@@ -17,14 +17,14 @@
     return mod;
   };
 
-  /** the `proofs` and `grafo` modules and the rules, loaded once */
+  /** the `proofs` and `molkit` modules and the rules, loaded once */
   const engine = async () => {
     if (loaded) return loaded;
     loaded = (async () => {
       const c = await F.tpCtx("regole_tp_3.json"), man = await (await fetch(new URL("wasm-feat/manifest.json", c.base).href)).json();
       const rules = c.files["regole_tp_3.json"];
       if (!rules || !man.proofs) throw fail("error.featFailed");
-      return { hr: await open(c.base, man.proofs), grafo: man.grafo ? await open(c.base, man.grafo) : null, rules: typeof rules === "string" ? new TextEncoder().encode(rules) : rules };
+      return { hr: await open(c.base, man.proofs), molkit: man.molkit ? await open(c.base, man.molkit) : null, rules: typeof rules === "string" ? new TextEncoder().encode(rules) : rules };
     })().catch(e => { loaded = null; throw e; });
     return loaded;
   };
@@ -37,7 +37,7 @@
     const ref = (F.refs(inst, "parent")[0] || "").replace(/^file:/, ""), text = F.parentText(S, ref);
     if (!text) throw fail("err.flow.tp.parent", { input: ref });
     const e = await engine(), smiles = JSON.parse(e.hr.tp_parent(text)).smiles;
-    return { ...e, text, structure: smiles ? (e.grafo ? e.grafo.analyse(smiles) : (() => { throw fail("error.featFailed"); })()) : "" };
+    return { ...e, text, structure: smiles ? (e.molkit ? e.molkit.analyse(smiles) : (() => { throw fail("error.featFailed"); })()) : "" };
   };
 
   /** the indexes of the series of the live session `x`, in the order of its items (the centroids of a profile file when the plan centroids) @param {any} x @returns {string[]} */

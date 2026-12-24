@@ -40,7 +40,7 @@ try:
         def purity():
             show(True); pg.wait_for_selector("#idn-pur", timeout=10000)
             chip = pg.locator("#idn-pur"); assert chip.inner_text() == "Precursor share 55 % · possible co-isolation", chip.inner_text()
-            assert "warn" in chip.get_attribute("class") and "under 80 %" in chip.get_attribute("title") and "(3 scans)" in chip.get_attribute("title"), chip.get_attribute("title")
+            assert "warn" in chip.get_attribute("class") and "Under 80 %" in chip.get_attribute("title") and "(3 scans)" in chip.get_attribute("title"), chip.get_attribute("title")
             asked = pg.evaluate("window.__asked"); assert len(asked) == 1 and "precursor=300.1" in asked[0] and "rt=5.150,5.350" in asked[0] and "ppm=5" in asked[0] and "formula" not in asked[0], asked
         step("the purity of the precursor is asked once and shown next to the spectrum line, amber and «chimeric» under 80 %", purity)
         def badge():
