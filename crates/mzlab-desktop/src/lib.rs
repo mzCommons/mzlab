@@ -108,6 +108,7 @@ pub mod session_last;
 mod session_last_tests;
 pub mod session_work;
 pub mod store;
+pub mod sys_command;
 mod temp_mzml;
 pub mod update;
 pub mod window_look;
