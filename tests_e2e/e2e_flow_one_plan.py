@@ -63,7 +63,7 @@ try:
 
         def early():
             page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
-            q = pg.context.new_page(); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block").new_page(); q.on("pageerror", lambda e: errs.append(str(e))); q.goto(URL); q.wait_for_selector("#drop", state="attached")
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
@@ -75,7 +75,7 @@ try:
             # a DDA file is open as two parts, and it is one sample
             assert q.evaluate("FLOW.samplesFromData().samples.map(s => s.file)") == [f.name for f in RAW]
             assert q.evaluate("FLOW.message({ key: 'error.filterNoBlank', params: {} })") == q.evaluate("I18N.t('error.filterNoBlank')")
-            q.close()
+            q.context.close()
         step("Advanced opened before the page has its plan takes the plan of the page; its samples are the files; its errors are sentences", early)
 
         def late():

@@ -16,7 +16,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("E.panels.filter(q => q.type === 'spec').slice(1).forEach(q => q.close && q.close())"); wait_for_js(pg, "stackOrder().length === 2")
         order = lambda: pg.evaluate("stackOrder().map(q => q.id)")
-        settled = "stackOrder().every(q => !q.el.style.transform && Math.abs(q.el.getBoundingClientRect().top - document.querySelector('#dpanels').getBoundingClientRect().top - q.y) < 1.5) && !document.querySelector('.arrange-prev') && !document.querySelector('#dpanels.arrange-live')"
+        settled = "stackOrder().every(q => !q.el.style.transform && q.el.getBoundingClientRect().right <= innerWidth + 1 && Math.abs(q.el.getBoundingClientRect().top - document.querySelector('#dpanels').getBoundingClientRect().top - q.y) < 1.5) && !document.querySelector('.arrange-prev') && !document.querySelector('#dpanels.arrange-live')"
         rect = lambda i: pg.evaluate("(i) => { const r = stackOrder()[i].el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }", i)
         top, bot = order()
         # the middle of the handle, once it is on top and has stayed put for 12 frames: after a change of width the bars above can still wrap and push the panels down
