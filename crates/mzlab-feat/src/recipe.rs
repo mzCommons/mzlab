@@ -212,6 +212,23 @@ impl Recipe {
             })
     }
 
+    /// The recipe of file `k` of the series: this one, detecting as the file's own levels say (`Screen::file_detect`).
+    pub fn of_file(&self, k: usize) -> Recipe {
+        let mut own = self.clone();
+        if let Some(d) = self.screen.file_detect.get(k) {
+            own.detect = d.clone();
+        }
+        own
+    }
+
+    /// The parameters of the RT map of the series: its anchors are as high as the files ask (`Screen::anchor_height`), not as the first one does.
+    pub fn series_rt(&self) -> RtParams {
+        RtParams {
+            min_height: self.screen.anchor_height.unwrap_or(self.rt.min_height),
+            ..self.rt
+        }
+    }
+
     /// Fingerprint (16 hex digits) of `file_text`: the name of the per-file cache.
     pub fn file_hash(&self) -> String {
         fingerprint(&self.file_text())[..16].to_string()

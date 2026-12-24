@@ -22,10 +22,20 @@ fn table(patterns: &[&str]) -> Aligned {
 }
 
 #[test]
-fn only_an_unbroken_run_after_the_first_file_is_kept() {
-    let mut a = table(&["011110", "111110", "010110", "000111", "001000"]);
+fn an_ion_of_enough_files_but_not_of_all_is_kept() {
+    let mut a = table(&["011110", "111110", "010110", "000100", "111111"]);
     a.retain_recurring(3);
-    assert_eq!(a.mz, vec![100.0, 400.0]);
+    assert_eq!(a.mz, vec![100.0, 200.0, 300.0]);
+}
+
+#[test]
+fn the_place_of_the_files_does_not_count() {
+    // the same ion with the untreated file first, last and in the middle, as the names sort them
+    for p in ["011111", "111110", "110111"] {
+        let mut a = table(&[p]);
+        a.retain_recurring(5);
+        assert_eq!(a.mz.len(), 1, "{p}");
+    }
 }
 
 #[test]
@@ -36,4 +46,23 @@ fn rows_already_held_are_not_appended() {
     assert_eq!(strong.append_unheld(&weak, 5.0, 0.1), 1);
     assert_eq!(strong.mz, vec![100.0, 200.0]);
     assert_eq!(strong.state.len(), 12);
+}
+
+#[test]
+fn the_levels_of_a_series_do_not_depend_on_which_file_is_first() {
+    use mzlab_feat::recipe::Recipe;
+    let of = |h: f64| {
+        let mut r = Recipe::default();
+        (r.detect.min_height, r.rt.min_height) = (h, h);
+        r
+    };
+    for order in [[100.0, 300.0, 900.0], [900.0, 100.0, 300.0]] {
+        let own = order.map(of);
+        let mut r = own[0].clone();
+        r.screen.set_file_levels(own.to_vec());
+        assert_eq!(r.series_rt().min_height, 300.0);
+        for (k, o) in own.iter().enumerate() {
+            assert_eq!(r.of_file(k).weak_hash(), o.weak_hash());
+        }
+    }
 }

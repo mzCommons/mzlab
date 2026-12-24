@@ -100,11 +100,11 @@ fn set_own_floors(
     if idxs.len() < 2 || !recipe.detect.axis.is_da() || recipe.floor_basis.is_none() {
         return Ok(());
     }
-    let floors = idxs
+    let own = idxs
         .iter()
-        .map(|p| Ok(own_recipe(params, &mut open(p)?, recipe)?.fill.floor))
-        .collect::<Result<Vec<f64>>>()?;
-    recipe.screen.set_file_floors(floors);
+        .map(|p| Ok(own_recipe(params, &mut open(p)?, recipe)?.into_owned()))
+        .collect::<Result<Vec<_>>>()?;
+    recipe.screen.set_file_levels(own);
     Ok(())
 }
 
