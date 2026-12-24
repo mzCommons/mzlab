@@ -1,16 +1,1 @@
-{
-  "HR-AUTO-UV-BELOW-ZERO": {
-    "branch": "claude/uv-hr-below-zero",
-    "checkout": "c001c5d067884300af2889d2df0e59b5",
-    "created": 1798123134,
-    "expires": 1798151934,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq.rs",
-      "crates/mzlab-core/src/peakq_auto.rs",
-      "crates/mzlab-core/tests/below_zero.rs"
-    ],
-    "seen": 1798123134
-  }
-}
+{}
