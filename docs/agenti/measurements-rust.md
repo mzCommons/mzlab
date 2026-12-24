@@ -129,6 +129,9 @@ hr, 1 library: identity 0.06 ms/query warm (0.28 cold); analogs 51 ms; hybrid op
 ## `run-report/2` report of a large run (`mzlab-cli flow report RUNDIR`)
 A dense synthetic HR file (`synthetic_data_large.py --files 1 --scans 12000 --compounds 20000`): the `features.group` step writes a 631 MB `ionnet/1` (7.5 million "MS1 correlation" edges: with fewer than `min_corr_samples` files every co-eluting pair is an edge). `run_report_build` reads from each `.json` only the members it uses (`json::parse_members`, the other values checked but not built): 2.0 s and 636 MB peak RSS (reading every member: 9.1 s and 5 581 MB); `run-report/2` byte-for-byte identical on three folders (1, 2 and 24 files).
 
+## Facts of the files before a plan (FLOW-PLAN-PARALLEL, `flow_facts::read_all`)
+`flow auto` and `flow batch` read the files together, with the readers of `flow run`. Dense HR DDA mzML, 4 vCPU cloud, `cli` profile, `main` 5d3a8f0, same JSON by `cmp`: `flow auto` of 8 files 8.2 s before, 2.8 s after (CPU 10.6 and 9.7 s).
+
 ## Spectral libraries: "Load folder…" (`tools/bench_librerie_cartella.py`)
 Synthetic folder (`tools/librerie_cartella_sintetica.py`: NIST MSP of 110 000 spectra, 29 MB, 4 mixes, 733 other files), Chromium Linux, `mzlab-lib-wasm`, 6 alternated rounds with and without the change, median. No long task on the main thread (the import runs in the worker). The `.mzlib` produced is identical by `cmp`.
 
