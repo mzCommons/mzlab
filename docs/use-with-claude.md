@@ -1,6 +1,6 @@
 # Use mzLab from Claude in 5 minutes
 
-mzLab's command line, `mzlab-cli`, is one file. It needs no app, no installer and no Python. It reads your mzML and vendor files on your computer and prints JSON that an assistant can read. Your files are not sent anywhere by mzLab (what an assistant then sees of the results is your choice, below).
+mzLab's command line, `mzlab-cli`, is one file and needs nothing else installed. It reads your mzML and vendor files on your computer and prints JSON that an assistant can read. Your files are not sent anywhere by mzLab (what an assistant then sees of the results is your choice, below).
 
 ## 1. Get the program
 - **Linux or Mac**: `curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh`. It picks the file for your system, checks it against `SHA256SUMS` and puts it in `~/.local/bin` (no sudo). Add `--dry-run` to see what it would do.

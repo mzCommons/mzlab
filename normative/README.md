@@ -2,7 +2,7 @@
 
 One CSV per list in `lists/` (schema A1 plus `entry_ref;ec;dtxsid;form;status`, separator `;`), the provenance of every input in `provenance.json`, the entries that could not be tied to a structure in `unresolved.tsv`, and the pins and hand-checked overrides in `sources.json` and `overrides.tsv`. The package the site and the app download is built from this text: `mzlab-cli db normative pack normative/ OUT/`.
 
-**Only the official publications are authentic.** These files are a working copy for screening: a list match is a candidate with its evidence, never a verdict. Entries without a CAS number in the law's text, groups, UVCB substances and inorganic compounds are listed with their `status` and are not screenable by mass.
+**Only the official publications are authentic.** These files are a working copy for screening. Before you report a match, confirm the compound and read the official text. Entries without a CAS number in the law's text, groups, UVCB substances and inorganic compounds are listed with their `status` and are not screenable by mass.
 
 ## Sources, licences and attributions
 | Lists | Source | Licence | Attribution |

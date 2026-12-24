@@ -1,7 +1,7 @@
 #![cfg(feature = "agilent")]
 //! The site reads an Agilent LC/MS `.D` through the engine's external reader (`mzlab_wasm::external::ExternalReader`) over a session of the `agilent` module;
 //! the app and the CLI link the reader. Both must write the same mzML, the same rows of the `.mzidx` and the same chromatograms, byte for byte.
-//! Synthetic runs of `tools/agilent_sintetico.py write_lcms` (invented numbers, an MRM run and a Q-TOF profile run with MS2), so it runs in CI. Needs python3.
+//! Synthetic runs of `tools/agilent_sintetico.py write_lcms` and `write_lcmsd_uv` (invented numbers, an MRM run, a Q-TOF profile run with MS2 and an LC/MSD run with its diode array), so it runs in CI. Needs python3.
 #![allow(clippy::indexing_slicing)]
 
 use std::path::{Path, PathBuf};
@@ -29,6 +29,7 @@ impl Module for ViaSession {
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> { self.s.scan_header(self.h, c, k) }
     fn chromatograms(&mut self, c: usize) -> Result<String> { self.s.chromatograms(self.h, c) }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
+    fn dad_data(&mut self, c: usize) -> Result<Option<Vec<u8>>> { self.s.dad_data(self.h, c) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
 }
@@ -72,7 +73,7 @@ fn set_of(root: &Path, name: &str) -> FileSet {
 
 /// Writes the synthetic run with the script of `tools/`; false when python3 cannot (a failure in CI).
 fn write(root: &Path, name: &str, kind: &str) -> bool {
-    let code = "import sys; sys.path.insert(0, 'tools'); import agilent_sintetico as a; from pathlib import Path; a.write_lcms(Path(sys.argv[1]), sys.argv[2], sys.argv[3])";
+    let code = "import sys; sys.path.insert(0, 'tools'); import agilent_sintetico as a; from pathlib import Path; r = Path(sys.argv[1]); a.write_lcmsd_uv(r, sys.argv[2]) if sys.argv[3] == 'uv' else a.write_lcms(r, sys.argv[2], sys.argv[3])";
     let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     Command::new("python3")
         .current_dir(top)
@@ -140,6 +141,15 @@ fn both(kind: &str) -> Option<(String, String)> {
     );
     let (ta, td) = (traces(&mut ext), traces(&mut *direct));
     assert_eq!(ta, td, "the chromatograms differ");
+    let dad = |l: &mut dyn Reader| {
+        (l.dad_data(0).unwrap()).map(|d| (d.wavelengths_nm, d.time_min, d.matrix_mau))
+    };
+    let (ua, ud) = (dad(&mut ext), dad(&mut *direct));
+    assert_eq!(
+        (ua.is_some(), ua == ud),
+        (kind == "uv", true),
+        "the UV matrix differs"
+    );
     let _ = std::fs::remove_dir_all(&dir);
     Some((ta, a))
 }
@@ -159,5 +169,17 @@ fn a_qtof_profile_run_with_ms2_is_the_same_through_the_session() {
             m.contains("MS:1000127") || m.contains("MS:1000128"),
             "profile or centroid spectra"
         );
+    }
+}
+
+#[test]
+fn the_uv_spectra_of_a_chemstation_run_are_the_same_through_the_session() {
+    if let Some((t, m)) = both("uv") {
+        for id in ["DAD TWC", "DAD1A: Sig=260,4 Ref=off"] {
+            assert!(
+                t.contains(id) && m.contains(&format!("id=\"{id}\"")),
+                "{id}"
+            );
+        }
     }
 }

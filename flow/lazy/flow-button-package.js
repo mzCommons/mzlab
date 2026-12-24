@@ -97,7 +97,7 @@
     if (!json) throw Error(I18N.t("flow.package.no.last"));
     const doc = JSON.parse(json), groups = [], plans = [];
     for (const g of doc.groups) {
-      const dir = g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
+      const dir = g.group + "/", [plan, prov, report, samples, parent] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json", "parent.json"].map(n => text(dir + n)));
       const files = [];
       for (const name of prov ? written(prov) : []) {
         if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
@@ -105,7 +105,7 @@
         if (body != null) files.push({ name, text: body });
       }
       groups.push({ group: g.group, samples, files, record: plan && prov ? { plan, prov, run_report: report } : null });
-      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples });
+      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples, parent });
     }
     return { result: { doc, json, groups }, plans, note: "" };
   }
