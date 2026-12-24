@@ -97,7 +97,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
     if text(&doc, "query").trim().is_empty() {
         return Err(Error::new("err.cli.usage").with(
             "message",
-            "the TP option needs the molecule: name, synonym or formula",
+            "the TP option needs the molecule: name, synonym, formula or SMILES",
         ));
     }
     let max = doc.get("max").and_then(Value::f64).unwrap_or(0.0);

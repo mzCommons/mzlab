@@ -27,7 +27,7 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --suspects F   a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and the estimates
-  --tp MOLECULE  also search the transformation products of one molecule (name, synonym or formula; the local catalog only, no network): HR groups get tp.generate,
+  --tp MOLECULE  also search the transformation products of one molecule (name, synonym, formula or SMILES; the local catalog only, no network): HR groups get tp.generate,
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
