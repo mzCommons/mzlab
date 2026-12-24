@@ -52,6 +52,7 @@
     const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
+    if (step === "tp.scheme") return line(press(I18N.t("flow.export.scheme")), I18N.t("flow.export.scheme.why"));
     if (!step || step.startsWith("export.")) return line(press(I18N.t("flow.outputs.table", { name })), name === "CSV" ? I18N.t("flow.export.table.why") : I18N.t("flow.export.mztab.why"));
     return line(press(I18N.t("flow.outputs.step", { step: F.nameOf(step)[0], name })));
   }
