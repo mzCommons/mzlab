@@ -180,6 +180,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table td:first-child>button:hover{border-color:var(--line)}
 @media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
 #flow-review .flow-table td:first-child>small{display:inline}
+#flow-review .flow-table td:first-child>small+small{display:block}
+@media(min-width:700px){#flow-review .flow-table td:first-child>small{white-space:nowrap}}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:var(--warn-ink,#b45309);container-type:inline-size}

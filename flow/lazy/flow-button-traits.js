@@ -21,9 +21,9 @@
   const sure = b => /[+]/.test(b.bg_level);
   /** "PEG n=6" of "PEG n=6 [M+Na]+" @param {any} b */
   const nameOf = b => b.bg_ion.replace(/ \[[^\]]*\]\d*[+-]$/, "");
-  /** The line under the name of a row. @param {any} x of `traits` @returns {HTMLElement | null} */
+  /** The line under the name of a row, with the short name of the contaminant. @param {any} x of `traits` @returns {HTMLElement | null} */
   function line(x) {
-    const said = [x.background && t(sure(x.background) ? "is" : "maybe", { name: nameOf(x.background) }), x.halogen && x.halogen.call, ...x.series.map((/** @type {any} */ s) => t("unit", { unit: s.unit }))].filter(Boolean);
+    const said = [x.background && t(sure(x.background) ? "is" : "maybe", { name: nameOf(x.background).replace(/ \([^)]*\)/, "") }), x.halogen && x.halogen.call, ...x.series.map((/** @type {any} */ s) => t("unit", { unit: s.unit }))].filter(Boolean);
     return said.length ? U.chem(node("small"), said.join(", "), { formulas: [x.halogen?.call, ...x.series.map((/** @type {any} */ s) => s.unit)].filter(Boolean) }) : null;
   }
   /** The tabs of the table: the word and the rows of each. */
