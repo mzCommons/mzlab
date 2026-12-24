@@ -34,14 +34,14 @@ for _ in range(100):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        def visit(names):
-            """A page with these example files open and the Flow page on its settings, for all the signals."""
+        def visit(names, molecule=False):
+            """A page with these example files open and the Flow page on its settings, for all the signals or for the molecule of the files."""
             pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); pg.set_default_timeout(120000)
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_selector("#drop", state="attached"); pg.set_input_files("#pick", [str(DEMO / n) for n in names])
             pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
-            review = pg.locator("#flow-review"); review.get_by_label("All signals").check(); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
+            review = pg.locator("#flow-review"); molecule or review.get_by_label("All signals").check(); expect(review.get_by_role("button", name="Start", exact=True)).to_be_enabled()
             card = review.get_by_role("tab", name=re.compile("^Identify")); card.click()
             return pg, review, review.get_by_label("Lists to search by mass"), card
         def unit():
@@ -61,12 +61,18 @@ try:
             sus = json.loads(read("prov.json"))["activity"]["sus"]; assert sus["step"] == "screen.suspects@1" and sus["params"]["ppm"] == 5, sus
             hits = json.loads(read("sus.json"))["hits"]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
             expect(rows.first).to_contain_text("2 suspects have this mass"); name = rows.first.get_by_role("button").first; assert "Alpha" not in name.inner_text(), "a mass was used as the name of the signal"
-            name.click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+-]?\d\.\d ppm$")).first).to_be_visible()
+            name.click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+-]?\d\.\d ppm$")).first).to_be_visible(); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the run records the step, its rows have a tab, and the page of a compound names the suspects", run)
         def off():
             again.first.click(); card.click(); expect(card).to_contain_text("suspects"); assert pick.evaluate("p => p.files[0].name") == "list.csv"
             review.get_by_role("button", name="Reset").click(); expect(card).not_to_contain_text("suspects"); expect(start).to_be_enabled()
         step("a new run starts from the same list, and Reset takes it away", off)
+        def product():
+            pg, review, pick, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); known = tmp / "products.csv"; known.write_text("name,inchikey,formula\nGamma,GGGGGGGGGGGGGG-GGGGGGGGGG-N,C13H24N4O4S\n", encoding="utf-8")
+            pick.set_input_files(str(known)); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()
+            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); expect(review.locator("tr", has=pg.get_by_role("button", name=re.compile("^TP 333"))).first).to_contain_text("1 suspect has this mass"); name.first.click()
+            one = review.locator(".flow-one"); one.locator("summary", has_text="Suspects with this mass").click(); expect(one.locator("li", has_text="Gamma, C13H24N4O4S")).to_be_visible(); pg.close()
+        step("with a molecule, a product names the suspects of its own signal", product)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)
         b.close()
 finally:
