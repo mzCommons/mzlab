@@ -1,6 +1,6 @@
 // @ts-check
 "use strict";
-// Shades of one file colour for the precursors of an MS2 file (shadeOf, precShade): one precursor is drawn in the file colour, several in shades of it that keep
+// The colour and line of every file (paintFiles, fwidth, resetColors) and the shades of one file colour for the precursors of an MS2 file (shadeOf, precShade): one precursor is drawn in the file colour, several in shades of it that keep
 // its hue, the same in the precursor rows of the file list, the precursor chromatogram and the split spectrum. Classic script loaded right after explore.js (isDark).
 // the shades of ONE file colour, for the precursors of an MS2 file: shade 0 is the file colour itself, the others step its OKLab lightness (darker first on a light page,
 // lighter first on a dark one) with the hue kept, as far apart as the range of a readable line allows (never under 0.05); chroma is cut only to stay inside sRGB
@@ -43,3 +43,64 @@ const precShade = (f, prec) => {
   const set = [...new Set(/** @type {number[]} */ (f.precursors || []))].sort((a, b) => a - b), q = Number(String(prec ?? "").split("~")[0]), i = prec == null || prec === "" || !isFinite(q) ? -1 : set.findIndex(v => Math.abs(v - q) < 0.6);
   return set.length > 12 || i < 0 ? f.color : shadeOf(f.color, i, set.length);
 };
+
+// true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
+let PLAIN = false;
+// width factor of a file's line (never a dash): the second code of a file besides its colour. With the colour-blind / black-and-white palettes it follows the rank on the scale;
+// for the categorical colours it is the round of the palette, so files 1-8 are plain lines and file 9, which takes the first colour again, is a thicker one (4 rounds = 32 files)
+const FILE_W = [1, 1.7, 2.4, 0.65];
+const fround = (/** @type {FileAperto} */ f) => (f.type === "blank" || f.colorSet || f.rank != null || f.place == null ? 0 : Math.floor(f.place / PAL.length) % FILE_W.length);
+const fwidth = (/** @type {FileAperto} */ f) => FILE_W[!PLAIN && PALS[UIP.pal].dash && f.rank != null ? f.rank % 4 : fround(f)];
+/** a line of the file's colour and width for its row in the list, only while some file takes a colour for the second time ("" otherwise) @param {FileAperto} f */
+const lineMark = f => (E.files.some((/** @type {FileAperto} */ x) => !x.gone && fround(x)) ? `<span class="flw" aria-hidden="true" style="background:${EH(f.color || "")};height:${Math.round(3 * fwidth(f))}px"></span>` : "");
+/** Gives every file its place in the palette. The parts of one physical file (Full Scan and MS2 of a DDA or DIA) share it: counted apart, eight DDA files showed only four colours. A place stays with its file
+ * when others are added or removed, and is saved with the session; a new file takes the first place that no open file has. Two parts of the same kind (two MS2 levels) keep two places, they can be drawn together.
+ * A blank is grey and takes none. @returns {FileAperto[][]} the entries that share a place */
+function placeFiles() {
+  const units = /** @type {Map<string, FileAperto[]>} */ (new Map()), seen = /** @type {Map<string, number>} */ (new Map()), used = /** @type {Set<number>} */ (new Set());
+  E.files.forEach((/** @type {FileAperto} */ f) => {
+    const kind = `${fileBase(f.file)}|${f.kind}`, n = seen.get(kind) || 0, key = `${fileBase(f.file)}|${n}`; seen.set(kind, n + 1);
+    const u = units.get(key); if (u) u.push(f); else units.set(key, [f]);
+  });
+  const all = [...units.values()], open = all.filter(u => u.some(f => !f.gone && f.type !== "blank"));
+  const fresh = open.filter(u => {
+    const p = u.find(f => f.place != null)?.place; if (p == null || used.has(p)) return true;
+    used.add(p); u.forEach(f => { f.place = p; }); return false;
+  });
+  let p = 0; fresh.forEach(u => { while (used.has(p)) p++; used.add(p); u.forEach(f => { f.place = p; }); });
+  return all;
+}
+// Full Scan files of type sample WITH a time, when the palette has a scale: one sequential scale ordered by time, spread over the n files of the tab (rank, not the real
+// time, so 7 files at 0-5-10-15-30-45-60 min are as far apart as 3 files; hiding a file does not change any colour, removing one does). Blank and
+// Full Scan standards are outside the scale (neutral grey); every other file has the colour of its place (placeFiles). A colour chosen by the student (colorSet) is never overwritten.
+function paintFiles() {
+  if (E.files.length) queueMicrotask(renderNav);
+  const byTime = (/** @type {string} */ kind) => E.files.filter((/** @type {FileAperto} */ f) => !f.gone && f.kind === kind && f.type === "sample" && f.time != null && !(window.SAMPLES_DOC && SAMPLES_DOC.kindOf(f) === "dark")).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.time - b.time || a.k - b.k);
+  const scales = [byTime("full"), byTime("mrm")], inScale = new Set(scales.flat());
+  // until the student picks a palette the files are coloured by file (the soft palette): the same colours for any tint and any set of files; «By time» is a choice
+  if (UIP.palAuto) UIP.pal = "file";
+  setPal(UIP.pal);
+  const P = PALS[UIP.pal], dark = isDark();
+  const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
+  const stdCol = dark && P.stdDark ? P.stdDark : P.std;
+  E.files.forEach((/** @type {FileAperto} */ f) => { f.rank = null; });
+  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && ESP.voce(f.kind)?.spettri === false && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
+  PLAIN = !!P.plain || (UIP.pal === "time" && !inScale.size && !cal.length);
+  const units = placeFiles();
+  if (!PLAIN) {
+    scales.forEach(scale => scale.forEach((/** @type {FileAperto} */ f, /** @type {number} */ i) => { f.rank = i; if (!f.colorSet) f.color = seqColor(scale.length > 1 ? i / (scale.length - 1) : 0.5); }));
+    cal.forEach((/** @type {FileAperto} */ f, /** @type {number} */ i) => { if (!f.colorSet) f.color = stdColor(cal.length > 1 ? i / (cal.length - 1) : 0.6); });
+  }
+  units.forEach(u => {
+    const onScale = PLAIN ? undefined : u.find(f => inScale.has(f) && !f.colorSet);
+    u.forEach(f => {
+      if (!PLAIN && (inScale.has(f) || inCal.has(f)) || f.colorSet) return;
+      if (f.type === "blank") f.color = blankCol;
+      else if (!PLAIN && f.type === "standard" && f.kind === ESP.full) f.color = stdCol;
+      else if (onScale) { f.color = onScale.color; f.rank = onScale.rank; }      // the MS2 part of a file on the time scale: the colour of its Full Scan
+      else f.color = PAL[(f.place || 0) % PAL.length];
+    });
+  });
+}
+// back to the automatic colours of the current palette (the student's own colours are dropped)
+function resetColors() { E.files.forEach((/** @type {FileAperto} */ f) => { f.colorSet = false; }); paintFiles(); renderFileList(); redrawAll(); uiSave(); }
