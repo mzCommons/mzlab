@@ -1,4 +1,30 @@
 {
+  "FLOW-WEAK-FILE-ORDER": {
+    "branch": "claude/flow-weak-file-order",
+    "created": 1798079770,
+    "expires": 1798094170,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_recipe_tests.rs",
+      "crates/mzlab-cli/src/flow_run_tests.rs",
+      "crates/mzlab-cli/src/flow_weak_tests.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/tests.rs",
+      "crates/mzlab-feat-wasm/examples/native.rs",
+      "crates/mzlab-feat-wasm/src/series_js.rs",
+      "crates/mzlab-feat/src/aligned_ops.rs",
+      "crates/mzlab-feat/src/lrscreen.rs",
+      "crates/mzlab-feat/src/recipe.rs",
+      "crates/mzlab-feat/src/series.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/src/slabs/note.rs",
+      "crates/mzlab-feat/tests/weak.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/mzfeat-broad.md"
+    ],
+    "seen": 1798079770
+  },
   "TP-STRUCTURE-LOGP": {
     "branch": "claude/tp-structure-logp-7764",
     "checkout": "e084689f87384178972c700c0806f7ac",
