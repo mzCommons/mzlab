@@ -34,6 +34,7 @@
   },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/project-thread-7ae7rk",
+    "checkout": "8e4515f6325c417db728686aae6edee9",
     "created": 1798072026,
     "expires": 1798079226,
     "lease": 7200,
