@@ -101,6 +101,7 @@
   },
   "SITE-PACK-DRAW": {
     "branch": "claude/site-pack-draw",
+    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
     "created": 1798118801,
     "expires": 1798133201,
     "lease": 14400,
