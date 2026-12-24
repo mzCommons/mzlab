@@ -15,6 +15,31 @@
     ],
     "seen": 1798076506
   },
+  "FLOW-WEAK-FILE-ORDER": {
+    "branch": "claude/flow-weak-file-order",
+    "created": 1798076716,
+    "expires": 1798091116,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_recipe_tests.rs",
+      "crates/mzlab-cli/src/flow_run_tests.rs",
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/tests.rs",
+      "crates/mzlab-feat-wasm/examples/native.rs",
+      "crates/mzlab-feat-wasm/src/series_js.rs",
+      "crates/mzlab-feat/src/aligned_ops.rs",
+      "crates/mzlab-feat/src/lrscreen.rs",
+      "crates/mzlab-feat/src/recipe.rs",
+      "crates/mzlab-feat/src/series.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/src/slabs/note.rs",
+      "crates/mzlab-feat/tests/weak.rs",
+      "crates/mzlab-ops/src/run/feat/run_meta.rs",
+      "docs/agenti/mzfeat-broad.md"
+    ],
+    "seen": 1798076716
+  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
