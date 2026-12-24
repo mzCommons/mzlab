@@ -129,6 +129,7 @@
   },
   "FLOW-IDENTIFY-EXPORT": {
     "branch": "claude/flow-identify-and-export",
+    "checkout": "6ee94beb0db34bc3b12673c0a9f15120",
     "created": 1798104046,
     "expires": 1798111246,
     "lease": 7200,
