@@ -14,20 +14,6 @@
     ],
     "seen": 1798120501
   },
-  "HR-AUTO-UV-BELOW-ZERO": {
-    "branch": "claude/uv-hr-below-zero",
-    "checkout": "c001c5d067884300af2889d2df0e59b5",
-    "created": 1798119499,
-    "expires": 1798148299,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq.rs",
-      "crates/mzlab-core/src/peakq_auto.rs",
-      "crates/mzlab-core/tests/below_zero.rs"
-    ],
-    "seen": 1798119499
-  },
   "UV-SNR-DRIFT": {
     "branch": "claude/uv-snr-drift",
     "checkout": "254d58c84ce04ace92182b9ea9f71e65",
