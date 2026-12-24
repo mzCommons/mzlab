@@ -73,7 +73,9 @@ export function clear() { away = null; notice(); }
 /** Names the files that are not here; a list still being opened file by file has nothing to say yet. */
 function notice() {
   if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(notice); return; }
-  const names = (away?.files || []).map(f => SAVEDNAMES.shown(f.file));
+  // one name for the parts of a file (Full Scan + MS2); a file not ticked in the sample table is not missing: its box, or the switch of resolution there, opens it
+  const aside = new Set(ST.files.filter((/** @type {any} */ f) => f.kind in GORD && !f.use).map((/** @type {any} */ f) => f.name));
+  const names = [...new Set((away?.files || []).map(f => fileBase(f.file)))].filter(n => !aside.has(n)).map(n => SAVEDNAMES.shown(n));
   box?.remove(); box = null; if (!names.length) return;
   const d = box = document.createElement("div"); d.id = "session-away"; d.setAttribute("role", "status");
   d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:6900;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2);overflow-wrap:anywhere";

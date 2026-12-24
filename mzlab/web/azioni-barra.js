@@ -47,7 +47,6 @@
     ["iman", LENS, "i", "panel.iman.title", "ctl.iman.aria", () => IC_MAN, "bt", { checked: c => c.p.imode === "man", run: mode("man") }],
     ["idel", LENS, "i", "panel.idel.title", "int.menu.del", () => IC_DEL_INT, "bt", { checked: c => c.p.imode === "idel", run: mode("idel") }],
     ["intf", LENS, "i", "panel.intf.title", "", "", "bt", { tag: "select", gone: c => !intfOn(c.p), tx: c => intfOpts(c.p), val: c => c.p.intf || "", run: c => { c.p.intf = c.e.target.value; } }],
-    ["iclr", LENS, "i", "panel.iclr.title", "", () => T("panel.iclr"), "bt", { gone: c => !c.p.ints?.length, run: c => { if (c.p.ints.length) delInts(c.p, [...c.p.ints]); } }],
     ["smooth", LENS, "t", "ctl.smooth.title", "ctl.smooth", () => IC_SMOOTH, "bt tgs", { toggle: 1, at: B, checked: c => !!c.p.smooth, tip: c => T(ESP.mrm({ type: c.p.type }) ? "ctl.mrm.smooth.title" : "ctl.smooth.title"),
       run: c => { const p = c.p; pushFields(p, "history.smooth"); p.smooth = !p.smooth; AZIONI.refresh(c); draw(p); uiSave(); } }],
     ["log", LENS, "t", "ctl.log.title", "ctl.log.aria", () => T("ctl.log"), "bt tgl", { toggle: 1, at: B, checked: c => !!c.p.log, available: c => !(MS(c) || (c.p.type === "chrom" && c.p.kind === "pda")), tip: c => T(MS(c) ? "ctl.noMs2" : "ctl.log.title"),

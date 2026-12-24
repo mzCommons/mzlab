@@ -71,6 +71,10 @@
                 }
               }
             }
+          },
+          "unlisted_warnings": {
+            "type": "integer",
+            "description": "Warnings past the first 1000, which `problems` leaves out; absent when it lists them all."
           }
         }
       }

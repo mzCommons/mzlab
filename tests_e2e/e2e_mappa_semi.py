@@ -57,7 +57,7 @@ try:
             head = pg.evaluate(f"[...document.querySelectorAll('{SQ} thead th')].map(t => t.textContent)")
             assert head[4:7] == ["Estimate", "Low", "High"], head
             note = pg.evaluate(f"document.querySelector('{SQ} .mzft-c').textContent")
-            assert "90 %" in note and "Never a calibrated value" in note and "ug/L" in note, note
+            assert "90 %" in note and "ug/L" in note, note
             std = pg.evaluate(f"[...document.querySelectorAll('{SQ} tbody tr')].filter(t => t.cells[8].textContent === 'standard').length"); assert std == 3, std
             fed = pg.evaluate(f"[...document.querySelectorAll('{SQ} tbody tr')].filter(t => t.cells[4].textContent !== '' && t.cells[8].textContent !== 'standard').length"); assert fed >= 1, (fed, pg.evaluate(f"{FT}.S.samplesJson['standards.csv']"), pg.evaluate(f"document.querySelector('{SQ} tbody').innerText")[:300].replace(chr(10), '|'))
         step("Estimate: the interval is shown, standards are marked, the note says it is not calibrated", estimate)

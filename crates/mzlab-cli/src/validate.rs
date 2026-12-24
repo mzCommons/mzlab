@@ -6,7 +6,7 @@ use std::fs::File;
 use std::path::PathBuf;
 
 use mzlab_core::error::Error;
-use mzlab_core::mzml_validate::{json_files, validate, Problem, Report, Severity};
+use mzlab_core::mzml_validate::{json_files, validate, Problem, Report};
 
 use crate::Outcome;
 
@@ -19,7 +19,8 @@ usage: mzlab-cli file validate FILE.mzML... [--json] [--help]
 
 Without --json each finding is a line `error|warning PATH MESSAGE` (PATH is the XML path, MESSAGE starts with the code of the check); with
 several files each line starts with `FILE: `. The summary of every file goes to the standard error. Exit code: 0 no error in any file,
-1 at least one error (the document stays on the standard output), 2 usage, 4 a file that cannot be read (one error/1 under --json). Warnings (obsolete terms, a value without its unit) never change the code.";
+1 at least one error (the document stays on the standard output), 2 usage, 4 a file that cannot be read (one error/1 under --json). Warnings (obsolete terms, a value without its unit) never change the code;
+the first 1000 are listed and the rest counted (`unlisted_warnings` under --json). A file with 1000 errors is not read further.";
 
 struct Args {
     files: Vec<PathBuf>,
@@ -57,18 +58,14 @@ fn line(file: Option<&str>, p: &Problem) -> String {
 }
 
 fn summary(file: &str, r: &Report) -> String {
-    let w = r
-        .problems
-        .iter()
-        .filter(|p| p.severity == Severity::Warning)
-        .count();
     let verdict = if r.is_valid() { "valid" } else { "INVALID" };
     let kind = if r.indexed { "indexed" } else { "plain" };
     format!(
-        "{file}: {verdict} ({kind}, {} spectra, {} chromatograms, {} errors, {w} warnings)\n",
+        "{file}: {verdict} ({kind}, {} spectra, {} chromatograms, {} errors, {} warnings)\n",
         r.spectra,
         r.chromatograms,
-        r.errors()
+        r.errors(),
+        r.warnings()
     )
 }
 

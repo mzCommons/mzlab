@@ -162,7 +162,7 @@ function ibEdgeLine(s, it) {
 }
 const ibLineOf = (s, it) => { const c = IB_C.get(it); return c && c.r.line && !it.base ? c.r.line : ibEdgeLine(s, it); };
 // a file chosen in the bar (‹ ›, the chooser) takes the windows the previous file had on the same trace of a chromatogram or XIC panel: same minutes, measured on
-// the new trace, one undoable step, so every file visited is one more row of «Manual integrations» (`p._carry` = {from, to}, set by activeFile in lista-file.js).
+// the new trace, one undoable step, so every file visited is one more row of «Integrations» (`p._carry` = {from, to}, set by activeFile in lista-file.js).
 // A trace that already has a window of its own keeps it; a hand-drawn line or an engine base becomes the edges line of the new trace (its counts are not those of the new file).
 function ibCarry(p, sr) {
   const c = p._carry; if (!c || !sr.some(q => q.k === c.to)) return false;      // a drawing started before the switch: wait for the one with the new file
