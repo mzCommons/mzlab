@@ -29,7 +29,7 @@ if not wasm.exists():
         subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(wasm.parent), "target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm"], cwd=ROOT, check=True)
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
-for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js"):
+for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-rete.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js"):
     copy_site_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 # the area files only: lang/en.js of the site is the bundled first part (tools/build_site.py bundle_lang), and the loader of the source would replace it for every test that runs after this one in the shard
 for f in (ROOT / "mzlab" / "web" / "lang").rglob("*/*.js"):
@@ -145,11 +145,12 @@ try:
         step("a GC-EI file gets no LC download button and the line says why", gc_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
-            plan["prova-pos/002.bin"] = lambda n: "cut"
+            # half the piece once, then nothing: a browser may throw away the bytes that come together with the end of the line, so a second half could count as progress and start the tries again
+            plan["prova-pos/002.bin"] = lambda n: "cut" if n == 1 else "drop"
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('No connection')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2, hits           # the corrupt piece was fetched again
-            assert hits["prova-pos/002.bin"] == 1
+            assert hits["prova-pos/002.bin"] == 5, hits           # asked again four times before the download gives up
             names = pg.evaluate("T.names()"); assert [n for n in names if n.endswith(".piece")] == [".mzlab/prova-pos.000.piece", ".mzlab/prova-pos.001.piece"], names
             assert "prova-pos.mzlib" not in names and pg.evaluate("T.states()") == []
         step("a corrupt piece is fetched again; an interruption keeps the verified pieces and installs nothing", interrupted)
@@ -158,7 +159,7 @@ try:
             plan.clear()
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
-            assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
+            assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 6, hits   # only what was missing
             pg.wait_for_function("window.__again === 1", timeout=10000); assert pg.evaluate("LIB.pending") is None and not pg.evaluate("document.getElementById('libdlg').open")      # it ran once, on the new package
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[open] #lib-list", timeout=10000)      # the window closed for the rerun: the checks below read it, so open it again
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
@@ -226,6 +227,8 @@ try:
             assert pg.locator("#lib-list td[title='local-copy.mzlib']").inner_text() == "local-copy"
             assert pg.locator("#lib-list td[title='prova-pos.mzlib']").inner_text() == "Prova ESI+ MS2"
         step("a local package keeps its file stem beside the catalog title", local_name)
+        def first_piece():
+            pg.wait_for_function("T.names().then(n => n.includes('.mzlab/prova-pos.000.piece'))", timeout=20000); assert "Downloading: " in pg.inner_text("#lib-avail-st"), pg.inner_text("#lib-avail-st")
         def cancel():
             pg.evaluate("T.wipe()"); boot(); srv.reset()
             plan["prova-pos/001.bin"] = lambda n: "hold"
@@ -237,7 +240,7 @@ try:
             pg.evaluate("document.fonts.ready.then(() => true)")
             # the list is drawn again while the button is held down: the click must not be lost
             pg.hover("#libdlg [data-one='prova-pos']"); pg.mouse.down(); pg.evaluate("document.querySelector('#lib-fscan').onclick()"); frames(pg, 60); pg.mouse.up()
-            pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
+            pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); first_piece()
             # in a window lower than the list, at the top and at the end of it, the progress and Cancel stay in view
             for w, h in ((1440, 420), (820, 420)):
                 pg.set_viewport_size({"width": w, "height": h})
@@ -262,7 +265,7 @@ try:
             (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [ea, eb], "external": []}), encoding="utf-8")
             boot(); plan["prova-pos/001.bin"] = lambda n: "hold"
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-due']")
-            pg.click("#libdlg [data-one='prova-pos']"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
+            pg.click("#libdlg [data-one='prova-pos']"); first_piece()
             assert pg.is_disabled("#libdlg [data-one='prova-pos']") and pg.is_enabled("#libdlg [data-one='prova-due']") and pg.is_enabled("#libdlg [data-one='prova-due']")
             pg.click("#libdlg [data-one='prova-due']")
             pg.wait_for_function("document.querySelector(\"#libdlg [data-one='prova-due']\").innerText.includes('Queued')", timeout=5000)
@@ -270,6 +273,21 @@ try:
             pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.length > 0 && !document.querySelector('#libdlg [data-one]')", timeout=60000)
             s = pg.evaluate("T.states()"); assert sorted(x[0] for x in s) == ["prova-due.mzlib", "prova-pos.mzlib"], s
         step("other rows stay usable while a package downloads: they queue and run after it", queue_others)
+        def app_events():
+            # the app says the progress with events; `event` is beside `core` in window.__TAURI__, and this stand-in has the same shape
+            pg.evaluate("T.wipe()"); plan.clear(); boot(); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p"); pg.wait_for_selector("#libdlg [data-one='prova-pos']")
+            pg.evaluate("""() => { let tell = null; window.gone = 0;
+              const ended = new Promise(ok => { window.finish = ok; });
+              window.__TAURI__ = { event: { listen: async (name, f) => { if (name === "lib-progress") tell = p => f({ payload: p }); return () => { gone++; }; } },
+                core: { invoke: async c => { if (c === "lib_download" || c === "lib_install_zip") { tell({ id: "prova-pos", piece: 1, pieces: 4, bytes: 5e6, total: 1e7 }); await ended; return JSON.stringify({ done: [], failed: [] }); } return "{}"; } } }; }""")
+            pg.click("#libdlg [data-one='prova-pos']")
+            pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloading: 5 of 10 MB')", timeout=5000)
+            pg.wait_for_function("(() => { const b = document.querySelector('#lib-avail-st [data-r=bar]'); return b.querySelector('i').getBoundingClientRect().width > b.getBoundingClientRect().width / 3; })()", timeout=5000)
+            pg.evaluate("""async () => { const box = document.createElement("div"); box.id = "zip-try"; document.querySelector("#libdlg").append(box);
+              (await import(new URL("static/libreria-zip.js", document.baseURI))).mount(box, { T: () => __TAURI__.core, errText: k => k, refresh: async () => {}, reload: async () => {} }); box.querySelector("#lib-zip-go").click(); }""")
+            pg.wait_for_function("document.querySelector('#zip-try [aria-live]').innerText.includes('prova-pos: piece 1 of 4')", timeout=5000)
+            pg.evaluate("finish()"); pg.wait_for_function("gone === 2", timeout=5000)
+        step("in the app the events of the engine move the bar of the download and the line of «Install from file»", app_events)
         def auto_update():
             # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
             pg.evaluate("T.wipe()"); plan.clear(); hits.clear()

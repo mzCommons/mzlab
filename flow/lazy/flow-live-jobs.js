@@ -339,6 +339,12 @@
 
   /** the steps whose table is kept in OPFS under the key of their job (`x.tableKey`) */
   const TABLES = ["features.align", "features.gapfill", "features.mrm"];
+  /** the table on port `table` of a filter or an export: one of TABLES, or the one of a tp.link (the same series with the products it adds); `series`: the step its files are read from @param {any} x @param {any} inst */
+  const tableOn = (x, inst) => {
+    const of = (/** @type {any} */ i) => x.inst(String(F.refs(i, "table")[0] || "").split(".")[0]), step = of(inst), link = !!step && base(step) === "tp.link";
+    const key = link ? x.keys.get(x.jk({ instance: step.id, item: null })) : x.tableKey(step);
+    return { step, series: link ? of(step) : step, file: key ? key + (link ? ".tp.mzfeat" : ".mzfeat") : "" };
+  };
   /** the table on port `port` of `inst`: the alignment (or gap filling, or MRM table) of the plan kept in OPFS, or the table a `table.filter` view of it stands for (`flow_table_of_view` of the `table` .wasm, the Rust
    * `flow run` calls before a step that reads a table); `key` names it for the cache, `read` gives its bytes. null when this browser does not hold it @param {any} x @param {any} p @param {any} inst @param {string} port @param {number} [nth] which of the tables wired to a many port (the first by default) */
   const tableOf = async (x, p, inst, port, nth = 0) => {
@@ -382,9 +388,9 @@
     // the kind joins the key of a table with opt-in columns: the files kept before they were written do not come back
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key + (csv && kind !== (par.kind || "full") ? "\n" + kind : "")), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    let on = x.tableOn(inst), view = "";
+    let on = tableOn(x, inst), view = "";
     // a `table.filter` view: the rows it keeps are exported (its text names the rules and the table it was made from)
-    if (on.step && base(on.step) === "table.filter" && x.files.get(on.step.id)) { view = x.files.get(on.step.id).text; on = x.tableOn(on.step); }
+    if (on.step && base(on.step) === "table.filter" && x.files.get(on.step.id)) { view = x.files.get(on.step.id).text; on = tableOn(x, on.step); }
     const up = on.file && base(on.series) !== "features.mrm" ? x.upstream(x.alignOf(on.series)) : [];
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     const files = csv ? [] : await portTexts(x, p, inst, ["annot", "candidates"]);
@@ -405,7 +411,7 @@
   const tableFilter = async (x, spec, inst) => {
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    const on = x.tableOn(inst);
+    const on = tableOn(x, inst);
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!on.file || !samples || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });

@@ -55,10 +55,12 @@ struct Target<'a> {
     hash: Sha256,
     head: Vec<u8>,
     io: Option<std::io::Error>,
+    /// Called with the bytes written so far.
+    on: &'a mut dyn FnMut(u64),
 }
 
 impl Sink for Target<'_> {
-    fn write_at(&mut self, _: u64, data: &[u8]) -> mzlab_lib::Result<()> {
+    fn write_at(&mut self, at: u64, data: &[u8]) -> mzlab_lib::Result<()> {
         if self.cancel.load(Ordering::Relaxed) {
             return Err(mzlab_lib::Error::new("lib.dl.err.cancelled"));
         }
@@ -69,12 +71,18 @@ impl Sink for Target<'_> {
         }
         self.hash.update(data);
         self.head.extend(data.iter().take(36 - self.head.len()));
+        (self.on)(at + data.len() as u64);
         Ok(())
     }
 }
 
 /// Keep pieces for a retry. The installed library is not touched until after index verification.
-pub(super) fn restore(path: &Path, p: &Package, cancel: &AtomicBool) -> Result<Vec<u8>, DlError> {
+pub(super) fn restore(
+    path: &Path,
+    p: &Package,
+    cancel: &AtomicBool,
+    on: &mut dyn FnMut(u64),
+) -> Result<Vec<u8>, DlError> {
     check_cancel(cancel)?;
     let tmp = path.with_extension("restore.part");
     if tmp.exists() {
@@ -93,6 +101,7 @@ pub(super) fn restore(path: &Path, p: &Package, cancel: &AtomicBool) -> Result<V
             hash: Sha256::new(),
             head: Vec::new(),
             io: None,
+            on,
         };
         let restored = mzlab_lib::transport::restore(&input, &mut out, p.size, &p.sha256);
         drop(input);
@@ -120,51 +129,4 @@ pub(super) fn restore(path: &Path, p: &Package, cancel: &AtomicBool) -> Result<V
         let _ = fs::remove_file(tmp);
     }
     result
-}
-
-/// True if the file of the folder is already the piece (size and SHA-256).
-fn piece_ok(folder: &super::Folder, rel: &str, p: &Piece) -> bool {
-    match folder.stat(rel) {
-        Ok(e) if e.size == p.size => folder
-            .read(rel, 0, p.size)
-            .is_ok_and(|b| super::sha256_hex(&b) == p.sha256),
-        _ => false,
-    }
-}
-
-pub(super) fn fetch(
-    folder: &super::Folder,
-    src: &dyn super::Source,
-    rel: &str,
-    p: &Piece,
-    cancel: &AtomicBool,
-) -> Result<(), DlError> {
-    use super::{sha256_hex, LIBS_DIR};
-    if !piece_ok(folder, rel, p) {
-        let mut tries = 0;
-        loop {
-            let data = src.get(&format!("{LIBS_DIR}{}", p.file)).map_err(|e| {
-                DlError::new(
-                    if e.key == "update.error.offline" {
-                        "lib.dl.err.offline"
-                    } else {
-                        "lib.dl.err.http"
-                    },
-                    e.detail,
-                )
-            })?;
-            if data.len() as u64 == p.size && sha256_hex(&data) == p.sha256 {
-                folder
-                    .put(rel, 0, data.len() as u64, &data)
-                    .map_err(|e| DlError::io(e.key))?;
-                break;
-            }
-            tries += 1;
-            if tries >= 2 {
-                return Err(DlError::new("lib.dl.err.hash", p.file.clone()));
-            }
-            check_cancel(cancel)?;
-        }
-    }
-    Ok(())
 }

@@ -52,8 +52,8 @@ export function avanza(box, o) {
     item(k, name) { q("item").textContent = T("av.item", { k, n: o.n, name }); seen = Date.now(); show(); },
     /** the fraction 0..1 of the whole job (null or not finite: not known) and the numbers of the item @param {number | null} f @param {string} [detail] */
     set(f, detail) {
-      if (f == null || !Number.isFinite(f)) { frac = null; bar.removeAttribute("aria-valuenow"); fill.style.width = "0%"; }
-      else { max = Math.max(max, Math.min(99, Math.floor(100 * f))); frac = max / 100; bar.setAttribute("aria-valuenow", String(max)); fill.style.width = max + "%"; }      // forward only, 100 % only at the end
+      if (f == null || !Number.isFinite(f)) { frac = null; bar.removeAttribute("aria-valuenow"); fill.style.transform = "scaleX(0)"; }
+      else { max = Math.max(max, Math.min(99, Math.floor(100 * f))); frac = max / 100; bar.setAttribute("aria-valuenow", String(max)); fill.style.transform = `scaleX(${max / 100})`; }      // forward only, 100 % only at the end
       if (detail != null && detail !== q("detail").textContent) q("detail").textContent = detail;
       seen = Date.now(); show();
     },

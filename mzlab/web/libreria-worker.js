@@ -31,7 +31,7 @@ function unpackIndex(/** @type {ArrayBuffer} */ buf) {
 // ---------------------------------------------------------------- storage: OPFS, or IndexedDB where it is not there
 if (typeof self !== "undefined" && typeof self.postMessage === "function" && typeof importScripts === "function") {
   // the folder of the libraries (CARTELLA) and the download of the packages (SCARICA)
-  importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js");
+  importScripts("libreria-cartella.js", "libreria-rete.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js");
   const hasOpfs = () => !!(self.navigator && navigator.storage && navigator.storage.getDirectory);
   /** @type {boolean | null} */ let opfsOk = null;
   const root = () => navigator.storage.getDirectory();
@@ -245,7 +245,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         text = await res.text();
       }
       const dir = FOLD.dir; FOLD.cat = SCARICA.parseCatalog(text); FOLD.catTried = true;
-      try { await LIBPKG.hold(true, async () => { if (FOLD.dir === dir) await dir.write(CARTELLA.META + "/catalogo.json", text); }); } catch (e) { /* the states of the next visit only */ }
+      LIBPKG.hold(true, async () => { if (FOLD.dir === dir) await dir.write(CARTELLA.META + "/catalogo.json", text); }).catch(() => {});      // for the states of the next visit only: not waited for, a running search holds the writer back
     }
     const s = await foldRefresh();
     return { cat: FOLD.cat, avail: FOLD.cat.libraries.map((/** @type {LibPkg} */ p) => ({ id: p.id, stato: SCARICA.stateOf(p, s.voci) })) };

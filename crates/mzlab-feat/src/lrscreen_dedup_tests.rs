@@ -212,6 +212,24 @@ fn rows_whose_areas_move_against_each_other_in_four_files_are_not_merged() {
     let (n, log) = merged_rows(t);
     assert_eq!(n, 2, "same peaks, but r <= -0.5 blocks the overlap rule");
     assert!(log.near[0].r <= APART_R && log.near[0].overlap == 1.0);
+    // a parent that turns into a product of the same response: their sum is steady, but the parent is not
+    let t = table(&[
+        (200.0, 5.0, [9e4, 7e4, 5e4, 2e4]),
+        (200.3, 5.0, [1e4, 3e4, 5e4, 8e4]),
+    ]);
+    assert_eq!(merged_rows(t).0, 2);
+}
+
+/// One peak that the detector shares out between two rows: what one loses the other gains, so their areas move against each other and it is still one ion.
+#[test]
+fn rows_that_share_out_one_steady_peak_are_merged() {
+    let t = table(&[
+        (200.0, 5.0, [9.0e4, 8.4e4, 8.7e4, 8.1e4]),
+        (200.3, 5.0, [1.0e4, 1.6e4, 1.35e4, 1.9e4]),
+    ]);
+    let (n, log) = merged_rows(t);
+    assert_eq!(n, 1);
+    assert!(log.merged[0].r <= APART_R && log.merged[0].rule == "overlap");
 }
 
 #[test]
