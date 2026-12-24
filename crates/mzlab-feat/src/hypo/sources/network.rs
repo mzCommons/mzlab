@@ -2,12 +2,13 @@
 //! functional groups it has are those of the parent plus what those rules `creates`, so a rule whose `groups` conditions the parent does not meet fires once
 //! an earlier step has made them (an oxidation to an aldehyde, then its oxidation to the acid, then the loss of the acid group). Groups only accumulate, so a
 //! state is the same whatever the order of its rules, and the walk keeps one per multiset: with no rule that creates anything it is the flat table of
-//! `from_rules_log`, label for label.
+//! `from_rules_log`, label for label. `generations` is the loop over the generations of both the flat table and the network.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::{path_of, Path};
+use super::{cap_generation, combos, path_of, GenCount, Path};
 use crate::hypo::rules::{Counts, Rule, Rules};
+use crate::hypo::HypoParams;
 
 pub(super) struct Walk<'a> {
     rules: &'a Rules,
@@ -89,4 +90,49 @@ impl<'a> Walk<'a> {
         }
         out
     }
+}
+
+/// The net formulas of each generation, at most `max_steps` chained reactions, over the rules the parent can use (`ok`) or the network `walk`; the formulas of
+/// all generations with their first path, and the count of each generation.
+pub(super) fn generations(
+    ok: &[&Rule],
+    mut walk: Option<&mut Walk>,
+    p: &HypoParams,
+) -> (BTreeMap<Counts, Path>, Vec<GenCount>) {
+    let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
+    let mut seen: BTreeSet<Counts> = BTreeSet::new();
+    let mut counts = Vec::new();
+    for k in 1..=(p.max_steps as usize).min(4) {
+        let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
+        let mut add = |net: Counts, path: Path| match fresh.get_mut(&net) {
+            None if !seen.contains(&net) => {
+                fresh.insert(net, path);
+            }
+            Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
+                b.alts.push(path.label)
+            }
+            _ => {}
+        };
+        if let Some(w) = walk.as_deref_mut() {
+            w.step(&mut add);
+        } else {
+            combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
+                if let Some((net, path)) = path_of(ok, c) {
+                    if !net.is_empty() {
+                        add(net, path);
+                    }
+                }
+            });
+        }
+        let formed = fresh.len() as u32;
+        seen.extend(fresh.keys().cloned());
+        let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
+        best.extend(fresh);
+        counts.push(GenCount {
+            generation: k as u8,
+            formed,
+            cut,
+        });
+    }
+    (best, counts)
 }
