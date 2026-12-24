@@ -1,5 +1,5 @@
 //! What the page knows of the structure of the parent, as the JSON of `grafo/1` (`chem::graph::analyse_json`, which runs in its own `.wasm`) with an optional
-//! `"profile"`: `{"profile":"photocatalysis","formula":"C13H24N4O3S","groups":[..],"fragments":[..]}`. Other keys are ignored; empty text = nothing known.
+//! `"profile"`: `{"profile":"photocatalysis","formula":"C13H24N4O3S","groups":[..],"fragments":[..],"pieces":[[..],[..],[..]]}`. Other keys are ignored; empty text = nothing known.
 
 use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
@@ -16,6 +16,8 @@ pub struct Structure {
     /// Functional groups; `None` = the structure is not known.
     pub groups: Option<Vec<String>>,
     pub fragments: Vec<String>,
+    /// The formulas of the pieces left by 0, 1 and 2 bond cuts (`chem::graph::Mol::pieces`); empty when the structure is not known.
+    pub pieces: Vec<Vec<String>>,
     /// Net charge of the structure: a parent that is already an ion gets no adduct.
     pub charge: i64,
 }
@@ -47,6 +49,9 @@ impl Structure {
             groups: strings(v.get("groups")),
             // fixed size: the fragment list of one rule, empty when absent
             fragments: strings(v.get("fragments")).unwrap_or_default(),
+            pieces: (v.get("pieces").map_or(&[][..], Value::arr).iter())
+                .map(|k| strings(Some(k)).unwrap_or_default())
+                .collect(),
             charge: v.get("charge").and_then(Value::f64).unwrap_or(0.0) as i64,
         })
     }

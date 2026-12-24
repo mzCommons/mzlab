@@ -16,6 +16,6 @@ pub use fragments::{expected_fragments, Frag};
 #[cfg(feature = "record")]
 pub use output::positions_record_json;
 pub use output::{positions_json, positions_prior_json};
-pub use prior::{prior_of, Prior, HALOGEN_CAVEAT, TIE};
+pub use prior::{prior_of, reatt_values, Prior, HALOGEN_CAVEAT, TIE};
 pub use sites::{check_formulas, is_multi, sites, Site};
 pub use symmetry::symmetry_classes;

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fukui-sites/1",
+  "title": "fukui-sites/1: the changed sites of a run against the reactivity of its parent",
+  "description": "The answer of `mzlab-cli mol fukui-sites SITES.json --reactivity REATT.json --json`, of the interp `.wasm` (`fukui_sites`) and of the app route `feat/interp/fukui_sites`. For every row that `tp.position` left a site for, the classes of sites with the condensed Fukui f(-) of their atoms, taken from the `reatt/1` of the same parent, and the rank of each class among the classes of that row (1 = the most reactive, dense ranks, classes within 0.005 share a rank). Every number is a prediction: the whole object is `kind` prediction and each column carries the suffix _pred. It decides nothing: not the classes, not their order, not the level of the row. A row whose change is not an electrophilic attack has no prediction and is left out; a halogenation carries `caveat`. Without --json the same join comes as one table, one line per class. Code: crates/mzlab-feat/src/interp/fukui_sites.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "parent", "quantity", "method", "kind", "rows"],
+  "properties": {
+    "schema": {"const": "fukui-sites/1"},
+    "parent": {"type": "string", "description": "the SMILES of the parent of the run, as sites/1 names it"},
+    "quantity": {"const": "f_minus", "description": "the condensed Fukui f(-) of Yang and Mortier (electrophilic attack)"},
+    "method": {"type": "string", "description": "the method of the reatt/1 with its solvent, e.g. GFN2-xTB, implicit water"},
+    "kind": {"const": "prediction"},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "transform", "confidence", "classes"],
+        "properties": {
+          "id": {"type": "integer", "description": "the row of the table, as sites/1 numbers it"},
+          "transform": {"type": "string", "description": "the net change (+O, +Cl-H, ...)"},
+          "confidence": {"enum": ["site", "region", "uncertain", "cannot_say"], "description": "what tp.position declared, copied here unchanged"},
+          "classes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "status", "atoms", "f_minus_mean_pred", "rank_pred", "ranks", "caveat"],
+              "properties": {
+                "kind": {"type": "string", "description": "the class of sites (aromatic_oh, aliphatic_oh, n_oxide, s_oxide, aromatic_cl, aromatic_br)"},
+                "status": {"enum": ["supported", "excluded", "undistinguished"], "description": "what the MS2 said about the class, copied here unchanged"},
+                "atoms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["atom", "f_minus_pred"],
+                    "properties": {
+                      "atom": {"type": "integer", "description": "heavy atom of the parent, numbered as in sites/1 and reatt/1"},
+                      "f_minus_pred": {"type": "number"}
+                    }
+                  }
+                },
+                "f_minus_mean_pred": {"type": "number", "description": "mean f(-) of the atoms of the class"},
+                "rank_pred": {"type": "integer", "minimum": 1},
+                "ranks": {"type": "integer", "minimum": 1, "description": "how many ranks the classes of this row have"},
+                "caveat": {"type": ["string", "null"], "description": "set for a halogenation: the same f(-) is used, not checked against experiments here"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

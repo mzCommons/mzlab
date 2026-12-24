@@ -162,6 +162,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -366,6 +367,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -570,6 +572,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check

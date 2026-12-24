@@ -38,6 +38,7 @@ I18N.add("en", {
   "error.engineFallback": "The calculation engine stopped again: reload the page (the saved files stay).",
   "error.badIndex": "The index of this file is incomplete or damaged (usually because the browser ran short of space while it was built). Remove the file and load it again; if it happens again, free space from the settings or load fewer files at a time.",
   "error.badIndex.native": "The index of this file is incomplete or damaged (usually because the disk ran short of space while it was built). Remove the index and build it again; if it happens again, free disk space or process fewer files at a time.",
+  "error.fukuisites.sites": "The sites of the run cannot be read ({reason}).",
   "error.fixedLimit": "A part of this file ({what}) is larger than {limit_mb} MB, the most this program reads in one piece whatever the memory: fewer files at once would not help. The file is probably damaged; if the copy is whole, report it.",
   "error.engineOffMemory": "The calculation engine ran out of memory again, even with less memory, and stays off in this tab. Saved files are safe: reload the page and load fewer or smaller files, or open large files with the desktop app, which uses the memory of the computer.",
   "err.engine.index": "This file cannot be read: {name}",
