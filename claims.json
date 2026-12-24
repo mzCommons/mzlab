@@ -1,4 +1,19 @@
 {
+  "APP-MAC-ADHOC-SIGN": {
+    "branch": "claude/mac-adhoc-sign",
+    "created": 1798076506,
+    "expires": 1798105306,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "docs/agenti/release.md",
+      "docs/users/usb.md"
+    ],
+    "seen": 1798076506
+  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
