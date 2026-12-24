@@ -340,6 +340,7 @@
     // The best rows are shown first. The document keeps the order of the table: the proposals and the reports count on it.
     const best = group?.attrib && !group.table ? {} : JSON.parse(await (await engine(F, await bytes(), samples)).attrib({ order: "evidence", ...(annot ? { annot } : {}) }));
     const doc = group?.attrib || inTable(best);
+    const products = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");      // what the table itself says: `proposals` writes on the rows too
     U.rows.proposals(doc, group?.files || []);
     name(doc, plan?.parent);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
@@ -347,7 +348,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");

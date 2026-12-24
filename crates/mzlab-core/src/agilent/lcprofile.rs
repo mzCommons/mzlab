@@ -71,9 +71,12 @@ pub(super) fn lzf(s: &[u8], size: usize) -> Result<Vec<u8>> {
                 .len()
                 .checked_sub(back)
                 .ok_or_else(|| bad("profile: the LZF reference is before the start".into()))?;
-            for k in 0..len + 2 {
-                let b = out[from + k];
-                out.push(b);
+            // a reference longer than its distance repeats what it has just written: each turn copies all there is of the period, not a byte
+            let mut left = len + 2;
+            while left > 0 {
+                let run = left.min(out.len() - from);
+                out.extend_from_within(from..from + run);
+                left -= run;
             }
         }
     }

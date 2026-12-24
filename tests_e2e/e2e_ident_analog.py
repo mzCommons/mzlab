@@ -42,7 +42,7 @@ try:
             heads = pg.locator("#idn-res thead th").all_inner_texts(); assert heads[1] == "Δm/z" and heads[3].startswith("Cosine") and "▾" in heads[3] and "▾" not in heads[2], heads
             nums = pg.locator("#idn-res tbody tr td.num").all_inner_texts(); assert nums[0].startswith("+15.99") and "(+O)" in nums[0], nums
             assert pg.locator("#idn-res tbody tr th").first.inner_text().startswith("Parent")
-            assert "Modified cosine" in pg.get_attribute("#idn-res thead th:nth-child(4)", "title") and "inference" in pg.get_attribute("#idn-res thead th:nth-child(2)", "title")
+            assert "Modified cosine" in pg.get_attribute("#idn-res thead th:nth-child(4)", "title") and "within 5 mDa" in pg.get_attribute("#idn-res thead th:nth-child(2)", "title")
         step("Analog: Δm/z column names the shift (+O), the modified cosine is the sort key", analog)
         def mirror():
             lines = pg.evaluate("document.querySelector('#idn-mir').dataset.lines"); assert lines and lines != "[]", "the mirror is drawn"

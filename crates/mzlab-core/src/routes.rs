@@ -321,7 +321,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw("],\"bpmz\":");
         o.rounded(&sel.iter().map(|&j| ar.bp_mz[j]).collect::<Vec<_>>(), 5);
         o.raw(",\"bpint\":");
-        o.rounded(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>(), 1);
+        o.levels(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>());
         o.raw("}");
         Ok(Some(o.0))
     }
@@ -332,7 +332,7 @@ pub(crate) fn trace(rt: &[f64], y: &[f64]) -> String {
     o.raw("{\"rt\":")
         .rounded(rt, 4)
         .raw(",\"y\":")
-        .rounded(y, 1)
+        .levels(y)
         .raw("}");
     o.0
 }

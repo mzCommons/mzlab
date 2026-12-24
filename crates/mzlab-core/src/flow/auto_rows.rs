@@ -9,6 +9,8 @@ use crate::samples::Sample;
 
 /// The instance of the filter in the presets.
 pub(super) const ID: &str = "flt";
+/// The same filter on the table of the products (`also_products`).
+const PRODUCTS: &str = "tpv";
 /// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
 const QC_MIN: f64 = 3.0;
 
@@ -58,7 +60,7 @@ pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -
     }
 }
 
-/// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why.
+/// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why. The rules left also go to the table of the products.
 pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
     let Some(at) = plan.steps.iter().position(|s| s.id == ID) else {
         return Vec::new();
@@ -85,6 +87,7 @@ pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
         params.retain(|(k, _)| !k.starts_with("qc_"));
     }
     if !params.is_empty() {
+        also_products(plan);
         return notes;
     }
     let table = plan
@@ -103,4 +106,25 @@ pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
         }
     }
     notes
+}
+
+/// The same rules on the table of `tp.link` (`tpv`): it has more rows than the one `flt` reads and numbers them again, so the view of `flt` does not fit it.
+fn also_products(plan: &mut Plan) {
+    let find = |id: &str| plan.steps.iter().position(|s| s.id == id);
+    let (Some(rules), Some(at)) = (find(ID), find("tpc")) else {
+        return;
+    };
+    let mut view = plan.steps[rules].clone();
+    view.id = PRODUCTS.into();
+    // the filter reads what the export read, the export reads the filter
+    let mut from = vec![Ref::Out {
+        instance: PRODUCTS.into(),
+        port: "table".into(),
+    }];
+    for s in [&mut plan.steps[at], &mut view] {
+        for (_, r) in s.ins.iter_mut().filter(|(p, _)| p == "table") {
+            std::mem::swap(r, &mut from);
+        }
+    }
+    plan.steps.insert(at, view);
 }

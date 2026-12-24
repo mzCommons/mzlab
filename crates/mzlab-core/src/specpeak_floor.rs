@@ -4,6 +4,7 @@
 
 use super::Cells;
 use crate::json::round;
+use crate::smallint::{rounded_one, shown_decimals};
 
 /// Multiple of the sides' median line that the default floor takes.
 const NOISE_K: f64 = 3.0;
@@ -51,16 +52,19 @@ impl Floor {
         let (by, why) = match self.noise_median {
             Some(m) => (
                 "default",
-                format!("{NOISE_K} x the median side line ({} counts)", round(m, 1)),
+                format!(
+                    "{NOISE_K} x the median side line ({} counts)",
+                    rounded_one(m)
+                ),
             ),
             None => ("set", "min_net x the scans of the window".to_string()),
         };
         format!(
             "{{\"min_net\":{},\"by\":\"{by}\",\"floor_counts\":{},\"dropped\":{},\"rule\":\"lines with a net of {} counts or less are dropped: {why}\"}}",
-            round(per, 4),
-            round(self.counts, 1),
+            round(per, shown_decimals(&[per]).max(4)),
+            rounded_one(self.counts),
             self.dropped,
-            round(self.counts, 1)
+            rounded_one(self.counts)
         )
     }
 }

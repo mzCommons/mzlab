@@ -124,7 +124,7 @@ pub fn direct(
             let j = if rt.is_empty() {
                 no_level(ask.level)
             } else {
-                let y: Vec<f64> = t.one(i).1.iter().map(|&v| round(v, 1)).collect();
+                let y = crate::smallint::rounded(&t.one(i).1);
                 judge(&rt, &y, ask.rt, q, &ask.t)
             };
             row_json(

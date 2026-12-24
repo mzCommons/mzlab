@@ -280,6 +280,14 @@ fn hr_steps(
         ],
         &[("polarity", polarity.to_string())],
     );
+    // the table the page shows: the rows of `gap` and the products `tp.link` adds, numbered again. `csv` stays, for when `tp.link` cannot run
+    step(
+        o,
+        "tpc",
+        "export.table_csv@1",
+        &[("table", "tpl.tp"), ("samples", "file:samples.json")],
+        &[],
+    );
     step(
         o,
         "tpf",
@@ -308,7 +316,7 @@ fn hr_steps(
         &[("raw", idx), ("targets", "tpu.targets")],
         &[],
     );
-    let mut ids: Vec<String> = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"]
+    let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
         .to_vec();
     if req.roles_confirmed && time_known {

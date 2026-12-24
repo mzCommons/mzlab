@@ -53,9 +53,10 @@ impl<R: ReadAt> Routes<R> {
         if self.turns(level)?.is_some() || n < self.idx.sections[si].n_scans {
             let (rt, y) = self.xic_raw(mz, tol, level)?;
             let n = rt.len();
+            let d = crate::smallint::decimals(&y);
             for i in 0..n {
                 out[i] = crate::json::round(rt[i], 4);
-                out[n + i] = crate::json::round(y[i], 1);
+                out[n + i] = crate::json::round(y[i], d);
             }
             return Ok(n);
         }
@@ -68,9 +69,10 @@ impl<R: ReadAt> Routes<R> {
             self.idx.sum_window(si, a, b)?
         };
         let rt = &self.idx.arrays(si)?.rt;
+        let d = crate::smallint::decimals(&y);
         for i in 0..n {
             out[i] = crate::json::round(rt[i], 4);
-            out[n + i] = crate::json::round(y[i], 1);
+            out[n + i] = crate::json::round(y[i], d);
         }
         Ok(n)
     }
