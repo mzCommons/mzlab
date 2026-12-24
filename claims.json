@@ -34,5 +34,21 @@
       "tests_e2e/e2e_lista_casella.py"
     ],
     "seen": 1798121901
+  },
+  "OPEN-AHEAD-ALL": {
+    "branch": "claude/open-ahead-all",
+    "created": 1798122234,
+    "expires": 1798151034,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/native-reading.md",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/rust-nativo.js",
+      "mzlab/web/rust-worker.js",
+      "tests/lettori_trap_glue.js",
+      "tests/lettori_trap_node.mjs"
+    ],
+    "seen": 1798122234
   }
 }
