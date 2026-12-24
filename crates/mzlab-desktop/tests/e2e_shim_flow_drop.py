@@ -1,4 +1,4 @@
-"""A saved Flow result (`.flowpkg`) dropped on the window of the app opens in the Flow page, as on the site; the files dropped with it go to Data. In Chromium without Tauri: the page of
+"""A saved Flow result (`.flowpkg`) dropped on the window of the app opens in the Flow page, as on the site; the files dropped with it go to Data. A spectral library goes to the Libraries and a sequence file to its window. In Chromium without Tauri: the page of
 the desktop (dist/), the shim, and the engine over HTTP (example `serve`), which reads the dropped files from the disk. This page has no .wasm of Flow: what is checked is that the Flow page gets the whole file, the same one its button gives it.
 Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_flow_drop.py"""
@@ -23,9 +23,12 @@ tmp = Path(tempfile.mkdtemp(prefix="mzlab-flow-drop-"))
 good, gone, mol, data = tmp / "run.flowpkg", tmp / "gone.flowpkg", tmp / "drawn.mol", ROOT / "mzlab" / "web" / "esempi" / "HRMS-0min.mzML"
 good.write_bytes(bytes(range(256)) * 300); gone.write_bytes(b"x")
 mol.write_text("\n  t\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0\nM  END\n")
+library, notes, sequence = tmp / "invented.msp", tmp / "notes.txt", ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "sequence" / "synthetic-v66.sld"
+library.write_text("Name: Invented one\nPrecursorMZ: 222.2222\nPrecursor_type: [M+H]+\nIon_mode: Positive\nNum Peaks: 4\n60.5\t100\n100.1\t400\n150.2\t900\n200.3\t300\n\n")
+notes.write_text("a shopping list\n")
 subprocess.run(["cargo", "build", "-q", "-p", "mzlab-desktop", "--example", "serve"], cwd=ROOT, check=True)
 ENGINE, PAGE = lib.free_port(), lib.free_port()
-eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE), *map(str, (good, gone, mol, data))], stdout=subprocess.PIPE, text=True,
+eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE), *map(str, (good, gone, mol, data, library, notes, sequence))], stdout=subprocess.PIPE, text=True,
                        env={**os.environ, "MZLAB_LIBDIR": str(tmp / "libs"), "MZLAB_DATA": str(tmp / "data")})
 picked = {}
 for line in eng.stdout:
@@ -90,6 +93,24 @@ try:
             assert pg.evaluate("S.view") == "draw", "the page stays on Draw"
             pg.context.close()
         step("a structure file dropped on the Draw page goes to the drawing", structure)
+        def uploads(pg): pg.evaluate("() => { window.__UP = []; const up = window.upload; window.upload = (f, k) => { __UP.push(...f.map(x => x.name)); return up(f, k); }; }")
+        def libraries():
+            pg = window(); pg.evaluate("setView('flow')"); uploads(pg)
+            drop(pg, library.name)
+            pg.wait_for_function("LIB.call('list').then(r => JSON.stringify(r.libs).includes('invented'))")
+            assert pg.evaluate("S.view") == "flow" and pg.evaluate("window.__UP") == [], "a library is no data file: the page stays where it is"
+            drop(pg, data.name, library.name, notes.name)
+            pg.wait_for_function("window.__UP.length > 0 && S.view === 'data'")
+            assert sorted(pg.evaluate("window.__UP")) == sorted([data.name, notes.name]), "a text that is no library is told by the data list"
+            pg.wait_for_function("fetch('api/state').then(r => r.json()).then(s => s.files.length === 1 && s.files[0].name === '%s')" % data.name)
+            pg.context.close()
+        step("a spectral library goes to the Libraries, alone or with a data file", libraries)
+        def sequences():
+            pg = window(); uploads(pg); drop(pg, sequence.name)
+            pg.wait_for_function("document.body.innerText.includes('Sequence: synthetic-v66.sld')")
+            assert pg.evaluate("window.__UP") == [], "a sequence is no data file"
+            pg.context.close()
+        step("a sequence file opens the Sequence window", sequences)
         def missing():
             pg = window(); pg.evaluate("() => { window.upload = files => { window.__UP = files.map(f => [f.name, f.mzlabZipError]); }; }"); drop(pg, "gone.flowpkg")
             pg.wait_for_function("!!window.__UP"); name, why = pg.evaluate("window.__UP[0]")

@@ -134,6 +134,8 @@ pub mod nature;
 pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
+#[cfg(any(feature = "legacy", feature = "interp"))]
+mod product_names;
 pub mod nominal_hint;
 pub mod nearest;
 pub mod norm;
@@ -146,6 +148,7 @@ pub mod params_bands;
 pub mod params_drift;
 pub mod params_height;
 pub mod params_unit;
+pub(crate) mod peak_base;
 #[cfg(feature = "chem")]
 pub mod parent;
 pub mod parent_formula;

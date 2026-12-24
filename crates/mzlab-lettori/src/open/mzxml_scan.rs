@@ -273,9 +273,14 @@ fn xml(why: &str) -> Error {
 
 /// The bytes of the `<peaks>` text: base64, then zlib when the file says so (at most `limit` bytes; what the scan declares, or what the compressed bytes explain when that is more).
 fn raw_values(text: &str, zlib: bool, limit: usize, declared: Option<usize>) -> Result<Vec<u8>> {
-    let clean: Vec<u8> = text.bytes().filter(|c| !c.is_ascii_whitespace()).collect();
-    let raw = mzlab_core::numarray::BASE64
-        .decode(&clean)
+    let base64 = &mzlab_core::numarray::BASE64;
+    // most writers put the text on one line: only one that does not decode is copied without its blanks
+    let raw = base64
+        .decode(text.trim_ascii())
+        .or_else(|_| {
+            let solid = |c: &u8| !c.is_ascii_whitespace();
+            base64.decode(text.bytes().filter(solid).collect::<Vec<u8>>())
+        })
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
     if !zlib {
         return Ok(raw);
@@ -284,7 +289,7 @@ fn raw_values(text: &str, zlib: bool, limit: usize, declared: Option<usize>) -> 
     let limit = mzlab_core::budget::undeclared_inflate(raw.len())
         .max(declared.unwrap_or(0))
         .min(limit);
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(declared.unwrap_or(0).min(8 * raw.len()));
     flate2::read::ZlibDecoder::new(&raw[..])
         .take(limit as u64 + 1)
         .read_to_end(&mut out)
@@ -341,16 +346,18 @@ pub(super) fn peaks(tag: Tag, text: &str, count: Option<usize>, limits: &Limits)
     if count == Some(0) && b.iter().all(|&x| x == 0) {
         n = 0;
     }
-    let (mut mz, mut intensities) = (Vec::new(), Vec::new());
-    mz.try_reserve_exact(n)
-        .map_err(|_| Error::memory_budget())?;
-    intensities
-        .try_reserve_exact(n)
-        .map_err(|_| Error::memory_budget())?;
-    for c in b.chunks_exact(2 * width).take(n) {
-        let (x, y) = c.split_at(width);
-        mz.push(large(x));
-        intensities.push(large(y));
+    let (mut mz, mut intensities) = (zeros(n)?, zeros(n)?);
+    let places = mz.iter_mut().zip(&mut intensities);
+    for (c, (x, y)) in b.chunks_exact(2 * width).zip(places) {
+        if let Ok(pair) = <[u8; 8]>::try_from(c) {
+            let pair = u64::from_be_bytes(pair);
+            *x = f64::from(f32::from_bits((pair >> 32) as u32));
+            *y = f64::from(f32::from_bits(pair as u32));
+        } else if let Ok(pair) = <[u8; 16]>::try_from(c) {
+            let pair = u128::from_be_bytes(pair);
+            *x = f64::from_bits((pair >> 64) as u64);
+            *y = f64::from_bits(pair as u64);
+        }
     }
     Ok(Peaks {
         mz,
@@ -359,10 +366,14 @@ pub(super) fn peaks(tag: Tag, text: &str, count: Option<usize>, limits: &Limits)
     })
 }
 
-/// A big-endian float of 4 or 8 bytes.
-fn large(b: &[u8]) -> f64 {
-    match <[u8; 4]>::try_from(b) {
-        Ok(q) => f64::from(f32::from_be_bytes(q)),
-        Err(_) => <[u8; 8]>::try_from(b).map_or(0.0, f64::from_be_bytes),
-    }
+fn zeros(n: usize) -> Result<Vec<f64>> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(n).map_err(|_| Error::memory_budget())?;
+    v.resize(n, 0.0);
+    Ok(v)
+}
+
+/// The bytes of a scan as text: as they are when they are UTF-8 (nearly always: a quick check), else with the odd ones replaced.
+pub(super) fn text(b: &[u8]) -> Cow<'_, str> {
+    std::str::from_utf8(b).map_or_else(|_| String::from_utf8_lossy(b), Cow::Borrowed)
 }

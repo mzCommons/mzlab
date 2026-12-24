@@ -180,6 +180,14 @@ def installs(t):
         t.installed(full); t.same_search()
     step("after a cut and a reload only the missing, the stale and the partial piece are asked again", resume)
 
+    def drop_once():
+        t.fresh(); cut = old["transport"]["pieces"][1]["file"]; srv.plan[cut] = lambda k: "cut" if k == 1 else "ok"
+        r = pg.evaluate("T.download()"); assert r["done"] == [ID] and not r["failed"], r
+        assert srv.hits[cut] == 2 and sum(srv.hits[p["file"]] for p in old["transport"]["pieces"]) == n + 1, srv.hits
+        steps = [s[0] for s in r["seen"]]; assert steps == sorted(steps, key=["piece", "unpack", "index"].index) and set(steps) == {"piece", "unpack", "index"}, steps
+        t.installed(full)
+    step("a line that drops once is asked again by itself; the page is told of the download, the unpacking and the index, in this order", drop_once)
+
     def no_network():
         t.fresh(); srv.plan[old["transport"]["pieces"][n - 1]["file"]] = lambda k: "cut"
         pg.evaluate("T.download()")

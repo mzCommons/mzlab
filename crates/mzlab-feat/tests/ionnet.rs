@@ -221,7 +221,16 @@ fn every_row_stays() {
         .map(|x| x.f64().unwrap() as u32)
         .collect();
     assert_eq!(ids, (1..=t.len() as u32).collect::<Vec<_>>());
-    for col in ["group", "corr_group", "charge", "iso", "ion", "neutral"] {
+    for col in [
+        "group",
+        "corr_group",
+        "charge",
+        "iso",
+        "ion",
+        "neutral",
+        "mz",
+        "rt",
+    ] {
         assert_eq!(v.get(col).unwrap().arr().len(), t.len(), "{col}");
     }
     assert!(v
@@ -289,7 +298,7 @@ fn the_bytes_stay_on_a_crowded_table() {
 }
 
 const GOLD: [&str; 3] = [
-    "ea1649592b512947cc878e3e3ff02f52f1443d62eaf5490c44df0fa967ea42d8",
-    "3d86d2335752c53157ff768640bf3f6a62b54a1567eda37853c8a175df8fac6f",
-    "0883bcb5f91782ea2b2dca850eb01eaae998362c3245822d5cd5a650570abcfe",
+    "a5f058666b6e65747e24aa98eac06b2d710945cc4266e35f8adf3aef1e9286ee",
+    "ccea4c20dde04f5449ff8a94e3811e20fc6ddf08b9955b62cd39c9642b311f8b",
+    "ccee8275ce66932668f435fce424ec2fa28c8d4dcc03f7eaea4a8efc0cf830df",
 ];

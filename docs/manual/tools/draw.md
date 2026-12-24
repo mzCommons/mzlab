@@ -22,7 +22,7 @@ Structures can also be checked and labelled from the command line (`mzlab-cli mo
 
 The panel beside the editor follows the molecule you draw or select. Its formula and exact mass are at the top. Ctrl/⌘+B hides the panel and brings it back.
 
-- "Molecule" gives the charge, the average molar mass, the DBE (rings plus double bonds) and the nitrogen rule. It also gives estimates (TPSA, hydrogen bonds, logP, logS), the theoretical isotope pattern and the composition by mass. A drawing mistake is written here.
+- "Molecule" gives the charge, the average molar mass, the DBE (rings plus double bonds) and the nitrogen rule. It also gives estimates (TPSA, hydrogen bonds, logP, logS; a solubility estimate higher than any compound can reach is shown as a dash), the theoretical isotope pattern and the composition by mass. A drawing mistake is written here.
 - "Reactivity" shows [where the molecule may react](draw-reactivity.md), with the Fukui indices.
 
 "PubChem" searches that site for the molecule. "BioTransformer" copies the SMILES and opens the site. "MassBank" only opens the site.

@@ -404,7 +404,8 @@ impl Reader for AgilentReader {
     fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> {
         let n = self.index(c)?.len();
         self.srm()?; // the MRM visits whose points do not decode are counted there
-        Ok(mobility::losses(&self.ims, self.d.losses(c, n)))
+        let lost = self.d.losses(c, n);
+        Ok(mobility::losses(&self.ims, lost).with_detectors(self.d.detectors_lost))
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
@@ -414,6 +415,12 @@ impl Reader for AgilentReader {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         trace(self, id)
+    }
+
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.one(c)?;
+        Ok(self.d.uv.as_ref().map(|uv| uv.matrix()))
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

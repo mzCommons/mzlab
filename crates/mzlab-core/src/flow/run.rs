@@ -214,6 +214,7 @@ fn settle(
         params_sha256: resolved.params_sha256(),
         estimates: Vec::new(),
         by_file: Vec::new(),
+        origin: resolved.origin.clone(),
         files: Vec::new(),
         states: super::states::accepted(&inst.step, &resolved.params),
         used,
@@ -260,6 +261,9 @@ fn settle(
     }
     per_file_values(&mut act, &outcomes, &names, &resolved.params);
     crate::sortc::slice_by(&mut act.params, |a, b| a.0.cmp(&b.0));
+    let measured =
+        |n: &str| act.estimates.iter().any(|e| e.0 == n) || act.by_file.iter().any(|b| b.0 == n);
+    act.origin.retain(|(n, _)| !measured(n));
     (act, Some(made))
 }
 
