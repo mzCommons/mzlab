@@ -283,6 +283,28 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 See also: [`mol parent`](#mol-parent), `table row`, [`mol biot`](#mol-biot).
 
+## `mol baseline`
+
+Floor of aquatic toxicity.
+
+```
+mzlab-cli mol baseline STRUCTURES.csv [--table T.csv]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `STRUCTURES.csv` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--table` | string | feature table |
+| `--id` | string | step or channel id |
+| `--out` | path | output file |
+
+Output: Text, schema `baseline/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `mol link`
 
 Database URLs.
