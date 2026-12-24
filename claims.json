@@ -44,6 +44,7 @@
   },
   "MOVE-PROXY": {
     "branch": "claude/move-proxy-6086",
+    "checkout": "7639ab106f5b4c79905c05df930cde63",
     "created": 1798152843,
     "expires": 1798181643,
     "lease": 28800,
