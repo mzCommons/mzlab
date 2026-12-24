@@ -1,6 +1,6 @@
 //! The TP option of `flow auto`: one molecule chosen by the user becomes the parent card (name, formula, structure), the rules of one generation and the
 //! chain that searches its transformation products in each group. HR groups get `tp.generate`, `tp.link`, `tp.filter` and, for the products the table
-//! misses, `tp.suspects`, `features.union`, `quant.targets`, then `tp.network` and, with a structure, `tp.position`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
+//! misses, `tp.suspects`, `features.union`, `quant.targets`, then `tp.network`, `tp.scheme` and, with a structure, `tp.position`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
@@ -331,6 +331,8 @@ fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
     let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
     step(o, "tpn", "tp.network@1", &ins, &[]);
     ids.push("tpn".into());
+    step(o, "tpd", "tp.scheme@1", &[("tp", tp), ("network", "tpn.network")], &[]);
+    ids.push("tpd".into());
     if structure {
         let ins = [("tp", tp), ("parent", "file:parent.json")];
         step(o, "tpp", "tp.position@1", &ins, &[]);
