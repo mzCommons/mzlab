@@ -59,15 +59,20 @@ DROP_TABLES = """async () => { const f = await (await (await navigator.storage.g
 def of(r, step_id, stato=None): return [e for e in r["ev"] if e["passo"] == step_id and (stato is None or e["stato"] == stato)]
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
-        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
-        pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
-        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
-        pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
-        pg.wait_for_function("window.QTOOLS", timeout=120000)
-        pg.evaluate(PUT, names)
-        pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
-        pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
+        b = p.chromium.launch()
+
+        def flow_page():
+            pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
+            pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
+            pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
+            pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
+            pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
+            pg.wait_for_function("window.QTOOLS", timeout=120000)
+            pg.evaluate(PUT, names)
+            pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
+            pg.wait_for_function("window.FLOW && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
+            return pg
+        pg = flow_page()
         state = {}
 
         def first_run():
@@ -152,6 +157,21 @@ try:
             box = btn.bounding_box(); assert box["height"] >= 24 and box["width"] >= 24, box
             pg.evaluate("window.MZLAB_PHONE = false")
         step("a phone or tablet reads the note for computers; the Run button is a reachable target", phone_note)
+
+        def no_room():
+            """Little room left (the folder of the run or a table is refused), then room again: the run says it, and Run makes only what is missing."""
+            pg = flow_page()          # its own storage and its own session: the steps above leave refused detections
+            cdp, origin = pg.context.new_cdp_session(pg), URL.rstrip("/")
+            pg.evaluate(CLEAR)
+            used = pg.evaluate("navigator.storage.estimate().then(e => e.usage)")
+            cdp.send("Storage.overrideQuotaForOrigin", {"origin": origin, "quotaSize": used + 100 * 1024})
+            try: r = pg.evaluate(RUN)
+            finally: cdp.send("Storage.overrideQuotaForOrigin", {"origin": origin})
+            assert r["err"] and r["err"]["key"] == "flow.start.no.space", r["err"]
+            r = pg.evaluate(RUN)
+            assert r["err"] is None and of(r, "align", "done"), (r["err"], r["ev"][-4:])
+            pg.context.close()
+        step("no room in the browser: the run says it, and Run goes on when there is room again", no_room)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)

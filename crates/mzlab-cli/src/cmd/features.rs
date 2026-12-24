@@ -177,7 +177,7 @@ fn notes_target(a: &Args) -> Option<PathBuf> {
 
 /// The notes of the series (`features-notes/1`, kept in `tmp` next to the first index) are copied to `--notes` or beside `--out`; with neither they
 /// stay on stderr.
-fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String> {
+fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), Outcome> {
     let Some(to) = notes_target(a) else {
         return Ok(());
     };
@@ -185,7 +185,7 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
     match std::fs::read(tmp.join("0.notes.json")).and_then(|b| crate::emit::write_whole(&to, &b)) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("{}: {e}", to.display())),
+        Err(e) => Err(out_failure(&to, &e)),
     }
 }
 
@@ -241,8 +241,8 @@ fn run(args: Vec<String>) -> Outcome {
         plan.stderr += &said;
         return plan;
     }
-    if let Err(e) = notes {
-        return Outcome::fail(&e);
+    if let Err(o) = notes {
+        return o;
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
     if csv.lines().nth(1).is_none() {

@@ -1,4 +1,4 @@
-"""Layout of the card «Manual integrations» under the chart (synthetic SIM .wiff of tools/wiff_sim.py, no laboratory data): the card starts right under the
+"""Layout of the card «Integrations» under the chart (synthetic SIM .wiff of tools/wiff_sim.py, no laboratory data): the card starts right under the
 chart panel (no reserved gap) and its table is as tall as its rows (header + one line per integration) up to 60 % of the viewport, then scrolls inside;
 closed it stays one compact line; the chart does not move when a row is added. Checked with 1, 5 and 30 rows, at 1500 px and 390 px, and in full screen.
 MZLAB_SHOTS=<dir> also saves a screenshot per case. Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_manint_layout.py"""

@@ -224,3 +224,29 @@ fn a_spectrum_of_unknown_level_is_not_a_fault_of_the_file() {
     let r = report(&without(user));
     assert!(errors(&r).is_empty(), "{}", show_all(&r));
 }
+
+/// A warning in every spectrum of a long file does not hide the fault after them: the pass goes on, the list stops at a thousand warnings.
+#[test]
+fn an_error_after_a_thousand_warnings_is_found() {
+    let text = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    let old =
+        "<cvParam cvRef=\"MS\" accession=\"MS:1000505\" name=\"base peak intensity\" value=\"1\"/>";
+    let at = text.find("<spectrum ").unwrap();
+    let at = at + text[at..].find("<scanList").unwrap();
+    let many = |n: usize, end: &str| {
+        let body = format!("{}{}{}", &text[..at], old.repeat(n), &text[at..]);
+        body.replacen("</run>", end, 1)
+    };
+    let base = report(text.as_bytes()).warnings();
+    let r = report(many(1500, "</run>").as_bytes());
+    assert!(r.is_valid(), "{}", show_all(&r));
+    assert_eq!((r.warnings(), r.unlisted), (base + 1500, base + 500));
+    assert_eq!(r.spectra, report(text.as_bytes()).spectra);
+    let last = r.problems.last().unwrap();
+    assert_eq!(last.code, "limit");
+    assert!(
+        super::json_un_file("a", &r).contains(&format!("],\"unlisted_warnings\":{}}}", base + 500))
+    );
+    let bad = report(many(1500, "").as_bytes());
+    assert!(!bad.is_valid(), "the fault after the warnings");
+}

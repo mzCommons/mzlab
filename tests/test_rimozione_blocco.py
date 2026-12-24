@@ -16,7 +16,7 @@ globalThis.window = globalThis; globalThis.MZLAB_BROWSER = true;
 globalThis.COMMANDS = { handler() {}, run: (_a, _b, fn) => fn(), GLOBAL: 0 };
 globalThis.I18N = { t: k => k };
 globalThis.N = { renderFiles: 0, renderFileList: 0, renderNav: 0, paintFiles: 0, redrawAll: 0, posts: [] };
-for (const k of ["renderFiles", "renderFileList", "renderNav", "paintFiles", "redrawAll"]) globalThis[k] = () => { N[k]++; };
+for (const k of ["renderFiles", "renderFileList", "renderNav", "paintFiles", "redrawAll"]) globalThis[k] = () => { N[k]++; }; renderFileList.now = renderFileList;
 globalThis.toolbar = () => {}; globalThis.ctl = () => {}; globalThis.uiSave = () => {}; globalThis.cleanupOrphanPanels = () => {}; globalThis.relayout = () => {}; globalThis.fitHost = () => {};
 globalThis.panelRec = q => q; globalThis.reopenAs = () => {}; globalThis.placesNow = () => []; globalThis.placesBack = () => {}; globalThis.mergeFiles = () => {}; globalThis.J = async () => ({ session: E.files.map(f => ({ file: f.file })) });
 globalThis.STATO = { file(k) { E.cur = k; } }; globalThis.BARRA = null;
