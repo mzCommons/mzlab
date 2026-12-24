@@ -51,6 +51,7 @@
   },
   "MANUAL-PROGRAM-DIFF": {
     "branch": "claude/manual-against-program",
+    "checkout": "15aa3b69fc5d49fe8a2945b57618a1d0",
     "created": 1798117615,
     "expires": 1798146415,
     "lease": 28800,
