@@ -51,6 +51,7 @@
   },
   "UV-SNR-DRIFT": {
     "branch": "claude/uv-snr-drift",
+    "checkout": "254d58c84ce04ace92182b9ea9f71e65",
     "created": 1798120170,
     "expires": 1798148970,
     "lease": 28800,
