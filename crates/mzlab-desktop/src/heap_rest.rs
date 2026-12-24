@@ -53,8 +53,23 @@ mod tests {
             / 1024
     }
 
+    /// In a process of its own: the memory of the process is what it measures, and the other tests run beside this one.
     #[test]
     fn a_rest_gives_back_what_another_thread_freed() {
+        const ALONE: &str = "MZLAB_TEST_HEAP_REST";
+        if std::env::var_os(ALONE).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "heap_rest::tests::a_rest_gives_back_what_another_thread_freed",
+                ])
+                .env(ALONE, "1")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success() && said.contains("1 passed"), "{said}");
+            return;
+        }
         // blocks under the size glibc maps on its own, with one kept above them: the arena cannot shrink by itself
         let kept = std::thread::spawn(|| {
             let v: Vec<Vec<u8>> = (0..4000).map(|_| vec![1u8; 60_000]).collect();
