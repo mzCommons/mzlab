@@ -1,1 +1,14 @@
-{}
+{
+  "DESKTOP-DOC-SIZE": {
+    "branch": "claude/desktop-doc-size",
+    "created": 1798131117,
+    "expires": 1798159917,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/desktop-default-app.md",
+      "docs/agenti/rust-desktop.md"
+    ],
+    "seen": 1798131117
+  }
+}
