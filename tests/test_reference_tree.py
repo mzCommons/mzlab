@@ -22,6 +22,22 @@ def test_a_reference_finds_its_sample_by_name_and_repeats_by_number():
     assert rt.sample_of("", ["only"]) == 1 and rt.sample_of("", names) is None
 
 
+def test_names_that_collide_after_cleaning_never_share_a_sample(tmp_path, monkeypatch):
+    names = ["A-B", "AB"]
+    assert [rt.sample_of(n, names) for n in names] == [1, 2]  # the exact name wins
+    assert [rt.sample_of(n, names[::-1]) for n in names] == [2, 1]
+    assert rt.sample_of("A_B", names) is None  # two samples fit once cleaned: not guessed
+    assert [rt.sample_of(n, ["A", "B"]) for n in "AB"] == [1, 2]
+    base, refs = tmp_path / "in", tmp_path / "ref"
+    for p in (base / "x.wiff", refs / "x-A-B.mzML", refs / "x-AB.mzML", refs / "x-A_B.mzML"):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("")
+    monkeypatch.setattr(rt, "sample_names", lambda cli, src: names)
+    got = {Path(d["reference"]).name: d for d in rt.jobs(Path("cli"), base, refs)}
+    assert got["x-A-B.mzML"]["sample"] == "1" and got["x-AB.mzML"]["sample"] == "2"
+    assert got["x-A_B.mzML"]["skip"] == "no sample of that name"
+
+
 def test_pairs_come_from_the_mirror_folder(tmp_path, monkeypatch):
     base, refs = tmp_path / "in", tmp_path / "ref"
     for p in (base / "a" / "run.wiff", base / "a" / "run.wiff.scan", base / "b" / "one.raw", base / "b" / "bare.raw",
