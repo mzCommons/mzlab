@@ -56,7 +56,8 @@
   /** an event of the scheduler for a card becomes the event of the runner of the page: the same words, the memory the step asks for and the file k of n @param {any} x @param {any} n */
   const fromNode = (x, n) => {
     const inst = instOf(x, n.instance);
-    if (!inst) return;
+    // a plan just replaced (a template over the default plan) keeps its session until `replan`: its late events are not news of the plan on the screen
+    if (!inst || x.retired || !x.S.plan.steps.some((/** @type {any} */ s) => s.id === n.instance)) return;
     const known = here(inst), memory = n.state === "blocked" && [...x.memAsk.values()].some((/** @type {any} */ a) => a.spec.instance === n.instance);
     const stato = memory ? "blocked" : WEB[n.state] || "waiting", info = x.info.get(n.instance) || {};
     const note = n.note;

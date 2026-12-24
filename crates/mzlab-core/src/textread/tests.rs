@@ -327,6 +327,19 @@ fn a_failure_names_its_key_and_the_span() {
 }
 
 #[test]
+fn a_very_long_text_is_answered_and_does_not_fill_the_stack() {
+    answer(&"co".repeat(100_000), &ctx());
+    for t in ["x", "(", "-", "2-(", "+"] {
+        let e = answer(&t.repeat(100_000), &ctx());
+        assert!(e.get("error").is_some(), "{t}");
+    }
+    let deep = format!("2*{}3{}", "(".repeat(150), ")".repeat(150));
+    assert_eq!(num(&first(&deep), "value"), 6.0);
+    // the splits of a lower-case formula are as before
+    assert!(kinds("ch3oh").contains("formula"));
+}
+
+#[test]
 fn the_route_reads_its_request_and_refuses_one_without_text() {
     let out = super::route(r#"{"text":"m/z 305.12","hr":true,"want":["mz"]}"#).unwrap();
     assert!(
