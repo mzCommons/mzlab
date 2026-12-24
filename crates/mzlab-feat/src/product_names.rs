@@ -233,9 +233,11 @@ pub fn change_label(d: &BTreeMap<String, i64>) -> String {
         out.push(if sign > 0 { '+' } else { MINUS });
         let alone = group.len() == 1;
         for &&(e, &n) in &group {
-            let count = (n.abs() != 1)
-                .then(|| n.abs().to_string())
-                .unwrap_or_default();
+            let count = if n.abs() == 1 {
+                String::new()
+            } else {
+                n.abs().to_string()
+            };
             if alone {
                 out.push_str(&count);
                 out.push_str(e);
