@@ -73,6 +73,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `functions` of index.mzidx)
   // (the parameter `area_base` of features.detect)
   // (the parameter `min_score` of tp.link on top of the area from the foot of the peak)
+  // (the step annot.hazard was removed)
+  if (tools.includes("f40d36aff6cf27c1f9c9c3f338b51a4b658a3fc229c842cc088ea7c23bbab6dd")) {
+    tools.push("63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4");
+  }
   if (tools.includes("63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4")) {
     tools.push("defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0");
   }
