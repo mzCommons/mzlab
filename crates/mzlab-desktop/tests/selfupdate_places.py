@@ -177,6 +177,8 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     # the page has just worked: without this, starts of the published version that end by themselves count against it and put the page of that version back
     (left.data / "trial.json").unlink(missing_ok=True)
     for _ in range(STARTS):
+        if MAC:
+            app.close()               # `front` asks the system by name: when the version has just ended, that starts another copy, and the next start hands over to it
         first = start(app, env)
         if MAC:
             app.front(first)          # the page of a covered window can stand still, and with it the click
