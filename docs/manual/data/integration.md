@@ -20,7 +20,7 @@ To change it for one peak, press B on it, or right click and choose "Baseline…
 
 ## Signal-to-noise
 
-The table always has an "S/N" column, with the noise measured on the whole trace. To measure it on a stretch you choose:
+The table always has an "S/N" column, with the noise measured on the whole trace. On a UV or analog trace the height is the one above the line between the edges and the noise the one between close points, so a baseline that drifts does not count. To measure it on a stretch you choose:
 
 1. Tick "S/N" above the table. The column "S/N (noise zone)" appears.
 2. Press "choose the noise zone" on a row, then drag over a stretch without peaks on the plot. A gray band marks it.
