@@ -29,6 +29,7 @@
   },
   "OPEN-FORMATS-FAST": {
     "branch": "claude/open-formats-1798082311",
+    "checkout": "be28fc2a7d574f8d9b4feab08d4dd1d2",
     "created": 1798086954,
     "expires": 1798097754,
     "lease": 10800,
