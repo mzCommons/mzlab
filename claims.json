@@ -35,5 +35,28 @@
       "docs/agenti/mzidx.md"
     ],
     "seen": 1798132043
+  },
+  "WIFF-DECODE-THREADS": {
+    "branch": "claude/wiff-decode-threads",
+    "created": 1798132304,
+    "expires": 1798161104,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-core/src/mzidx_par.rs",
+      "crates/mzlab-core/src/mzidx_par/threads.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-core/src/wiff/losses.rs",
+      "crates/mzlab-core/src/wiff/reader.rs",
+      "crates/mzlab-core/src/wiff/reader_extra.rs",
+      "crates/mzlab-core/tests/mzidx_par.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/tests/wiff_index_threads.rs",
+      "docs/agenti/rust-mzidx.md"
+    ],
+    "seen": 1798132304
   }
 }
