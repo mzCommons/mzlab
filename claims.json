@@ -83,6 +83,7 @@
   },
   "TP-SCHEME-FIGURE": {
     "branch": "claude/tp-scheme-figure-1798069495",
+    "checkout": "b2f89722e05a4ee8aa2399b50a89ac6a",
     "created": 1798076249,
     "expires": 1798105049,
     "lease": 28800,
