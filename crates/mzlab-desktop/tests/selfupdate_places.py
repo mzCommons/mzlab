@@ -174,6 +174,8 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     took = json.loads(e2e._read(report) or "{}").get("ok") is True and (code == 0 or (MAC and code is None))
     if not took:
         return [f"release: the published version did not take the page of this build: {e2e._read(report)[:600]} {tail[-600:]}"]
+    # the page has just worked: without this, starts of the published version that end by themselves count against it and put the page of that version back
+    (left.data / "trial.json").unlink(missing_ok=True)
     for _ in range(STARTS):
         first = start(app, env)
         if MAC:
@@ -182,7 +184,8 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
         if " over " in e2e._read(log) or first.poll() is None:
             break
     if " over " not in e2e._read(log):
-        return [f"release: nothing was installed (exit code {first.poll()}); downloaded: {any((app.state / 'pending').glob('*.bin'))}"]
+        return [f"release: nothing was installed (exit code {first.poll()}); downloaded: {any((app.state / 'pending').glob('*.bin'))}; "
+                f"page of this build put aside: {(left.data / 'web.bad').is_dir()}"]
     e2e.nothing_newer(answers)
     if MAC:
         try:
