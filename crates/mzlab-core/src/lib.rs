@@ -348,6 +348,7 @@ pub mod subxic;
 pub mod subpeaks;
 pub mod upload;
 pub mod window;
+pub mod xlsx;
 pub mod zip;
 pub mod zipstream;
 pub mod zipread;
