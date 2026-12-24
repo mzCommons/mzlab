@@ -39,6 +39,21 @@
     ],
     "seen": 1798072857
   },
+  "FLOW-WEAK-FILE-ORDER": {
+    "branch": "claude/flow-weak-file-order",
+    "created": 1798073115,
+    "expires": 1798087515,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/aligned_ops.rs",
+      "crates/mzlab-feat/src/aligned_ops_tests.rs",
+      "crates/mzlab-feat/src/recipe.rs",
+      "crates/mzlab-feat/src/spill_tests.rs",
+      "crates/mzlab-feat/src/steps/table.rs"
+    ],
+    "seen": 1798073115
+  },
   "WASM-ENGINE-CAP": {
     "branch": "claude/engine-cap-1798071000",
     "checkout": "e6a6cee4594d44f29ea006fd6b19b0e1",
