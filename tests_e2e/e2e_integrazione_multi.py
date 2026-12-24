@@ -2,10 +2,11 @@
 three samples whose peaks drift 0.04 min from one to the next; no laboratory data): the area label «A = …» above the peak of each sample, one row of the card
 «Integrations» per sample (columns Channel, Sample, Name, Area, Start, End, Apex, Height, S/N, Baseline, Origin), the engine's decision per sample
 (applied inside the window, shifted to the apex that drifted out of it, no peak) in the Origin column, a name typed on one row for the whole group (Enter) or
-for that sample alone (Alt+Enter), a live status line «Integration applied to N files», no notice about a cap of files; the card is the bytes of `mzlab-cli
+for that sample alone (Alt+Enter), a live status line «Integration applied to N files», no notice about a cap of files; a line at levels
+in counts placed again on each sample; the card is the bytes of `mzlab-cli
 peak table` for the same windows (`follow`, `names`), and the shift of a window is `mzlab-cli peak table --shifts`. Needs the site and the .wasm
 (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_integrazione_multi.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, crates/mzlab-core/src/manint.rs, tools/wiff_sim.py
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, crates/mzlab-core/src/manint.rs, crates/mzlab-core/src/manint_level.rs, tools/wiff_sim.py
 import json, shutil, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -160,6 +161,21 @@ try:
             need(abs(by[2]["shift"] - 0.04) < 0.01 and by[2]["origin"] == "shifted", by)
             need(by[3]["origin"] in ("shifted", "no_peak") and by[0]["origin"] == "no_peak", by)
         step("a peak that drifted out of the window moves it; none leaves it, and the table says which", shifted)
+        def levels():
+            # the anchors moved off the trace by hand, at the counts the signal of Sample_A has there: the weaker samples keep a line on their own signal
+            area = "() => { const [h, ...b] = MANINT.rows(MANINT.state().csv), k = n => h.indexOf(n); return Object.fromEntries(b.filter(r => r[k('channel')] === '267.1').map(r => [r[k('sample')], [+r[k('area')], r[k('baseline')]]])); }"
+            edges = pg.evaluate(area)
+            pg.evaluate("""() => { const p = E.panels.find(q => q.type === 'mrm' && q._a), it = p.ints.at(-1), s = p._a.sr.find(x => x.key === it.key);
+              it.my = { a: INTBASE.endAt(s, it.a), b: INTBASE.endAt(s, it.b) }; it.snap = { a: "man", b: "man" }; return draw(p); }""")
+            wait_for_js(pg, "(%s)().Sample_A[1] === 'line'" % area, timeout=60000)
+            line = pg.evaluate(area)
+            need(all(abs(line[s][0] - edges[s][0]) <= 1e-4 * max(1, abs(edges[s][0])) for s in SAMPLES), ("the levels of the source on another trace", edges, line))
+            st = pg.evaluate("MANINT.state()")
+            need(st["csv"] == cli_table(pg, st), "the table is the bytes of mzlab-cli peak table")
+            chart = pg.evaluate("""() => { const p = E.panels.find(q => q.type === 'mrm' && q._a);
+              return Object.fromEntries(SEGUE.all(p, p._a.sr).filter(i => i.fol && i.ion === p.ints.at(-1).ion).map(i => [i.name, i.area])); }""")
+            need(len(chart) == 3 and all(any(abs(v - line[s][0]) <= 1e-4 * max(1, abs(v)) for s in SAMPLES) for v in chart.values()), ("chart = card", chart, line))
+        step("a line at levels in counts is placed again on each sample: never the levels of the source", levels)
         def replacement():
             pg.evaluate("""async () => {
                 const p = E.panels.find(q => q.type === 'mrm');

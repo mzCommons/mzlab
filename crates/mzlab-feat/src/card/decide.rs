@@ -243,5 +243,5 @@ fn structure(o: &mut H, s: &Value) {
     o.e(text(s, "by").unwrap_or("structure.render"))
         .t("</code> (interp/1) on the parent <code>")
         .e(text(s, "smiles").unwrap_or(""));
-    o.t("</code>; orange: the atoms of the change, grey: the atoms a loss removes. The fragments rank the positions; they do not prove one.</p>");
+    o.t("</code>; orange: the atoms of the change, grey: the atoms a loss removes. The fragments rank the positions.</p>");
 }

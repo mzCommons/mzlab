@@ -830,7 +830,7 @@
    ],
    [
     "Not counted",
-    "A reference standard matching precursor m/z and RT whose MS/MS could not confirm it is a suspect, not an identification: it is not in this table."
+    "A reference standard matching precursor m/z and RT whose MS/MS could not confirm it is a suspect: it is not in this table."
    ],
    [
     "Controls",
