@@ -17,7 +17,7 @@
 
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] || c));
   const KIN = ["none", "doubtful", "possible", "probable", "certain"];
-  const KIN_NOTE = "Kinship with the parent from the proofs of the series; a network is evidence of kinship, never an identification.";
+  const KIN_NOTE = "Kinship with the parent from the proofs of the series.";
   const COL_W = 190, ROW_H = 66, PAD_X = 60, PAD_T = 44, R = 11, HIT = 40;
 
   const CSS = `.rv{font-size:13px;color:var(--ink);width:100%;max-width:100%;min-width:0;contain:inline-size;position:relative}.rv *{box-sizing:border-box}

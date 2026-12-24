@@ -1,7 +1,7 @@
 //! wasm-bindgen bridge of the routes on the method of a file and on how it is read: `file method` (`file_method`), the ion-scale values of a method (`ion_facts`), the Agilent method
-//! folders `*.m` outside any run (`agilent_m_*`), the user's correction of a Waters function (`functions_*`, docs/agenti/functions.md) and the detection parameters measured on
+//! folders `*.m` outside any run (`agilent_m_*`), the methods loaded in the session with the gradients (`labs.rs`), the user's correction of a Waters function (`functions_*`, docs/agenti/functions.md) and the detection parameters measured on
 //! several files (`estimate_set`). One `.wasm` for all of them because they share most of their code and are short (docs/agenti/wasm-join.md); fetched on the first of these
-//! requests (`rust-filemethod.js`, `rust-metodo.js`, `rust-functions.js`, `rust-worker.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
+//! requests (`rust-filemethod.js`, `rust-metodo.js`, `rust-worker-lab.js`, `rust-functions.js`, `rust-worker.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
 use js_sys::{Function, Uint8Array};
 use mzlab_core::functions;
@@ -9,8 +9,10 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::mzidx::Output;
 use wasm_bindgen::prelude::*;
 
+mod labs;
+
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "filemethod/2";
+const BRIDGE: &str = "filemethod/3";
 
 fn error_json(e: &mzlab_core::Error) -> JsValue {
     JsValue::from_str(&e.to_json())
