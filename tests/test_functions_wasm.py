@@ -1,4 +1,4 @@
-"""The correction of a Waters function in the site: the lazy .wasm `functions` (mzlab-functions-wasm, through Node: the calls rust-functions.js makes for `api/functions`) writes the index
+"""The correction of a Waters function in the site: the lazy .wasm `filemethod` (mzlab-filemethod-wasm, through Node: the calls rust-functions.js makes for `api/functions`) writes the index
 `mzlab-cli file index` builds for the same correction, byte for byte, in both directions, and gives the automatic index back. The app: `crates/mzlab-desktop/tests/parity_functions.rs`.
 Skipped on a machine without cargo, wasm-bindgen or node; in CI (GITHUB_ACTIONS) those are required and a missing one fails."""
 import json
@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, path, name, set] = process.argv.slice(2);
-const m = require(dir + '/mzlab_functions_wasm.js'), fs = require('fs'), fd = fs.openSync(path, 'r+');
+const m = require(dir + '/mzlab_filemethod_wasm.js'), fs = require('fs'), fd = fs.openSync(path, 'r+');
 const read = (at, n) => { const b = Buffer.alloc(n); return new Uint8Array(b.subarray(0, fs.readSync(fd, b, 0, n, at))); };
 const write = (at, b) => { fs.writeSync(fd, b, 0, b.length, at); };
 let out; try {
@@ -28,7 +28,7 @@ process.stdout.write(JSON.stringify(out));"""
 def work(tmp_path_factory):
     w = tmp_path_factory.mktemp("functions")
     build("-p", "mzlab-cli")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-functions-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(w / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-filemethod-wasm")))
     (w / "run.js").write_text(NODE, encoding="utf-8")
     return w
 
