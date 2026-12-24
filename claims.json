@@ -27,6 +27,7 @@
   },
   "TP-PROCESS-PRESETS": {
     "branch": "claude/flow-tp-process-preset",
+    "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
     "created": 1798097715,
     "expires": 1798112115,
     "lease": 14400,
