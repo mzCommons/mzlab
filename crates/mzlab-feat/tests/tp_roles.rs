@@ -66,6 +66,7 @@ fn hyp(mz: f64) -> Hypothesis {
         rt_ref: None,
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 
