@@ -81,9 +81,16 @@ pub fn dump(h: &HypoRun) -> Vec<u8> {
     // Appended after the first release of the format: states without it read as an empty parent formula.
     o.str(&h.parent);
     // Appended later too, only when an imported hypothesis has one (so the other states keep their bytes): the provenance of each hypothesis.
-    if reg.hyps.iter().any(|x| !x.provenance.is_empty()) {
+    let structures = reg.hyps.iter().any(|x| !x.smiles.is_empty());
+    if structures || reg.hyps.iter().any(|x| !x.provenance.is_empty()) {
         for x in &reg.hyps {
             o.str(&x.provenance);
+        }
+    }
+    // Appended after that, only when a list gave a structure: the SMILES of each hypothesis (a state without one keeps its bytes).
+    if structures {
+        for x in &reg.hyps {
+            o.str(&x.smiles);
         }
     }
     o.0
@@ -140,6 +147,7 @@ fn hypothesis(g: &mut Get) -> Result<Hypothesis> {
         rt_ref: (has != 0).then_some(rt),
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     })
 }
 
@@ -205,6 +213,11 @@ pub fn load(bytes: &[u8]) -> Result<HypoRun> {
     if !g.0.is_empty() {
         for h in &mut hyps {
             h.provenance = g.str()?;
+        }
+    }
+    if !g.0.is_empty() {
+        for h in &mut hyps {
+            h.smiles = g.str()?;
         }
     }
     Ok(HypoRun {

@@ -392,6 +392,7 @@ fn imported_of(v: &Value, rule_ways: &BTreeSet<String>) -> Vec<Imported> {
                     .and_then(Value::f64)
                     .filter(|_| formula.is_empty()),
                 provenance: s("provenance"),
+                smiles: s("smiles"),
             });
         }
     }
