@@ -262,7 +262,7 @@ impl Lines {
                 (mz, y) = merge_unit(&mz, &y);
             }
         }
-        o.raw("\"mode\":\"centroid\",\"mz\":").rounded(&mz, self.nd).raw(",\"y\":").rounded(&y, 1);
+        o.raw("\"mode\":\"centroid\",\"mz\":").rounded(&mz, self.nd).raw(",\"y\":").levels(&y);
     }
 }
 
@@ -356,7 +356,7 @@ fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, nd: usize, mean: boo
     let (pm, py) = profile_peaks(mz, y, 0.002);
     let (lm, ly) = pad_zeros(mz, y, step);
     let height = |o: &mut Out, v: &[f64]| {
-        if mean { o.means(v) } else { o.rounded(v, 1) };
+        if mean { o.means(v) } else { o.levels(v) };
     };
     o.raw("\"mode\":\"profile\",\"mz\":").rounded(&pm, nd).raw(",\"y\":");
     height(o, &py);
@@ -451,8 +451,8 @@ mod tests {
         let (mz, y) = ([300.0, 300.1, 300.2], [2.0, 5.0, 2.0]);
         let mean = super::peaks_and_line(&mz, &y, 0.1, 200.0, 3);
         assert!(mean.contains("0.025") && mean.contains("0.01"), "{mean}");
-        let one = super::peaks_and_line(&mz, &[2.04, 5.04, 2.04], 0.1, 1.0, 3);
-        assert!(one.contains("[2,5,2]"), "{one}");
+        let one = super::peaks_and_line(&mz, &[204.04, 504.04, 204.04], 0.1, 1.0, 3);
+        assert!(one.contains("[204,504,204]"), "{one}");
     }
 
     // intensities normalized to a tiny scale weigh the m/z as any other

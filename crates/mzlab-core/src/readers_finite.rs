@@ -204,6 +204,9 @@ impl Reader for Finished {
         self.inner.worker_cache_bytes()
     }
     fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        if self.row_error(c, k).is_some() {
+            return None; // the caller's reader refuses it and counts it
+        }
         let s = self.inner.worker_scan(c, k, limit)?;
         spectrum(Ok(s), k, self.open_arrays()).ok()
     }

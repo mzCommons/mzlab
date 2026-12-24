@@ -57,13 +57,15 @@
    * @param {any} F @param {any[]} steps @param {AbortSignal} signal @param {any} page what the link gives */
   function planFile(F, steps, signal, page) {
     /** the plan, until the groups are known @type {{ name: string, plan: any } | null} */ let opened = null;
+    /** its file, until the plan is taken: the settings can close before that, when the files of Data change @type {File | null} */ let held = null;
+    signal.addEventListener("abort", () => { if (held) T.guidedPlan ??= held; });
     const file = {
       /** what the page says of it */ told: "",
       /** @returns {boolean} whether a plan was waiting for the groups */
       adopt() {
         if (!opened) return false;
         const { name, plan } = opened, g = page.groups().find((/** @type {any} */ x) => page.reads(plan, x.plan));
-        opened = null;
+        opened = held = null;
         if (g) file.told = page.take(g, plan) ? I18N.t("flow.plan.opened", { name }) : "";
         else {
           const { next, left } = borrow(F, steps, plan, page.groups().flatMap((/** @type {any} */ x) => x.plan.steps), page.sets);
@@ -77,10 +79,11 @@
       const given = T.guidedPlan;
       T.guidedPlan = null;
       if (!given) return;
+      held = given;
       const text = await given.text(), r = await F.migrated(F.importText(text), { byId: new Map(steps.map(s => [s.id, s])) });
       if (signal.aborted) return;
-      if (r.error) file.told = given.name + ": " + U.reason(r.error);
-      else {
+      if (held !== given) return;      // another plan was opened meanwhile
+      if (r.error) { held = null; file.told = given.name + ": " + U.reason(r.error); } else {
         const plan = essence(F, r.plan), final = JSON.parse(text).final_table;
         if (final) plan.final_table = final;
         opened = { name: given.name, plan };
@@ -91,6 +94,31 @@
     document.addEventListener("flowplan", open, { signal });
     open();
     return file;
+  }
+
+  /** the plan of a group on the canvas, with the texts of its inputs @param {any} S @param {any} g */
+  function fill(S, g) {
+    S.plan = structuredClone(g.plan);
+    S.samplesJson = { ...S.samplesJson, ...g.texts };
+    S.parents = { ...S.parents, ...Object.fromEntries(g.plan.inputs.filter((/** @type {any} */ i) => i.type === "structure" && g.texts[i.name]).map((/** @type {any} */ i) => [i.name, g.texts[i.name]])) };
+    // the sample list as a document too: the roles of the files in the tables are read from it
+    S.samples = { ...S.samples, ...Object.fromEntries(g.plan.inputs.filter((/** @type {any} */ i) => i.type === "samples" && g.texts[i.name]).map((/** @type {any} */ i) => [i.name, JSON.parse(g.texts[i.name])])) };
+    S.note = "";
+  }
+
+  /** Whether someone used the canvas since Advanced was opened: a plan edited or run there while the page was still making its own stays. @param {any} F */
+  function use(F) {
+    let changes = 0;
+    return {
+      /** Advanced opens @returns {boolean} whether the tool of the canvas is still on its way */
+      open() {
+        const S = F.current;
+        changes = S?.history?.length || 0;
+        if (S) S.ran = false;
+        return !S?.refresh;
+      },
+      none: () => { const S = F.current; return !S.ran && S.history.length === changes && same(S.plan) === S.snap; },
+    };
   }
 
   /** The link for one visit of the settings.
@@ -104,6 +132,7 @@
     /** what the canvas shows @type {{ id: string, plan: any, texts: string } | null} */ let shown = null;
     /** Advanced is open and the page has no plan yet: the canvas takes it as soon as it is made */
     let waiting = up() && !F.current?.history?.length;
+    const canvasUse = use(F);
     const pick = document.createElement("select");
     pick.id = "flow-group";
     pick.setAttribute("aria-label", I18N.t("flow.canvas.group"));
@@ -115,14 +144,11 @@
     const at = (/** @type {any} */ plan) => own.findIndex(o => reads(o.plan, plan));
     const held = (/** @type {any} */ S) => Object.fromEntries(S.plan.inputs.filter((/** @type {any} */ i) => typeof S.samplesJson?.[i.name] === "string").map((/** @type {any} */ i) => [i.name, S.samplesJson[i.name]]));
 
-    /** puts the plan of a group on the canvas; Undo there gives back what it had @param {string} id */
-    async function show(id) {
+    /** puts the plan of a group on the canvas; Undo there gives back what it had @param {string} id @param {boolean} [first] only on a canvas nobody used yet */
+    async function show(id, first) {
       const S = await canvas(F, up), g = groups.find(x => x.id === id);
-      if (!S || !g || (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan))) return;
-      S.plan = structuredClone(g.plan);
-      S.samplesJson = { ...S.samplesJson, ...g.texts };
-      S.parents = { ...S.parents, ...Object.fromEntries(g.plan.inputs.filter((/** @type {any} */ i) => i.type === "structure" && g.texts[i.name]).map((/** @type {any} */ i) => [i.name, g.texts[i.name]])) };
-      S.note = "";
+      if (!S || !g || (first && !canvasUse.none()) || (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan))) return;
+      fill(S, g);
       S.refresh(null);
       shown = { id, plan: essence(F, S.plan), texts: same(held(S)) };
     }
@@ -149,7 +175,7 @@
         return !!next;
       },
     });
-    on("flow-advanced", () => { waiting = !groups.length; show(pick.value); });
+    on("flow-advanced", () => { waiting = !groups.length; show(pick.value, canvasUse.open()); });
     on("flow-back", () => { waiting = false; if (take()) changed(); });
     pick.onchange = () => { const id = pick.value; if (take()) changed(); show(id); };
 
@@ -166,7 +192,7 @@
         pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
         if (groups.some(g => g.id === was)) pick.value = was;
         pick.hidden = groups.length < 2;
-        if (waiting) { waiting = false; show(pick.value); }
+        if (waiting) { waiting = false; show(pick.value, true); }
         notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
           const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
           if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }

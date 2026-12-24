@@ -277,8 +277,12 @@ impl AgilentD {
             None => TRUNCATED,
         };
         // a run of MRM visits alone has no spectra: its visits are the items, read ones included
-        let visits = self.records.iter().filter(|r| self.is_mrm(r)).count();
-        if n == 0 && c == 0 && visits > 0 && cut + bad > 0 {
+        let visits = if n == 0 && c == 0 && cut + bad > 0 {
+            self.records.iter().filter(|r| self.is_mrm(r)).count()
+        } else {
+            0 // not counted for every scan of a run that has spectra (`mzidx_par` asks after each one)
+        };
+        if visits > 0 {
             let read = visits.saturating_sub(self.visits_lost);
             return Losses::of(read + cut + bad, read, cause).in_cycles();
         }
