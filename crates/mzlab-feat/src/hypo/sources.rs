@@ -1,6 +1,6 @@
 //! The sources of hypotheses: (a) the rules, (a') cleavage formulas, (b) the suspect index, (c) families already found, (d) imported lists.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mzlab_core::elements::{self, ion_mz, mass_of};
 use mzlab_core::error::{Error, Result};

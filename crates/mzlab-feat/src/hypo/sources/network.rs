@@ -117,10 +117,10 @@ pub(super) fn generations(
             w.step(&mut add);
         } else {
             combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
-                if let Some((net, path)) = path_of(ok, c) {
-                    if !net.is_empty() {
-                        add(net, path);
-                    }
+                if let Some((net, path)) = path_of(ok, c)
+                    && !net.is_empty()
+                {
+                    add(net, path);
                 }
             });
         }
