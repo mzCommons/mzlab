@@ -90,6 +90,18 @@
     ],
     "seen": 1798076477
   },
+  "PLAIN-NOTES-ENGINE": {
+    "branch": "claude/plain-notes-engine",
+    "created": 1798076963,
+    "expires": 1798080563,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/hr/series.md",
+      "tests/golden/attributio/esportazione/pubblicazione.json"
+    ],
+    "seen": 1798076963
+  },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
     "checkout": "d1caba762bd04cc397605d43b6327744",
