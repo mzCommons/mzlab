@@ -80,7 +80,6 @@ fn annot() -> Record {
             f("rt_group", "integer", "Group of features of one identity separated in RT"),
             f("feature_decision", "string", "Reason the chemist wrote, when a decision moved the feature"),
             f("regulatory", "object[]", "List memberships (annot.regulatory)"),
-            f("hazard", "object", "Acute and chronic aquatic hazard record (annot.hazard)"),
         ],
     }
 }

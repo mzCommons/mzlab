@@ -11,7 +11,6 @@
         "properties":{},
         "required":[],
         "x-executable-native":[
-          "annot.hazard",
           "annot.level",
           "annot.regulatory",
           "chrom.transitions",
@@ -96,7 +95,6 @@
         "properties":{
           "step":{
             "enum":[
-              "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
               "chrom.transitions@3",
@@ -216,7 +214,6 @@
         "properties":{
           "step":{
             "enum":[
-              "annot.hazard@1",
               "annot.level@1",
               "annot.regulatory@1",
               "chrom.transitions@3",
@@ -311,22 +308,6 @@
         },
         "required":["instance"],
         "oneOf":[
-          {
-            "properties":{
-              "step":{"const":"annot.hazard@1"},
-              "name":{"enum":["algorithm","campaign"]},
-              "value":{
-                "anyOf":[
-                  {"enum":["tiers"]},
-                  {
-                    "type":"string",
-                    "description":"Campaign whose registry members name the identities; empty: every campaign"
-                  }
-                ]
-              }
-            },
-            "required":["step","name","value"]
-          },
           {
             "properties":{
               "step":{"const":"annot.level@1"},
@@ -4485,7 +4466,6 @@
             "type":"array",
             "items":{
               "enum":[
-                "annot.hazard@1",
                 "annot.level@1",
                 "annot.regulatory@1",
                 "chrom.transitions@3",

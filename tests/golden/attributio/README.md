@@ -23,6 +23,6 @@ One JSON per stage in `sintetica/` (campagna, letture, rilevazione, livelli, ide
 | `banco/feature_decisions.csv` | `d112f41005358c1d124e4f2e15b6dd16608db9c74cced72971532e3ff4ca3337` |
 | `banco/livelli.json` | `fc264ff6f7d884eaa2abf8cf0c91e9705b93af89586316847a15a0334faff958` |
 | `esportazione/gradiente.json` | `1fd901d6ee39afbaf8517305d8476201dc6212cbacb146cc1e12713646cb6f30` |
-| `esportazione/pubblicazione.json` | `f32bd84d690713fb82a9686bf1c27e923bfe7be90094215e00a1efffcd60d142` |
+| `esportazione/pubblicazione.json` | `dd00960d791e01f4ab1fafc8620a06af0d4ba8b8c034efc18bc1fc67c5392961` |
 | `esportazione/quantificazione.json` | `7acd0c92d330fecc5d5172da9d87735a488f951540d39fd25bac28f8922db1e0` |
 | `esportazione/schymanski.json` | `a32363a1f83a0e7e08cca1b9b777e0a29da1af407eb305f0231103854c2337e1` |

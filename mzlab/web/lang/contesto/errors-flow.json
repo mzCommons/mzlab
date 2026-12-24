@@ -60,8 +60,6 @@
   "err.flow.port.unwritten": "Flow check error message; {ref} = output (instance.port), {input} = input to connect, {param} = setting that excludes it (name=value).",
   "err.flow.preset.unknown": "Engine error message; {preset} = preset.",
   "err.flow.ref": "Engine error message; {instance} = step name, {port} = input, {ref} = link.",
-  "err.flow.hazard.missing": "Engine error message; {file} = file name.",
-  "err.flow.hazard.snapshot": "Engine error message; {file} = file name, {reason} = reason.",
   "err.flow.regulatory.imported": "Engine error message; {file} = file name.",
   "err.flow.regulatory.include": "Engine error message; {status} = status.",
   "err.flow.regulatory.list": "Engine error message; {list} = list.",
