@@ -142,12 +142,12 @@ try:
 
         def no_library(size):
             pg = page(RAW, viewport=size); review = pg.locator("#flow-review"); tab = lambda name: review.get_by_role("tab", name=re.compile("^" + name))
-            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="HRMS · MS1 / DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
+            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="High resolution, MS1 and DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
             for raw in ("hrms", "hr resolution", "Budget", "no library given"): expect(review).not_to_contain_text(raw)
             review.get_by_role("button", name="Choose a library").click(); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); expect(tab("Identify")).to_be_focused()
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
             expect(tab("Identify")).to_contain_text("No library"); expect(tab("Files")).to_contain_text("2 files")
-            tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text("HRMS · MS1 / DDA · complete"); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
+            tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text(re.compile(r"High resolution, MS1 and DDA\s*HRMS-")); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
             tab("Export").click(); steps_of = review.locator("details", has_text="Files of the single steps"); assert not steps_of.evaluate("d => d.open")
             with pg.expect_download() as d: review.get_by_role("button", name="Save the table (CSV)").click()
             assert d.value.suggested_filename == "csv.csv"

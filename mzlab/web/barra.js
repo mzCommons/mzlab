@@ -238,13 +238,14 @@ const BARRA = (() => {
     // long names widen the panel only as far as the toolbar of Data (#tools) keeps every item at its own width: its items shrink before the row overflows, so
     // the free gap (.sp, flex 1 1 0) is the measure; the widest width that leaves it open is searched between the default and the names' width (a dragged width stays free)
     const tb = Q1("#tools"), sp = Q1("#tools>.sp"), dflt = defaultW();
-    if (_wUser || _appliedW <= dflt || !tb || !sp || !tb.clientWidth || !Q1("#v-data.sb-open:not(.sb-sheet)")) return;
+    if (_wUser || _appliedW <= dflt || !tb || !sp || !tb.clientWidth || !Q1("#v-data.sb-open:not(.sb-sheet)")) return _namesW;
     const fits = () => sp.getBoundingClientRect().width >= 1 && tb.scrollWidth <= tb.clientWidth;
-    if (fits()) return;
+    if (fits()) return _namesW;
     let lo = dflt, hi = _appliedW;
-    set(lo); if (!fits()) return;
+    set(lo); if (!fits()) return _namesW;
     while (hi - lo > 4) { const mid = Math.round((lo + hi) / 2); set(mid); if (fits()) lo = mid; else hi = mid; }
     set(lo);
+    return _namesW;
   }
 
   // one redraw per frame, whatever fires it: the workspace changes width when the panel shows, hides or is resized
@@ -322,9 +323,8 @@ const BARRA = (() => {
       tg.classList.toggle("on", on);
       const tl = tg.querySelector(".tl"); if (tl) { if (narrower(SHEET)) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
     }
-    const h = Q1("#sidebar-resize-handle");
-    if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(effW())); }
-    applyWidth();
+    const h = Q1("#sidebar-resize-handle"), w = change ? _namesW : applyWidth();
+    if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(w || effW())); }
   }
 
   function setPanelVisible(/** @type {string} */ id) {

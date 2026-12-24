@@ -151,7 +151,7 @@
       + `${c.proof ? `<span class="bn-proof">${esc(c.proof)}</span>` : ""}</li>`).join("");
     return `<div class="row"><span class="lvb lv-${esc(cur.level)}" aria-label="Current level ${esc(cur.level)}${cur.sub && cur.sub !== "a" ? esc(cur.sub) : ""}">L${esc(cur.level)}${cur.sub && cur.sub !== "a" ? esc(cur.sub) : ""}</span>
         <span>${esc(cur.basis)}</span><strong>${esc(cur.name || "")}</strong><span>${esc(cur.identity || "")}</span></div>
-      <p><strong>Proposal: ${esc(p.class)}</strong> (proposed level ${esc(p.proposed)}). The program proposes; the level is yours to decide.</p><ul>${reasons}</ul>
+      <p><strong>Proposal: ${esc(p.class)}</strong> (proposed level ${esc(p.proposed)}).</p><ul>${reasons}</ul>
       ${p.best ? `<p>Best structure: ${esc(p.best.formula)} ${esc(p.best.adduct)} from ${esc(p.best.structure_from)}${p.best.ion_ppm != null ? `, ${num(p.best.ion_ppm, 2)} ppm` : ""}</p>` : ""}
       <div class="bn-grid"><div><h4>Mirror spectrum</h4>
         <div class="row"><button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
