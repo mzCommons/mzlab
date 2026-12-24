@@ -72,7 +72,7 @@ impl MzxmlReader {
     /// Scan `k`: its attributes and its peaks, and the extra of its mzML spectrum.
     fn spectrum(&mut self, k: usize) -> Result<(Spectrum, SpectrumExtra)> {
         let byte = self.byte(k)?;
-        let text = String::from_utf8_lossy(&byte);
+        let text = scan::text(&byte);
         let t = scan::head(&text, CAP)?;
         if let Some(why) = t.broken.or_else(|| scan::odd_level(t.scan)) {
             return Err(Error::new("err.file.xml").with("detail", why));
@@ -254,7 +254,7 @@ impl Reader for MzxmlReader {
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
         let byte = self.byte(k)?;
-        let text = String::from_utf8_lossy(&byte);
+        let text = scan::text(&byte);
         let t = scan::head(&text, CAP)?;
         let mut out = Vec::new();
         let add = |out: &mut Vec<Field>, pre: &str, g: Tag| {
@@ -344,7 +344,7 @@ impl MzxmlReader {
                     (r.end - r.start).min(n),
                 )?;
                 if b.windows(6).any(|w| w == b"<peaks") || n >= r.end - r.start || n >= SCAN_HEAD {
-                    let text = String::from_utf8_lossy(b);
+                    let text = scan::text(b);
                     let t = scan::head(&text, CAP)?;
                     break (
                         number(t.scan, "totIonCurrent").is_some(),
@@ -458,6 +458,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .unwrap_or("x.mzXML")
         .to_string();
     let dim = m.dim;
+    let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
     let cut = unclosed(&mut *data, dim, "mzXML")?;
     let mzxml_index::Pass {
@@ -483,7 +484,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         discarded,
         cut,
         cabin: Cabin::default(),
-        sha1: None,
+        sha1,
         last: RefCell::new(None),
     };
     l.read_head()?;

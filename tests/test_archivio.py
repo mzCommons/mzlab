@@ -132,6 +132,17 @@ def test_parkall_with_no_wake_still_closes_every_handle():
     assert got == -1
 
 
+def test_a_copy_of_the_users_file_does_not_wait_for_the_disk():
+    """`putChunks(…, copy)`: no flush, and no truncate of a new file (ext4 writes the whole file at close() after one); everything else is flushed, and an old file is still emptied."""
+    got = run(FAKE_OPFS + """
+  const P = FileSystemFileHandle.prototype, make = P.createSyncAccessHandle;
+  P.createSyncAccessHandle = async function () { const h = await make.call(this), { truncate } = h; h.truncate = n => { log.push("truncate"); truncate(n); }; h.flush = () => log.push("flush"); return h; };
+  const put = async (name, copy) => { log.length = 0; const f = await A.putChunks("files", name, 5, () => new Uint8Array(5).fill(7), undefined, copy); return [f.size, ...log]; };
+  await out(async () => { files.set("left.new.part", new Uint8Array(9)); files.set("left", new Uint8Array(9)); return [await put("a", true), await put("b"), await put("left", true)]; });""")
+    assert got[:2] == [[5], [5, "flush"]]
+    assert got[2][:2] == [5, "truncate"]
+
+
 def test_the_quota_error_of_the_raw_sink_counts_the_block_that_did_not_fit():
     got = run(FAKE_OPFS + """
   const { rawSink } = await import(%r);

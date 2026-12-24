@@ -177,21 +177,4 @@
     };
   }
   U.molecule = molecule;
-
-  /** At unit resolution the search proposes products in a file of its own (tp.dig_lr) and leaves the table as it is. Each row of the table takes its best proposal:
-   * `tp` as tp.link writes it, and `proposal` with the name, the formula and the place in the list. Returns whether there is such a file.
-   * @param {any} doc attrib/1 @param {any[]} files the outputs of the group */
-  U.proposals = (doc, files) => {
-    const text = files.find(f => /\.json$/.test(f.name) && f.text.includes('"parent_ok"'))?.text, dig = text && JSON.parse(text);
-    if (!dig) return false;
-    for (const [place, d] of dig.rows.entries()) {
-      const row = d.table_row == null ? null : doc.rows[d.table_row];
-      if (!row || row.proposal || Math.abs(row.rt - d.ref_rt) > 0.05) continue;
-      row.tp = d.label === "parent" ? "parent" : d.kind === "unexpected" ? "unexplained" : d.label === "weak" ? "weak" : "tp";
-      row.proposal = { place, name: d.tp_name || d.name, formula: d.formula, change: d.steps ? d.modification : "", possible: d.label === "possible", others: d.alternatives || [] };
-    }
-    doc.proposed = true;
-    doc.parentMissing = dig.parent_ok === false;
-    return true;
-  };
 })();

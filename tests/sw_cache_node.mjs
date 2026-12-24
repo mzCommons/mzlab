@@ -577,4 +577,21 @@ const opened = async () => {
   await say(x, w.st.open[0], "c2");
   assert.equal(await (await x.get("static/lazy.js", ...from("p1"))).text(), "lazy()", "a version already known does not change");
 }
+{ // on a reload WebKit asks with its own If-None-Match, so the answer is a bare 304: the file is asked again by address, and the page gets a 200 with its body
+  for (const known of [true, false]) {
+    const w = mondo({ ...FILES, "static/app.js": "older()" }, known ? manifest() : JSON.stringify({ app: "abc", files: {} })), base = w.ctx.fetch, asked = [];
+    w.ctx.fetch = async (r, init) => {
+      const byAddress = typeof r === "string";
+      if (!/app\.js$/.test(byAddress ? r : r.url)) return base(r, init);
+      asked.push(byAddress ? init.cache : 304);
+      if (byAddress) return base(r, init);
+      const raw = new Response("", { status: 200 });
+      return new Proxy(raw, { get: (o, k) => k === "status" ? 304 : typeof o[k] === "function" ? o[k].bind(o) : o[k] });      // a 304 with a body, which only a browser can make
+    };
+    const res = await w.get("static/app.js");
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "older()");
+    assert.deepEqual(asked, known ? [304, "reload", 304, "reload"] : [304, "reload"]);
+  }
+}
 console.log("sw_cache_node ok");

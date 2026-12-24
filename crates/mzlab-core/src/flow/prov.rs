@@ -87,6 +87,8 @@ pub struct Activity {
     /// What each file used where the files disagree (a per-file step estimates on its own file): parameter (or `preset`) -> `(file, value, proof)` in input
     /// order. A name is here instead of in `params` and `estimates` when the files did not all use the same value.
     pub by_file: Vec<ByFile>,
+    /// Parameter, who gave its value (`Resolved::origin`); a value the step measured is in `estimates` or `by_file` and has none.
+    pub origin: Vec<(String, &'static str)>,
     /// Input of the plan, what the step says of it: only the per-file steps that tell write it; an alignment says it of its series under `""`.
     pub files: Vec<(String, Value)>,
     /// The value states a statistic accepted (`states::accepted`, a bit mask over the vocabulary; 0 = none): only the steps with a `states` parameter write it.
@@ -180,6 +182,16 @@ fn activity(o: &mut Out, a: &Activity) {
     }
     if !a.by_file.is_empty() {
         by_file_member(o, &a.by_file);
+    }
+    if !a.origin.is_empty() {
+        o.raw(",\"origin\":{");
+        for (k, (name, who)) in a.origin.iter().enumerate() {
+            o.raw(if k > 0 { "," } else { "" })
+                .str(name)
+                .raw(":")
+                .str(who);
+        }
+        o.raw("}");
     }
     if !a.files.is_empty() {
         o.raw(",\"files\":");

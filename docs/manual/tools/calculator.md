@@ -18,4 +18,4 @@ In the collision cell a fragment almost always forms by loss of a neutral specie
 Δm = m/z precursor − m/z fragment
 ```
 
-The losses table lists the most common losses in mass spectrometry. A neutral loss is a hypothesis to check against the structure of the compound.
+The losses table lists the most common losses in mass spectrometry. Check that the structure of the compound can lose that group.

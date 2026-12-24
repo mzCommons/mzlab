@@ -22,7 +22,7 @@ The padlock ("Lock y scale") is in the panel bar when a spectrum is the active p
 |---|---|
 | Smoothing | changes the drawing only; areas are always computed on the raw signal |
 | Overlaid, stacked, cascaded | all traces on one baseline, one row per file, or each trace shifted from the one before |
-| Peaks | labels with the RT of each peak (where peaks are, not what they are) |
+| Peaks | labels with the RT of each peak |
 | Log scale | shows weak signals next to strong ones |
 | Correction | none, subtract another file (a blank), subtract the average of a stretch without peaks, automatic background, or a baseline fitted under the peaks (flat window, polynomial, arPLS) |
 

@@ -97,6 +97,11 @@ def wait_big(pg, timeout=90):
         const c = await caches.open(n); for (const p of ps) if (!(await c.match(new URL(p, location.origin).href))) return false; return true; })()""" % want, timeout * 1000)
 
 
+# with the debugger of Playwright attached, Chromium may stop the older worker in the middle of its requests: started again, it gives way only after 30 s with no event. A wait of just
+# 30 s ends at that very moment, and the reload after it is lost
+TAKEOVER = 60000
+
+
 def wait_cache(pg, app, timeout=150):
     """Waits for the background fill of the cache `app`; a page request now and then wakes a worker the browser stopped (the fill resumes where it was)."""
     t0 = time.time()
@@ -158,7 +163,7 @@ try:
         def page_n_keeps_n():
             wait_cache(pg, app["n1"])
             # the worker writes `.fill-done` and then deletes the earlier caches (sw.js `llenar`): wait for the deletion, then assert on the keys
-            try: wait_for_js(pg, "caches.keys().then(k => !k.some(x => x.endsWith(%s)))" % json.dumps(app["n0"]), timeout=30000)
+            try: wait_for_js(pg, "caches.keys().then(k => !k.some(x => x.endsWith(%s)))" % json.dumps(app["n0"]), timeout=TAKEOVER)
             except Exception: pass
             keys = pg.evaluate("caches.keys()")
             assert not any(k.endswith(app["n0"]) for k in keys), keys
@@ -188,7 +193,7 @@ try:
             other = ctx.new_page(); other.goto(URL); other.wait_for_load_state("load")
             assert other.evaluate("window.MZLAB_VERSION") == "N2"
             wait_cache(other, app["n2"])
-            wait_for_js(other, "navigator.serviceWorker.getRegistration().then(r => !r.waiting && !r.installing)", timeout=30000)
+            wait_for_js(other, "navigator.serviceWorker.getRegistration().then(r => !r.waiting && !r.installing)", timeout=TAKEOVER)
             read = "fetch('static/version.js').then(r => r.text())"
             in_worker = "new Promise((ok, no) => { const w = new Worker('static/e2e-worker.js'); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = () => no(new Error('worker')); })"
             for tab, want in ((pg, "N1"), (other, "N2")):

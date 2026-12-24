@@ -13,7 +13,7 @@ const APPFX = typeof NOMI !== "undefined" ? NOMI.CACHE_APP : "mzlab-app-", APP =
 const sw = /** @type {any} */ (self);
 const BASE = new URL("./", location.href);                       // the site root: this file sits there
 const NC = { cache: /** @type {RequestCache} */ ("no-cache") };  // revalidate: GitHub Pages sends max-age=600
-const NAV_MS = 3000, SKIP_MS = 10000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
+const NAV_MS = 3000, SKIP_MS = 20000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
 const MARK = new URL(".fill-done", BASE).href;                   // present in the app cache once the background fill finished
 const NEVER = new Set(["static/manifest.json", "static/build.json", "static/sw-manifest.json"]);   // answer for the build itself: always from the network
 const T0 = Date.now();
@@ -116,12 +116,14 @@ const expected = async (/** @type {URL} */ u) => {
   if (NEVER.has(p) || p.startsWith("static/librerie/") || p.startsWith("static/vendor/") || u.pathname.includes("/api/")) return undefined;
   return ((await manifestoSw()) || {})[p];
 };
+/** `fetch`, never a 304: on a reload WebKit asks the worker with its own If-None-Match, and the bare 304 has no body to give back. Asked again by address, without that header. */
+const pedir = async (/** @type {Request} */ req, /** @type {RequestInit} */ o) => { const r = await fetch(req, o); return r.status === 304 ? fetch(req.url, { ...o, cache: "reload" }) : r; };
 /** Fetches `req`; `ok` is true when the body is the one the manifest promises (HTTP cache first, then a revalidation). */
 const traer = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, fresh = false, /** @type {AbortSignal | undefined} */ signal = undefined) => {
-  if (!want) return { res: await fetch(req, { ...NC, signal }), ok: false };
-  let res = await fetch(req, fresh ? { ...NC, signal } : { signal });
+  if (!want) return { res: await pedir(req, { ...NC, signal }), ok: false };
+  let res = await pedir(req, fresh ? { ...NC, signal } : { signal });
   if (res.status === 200 && await shaDe(res) === want) return { res, ok: true };
-  res = await fetch(req, { ...NC, signal });
+  res = await pedir(req, { ...NC, signal });
   return { res, ok: res.status === 200 && await shaDe(res) === want };
 };
 /** The modules on their way from the network, by path: two workers of the page ask for the reader of the file at the same moment, and without this each took its own copy. */
@@ -200,8 +202,7 @@ const versionOf = async (/** @type {string} */ id) => {
     const c = await sw.clients.get(id), all = c && c.type !== "window" ? await Promise.all((await sw.clients.matchAll({ type: "window" })).map(w => versionOf(w.id))) : [];
     if (all.length && all.every(x => x === all[0])) v = all[0];
   }
-  if (!pageOf.get(id)) pageOf.set(id, v);
-  return v;
+  if (!pageOf.get(id)) pageOf.set(id, v); return v;
 };
 /** A page loaded without this worker (first visit, Shift+reload) says its commit: it gets its version, and this worker. */
 const pageSays = async (/** @type {Client} */ c, /** @type {string} */ commit) => {
@@ -362,7 +363,7 @@ let filled = false, retry = FILL_RETRY_MS, notBefore = 0;
  * incomplete, and the site broken offline, for the whole life of the worker. */
 const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
   if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
-  if (done) { filled = true; sw.skipWaiting(); return; }                 // asked again: a worker still waiting after its first skipWaiting (the older held an event) takes over now
+  if (done) { filled = true; return; }
   notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
 })));
 sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
@@ -501,8 +502,7 @@ let nudge = 0, tidied = 0;
 /** Looks again for earlier caches whose last page was closed (after a wait: a page being replaced is still a client while the next one loads). */
 const tidy = async () => {
   if (Date.now() - tidied < FILL_RETRY_MS || !(await previas()).length) return;
-  tidied = Date.now();
-  await new Promise(r => setTimeout(r, FILL_AFTER_MS)).then(olvidar);
+  tidied = Date.now(); await new Promise(r => setTimeout(r, FILL_AFTER_MS)).then(olvidar);
 };
 /** A newer worker waits although it asked to skip waiting: it asked while this one held an event open. It is told to ask again once the page is quiet, not in the middle of a load (with a debugger attached Chromium stops the older worker even with requests open, and the newer one then waited 30 s). Not in nav=cache, where the newer one waits on purpose. */
 const empujar = () => { if (nudge || !sw.registration.waiting) return; nudge = setTimeout(() => { nudge = 0; if (pageNet || Date.now() - lastAsk < QUIET_MS) empujar(); else navCache().then(on => { if (!on) sw.registration.waiting?.postMessage({ op: "sw-attiva" }); }); }, 250); };

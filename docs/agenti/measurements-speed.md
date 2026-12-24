@@ -20,6 +20,7 @@ Site loading (page, first paint, batches of files, first file of a batch) has it
 | detection: traces, 1-peak channels skipped (sum over the 15 files) | 1.10 s | 1.01 s | −8 % |
 | index mzXML zlib (`MzxmlReader::complete`: TIC and base peak in one read; 12 files, 4 workers, 15 runs, `best`) | 2.41 s | 1.88 s | −22 % (total 1.14 → 0.98 s, −14 %) |
 | index mzXML raw (same bench) | 1.71 s | 1.43 s | −16 % (total 0.98 → 0.93 s, −5 %) |
+| site, opening of an invented mzXML HR of 1.2 GB (Chromium, 4 vCPU; MZXML-OPEN-FAST: one sample listed from the first bytes, SHA-1 of the copy reused, scans decoded without per-byte work) | 63 s | 38 s | −40 %; more decoder threads in the CLI do not help (15.5 s with one, 19.1 s with four) |
 | `mzlab-cli file convert`, fingerprints once only (synthetic mzXML 320 MB → mzML 323 MB, `--zlib 0`, 3 alternated runs) | 2.93 s | 2.73 s | −7 % (machine with SHA-NI; PRIDE not re-measured) |
 | mzML writer, block pool with spectra returned to the reader (synthetic lab-b, 69 MB, level 0, 4 threads, `--senza-conta`, 7 runs, median without the first run) | 3.40 s | 0.61 s | −82 % (1 thread 1.57 → 1.65 s, unchanged) |
 | same, synthetic lab-a (70 MB), level 0, 4 threads | 0.86 s | 0.21 s | −76 % |

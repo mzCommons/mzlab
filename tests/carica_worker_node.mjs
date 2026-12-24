@@ -267,6 +267,13 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   navigator.locks.request = (name, opts, fn) => { store.set("e.mzML", stubFile([{ name: "e.wiff", store: PREFIX + "e.wiff-k4~e.wiff", size: 5 }])); navigator.locks.request = real; return real.call(navigator.locks, name, opts, fn); };
   assert.deepStrictEqual(await mk().orphans(), []);
   assert.ok(store.has(PREFIX + "e.wiff-k4~e.wiff"));
+  // a big copy the computer did not write whole (it stopped just after the opening: nobody waited for the disk): the sample goes with its index and is named, to be loaded again
+  const whole = 60 << 20, big = PREFIX + "g.raw-k6~g.raw";
+  for (const size of [whole, 1 << 20]) {
+    store.set("g.mzML", stubFile([{ name: "g.raw", store: big, size: whole }])); store.set(big, fakeFile(size));
+    assert.deepStrictEqual(await mk().orphans(), size === whole ? [] : ["g.raw"]);
+    assert.deepStrictEqual([store.has("g.mzML"), store.has(big)], [size === whole, size === whole]);
+  }
   // put holds the shared lock of its dataset while it copies and writes the stub
   asked.length = 0;
   const nat = { key: "c.wiff-k3", c: 0, id: 2, members: [fakeMember("c.wiff", 5, 0)] };

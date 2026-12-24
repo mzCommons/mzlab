@@ -15,6 +15,8 @@ function sgSources(p) {
 }
 // the name of a follower: the one given to its sample alone, else the group's (the source's)
 const sgName = (src, key) => (src.fn && src.fn[key]) || src.nm || "";
+// an anchor at a level in counts serves only the trace it was put on: a follower starts on its own signal, then takes the engine's level on this sample
+const sgEnd = (src, e) => (src.snap[e] === "man" ? "curve" : src.snap[e]);
 // the committed windows of the panel and, for every shown trace of a channel with no window of its own, the followers of the last windows drawn on that channel
 function sgAll(p, sr) {
   if (!ESP.mrm(p) || !p.ints.length) return p.ints;
@@ -27,11 +29,11 @@ function sgAll(p, sr) {
       const sig = [a, b, src.bm || "", src.zero ? 1 : 0, an].join("|");
       let f = old.get(id);
       if (!f || f.sig !== sig) f = { fol: true, sig, id, srcId: src.id, k: s.k, key: s.key, ion: src.ion, a, b, name: s.name, src: src.file, ...(src.zero ? { zero: true } : {}),
-        ...(src.snap ? { snap: { ...src.snap }, ...(src.my ? { my: { ...src.my } } : {}) } : src.bm ? { bm: src.bm, ...(src.bm === "line" ? { bl: edgeLine(s, a, b, null) } : {}) } : {}) };   // anchors are placed again on this trace
+        ...(src.snap ? { snap: { a: sgEnd(src, "a"), b: sgEnd(src, "b") } } : src.bm ? { bm: src.bm, ...(src.bm === "line" ? { bl: edgeLine(s, a, b, null) } : {}) } : {}) };   // anchors are placed again on this trace
       // where the engine put the window on this sample (its apex searched within the window's width), the source's edges until it answers
       const ans = window.MANINT && MANINT.follow ? MANINT.follow(p, src, s.k, sr) : undefined;
       f.a = ans ? ans.a : a; f.b = ans ? ans.b : b; f.org = ans ? ans.origin : ""; f.shift = ans ? ans.shift : 0; f.nm = sgName(src, s.key);
-      if (f.bm === "line" && !f.snap) f.bl = edgeLine(s, f.a, f.b, null);
+      if (ans?.line) { delete f.snap; f.bm = "line"; f.bl = ans.line; } else if (f.bm === "line" && !f.snap) f.bl = edgeLine(s, f.a, f.b, null);
       let n = 0; for (const t of s.x) if (t >= f.a && t <= f.b && ++n > 1) break;
       f.none = n < 2;                                                // no points of this sample in the window: an empty state, never a number
       now.set(id, f); out.push(f);

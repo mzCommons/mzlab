@@ -124,6 +124,11 @@ impl Reader for Signals {
         self.at(c)?.chromatogram(0, id)
     }
 
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
+    fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
+        self.at(c)?.dad_data(0)
+    }
+
     fn method(&mut self, c: usize) -> Result<String> {
         self.at(c)?.method(0)
     }
