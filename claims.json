@@ -146,22 +146,5 @@
       "docs/schemi/rete-1.json"
     ],
     "seen": 1798105765
-  },
-  "TP-SHAPE": {
-    "branch": "claude/flow-tp-shape",
-    "checkout": "1f2bd88dcec24043a591097891d28a9a",
-    "created": 1798105416,
-    "expires": 1798112616,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/tp-2.json"
-    ],
-    "seen": 1798105416
   }
 }
