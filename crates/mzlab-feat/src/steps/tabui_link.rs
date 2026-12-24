@@ -60,7 +60,8 @@ pub(super) fn link() -> Step {
                 .doc("Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent")
                 .advanced(),
             Param::number("min_score", "Lowest score of a product")
-                .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Lower it to see more, raise it to see only the sure ones. Empty: the value of the engine"),
+                .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Lower it to see more, raise it to see only the sure ones. Empty: the value of the engine")
+                .tip("Rows from this score up are shown as products; empty takes the value of the engine."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),
