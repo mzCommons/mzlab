@@ -109,5 +109,16 @@
       "tools/api_byte_ammesse.txt"
     ],
     "seen": 1798070367
+  },
+  "FLOW-TP-SMILES": {
+    "branch": "claude/flow-tp-smiles-1798070000",
+    "created": 1798071284,
+    "expires": 1798100084,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_tp_tests.rs"
+    ],
+    "seen": 1798071284
   }
 }
