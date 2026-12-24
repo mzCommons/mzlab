@@ -1,6 +1,7 @@
 {
   "DRAW-LOGS-IMPOSSIBLE": {
     "branch": "claude/draw-logs-impossible",
+    "checkout": "ce2561a9c224407b9e8c8ea5e4242b05",
     "created": 1798071199,
     "expires": 1798081999,
     "lease": 10800,
