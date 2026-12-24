@@ -92,7 +92,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw(&format!(",\"windows\":{windows},\"rt\":"))
             .rounded(&rt, 4)
             .raw(",\"y\":")
-            .rounded(&y, 1)
+            .levels(&y)
             .raw("}");
         Ok(Some(o.0))
     }

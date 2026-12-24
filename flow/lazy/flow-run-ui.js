@@ -36,6 +36,7 @@
         const make = F.runners.desktop.available() ? F.desktopRunUi : F.runners.web.available() ? F.webRunUi : null;
         opener = /** @type {HTMLElement | null} */ (document.activeElement);
         if (!make) { await panel(); return; }
+        S.ran = true;      // a plan that was run stays on the canvas (flow-button-canvas.js)
         shut();
         const box = el("div", { class: "fl-cli fl-runbox" }, make(S), btn("x", "Close", shut, "Close"));
         c.place(box); shown = box;
