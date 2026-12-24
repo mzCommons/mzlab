@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from mzlab.peaks import hr_peaks, hr_zeros, merge_unit, pad_zeros, profile_peaks  # noqa: E402
+from mzlab.peaks import Own, hr_peaks, hr_zeros, merge_unit, pad_zeros, profile_peaks  # noqa: E402
 
 
 def profile(rng, step, n_peaks, noise, gaps):
@@ -64,6 +64,22 @@ def main() -> None:
         row = {"mz": mz.tolist(), "y": y.tolist(), "step": step, "ppm": ppm, "scans": scans}
         out.append({**row, "kind": "hr", "peaks": [a.tolist() for a in hr_peaks(mz, y, step, ppm, scans)]})
         out.append({**row, "kind": "hrpad", "peaks": [a.tolist() for a in hr_zeros(mz, y, step, ppm)]})
+    for k in range(30):                                   # the mean of scans whose points moved a little from one another, their step growing with m/z
+        scans = int(rng.integers(2, 8))
+        points = []
+        for scan, moved in enumerate(rng.uniform(0, 1e-5, scans) if k % 3 else np.zeros(scans)):
+            weight = rng.uniform(0.05, 1)
+            for at, height in ((150.05, 1e4), (420.21, 1e6), (420.25, 3e5), (900.4, 1e5)):
+                step = 1.2e-8 * at ** 2
+                m = (at - 14 * step) * (1 + moved) + step * np.arange(29)
+                v = np.round(height * weight * np.exp(-0.5 * ((m - at) / 2.2 / step) ** 2) - 20).clip(0)
+                points += zip(m.tolist(), v.tolist(), [scan] * len(m))
+        points.sort()
+        mz, y, scan = (list(v) for v in zip(*points))
+        own = Own(mz, scan)
+        row = {"mz": mz, "y": [v / scans for v in y], "of": scan, "step": 0.0002, "ppm": 5.0, "scans": scans}
+        out.append({**row, "kind": "hr", "peaks": [a.tolist() for a in hr_peaks(mz, row["y"], 0.0002, 5.0, scans, own=own)]})
+        out.append({**row, "kind": "hrpad", "peaks": [a.tolist() for a in hr_zeros(mz, row["y"], 0.0002, 5.0, own)]})
     for k in range(40):
         n = int(rng.integers(0, 300))
         mz = rng.uniform(50, 500, n)

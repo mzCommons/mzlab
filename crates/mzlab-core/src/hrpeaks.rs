@@ -1,6 +1,7 @@
 //! Peaks and line of a high-resolution PROFILE spectrum (TOF, Orbitrap, FT-ICR). The spacing of its points grows with m/z, so a gap is judged against the
 //! points around it, never against one step for the whole spectrum. Reference: `hr_peaks` and `hr_zeros` of `mzlab/peaks.py` (`tests/specpeaks_parity.rs`).
 
+use crate::hrstep::Own;
 use crate::specpeaks::order_by_f64;
 
 /// The spacing of the points is at most this share of m/z: points further apart are single ones, not a peak.
@@ -16,8 +17,12 @@ pub(crate) struct Top {
 /// The spacings read around a gap are those of points no further than this share of m/z: beyond it the spacing is another one.
 const NEAR: f64 = 0.02;
 
-/// The step around the points `i - 1` and `i`: the shortest of the three spacings before and after, never below `step`.
-fn local(mz: &[f64], i: usize, step: f64) -> f64 {
+/// The step around the points `i - 1` and `i`: that of the scans of a mean (`Made::own`), or the shortest of the three spacings before and after, never
+/// below `step`.
+fn local(mz: &[f64], i: usize, step: f64, made: Made) -> f64 {
+    if let Some(s) = made.own.and_then(|own| own.at(mz[i])) {
+        return s.max(step);
+    }
     let around = i.saturating_sub(3).max(1)..=(i + 3).min(mz.len() - 1);
     let near = |j: &usize| {
         *j != i && mz[*j] - mz[i] <= NEAR * mz[i] && mz[i - 1] - mz[*j - 1] <= NEAR * mz[i]
@@ -25,14 +30,27 @@ fn local(mz: &[f64], i: usize, step: f64) -> f64 {
     let shortest = around
         .filter(near)
         .map(|j| mz[j] - mz[j - 1])
-        .fold(f64::INFINITY, f64::min);
-    shortest.min(WIDEST * mz[i]).max(step)
+        .fold(WIDEST * mz[i], f64::min);
+    shortest.max(step)
 }
 
-/// Do the points `i - 1` and `i` follow each other, with no point left out between them? `ppm`: how far the points of one ion may lie from one another in
-/// a sum of scans (0 for one scan).
-pub(crate) fn next_to(mz: &[f64], i: usize, step: f64, ppm: f64) -> bool {
-    mz[i] - mz[i - 1] <= (1.5 * local(mz, i, step)).max(1e-6 * ppm * mz[i])
+/// Do the points `i - 1` and `i` follow each other, with no point left out between them?
+pub(crate) fn next_to(mz: &[f64], i: usize, step: f64, made: Made) -> bool {
+    mz[i] - mz[i - 1] <= (1.5 * local(mz, i, step, made)).max(1e-6 * made.ppm * mz[i])
+}
+
+/// The points that count: all of them, or in a mean of scans those that are no teeth (under half of the points of the others beside them).
+pub(crate) fn kept(mz: &[f64], y: &[f64], made: Made) -> Vec<usize> {
+    let Some(own) = made.own else {
+        return (0..mz.len()).collect();
+    };
+    let closed = own.closed(mz, y);
+    let whole = |i: &usize| y[*i] >= 0.5 * closed[*i];
+    (0..mz.len()).filter(whole).collect()
+}
+
+pub(crate) fn pick(mz: &[f64], y: &[f64], at: &[usize]) -> (Vec<f64>, Vec<f64>) {
+    at.iter().map(|&i| (mz[i], y[i])).unzip()
 }
 
 /// The highest intensity within half of `ppm` on each side: points of scans that moved a little from one another alternate in their mean, and those
@@ -51,19 +69,27 @@ fn envelope(mz: &[f64], y: &[f64], ppm: f64) -> Vec<f64> {
         .collect()
 }
 
-/// What the spectrum is made of: the values of `scans` scans over `scans` (1 for a sum too), whose points lie up to `ppm` from one another (0 for one scan).
+/// What the spectrum is made of: the values of `scans` scans over `scans` (1 for a sum too), whose points lie up to `ppm` from one another (0 for one scan),
+/// and the step of one of them.
 #[derive(Clone, Copy)]
-pub struct Made {
+pub struct Made<'a> {
     pub scans: usize,
     pub ppm: f64,
+    pub own: Option<&'a Own>,
 }
 
-impl Made {
+impl<'a> Made<'a> {
     /// `scans` scans, their mean or their `sum`.
-    pub fn of(hr: &crate::iteminfo::HrProfile, scans: usize, sum: bool) -> Made {
+    pub fn of(
+        hr: &crate::iteminfo::HrProfile,
+        scans: usize,
+        sum: bool,
+        own: Option<&'a Own>,
+    ) -> Self {
         Made {
             scans: if sum { 1 } else { scans.max(1) },
             ppm: if scans > 1 { hr.ppm } else { 0.0 },
+            own: own.filter(|_| scans > 1),
         }
     }
 }
@@ -72,7 +98,11 @@ impl Made {
 /// narrower than `made.ppm` do not count, nor, in detector counts, those no deeper than three sigma of their noise). m/z = the mean of the points above half height, weighted by them; height = the highest point.
 pub(crate) fn tops(mz: &[f64], y: &[f64], made: Made, joined: impl Fn(usize) -> bool) -> Vec<Top> {
     let mut out = Vec::new();
-    let e = envelope(mz, y, made.ppm);
+    let mut e = envelope(mz, y, made.ppm);
+    if let Some(own) = made.own {
+        let closed = own.closed(mz, y);
+        e.iter_mut().zip(closed).for_each(|(e, c)| *e = e.max(c));
+    }
     let n = made.scans as f64;
     // the sum of the scans is made of whole numbers: counts, whose noise is known
     let counts = y
@@ -126,7 +156,8 @@ pub fn hr_peaks(
     min_rel: f64,
 ) -> (Vec<f64>, Vec<f64>) {
     let least = min_rel * y.iter().copied().fold(0.0, f64::max);
-    let all = tops(mz, y, made, |i| next_to(mz, i, step, made.ppm));
+    let (mz, y) = &pick(mz, y, &kept(mz, y, made));
+    let all = tops(mz, y, made, |i| next_to(mz, i, step, made));
     all.iter()
         .filter(|t| t.y >= least)
         .map(|t| (t.mz, t.y))
@@ -135,12 +166,13 @@ pub fn hr_peaks(
 
 /// The points with the zeros that the converter left out put back next to each gap (`specpeaks::pad_zeros` with the local step).
 pub fn hr_zeros(mz: &[f64], y: &[f64], step: f64, made: Made) -> (Vec<f64>, Vec<f64>) {
+    let (mz, y) = &pick(mz, y, &kept(mz, y, made));
     if mz.len() < 2 {
         return crate::specpeaks::pad_zeros(mz, y, step);
     }
-    let (mut om, mut oy) = (mz.to_vec(), y.to_vec());
-    for i in (1..mz.len()).filter(|&i| !next_to(mz, i, step, made.ppm)) {
-        let s = local(mz, i, step);
+    let (mut om, mut oy) = (mz.clone(), y.clone());
+    for i in (1..mz.len()).filter(|&i| !next_to(mz, i, step, made)) {
+        let s = local(mz, i, step, made);
         om.extend([mz[i - 1] + s, mz[i] - s]);
     }
     oy.resize(om.len(), 0.0);
