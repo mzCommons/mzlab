@@ -105,18 +105,6 @@
     ],
     "seen": 1798076806
   },
-  "PLAIN-NOTES-ENGINE": {
-    "branch": "claude/plain-notes-engine",
-    "created": 1798076963,
-    "expires": 1798080563,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/hr/series.md",
-      "tests/golden/attributio/esportazione/pubblicazione.json"
-    ],
-    "seen": 1798076963
-  },
   "RAW-OPEN-WAITS": {
     "branch": "claude/raw-open-waits-1798075632",
     "checkout": "b667b20f157744e29a7fd9f4b9314a94",
