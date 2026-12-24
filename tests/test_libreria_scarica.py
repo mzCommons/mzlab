@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 
 def run(code):
-    full = (f"globalThis.CARTELLA=require({str(WEB / 'libreria-cartella.js')!r});const S=require({str(WEB / 'libreria-scarica.js')!r});"
+    full = (f"globalThis.CARTELLA=require({str(WEB / 'libreria-cartella.js')!r});globalThis.LIBNET=require({str(WEB / 'libreria-rete.js')!r});LIBNET.SET.waits.fill(1);const S=require({str(WEB / 'libreria-scarica.js')!r});"
             "const crypto=require('crypto');const hex=u=>crypto.createHash('sha256').update(u).digest('hex');"
             f"(async()=>{{{code}}})().then(r=>console.log(JSON.stringify(r)))")
     return json.loads(subprocess.run(["node", "-e", full], check=True, capture_output=True, encoding="utf-8").stdout)
@@ -36,7 +36,7 @@ const pk = mk(7, "2026.03"), dir = dirMem(), sv = server(pk), ev = [];
 await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", onProgress: e => ev.push(e.piece), fetchFn: sv.fetchFn });
 const side = JSON.parse(new TextDecoder().decode(dir.files[".mzlab/massbank-pos.mzlib.pkg.json"]));
 return { same: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.sha256, ev, side, keys: Object.keys(dir.files).sort() };""")
-    assert r["same"] and r["ev"] == [1, 2, 3] and r["keys"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
+    assert r["same"] and r["ev"] == [0, 1, 2, 3] and r["keys"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
     assert r["side"]["version"] == "2026.03" and r["side"]["size"] == 2500 and r["side"]["info"] == {"n": 7, "pos": 7, "neg": 0, "dropped": 0, "peaks": 70, "date": 5}
 
 
@@ -60,7 +60,7 @@ const kept = Object.keys(dir.files).sort(); up = true;
 await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", fetchFn: sv.fetchFn });
 return { e1, kept, hits: sv.hits, installed: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.sha256, left: Object.keys(dir.files).sort() };""")
     assert r["e1"] == "lib.dl.err.offline" and r["kept"] == [".mzlab/massbank-pos.000.piece", ".mzlab/massbank-pos.001.piece"]
-    assert r["hits"]["massbank-pos/000.bin"] == 1 and r["hits"]["massbank-pos/001.bin"] == 1 and r["hits"]["massbank-pos/002.bin"] == 2
+    assert r["hits"]["massbank-pos/000.bin"] == 1 and r["hits"]["massbank-pos/001.bin"] == 1 and r["hits"]["massbank-pos/002.bin"] == 6
     assert r["installed"] and r["left"] == [".mzlab/massbank-pos.mzlib.pkg.json", "massbank-pos.mzlib"]
 
 

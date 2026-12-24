@@ -245,6 +245,7 @@
     "../../mzlab/web/an-util.js",
     "../../mzlab/web/browser.js",
     "../../mzlab/web/libreria-cartella.js",
+    "../../mzlab/web/libreria-rete.js",
     "../../mzlab/web/libreria-scarica.js",
     "../../mzlab/web/telefono-scheda.js",
     "../../TP_Mine/js/19_tpmine_base.js",

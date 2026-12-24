@@ -15,7 +15,7 @@ export function mount(box, o) {
     go.disabled = true; st.textContent = "";
     let off = null;
     try {
-      if (T.event) off = await T.event.listen("lib-progress", (/** @type {{ payload: any }} */ ev) => { st.textContent = t("lib.zip.step", { id: ev.payload.id, i: ev.payload.piece, n: ev.payload.pieces }); });
+      if (T.event) off = await T.event.listen("lib-progress", (/** @type {{ payload: any }} */ ev) => { const p = ev.payload; st.textContent = p.phase ? `${p.id}: ${t(p.phase === "unpack" ? "lib.avail.unpack" : "lib.avail.index")}` : t("lib.zip.step", { id: p.id, i: p.piece, n: p.pieces }); });
       const j = JSON.parse(await T.invoke("lib_install_zip"));
       if (j.status === "error") st.textContent = o.errText(j.error_key, { detail: j.detail });
       else if (j.cancelled) st.textContent = "";
