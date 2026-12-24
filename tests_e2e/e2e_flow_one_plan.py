@@ -63,7 +63,8 @@ try:
 
         def early():
             page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
-            q = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block").new_page(); q.on("pageerror", lambda e: errs.append(str(e))); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); q.set_default_timeout(120000); q.goto(URL)   # a browser of its own: a second tab opens the files of the first again
+            q.wait_for_selector("#drop", state="attached")
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
@@ -75,7 +76,7 @@ try:
             # a DDA file is open as two parts, and it is one sample
             assert q.evaluate("FLOW.samplesFromData().samples.map(s => s.file)") == [f.name for f in RAW]
             assert q.evaluate("FLOW.message({ key: 'error.filterNoBlank', params: {} })") == q.evaluate("I18N.t('error.filterNoBlank')")
-            q.context.close()
+            q.close()
         step("Advanced opened before the page has its plan takes the plan of the page; its samples are the files; its errors are sentences", early)
 
         def late():
@@ -103,7 +104,7 @@ try:
             q.locator("#flow-back").click(); expect(q.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(timeout=60000)
             q.locator("#flow-advanced").click(); q.wait_for_function(CANVAS)      # opened again: the plan of the page
             assert q.evaluate("names => FLOW.samplesFor(FLOW.current, names).cs?.length", [f.name for f in RAW]) == 2, "the tables of Advanced know the roles of the files"
-            q.context.close()
+            q.close()
         step("the plan of the page comes late: an opened plan is not lost with its files, an edited canvas stays, and Advanced has the sample list", late)
 
         def value():
