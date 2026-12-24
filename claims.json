@@ -1,6 +1,7 @@
 {
   "ECOTOX-REMOVE-2": {
     "branch": "claude/ecotox-hazard",
+    "checkout": "92aa442a027347eeba37de007f349181",
     "created": 1798103330,
     "expires": 1798132130,
     "lease": 28800,
