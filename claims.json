@@ -96,6 +96,19 @@
     ],
     "seen": 1798074476
   },
+  "FLOW-SCHED-LOST": {
+    "branch": "claude/flow-sched-lost",
+    "created": 1798074861,
+    "expires": 1798082061,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-live.md",
+      "flow/lazy/flow-live.js",
+      "tests_e2e/e2e_flow_lr_template.py"
+    ],
+    "seen": 1798074861
+  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
