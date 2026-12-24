@@ -51,6 +51,7 @@
   },
   "TP-BASELINE": {
     "branch": "claude/tp-baseline-hazard-7766",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798087662,
     "expires": 1798102062,
     "lease": 14400,
