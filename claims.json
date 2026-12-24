@@ -1,6 +1,7 @@
 {
   "FILE-COLORS": {
     "branch": "claude/file-colors",
+    "checkout": "4f078c8af0b34affbb05f1e127c6a79d",
     "created": 1798078594,
     "expires": 1798092994,
     "lease": 14400,
