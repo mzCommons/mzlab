@@ -72,7 +72,6 @@ pub fn flow_methods(params_json: &str, run: &[u8]) -> std::result::Result<String
     mzlab_feat::methods::methods_text(&params, run).map_err(crate::js_err)
 }
 
-
 /// The CSV of `export.annotations` for `table` (the bytes of a `.mzfeat`); the upstream files are packed as `manifest` (JSON `[{"port","name","len"}]`) over the concatenated bytes `blob`.
 /// Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
