@@ -1,6 +1,7 @@
 {
   "FLOW-METHODS-SHEET-WEB": {
     "branch": "claude/flow-methods-table",
+    "checkout": "63735943a36744a7b2b6bc6411350219",
     "created": 1798090116,
     "expires": 1798097316,
     "lease": 7200,
