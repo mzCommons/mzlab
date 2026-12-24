@@ -56,26 +56,5 @@
       "tools/moduli/interp.toml"
     ],
     "seen": 1798093150
-  },
-  "TP-PARENT-PROFILE": {
-    "branch": "claude/flow-tp-profile",
-    "checkout": "0d2591163771463daa11d6fb181350ac",
-    "created": 1798093857,
-    "expires": 1798104657,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_digl.rs",
-      "crates/mzlab-cli/src/flow_generate.rs",
-      "crates/mzlab-cli/src/flow_generate_tests.rs",
-      "crates/mzlab-cli/src/flow_link.rs",
-      "crates/mzlab-feat-wasm/src/run_dig_js.rs",
-      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
-      "crates/mzlab-feat/src/parent.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs",
-      "docs/agenti/mzfeat-tp.md"
-    ],
-    "seen": 1798093857
   }
 }
