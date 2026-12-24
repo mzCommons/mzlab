@@ -114,7 +114,7 @@ def test_a_member_without_sha1_does_not_inherit_the_earlier_one(tmp_path):
     (tmp_path / "wasm-lettori" / "manifest.json").write_text(json.dumps({"thermo": {"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}))
     (thermo / "mzlab_lettori_wasm_bg.wasm").write_bytes(b"")
     (thermo / "mzlab_lettori_wasm.js").write_text("export default async () => {}; export const open_with_sha1 = (n, s, r, sums) => { globalThis.calls.push(sums); return 1; }; export const open = () => { globalThis.calls.push(null); return 1; }; export const close = () => {};")
-    r = esm(tmp_path, ["lettore-esterno.js", "carica-modulo.js"], """
+    r = esm(tmp_path, ["lettore-esterno.js", "told-traces.js", "carica-modulo.js"], """
       import { readFileSync } from "node:fs"; import { fileURLToPath } from "node:url";
       globalThis.fetch = async u => { const b = readFileSync(fileURLToPath(u)); return { json: async () => JSON.parse(b.toString()), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
       globalThis.calls = [];
@@ -169,7 +169,7 @@ def test_numpress_variant_looks_to_the_end_of_the_first_spectrum(tmp_path):
 
 
 def test_the_family_of_the_engine_modules_follows_the_member_names(tmp_path):
-    r = esm(tmp_path, ["lettore-esterno.js", "carica-modulo.js"], """
+    r = esm(tmp_path, ["lettore-esterno.js", "told-traces.js", "carica-modulo.js"], """
       const { famigliaEsterna: f } = await import("./lettore-esterno.js");
       console.log(JSON.stringify([f([]), f(["a.mzml"]), f(["A.MZML"]), f(["a.mzML", "b.mzML"]), f(["a.raw"]), f(["B.RAW"]), f(["a.mzML", "b.raw"]), f(["a.wiff", "a.wiff.scan"]), f(["a.wiff"]), f(["a.d/MSD2.MS"])]));
       process.exit(0);
