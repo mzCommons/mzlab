@@ -1,5 +1,5 @@
 """Flow template «Unit-resolution feature table» (flow/lazy/flow-names.js, id lrtable): two synthetic unit-resolution full-scan files (B_FullMass-t0, -t30) run in «This browser» and the CSV of
-the template equals the one written by `mzlab-cli flow run` on the same plan, byte for byte. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
+the template equals the one written by `mzlab-cli flow run` on the same plan, byte for byte, also when the engine worker is replaced before and once during the run (FLOW-SCHED-LOST). Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_lr_template.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -42,7 +42,9 @@ BUILD = """(names) => {
   return { plan: p, samples: sm.name };
 }"""
 RUN = """async ([plan, samplesName, samples]) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], on = e => ev.push(e.detail);
+  // FLOW-SCHED-LOST (#7781): the engine worker is replaced before the run (idle), and once more at the first job that runs (jobs in the pool): the live session gives the new scheduler its plan again
+  const S = document.querySelector('.flx-list').__flow, ev = [], fire = [1], on = e => { ev.push(e.detail); if (e.detail.stato === 'running' && fire.pop()) MZLAB_RUST.recycler.now(); };
+  MZLAB_RUST.recycler.now();
   S.plan.inputs = JSON.parse(JSON.stringify(plan.inputs)); S.plan.steps = JSON.parse(JSON.stringify(plan.steps));
   // as the sample-list editor does (FLOW.samplesSet): the text and its SHA-256 on the input, so the live session that started with the template sees a new list
   await FLOW.samplesSet(S, S.plan.inputs.find(i => i.name === samplesName), JSON.parse(samples));
