@@ -81,35 +81,6 @@
     ],
     "seen": 1798070755
   },
-  "FLOW-METHODS-SHEET": {
-    "branch": "claude/flow-methods-sheet-7761",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798070367,
-    "expires": 1798099167,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/flow.rs",
-      "crates/mzlab-cli/src/flow_methods.rs",
-      "crates/mzlab-cli/src/flow_report.rs",
-      "crates/mzlab-cli/src/flow_report_libraries.rs",
-      "crates/mzlab-cli/src/flow_report_tests.rs",
-      "crates/mzlab-core/src/isofit_table.rs",
-      "crates/mzlab-core/src/isofit_xlsx.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/xlsx.rs",
-      "crates/mzlab-feat-wasm/src/run_tab.rs",
-      "crates/mzlab-feat/src/methods/mod.rs",
-      "crates/mzlab-feat/src/methods/sheets.rs",
-      "crates/mzlab-feat/src/methods/sheets_tests.rs",
-      "docs/agenti/index/methods-sheet.md",
-      "docs/agenti/isotope-fit.md",
-      "docs/agenti/methods-sheet.md",
-      "tools/api_byte_ammesse.txt"
-    ],
-    "seen": 1798070367
-  },
   "FLOW-TP-SMILES": {
     "branch": "claude/flow-tp-smiles-1798070000",
     "checkout": "6b2cb2163907475bb1137dd8138cb527",
