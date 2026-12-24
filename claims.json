@@ -19,6 +19,27 @@
     ],
     "seen": 1798154661
   },
+  "TP-ROWS-ONE-OPEN": {
+    "branch": "claude/interp-rows-one-open",
+    "created": 1798155104,
+    "expires": 1798183904,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/export_inclusion_tp.rs",
+      "crates/mzlab-feat/src/flow_pillars.rs",
+      "crates/mzlab-feat/src/flow_scheme.rs",
+      "crates/mzlab-feat/src/interp/refilter.rs",
+      "crates/mzlab-feat/src/interp/reposition.rs",
+      "crates/mzlab-feat/src/interp/store.rs",
+      "crates/mzlab-feat/src/interp_read.rs",
+      "crates/mzlab-feat/src/network/run.rs",
+      "crates/mzlab-feat/tests/interp_reposition.rs",
+      "docs/agenti/interp.md",
+      "docs/agenti/measurements-rust.md"
+    ],
+    "seen": 1798155104
+  },
   "WIFF-READ-FAST": {
     "branch": "claude/project-thread-5m5cx0",
     "checkout": "1c86e5cdb45d45a59e38063543a48bc9",
