@@ -10,5 +10,22 @@
       "flow/lazy/flow-button.js"
     ],
     "seen": 1798090714
+  },
+  "TP-PACKAGE-SHEETS": {
+    "branch": "claude/tp-package-sheets-7768",
+    "created": 1798090975,
+    "expires": 1798105375,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_report.rs",
+      "crates/mzlab-cli/src/flow_report_tests.rs",
+      "crates/mzlab-feat/src/methods/mod.rs",
+      "crates/mzlab-feat/src/methods/results.rs",
+      "crates/mzlab-feat/src/methods/results_tests.rs",
+      "crates/mzlab-feat/src/methods/sheets.rs",
+      "docs/agenti/methods-sheet.md"
+    ],
+    "seen": 1798090975
   }
 }
