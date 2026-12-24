@@ -10,8 +10,8 @@ use mzlab_ops::run::feat::run::meta::job_layers_text;
 
 pub(super) const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"s_t000.mzML","type":"raw"},{"name":"s_t010.mzML","type":"raw"},{"name":"s_t030.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:s_t000.mzML","file:s_t010.mzML","file:s_t030.mzML"]}},
-{"id":"detb","step":"features.detect@1","in":{"index":["idx.index"]},"params":{"min_points":3,"min_height":5000}},
-{"id":"deta","step":"features.detect@1","preset":"hr","in":{"index":["idx.index"]}},
+{"id":"detb","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"min_points":3,"min_height":5000}},
+{"id":"deta","step":"features.detect@3","preset":"hr","in":{"index":["idx.index"]}},
 {"id":"alia","step":"features.align@1","in":{"peaks":["deta.peaks"]}},
 {"id":"alib","step":"features.align@1","in":{"peaks":["detb.peaks"]},"params":{"rt_gap":0.05}},
 {"id":"gapa","step":"features.gapfill@1","in":{"table":"alia.table","index":["idx.index"]}}]}"#;
