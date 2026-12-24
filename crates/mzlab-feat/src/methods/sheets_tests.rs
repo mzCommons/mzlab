@@ -199,6 +199,9 @@ fn the_json_has_the_cells_of_the_workbook() {
             assert_eq!(cells, b.iter().map(as_text).collect::<Vec<_>>());
         }
     }
-    assert!(text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#), "{text}");
+    assert!(
+        text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#),
+        "{text}"
+    );
     assert!(methods_tables(b"{}", None, None).is_err());
 }

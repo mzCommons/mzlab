@@ -215,7 +215,10 @@ fn flow_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) 
             body,
         )),
         // the methods sheets of a run (flow-button-methods.js): the packed `report.json` and `samples.json`, as `op=sheet` (the workbook) or `op=tables` (JSON)
-        "methods" => raw(crate::flow_methods::sheets(&decode(q.get("op").unwrap_or(&"")), body)),
+        "methods" => raw(crate::flow_methods::sheets(
+            &decode(q.get("op").unwrap_or(&"")),
+            body,
+        )),
         "library-revision" => {
             raw(mzlab_feat::flow_reports::search::revise_packed(body).map(String::into_bytes))
         }

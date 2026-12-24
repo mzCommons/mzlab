@@ -182,7 +182,10 @@ fn the_sheet_of_a_run_folder_is_the_workbook_of_the_engine() {
     // the same sheets as JSON, on stdout
     let o = run(&["flow", "report", w, "--tables"]);
     let want = mzlab_feat::methods::sheets::methods_tables(text.as_bytes(), None, reg).unwrap();
-    assert_eq!((o.code, String::from_utf8(o.stdout).unwrap()), (0, want + "\n"));
+    assert_eq!(
+        (o.code, String::from_utf8(o.stdout).unwrap()),
+        (0, want + "\n")
+    );
     // the record of a real run names steps of this registry, so every parameter row knows where its value comes from
     let sheets = mzlab_feat::methods::sheets::methods_sheets(text.as_bytes(), None, reg).unwrap();
     let sources: Vec<String> = sheets[0]
