@@ -52,7 +52,7 @@ def look_few(pg):
         assert "Below the gates (1)" in pg.inner_text("#lw-tab-id"), pg.inner_text("#lw-tab-id")
         assert "Does not pass" in pg.inner_text("#lw-list"), pg.inner_text("#lw-list")
         assert "shared peaks" in pg.inner_text("#lw-list"), pg.inner_text("#lw-list")
-        assert "only a tentative candidate" in pg.inner_text("#lw-detail"), pg.inner_text("#lw-detail")
+        assert "Below the gates of L2a" in pg.inner_text("#lw-detail"), pg.inner_text("#lw-detail")
     step("the table is «Below the gates (1)» with the failing gates under the row and a note in the detail", table)
     def overflow():
         for name, (w, h) in {"desktop": (1440, 900), "tablet-land": (1180, 820), "tablet-port": (820, 1180)}.items():
