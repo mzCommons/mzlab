@@ -1,6 +1,7 @@
 {
   "MAP-XIC-FIREFOX": {
     "branch": "claude/map-xic-firefox-1798135059",
+    "checkout": "48b55084dd22496fadd0ec9eecce66bd",
     "created": 1798135075,
     "expires": 1798149475,
     "lease": 14400,
