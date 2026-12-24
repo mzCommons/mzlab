@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib_flow import add_step, choose_table_during_refresh, more
+from lib_flow import LISTS, add_step, choose_table_during_refresh, more, place_step
 from lib import free_port, wait_for_js; PORT = free_port()
 CEILING = 8          # tab + four steps + export (+ slack for one correction); a flow that needs more is a regression
 ADMIN = 5            # clicks on the logo that show the tab, once per browser
@@ -194,22 +194,22 @@ try:
             assert pg.locator(".fl-insp button:has-text('Remove step')").count() == 0 and "cannot remove" not in pg.inner_text(".fl-insp") and "part of the base" not in pg.inner_text(".fl-insp")
         step("canvas: the inspector explains the step; the base cannot be removed", inspector)
         def needs_and_fix():
-            add_step(pg, "Regulatory lists")
-            wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
+            add_step(pg, "Regulatory lists", {"lists": LISTS})      # its own file: a card for the step and one for the list, the spectral library stays as it is
+            wait_for_js(pg, "document.querySelectorAll('.fln').length === 14")
             pg.click('.fln:has-text("Regulatory lists")')
             assert pg.locator(".fln.sel .fln-chip").count() == 0, "a step that can run says nothing"
-            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
+            pg.click('.fl-insp button:has-text("Remove step")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
             assert "Removed" in pg.inner_text("#flx-live")
-            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
-            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
-            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
-            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")
-            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
+            pg.click('#flx-live button:has-text("Undo")'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 14")
+            pg.click('button[aria-label="Redo undone change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 13")
+            pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 14")
+            pg.keyboard.press("Control+z"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 12")      # the step and its file came together
+            pg.keyboard.press("Control+y"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 14 && !document.querySelector('button[aria-label=\"Redo undone change\"]').disabled")
             choose_table_during_refresh(pg)
-            add_step(pg, "Confidence level"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
+            place_step(pg, "annot.level"); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
             pg.click('.fln:has-text("Confidence level")')
             assert "Needs input" in pg.inner_text(".fln.sel") and pg.locator(".fl-needs li").count() == 1, pg.inner_text(".fl-insp")
-            pg.click('.fl-fix:has-text("Match to library")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 0")
+            pg.click('.fl-fix:has-text("Match table rows to library")'); wait_for_js(pg, "document.querySelectorAll('.fl-needs li').length === 0")
             assert "Remove" in pg.inner_text(".fl-insp")
             # the fix is one change: Undo brings the need back, and the next step reads it in Issues
             pg.click('button[aria-label="Undo last change"]'); wait_for_js(pg, "document.querySelectorAll('.fln').length === 7")
@@ -219,7 +219,7 @@ try:
             wait_for_js(pg, "document.querySelectorAll('.flx-issues li').length === 1")
             assert "Issues (1)" in pg.inner_text(".flx-issues h3")
             pg.click('.flx-issues li button:has-text("Show")'); wait_for_js(pg, "document.querySelector('.fln.sel')")
-            pg.click('.flx-issues button:has-text("Add “Match to library”")'); wait_for_js(pg, "document.querySelectorAll('.flx-issues li').length === 0")
+            pg.click('.flx-issues button:has-text("Add “Match table rows to library”")'); wait_for_js(pg, "document.querySelectorAll('.flx-issues li').length === 0")
             assert pg.locator(".flx-issues").is_hidden(), "no needs: the Issues box is not shown"
             pg.click('.fln:has-text("Find features")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Find features'")
             for m in pg.locator('.fl-insp summary:has-text("More")').all(): m.click()
@@ -241,7 +241,7 @@ try:
             wait_for_js(pg, "document.querySelectorAll('.fln').length > 0")
             assert pg.locator(".fln.fl-new").count() == 0
             assert pg.get_attribute('.fln:has-text("Import data")', "aria-current") == "true"
-            add = '.fl-add[data-add="identify"]'; pg.click(add); assert pg.get_attribute(add, "aria-haspopup") == "menu" and pg.get_attribute(add, "aria-expanded") == "true"
+            add = '.fl-add[data-add="identify"]'; pg.click(add); assert pg.get_attribute(add, "aria-haspopup") == "dialog" and pg.get_attribute(add, "aria-expanded") == "true"
             pg.keyboard.press("Escape"); assert pg.get_attribute(add, "aria-expanded") == "false" and pg.evaluate("document.activeElement.dataset.add") == "identify"
             assert pg.get_attribute(".flx-tpl", "role") == "dialog"
         step("canvas: menus say they are open, the template card is a dialog, a redraw does not replay the entrance", menus_and_redraw)
@@ -265,7 +265,6 @@ try:
         step("results: a table chosen from disk opens under the canvas as a real table, readable by keyboard and closable", results_from_disk)
         def identification_views():
             # JSON results of the identification steps become tables; an MGF file gets a list, a stick chart and its peak table
-            add_step(pg, "Match to a spectral library"); add_step(pg, "Confidence level")
             pg.click('.fln:has-text("Match table rows to library")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Match table rows to library'")
             hits = b'{"format":"candidates/1","hits":[{"query":"q1","name":"Caffeine","formula":"C8H10N4O2","score":0.9123,"shared":5,"mass_ppm":1.2,"source":"lib","algorithm":"cosine"}]}'
             pg.set_input_files('.fl-insp input[type=file][accept]', files=[{"name": "hits.json", "mimeType": "application/json", "buffer": hits}])
@@ -443,7 +442,7 @@ try:
         step("results: an MGF file lists its spectra, draws one as sticks and gives its peak table", mgf_view)
         def tabui_views():
             # the products table with its conditions (bars + data table), and the reactivity of the parent as a table of atoms
-            add_step(pg, "Transformation products"); add_step(pg, "Where it reacts")
+            for sid in ("tp.generate", "tp.link", "structure.reactivity"): place_step(pg, sid)
             pg.click('.fln:has-text("Link product spectra")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Link product spectra'")
             tp = b'{"schema":"tptab/1","times":[0,30],"rows":[{"row":1,"id":7,"mz":200.1,"rt":4.5,"status":0,"kinship":3,"via":1,"n_det":4,"max_area":1500,"tmax":30,"in_t0":false,"in_blank":false},{"row":2,"id":8,"mz":216.1,"rt":5.1,"status":0,"kinship":2,"via":1,"n_det":3,"max_area":800,"tmax":30,"in_t0":false,"in_blank":false}],"groups":{"format":"groups/1","conditions":[{"id":"O2","parent":{"k":0.05,"half_life":13.9,"remaining":0.2}},{"id":"N2","parent":{}}],"rows":[{"row":1,"tp_name":"TP 7","mz":200.1,"rt":4.5,"neutral_formula":"C8H9","cond":[{"present":true,"area":900,"ratio_ref":1},{"present":false,"area":0}]},{"row":2,"tp_name":"TP 8","mz":216.1,"rt":5.1,"neutral_formula":"C8H9O","cond":[{"present":true,"area":300,"ratio_ref":1},{"present":true,"area":120}]}],"sets":[{"conditions":["O2"],"rows":[1]},{"conditions":["O2","N2"],"rows":[2]}]}}'
             pg.set_input_files('.fl-insp input[type=file]', files=[{"name": "tp.json", "mimeType": "application/json", "buffer": tp}])

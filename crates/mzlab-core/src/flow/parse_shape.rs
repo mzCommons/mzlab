@@ -15,7 +15,16 @@ const ROOT: &[&str] = &[
     "final_table",
 ];
 const INPUT: &[&str] = &["name", "sha256", "bytes", "type", "facets"];
-const STEP: &[&str] = &["id", "step", "algorithm", "preset", "label", "in", "params"];
+const STEP: &[&str] = &[
+    "id",
+    "step",
+    "algorithm",
+    "preset",
+    "label",
+    "in",
+    "params",
+    "user",
+];
 
 fn shape(path: &str, expected: &str) -> Error {
     Error::new("err.flow.shape")
@@ -64,6 +73,14 @@ fn step(v: &Value, path: &str) -> Result<()> {
         match k.as_str() {
             "id" | "step" | "algorithm" | "preset" | "label" => text(x, &at)?,
             "params" if !matches!(x, Value::Obj(_)) => return Err(shape(&at, "object")),
+            "user" => {
+                let Value::Arr(names) = x else {
+                    return Err(shape(&at, "array"));
+                };
+                for (i, n) in names.iter().enumerate() {
+                    text(n, &format!("{at}[{i}]"))?;
+                }
+            }
             "in" => {
                 let Value::Obj(ports) = x else {
                     return Err(shape(&at, "object"));

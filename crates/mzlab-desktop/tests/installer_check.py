@@ -7,7 +7,8 @@ PATH: the NSIS `.exe` (Windows, per-user, silent), the `.dmg` (macOS, copied to 
 Without --old the last published release is downloaded (public files of github.com/mzCommons/mzlab, names of tools/note_release.py).
 Gates: both versions start and draw a file (e2e_smoke.py's report); the settings file and the window size written before the update are used after it;
 a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows a
-program that already owned `.raw` keeps it after install, update and uninstall. Not proved here: SmartScreen, Gatekeeper, a PC without WebView2.
+program that already owned `.raw` keeps it after install, update and uninstall; on a Mac the signature covers the whole app (else a downloaded copy is
+called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
 It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
 import json
@@ -23,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
+from e2e_selfupdate import unsealed  # noqa: E402
 from e2e_smoke import IDENT, RESTORED, binary, check_recent, write_lr  # noqa: E402
 from note_release import nomi  # noqa: E402
 
@@ -183,6 +185,8 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     app = install(new)
     if not app.is_file():
         return fails + [f"the installer left no {app}"]
+    if MAC and (why := unsealed(app.parents[2])):
+        fails.append(f"macOS would call a downloaded copy damaged: {why}")
     owner("after the install")
     state, f = start("new version", app, lr, home, report, timeout)
     fails += f

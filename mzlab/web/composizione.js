@@ -135,7 +135,7 @@ const COMP = (() => {
   // ---------------------------------------------------------------- «Albero MSn» (WP-H4): the fragmentation paths of an MSn file (server: mzlab/chem/msntree.py, /api/msntree)
   async function tree(k, formula) {
     const f = E.files[k], ph = (/** @type {any} */ x) => String(x && x.file).split("#")[0], dda = !formula && E.files.some(x => x && x.dda && ph(x) === ph(f));
-    big(I18N.t("tree.title"), `${dda ? '<div id="mt-tabs"></div><div id="mt-pexp" role="tabpanel" aria-labelledby="mt-texp"></div><div id="mt-ptree" role="tabpanel" aria-labelledby="mt-ttree" hidden>' : "<div>"}<div class="muted sm" style="margin-bottom:6px">${I18N.t("tree.note")}</div>
+    big(I18N.t("tree.title") + (f && f.label ? ": " + f.label : ""), `${dda ? '<div id="mt-tabs"></div><div id="mt-pexp" role="tabpanel" aria-labelledby="mt-texp"></div><div id="mt-ptree" role="tabpanel" aria-labelledby="mt-ttree" hidden>' : "<div>"}<div class="muted sm" style="margin-bottom:6px">${I18N.t("tree.note")}</div>
       <div class="cmp-grid"><label>${I18N.t("tree.formula")} <input id="mt-f" value="${EH(formula || "")}" placeholder="${I18N.t("tree.formula.ph")}" style="width:200px"></label>
         <button id="mt-go" type="button" class="go">${I18N.t("comp.go")}</button></div><div id="mt-out" style="margin-top:8px"></div></div>`, () => {
       const go = async () => {

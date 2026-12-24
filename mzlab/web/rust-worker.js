@@ -292,7 +292,7 @@ async function lrIndexOwn(m) {
   const ad = !m.cen && await nativo.adopt(m.name); if (ad) return lrIndexOpened(m, ad, performance.now(), true);      // built while the «Choose samples» dialog was open (rust-index-ahead.js): moved to its name now, neither read nor built again
   const f = await fileOf(m.name), t0 = performance.now(), job = await nativo.lateJob(await nativo.indexJob(m.name), ISOLATED), part = m.name + ".mzidx.part", partCen = job && m.cen ? m.name + ".cen.mzidx.part" : undefined;
   if (CANCELLED.has(m.name)) throw cancelled(); if (job) nativo.ahead.atOpen++;
-  const onProgress = p => { if (p.rows) nativo.early.table(m.name, f, p.rows); nativo.early.tell(m.name, m.id, p); postMessage({ op: "progress", id: m.id, frac: p.frac, phase: p.phase, done: p.done, total: p.total, wait: p.wait, early_tic: p.early_tic }, p.early_tic?.apex ? [p.early_tic.apex.buf, p.early_tic.apex.child].filter(Boolean) : []); };      // wait: the pool has no free worker yet
+  let unread = /** @type {(() => void) | null} */ (null); const onProgress = p => { if (!unread && p.phase === "scans") unread = nativo.openAhead(job); if (p.rows) nativo.early.table(m.name, f, p.rows); nativo.early.tell(m.name, m.id, p); postMessage({ op: "progress", id: m.id, frac: p.frac, phase: p.phase, done: p.done, total: p.total, wait: p.wait, early_tic: p.early_tic }, p.early_tic?.apex ? [p.early_tic.apex.buf, p.early_tic.apex.child].filter(Boolean) : []); };      // wait: the pool has no free worker yet
   const early_tic = earlyTicOf(job);
   if (early_tic) onProgress({ frac: 0.05, phase: "scan", done: 0, total: early_tic.rt.length, early_tic });
   // a large mzML without shared memory is indexed by the builder alone: the page says that parallel indexing is off (capacita.js)
@@ -302,7 +302,7 @@ async function lrIndexOwn(m) {
   if (partCen) {                                                                // the centroid index of a profile sample, made in the same decoding; for a sample of centroids the builder wrote nothing
     if (res.ok && res.stats && res.stats.cen) await ARCH.promote("idx", partCen, m.name + ".cen.mzidx"); else await ARCH.remove("idx", partCen);
   }
-  if (!res.ok) {                                                                // the true cause reaches the page: the error of the builder (a key), else its text
+  if (!res.ok) { unread?.();                                                                // the true cause reaches the page: the error of the builder (a key), else its text
     if (res.reason === "cancelled") { nativo.early.drop(m.name); safe(() => Promise.all([part, part.replace(/\.part$/, ".sp.part"), ...(partCen ? [partCen] : [])].map(n => ARCH.removeHeld("idx", n)))); throw cancelled(); }      // the stopped builder still holds these files for a moment
     await ARCH.remove("idx", part);
     let key = ""; try { key = JSON.parse(res.text).error_key || ""; } catch (_) { /* not JSON */ }

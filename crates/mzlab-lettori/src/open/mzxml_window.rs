@@ -47,7 +47,7 @@ impl Window {
 
 /// `(TIC, base peak intensity)` of the scan whose bytes are `byte`, as its spectrum would give them (a 32-bit file's values are `f32`), without building the spectrum.
 pub(super) fn peak_sums(byte: &[u8], limits: &Limits) -> Result<(f64, f64)> {
-    let text = String::from_utf8_lossy(byte);
+    let text = scan::text(byte);
     let t = scan::head(&text, CAP)?;
     let Some((g, corpo)) = t.peaks else {
         return Ok((0.0, 0.0));

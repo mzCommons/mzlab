@@ -440,6 +440,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .unwrap_or("x.cdf")
         .to_string();
     let dim = m.dim;
+    let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
     let cdf = Cdf::open(&mut data, dim, limits)?;
     let testata = AndiHeader::read(&cdf, &mut data, limits)?;
@@ -461,7 +462,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         cut: 0,
         profilo: false,
         sim: false,
-        sha1: None,
+        sha1,
     };
     let scans = if l.cdf.find("mass_values").is_some() {
         l.scans()?

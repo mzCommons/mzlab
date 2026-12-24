@@ -7,4 +7,4 @@ Code: `crates/mzlab-core/src/agilent/lcmsd.rs` (settings of the signals), `reade
 - The high byte of the record flag is the number of the signal, not the polarity.
 - Polarity and ion source of a signal are in `ACQ.M/ACQ.MS`, plain text: `Signal Summary 2=ENeg` (APCI or ESI, positive or negative), else `Polarity 2=1`. In the files seen `Polarity` is only 0, positive; 1 as negative is the convention of the maker.
 - The model is `InstrumentType` of `MSACQINF.REG` (UTF-16 text after its length). Without it and without `Devices.xml` the instrument is the header string at 0xD0, a name the laboratory chose, cut short.
-- `dad1.uv` (UV spectra) is not read, and the method document says it.
+- The UV spectra (`dad1.uv`) and the detector traces (`.ch`) beside the signals go with each of them: `agilent-detectors.md`.

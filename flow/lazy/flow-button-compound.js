@@ -1,0 +1,274 @@
+// @ts-check
+// The page of one compound of the Flow results: it takes the place of the table and gives it back. What the row is and what changed from the molecule stay in view with the signal, the MS2,
+// the areas and the isotopes; the rest waits closed, and a part without data is not there. The numbers are the engine's (attrib/1, row_traces/2, iso-fit/1, rete/1, sites/1).
+(() => {
+  "use strict";
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
+  const { node, chem } = U;
+  const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
+  const NB = "\u00a0";
+  const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
+  /** @param {string} tag @param {string} cls @param {...(Node | string | null | false | undefined)} kids */
+  function el(tag, cls, ...kids) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.append(.../** @type {(Node | string)[]} */ (kids.filter(Boolean)));
+    return e;
+  }
+  const formula = (/** @type {string} */ text, tag = "span") => chem(node(tag), text, { formulas: [text] });
+
+  /** A button that copies one thing: the icon becomes a tick, and the box beside it says how it went. @param {string} name @param {() => Record<string, any>} parts what goes to the clipboard, by type @param {string} [text] for a button with words */
+  function copy(name, parts, text) {
+    const said = el("span", "flow-said"), b = U.button(text || "", async () => {
+      let ok = true;
+      try { await G.clipboardCopy(parts()); } catch (_) { ok = false; }
+      said.textContent = t(ok ? "copied" : "copyFailed");
+      b.dataset.done = ok ? "yes" : "no";
+      setTimeout(() => { said.textContent = ""; delete b.dataset.done; }, 1800);
+    });
+    said.setAttribute("role", "status");
+    if (!text) { b.className = "flow-copy"; b.title = name; b.setAttribute("aria-label", name); b.innerHTML = typeof AZIONI_ICONE === "undefined" ? "" : AZIONI_ICONE.svg("copy"); }
+    return el("span", "flow-copier", b, said);
+  }
+
+  /** The files of the row in the order of the series, each with its name on this page (its time, else its role or its file) and its colour in Data. @param {any} d */
+  function samples(d) {
+    const of = new Map((d.samples && JSON.parse(d.samples).samples || []).map((/** @type {any} */ s) => [s.file, s])), at = U.times(d.samples), times = new Map();
+    const list = d.order.map((/** @type {number} */ i) => {
+      const { file } = d.doc.files[i], s = of.get(file) || {}, time = at.of.get(file) ?? null, blank = /^(blank|dark)/i.test(s.kind || "");
+      const name = blank ? U.words.role(s.kind) : time != null ? time + NB + at.unit : file.replace(/\.[^.]+$/, "");
+      times.set(name, (times.get(name) || 0) + 1);
+      const open = U.evidence.find(file).file;
+      return { i, file, time: blank ? null : time, name, colour: open?.color || (typeof PAL === "undefined" ? "var(--accent)" : PAL[i % PAL.length]) };
+    });
+    const seen = new Map();       // the replicates of one time get a number
+    for (const s of list) if (times.get(s.name) > 1) { const n = (seen.get(s.name) || 0) + 1; seen.set(s.name, n); s.name += " (" + n + ")"; }
+    return list;
+  }
+  /** The mean area at each time. @param {any[]} files @param {any[]} cells @param {any[] | undefined} parent */
+  function series(files, cells, parent) {
+    const times = [...new Set(files.map(f => f.time).filter(v => v != null))], mean = (/** @type {any[]} */ of, /** @type {any[]} */ all) => of.reduce((sum, f) => sum + (all[f.i]?.area ?? 0), 0) / of.length;
+    return times.map(time => { const of = files.filter(f => f.time === time); return { time, area: mean(of, cells), parent: parent ? mean(of, parent) : null }; });
+  }
+  /** Rises, falls, or both: where the largest area of the series is. @param {{ area: number }[]} points */
+  function course(points) {
+    const areas = points.map(p => p.area), top = Math.max(...areas), at = areas.indexOf(top);
+    if (points.length < 2 || !(top > 0)) return "";
+    if (Math.min(...areas) > top * .8) return t("steady");
+    return t(at === 0 ? "falls" : at === areas.length - 1 ? "rises" : "both");
+  }
+
+  /** @param {string} name @param {(Node | string | null | false)[]} value @param {string} [tip] */
+  function fact(name, value, tip) {
+    const dt = el("dt", "", name === "m/z" ? el("i", "", name) : name);
+    if (tip) dt.title = tip;
+    return el("div", "", dt, el("dd", "", ...value));
+  }
+  /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
+  function facts(r, d, m) {
+    const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
+    const shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    return el("dl", "flow-facts",
+      r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
+      r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
+      product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
+      product && p.change && fact(t("reaction"), [p.change]),
+      r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
+      over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
+      d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
+  }
+  /** @param {string} title @param {(Node | null | false)[]} beside @param {...Node} body */
+  const part = (title, beside, ...body) => el("section", "", el("div", "flow-part", node("h3", title), ...beside), ...body);
+  /** The names of the colours of a figure. @param {[string, string | Node][]} items colour or class, name @param {string} [tip] */
+  const legend = (items, tip = "") => Object.assign(el("span", "flow-keys", ...items.map(([colour, name]) => { const i = el("i", colour.startsWith("key-") ? colour : ""); if (!i.className) i.style.background = colour; return el("span", "", i, name); })), { title: tip });
+  const picture = (/** @type {HTMLElement} */ box) => copy(t("copy", { what: t("figure") }), () => ({ "image/png": U.figures.png(/** @type {any} */ (box.querySelector("svg"))) }));
+
+  /** @param {number} part of the largest */
+  const bar = part => { const b = el("i", ""); b.style.width = (part || 0) * 100 + "%"; return el("td", "bar", b); };
+  /** The area of the row in each sample. @param {any} m @param {boolean} shares */
+  function areas(m, shares) {
+    const table = el("table", "flow-areas"), untimed = m.files.length > 2 && m.files.every((/** @type {any} */ s) => s.time == null), most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), el("th", "num", t("area")), shares && el("th", "num", t("share")), untimed && el("td", "")));
+    for (const th of head.querySelectorAll("th")) th.scope = "col";
+    if (shares) /** @type {HTMLElement} */ (head.children[2]).title = t("shareTip");
+    for (const s of m.files) {
+      const c = m.cells[s.i], area = c?.area ?? 0, key = el("i", ""), said = c?.state && !["detected", "absent"].includes(c.state) ? c.state.replace(/_/g, " ") : "", share = shares && !(said && !area) ? (area ? (area / m.parentTop * 100).toFixed(1) + "%" : "0") : "";
+      key.style.background = s.colour;
+      const tr = el("tr", "", el("td", "", key, s.name), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), untimed && bar(area / most));
+      tr.title = s.file;
+      if (area && area === most) tr.className = "most";
+      table.append(tr);
+      rows.push([s.name, String(area), share]);
+    }
+    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : [])], ...rows.map(r => shares ? r : r.slice(0, 2))].map(r => r.join("\t")).join("\n");
+    return part(t("areas"), [copy(t("copy", { what: t("table") }), () => ({ "text/plain": text() }))], table);
+  }
+  /** A closed part, when there is something in it. @param {HTMLElement} host @param {string} title @param {number} n @param {Node[]} body */
+  function more(host, title, n, body) {
+    if (!body.length) return;
+    host.append(el("details", "", el("summary", "", title, n ? el("small", "", String(n)) : null), ...body));
+    host.hidden = false;
+  }
+  const items = (/** @type {(Node | string)[][]} */ list) => el("ul", "", ...list.map(x => el("li", "", ...x)));
+
+  /** Isotopes of the proposed formula in the MS1 spectrum at the top of the peak (`iso-fit/1`). @param {HTMLElement} place @param {any} r @param {any} d @param {any} doc row_traces/2 */
+  async function isotopes(place, r, d, doc) {
+    const f = r.proposal?.formula;
+    if (!f || !doc.ms1?.mz.length) return;
+    await G.loadScript("iso-overlay.js");
+    const adduct = r.adduct || (doc.polarity < 0 ? "[M-H]-" : "[M+H]+");
+    const fit = JSON.parse(await G.ISOOVER.text(JSON.stringify({ mz: doc.ms1.mz, y: doc.ms1.y, formula: f, adduct, mode: "unit", scale: "mono", kind: "centroid", tol_da: d.digits > 1 ? .02 : .5 })));
+    if (!fit.sticks.some((/** @type {any} */ s) => s.found) || fit.sticks.length < 2) return;
+    const box = U.figures.fluid((/** @type {number} */ w) => U.figures.isotopes(w, 180, fit.sticks));
+    place.replaceWith(part(t("isotopes"), [legend([["key-seen", t("measured")], ["key-due", t("expected")]]), picture(box)], box));
+  }
+  /** The MS2 of the row, against the one of the molecule when the run compared them. @param {HTMLElement} place @param {any} r @param {any} d @param {any} doc */
+  async function fragments(place, r, d, doc) {
+    if (!doc.ms2?.mz.length) return false;
+    const { arc } = r.proposal || {}, other = arc?.ms2 && d.parent ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc.ms2 : null;
+    const shared = other ? { equal: arc.ms2.equal, shifted: arc.ms2.shifted, by: -arc.dm } : null, titles = [d.name(r).name, d.parent ? d.name(d.parent).name : ""].filter(Boolean);
+    const box = U.figures.fluid((/** @type {number} */ w) => U.figures.spectrum(w, other ? 300 : 240, doc.ms2, other, shared, d.digits > 1 ? 4 : 1, titles));
+    const keys = shared && legend([["key-seen", t("shared", { n: shared.equal.length })], ["key-moved", t("moved", { n: shared.shifted.length })]]);
+    const whole = part("MS²", [keys, picture(box)], box);
+    whole.className = "flow-ms2";
+    place.replaceWith(whole);
+    return true;
+  }
+  /** Where the molecule changed: only for a signal with an MS2 of its own that points at some atoms. @param {any} r @param {any} d */
+  function zone(r, d) {
+    const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site, atoms = [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    if (!atoms.length) return null;
+    const box = el("div", "flow-zone");
+    const draw = async () => {
+      const { ask } = await import(/* webpackIgnore: true */ new URL("disegno-verifica.js", G.QTOOLS.ctx?.base || document.baseURI).href);
+      const text = await ask(JSON.stringify({ spec: d.sites.parent, format: "svg", cip: "off", highlight: atoms.join(",") + "@blue" }), "draw"), svg = document.importNode(new DOMParser().parseFromString(text, "image/svg+xml").documentElement, true);
+      if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width") || "300")} ${parseFloat(svg.getAttribute("height") || "200")}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("zone"));
+      box.append(svg);
+    };
+    const whole = part(t("zone"), [picture(box)], box, el("p", "flow-keys", el("span", "", el("i", "key-zone"), t("zoneHere"))));
+    draw().catch(() => whole.remove());
+    return whole;
+  }
+
+  /** The other ions of the compound (ionnet/1). Its rows are the ones before the search for products, which numbers them again: the m/z and the RT say which is which. @param {any} r @param {any} d */
+  function ionsOf(r, d) {
+    const g = d.family, same = (/** @type {any} */ x, /** @type {any} */ y) => Math.abs(x.mz - y.mz) < 2e-5 && Math.abs(x.rt - y.rt) < 2e-3, at = g ? g.mz?.findIndex((/** @type {number} */ mz, /** @type {number} */ i) => same(r, { mz, rt: g.rt[i] })) ?? -1 : -1;
+    if (at < 0 || !g.ion[at]) return [];
+    return g.group.flatMap((/** @type {number} */ n, /** @type {number} */ i) => {
+      const row = n === g.group[at] && i !== at && g.ion[i] && d.doc.rows.find((/** @type {any} */ x) => same(x, { mz: g.mz[i], rt: g.rt[i] }));
+      return row ? [{ ion: g.ion[i], row }] : [];
+    });
+  }
+
+  /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
+  function closed(host, r, d) {
+    const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
+    more(host, t("formulas"), others.length, others.length ? [items(others)] : []);
+    const ions = ionsOf(r, d);
+    more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);
+    if (r.tp !== "parent" && p.net && d.parent) {
+      const box = node("div"), line = el("p", "", signed(r.rt - d.parent.rt, 2) + NB + "min " + t("fromParent"));
+      box.append(line);
+      more(host, d.sites?.parent ? t("rtLogp") : t("rt"), 0, [box]);
+      if (d.sites?.parent) logp(d.sites.parent).then(v => box.append(node("p", t("logp", { v: v.toFixed(2) }))), () => {});
+    }
+    const { name } = d.name(r), seen = new Set([d.info.status, ...d.info.rivals.map((/** @type {any} */ x) => [x.name, x.entry, x.score != null && I18N.t("flow.start.score") + x.score, x.why === "lower_score" ? I18N.t("flow.start.lowerScore") : x.why === "gates" && I18N.t("flow.start.failedGates") + (x.failed?.join(", ") || "\u2014")].filter(Boolean).join(", ")), ...(r.alternatives || []).filter((/** @type {string} */ x) => !d.info.rivals.some((/** @type {any} */ v) => v.name === x))].filter(x => x && x !== name));
+    more(host, t("candidates"), seen.size, seen.size ? [items([...seen].map(x => [x]))] : []);
+    if (d.info.said) { const box = node("div"); U.programs.detail(box, d.info.said); more(host, I18N.t("flow.programs.title"), 0, [box]); }
+    if (p.formula && r.tp !== "parent") known(p.formula).then(found => more(host, t("known"), found.length, found.length ? [items(found.map(x => [x.name]))] : []), () => {});
+  }
+  /** @param {string} smiles */
+  async function logp(smiles) {
+    const { ask } = await import(/* webpackIgnore: true */ new URL("disegno-verifica.js", G.QTOOLS.ctx?.base || document.baseURI).href);
+    return JSON.parse(await ask(JSON.stringify({ molfile: await ask(JSON.stringify({ spec: smiles }), "draw") }), "descriptors")).logp;
+  }
+  /** The molecules of the archive with this formula. @param {string} f @returns {Promise<{ name: string, formula: string }[]>} */
+  async function known(f) {
+    const { search } = await import(/* webpackIgnore: true */ new URL("molecules-archive.js", G.QTOOLS.ctx?.base || document.baseURI).href);
+    return (await search(f, 12)).filter((/** @type {any} */ x) => x.formula === f);
+  }
+
+  /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
+  async function read(at, r, d, m) {
+    if (d.imported) return at.signal.remove();
+    if (r.q3) { at.said.textContent = I18N.t("flow.traces.transition"); return; }
+    try {
+      const got = await U.traces.read(d.F, d.o, r);
+      if (!at.signal.isConnected) return;
+      if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); return; }
+      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
+      const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
+      at.said.replaceWith(box);
+      at.signal.firstElementChild.append(legend(m.files.map((/** @type {any} */ s) => [s.colour, s.name])), picture(box));
+      const own = got.doc.ms2?.own !== false;
+      await Promise.all([isotopes(at.isotopes, r, d, got.doc).catch(() => {}), fragments(at.fragments, r, d, got.doc).catch(() => {})]);
+      if (got.doc.ms2 && own) await U.traces.compared(at.library, d.F, d.o, got.doc, [{ name: r.name }, ...d.info.rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry));
+      // the same spectrum is not drawn twice: against the library, or against the molecule
+      if (at.library.querySelector("canvas") && !r.proposal?.arc?.ms2) for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();
+    } catch (error) { at.said.textContent = I18N.t("flow.traces.failed") + U.reason(error); }
+  }
+
+  /** Everything of a row as text, for a sheet or a notebook. @param {HTMLElement} page @param {any} name */
+  const wordsOf = (page, name) => [[t("name"), name.name], ...(name.formula ? [[t("formula"), name.formula]] : []), ...[...page.querySelectorAll(".flow-facts>div")].map(x => [x.children[0].textContent, (x.children[1].textContent || "").replace(/\s+/g, " ").replace(" ,", ",").trim()])].map(x => x.join("\t")).join("\n");
+
+  /** The XIC of the row in Data, from every sample that is open there. @param {any} r @param {any} m */
+  function toData(r, m) {
+    const top = [...m.files].sort((a, b) => (m.cells[b.i]?.area ?? 0) - (m.cells[a.i]?.area ?? 0)).find(s => U.evidence.kinds(U.evidence.at(s.file, r)).includes("xic"));
+    const b = U.button(t("data"), () => U.evidence.open({ kind: "xic", ...U.evidence.at(top.file, r), with: m.files.map((/** @type {any} */ s) => s.file) }));
+    b.className = "primary";
+    b.disabled = !top;
+    b.title = t(top ? "dataTip" : "dataClosed");
+    return b;
+  }
+
+  /** The page of a row. @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number }} nav */
+  function page(r, d, nav) {
+    const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), points = series(files, cells, r.tp === "parent" ? undefined : parentCells);
+    const parentTop = parentCells ? Math.max(0, ...parentCells.map((/** @type {any} */ c) => c.area ?? 0)) : 0, best = [...files].sort((a, b) => (cells[b.i]?.area ?? 0) - (cells[a.i]?.area ?? 0))[0], top = cells[best?.i]?.area ? best : null;
+    const m = { files, cells, parentTop, top }, name = d.name(r), shares = r.tp !== "parent" && r.tp !== "none" && parentTop > 0;
+    const title = node("h2", name.name), back = U.button(t("back"), nav.back), move = (/** @type {number} */ by, /** @type {string} */ key) => { const b = U.button(by < 0 ? "‹" : "›", () => nav.step(by)); b.dataset.go = String(by); b.setAttribute("aria-label", t(key)); b.title = t(key); b.disabled = nav.n + by < 0 || nav.n + by >= nav.of; return b; };
+    title.tabIndex = -1;
+    title.setAttribute("aria-level", "1");
+    back.className = "flow-back";
+    const box = el("article", "flow-one"), role = d.role(r), at = { signal: el("section", ""), said: node("p", I18N.t("flow.traces.reading")), isotopes: node("div"), fragments: node("div"), library: node("div") };
+    at.said.setAttribute("role", "status");
+    at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
+    const where = zone(r, d), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
+    rest.hidden = true;
+    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
+    const time = drawn && part([t("overTime"), course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && toData(r, m)),
+      facts(r, d, m),
+      el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
+    closed(rest, r, d);
+    read(at, r, d, m);
+    return box;
+  }
+
+  /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
+  async function open(from, rows, at, known) {
+    await G.TPLAZY.load("flow-button-figures.js", "flow-evidence.js", "flow-button-traces.js");
+    const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
+    /** @type {HTMLElement | null} */ let shown = null;
+    const back = () => {
+      shown?.remove();
+      host.classList.remove("flow-single");
+      scroller.scrollTop = kept;
+      (from.isConnected ? from : host.querySelector("button"))?.focus();
+    };
+    const show = (/** @type {number} */ k, /** @type {number} */ by) => {
+      const next = page(rows[k], known(rows[k]), { back, step: d => show(k + d, d), n: k, of: rows.length });
+      if (shown) shown.replaceWith(next); else host.append(next);
+      shown = next;
+      from = /** @type {HTMLElement} */ (host.querySelector(`tr[data-uid="${CSS.escape(rows[k].row_uid)}"] button`)) || from;
+      const go = /** @type {HTMLButtonElement | null} */ (by ? next.querySelector(`[data-go="${by}"]`) : null);
+      (go && !go.disabled ? go : /** @type {HTMLElement} */ (next.querySelector("h2"))).focus({ preventScroll: true });
+      next.onkeydown = e => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); back(); } };
+    };
+    host.classList.add("flow-single");
+    show(at, 0);
+    scroller.scrollTop = 0;
+  }
+  U.compound = { open };
+})();
