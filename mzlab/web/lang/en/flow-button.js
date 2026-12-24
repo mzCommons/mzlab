@@ -423,6 +423,8 @@ I18N.add("en", {
   "flow.package.no.traces": "The raw files are not open, so the traces cannot be shown. The table is complete. For the traces open in Data: {files}",
   "flow.wait.percent": "{n} %",
   "flow.wait.files": "{k} of {n} files",
+  "flow.wait.signals": "{n} signals in {k} of {m} files",
+  "flow.wait.signal": "m/z {mz}, {rt} min, {file}",
   "flow.wait.results": "Preparing the results…",
   "flow.page.running": "Flow is running. Data stays open for other work.",
   "flow.page.failed": "The canvas could not load. Check the connection, go back and try again.",

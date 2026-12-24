@@ -77,6 +77,25 @@ fn opened(root: &Path) -> (State, Value) {
     (st, q)
 }
 
+/// The signals the page draws during the run are those of `mzlab-cli flow signals`; a file the run does not know has none.
+fn signals_as_the_command(st: &State, root: &Path) {
+    let asked = json!({ "group": "g1", "files": [FILES[0].0, "gone.mzML"], "most": 9 });
+    let got: Value = serde_json::from_str(&call(st, "signals", &asked)).unwrap();
+    assert!(got[1].is_null());
+    assert_eq!(got[0]["file"], FILES[0].0);
+    let run = root.join("flow/batch/g1/run");
+    let same = std::fs::read_dir(run).unwrap().flatten().any(|f| {
+        let at = f.path().display().to_string();
+        at.ends_with(".mzfeatf") && {
+            let out = cli(&["flow", "signals", &at, "--top", "9", "--json"]);
+            serde_json::from_slice::<Value>(&out).unwrap() == got[0]
+        }
+    });
+    assert!(same && !got[0]["mz"].as_array().unwrap().is_empty());
+    let out = json!({ "group": "../in", "files": [], "most": 9 });
+    assert!(st.rpc("flow/batch/signals", &out, &[]).is_err());
+}
+
 #[test]
 fn the_batch_of_the_page_is_the_one_of_the_command() {
     let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -121,6 +140,7 @@ fn the_batch_of_the_page_is_the_one_of_the_command() {
     let since = json!({ "since": events.len() });
     assert_eq!(call(&st, "events", &since), "[]");
     let csv = &want["g1/run/csv.csv"];
+    signals_as_the_command(&st, root);
     let read = |p: Value| st.rpc("flow/batch/read", &p, &[]);
     let Answer::Bytes(b) = read(json!({ "path": "g1/run/csv.csv", "at": 10 })).unwrap() else {
         panic!("bytes")

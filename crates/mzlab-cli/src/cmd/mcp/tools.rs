@@ -131,7 +131,8 @@ pub(crate) fn list() -> Value {
     let mut out: Vec<Value> = tool_entries()
         .map(|e| {
             let u = usage_of(e);
-            let d = format!("{} Usage: mzlab-cli {}", u.summary, u.synopsis);
+            // without the name of the program: the same word in every tool counts in the 100 KB of the list
+            let d = format!("{} Usage: {}", u.summary, u.synopsis);
             definition(
                 &tool_name(e),
                 d.trim_start(),

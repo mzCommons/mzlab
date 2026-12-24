@@ -19,7 +19,7 @@ const plans = files.map((n, k) => ({ id: "g" + (k + 1), plan: { inputs: Array.fr
 const run = QTOOLS.guided.wait.track(plans, id => id.startsWith("features") ? "find" : id.startsWith("export") ? "export" : "identify");
 console.log(JSON.stringify(events.map(ev => {
   run.event({ group: "g1", ...ev });
-  return [run.percent(), run.now()?.id || "", run.card("export").state, run.card("identify").counted, run.over()];
+  return [run.percent(), run.now()?.id || "", run.card("export").state, run.card("identify").counted, run.over(), run.card("find").state];
 })));
 """
 
@@ -48,6 +48,13 @@ def test_export_ends_after_the_searches():
     got = track([1], [ev("est", "done"), ev("det", "done"), ev("csv", "running", 0, 1), ev("csv", "done"), ev("tpd", "running", 0, 1), ev("tpd", "done")])
     assert [g[2] for g in got] == ["waiting", "waiting", "running", "waiting", "waiting", "done"]
     assert [g[3] for g in got[4:]] == [False, True], "a step without a count says so"
+
+
+def test_a_card_at_work_does_not_go_back_to_waiting():
+    """The engine takes the steps of a file in turn: between two files a step waits, its card does not."""
+    got = track([2], [ev("est", "waiting", 0, 2), ev("est", "running", 0, 2), ev("est", "waiting", 1, 2), ev("det", "running", 0, 2), ev("det", "waiting", 1, 2)])
+    assert [g[5] for g in got] == ["waiting", "running", "running", "running", "running"]
+    assert got[2][0] == 5, "what a step read stays counted"
 
 
 def test_a_large_group_moves_the_percentage_more():

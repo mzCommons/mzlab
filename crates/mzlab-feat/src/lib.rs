@@ -185,6 +185,7 @@ pub mod series;
 pub mod series_parent;
 mod slab_cuts;
 mod slab_route;
+pub mod signals;
 pub mod slabs;
 pub mod kin_series;
 pub mod slots;
