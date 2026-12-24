@@ -46,6 +46,7 @@ pub(crate) fn nat_choose(op: &str, p: &Value) -> Result<Answer> {
 impl State {
     /// Closes the slot the file `name` is open in (its index and its reader): the file changed or was replaced.
     pub(crate) fn drop_slot(eng: &mut Eng, name: &str) {
+        crate::natives::warm::WARM.release(); // the reader a build kept for the entry may be of this file
         if let Some(slot) = eng.lr_slot.get(name).copied() {
             eng.idx.remove(&slot);
             eng.nat.forget(slot);

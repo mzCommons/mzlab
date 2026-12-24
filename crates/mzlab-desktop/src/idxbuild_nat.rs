@@ -1,6 +1,6 @@
 //! The index of a native sample (a maker's file read as it is): built straight from its reader, version 2 (see `natives.rs`).
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::Stats;
@@ -19,6 +19,8 @@ impl IdxBuilder {
         let mut cause = "";
         let entry = self.board.begin(name);
         let p = &*entry.p;
+        // outside `write`: a build that fails or is cancelled drops it, and the source opened for the entry is closed
+        let warm = Mutex::new(None);
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat, stop)?;
             let opener = || open_nat(nat, files());
@@ -48,7 +50,8 @@ impl IdxBuilder {
             let taken = |v: &[upload::Fingerprint]| {
                 let sha1: Vec<_> = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();
                 natives::remember_sha1(&nat.members, &sha1);
-                natives::warm::start(nat.members.clone(), nat.centroid, nat.c);
+                let w = natives::warm::WARM.start(nat.members.clone(), nat.centroid, nat.c);
+                *warm.lock().unwrap_or_else(|e| e.into_inner()) = Some(w);
             };
             upload::with_parallel_prints_then(
                 || Ok(files()),
@@ -80,6 +83,9 @@ impl IdxBuilder {
                 },
             )
         })?;
+        if let Some(w) = warm.into_inner().unwrap_or_else(|e| e.into_inner()) {
+            w.built();
+        }
         Ok((st, cause))
     }
 }
