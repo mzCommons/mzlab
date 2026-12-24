@@ -83,7 +83,7 @@ def command_md(c: dict, meaning: dict, known: set[str]) -> str:
         out += ["| Argument | Kind | Required |", "|---|---|---|"]
         for a in c["args"]:
             name = a["name"] + ("..." if a.get("repeat") else "")
-            out.append(f"| `{name}` | {a.get('kind', '')} | {'yes' if a.get('required') else 'no'} |")
+            out.append(f"| `{cell(name)}` | {a.get('kind', '')} | {'yes' if a.get('required') else 'no'} |")
         out.append("")
     flags = [f for f in c.get("flags", []) if f["name"] != "--json"]
     if flags:

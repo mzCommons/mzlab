@@ -1,6 +1,7 @@
-//! One survey per FAIMS cycle. A run that switches the compensation voltage takes one survey scan per voltage in turn, and an ion passes at some of them only:
-//! read scan by scan its trace is a saw. The features read the scans of one cycle as one survey (`survey_of`), at the mean of their times, with the
-//! intensities added. What belongs to a single scan (the purity of an MS2) reads `own_of`, where each scan has its place.
+//! One survey per cycle. A run that switches the FAIMS voltage takes one survey scan per voltage in turn, and an ion passes at some of them only: read scan by
+//! scan its trace is a saw. A run that scans one mass range after the other (two SIM scans with their own windows, a survey in two halves) is the same case:
+//! an ion is in one of them only (`by_range`). The features and the traces read the scans of one cycle as one survey (`survey_of`), at the mean of their
+//! times, with the intensities added. What belongs to a single scan (the purity of an MS2) reads `own_of`, where each scan has its place.
 
 use std::sync::Arc;
 
@@ -28,7 +29,7 @@ fn but_voltage<'a>(filter: &'a str, v: &str) -> Option<(&'a str, &'a str)> {
 
 /// The cycle of each scan (filter and polarity), from 0, and how many there are: a cycle ends at a voltage it already has, at a scan with none or at one of
 /// another kind.
-fn cycles(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
+fn by_voltage(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
     let (mut of, mut n, mut from) = (Vec::with_capacity(scans.len()), 0usize, 0usize);
     for (k, &(f, pol)) in scans.iter().enumerate() {
         let v = faims_cv(f);
@@ -46,6 +47,119 @@ fn cycles(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
         of.push(n as u32 - 1);
     }
     (of, n)
+}
+
+/// The kind of a scan and its mass ranges, from its filter: `FTMS + p NSI SIM ms [400.0-405.0, 550.0-555.0]`.
+fn ranges(filter: &str) -> Option<(&str, Vec<(f64, f64)>)> {
+    let (kind, r) = filter.split_once('[')?;
+    let one = |t: &str| {
+        let (lo, hi) = t.split_once('-')?;
+        Some((lo.trim().parse().ok()?, hi.trim().parse().ok()?))
+    };
+    let all: Option<Vec<_>> = r
+        .trim_end()
+        .strip_suffix(']')?
+        .split(',')
+        .map(one)
+        .collect();
+    Some((kind, all?))
+}
+
+/// Whether two scans measure different masses: they share less than a quarter of the narrower one. Windows drawn side by side overlap a little.
+fn apart(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
+    let wide = |r: &[(f64, f64)]| r.iter().map(|x| x.1 - x.0).sum::<f64>();
+    let both: f64 = (a.iter())
+        .flat_map(|x| b.iter().map(move |y| x.1.min(y.1) - x.0.max(y.0)))
+        .filter(|w| *w > 0.0)
+        .sum();
+    both < 0.25 * wide(a).min(wide(b))
+}
+
+/// The cycles of a run whose scans of one kind go through several mass ranges: a cycle ends at a range that one of its scans already measured. Every scan alone
+/// when the ranges do not come in turn: they are then stretches of the run, and only the scans at a border would join.
+fn by_range(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
+    let read: Vec<_> = scans.iter().map(|s| ranges(s.0)).collect();
+    let (mut of, mut n, mut from) = (Vec::with_capacity(scans.len()), 0usize, 0usize);
+    for (k, s) in scans.iter().enumerate() {
+        let joins = k > from
+            && (read[from..k].iter().zip(&scans[from..k])).all(|(o, os)| match (o, &read[k]) {
+                (Some(o), Some(r)) => o.0 == r.0 && os.1 == s.1 && apart(&o.1, &r.1),
+                _ => false,
+            });
+        if !joins {
+            from = k;
+            n += 1;
+        }
+        of.push(n as u32 - 1);
+    }
+    if n * 3 > scans.len() * 2 {
+        return ((0..scans.len() as u32).collect(), scans.len());
+    }
+    (of, n)
+}
+
+/// The cycles of the survey scans of a run: of voltages, else of mass ranges.
+fn cycles(scans: &[(&str, i8)]) -> (Vec<u32>, usize) {
+    let v = by_voltage(scans);
+    if v.1 < scans.len() {
+        v
+    } else {
+        by_range(scans)
+    }
+}
+
+/// Which points of a trace are one: the cycle of each and how many cycles there are.
+pub(crate) type Cycles = (Vec<u32>, usize);
+
+/// The cycles of the points of a trace of `level`, from the filter and the polarity of each; `None` when no two are one. The ranges count for surveys only:
+/// product ion scans of one precursor each have their own channel.
+pub(crate) fn cycles_of(level: u8, scans: &[(&str, i8)]) -> Option<Cycles> {
+    let (of, n) = if level == 1 {
+        cycles(scans)
+    } else {
+        by_voltage(scans)
+    };
+    (n < of.len()).then_some((of, n))
+}
+
+/// The points of a trace with those of each cycle as one: the mean time, or (`mean` false) the sum.
+pub(crate) fn join_points((of, n): &Cycles, v: &[f64], mean: bool) -> Vec<f64> {
+    let (mut out, mut size) = (vec![0.0; *n], vec![0u32; *n]);
+    for (&g, x) in of.iter().zip(v) {
+        out[g as usize] += x;
+        size[g as usize] += 1;
+    }
+    if mean {
+        for (x, &m) in out.iter_mut().zip(&size) {
+            *x /= f64::from(m.max(1));
+        }
+    }
+    out
+}
+
+/// The member an answer gives a trace that adds up scans of several voltages, `,"voltages":["-45.00","-65.00"]`, or of several mass ranges,
+/// `,"mass_ranges":["400.0-405.0","550.0-555.0"]`, in the order of the run.
+pub(crate) fn joined_scans<'a>(filters: impl Iterator<Item = &'a str>) -> String {
+    let mut seen: [Vec<&str>; 2] = Default::default();
+    for f in filters {
+        let range = f.split_once('[').map(|x| x.1.trim_end_matches(']'));
+        for (all, v) in seen.iter_mut().zip([faims_cv(f), range]) {
+            if let Some(v) = v.filter(|v| !all.contains(v)) {
+                all.push(v);
+            }
+        }
+    }
+    let (name, all) = match &seen {
+        [v, _] if v.len() > 1 => ("voltages", v),
+        [_, r] => ("mass_ranges", r),
+    };
+    let mut o = crate::json::Out::default();
+    o.raw(",\"").raw(name).raw("\":[");
+    for (k, v) in all.iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(v);
+    }
+    o.raw("]");
+    o.0
 }
 
 /// The survey scans of `run` with those of each cycle as one, as `survey_of` gives them: the first scan at the mean time, with the peaks of all.
@@ -100,14 +214,14 @@ pub fn join_run(run: &mut Run) {
 }
 
 impl Section {
-    /// Whether a scan of this view is a cycle of FAIMS voltages: it can hold an ion twice (`merge_close`).
+    /// Whether a scan of this view is a cycle of FAIMS voltages or mass ranges: it can hold an ion twice (`merge_close`).
     pub fn joins(&self) -> bool {
         self.joined
     }
 }
 
 impl<R: ReadAt> Index<R> {
-    /// The survey scans the features read: `own_of(1, pol)` with the scans of each FAIMS cycle as one and, in a run that takes full and SIM scans in turn
+    /// The survey scans the features read: `own_of(1, pol)` with the scans of each cycle as one and, in a run that takes full and SIM scans in turn
     /// (`scanturn`), without the SIM scans: a trace through both is zero at every second point.
     pub fn survey_of(&mut self, pol: Option<i8>) -> Option<usize> {
         let own = self.own_of(1, pol)?;
@@ -137,6 +251,42 @@ impl<R: ReadAt> Index<R> {
         }
         let t = turns(&sim)?;
         Some(self.part_of(own, &t, Turn::Full))
+    }
+
+    /// The section a trace of the level is drawn from: `trace_section`, with the surveys of each cycle of voltages as one, as the features read them. A run
+    /// that also takes full and SIM scans in turn keeps a point for every scan, because each trace chooses its type first (`scanturn`).
+    pub fn trace_cycles(&mut self, level: u8, pol: Option<i8>) -> Option<usize> {
+        let si = self.trace_section(level, pol)?;
+        if level != 1 {
+            return Some(si);
+        }
+        if let Some(t) = self.traced.iter().find(|t| t.0 == si) {
+            return Some(t.1);
+        }
+        // the view of one type of scan (`Index::only`) belongs to a run that takes turns
+        let whole = self.only.is_none() && self.own_of(1, pol) == Some(si);
+        let to = if whole && self.full_scans(si, pol).is_none() {
+            self.survey_of(pol).unwrap_or(si)
+        } else {
+            si
+        };
+        self.traced.push((si, to));
+        Some(to)
+    }
+
+    /// The cycle of each scan of `trace_section`, when a trace of the level joins them.
+    pub(crate) fn trace_joins(&mut self, level: u8, pol: Option<i8>) -> Option<Cycles> {
+        let si = self.trace_cycles(level, pol)?;
+        let n = self.sections.get(si).filter(|s| s.joins())?.n_scans;
+        Some((self.survey_places(pol)?, n))
+    }
+
+    /// What scans a trace of the level adds up (`joined_scans`); empty when it adds none.
+    pub fn trace_adds(&mut self, level: u8, pol: Option<i8>) -> String {
+        if self.trace_joins(level, pol).is_none() {
+            return String::new();
+        }
+        joined_scans(self.survey_scans(pol).map(|s| s.filter.as_str()))
     }
 
     fn joined(&mut self, own: usize, pol: Option<i8>) -> Option<usize> {

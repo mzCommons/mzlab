@@ -98,7 +98,6 @@ pub struct Engine {
     runs: HashMap<u32, mzml::Run>,
     /// The `.mzidx` of each file: the routes that need only the index are answered from it (no mzML is read).
     pub(crate) idx: HashMap<u32, Routes<JsReader>>,
-    labs: Vec<(mzlab_core::labmethods::Lab, u64)>,
     /// Bytes the cache (maps, arrays and blocks of the indexes) may hold (`set_budget_mb`; 0 = the default).
     pub(crate) cache_cap: usize, pub(crate) work_cap: usize,    // work_cap: what the files opened whole may hold together
     /// The slots read straight from the files of a maker (`natives.rs`).

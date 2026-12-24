@@ -7,14 +7,18 @@
   const t = (/** @type {string} */ key) => I18N.t(`flow.report.${key}`);
   const kind = (/** @type {string} */ id) => t("kind." + id);
 
-  /** the CSV of one action, written by the engine in the worker of the reports @param {any} payload @param {string} id @returns {Promise<string>} */
-  const list = (payload, id) => new Promise((done, fail) => {
+  /** the CSV of one action, written by the engine: in the app over the route `flow/report-inclusion`, so the package carries no report module (#7518) @param {any} payload @param {string} id @returns {Promise<string>} */
+  const native = async (payload, id) => new TextDecoder().decode(await G.FLOW.desktopRaw(
+    "flow/report-inclusion?id=" + encodeURIComponent(id), new TextEncoder().encode(JSON.stringify(payload))));
+  /** the same CSV, written by the engine in the worker of the reports @param {any} payload @param {string} id @returns {Promise<string>} */
+  const inWorker = (payload, id) => new Promise((done, fail) => {
     const w = new Worker(new URL("mzfinder/lazy/worker-flow-reports.js", G.QTOOLS.ctx.base), { type: "module" });
     const end = (/** @type {unknown} */ csv) => { w.terminate(); if (typeof csv === "string") done(csv); else fail(new Error("no list")); };
     w.onerror = () => end(null);
     w.onmessage = e => end(e.data.csv);
     w.postMessage({ inclusion: { payload, id } });
   });
+  const list = (/** @type {any} */ payload, /** @type {string} */ id) => G.MZLAB_DESKTOP ? native(payload, id) : inWorker(payload, id);
 
   /** the targets of one MS2 action: read them, tick the box, save the list @param {HTMLElement} host @param {any} payload @param {any} action @param {any} c */
   function review(host, payload, action, c) {

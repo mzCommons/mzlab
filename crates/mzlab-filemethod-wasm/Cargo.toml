@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-filemethod-wasm"
-description = "wasm-bindgen bridge of file method (mzlab_core::filemethod: the tandem-MS parameters of a sample and the name/precursor check); a .wasm of its own, loaded on the first request"
+description = "wasm-bindgen bridge of the routes on the method of a file and on how it is read; one .wasm, loaded at the first of these requests"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

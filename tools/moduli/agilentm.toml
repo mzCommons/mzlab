@@ -1,8 +1,0 @@
-uscita = "wasm-feat/agilentm"
-pacchetto = "mzlab-agilentm-wasm"
-chiavi = { agilentm = 41 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 192512
-misura = 174338
-nota = "an Agilent method folder *.m outside any run (`agilent::quant::metodo_m` and its check against the open run); lazy, loaded by rust-metodo.js at the first folder; a module of its own because the function is rare and was the only one of the engine that needed the XML reader (ENGINE-WASM-CAP = #7045: engine 2,306,013 -> 2,239,327 B); NEW module, 174,338 B local build with the binaryen of the CI, cap = measurement x 1.10 rounded up to 4 KiB"

@@ -1,4 +1,4 @@
 # mzlab-filemethod-wasm
 
-wasm-bindgen bridge of `file method` (`mzlab_core::filemethod`): the `file_method/1` document of a sample (tandem-MS parameters, name and precursor check) from the `method/1` and `items/1` texts, the same function as `mzlab-cli file method`.
-A `.wasm` of its own (`filemethod`), loaded on the first request by `mzlab/web/rust-filemethod.js`. Errors are JSON `{"error_key","params"}` strings.
+wasm-bindgen bridge of the routes on the method of a file and on how it is read: `file method`, the ion-scale values of a method, the Agilent method folders `*.m`, the correction of a Waters function and the detection parameters of several files. `mzlab-cli` and the app answer the same routes.
+One `.wasm` (`filemethod`), loaded at the first of these requests by the `rust-*.js` files of `mzlab/web/`. Errors are JSON `{"error_key","params"}` strings.

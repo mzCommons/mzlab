@@ -4,13 +4,13 @@ mzLab has no account and no server for your data. What it needs to remember stay
 
 **How to remove it**
 
-- "New session", then **Full reset**: removes everything on this page.
+- "New session", then **Delete everything**: removes everything on this page.
 - "New session", then **Files**: removes the loaded samples and their indexes. Your drawings, lists, libraries and settings stay.
-- The site data in your browser settings: same effect as Full reset.
+- The site data in your browser settings: same effect as Delete everything.
 
-"Until reset" below means until you use Full reset or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full, so this is not a backup. Files you exported, your originals and your browser history are outside mzLab and are not removed.
+"Until reset" below means until you use Delete everything or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full, so this is not a backup. Files you exported, your originals and your browser history are outside mzLab and are not removed.
 
-On a shared computer, use Full reset when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
+On a shared computer, use Delete everything when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
 
 ## Samples and results
 

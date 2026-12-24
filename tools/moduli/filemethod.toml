@@ -3,6 +3,12 @@ pacchetto = "mzlab-filemethod-wasm"
 chiavi = { filemethod = 35 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 122880
-misura = 121994
-nota = "file method (`file_method/1`: precursor, CE, CES, DP, fill time and Q1 resolution per scan segment, name/precursor check) from the method/1 and items/1 texts the page holds; lazy, a module of its own so that motore and rotte (cap nearly full) do not grow; 118,268 B after wasm-opt (CI size step, NEW module so no base), cap = measurement x 1.05 rounded up to 4 KiB; the lc and dad views of the Method window (`methodview::write_lc`, `write_dad`) live in the lazy module `methodview`, and the module grew 118,268 -> 121,994 B (+3,726 B, +3.15 %, CI size step) for the sources and two-decimal values of the segments, cap unchanged"
+tetto = 503808
+misura = 477244
+nota = "the routes on the method of a file and on how it is read: `file_method/1` with its views, the ion-scale values of a method, Agilent `*.m` folders, the correction of a Waters function, `estimate/1` of several files; lazy, loaded at the first of them. WASM-JOIN-METHOD (23 Dec 2026): `methodview`, `ionfacts`, `agilentm`, `functions` and `estimate` joined, measured 302,345 B (local build) against 634,140 B of the six, cap 122,880 -> 319,488 (x 1.05, 4 KiB; the six caps summed to 737,280). WASM-ENGINE-CAP (24 Dec 2026): the loaded methods (`Labs`: `.dam`, `.EXP`, `.lcm`, `.meth` documents) and the gradients come here from the engine, 302,345 -> 477,244 B, cap 319,488 -> 503,808; the engine loses 186,937 B"
+
+# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
+[exception]
+cap = 503808
+date = "2026-12-24"
+reason = "owner request 23 Dec 2026: fewer modules; one file for the routes on the method of a file, it replaces six. 24 Dec 2026: it takes the loaded methods out of the engine (#7783), code moved and not new"

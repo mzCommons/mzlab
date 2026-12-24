@@ -6,7 +6,7 @@ For each ion of an area table and each blank of a `samples/1`, the area left in 
 - Engine: `crates/mzlab-core/src/samples/carryover.rs` (`carryover`, `Report::json`, `Report::csv`, `route`), op `carryover` of `samples::route_all` (not of `route_finder`: the mzFinder `.wasm` does not carry it).
 - CLI: `crates/mzlab-cli/src/quant_carryover_cmd.rs`, entry in `cmd/quant.rs`: `mzlab-cli quant carryover AREAS.csv --samples FILE [--set threshold_pct=N] [--json] [--dry-run] [--out PATH]`.
 - App: op `lr_samples` with `cop` `carryover` (`samples::route_app`). Site: `api/samples/carryover` in the `rotte` `.wasm` (`samples` export), the same bytes.
-- Page: the bars button of the card «Manual integrations» (`integrazioni-manuali.js` `carryBtn`) loads `carryover.js` (module, lazy) and shows a dialog with the table and a CSV download; it sends the windows of the transitions (`api/manint`) and of the traces (`api/mantraces`) as two tables.
+- Page: the bars button of the card «Integrations» (`integrazioni-manuali.js` `carryBtn`) loads `carryover.js` (module, lazy) and shows a dialog with the table and a CSV download; it sends the windows of the transitions (`api/manint`) and of the traces (`api/mantraces`) as two tables.
 - The button is grey with its reason in the tooltip while no open file is a Blank, or no blank comes after a file that is not one (order = order of the open files, roles = the sample table, `SAMPLES_DOC`).
 
 ## Rules

@@ -162,28 +162,10 @@ impl<R: ReadAt> Index<R> {
         }
     }
 
-    /// The scans of `trace_section`.
-    pub fn trace_scans(&self, level: u8, pol: Option<i8>) -> usize {
-        let Some(si) = self.section_of(level, pol) else {
-            return 0;
-        };
-        // only the survey level of one polarity is ever read by type
-        if let Some((_, to)) = self.only.filter(|_| level == 1) {
-            return self.sections[to].n_scans;
-        }
-        let all = self.sections[si].n_scans;
-        if self.sections[si].is_view() {
-            return all; // the scans of one experiment (`keep_part`): a lock mass is not among them
-        }
-        let lock = (self.scans.iter())
-            .filter(|s| s.is_lock() && s.level == level)
-            .filter(|s| pol.is_none_or(|p| s.polarity == p || s.polarity == 0))
-            .count();
-        if lock < all {
-            all - lock
-        } else {
-            all
-        }
+    /// The points of a trace of the level (`trace_cycles`).
+    pub fn trace_scans(&mut self, level: u8, pol: Option<i8>) -> usize {
+        let si = self.trace_cycles(level, pol);
+        si.map_or(0, |si| self.sections[si].n_scans)
     }
 }
 

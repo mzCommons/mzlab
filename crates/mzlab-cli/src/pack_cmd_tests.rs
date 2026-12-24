@@ -467,3 +467,13 @@ fn a_manifest_that_cannot_be_written_leaves_the_older_parts_in_place() {
         "the older part is untouched"
     );
 }
+
+#[test]
+fn a_pack_of_nothing_is_an_error_and_writes_nothing() {
+    let (src, out) = (tmp("none-src"), tmp("none-out"));
+    std::fs::create_dir_all(src.join("camp/empty")).unwrap();
+    let o = pack(&src, &out, &[]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("no file to pack"), "{}", o.stderr);
+    assert!(!out.join("pack.pack.json").exists());
+}

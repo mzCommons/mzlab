@@ -204,6 +204,8 @@ pub struct Index<R: ReadAt> {
     pub(crate) only: Option<(usize, usize)>, // while a question reads one type of scan: a section and the view in its place (`Routes::in_type`)
     /// Each section `survey_of` joined by FAIMS cycle, and the section it gave.
     pub(crate) cycles: Vec<(usize, usize)>,
+    /// What `trace_cycles` gives for each section asked so far.
+    pub(crate) traced: Vec<(usize, usize)>,
     pub(crate) crcs: Vec<f64>, // the `crc32` of the 10 arrays of each section in turn (NaN when the section has none)
     /// The chromatogram list and facts of the mzML, read once for all the open routes (`entry`, `items`, `canali`): see `layout.rs`.
     pub layout: crate::layout::Layout,
@@ -364,6 +366,7 @@ impl<R: ReadAt> Index<R> {
             surveys: Vec::new(),
             only: None,
             cycles: Vec::new(),
+            traced: Vec::new(),
             crcs,
             layout,
             label: None,
@@ -392,6 +395,7 @@ impl<R: ReadAt> Index<R> {
             surveys: self.surveys.clone(),
             only: None,
             cycles: self.cycles.clone(),
+            traced: self.traced.clone(),
             crcs: self.crcs.clone(),
             layout: self.layout.clone(),
             label: None,
