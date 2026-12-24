@@ -26,6 +26,19 @@
     ],
     "seen": 1798118121
   },
+  "ENGINE-MS2LINK-FAST": {
+    "branch": "claude/engine-ms2link-fast",
+    "created": 1798118601,
+    "expires": 1798147401,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2links/tests.rs",
+      "docs/agenti/measurements-speed.md"
+    ],
+    "seen": 1798118601
+  },
   "FEATURES-TWIN-COLUMNS": {
     "branch": "claude/features-twin-columns",
     "checkout": "5dfa57323e064edf981d46b6ea7b6c49",
