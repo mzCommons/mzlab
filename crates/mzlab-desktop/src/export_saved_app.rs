@@ -35,7 +35,7 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
 pub fn export_reveal(id: u64) -> Result<(), String> {
     let p = ex::path_of(id).ok_or("unknown export")?;
     let (prog, args) = ex::reveal_command(&p);
-    let mut c = std::process::Command::new(prog);
+    let mut c = mzlab_desktop::sys_command::system(prog);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
