@@ -26,6 +26,7 @@
   },
   "NIGHT-0856-REDS": {
     "branch": "claude/night-one-plan-route",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798110035,
     "expires": 1798117235,
     "lease": 7200,
