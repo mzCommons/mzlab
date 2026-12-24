@@ -22,6 +22,7 @@ mod kinetics_tests;
 mod kinetics_write;
 pub mod mztab;
 pub mod pol;
+mod products;
 pub mod quant;
 mod rows_ions;
 pub mod rows_mgf;

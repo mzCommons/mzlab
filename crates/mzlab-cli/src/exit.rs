@@ -139,6 +139,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
+    "error.tpNoBlock",
     "err.pda.none",
     "err.mobility.none",
     "err.tablems2.none",
