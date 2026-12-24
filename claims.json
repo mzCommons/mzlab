@@ -129,6 +129,7 @@
   },
   "LANG-LIST-LINES": {
     "branch": "claude/lang-list-lines",
+    "checkout": "aea969947a694224ad3153d66af2ca69",
     "created": 1798105039,
     "expires": 1798115839,
     "lease": 10800,
