@@ -92,13 +92,12 @@ try:
             pg.evaluate("BARRA.setTab('file')"); ready(pg)
         def flow_pages():
             """each visit of the settings of Flow makes a box of the installed libraries: the closed ones are freed (a window listener of each kept the whole page and its results)"""
-            pg.click("#flow-start"); wait_for_js(pg, "typeof QTOOLS.guided?.libraries === 'function' && !!document.querySelector('#flow-guided fieldset')", 60000)
+            wait_for_js(pg, "!!window.TPLAZY", 60000); pg.evaluate("TPLAZY.load('flow-button.js', 'flow-button-libraries.js')")      # no visit: the site of this job can lack the planner module
             pg.evaluate("window.__gone = Array.from({length: 5}, () => { const b = QTOOLS.guided.libraries(() => {}).box; document.body.append(b); b.remove(); return new WeakRef(b); })")
             for _ in range(20):
                 pg.request_gc(); hold(pg, 100); left = pg.evaluate("__gone.filter(w => w.deref()).length")
                 if left <= 1: break
             assert left <= 1, f"{left} of 5 closed boxes still in memory"
-            pg.click('#nav button[data-v="data"]'); wait_for_js(pg, "S.view === 'data'"); ready(pg)
         step("the closed pages of Flow are freed", flow_pages)
         step("a hint shown and hidden again and again leaves no listener on its panel", hint)
         step("a closed panel leads to no other panel", chain)
