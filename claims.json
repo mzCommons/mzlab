@@ -1,6 +1,7 @@
 {
   "DIG-AREA-FROM-BASE": {
     "branch": "claude/dig-area-from-base",
+    "checkout": "b96e8073564b489aae3f42542ba2eefc",
     "created": 1798087733,
     "expires": 1798091333,
     "lease": 3600,
