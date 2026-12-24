@@ -416,3 +416,6 @@ fn the_parallel_alignment_reports_its_progress_and_the_bytes_do_not_change() {
     assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0), "{seen:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[path = "flow_weak_tests.rs"]
+mod weak;

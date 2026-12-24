@@ -456,8 +456,6 @@ mod flow_rule_tests;
 #[cfg(test)]
 mod flow_run_tests;
 #[cfg(test)]
-mod flow_weak_tests;
-#[cfg(test)]
 mod flow_stats_tests;
 pub mod folder_cmd;
 #[cfg(test)]
