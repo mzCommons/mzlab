@@ -98,5 +98,25 @@
       "tests_e2e/e2e_predefinito.py"
     ],
     "seen": 1798118320
+  },
+  "SITE-PACK-DRAW": {
+    "branch": "claude/site-pack-draw",
+    "created": 1798118801,
+    "expires": 1798133201,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/service-worker.md",
+      "mzlab/web/sw-packs.js",
+      "mzlab/web/sw.js",
+      "tests/sw_packs_node.mjs",
+      "tests/test_app_wasm_guard.py",
+      "tests/test_site_packs.py",
+      "tools/site_packs.py",
+      "tools/tipi/manuale-worker.d.ts",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1798118801
   }
 }
