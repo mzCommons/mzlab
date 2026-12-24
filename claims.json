@@ -161,6 +161,7 @@
   },
   "TP-SHAPE": {
     "branch": "claude/flow-tp-shape",
+    "checkout": "1f2bd88dcec24043a591097891d28a9a",
     "created": 1798105416,
     "expires": 1798112616,
     "lease": 7200,
