@@ -1,1 +1,14 @@
-{}
+{
+  "LR-AUTO-SMOOTH-NOISE": {
+    "branch": "claude/lr-auto-smooth-noise-7923",
+    "created": 1798108373,
+    "expires": 1798122773,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/src/peakq_lrauto_test.rs"
+    ],
+    "seen": 1798108373
+  }
+}
