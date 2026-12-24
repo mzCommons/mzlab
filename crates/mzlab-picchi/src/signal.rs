@@ -357,13 +357,17 @@ pub fn fwhm_walk(x: &[f64], y: &[f64], apex: usize) -> f64 {
     x[hi] - x[lo]
 }
 
-/// Asymmetric least squares baseline: `iters` weighted smoothing solves of a pentadiagonal system. More than `max_n` points are averaged down first.
+/// Asymmetric least squares baseline: `iters` weighted smoothing solves of a pentadiagonal system. More than `max_n` points are averaged down first;
+/// past 20000 it is SNIP over 20 points, as in the Python reference: fit for a trace whose peaks have fewer points than that, not for areas.
 pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) -> Vec<f64> {
+    if y.len() > 20000 {
+        return snip_baseline(y, 20);
+    }
     asls_baseline_tall(y, lam, p, iters, max_n, f64::INFINITY)
 }
 
 /// `asls_baseline` where a point more than `tall` above the fit pulls it no harder than one at `tall`: with the constant weight `p` the pull
-/// grows with the height, so one very tall peak bends the baseline of the whole trace. `tall` infinite: `asls_baseline`, same bits.
+/// grows with the height, so one very tall peak bends the baseline of the whole trace. `tall` infinite: the plain fit, whatever the length.
 pub fn asls_baseline_tall(
     y: &[f64],
     lam: f64,
@@ -376,9 +380,6 @@ pub fn asls_baseline_tall(
     if n < 5 {
         let m = y.iter().copied().fold(f64::INFINITY, f64::min);
         return vec![if n == 0 { 0.0 } else { m }; n];
-    }
-    if n > 20000 {
-        return snip_baseline(y, 20);
     }
     let k = n.div_ceil(max_n).max(1);
     if k > 1 {

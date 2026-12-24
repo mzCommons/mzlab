@@ -165,6 +165,9 @@ fn share_of_fwhm(c: &[f64]) -> usize {
 /// trace of many points a tall peak lifted the line under itself by 6 % of its height, and bent the background around it into false peaks.
 const TALL: f64 = 10.0;
 
+/// `long` of `background`: the fit of `ground` holds under peaks of many points up to here, a stiffer one leaves the solvent hump behind.
+const LONG_LR: usize = 20_000;
+
 /// What the peaks of a trace stand on.
 pub(super) struct Ground {
     pub noise: f64,
@@ -183,7 +186,7 @@ pub(super) struct Ground {
 pub(super) fn ground(y: &[f64]) -> Ground {
     let (all, noise) = noises(y);
     let plain = || {
-        let (level, above) = background(y, all, f64::INFINITY);
+        let (level, above) = background(y, all, f64::INFINITY, LONG_LR);
         Ground {
             noise: all,
             ion: None,
@@ -196,7 +199,7 @@ pub(super) fn ground(y: &[f64]) -> Ground {
     if noise <= 1e-9 {
         return plain();
     }
-    let (mut level, _) = background(y, noise, TALL * noise);
+    let (mut level, _) = background(y, noise, TALL * noise, LONG_LR);
     // beside a tall peak the stiff fit swings below the lowest point of the trace, and the empty trace above it reads as a peak
     let least = y.iter().copied().fold(f64::INFINITY, f64::min);
     level.iter_mut().for_each(|b| *b = b.max(least));
