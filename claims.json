@@ -64,36 +64,5 @@
       "tests/test_cli_output_safety.py"
     ],
     "seen": 1798073358
-  },
-  "WASM-ENGINE-CAP": {
-    "branch": "claude/engine-cap-1798071000",
-    "checkout": "e6a6cee4594d44f29ea006fd6b19b0e1",
-    "created": 1798072890,
-    "expires": 1798101690,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/labmethods.rs",
-      "crates/mzlab-core/tests/routes_parity.rs",
-      "crates/mzlab-filemethod-wasm/src/labs.rs",
-      "crates/mzlab-filemethod-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/items.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/method.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/rust-routes.md",
-      "docs/agenti/wasm-caps-log.md",
-      "docs/agenti/wasm-caps.md",
-      "docs/agenti/wasm-join.md",
-      "mzlab/web/lr-meth.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-metodo.js",
-      "mzlab/web/rust-worker-lab.js",
-      "tests/lost_updates_node.mjs",
-      "tests/test_file_method_wasm.py",
-      "tools/moduli/filemethod.toml",
-      "tools/moduli/motore.toml"
-    ],
-    "seen": 1798072890
   }
 }
