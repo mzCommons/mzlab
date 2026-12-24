@@ -17,7 +17,7 @@
   /** the plans of a request, made by the compiler of the page; the caller frees it @param {any} q */
   const make = async q => {
     const { lists } = await G.QTOOLS.flowBoot(G.QTOOLS.ctx), steps = JSON.stringify(F.registry(lists).steps);
-    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes })) }), q);
+    return web.own(await F.planWasm.batch(q.files, { ...q, steps, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, bytes: l.bytes, kind: l.kind })) }), q);
   };
 
   /** the estimate before Start: the budget is the one of the engine; how much each detection needs is known to the engine only @param {any} q */

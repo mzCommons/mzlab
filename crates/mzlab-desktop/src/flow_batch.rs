@@ -50,7 +50,7 @@ impl Drop for Ends {
 }
 
 impl State {
-    /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, sha256, text}], plans: [{group, plan, texts}], tp?, unreadable}` runs the
+    /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, sha256, text, kind?}], plans: [{group, plan, texts}], tp?, unreadable}` runs the
     /// batch and answers `flowbatch/1` (`files`: the facts the page keeps; a `text` can be `installed:ID`); `events {since}` the `flowlive/1` events after the first `since`, each `{group, event}`; `cancel {}` starts no other
     /// job; `signals {group, files, most}` the `signals/1` of each file the group has read; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8; `keep {path, text}` writes what another program said of
     /// a table beside it (`TABLE.hits.json`), or takes it away without a text.
@@ -106,7 +106,13 @@ impl State {
         let _end = Ends;
         let _busy = crate::busy::hold(crate::busy::Kind::Flow);
         let root = self.flow_root();
-        let libs = libraries(&root.join("batch-lib"), &p["libraries"], &self.libs)?;
+        let given = |suspects: bool| -> Vec<Value> {
+            let list = p["libraries"].as_array().into_iter().flatten();
+            let of = |l: &&Value| (l["kind"] == "suspects") == suspects;
+            list.filter(of).cloned().collect()
+        };
+        let libs = libraries(&root.join("batch-lib"), &given(false), &self.libs)?;
+        let suspects = libraries(&root.join("batch-suspects"), &given(true), &self.libs)?;
         let plans = plans(&root.join("batch-plans"), &p["plans"], &self.libs)?;
         forget_hits(&out);
         let sets: Vec<&str> = p["sets"]
@@ -133,6 +139,7 @@ impl State {
             unreadable,
             opts,
             libs,
+            suspects,
             plans,
             out,
         };
@@ -251,10 +258,10 @@ fn named((path, f): (PathBuf, Facts), dir: &Path) -> Result<(PathBuf, Facts)> {
 }
 
 /// Puts the libraries of the page in `dir`, which holds nothing else: the text of a file, or a link to an installed one.
-fn libraries(dir: &Path, list: &Value, installed: &Folder) -> Result<Vec<PathBuf>> {
+fn libraries(dir: &Path, list: &[Value], installed: &Folder) -> Result<Vec<PathBuf>> {
     fresh(dir)?;
     let mut out = Vec::new();
-    for l in list.as_array().into_iter().flatten() {
+    for l in list {
         let name = l["name"].as_str().unwrap_or("");
         let file = FileInput {
             name: name.into(),

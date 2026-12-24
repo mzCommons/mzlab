@@ -1,6 +1,7 @@
 //! The score of a product on invented rows: what each part adds, the threshold, the rows it never touches.
 
 use super::*;
+use crate::aligned_meta::RowQ;
 use crate::hypo::{Dir, SRC_IMPORTED, SRC_RULE};
 use crate::tp::{ST_CONTROL, ST_PARENT, VIA_RULE};
 use mzlab_core::elements::{ion_mz, mass};
@@ -256,4 +257,24 @@ fn the_parts_survive_the_file() {
     );
     assert_eq!((a.cuts, a.d_o, a.d_h), (z.cuts, z.d_o, z.d_h));
     assert!((a.score - z.score).abs() < 0.01 && z.shared.is_none());
+}
+
+#[test]
+fn a_row_whose_peak_is_not_a_peak_scores_below_the_same_row_with_a_good_one() {
+    let mut c = Case::new(&["C12H14N2O2S", "C12H14N2O2S", "C12H14N2O2S"]);
+    for shape in [0.97, 0.3] {
+        c.table.meta.push(&RowQ {
+            q_shape: shape,
+            ..RowQ::NONE
+        });
+    }
+    c.table.meta.push(&RowQ::NONE);
+    let s = c.scores();
+    assert!(s[0] > s[2] && s[2] > s[1], "{s:?}");
+    let seen = |r: usize| {
+        let mut b = block(&[ST_UNEXPLAINED; 3]);
+        c.rank(&mut b, 0.0);
+        b.fit_of(r)[0].ranked.as_ref().unwrap().shape
+    };
+    assert!(seen(0) == Some(f64::from(0.97_f32)) && seen(2).is_none());
 }
