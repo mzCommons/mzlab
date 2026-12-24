@@ -1,4 +1,27 @@
 {
+  "DRAW-LOGS-IMPOSSIBLE": {
+    "branch": "claude/draw-logs-impossible",
+    "created": 1798072857,
+    "expires": 1798080057,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/solubility-check.md",
+      "docs/agenti/solubility-check.md",
+      "docs/manual/tools/draw.md",
+      "mzlab/web/disegno-proprieta.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/libreria-revisione.js",
+      "mzlab/web/libreria-struttura.js",
+      "mzlab/web/solubility-check.js",
+      "tests/test_solubility_check.py",
+      "tests_e2e/e2e_draw_properties.py",
+      "tests_e2e/e2e_libreria_struttura.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798072857
+  },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
     "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
