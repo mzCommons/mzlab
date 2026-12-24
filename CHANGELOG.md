@@ -7,7 +7,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
-- **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them. The unit-resolution Dig keeps its former areas for now.
+- **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them.
+- **Unit-resolution Dig**: its areas are above the background too, and rows under 3 sigma of the background are left out. The test against chance now moves the masses by even and odd numbers of Da. Before, it used odd ones only, so with a clean table a molecule that is not in the files could get products. The same test runs in Flow.
 - Flow reports: the blank report no longer stops on a series of 100 files and 1,000 signals. Its memory estimate was about five times too high. A report that cannot run now says why in words. Occurrence and Mixtures have their own tables, with the reason of each sample that does not count, and an injection opens its trace.
 - Waters `.raw` folders exported by UNIFI (Vion) now have their polarity: it is read from the function list when the method text does not give it.
 - Agilent 6560 ion-mobility runs reduced with the PNNL PreProcessor now open. They were refused as cut short.
@@ -39,6 +40,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
+- **When a transformation product peaks, in half-lives of the parent**: the table of the products, the report and the kinetics of Flow show the time of the maximum divided by the half-life of the parent, with median and range over the series. A product still rising at the last time is shown as a minimum (≥). New command `table products`.
 - **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.
 - **Shimadzu LCMS-IT-TOF** `.lcd` files open on the site, in the app and in the CLI: MS and MS2 profiles of both polarities, with precursors, and the UV spectra when the file has them. The m/z come from the tuning stored in the file. MS3 has not been tried on a real file.
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.

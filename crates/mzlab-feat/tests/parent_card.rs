@@ -1,4 +1,4 @@
-//! `parent/1` (`chem::parent_card`, the one function of the Flow input, the parentcard `.wasm`, the app and `mzlab-cli mol parent`): the bytes of
+//! `parent/1` (`chem::parent_card`, the one function of the Flow input, the molkit `.wasm`, the app and `mzlab-cli mol parent`): the bytes of
 //! `tests/dati/parent_card.json` (read by the CLI, desktop and molkit parity tests too), values checked by hand, the old parent-file reader on the card,
 //! and keyed errors.
 

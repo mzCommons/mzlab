@@ -1,6 +1,6 @@
 //! The picture of the structure of a `feature-decisions/1` (`card::decide`): the parent drawn by `mol draw` (`chem::draw`) with the atoms of the change in
 //! orange and the atoms a loss removes in grey, from the `drawing` of `interp/1`; and the accepted structure (`accepted`) drawn bare, with the formula and
-//! monoisotopic mass read from its SMILES. Here and not in the page, so the `.wasm` `msnfigura` that draws the page does
+//! monoisotopic mass read from its SMILES. Here and not in the page, so the `.wasm` `msngrafo` that draws the page does
 //! not carry the layout engine: the site runs it in `molkit`, the app and the CLI natively, and give the page the same document.
 
 use mzlab_core::elements::{fmt, mass};

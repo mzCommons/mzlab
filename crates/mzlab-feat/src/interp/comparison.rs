@@ -3,6 +3,7 @@
 //! parent (equal) or one of its fragments plus the modification (shifted). Intensities are never compared with the infusion (CID against stepped HCD).
 
 use crate::finder_base::similarity::{pair_components, prepare, Components};
+use crate::sortc::SortC;
 
 use super::tree::LibNode;
 
@@ -23,6 +24,20 @@ pub struct VsParent {
     /// By formula against the library of the tree: peaks that are a fragment of the parent as it is, or plus the modification.
     pub formula_equal: Vec<f64>,
     pub formula_shifted: Vec<f64>,
+}
+
+impl VsParent {
+    /// Every fragment that moved with the change of the molecule. A common neutral loss is one of them: the peak sits at the m/z of the parent's plus the change.
+    pub fn moved(&self) -> Vec<f64> {
+        moved(self.shifted.clone(), &self.losses)
+    }
+}
+
+/// The shifted fragments and the ones of a common neutral loss, m/z ascending.
+pub fn moved(mut shifted: Vec<f64>, losses: &[f64]) -> Vec<f64> {
+    shifted.extend_from_slice(losses);
+    shifted.sortc_by(f64::total_cmp);
+    shifted
 }
 
 /// Components of the comparison, then the fragments in common, the shifted ones and the neutral losses.

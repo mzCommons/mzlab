@@ -8,6 +8,17 @@ The steps are in `libraries.md` (slim packages, MZLT transport). This guide hold
 - A download reads the catalogue again first, as the app does. After a new publication the pieces no longer match the list of a window that was already open.
 - Safari and Playwright's WebKit drop a click when the text or the button under the pointer is replaced between press and release, even by the same words. The window draws its list two or three times while it opens: write only what changed.
 
+## Download, step by step (#7769, 23 Dec 2026)
+- `libreria-rete.js` (page) and `download/pieces.rs` (app) bring the pieces. They count the bytes as they arrive. A line that drops, or gives nothing for 20 s,
+  is asked again after 0.5, 1.5, 4 and 8 s with `Range`, from the byte it reached. A try that brought new bytes starts the waits again. 5xx and 429 count as a lost line.
+- One piece at a time below 2 MB/s, then four together. On the published site the four pieces of ESI+ took 1.0 s one by one and 0.3 s together.
+- Progress: `{piece, pieces, bytes, total}` with `waiting` while the line is down, then `phase` `unpack` and `index` with `frac` (0 to 1 over both).
+  `frac` comes from the bytes written, so it moves with the work. The bar gives the download 80 % of a package and the two phases 20 %.
+- The page asks the browser for the SHA-256 of files up to 96 MiB. The JavaScript one took 1.4 s of an ESI+ install, the browser takes about 0.15 s.
+- `write_index` sorts each bucket by radix (`sort_entries`), with the same bytes: `complete_index` of ESI+ went from 2.4 s to 1.0 s in Node.
+- The largest step left is `restore_transport`: ruzstd compresses again at `opt-level` z. At 3 it takes half the time and adds 32 KB, over the cap of `librerie`.
+- ESI+ in Chromium, local server, before and after: 200 Mbit/s 8.1 s and 5.2 s, 10 Mbit/s 18 s and 16.5 s, 2 Mbit/s 66 s and 64 s. On a slow line the line is what is left.
+
 ## What a package says before the download
 - `energies` of a catalogue entry (`one`, `several`, `unstated`) counts its spectra by the collision energy their source states: one value, a list, range or ramp (merged or stepped spectra), or nothing. `mzlab_lib::energy` reads the text, the `build` example counts the finished package (`--report`), `librerie_pacchetti.py` copies it. The GC-EI package has none. `replicates` is `merged` (`repeats_left_out` says how many) or `kept`.
 - The window shows them under each package of «Choose experimental MS² packages» and in the tooltip of the lists, before and after the install (`contentText`, `libreria-tip.js`). `lib default` gives `energies` and `replicates` of the packages it picks. A catalogue without the two fields shows nothing.

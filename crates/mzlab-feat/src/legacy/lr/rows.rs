@@ -383,7 +383,7 @@ pub fn unexpected(
         let r = e.row.unwrap_or(0);
         let near = kept.iter().any(|(f, _)| {
             (e.mz_x - f.mz_x).abs() <= 1.2 * tol
-                && (t.rt[r] - t.rt[f.row.unwrap_or(0)]).abs() <= s.rt_tol_min
+                && (t.rt[r] - t.rt[f.row.unwrap_or(0)]).abs() < s.rt_tol_min - 1e-9
         });
         if !near {
             kept.push((e, area));

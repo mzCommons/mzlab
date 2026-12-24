@@ -68,6 +68,7 @@ fn cand(row: usize, neutral: &str, rt: f64, tmax: f64, ms2: Option<CandMs2>) -> 
             sources: vec![],
             alternatives: vec![],
             provenance: String::new(),
+            smiles: String::new(),
         }),
         kin: Some(kin(tmax)),
         ms2_scans: 3,

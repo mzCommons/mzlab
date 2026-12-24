@@ -55,6 +55,7 @@ fn hyp(f: &str, sources: u8) -> Hypothesis {
         rt_ref: None,
         alternatives: Vec::new(),
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 

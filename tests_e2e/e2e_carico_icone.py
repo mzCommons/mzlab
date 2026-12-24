@@ -33,6 +33,8 @@ try:
             pg.wait_for_selector("#ldmsg .ldic", state="attached", timeout=10000)
             assert pg.evaluate(ANIM, "#ldmsg .ldic") == "cpspin"
             assert pg.evaluate(PANEL) == "cpspin"
+            pg.evaluate("window.__panel.set(0.5)")      # the coloured part is half of the bar on the screen, not only in aria-valuenow
+            pg.wait_for_function("() => { const b = document.querySelector('.avanza .prog'), i = b.firstElementChild; return Math.abs(i.getBoundingClientRect().width / b.getBoundingClientRect().width - 0.5) < 0.02; }", timeout=10000)
             pg.evaluate("window.__panel.ok(); window.__panel.end()")
             pg.wait_for_selector(".avanza .cp-done", timeout=10000)
             assert pg.evaluate("getComputedStyle(document.querySelector('.avanza .cp-done > b'), '::before').content") == '"✓"'

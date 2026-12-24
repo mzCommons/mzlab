@@ -52,7 +52,7 @@ The 3D viewer and panel of the Tabui page were deleted; the engine, the CLI/desk
 - **Time in Chromium** (`tests_e2e/e2e_chem_tempo.py`, optimized `.wasm`, `reactivity` with default options): carbamazepine 1.03 s (limit 5 s), valsartan 5.8 s (limit 15 s). Without `qqq.admin` no panel and no request of the `chem` `.wasm`.
 
 ## "Prev. f(−)" in the position classes (`posiz/1`) and reading in Attributio
-- **Engine**: `mzlab_feat::chem::positions::positions_prior_json` (`grafo` `.wasm`: `positions_prior`) receives the parent's `reatt/1` as text and writes `prior` in `posiz/1` (contract and ranks in `docs/agenti/positions.md`); `mzlab-feat` does not depend on `mzlab-chem`. Test: `crates/mzlab-feat/tests/positions_prior.rs` (phenol from `cc_ref.json`, ALPB water: para 1, ortho 2, meta 3; JSON with `prior` removed identical to the one without).
+- **Engine**: `mzlab_feat::chem::positions::positions_prior_json` (`molkit` `.wasm`: `positions_prior`) receives the parent's `reatt/1` as text and writes `prior` in `posiz/1` (contract and ranks in `docs/agenti/positions.md`); `mzlab-feat` does not depend on `mzlab-chem`. Test: `crates/mzlab-feat/tests/positions_prior.rs` (phenol from `cc_ref.json`, ALPB water: para 1, ortho 2, meta 3; JSON with `prior` removed identical to the one without).
 - **Attributio** (Bench 2b, when it exists): reads `prior` of `posiz/1` as is, next to the classes, as "Prev." information; it does not use it for levels, scores, order or exclusion of classes and does not recompute it. Without `prior` (no `reatt/1` or a transformation without an estimate) it shows nothing. The AT packages do not change.
 
 ## Protomer at pH 7 (`crates/mzlab-feat/src/chem/protomer.rs`, option `protomer`)

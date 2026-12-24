@@ -21,7 +21,7 @@ AREAS = [
     ("Vendor and mzML readers", r"crates/mzlab-(lettori|rawsynth|parquet)|crates/mzlab-core/src/(raw(reader|filter|info)?(_\w+)?(\.rs|/)|wiff|chromeleon|analog|mzml|mzidx|idx|reader|readat|early_scan|zip|pack|gunzip|upload|sniff|source|numpress|ole|meth|scanhead|hashio)"),
     ("Desktop app", r"crates/mzlab-desktop/"),
     ("CLI and MCP", r"crates/mzlab-(cli|ops)/"),
-    ("Libraries and identification", r"crates/mzlab-(lib|lib-wasm|msn\w*-wasm|ms2annot-wasm|querychk-wasm|normative-wasm|parent-wasm)/|crates/mzlab-feat/src/(attrib|interp|ident|insilico|msn|lib)"),
+    ("Libraries and identification", r"crates/mzlab-(lib|lib-wasm|msn\w*-wasm|ms2annot-wasm|querychk-wasm|normative-wasm)/|crates/mzlab-feat/src/(attrib|interp|ident|insilico|msn|lib)"),
     ("Molecules", r"crates/mzlab-(mol|chem|calc|ion)[-/]|crates/mzlab-feat/src/chem"),
     ("Assistant", r"crates/mzlab-llm"),
     ("Features, statistics, Flow", r"crates/mzlab-(feat|target|finder|flow|attributio|picchi|isofit|specdeconv)"),

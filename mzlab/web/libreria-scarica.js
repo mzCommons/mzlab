@@ -5,7 +5,7 @@
 // Download of the public library packages into the folder (docs/agenti/libraries.md), for the web page (the worker loads this file with importScripts; node loads it in
 // tests/test_libreria_scarica.py). The desktop app does the same in Rust (crates/mzlab-desktop/src/download.rs): same catalog, same pieces, same checks.
 // The catalog `static/librerie/catalogo.json` and its pieces `static/librerie/<id>/NNN.bin` come from the site itself (CSP unchanged) and are only requested on a click.
-// Pieces of 4 MiB are checked one by one with their SHA-256, kept in `.mzlab/` while the package is incomplete (resume = the first piece that is missing or wrong),
+// Pieces of 4 MiB (libreria-rete.js) are checked one by one with their SHA-256, kept in `.mzlab/` while the package is incomplete (resume = the first piece that is missing or wrong),
 // assembled into `.mzlab/<id>.new`, checked as a whole and swapped for the old `<id>.mzlib` in one step: the old package stays until the new one is verified.
 // A slim package (`index: "rebuild"` in the catalog: no Flash index in the download, about a third of the bytes) gets its index from the engine between the check and
 // the swap (`complete`, given by the worker); the result must be the file the catalog names in `full` (size and SHA-256), which is also what the sidecar records.
@@ -14,13 +14,13 @@
 // The step of a slim package between the whole-file check and the swap: the engine adds the Flash index; what it gives must be the file the catalog names in `full`
 // (the rebuild is deterministic, so this also catches a wrong rebuild). Returns the SHA-256 the sidecar records: the one of the file as installed.
 async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ pkg, /** @type {string} */ newRel, /** @type {() => Promise<void>} */ drop,
-  /** @type {((dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>) | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
+  /** @type {LibComplete | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
   if (pkg.index !== "rebuild" || !pkg.full) return pkg.sha256;
   const fail = (/** @type {string} */ key, /** @type {object} */ params) => Object.assign(new Error(key), { key, params });
   if (!complete) { await drop(); throw fail("lib.err.needWasm", { detail: "not started" }); }
   const wire = pkg.transport || pkg, n = wire.pieces.length;
-  if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: wire.size, total: wire.size, phase: "index" });
-  try { await complete(dir, newRel, pkg); } catch (e) { await drop(); throw e; }
+  const say = (/** @type {number} */ f) => { if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: wire.size, total: wire.size, phase: "index", frac: 0.5 + 0.45 * f }); };
+  say(0); try { await complete(dir, newRel, pkg, false, say); } catch (e) { await drop(); throw e; }
   if (signal && signal.aborted) { await dir.remove(newRel); throw fail("lib.dl.err.cancelled", {}); }   // the verified pieces stay for a retry
   const cf = await dir.file(newRel);
   if (cf.size !== pkg.full.size || (await CARTELLA.sha256Of(cf)) !== pkg.full.sha256) { await drop(); throw fail("lib.dl.err.hash", { what: pkg.id + " index" }); }
@@ -56,13 +56,18 @@ const SCARICA_ENGINE = {
   make(/** @type {LibDownloadEngine} */ c, restore = false) {
     // The slim file is copied into a working file (OPFS, or memory), the engine appends the sections and the head, and the folder gets the complete file back in place of the slim one.
     // `lenient`: a file that already has its index is accepted as it is (a package imported by hand); a download must have been slim.
-    return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg | null} */ pkg, lenient = false) {
+    return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg | null} */ pkg, lenient = false, /** @type {((f: number) => void) | undefined} */ onFrac = undefined) {
       const w = await c.wasm(); if (!w) throw c.needWasm();
       const blob = await dir.file(rel), CH = 1 << 22, opfs = await c.probeOpfs(), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const main = opfs ? await c.openSyncFile(id + ".idx") : c.memFile(); let scratch;
       try { scratch = opfs ? await c.openSyncFile(id + ".tmp") : c.memFile(); } catch (e) { await main.close(true); throw e; }
       let file = null, /** @type {unknown} */ lost = null;
-      const write = (/** @type {{ write: Function }} */ to) => (/** @type {number} */ off, /** @type {Uint8Array} */ data) => { try { return to.write(off, data); } catch (e) { lost = e; throw e; } };
+      // the work in bytes written: the slim file, or the index twice (the working file, then its place)
+      const all = restore ? pkg?.size : pkg?.full && 2 * (pkg.full.size - pkg.size); let wrote = 0, last = 0;
+      const write = (/** @type {{ write: Function }} */ to) => (/** @type {number} */ off, /** @type {Uint8Array} */ data) => {
+        try { to.write(off, data); } catch (e) { lost = e; throw e; }
+        wrote += data.length; if (onFrac && all && Date.now() - last > 150) { last = Date.now(); onFrac(Math.min(1, wrote / all)); }
+      };
       try {
         if (restore && pkg) {
           const reader = new FileReaderSync();
@@ -167,52 +172,34 @@ function parseLibraryCatalog(/** @type {string} */ text) {
 const SCARICA = (() => {
   // the highest .mzlib version this page reads (mzlab_lib::format::VERSION)
   const READER = 3;
-  const TRIES = 2;
   const err = /** @type {(key: string, params?: Record<string, unknown>) => LibErr} */ ((key, params) => Object.assign(new Error(key), { key, params: params || {} }));
-  const hex = (/** @type {ArrayBuffer | Uint8Array} */ u8) => [...new Uint8Array(u8)].map(x => x.toString(16).padStart(2, "0")).join("");
-  const sha256 = async (/** @type {Uint8Array<ArrayBuffer>} */ u8) => hex(await crypto.subtle.digest("SHA-256", u8));
-  const META = ".mzlab";
+  const META = ".mzlab", NET = /** @type {LibNet} */ (LIBNET);
   const pieceRel = (/** @type {string} */ id, /** @type {number} */ i) => `${META}/${id}.${String(i).padStart(3, "0")}.piece`;
-
-  // One piece: fetched, checked (size and SHA-256), fetched once more if it is wrong. An aborted request is a cancel, a refused connection is «offline».
-  async function fetchPiece(/** @type {LibFetch} */ fetchFn, /** @type {string} */ url, /** @type {LibPiece} */ pc, /** @type {AbortSignal | undefined} */ signal) {
-    for (let t = 1; ; t++) {
-      let res;
-      try { res = await fetchFn(url, { cache: "no-store", signal }); }
-      catch (e_) { const e = /** @type {Lanciato} */ (e_); if (signal && signal.aborted) throw err("lib.dl.err.cancelled"); throw err("lib.dl.err.offline", { detail: String(e && e.message || e) }); }
-      if (!res.ok) throw err("lib.dl.err.http", { status: res.status });
-      let b; try { b = new Uint8Array(await res.arrayBuffer()); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (signal && signal.aborted) throw err("lib.dl.err.cancelled"); throw err("lib.dl.err.offline", { detail: String(e && e.message || e) }); }
-      if (b.length === pc.size && (await sha256(b)) === pc.sha256) return b;
-      if (t >= TRIES) throw err("lib.dl.err.hash", { what: pc.file });
-    }
-  }
 
   // Downloads and installs one package of the catalog into `dir` (a directory of libreria-cartella.js). `base` = the address the catalog was read from (folder of `catalogo.json`).
   // `onProgress({id, piece, pieces, bytes, total})`, `beforeReplace()` lets the caller let go of the old file (an open library), `fetchFn` is `fetch` (tests replace it),
   // `complete(dir, rel, pkg)` rewrites the slim file `rel` as the complete one (the engine in the worker; without it a slim package cannot be installed).
-  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number }) => void, beforeReplace?: () => unknown, exclusive?: <T>(fn: () => Promise<T>) => Promise<T>, fetchFn?: LibFetch, restore?: (dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>, complete?: (dir: LibDir, rel: string, pkg: LibPkg) => Promise<void> }} */ { dir, pkg, base, signal, onProgress, beforeReplace, exclusive, fetchFn, complete, restore }) {
+  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number, phase?: string, frac?: number, waiting?: boolean }) => void, beforeReplace?: () => unknown, exclusive?: <T>(fn: () => Promise<T>) => Promise<T>, fetchFn?: LibFetch, restore?: LibComplete, complete?: LibComplete }} */ { dir, pkg, base, signal, onProgress, beforeReplace, exclusive, fetchFn, complete, restore }) {
     fetchFn = fetchFn || ((u, o) => fetch(u, o));
     if ((pkg.reader_min || 1) > READER) throw err("lib.dl.err.version", { id: pkg.id });
     const wire = restore && pkg.transport?.format === "mzlt/1" ? pkg.transport : pkg;
     const have = new Map((await dir.list(META)).map(f => [f.name, f.size])), n = wire.pieces.length;
-    let done = 0;
-    for (let i = 0; i < n; i++) {
-      if (signal && signal.aborted) throw err("lib.dl.err.cancelled");
-      const pc = wire.pieces[i], rel = pieceRel(pkg.id, i);
-      let ok = false;
-      if (have.get(rel.slice(META.length + 1)) === pc.size) { try { ok = (await sha256(new Uint8Array(await (await dir.file(rel)).slice(0, pc.size).arrayBuffer()))) === pc.sha256; } catch (e) { ok = false; } }
-      if (!ok) await dir.write(rel, await fetchPiece(fetchFn, base + pc.file, pc, signal));
-      done += pc.size;
-      if (onProgress) onProgress({ id: pkg.id, piece: i + 1, pieces: n, bytes: done, total: wire.size });
-    }
+    const say = (/** @type {object} */ p) => { if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: wire.size, total: wire.size, ...p }); };
+    let last = Date.now(), shown = -1;      // a message for each piece, and at most one every 150 ms between them
+    await NET.fetchAll({ fetchFn, base, list: wire.pieces, signal,
+      kept: async i => { const pc = wire.pieces[i], rel = pieceRel(pkg.id, i); if (have.get(rel.slice(META.length + 1)) !== pc.size) return false;
+        try { return (await NET.sha256(new Uint8Array(await (await dir.file(rel)).slice(0, pc.size).arrayBuffer()))) === pc.sha256; } catch (e) { return false; } },
+      save: (i, b) => dir.write(pieceRel(pkg.id, i), b),
+      onBytes: (bytes, piece, waiting) => { if (piece === shown && !waiting && Date.now() - last < 150) return; last = Date.now(); shown = piece; say({ piece, bytes, waiting }); } });
     if (signal && signal.aborted) throw err("lib.dl.err.cancelled");
     const newRel = `${META}/${pkg.id}.new`, drop = async () => { await dir.remove(newRel); for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i)); };
     const files = []; for (let i = 0; i < n; i++) files.push(/** @type {File} */ (await dir.file(pieceRel(pkg.id, i))));
+    if (pkg.index) say({ phase: "unpack", frac: 0 });
     await dir.write(newRel, new Blob(files)); let nf = await dir.file(newRel);
     if (nf.size !== wire.size || (await CARTELLA.sha256Of(nf)) !== wire.sha256) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     await cancelledAfter(dir, newRel, signal);
     if (restore && wire !== pkg) {
-      try { await restore(dir, newRel, pkg); nf = await dir.file(newRel); }
+      try { await restore(dir, newRel, pkg, false, f => say({ phase: "unpack", frac: 0.45 * f })); nf = await dir.file(newRel); }
       catch (e) { await dir.remove(newRel); throw e; }
       if (nf.size !== pkg.size || (await CARTELLA.sha256Of(nf)) !== pkg.sha256) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
       await cancelledAfter(dir, newRel, signal);
@@ -236,6 +223,6 @@ const SCARICA = (() => {
     if (!v) return "new";
     return v.stato === "pronta" && !v.versione ? "local" : v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
-  return { READER, parseCatalog: parseLibraryCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
+  return { READER, parseCatalog: parseLibraryCatalog, fetchPiece: NET.fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
 })();
 if (typeof module !== "undefined") module.exports = SCARICA;

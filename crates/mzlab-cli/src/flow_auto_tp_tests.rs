@@ -4,6 +4,7 @@
 use mzlab_core::flow::auto::{compile, Auto, Facts, Options};
 use mzlab_core::flow::auto_tp::{parent_json, Candidate, Parent, TpRequest};
 use mzlab_core::flow::{auto_json, check, plan_json, Platform};
+use std::path::Path;
 
 fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
     Facts {
@@ -346,6 +347,80 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
             "product {m} is not a target"
         );
     }
+    the_csv_is_the_table_of_the_page(&work);
+    the_filter_reads_the_table_of_the_products(&files, &dir.join("plans2"), &work);
+}
+
+fn the_filter_reads_the_table_of_the_products(files: &Path, plans: &Path, work: &Path) {
+    // with a row filter: the view and the CSV are made on the table with the products, not on the one before them
+    let areas: Vec<f64> = page_rows(work).iter().map(|r| r.2).collect();
+    let mut sorted = areas.clone();
+    sorted.sort_by(f64::total_cmp);
+    let cut = sorted[sorted.len() / 2];
+    let o = super::run(filtered(files, plans, cut));
+    assert_eq!(o.code, 0, "{}", String::from_utf8_lossy(&o.stdout));
+    let plan = std::fs::read(plans.join("g1/mzflow.json")).unwrap();
+    let (_, prov) = crate::flow::run_plan(&plan, work, &work.join("out"), 2, None).unwrap();
+    assert!(!prov.contains("\"error\""), "{prov}");
+    let kept: Vec<String> = page_rows(work)
+        .into_iter()
+        .filter(|r| r.2 >= cut)
+        .map(|r| r.0)
+        .collect();
+    let csv: Vec<String> = csv_rows(work, "tpc").into_iter().map(|r| r.0).collect();
+    assert!(!kept.is_empty() && kept.len() < areas.len());
+    assert_eq!(csv, kept);
+}
+
+/// The arguments of a plan with the molecule and the smallest area of a row.
+fn filtered(files: &Path, out: &Path, area: f64) -> Vec<String> {
+    let mut args: Vec<String> = ["SIN_t0", "SIN_t05min", "SIN_t10min", "SIN_t20min"]
+        .iter()
+        .map(|n| files.join(format!("{n}.mzML")).to_string_lossy().into())
+        .collect();
+    let set = format!("flt.min_area={area}");
+    let out = out.to_string_lossy();
+    let more = ["--tp", crate::flow_link_tests::FORMULA, "--set", &set];
+    args.extend(more.iter().map(|a| a.to_string()));
+    args.extend(["--out", &out, "--json"].map(String::from));
+    args
+}
+
+/// ID, status and largest area of the rows of `tpl.mzfeat`, the table the page shows.
+fn page_rows(work: &Path) -> Vec<(String, String, f64)> {
+    let bytes = std::fs::read(work.join("out/tpl.mzfeat")).unwrap();
+    let (t, _) = mzlab_feat::store::read_table(&bytes).unwrap();
+    (0..t.len())
+        .map(|r| {
+            let cells = &t.area[r * t.n_files..(r + 1) * t.n_files];
+            let area = cells.iter().copied().fold(0.0, f64::max);
+            let word = mzlab_feat::tp::status_word(t.tp.status[r]);
+            (t.id(r).to_string(), word.to_string(), area)
+        })
+        .collect()
+}
+
+/// ID and `tp_status` of the rows of a CSV of the run.
+fn csv_rows(work: &Path, step: &str) -> Vec<(String, String)> {
+    let text = std::fs::read_to_string(work.join(format!("out/{step}.csv"))).unwrap();
+    let mut lines = text.lines().map(|l| l.split(',').collect::<Vec<_>>());
+    let head = lines.next().unwrap();
+    let status = head.iter().position(|h| *h == "tp_status");
+    lines
+        .map(|l| {
+            let word = status.map_or("", |c| l[c]);
+            (l[0].to_string(), word.to_string())
+        })
+        .collect()
+}
+
+fn the_csv_is_the_table_of_the_page(work: &Path) {
+    let page: Vec<_> = page_rows(work).into_iter().map(|r| (r.0, r.1)).collect();
+    assert_eq!(csv_rows(work, "tpc"), page);
+    // the plain table has no status, and never more rows
+    let plain = csv_rows(work, "csv");
+    assert!(page.iter().any(|r| r.1 == "parent"));
+    assert!(plain.len() <= page.len() && plain.iter().all(|r| r.1.is_empty()));
 }
 
 #[test]

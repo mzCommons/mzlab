@@ -1,7 +1,8 @@
-//! wasm-bindgen bridge of `mzlab_core::msngraph`: the `.mzidx` of an infusion and its mzML (both read through `read(offset, length)`) give the
-//! `msn-graph/1` of a request, with the same functions as `mzlab-cli msn graph` (same bytes). A `.wasm` of its own, loaded by the worker of the
-//! engine on the first request of the graph; `strutture=<id>` (and `struct_ppm`) adds the cleavages of the SMILES that explain a node; `interpret=1` adds the interpretation of the losses. Memory: the index is read once for its SHA-256 and once to open it; the output is one JSON string,
-//! no offsets (`docs/agenti/memory.md`). Errors are JSON `{"error_key", "params"}` strings.
+//! wasm-bindgen bridge of the MSn fragmentation graph (`mzlab_core::msngraph`): the `.mzidx` of an infusion and its mzML (both read through `read(offset, length)`)
+//! give the `msn-graph/1` of a request, with the same functions as `mzlab-cli msn graph` (same bytes). `strutture=<id>` (and `struct_ppm`) adds the cleavages of the
+//! SMILES that explain a node, `interpret=1` the interpretation of the losses, `expectations` the structure rules of a SMILES; `figure.rs` draws the graph.
+//! One `.wasm` (`docs/agenti/wasm-join.md`), loaded by the worker of the engine on the first request of the graph. Memory: the index is read once for its SHA-256 and
+//! once to open it; the output is one JSON string, no offsets (`docs/agenti/memory.md`). Errors are JSON `{"error_key", "params"}` strings.
 use js_sys::{Function, Uint8Array};
 use mzlab_core::budget::{sha256_hex_at, MemBudget};
 use mzlab_core::error::Error;
@@ -12,11 +13,14 @@ use mzlab_core::msngraph::{
     step_search,
 };
 use mzlab_core::msngraph::{
-    library_text, table_text, with_interpretation, Graph, Options, PPM_PERDITA,
+    library_text, tabella_regole, table_text, with_interpretation, Graph, Options, PPM_PERDITA,
 };
 use mzlab_core::routes::Query;
 use mzlab_feat::chem::structures::strutture_testo;
 use wasm_bindgen::prelude::*;
+
+mod figure;
+pub use figure::*;
 
 /// Bytes of a file asked to JS: `read(offset, length) -> Uint8Array`.
 struct JsReader {
@@ -43,14 +47,33 @@ impl ReadAt for JsReader {
     }
 }
 
-fn js_err(e: Error) -> JsValue {
+pub(crate) fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
 }
 
-/// `mzlab-msngrafo/1`: the page checks that the loaded `.wasm` is the one it was built with.
+/// `mzlab-msngrafo/2`: the page checks that the loaded `.wasm` is the one it was built with.
 #[wasm_bindgen]
 pub fn version() -> String {
-    format!("mzlab-msngrafo/1 {}", env!("CARGO_PKG_VERSION"))
+    format!("mzlab-msngrafo/2 {}", env!("CARGO_PKG_VERSION"))
+}
+
+/// `[["loss_h2o","H2O",0], ...]` (rule, formula, 1 = ion) of a SMILES: the expectations of the structure rules whose conditions hold, the value of the query
+/// key `expected` of `msn_graph`.
+#[wasm_bindgen]
+pub fn expectations(smiles: &str) -> Result<String, JsValue> {
+    let found = mzlab_feat::chem::rules::attese(smiles, tabella_regole()).map_err(js_err)?;
+    let mut o = Out::default();
+    o.raw("[");
+    for (i, x) in found.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("[")
+            .str(&x.rule)
+            .raw(",")
+            .str(&x.formula);
+        o.raw(if x.ione { ",1]" } else { ",0]" });
+    }
+    o.raw("]");
+    Ok(o.0)
 }
 
 /// `frag_atoms`: the `frag-atoms/1` of a request, which atoms of a structure explain each peak (the bytes of `mzlab-cli mol frag-atoms`).

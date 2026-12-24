@@ -15,14 +15,18 @@
   // http://mzlab.localhost/, a trustworthy origin, so without this the registration would succeed there and cache the program a second time (#7648)
   try { if ("serviceWorker" in navigator && !window.QQ_RESETTING && !window.MZLAB_DESKTOP) navigator.serviceWorker.register(new URL("../sw.js", SRC)).then(isolateOnce).catch(() => {}); } catch (_) { /* offline copy is optional */ }
   // ?nav=cache (sw.js): a newer version is complete in its cache and comes with the next load; the line that says so is lazy (sw-avviso.js)
-  try { navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.op === "sw-nuova") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra()); }); } catch (_) { /* no worker */ }
+  try { const sws = navigator.serviceWorker, op = (/** @type {any} */ e) => e.data && e.data.op;
+    sws.addEventListener("message", e => { if (op(e) === "sw-nuova" || op(e) === "sw-old") import(new URL("sw-avviso.js", SRC).href).then(m => m.mostra(op(e) === "sw-old" ? "update.siteOld" : undefined)); });
+    // a page loaded without the worker says its version, so the worker never gives it the files of a later one
+    const say = () => { if (!window.MZLAB_DESKTOP) sws.ready.then(r => r?.active?.postMessage({ op: "sw-page", commit: window.MZLAB_COMMIT })); };
+    say(); sws.addEventListener("controllerchange", say); } catch (_) { /* no worker */ }
   // the first visit starts not isolated (everything works as before); once the service worker (which adds COOP/COEP) is active the page reloads ONCE,
   // at the first moment with no work going on (no open file). The session guard prevents loops; ?cap-off=isolamento turns it off.
   // After a reset the guard of the earlier page can come back (Chrome restores the sessionStorage of a page whose worker was unregistered, even after clear()):
   // such a page uses the reset's nonce as its own guard, so the stale "1" does not stop the one reload that isolates it.
   // WebKit is never isolated (NOMI.ISOLATES): there only the reload after a reset is left. It gives the page its worker, and with it the files of the
   // version on the server: the browser's own HTTP cache can still hand the page without a worker a file of the version before.
-  function isolateOnce() {
+  function isolateOnce(/** @type {ServiceWorkerRegistration} */ reg) {
     try {
       // the desktop app has a native engine and gains nothing: there the reload lost the files of a double click that the page had just taken
       if (window.MZLAB_DESKTOP || window.crossOriginIsolated || (!NOMI.ISOLATES && !RESET_NONCE) || /[?&]cap-off=[^&]*isolamento/.test(location.search) || ((seen) => seen && (!RESET_NONCE || seen === RESET_NONCE))(sessionStorage.getItem("mzlab.coiReload"))) return;
@@ -33,8 +37,8 @@
         && !(typeof PROGRESSO !== "undefined" && PROGRESSO.busy())
         && !(typeof CONVROWS !== "undefined" && CONVROWS.rows.some((/** @type {any} */ r) => !["done", "fail", "cancel"].includes(r.state)));
       const go = () => { if (window.crossOriginIsolated) return; if (!idle()) { setTimeout(go, 1000); return; } try { sessionStorage.setItem("mzlab.coiReload", RESET_NONCE || "1"); } catch (_) { return; } location.reload(); };
-      // after a reset the new page can reuse the registration the reset just unregistered: its worker is active but never claims this page, so no controllerchange comes; the one reload gives the page its worker
-      navigator.serviceWorker.ready.then(() => { if (navigator.serviceWorker.controller || RESET_NONCE) go(); else navigator.serviceWorker.addEventListener("controllerchange", go, { once: true }); });
+      // after a reset the new page can reuse the registration the reset just unregistered: its worker is active but never claims this page, so no controllerchange comes, and in Chromium `ready` may never settle either; the one reload gives the page its worker
+      (RESET_NONCE && reg.active ? Promise.resolve() : navigator.serviceWorker.ready).then(() => { if (navigator.serviceWorker.controller || RESET_NONCE) go(); else navigator.serviceWorker.addEventListener("controllerchange", go, { once: true }); });
     } catch (_) { /* stays not isolated */ }
   }
   // while the engine loads the page shows the same loading screen as everywhere else (#loading, funny phrases);

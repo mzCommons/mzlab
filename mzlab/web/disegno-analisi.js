@@ -1,6 +1,6 @@
 // @ts-check
 // «Formula analysis» card of Draw (`#anal-card`, a closed <details>): average mass, the theoretical isotope pattern of the drawn structure (always shown
-// once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the grafo .wasm, `feat/grafo` with kind "analysis" in
+// once the card is open) and the mass % in a folded box; the formula and the exact masses are in the summary above the tabs. Every number comes from the Rust `analysis/1` (`analysis` of the molkit .wasm, `feat/grafo` with kind "analysis" in
 // the app, `mzlab-cli mol anal`); this module only draws. The pattern is theory for the formula, never compared with a spectrum; Composition does the scoring.
 import { shownPiece } from "./disegno-riepilogo.js";
 import { loadWasm } from "./disegno-frammenti.js";
