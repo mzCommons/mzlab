@@ -66,6 +66,16 @@ impl ReadAt for Shell {
     }
 }
 
+/// The shell of sample `k` of `l`, with the reader behind it.
+pub(crate) fn shell_of(
+    mut l: Box<dyn mzlab_core::readers::Reader>,
+    k: usize,
+) -> Result<Mzml<Box<dyn ReadAt>>> {
+    let bytes = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
+    let size = bytes.len() as u64;
+    Ok(Mzml::new(Box::new(Shell { bytes, l, k }), size))
+}
+
 /// The mzML of the sample read (the file itself, or the shell the reader builds for a vendor sample) and the position of that sample in `ids`.
 pub(crate) fn open_mzml(
     file: &Path,

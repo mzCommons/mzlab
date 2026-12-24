@@ -48,7 +48,7 @@ def part_label(part: dict, scans) -> str:
         head = f"MS{part['level']}"
         return head + part["tag"].removeprefix(head)
     ms2 = [x for x in scans if x.level >= 2]
-    dda = any(x.level == 1 for x in scans) and bool(ms2) and all(x.parent is not None for x in ms2)
+    dda = any(x.level == 1 for x in scans) and any(x.iso for x in ms2) and all(x.parent is not None for x in ms2)
     name = "Full Scan" if mode == "ms1" else "MRM" if mode == "mrm" else "DDA" if dda else "MS2"
     head = "MS1" if mode == "ms1" else "MRM" if mode == "mrm" else "MS2"
     return name + part["tag"].removeprefix(head)
@@ -191,7 +191,7 @@ class Item:
                 md = r.__dict__["_md"] = r.metadata()
             return {**({"ei": True} if is_ei(r, md.get("components", [])) else {}), "prof1": mass_profile(sc1), "prof2": mass_profile(sc2), "instrument": md.get("instrument", ""),
                     "res1": med([s.res for s in sc1 if s.res]), "res2": med([s.res for s in sc2 if s.res]), "nce": bool(r.nce),
-                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("", ""))[0] not in ("DIA", "PRM"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
+                    "dda": bool(sc1 and sc2 and all(s.parent is not None for s in sc2)) and (self._why(bool(sc1), sc2) or ("AIF", ""))[0] not in ("DIA", "PRM", "AIF"), "infusion": infusion_like(r.scans), "max_level": max((s.level for s in r.scans), default=1),
                     "acq": self._acq(sc1, sc2), "acq_why": self._why_json(sc1, sc2), "mode1": "profile" if any(s.profile for s in sc1[:50]) else "centroid" if sc1 else None,
                     "mode2": "profile" if any(s.profile for s in sc2[:50]) else "centroid" if sc2 else None}
         except Exception as e:  # noqa: BLE001 -- the fallback is the behaviour of today
@@ -226,7 +226,7 @@ class Item:
         for s in sc2:
             lo, hi = by.get(round(s.precursor * 10), (s.rt, s.rt)); by[round(s.precursor * 10)] = (min(lo, s.rt), max(hi, s.rt))
         span = max(s.rt for s in sc2) - min(s.rt for s in sc2)
-        return len(by) >= 2 and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+        return (len(by) >= 2 or len(sc2) >= 20) and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
 
     @staticmethod
     def _why(survey, sc2):
