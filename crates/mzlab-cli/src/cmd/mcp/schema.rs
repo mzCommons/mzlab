@@ -118,7 +118,10 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
         .put("items", Obj::new().put("type", text("string")).done())
         .put(
             "description",
-            text(&format!("positional, in this order: {}", names.join(" "))),
+            text(&match names.join(" ") {
+                none if none.is_empty() => "none".to_string(),
+                names => format!("positional: {names}"),
+            }),
         );
     if min > 0 {
         args = args.put("minItems", Value::Num(min as f64));
@@ -131,12 +134,5 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
             required.push("flags");
         }
     }
-    Obj::new()
-        .put("type", text("object"))
-        .put("properties", props.done())
-        .put(
-            "required",
-            Value::Arr(required.iter().map(|r| text(r)).collect()),
-        )
-        .done()
+    super::tools::object(props, &required)
 }
