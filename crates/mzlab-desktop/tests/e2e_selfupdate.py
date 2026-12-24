@@ -193,15 +193,10 @@ class Mac(Linux):
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
 
-    def unasked(self, env: dict) -> None:
-        """After a start that ended badly macOS can ask at the next one whether to open the windows again, and the app waits for the answer for ever."""
-        for e in (env, None):
-            subprocess.run(["defaults", "write", IDENT, "ApplePersistenceIgnoreState", "-bool", "YES"], env=e, check=True, timeout=60)
-
     def front(self, first: subprocess.Popen) -> None:
         """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
-        def info(*what: str) -> str:
-            return subprocess.run(["lsappinfo", *what], capture_output=True, text=True, check=False, timeout=60).stdout.strip()
+        output = lambda what: subprocess.run(what, capture_output=True, text=True, check=False, timeout=60).stdout.strip()  # noqa: E731
+        info = lambda *what: output(["lsappinfo", *what])  # noqa: E731
 
         def ahead() -> bool:
             if not info("find", f"bundleid={IDENT}"):          # not known to the system yet: asked now, it would start a second one
@@ -211,9 +206,8 @@ class Mac(Linux):
             return IDENT in info("info", "-only", "bundleid", info("front"))
         if not until(lambda: first.poll() is not None or ahead(), 60):
             print(f"the window did not come to the front; there is {info('info', '-only', 'name', info('front'))}", file=sys.stderr)
-            for pid in self.running():          # where it stands: a program that hangs, or a question of the system on the screen
-                told = subprocess.run(["sample", str(pid), "1", "-mayDie"], capture_output=True, text=True, check=False, timeout=60).stdout
-                print("\n".join(told[told.find("Call graph"):].splitlines()[:60]), file=sys.stderr)
+            told = output(["sample", str(first.pid), "1", "-mayDie"])          # it hangs, or the system asks something
+            print(told[told.find("Call graph"):][:6000], file=sys.stderr)
 
 
 class Windows:
