@@ -129,6 +129,7 @@
   },
   "FLOW-BUTTON-TEST-SIZE": {
     "branch": "claude/flow-button-test-size",
+    "checkout": "d153cfccac28459bb78e00c96e6bd78e",
     "created": 1798103674,
     "expires": 1798107274,
     "lease": 3600,
