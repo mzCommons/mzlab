@@ -1,4 +1,4 @@
-// The packs of the offline copy (mzlab/web/sw.js `llenarPacks`, tools/site_packs.py) with a mocked service-worker scope: an empty cache is filled from them,
+// The packs of the offline copy (mzlab/web/sw-packs.js, tools/site_packs.py) with a mocked service-worker scope: an empty cache is filled from them,
 // and a wrong pack, a wrong file, a missing index or decoder ends in the same cache through single files. Timers run at once and move a virtual clock.
 // With a path as argument the decoder is that real .wasm (crates/mzlab-lettori-wasm, feature `zstd`) and the packs are zstd frames of one stored block.
 import assert from "node:assert/strict";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = fs.readFileSync(path.join(root, "mzlab/web/sw.js"), "utf8").replace("__APP__", "abc").replace("__BIG__", "v-1");
+const part = fs.readFileSync(path.join(root, "mzlab/web/sw-packs.js"), "utf8");
 const real = process.argv[2] ? fs.readFileSync(process.argv[2]) : null;
 const sha = b => crypto.createHash("sha256").update(b).digest("hex");
 const O = "https://x.test/", ZSTD = "static/wasm-lettori/zstd/mzlab_lettori_wasm_bg.wasm";
@@ -41,7 +42,7 @@ const finto = () => {
     } } }) } };
 };
 
-async function riempi({ net }, { packs = true, seen = [], earlier = false, light = false } = {}) {
+async function riempi({ net }, { packs = true, seen = [], earlier = false, light = false, wait = () => null } = {}) {
   const listeners = {}, stores = new Map(), st = { fetches: [], clock: 0 }, dec = finto();
   const url = r => new URL(typeof r === "string" ? r : r.url).href;
   const open = async name => {
@@ -51,18 +52,20 @@ async function riempi({ net }, { packs = true, seen = [], earlier = false, light
   };
   const man = JSON.stringify({ app: "abc", files: Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, sha(v)])), nofill: ["static/lang/en/x.json"], ...(packs ? { packs: true } : {}) });
   const sw = { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting() {}, clients: { claim() {}, matchAll: async () => [] }, registration: { update: async () => {}, active: null, installing: null, waiting: null } };
-  vm.runInNewContext(src, {
-    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, URL, Headers, Response, Request, AbortController, Uint8Array, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {},
+  const scope = vm.createContext({
+    self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, URL, Headers, Response, Request, AbortController, Uint8Array, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts(u) { if (u === "static/sw-packs.js?v=abc") vm.runInContext(part, scope); },
     NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: true }, WebAssembly: real ? WebAssembly : dec.WebAssembly,
     Date: class extends Date { static now() { return 1e12 + st.clock; } }, setTimeout: (f, ms = 0) => setTimeout(() => { st.clock += ms; f(); }, 0),
     caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => (stores.has(o.cacheName) ? (await open(o.cacheName)).match(r) : undefined) },
     fetch: async r => {
       const p = new URL(typeof r === "string" ? r : r.url).pathname.slice(1);
       st.fetches.push(p);
+      await wait(p);
       if (p === "static/sw-manifest.json") return new Response(man);
-      return net[p] === undefined ? new Response("", { status: 404 }) : new Response(net[p]);
+      return net[p] === undefined || net[p] === null ? new Response("", { status: 404 }) : new Response(net[p]);
     },
   });
+  vm.runInContext(src, scope);
   const app = await open("mzlab-app-abc");
   for (const p of seen) await app.put(O + p, new Response(FILES[p]));
   if (earlier) await (await open("mzlab-app-old")).put(O + "static/a.js", new Response(FILES["static/a.js"]));
@@ -75,7 +78,12 @@ async function riempi({ net }, { packs = true, seen = [], earlier = false, light
   const cached = {};
   for (const [k, v] of stores.get("mzlab-app-abc")) cached[k.slice(O.length)] = [sha(Buffer.from(await v.clone().arrayBuffer())), v.headers.get("Content-Type"), v.headers.get("Cross-Origin-Embedder-Policy")];
   const got = p => st.fetches.filter(f => f === p).length;
-  return { full, cached, fetches: st.fetches, got, dec: dec.st };
+  /** What the page gets for a file; a page's `destination` cannot be set on a Request. */
+  const ask = (p, destination) => new Promise((ok, no) => {
+    const request = Object.defineProperty(new Request(O + p), "destination", { value: destination });
+    listeners.fetch({ request, clientId: "", resultingClientId: "", waitUntil() {}, respondWith: r => { Promise.resolve(r).then(ok, no); } });
+  });
+  return { full, cached, fetches: st.fetches, got, dec: dec.st, ask };
 }
 const intera = (w, what) => {
   assert.ok(w.full, `${what}: the fill leaves its mark`);
@@ -140,5 +148,58 @@ const uno = ["index.html", "static/a.js", "static/b.js", "static/c.wasm", "stati
   assert.ok(!v.fetches.some(f => f.startsWith("static/packs/")));
   assert.equal(v.got("static/a.js"), 0);
   assert.ok(!(await riempi(sito(), { light: true })).fetches.some(f => f.startsWith("static/packs/")));
+}
+// The drawing editor (static/packs/draw.json): the page's warm-up reads its index.html as data, Draw opens it in a frame.
+const K = "static/vendor/ketcher/", KET = { [K + "index.html"]: "<ketcher>", [K + "assets/i.js"]: "k()", [K + "assets/w.wasm"]: "wasm w" };
+/** A worker with an empty cache over a site with the editor; `ask` is a request of the page, and a pack named in `held` arrives when `free` is called. */
+async function disegna({ change = () => {}, held = false } = {}) {
+  const net = { ...FILES, ...KET }, draw = { sums: Object.fromEntries(Object.entries(KET).map(([p, b]) => [p, sha(b)])), packs: [] };
+  for (const g of [[K + "assets/i.js", K + "index.html"], [K + "assets/w.wasm"]]) {
+    const z = pack(g.map(p => KET[p]).join("")), file = `static/packs/${sha(z).slice(0, 16)}.zst`;
+    net[file] = z;
+    draw.packs.push({ file, sha256: sha(z), files: g.map(p => [p, Buffer.byteLength(KET[p])]) });
+  }
+  change(net, draw);
+  if (net["static/packs/draw.json"] === undefined) net["static/packs/draw.json"] = JSON.stringify(draw);
+  let free = () => {};
+  const gate = new Promise(r => { free = r; }), last = draw.packs[1]?.file;
+  const w = await riempi({ net }, { wait: p => (held && p === last ? gate : null), light: true });
+  const ask = async (p, destination = "") => { const r = await w.ask(p, destination); return [r.status, await r.text(), r.headers.get("Content-Type"), r.headers.get("Cross-Origin-Embedder-Policy")]; };
+  return { ...w, ask, free, draw };
+}
+{ // the warm-up takes the editor from the packs, and nothing of it file by file
+  const w = await disegna(), page = await w.ask(K + "index.html");
+  assert.deepEqual(page, [200, KET[K + "index.html"], "text/html; charset=utf-8", "require-corp"]);
+  assert.equal((await w.ask(K + "assets/i.js", "script"))[1], "k()");
+  assert.deepEqual((await w.ask(K + "assets/w.wasm")).slice(1, 3), ["wasm w", "application/wasm"]);
+  assert.ok(!w.fetches.some(f => f.startsWith(K)), "no file of the editor on its own");
+  assert.equal(w.got("static/packs/draw.json"), 1, "the packs are asked for once");
+  if (!real) assert.equal(w.dec.freed, w.dec.calls);
+}
+{ // Draw opened with no warm-up: its files, one by one, as they are needed
+  const w = await disegna();
+  await w.ask(K + "index.html", "iframe");
+  await w.ask(K + "assets/i.js", "script");
+  assert.deepEqual([w.got(K + "index.html"), w.got(K + "assets/i.js"), w.got("static/packs/draw.json")], [1, 1, 0]);
+}
+{ // the text of the editor does not wait for the pack of its .wasm
+  const w = await disegna({ held: true });
+  assert.equal((await w.ask(K + "index.html"))[1], "<ketcher>");
+  const late = w.ask(K + "assets/w.wasm");
+  assert.equal(await Promise.race([late.then(() => "served"), new Promise(r => setTimeout(() => r("waits"), 60))]), "waits");
+  w.free();
+  assert.equal((await late)[1], "wasm w");
+  assert.equal(w.got(K + "assets/w.wasm"), 0);
+}
+for (const [what, change, alone] of [
+  ["no draw.json", net => { net["static/packs/draw.json"] = null; }, 3],
+  ["draw.json is not JSON", net => { net["static/packs/draw.json"] = "<html>"; }, 3],
+  ["a pack changed on the way", (net, d) => { net[d.packs[0].file] = Buffer.from("x"); }, 2],
+  ["a file with another hash", (net, d) => { d.sums[K + "assets/i.js"] = "0"; }, 1],
+  ["no decoder", net => { net[ZSTD] = null; }, 3],
+]) { // whatever the packs do not give comes from the network
+  const w = await disegna({ change });
+  for (const [p, body] of Object.entries(KET)) assert.equal((await w.ask(p))[1], body, `${what}: ${p}`);
+  assert.equal(w.fetches.filter(f => f.startsWith(K)).length, alone, what);
 }
 console.log("ok");

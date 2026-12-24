@@ -375,6 +375,12 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # `mzlab` and `mzlab-cli` hold the same engine: xz sees it, the gzip of Tauri does not. Before the signature and before every check that installs the package
+      - name: .deb packed with xz (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python tools/deb_xz.py target/desktop/bundle/deb/*.deb
+          rm -f target/desktop/bundle/deb/*.deb.sig     # of the package as Tauri wrote it; signed again below
       # The Mac window: Tauri skips the Finder styling on a CI runner, so the .dmg it made is a plain window with two small icons. Rebuild it from the same .app with
       # dmgbuild (no Finder, hashed in tools/requirements-ci.txt; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
       - name: Styled .dmg (macOS)

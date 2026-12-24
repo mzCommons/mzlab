@@ -56,60 +56,100 @@ const CUT: f64 = 0.4;
 const CUT_NOISE: f64 = 3.0;
 const STANDS: f64 = 2.0;
 
-/// Lowest running mean of the trace `near` the peak: the background of a peak with a neighbour on both sides, where few scans are free.
-fn lowest(near: &[f64]) -> f64 {
-    (0..near.len())
-        .map(|i| mean_around(near, i))
-        .fold(f64::INFINITY, f64::min)
+/// What of a trace does not change while the limits settle, taken once: every round looks at the same signal around the peak.
+struct Around<'a> {
+    y: &'a [f64],
+    /// First scan of `means`.
+    start: usize,
+    /// The running mean of every scan around the peak. They reach `FLANK` scans beyond the edges, more than `BESIDE + HALF`, so the ones `beside` reads are
+    /// those of the whole trace.
+    means: Vec<f64>,
+    /// Height of the peak.
+    apex: f64,
+    noise: f64,
+    noise_off_slope: f64,
+    /// Lowest running mean: the background of a peak with a neighbour on both sides, where few scans are free.
+    lowest: f64,
 }
 
-/// The background at the limits `a` and `z`: the median beside each one, never above the signal at the limit. A side where the file ends, or where a
-/// neighbour begins (`apex` = height of the peak, `noise`), takes the background of the other: two fused peaks are cut at the valley, down to the background
-/// of both, for a line from the valley would take half of their area away.
-fn beside(y: &[f64], (a, z): (usize, usize), apex: f64, noise: f64, near: &[f64]) -> (f64, f64) {
-    let (la, rz) = (mean_around(y, a), mean_around(y, z));
-    let floor = lowest(near);
-    let sd = noise_off_slope(near);
-    let top = (a..=z).map(|i| mean_around(y, i)).fold(la, f64::max);
-    let cut =
-        |v: f64| v - floor > (CUT * (apex - floor)).max(CUT_NOISE * sd) && top - v > STANDS * sd;
-    let of = |r: core::ops::Range<usize>, level: f64| {
-        let top = r.clone().map(|i| mean_around(y, i)).fold(level, f64::max);
-        let valley = top - level > (RISE * (apex - level)).max(RISE_NOISE * noise);
-        if r.len() < FEWEST || valley {
-            return None;
+impl<'a> Around<'a> {
+    fn new(y: &'a [f64], lo: usize, hi: usize, apex: f64) -> Self {
+        let start = lo.saturating_sub(FLANK);
+        let near = &y[start..(hi + 1 + FLANK).min(y.len())];
+        let means: Vec<f64> = (0..near.len()).map(|i| mean_around(near, i)).collect();
+        Around {
+            y,
+            start,
+            apex,
+            noise: noise(near),
+            noise_off_slope: noise_off_slope(near),
+            lowest: means.iter().copied().fold(f64::INFINITY, f64::min),
+            means,
         }
-        let m = median(&mut y[r].to_vec());
-        (!cut(m.min(level))).then_some(m)
-    };
-    let l = of(a.saturating_sub(BESIDE)..a, la);
-    let r = of(z + 1..(z + 1 + BESIDE).min(y.len()), rz);
-    let (l, r) = match (l, r) {
-        (None, None) => (floor, floor),
-        _ => (l.or(r).unwrap_or(la), r.or(l).unwrap_or(rz)),
-    };
-    (l.min(la), r.min(rz))
+    }
+
+    fn mean(&self, i: usize) -> f64 {
+        self.means[i - self.start]
+    }
+
+    /// The highest running mean of the scans `r`, or `level` when none is higher.
+    fn top(&self, r: core::ops::Range<usize>, level: f64) -> f64 {
+        self.means[r.start - self.start..r.end - self.start]
+            .iter()
+            .copied()
+            .fold(level, f64::max)
+    }
+
+    /// The background at the limits `a` and `z`: the median beside each one, never above the signal at the limit. A side where the file ends, or where a
+    /// neighbour begins, takes the background of the other: two fused peaks are cut at the valley, down to the background of both, for a line from the valley
+    /// would take half of their area away.
+    fn beside(&self, a: usize, z: usize) -> (f64, f64) {
+        let (la, rz) = (self.mean(a), self.mean(z));
+        let (floor, sd) = (self.lowest, self.noise_off_slope);
+        let top = self.top(a..z + 1, la);
+        let cut = |v: f64| {
+            v - floor > (CUT * (self.apex - floor)).max(CUT_NOISE * sd) && top - v > STANDS * sd
+        };
+        let of = |r: core::ops::Range<usize>, level: f64| {
+            let top = self.top(r.clone(), level);
+            let valley = top - level > (RISE * (self.apex - level)).max(RISE_NOISE * self.noise);
+            if r.len() < FEWEST || valley {
+                return None;
+            }
+            let mut v = [0.0; BESIDE];
+            let v = &mut v[..r.len()];
+            v.copy_from_slice(&self.y[r]);
+            let m = median(v);
+            (!cut(m.min(level))).then_some(m)
+        };
+        let l = of(a.saturating_sub(BESIDE)..a, la);
+        let r = of(z + 1..(z + 1 + BESIDE).min(self.y.len()), rz);
+        let (l, r) = match (l, r) {
+            (None, None) => (floor, floor),
+            _ => (l.or(r).unwrap_or(la), r.or(l).unwrap_or(rz)),
+        };
+        (l.min(la), r.min(rz))
+    }
 }
 
 /// The feet of the peak within the edges `lo..=hi` of the trace `y`.
 fn base(y: &[f64], lo: usize, hi: usize) -> Base {
     let apex = (lo..=hi).fold(lo, |k, i| if y[i] > y[k] { i } else { k });
-    let near = &y[lo.saturating_sub(FLANK)..(hi + 1 + FLANK).min(y.len())];
-    let sd = noise(near);
-    let reach = REACH * sd;
+    let around = Around::new(y, lo, hi, y[apex]);
+    let reach = REACH * around.noise;
     let (mut from, mut to) = (lo, hi);
-    let (mut left, mut right) = beside(y, (from, to), y[apex], sd, near);
+    let (mut left, mut right) = around.beside(from, to);
     for _ in 0..ROUNDS {
         let w = (to - from).max(1) as f64;
         let low =
-            |i: usize| mean_around(y, i) <= left + (right - left) * (i - from) as f64 / w + reach;
+            |i: usize| around.mean(i) <= left + (right - left) * (i - from) as f64 / w + reach;
         let a = (from..apex).rev().find(|&i| low(i)).unwrap_or(from);
         let z = (apex + 1..=to).find(|&i| low(i)).unwrap_or(to);
         if (a, z) == (from, to) {
             break;
         }
         (from, to) = (a, z);
-        (left, right) = beside(y, (from, to), y[apex], sd, near);
+        (left, right) = around.beside(from, to);
     }
     Base {
         from,

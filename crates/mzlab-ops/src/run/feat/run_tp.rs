@@ -134,6 +134,7 @@ pub fn hypo_params(get: &dyn Fn(&str) -> Option<Value>) -> HypoParams {
         m2_obs: None,
         max_per_generation: num("max_per_generation").map_or(d.max_per_generation, |v| v as usize),
         generation_log: flag("generation_log", d.generation_log),
+        rule_network: flag("rule_network", d.rule_network),
     }
 }
 
@@ -304,6 +305,10 @@ fn recorded_params(hypotheses: &str, base: &HypoParams) -> Option<HypoParams> {
     if let Some(g) = v.get("generations") {
         hp.generation_log = true;
         hp.max_per_generation = g.get("max_per_generation")?.f64()? as usize;
+        hp.rule_network = g
+            .get("rule_network")
+            .and_then(|v| v.bool())
+            .unwrap_or(false);
     }
     if let Some(f) = v.get("filter") {
         hp.formula_filter = true;

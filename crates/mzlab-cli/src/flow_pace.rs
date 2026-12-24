@@ -219,9 +219,30 @@ pub(crate) fn build_index_with(
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
 ) -> Result<Losses> {
-    let mut pace = mzlab_core::pace::Pace::new(step);
     let name = index_source_name(path)?;
     let source = crate::flow_base::Source::open(path)?;
+    let built = index_steady(path, &name, label, idx, budget, step, stop);
+    // a file another program is still writing fails in many ways (more spectra than counted, a cut block): the change of the file is the cause to tell
+    if built.is_ok() || !up(stop) {
+        source.check_grown()?;
+    }
+    let lost = built?;
+    // said by the reading commands (exit 3); an mzML has already printed its own line
+    crate::partial_read::record(&name, &lost, reads_as_mzml(path));
+    Ok(lost)
+}
+
+/// The build itself, for a file that stays as it is meanwhile (`build_index_with` checks that it did).
+fn index_steady(
+    path: &Path,
+    name: &str,
+    label: &str,
+    idx: &Path,
+    budget: usize,
+    step: &mut dyn FnMut(usize, usize),
+    stop: &Stop,
+) -> Result<Losses> {
+    let mut pace = mzlab_core::pace::Pace::new(step);
     let mut out = File::create(idx).map_err(io)?;
     let lost = if reads_as_mzml(path) {
         let size = std::fs::metadata(path).map_err(io)?.len();
@@ -229,14 +250,14 @@ pub(crate) fn build_index_with(
         let (table, losses, mut late) = match flow_set::known_sha(path) {
             Some(sha) => {
                 let known = Some((sha, probe(&mut file, size)?));
-                let (p, losses) = prepare_counted(&mut file, size, &name, known, None)?;
+                let (p, losses) = prepare_counted(&mut file, size, name, known, None)?;
                 (p.table, losses, None)
             }
-            None => prepare_unknown(path, &mut file, size, &name)?,
+            None => prepare_unknown(path, &mut file, size, name)?,
         };
         // a cut file or a wrong count is told now; the damaged spectra only once the arrays have been decoded (below)
         if losses.cause != SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(&name))
+            && let Some(message) = losses.report(Path::new(name))
         {
             crate::said::say(&message);
         }
@@ -268,10 +289,10 @@ pub(crate) fn build_index_with(
             .with_damaged_total(built.damaged, built.damaged_traces)
             .with_rewidth(built.rewidth);
         if losses.cause == SPECTRUM_DAMAGED
-            && let Some(message) = losses.report(Path::new(&name))
+            && let Some(message) = losses.report(Path::new(name))
         {
             crate::said::say(&message);
-        } else if let Some(message) = losses.width_notice(Path::new(&name)) {
+        } else if let Some(message) = losses.width_notice(Path::new(name)) {
             crate::said::say(&message);
         }
         losses
@@ -279,9 +300,6 @@ pub(crate) fn build_index_with(
         index_reader(path, label, idx, &mut out, budget, &mut pace, stop)?
     };
     pace.at(1, 1);
-    source.check()?;
-    // said by the reading commands (exit 3); an mzML has already printed its own line above
-    crate::partial_read::record(&name, &lost, reads_as_mzml(path));
     Ok(lost)
 }
 

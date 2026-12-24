@@ -18,7 +18,7 @@ mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
-UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu and mzML files, not yet from Agilent `.D` folders: see [UV detector](../data/uv.md).
+UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu, Agilent ChemStation and mzML files, not yet from Agilent MassHunter folders: see [UV detector](../data/uv.md).
 
 ## What has been checked
 

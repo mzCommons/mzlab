@@ -16,7 +16,7 @@ Choose the manual integration icon and drag over the interval. In MRM panels no 
 
 A peak is measured from its base: the straight line between its two edges. The background under it, chemical noise in a mass trace or solvent in a UV trace, is no part of the area. The table names the baseline of each peak.
 
-To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set. To change it for every new peak, choose it under "New integrations" in the peak detection settings. Peaks you had already integrated keep their numbers.
+To change it for one peak, press B on it, or right click and choose "Baseline…": the line between the edges, zero, or a line you set. On an MRM or SIM peak, click the dot at one of its edges instead and choose "Follow the curve", "To zero" or "Manual". To change it for every new peak, choose it under "New integrations" in the peak detection settings. Peaks you had already integrated keep their numbers.
 
 ## Signal-to-noise
 
@@ -36,7 +36,7 @@ After the first integration the "Integrations" table appears below the panels: f
 
 ## Calibration line
 
-With at least two files marked as Standard with a concentration, "Calibration line from the standards of the sample table" opens the Calibration window. It fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
+With at least two files marked as Standard with a concentration, "Calibration" above the table opens a window that fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
 
 "Carry-over in the blanks after each file" measures the area left in each blank as a percentage of the injection before it.
 

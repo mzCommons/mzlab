@@ -134,3 +134,28 @@ fn nth_on_total_keys_is_what_a_total_cmp_sort_places() {
         assert_eq!(from_total_key(total_key(x)).to_bits(), x.to_bits());
     }
 }
+
+/// Slices that a selection with the middle element as pivot reads again and again: the time on the bell of a peak grew with the square of its length.
+#[test]
+fn nth_on_smooth_signals_is_what_a_sort_places() {
+    let n = 200_000usize;
+    let shapes: [&dyn Fn(usize) -> usize; 7] = [
+        &|i| i,
+        &|i| n - i,
+        &|i| i.min(n - i),
+        &|i| i.max(n - i),
+        &|i| i % 17,
+        &|_| 3,
+        &|i| if i % 2 == 0 { i } else { n - i },
+    ];
+    for (s, f) in shapes.iter().enumerate() {
+        let v: Vec<f64> = (0..n).map(|i| f(i) as f64).collect();
+        let mut sorted = v.clone();
+        by(&mut sorted, |a, b| a.total_cmp(b));
+        for k in [0, 1, n / 3, n / 2, n - 1] {
+            let mut w = v.clone();
+            assert_eq!(nth(&mut w, k), sorted[k], "shape {s} k {k}");
+            assert!(w[..k].iter().all(|x| *x <= w[k]) && w[k..].iter().all(|x| *x >= w[k]));
+        }
+    }
+}

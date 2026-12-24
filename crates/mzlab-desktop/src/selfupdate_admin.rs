@@ -20,7 +20,7 @@ fn told(code: Option<i32>, err: &str) -> io::Error {
 }
 
 fn pkexec(args: &[&std::ffi::OsStr]) -> io::Result<()> {
-    let out = Command::new("pkexec")
+    let out = crate::sys_command::system("pkexec")
         .args(args)
         .stdin(Stdio::null())
         .output()

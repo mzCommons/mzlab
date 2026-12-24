@@ -13,6 +13,7 @@ def run_node(code: str):
     const fs = require('fs');
     global.I18N = {{ t: (k, p) => k + ':' + p.from + '>' + p.to }};
     global.CartCarica = require({cart});
+    global.plainName = require({json.dumps(str(WEB / "conversione.js"))}).plainName;
     global.window = {{}};
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
@@ -43,6 +44,17 @@ def test_a_file_read_only_in_part_is_no_duplicate_and_says_why_it_has_a_new_name
       const rep = { notes: [] }, out = clashRename(dropDups([f('Q.mzML'), f('R.mzML'), f('S.raw')]), rep);
       console.log(JSON.stringify({ names: out.map(x => x.name), notes: rep.notes, dups: notes.length })); process.exit(0);""")
     assert got == {"names": ["Q_2.mzML"], "notes": ["load.note.partAgain:Q.mzML>Q_2.mzML"], "dups": 1}
+
+
+def test_a_file_whose_name_was_cleaned_is_known_when_it_is_given_again():
+    """The row has the name the list can hold (`a_1.mzML`), the file on the disk its own (`a:1.mzML`)."""
+    got = run_node("""
+      const told = [];
+      Object.assign(global, { INFLIGHT: new Set(), fkey: x => x.name, GORD: { full: 0 }, OPENNOW: { isOpen: () => true, coming: () => false }, document: { querySelectorAll: () => [] }, $: () => null });
+      ST.files = [{ name: 'a_1.mzML', size: 0, kind: 'full' }]; CartCarica.note = m => told.push(m);
+      const out = dropDups([f('a:1.mzML'), f(' a_1.mzML'), f('a:2.mzML')]);
+      console.log(JSON.stringify({ names: out.map(x => x.name), told: told.length })); process.exit(0);""")
+    assert got == {"names": ["a:2.mzML"], "told": 1}
 
 
 def test_native_files_and_free_names_pass_through_untouched():

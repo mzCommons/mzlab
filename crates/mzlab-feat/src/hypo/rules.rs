@@ -62,6 +62,9 @@ pub struct Rule {
     /// Functional groups the parent must have (all of `groups_all`, one of `groups_any`); a rule with groups is used only when the structure is known.
     pub groups_all: Vec<String>,
     pub groups_any: Vec<String>,
+    /// Functional groups the product has because of this rule (`creates`): the reaction network (`HypoParams::rule_network`) lets a later step of the same
+    /// path use them in its `groups` conditions. Empty for a rule that makes none, or when the data do not say.
+    pub creates: Vec<String>,
     /// A rule for when the structure is not known: left out when it is (the rules with groups say it better).
     pub fallback: bool,
 }
@@ -152,17 +155,17 @@ fn rule_of(v: &Value) -> Result<Rule> {
             .ok_or_else(|| bad(k))
     };
     let need = v.get("requires");
-    let list = |k: &str| -> Vec<String> {
-        need.and_then(|n| n.get(k))
-            .map(|a| {
-                a.arr()
-                    .iter()
-                    .filter_map(|x| x.str().map(String::from))
-                    .collect()
-            })
-            // fixed size: a rule text, empty when absent
-            .unwrap_or_default()
+    let names = |a: Option<&Value>| -> Vec<String> {
+        a.map(|a| {
+            a.arr()
+                .iter()
+                .filter_map(|x| x.str().map(String::from))
+                .collect()
+        })
+        // fixed size: a rule text, empty when absent
+        .unwrap_or_default()
     };
+    let list = |k: &str| names(need.and_then(|n| n.get(k)));
     Ok(Rule {
         id: id.clone(),
         delta,
@@ -176,6 +179,7 @@ fn rule_of(v: &Value) -> Result<Rule> {
         class: text("class").map_or_else(|_| id.clone(), String::from),
         groups_all: list("groups"),
         groups_any: list("groups_any"),
+        creates: names(v.get("creates")),
         fallback: v.get("fallback").and_then(Value::bool).unwrap_or(false),
     })
 }

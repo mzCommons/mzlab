@@ -1,6 +1,6 @@
 uscita = "wasm-feat/querychk"
 pacchetto = "mzlab-querychk-wasm"
-chiavi = { querychk = 41 }
+chiavi = { querychk = 18 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 421888

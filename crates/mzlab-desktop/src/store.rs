@@ -9,6 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use crate::path_text::real;
 use mzlab_core::Error;
 use serde_json::{json, Value};
 
@@ -57,7 +58,7 @@ impl Store {
             Err(e) => (self.files_blocked = Some(e), Default::default()).1, // unreadable for now: a save would replace what is there, so none is made
         };
         for (name, e) in { let mut v: Vec<_> = m.into_iter().collect(); v.sort_by_key(|(_, e)| e["seq"].as_u64().unwrap_or(0)); v } { // registration order survives a restart
-            let path = PathBuf::from(e["path"].as_str().unwrap_or(""));
+            let path = real(PathBuf::from(e["path"].as_str().unwrap_or("")));
             if path.as_os_str().is_empty() {
                 continue;
             }
@@ -341,7 +342,7 @@ impl Nat {
     }
 
     fn from_json(v: &Value) -> Option<Nat> {
-        let members: Vec<(String, PathBuf)> = v["members"].as_array()?.iter().filter_map(|m| Some((m[0].as_str()?.to_string(), PathBuf::from(m[1].as_str()?)))).collect();
+        let members: Vec<(String, PathBuf)> = v["members"].as_array()?.iter().filter_map(|m| Some((m[0].as_str()?.to_string(), real(PathBuf::from(m[1].as_str()?))))).collect();
         (!members.is_empty()).then(|| Nat {
             ds: v["ds"].as_str().unwrap_or("").to_string(),
             c: v["c"].as_u64().unwrap_or(0) as usize,

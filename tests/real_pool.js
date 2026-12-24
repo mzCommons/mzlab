@@ -2,7 +2,7 @@
 // .wasm module, so a runner that reads the wrong shape of the answer (`ident` gives `r.text` unless `full`) fails here. Used by flow_web_*_node.js.
 const fs = require("fs");
 const path = require("path");
-module.exports = (root, flowtab, interp, flowstat) => {
+module.exports = (root, flowtab, interp) => {
   const src = fs.readFileSync(path.join(root, "TP_Mine/files/feat-worker.js"), "utf8");
   const cut = (re, what) => { const m = re.exec(src); if (!m) throw new Error("feat-worker.js: " + what + " not found"); return m[1]; };
   const identSrc = cut(/ident: (\(mod, op, m, full\) => submit\([\s\S]*?return full \? r : r\.text; \}, undefined, m\.paths \|\| m\.path\)),/, "ident");
@@ -15,7 +15,7 @@ module.exports = (root, flowtab, interp, flowstat) => {
   const opMrm = cut(/OPS\.flow_mrm = (async m => \{[^\n]*\});   \/\//, "OPS.flow_mrm");
   const ownSrc = cut(/^const own = (b => [^\n]*?);$/m, "own"), u8Src = cut(/ u8 = (b => \(b instanceof Uint8Array \? b : new Uint8Array\(b\)\)),/, "u8");   // the helpers of the one-copy rule
   const own = new Function("return " + ownSrc)(), u8 = new Function("return " + u8Src)();
-  const OPS = {}, mods = { flowtab, interp, flowstat };
+  const OPS = {}, mods = { flowtab, interp };
   OPS.flow_series_csv = new Function("mods", "u8", "return " + opSeries)(mods, u8);
   OPS.flow_table_polarity = new Function("mods", "u8", "return " + opPol)(mods, u8);
   OPS.flow_union_log = new Function("mods", "u8", "return " + opLog)(mods, u8);
