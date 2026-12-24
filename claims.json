@@ -1,17 +1,4 @@
 {
-  "APP-SAMPLE-LABELS": {
-    "branch": "claude/app-sample-labels",
-    "checkout": "81115397f6d2489ba0a2a670e22ba9a8",
-    "created": 1798120811,
-    "expires": 1798149611,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-worker.js",
-      "tests/test_desktop_worker_line.py"
-    ],
-    "seen": 1798120811
-  },
   "APP-SOURCE-CHANGED": {
     "branch": "claude/app-source-changed",
     "checkout": "074e790b7a34476192873a3a680ebc7a",
