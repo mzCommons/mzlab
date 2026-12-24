@@ -289,6 +289,7 @@ async function lateJobDi(/** @type {Map<string, Promise<string[] | null>>} */ ha
 }
 
 /** while the builder works on `job`: the reader this worker needs for the entry of the file is opened and its header read as soon as the SHA-1 is there (a big `.raw`, about 0.7 s that the page waited for after the index).
+ *  Asked once the builder reads the scans: it has its handle by then, and a browser that gives one handle a file (Firefox) sends these reads through the Blob, not the builder's.
  *  Returns what gives it back when the index does not come */
 function openAheadDi(/** @type {ReturnType<typeof createEsterno>} */ ext, /** @type {Map<string, any>} */ hashing, /** @type {Map<string, string[]>} */ taken, /** @type {{ st: Stub, files: Blob[] } | null} */ job) {
   const st = job && job.st, m = st && st.members[0]; let close = () => {}, stop = false;
