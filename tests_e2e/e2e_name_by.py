@@ -64,6 +64,8 @@ try:
             with pg.expect_download(timeout=120000) as d: pg.evaluate("n => CONV.download(n)", listed[0])
             assert d.value.suggested_filename == listed[0], (d.value.suggested_filename, listed[0])
         step("File name: the file is saved under its name in the list, as before", default_unchanged)
+        # the samples are ready in any order: here the last one first, so of the two named alike the later one still yields
+        pg.evaluate("() => { const rb = window.MZLAB_RUST, all = rb.nativeNames(); rb.nativeNames = () => [...all].sort((a, b) => CONV.meta.get(b).id - CONV.meta.get(a).id); }")
         def by_sample():
             pg.select_option("#cvnameby", "sample")
             pg.wait_for_function("document.getElementById('cvnotes') && !document.getElementById('cvnotes').hidden", timeout=60000)
