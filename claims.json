@@ -14,6 +14,19 @@
     ],
     "seen": 1798119302
   },
+  "HR-AUTO-UV-BELOW-ZERO": {
+    "branch": "claude/uv-hr-below-zero",
+    "created": 1798119499,
+    "expires": 1798148299,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq.rs",
+      "crates/mzlab-core/src/peakq_auto.rs",
+      "crates/mzlab-core/tests/below_zero.rs"
+    ],
+    "seen": 1798119499
+  },
   "OPEN-TRACES-ONCE": {
     "branch": "claude/open-traces-once",
     "checkout": "3dffb2f74daf430b8e89c76c162156d0",
