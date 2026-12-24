@@ -10,6 +10,8 @@ const BOX: (f64, f64) = (156.0, 64.0);
 /// Between two columns: the words of a reaction fit here.
 const GAP: f64 = 196.0;
 const SLOT: f64 = 84.0;
+/// From a box to the next among the products with no arc.
+const STEP: f64 = BOX.0 + 14.0;
 const MARGIN: f64 = 24.0;
 /// From the box to the vertical part of an elbow.
 const TRUNK: f64 = 22.0;
@@ -256,6 +258,38 @@ fn key(y: f64) -> String {
     o
 }
 
+/// The products no arc leads to, in a box of their own under the tree: its drawing and its height.
+fn loose_box(loose: &[&Product], width: f64, top: f64) -> (String, f64) {
+    let per = (((width - MARGIN * 2.0 - 14.0) / STEP).floor() as usize).max(1);
+    let lines = loose.len().div_ceil(per) as f64;
+    let high = 32.0 + lines * (BOX.1 + 14.0);
+    // as wide as its boxes, never less than its heading
+    let wide = (14.0 + STEP * loose.len().min(per) as f64).max(240.0);
+    let mut body = format!(
+        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"8\" fill=\"#f7f7f7\" stroke=\"{MUTED}\"/>\n",
+        c(MARGIN),
+        c(top),
+        c(wide),
+        c(high)
+    );
+    let attrs = " font-weight=\"700\"";
+    body += &label(
+        MARGIN + 14.0,
+        top + 21.0,
+        attrs,
+        "Products with no reaction found",
+    );
+    for (i, p) in loose.iter().enumerate() {
+        let (col, row) = ((i % per) as f64, (i / per) as f64);
+        let (px, py) = (
+            MARGIN + 14.0 + col * STEP,
+            top + 32.0 + row * (BOX.1 + 14.0),
+        );
+        body += &card(p, px, py, false);
+    }
+    (body, high)
+}
+
 /// The SVG of the scheme; `all` draws also the arcs that are not the main one of their product.
 pub(crate) fn svg(s: &Scheme, all: bool) -> String {
     let (y, tree) = rows(s);
@@ -271,10 +305,9 @@ pub(crate) fn svg(s: &Scheme, all: bool) -> String {
         .iter()
         .filter(|p| p.generation.is_none())
         .collect();
-    let step = BOX.0 + 14.0;
     let mut width = MARGIN * 2.0 + BOX.0 + f64::from(columns) * (BOX.0 + GAP);
     if !loose.is_empty() {
-        width = width.max(MARGIN * 2.0 + (14.0 + step * loose.len().min(4) as f64).max(240.0));
+        width = width.max(MARGIN * 2.0 + (14.0 + STEP * loose.len().min(4) as f64).max(240.0));
     }
     let drawn: Vec<&Arc> = s.arcs.iter().filter(|a| a.main || all).collect();
     let both =
@@ -306,35 +339,9 @@ pub(crate) fn svg(s: &Scheme, all: bool) -> String {
         bottom += 30.0;
     }
     if !loose.is_empty() {
-        let per = (((width - MARGIN * 2.0 - 14.0) / step).floor() as usize).max(1);
-        let lines = loose.len().div_ceil(per) as f64;
-        let high = 32.0 + lines * (BOX.1 + 14.0);
-        let top = bottom + 8.0;
-        // as wide as its boxes, never less than its heading
-        let wide = (14.0 + step * loose.len().min(per) as f64).max(240.0);
-        body += &format!(
-            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"8\" fill=\"#f7f7f7\" stroke=\"{MUTED}\"/>\n",
-            c(MARGIN),
-            c(top),
-            c(wide),
-            c(high)
-        );
-        let attrs = " font-weight=\"700\"";
-        body += &label(
-            MARGIN + 14.0,
-            top + 21.0,
-            attrs,
-            "Products with no reaction found",
-        );
-        for (i, p) in loose.iter().enumerate() {
-            let (col, row) = ((i % per) as f64, (i / per) as f64);
-            let (px, py) = (
-                MARGIN + 14.0 + col * step,
-                top + 32.0 + row * (BOX.1 + 14.0),
-            );
-            body += &card(p, px, py, false);
-        }
-        bottom = top + high;
+        let (drawn_box, high) = loose_box(&loose, width, bottom + 8.0);
+        body += &drawn_box;
+        bottom += 8.0 + high;
     }
     let (w, h) = (c(width), c(bottom + MARGIN));
     let n = s.products.len() - 1;

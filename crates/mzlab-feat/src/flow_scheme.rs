@@ -15,6 +15,7 @@ use crate::hypo::{Counts, Rules};
 use crate::interp_read::{read_meta, read_row};
 use crate::netarcs::{counts, delta_label, neutral_mass};
 use crate::store::{read_table, Slice};
+use crate::table::Aligned;
 use crate::tp::{NO_PARENT, ST_TP};
 use crate::tp_name::{names, Named};
 
@@ -162,6 +163,70 @@ fn add_network(
     Ok(())
 }
 
+/// The rows `tp.link` calls products, each with the change the interpretation gives it.
+fn changes(tp: &[u8], t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
+    let mut rows = Vec::new();
+    for r in (0..t.len())
+        .filter(|&r| r != t.tp.parent_row as usize && t.tp.status.get(r) == Some(&ST_TP))
+    {
+        let v = read_row(&mut Slice(tp), tp.len() as u64, t.id(r))?
+            .map(|s| json::parse(s.as_bytes()))
+            .transpose()?;
+        // a row the interpretation hid (its mass error) is not a product of the run
+        if v.as_ref().is_some_and(|v| !text(v, "hidden").is_empty()) {
+            continue;
+        }
+        let change = v.and_then(|v| v.get("change").filter(|c| !c.is_null()).cloned());
+        rows.push((r, change));
+    }
+    Ok(rows)
+}
+
+/// The arcs of the interpretation: each product from the parent, or from the row the network tied it to.
+fn own_arcs(
+    rows: &[(usize, Option<Value>)],
+    products: &[Product],
+    at: &HashMap<u32, usize>,
+    react: &Reactions,
+) -> Vec<Arc> {
+    let mut arcs = Vec::new();
+    for (k, (_, change)) in rows.iter().enumerate() {
+        let Some(c) = change else { continue };
+        let by_network = text(c, "source") == "network";
+        let from = match whole(c, "from").filter(|_| by_network) {
+            Some(id) => at.get(&id).copied(),
+            None => Some(0),
+        };
+        let Some(from) = from else { continue };
+        let mut a = Arc {
+            from,
+            to: k + 1,
+            in_network: by_network,
+            source: if by_network { "" } else { text(c, "source") }.to_string(),
+            ..Arc::default()
+        };
+        explain(&mut a, products, react, text(c, "rule"));
+        arcs.push(a);
+    }
+    arcs
+}
+
+/// The names of the products, by mass and order of elution (`tp_name`); the parent keeps its own.
+fn name_products(products: &mut [Product]) {
+    let named: Vec<Named> = products[1..]
+        .iter()
+        .map(|p| Named {
+            id: i64::from(p.id),
+            mz: p.mz,
+            formula: &p.formula,
+            rt: Some(p.rt),
+        })
+        .collect();
+    for (p, n) in names(&named).into_iter().enumerate() {
+        products[p + 1].name = n;
+    }
+}
+
 /// The products and the arcs of `tp` (a `.mzfeat` written by `tp.link`), with the `rete/1` of `tp.network` and the `annot/1` levels when given.
 pub fn scheme(
     tp: &[u8],
@@ -187,18 +252,7 @@ pub fn scheme(
     let level = |id: u32| levels.get(&id.to_string()).cloned().unwrap_or_default();
 
     let pr = t.tp.parent_row as usize;
-    let mut rows: Vec<(usize, Option<Value>)> = Vec::new();
-    for r in (0..t.len()).filter(|&r| r != pr && t.tp.status.get(r) == Some(&ST_TP)) {
-        let v = read_row(&mut Slice(tp), size, t.id(r))?
-            .map(|s| json::parse(s.as_bytes()))
-            .transpose()?;
-        // a row the interpretation hid (its mass error) is not a product of the run
-        if v.as_ref().is_some_and(|v| !text(v, "hidden").is_empty()) {
-            continue;
-        }
-        let change = v.and_then(|v| v.get("change").filter(|c| !c.is_null()).cloned());
-        rows.push((r, change));
-    }
+    let rows = changes(tp, &t)?;
     let ion = meta.get("parent").map_or("", |p| text(p, "ion_formula"));
     let mut products = vec![Product {
         id: t.id(pr),
@@ -222,43 +276,14 @@ pub fn scheme(
             ..Product::default()
         }
     }));
-    let named: Vec<Named> = products[1..]
-        .iter()
-        .map(|p| Named {
-            id: i64::from(p.id),
-            mz: p.mz,
-            formula: &p.formula,
-            rt: Some(p.rt),
-        })
-        .collect();
-    for (p, n) in names(&named).into_iter().enumerate() {
-        products[p + 1].name = n;
-    }
+    name_products(&mut products);
     let at: HashMap<u32, usize> = products
         .iter()
         .enumerate()
         .map(|(i, p)| (p.id, i))
         .collect();
 
-    let mut arcs = Vec::new();
-    for (k, (_, change)) in rows.iter().enumerate() {
-        let Some(c) = change else { continue };
-        let by_network = text(c, "source") == "network";
-        let from = match whole(c, "from").filter(|_| by_network) {
-            Some(id) => at.get(&id).copied(),
-            None => Some(0),
-        };
-        let Some(from) = from else { continue };
-        let mut a = Arc {
-            from,
-            to: k + 1,
-            in_network: by_network,
-            source: if by_network { "" } else { text(c, "source") }.to_string(),
-            ..Arc::default()
-        };
-        explain(&mut a, &products, &react, text(c, "rule"));
-        arcs.push(a);
-    }
+    let mut arcs = own_arcs(&rows, &products, &at, &react);
     if let Some(n) = network {
         add_network(&mut arcs, &products, &at, &react, n)?;
     }
