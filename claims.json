@@ -21,6 +21,7 @@
   },
   "TP-ROWS-ONE-OPEN": {
     "branch": "claude/interp-rows-one-open",
+    "checkout": "e789b74500954d429e3440deeb6a63fa",
     "created": 1798155104,
     "expires": 1798183904,
     "lease": 28800,
