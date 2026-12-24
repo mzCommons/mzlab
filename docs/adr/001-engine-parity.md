@@ -8,6 +8,6 @@
 
 **Exceptions.** A single point in that integrator uses the supplied median interval in seconds. The [peak helper](../../crates/mzlab-picchi/src/peaks.rs) integrates nonnegative heights in the units of its input axis. Compare results only after matching the axis, baseline, clipping and boundaries. Rounded screen text is a presentation choice.
 
-**Checks.** Run the [reader exercise](README.md#check-the-implementation) for native reference values and exact mzML parity. Passing the reader checks alone says nothing about the correctness of downstream integration.
+**Checks.** Run the [reader exercise](README.md#check-the-implementation) for native reference values and exact mzML parity. They do not cover the integration that follows.
 
 **Replacement.** A [successor](README.md) changing units must identify affected readers, stored fields and conversions, and include a known-value regression case.

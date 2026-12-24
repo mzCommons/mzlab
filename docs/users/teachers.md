@@ -2,7 +2,7 @@
 
 ## In short
 - mzLab is a website: students open <https://mzcommons.github.io/mzlab/> on a computer or tablet, with nothing to install and no account. A [desktop app](desktop.md) with the same look is also available.
-- The program **does not give the answers** (it does not tell which peak is a TP): it shows the data and the numbers, and students reason. It can fit a calibration line from the standards; if the exercise is to do that by hand, ask for the areas and the line in Excel. At unit resolution an m/z is a candidate, not an identification.
+- The Data view does not mark which peak is a TP: students work it out from the chromatograms and the spectra. The Flow view can search for TPs, so leave it out if finding them is the exercise. mzLab can fit a calibration line from the standards; if the exercise is to do that by hand, ask for the areas and the line in Excel. At unit resolution, different compounds can have the same m/z: ask students to support a name with the MS2 spectrum.
 - The interface is in English.
 - The first visit downloads the calculation engine, so a network connection is needed (in class, have students open the site before the lesson).
 
@@ -21,7 +21,7 @@ The site is updated at every approved change. So that everyone sees the same pro
 - The site always shows the latest published version. If you need to say exactly which version you used (for an exam, for instance), note the date on which you used it and cite it together with the software.
 
 ## If a problem blocks the lesson
-Reloading the page (hard reload: Ctrl+Shift+R) fixes most "outdated site" cases. If it persists, switch to the desktop app or another browser, and report the problem with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose) without attaching data. Support is *best effort*, with no guaranteed response time; for important lessons keep a fallback ready (desktop app installed beforehand, example files).
+Reloading the page (hard reload: Ctrl+Shift+R) fixes most "outdated site" cases. If it persists, switch to the desktop app or another browser, and report the problem with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose) without attaching data. A reply can take a few weeks, so keep a fallback ready for important lessons (desktop app installed beforehand, example files).
 
 ## Citing and reusing
 The code is MIT-licensed. To cite the program use [`CITATION.cff`](../../CITATION.cff) (GitHub's "Cite this repository" button). Third-party material has the licenses listed in [`THIRD-PARTY-LICENSES.md`](../../THIRD-PARTY-LICENSES.md).
