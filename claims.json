@@ -42,6 +42,24 @@
     ],
     "seen": 1798085244
   },
+  "PAGE-ONE-VERSION": {
+    "branch": "claude/page-one-version",
+    "created": 1798085617,
+    "expires": 1798100017,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/service-worker.md",
+      "mzlab/web/browser.js",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/sw-avviso.js",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests_e2e/e2e_sw_versione.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1798085617
+  },
   "TP-FUKUI-SITES": {
     "branch": "claude/tp-fukui-sites-7765",
     "checkout": "e084689f87384178972c700c0806f7ac",
