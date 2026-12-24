@@ -40,6 +40,7 @@
   },
   "RAW-BESIDE-WIFF": {
     "branch": "claude/raw-beside-wiff",
+    "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
     "created": 1798119480,
     "expires": 1798148280,
     "lease": 28800,
