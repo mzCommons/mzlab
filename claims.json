@@ -28,30 +28,6 @@
     ],
     "seen": 1798119499
   },
-  "OPEN-TRACES-ONCE": {
-    "branch": "claude/open-traces-once",
-    "checkout": "3dffb2f74daf430b8e89c76c162156d0",
-    "created": 1798119437,
-    "expires": 1798148237,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/native-reading.md",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/idxpool.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/rust-index-ahead.js",
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/rust-worker.js",
-      "mzlab/web/told-traces.js",
-      "tests/index_ahead_node.mjs",
-      "tests/lettori_trap_glue.js",
-      "tests/lettori_trap_node.mjs",
-      "tests/test_caricamento_pagina.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798119437
-  },
   "RAW-BESIDE-WIFF": {
     "branch": "claude/raw-beside-wiff",
     "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
