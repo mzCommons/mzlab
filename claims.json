@@ -76,24 +76,6 @@
     ],
     "seen": 1798156266
   },
-  "SEC-DRAW-FRAME-ORIGIN": {
-    "branch": "claude/draw-frame-policy-4860",
-    "checkout": "c89555777ae64f26a5b12f0b9b87c197",
-    "created": 1798156034,
-    "expires": 1798177634,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/update_serve.rs",
-      "crates/mzlab-desktop/src/update_serve_tests.rs",
-      "docs/agenti/drawing.md",
-      "docs/agenti/study-security.md",
-      "mzlab/web/vendor/ketcher/index.html",
-      "tests/test_ketcher_frame_csp.py",
-      "tests_e2e/e2e_draw_frame_policy.py"
-    ],
-    "seen": 1798156034
-  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
