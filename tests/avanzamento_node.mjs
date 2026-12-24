@@ -13,7 +13,7 @@ const out = [];
 for (const f of [0.2, NaN, 0.5, Infinity, null, undefined, 0.4]) {
   p.set(f);
   const b = root.children["[data-r=bar]"];
-  out.push([String(f), b.attrs["aria-valuenow"] ?? null, b.children.i.style.width]);
+  out.push([String(f), b.attrs["aria-valuenow"] ?? null, b.children.i.style.transform]);
 }
 console.log(JSON.stringify(out));
 process.exit(0);

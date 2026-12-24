@@ -110,7 +110,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         m.dim,
     );
     let sha1 = m.sha1.take().map(Some);
-    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::thermo_error(&e))?;
+    let raw = RawFileReader::open(&mut src).map_err(|e| crate::raw::open_error(&e, &mut src))?;
     limits.ok_entries(u64::from(raw.num_scans))?;
     let mut notes = crate::raw::ScanNotes::default();
     let index: Vec<ScanEntry> = (0..raw.num_scans)

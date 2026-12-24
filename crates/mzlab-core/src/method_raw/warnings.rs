@@ -4,6 +4,7 @@ use super::detectors;
 use crate::method::{obj, V};
 use crate::version_guess::{self, Guess};
 use opentfraw::RawFileReader;
+use std::io::{Read, Seek};
 
 /// The warning that the file has scans but no readable scan trailer.
 pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
@@ -19,13 +20,23 @@ pub(super) fn trailer_warning(raw: &RawFileReader) -> Vec<Option<V>> {
         .collect()
 }
 
-/// What `RawFileReader::open` left out: a cut file, a structure that could not be read.
-pub(super) fn open_warnings(raw: &RawFileReader) -> Vec<Option<V>> {
-    skipped_warnings(&raw.warnings)
+/// The header of a file of an unverified version, for the user who wants to share it; empty for a known one.
+pub(super) fn guessed_head<R: Read + Seek>(raw: &RawFileReader, source: &mut R) -> String {
+    let guessed = |w: &opentfraw::Warning| matches!(w, opentfraw::Warning::VersionGuessed { .. });
+    match raw.warnings.iter().any(guessed) {
+        true => version_guess::head::thermo(source),
+        false => String::new(),
+    }
 }
 
-/// One `warnings` entry per warning of the reader (`RawFileReader::warnings`, the analog controllers left out by `analog_traces_counted`).
-pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>> {
+/// What `RawFileReader::open` left out: a cut file, a structure that could not be read.
+pub(super) fn open_warnings(raw: &RawFileReader, head: &str) -> Vec<Option<V>> {
+    skipped_warnings(&raw.warnings, head)
+}
+
+/// One `warnings` entry per warning of the reader (`RawFileReader::warnings`, the analog controllers left out by `analog_traces_counted`); `head` goes
+/// with an unverified version (`guessed_head`).
+pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning], head: &str) -> Vec<Option<V>> {
     warnings
         .iter()
         .map(|w| {
@@ -36,6 +47,7 @@ pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>
                     found: found.to_string(),
                     read_as: read_as.to_string(),
                     place: w.text(),
+                    head: head.to_string(),
                 };
                 return guess.note();
             }
@@ -106,10 +118,14 @@ pub(super) fn scan_warnings(n: &crate::raw::ScanNotes) -> Vec<Option<V>> {
 }
 
 /// Every warning the file itself raises: the open, the trailer, the status log and the notes of its scans.
-pub(super) fn file_warnings(raw: &RawFileReader, notes: &crate::raw::ScanNotes) -> Vec<Option<V>> {
+pub(super) fn file_warnings(
+    raw: &RawFileReader,
+    notes: &crate::raw::ScanNotes,
+    head: &str,
+) -> Vec<Option<V>> {
     let mut w = status_warning(raw);
     w.extend(trailer_warning(raw));
-    w.extend(open_warnings(raw));
+    w.extend(open_warnings(raw, head));
     w.extend(scan_warnings(notes));
     w
 }

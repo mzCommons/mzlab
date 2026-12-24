@@ -15,6 +15,7 @@ mod meta;
 mod kinship;
 mod network;
 mod table;
+mod tmax;
 
 pub use candidates::{candidates, candidates_json, element_fit};
 pub use groups::{conditions as group_conditions, groups_json, infos_from_json, treated_by_condition, RowInfo};

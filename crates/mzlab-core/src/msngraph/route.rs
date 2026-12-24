@@ -53,7 +53,7 @@ fn choices(text: &str) -> Result<Vec<(f64, String)>> {
         .collect()
 }
 
-/// `[["loss_h2o","H2O",0], ...]`: the expectations of the structure (`Expectation`: rule, formula, 1 = ion), computed by the `.wasm` `msnregole`.
+/// `[["loss_h2o","H2O",0], ...]`: the expectations of the structure (`Expectation`: rule, formula, 1 = ion), computed by the `.wasm` `msngrafo`.
 fn attese(text: &str) -> Result<Vec<Expectation>> {
     let bad = || Error::new("err.request.badNumber").with("name", "expected");
     let v = parse(text.as_bytes()).map_err(|_| bad())?;

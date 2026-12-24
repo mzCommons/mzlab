@@ -71,6 +71,7 @@
   "unopen": "run",
   "upd.bad": "seen",
   "browserNotice": "seen",
+  "newfile.asked": "seen",
   "combo.": "setting",
   "engineRecover": "run",
   "home.season.": "run",

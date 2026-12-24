@@ -1,5 +1,5 @@
 //! A V3000 molfile as the V2000 text the molfile readers of the graph work on (`graph::Mol::from_molfile`, `cut`, `mech`, `selection/1`), so
-//! both formats give the same graph for the same molecule. A small reader of its own (no `mzlab-mol` reader, no hash map: the `.wasm` `grafo`
+//! both formats give the same graph for the same molecule. A small reader of its own (no `mzlab-mol` reader, no hash map: the `.wasm` `molkit`
 //! stays small): atoms with `CHG`, `RAD`, `MASS`, `VAL`, bonds, the `MRV_IMPLICIT_H` data groups, the counts line checked against the blocks.
 //! The graph takes at most `MAX_ATOMS` atoms, far under the 999 a V2000 file holds, so nothing is lost; a bigger file is refused for its
 //! size, one that cannot be read is an error with its reason, never an empty molecule. Wedges are not carried (the graph holds no stereo). A variable attachment (a `*` atom joined to the substituent by a bond with `ENDPTS=(n ...) ATTACH=ANY`)

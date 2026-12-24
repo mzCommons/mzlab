@@ -302,3 +302,106 @@ fn one_condition_reads_as_the_old_network() {
     // pooled over both conditions the product has no clear coupling: only the per-condition reading finds the arc of A
     assert!(arcs_of(5, false).is_empty());
 }
+
+/// The conditions A and B of `kinetics(5)`, with the roles in the samples and the block of the parent on the first row.
+fn with_parent() -> (Aligned, Vec<samples::Sample>, Vec<Sample>) {
+    let (mut t, cs, ..) = kinetics(5);
+    t.tp = TpBlock {
+        status: vec![ST_PARENT, ST_TP],
+        kinship: vec![0; 2],
+        via: vec![0; 2],
+        notes: vec![0; 2],
+        parent_row: 0,
+        ..TpBlock::default()
+    };
+    let mut s = samples_of(&cs);
+    for (x, c) in s.iter_mut().zip(&cs) {
+        x.group = c.series.clone();
+    }
+    (t, cs, s)
+}
+
+#[test]
+fn the_time_of_the_maximum_over_the_half_life_of_each_series_agrees_with_the_groups() {
+    let n = |v: &Value, k: &str| v.get(k).unwrap().f64().unwrap();
+    let (t, cs, s) = with_parent();
+    let text = table_json_cond(&t, &s, None, Some((&cs, &[]))).unwrap();
+    let v = parse(text.as_bytes()).unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    assert!(
+        rows[0].get("tmax_over_half_life").unwrap().is_null(),
+        "the parent has none"
+    );
+    let r = rows[1].get("tmax_over_half_life").unwrap();
+    let list = r.get("series").unwrap().arr();
+    let groups = v.get("groups").unwrap();
+    let conds = groups.get("conditions").unwrap().arr();
+    let cells = groups.get("rows").unwrap().arr()[1]
+        .get("cond")
+        .unwrap()
+        .arr();
+    for (i, id) in ["A", "B"].iter().enumerate() {
+        assert_eq!(list[i].get("id").unwrap().str(), Some(*id));
+        let half = n(conds[i].get("parent").unwrap(), "half_life");
+        assert_eq!(n(&list[i], "parent_half_life"), half);
+        assert_eq!(n(&list[i], "t_max"), n(&cells[i], "t_max"));
+        assert!((n(&list[i], "value") - n(&list[i], "t_max") / half).abs() < 1e-4);
+    }
+    // A rises to the last time (80 min), B has its maximum at the first (5 min)
+    let rising: Vec<_> = list
+        .iter()
+        .map(|x| x.get("still_rising").unwrap().bool())
+        .collect();
+    assert_eq!(rising, [Some(true), Some(false)]);
+    assert_eq!((n(r, "n"), n(r, "n_still_rising")), (2.0, 1.0));
+    assert_eq!(texts(r, "at_least"), ["median", "max"]);
+}
+
+#[test]
+fn replicates_are_averaged_and_a_series_without_the_product_or_the_decay_has_no_ratio() {
+    let (mut t, _, mut s) = with_parent();
+    let row = |t: &Aligned, s: &[Sample]| -> Value {
+        let v = parse(table_json(t, s, None).unwrap().as_bytes()).unwrap();
+        v.get("rows").unwrap().arr()[1]
+            .get("tmax_over_half_life")
+            .cloned()
+            .unwrap_or(Value::Bool(false))
+    };
+    let ids = |v: &Value| -> Vec<String> {
+        let l = v.get("series").unwrap().arr();
+        l.iter()
+            .map(|x| x.get("id").unwrap().str().unwrap().to_string())
+            .collect()
+    };
+    // A and B as replicates of one series: the means of the product are flat, the first of the equal maxima counts
+    for x in s.iter_mut() {
+        x.group = String::new();
+    }
+    let one = row(&t, &s);
+    assert_eq!(ids(&one), [""]);
+    assert_eq!(
+        one.get("series").unwrap().arr()[0]
+            .get("t_max")
+            .unwrap()
+            .f64(),
+        Some(5.0)
+    );
+    let (t2, _, s2) = with_parent();
+    t = t2;
+    s = s2;
+    // the product is absent from B (the files 7 to 11)
+    for f in 7..12 {
+        t.area[12 + f] = 0.0;
+        t.state[12 + f] = CELL_ABSENT;
+    }
+    assert_eq!(ids(&row(&t, &s)), ["A"]);
+    // the parent grows in A: no half-life there, then in B too: no key at all
+    for (f, a) in (2..7).zip([1e5, 2e5, 4e5, 8e5, 9e5]) {
+        t.area[f] = a;
+    }
+    assert!(row(&t, &s).is_null());
+    for (f, a) in (7..12).zip([1e5, 2e5, 4e5, 8e5, 9e5]) {
+        t.area[f] = a;
+    }
+    assert_eq!(row(&t, &s), Value::Bool(false));
+}

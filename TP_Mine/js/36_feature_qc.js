@@ -128,9 +128,9 @@
       // «Compare with table» (`tablediff/1`): this table against the bytes of another `.mzfeat` (the bytes of the app and of `mzlab-cli table diff`)
       diff: (/** @type {Uint8Array} */ other, /** @type {string} */ params) => run(() => m.table_diff(read, size, (/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => other.slice(off, off + len), other.length, params, samples, false)),
       uvQuery: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_uv_query(read, size, samples, id)); },   // the table's side of the UV-Vis slot (text, for api/pdauv)
-      // feature-card/1: the table's side from `slots`, the page drawn by `msnfigura` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
+      // feature-card/1: the table's side from `slots`, the page drawn by `msngrafo` (the bytes of the app and of `mzlab-cli table card`); `uv` is the feature-uv/1 of Show ('' none),
       // `dec` the feature-decisions/1 ('' none), whose structure `molkit` draws (loaded only then)
-      card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msnfigura"), mk = dec ? await engine(a.base, "molkit") : null;
+      card: async (/** @type {number} */ id, uv = "", dec = "") => { const tr = await cardTraces(a, bytes, samples, id), sl = await engine(a.base, "slots"), fig = await engine(a.base, "msngrafo"), mk = dec ? await engine(a.base, "molkit") : null;
         return run(() => fig.card_page(sl.table_card_docs(read, size, samples, id, a.output || "", a.links || ""), tr, uv || undefined, mk ? mk.card_decisions(dec) : undefined, a.output || "", sha, window.MZLAB_BUILD || "")); },
       // the assistant's structure proposals (TP_Mine/lazy/struct-ai.js): the card's docs (`slots`), the task and the checked answer (`molkit`, the bytes of the app and of `llm context`)
       cardDocs: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return run(() => sl.table_card_docs(read, size, samples, id, a.output || "", a.links || "")); },

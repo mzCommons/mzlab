@@ -1,5 +1,5 @@
 //! A stored `parent/1` made again with new settings (request key `card`, the Flow card on an ion or time change): the bytes of
-//! `tests/dati/parent_kept.json` (also held against `mzlab-cli mol parent --card`, the app and the parentcard `.wasm`), the source notes and
+//! `tests/dati/parent_kept.json` (also held against `mzlab-cli mol parent --card`, the app and the molkit `.wasm`), the source notes and
 //! the pKa atom numbers of the file kept, and the keyed errors of a bad card. Needs the feature `check` (`chem::parent_card`).
 #![cfg(feature = "check")]
 

@@ -135,7 +135,7 @@ function archiveCause(/** @type {string} */ report) {
 /** what the conversion `r` lost, on the blob it made: the page keeps it with `noteLoss` once the blob has its name in the list */
 function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
   const cause = archiveCause(r.report);
-  if (!r.missing && !cause) return;
+  if (!r.missing && !cause && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
   for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
 }
 

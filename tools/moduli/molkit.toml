@@ -3,6 +3,12 @@ pacchetto = "mzlab-mol-wasm"
 chiavi = { molkit = 13 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 602112
-misura = 599241
-nota = "molecule kit of Draw (mol/1 check/1); cap raised 512000 to 560000 (+9.4 %) on 23 Nov 2026, owner-approved (Federico) and decided by the Coordinator; cap raised 560000 to 573440 (+2.4 %, the CI measurement rounded up to 4 KiB) on 4 Dec 2026 for `ecosar` (ECOSAR by file exchange): CI line 569,427 B, 556,402 B on main (+2.34 %), decided by the Coordinator; cap raised 573440 to 593920 (+3.6 %, the CI measurement rounded up to 4 KiB) on 5 Dec 2026 for the structure proposals of the assistant (`structure_task`, `structure_proposals`): CI line 590,413 B, decided by the Coordinator; cap raised 593920 to 598016 (+0.69 %, the smallest 4 KiB step above the CI measurement) on 6 Dec 2026 for `card_decisions` (the structure of the feature card): CI line 597,387 B, 590,413 B on main (+1.18 %); cap raised 598016 to 602112 (+0.68 %, the next 4 KiB step) on 6 Dec 2026 for the accepted structure of the feature card (`accepted` of `card_decisions`): 599,241 B, 597,387 B on main (+0.31 %)"
+tetto = 827392
+misura = 786902
+nota = "every function on a structure (mzlab_feat::chem): checks, labels, cuts, substructures, drawings, positions and the parent card; lazy, loaded by draw-kit.js, the Flow, mzFinder and reactivity-worker.js; WASM-JOIN-MOLECULE (23 Dec 2026): molkit, grafo and parentcard joined, 1,298,202 -> 786,489 B (local build), cap 602,112 -> 827,392 (x 1.05, 4 KiB; the three caps summed to 1,568,768)"
+
+# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
+[exception]
+cap = 827392
+date = "2026-12-23"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces molkit, grafo and parentcard"

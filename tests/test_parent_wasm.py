@@ -1,4 +1,4 @@
-"""The parentcard .wasm (crates/mzlab-parent-wasm, `parent`, the card of the Flow input) gives the `parent/1` of tests/dati/parent_card.json byte for byte
+"""The molkit .wasm (crates/mzlab-mol-wasm, `parent`, the card of the Flow input) gives the `parent/1` of tests/dati/parent_card.json byte for byte
 like `mzlab-cli mol parent` and the app (crates/mzlab-desktop/tests/labels.rs), and a bad request as a keyed JSON error. Skipped without cargo, wasm-bindgen
 or node on a machine, never in CI."""
 import json
@@ -15,7 +15,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("parentcard")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-parent-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm")))
     return d / "pkg"
 
 

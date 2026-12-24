@@ -54,6 +54,7 @@ The engine supplies file facts, roles, exclusions, steps, values and keys.
 See [batch](flow-batch.md) and [attribution](attrib.md).
 The UI reads the group table in OPFS using the existing table module. No new Wasm module.
 The result keeps engine order and opens one signal at a time.
+What needs a raw file that is still closed waits with `U.programs.whenOpened(place, again)`.
 A row opens a page of its own inside the results (`flow-button-compound.js`, class `flow-single` on the dialog hides the table). Each datum stands there once; a part without data is not drawn. The structure shows only at high resolution, for a signal with an MS2 of its own (`tp.position`). The other ions come from `ion_groups` (`ionnet/1`), matched by m/z and RT because the search for products numbers the rows again.
 Its drawings are SVG (`flow-button-figures.js`). `flow-button-traces.js` reads `row_traces/2` from the indexes in OPFS and draws the library
 spectrum with `LIB.mirror`. `worker-flow-mirror.js` holds the libraries of the run in memory and answers with a `libmatch/1`; the page shows its pairs and no second score. Tests: `tests_e2e/e2e_flow_row_evidence.py`, `tests_e2e/e2e_flow_compound.py`.
