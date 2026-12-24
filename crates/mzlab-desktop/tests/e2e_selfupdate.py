@@ -22,6 +22,7 @@ PATH: the `.AppImage`, `.app.tar.gz` or NSIS `.exe` of a build with `createUpdat
 `.dmg` put mzLab on this computer and take it away: outside CI only with --here.
 Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
+import faulthandler
 import http.server
 import io
 import json
@@ -47,6 +48,7 @@ OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build 
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
 MARK_FILE = "Contents/Resources/e2e-mark"
 LIMIT = 180                       # src/selfupdate.rs: how long a new version has to confirm
+STUCK = 1200                      # a case that takes longer hangs: the check ends with the line where it waits, before the limit of the step takes the log away too
 
 
 def sign(path: Path, other: bool = False, version: str = VERSION) -> str:
@@ -189,6 +191,20 @@ class Mac(Linux):
 
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
+
+    def front(self) -> None:
+        """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
+        def info(*what: str) -> str:
+            return subprocess.run(["lsappinfo", *what], capture_output=True, text=True, check=False, timeout=60).stdout.strip()
+
+        def ahead() -> bool:
+            if not info("find", f"bundleid={IDENT}"):          # not known to the system yet: asked now, it would start a second one
+                return False
+            subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to activate'], check=False, timeout=60)
+            time.sleep(1)
+            return IDENT in info("info", "-only", "bundleid", info("front"))
+        if not until(ahead, 60):
+            print("the window did not come to the front", file=sys.stderr)
 
 
 class Windows:
@@ -353,6 +369,8 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append(f"{kind}: something changed")
         return fails
     if kind not in AT_CLOSE:
+        if MAC and kind in ("alone", "builds"):
+            app.front()
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
         if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
             fails.append(f"{kind}: somebody else asked for the install")
@@ -481,10 +499,14 @@ def main() -> int:
             if k == "release" and os.environ.get(OWNER) != "owner":
                 print("release: skipped, the published version only trusts the owner's key", file=sys.stderr)
             elif k in host.cases:
+                print(f"{host.__name__} {k}", file=sys.stderr, flush=True)
+                faulthandler.dump_traceback_later(STUCK, exit=True)
                 try:
                     fails += case(host, k, package, a.timeout)
                 except (OSError, subprocess.SubprocessError, KeyError, ValueError):          # red, but the cases after it still say what they find
                     fails.append(f"{host.__name__} {k}: {traceback.format_exc()}")
+                finally:
+                    faulthandler.cancel_dump_traceback_later()
     if wm:
         wm.terminate()
     for f in fails:
