@@ -1,4 +1,24 @@
 {
+  "METHOD-NOTE-ROLE-TIME": {
+    "branch": "claude/method-e2e-dam",
+    "created": 1798078136,
+    "expires": 1798085336,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/ruoli-carica.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e10.py",
+      "tests_e2e/e2e15.py",
+      "tests_e2e/e2e9.py",
+      "tests_e2e/e2e_apri_subito.py",
+      "tools/tipi/manuale.d.ts"
+    ],
+    "seen": 1798078136
+  },
   "TP-BASELINE": {
     "branch": "claude/tp-baseline-hazard-7766",
     "checkout": "e084689f87384178972c700c0806f7ac",
