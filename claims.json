@@ -88,6 +88,7 @@
   },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
+    "checkout": "710fb81eeff04b6db943fbe870af0770",
     "created": 1798156209,
     "expires": 1798170609,
     "lease": 14400,
