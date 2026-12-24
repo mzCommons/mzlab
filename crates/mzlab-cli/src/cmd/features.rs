@@ -24,6 +24,7 @@ mod table_polpair_cmd;
 mod table_products_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
+pub(crate) use table_products_cmd::answer as products_answer;
 pub(crate) use table_row_cmd::samples_of;
 #[path = "../table_slots_cmd.rs"]
 mod table_slots_cmd;

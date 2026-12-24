@@ -32,6 +32,7 @@ fn sheets() -> Vec<Sheet> {
         RUN.as_bytes(),
         Some(SAMPLES.as_bytes()),
         Some(REGISTRY.as_bytes()),
+        None,
     )
     .unwrap()
 }
@@ -103,7 +104,7 @@ fn every_parameter_says_where_its_value_comes_from() {
 fn only_a_value_a_person_gave_is_changed_by_you() {
     let source = |origin: &str| {
         let run = RUN.replace(",\"origin\":\"user\"", origin);
-        let all = methods_sheets(run.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+        let all = methods_sheets(run.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
         let of = |r: &&Vec<Cell>| as_text(&r[5]) == "min_height";
         as_text(&all[0].rows.iter().find(of).unwrap()[10])
     };
@@ -126,7 +127,7 @@ fn a_file_takes_the_role_and_the_time_of_the_sample_list() {
 
 #[test]
 fn without_a_sample_list_the_role_columns_stay_empty() {
-    let all = methods_sheets(RUN.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+    let all = methods_sheets(RUN.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
     let f = &all[1];
     assert_eq!(find(f, "t30.mzML", 2), "130");
     assert_eq!(find(f, "t30.mzML", 4), "");
@@ -153,7 +154,7 @@ fn the_versions_steps_levels_and_references_hold_the_run() {
 
 #[test]
 fn the_workbook_is_a_zip_with_one_part_per_sheet() {
-    let book = methods_workbook(RUN.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+    let book = methods_workbook(RUN.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
     let parts = mzlab_core::zip::unzip_stored(&book).unwrap();
     let names: Vec<&str> = parts.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names.len(), 12);
@@ -173,7 +174,7 @@ fn the_workbook_is_a_zip_with_one_part_per_sheet() {
 
 #[test]
 fn a_record_of_another_kind_is_refused() {
-    let err = methods_sheets(b"{\"schema\":\"prov/1\"}", None, None).unwrap_err();
+    let err = methods_sheets(b"{\"schema\":\"prov/1\"}", None, None, None).unwrap_err();
     assert_eq!(err.key, "err.run_report.prov");
 }
 
@@ -183,6 +184,7 @@ fn the_json_has_the_cells_of_the_workbook() {
         RUN.as_bytes(),
         Some(SAMPLES.as_bytes()),
         Some(REGISTRY.as_bytes()),
+        None,
     )
     .unwrap();
     let doc = parse(text.as_bytes()).unwrap();
@@ -203,5 +205,5 @@ fn the_json_has_the_cells_of_the_workbook() {
         text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#),
         "{text}"
     );
-    assert!(methods_tables(b"{}", None, None).is_err());
+    assert!(methods_tables(b"{}", None, None, None).is_err());
 }

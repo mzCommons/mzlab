@@ -120,6 +120,13 @@ impl Module for JsModule {
         let name = if self.rows { "row_extra" } else { "scan_extra" };
         self.byte(name, &[(c as f64).into(), (k as f64).into()])
     }
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Vec<u8>>> {
+        if !self.has("scan_profile") {
+            return Ok(None);
+        }
+        let v = self.call("scan_profile", &[(c as f64).into(), (k as f64).into()])?;
+        Ok(v.dyn_into::<Uint8Array>().ok().map(|a| a.to_vec()))
+    }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<String> {
         self.text("scan_header", &[(c as f64).into(), (k as f64).into()])
     }

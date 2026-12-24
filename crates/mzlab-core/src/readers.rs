@@ -238,6 +238,7 @@ pub use outcome::{
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
@@ -427,6 +428,7 @@ pub mod plausible;
 pub mod ranges;
 pub mod report;
 pub mod selection;
+pub(crate) mod sim;
 mod skips;
 
 #[cfg(test)]

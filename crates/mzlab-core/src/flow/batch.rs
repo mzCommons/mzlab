@@ -248,7 +248,7 @@ impl Batch {
     pub fn parent_file(&self, k: usize) -> Option<String> {
         let w = self.walks.get(k)?;
         let adduct = w.now.tp.as_ref().map_or("", |t| t.adduct.as_str());
-        parent_json(self.auto.tp.as_ref()?, adduct)
+        parent_json(self.auto.tp.as_ref()?, adduct, &self.auto.tp_profile)
     }
 
     /// The exit code of `flow batch`, also in the document: 0 every group complete (or planned), 1 a file or a group failed or nothing is planned, 3 a plan

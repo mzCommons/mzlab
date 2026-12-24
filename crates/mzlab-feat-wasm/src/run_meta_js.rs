@@ -25,6 +25,13 @@ mod export {
         Ok(mzlab_core::flow::value_text(&ix.source))
     }
 
+    /// `signals/1` of the `.mzfeatf` `stored`: its `most` strongest signals, for the page of a run that goes on.
+    #[wasm_bindgen]
+    pub fn flow_signals(stored: &[u8], most: usize) -> std::result::Result<String, JsValue> {
+        let mut r = mzlab_feat::store::Slice(stored);
+        mzlab_feat::signals::signals_json(&mut r, stored.len() as u64, most).map_err(crate::js_err)
+    }
+
     /// The meta of a job (`job_meta_series`, JSON): `lineage` is its text from `flow_job_lineage` of `rotte`. `read(k, offset, length)` reads index 0 (the first
     /// of the series) and 1 (the file of a detection), then, for an alignment, the indexes of all the files of the series from 2 on (they hold the floor each
     /// file estimated); `sizes` their sizes; `files` the `.mzfeatf` of an alignment (empty for a detection).

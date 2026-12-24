@@ -95,6 +95,11 @@ const OPENNOW = /** @type {any} */ ((() => {
   function add(/** @type {string} */ name) { q.push(name); drain(); }
   /** a large folder answered «Choose», or × on a progress row: these files come in (or stay) unticked; a file already being opened still opens */
   function hold(/** @type {string[]} */ names) { names.forEach(n => { held.add(n); const f = rowOf(n); if (f && n !== cur && !landed.has(n) && !isOpen(n)) f.use = false; }); }
+  /** files the student gives now: a hold whose row is gone (removed, cancelled) would leave them out without a word. While others load, a hold can also wait for its row: only the names given now @param {string[]} names */
+  function given(names) {
+    const ss = names.map(n => n.replace(/(\.wiff)?\.[^.]+$/i, "")), mine = (/** @type {string} */ h) => ss.some(s => h.startsWith(s) && !/^[A-Za-z0-9]/.test(h.slice(s.length)));
+    for (const h of [...held]) if (!rowOf(h) && (!UPBUSY || mine(h))) held.delete(h);
+  }
   /** resolves when nothing is waiting to be opened and E.files holds every file opened */
   const idle = () => busy || q.length || late ? new Promise(ok => calm.push(() => ok(undefined))) : Promise.resolve();
   /** the tick of the sample table: unticked = removed from the session (undo as usual), ticked = opened */
@@ -132,14 +137,15 @@ const OPENNOW = /** @type {any} */ ((() => {
     // a veil raised for this loading (the example of the tour) drops with it
     if (UPBUSY === 0 && !(/** @type {HTMLElement} */ (document.querySelector("#loading")).hidden)) loading(false);
     if (S.sess) showFirst();      // only blanks were opened, or the sample they waited for failed
-    if (m) directNote("files.drop.mixed", { m });
+    // one drop can come in several batches (folders, pairs, single files): the number is the one of the sample table, not the last batch
+    if (m) { const c = hrMixCount(); directNote("files.drop.mixed", { m: (world() ? c.lr : c.hr) || m }); }
     renderNav();
   }
   /** a folder of more than 50 data files asks once: true = open all, false = choose (all unticked) */
   const many = async (/** @type {number} */ n) => (await rare()).many(n);
   /** a removed file is asked for again while its undo is still open: it comes back. False when there is nothing to bring back @param {string} name */
   const regive = name => { const f = rowOf(name); if (!f || isOpen(name) || coming(name) || !E.files.some((/** @type {FileAperto} */ g) => g.gone && src(g.file) === name)) return false; tick(f, true); return true; };
-  return { add, hold, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
+  return { add, hold, given, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
     incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...landed, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
     idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },

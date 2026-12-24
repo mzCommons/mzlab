@@ -201,10 +201,8 @@ impl State {
             }
             "lr_remove" => {
                 let name = s("name");
-                if let Some(slot) = eng.lr_slot.get(name).copied() {
-                    eng.idx.remove(&slot);
-                    eng.nat.forget(slot);
-                }
+                State::drop_slot(eng, name);
+                crate::heap_rest::soon();
                 self.forget_lr(name)?;
                 text("{}")
             }
@@ -255,6 +253,7 @@ impl State {
         eng.labs.clear();
         eng.labs_sig = None;
         eng.wiff_docs.clear();
+        crate::heap_rest::soon();
         if !self.clear_store(p)? {
             return text(json!({ "stay": true }).to_string());
         }

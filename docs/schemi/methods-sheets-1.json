@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "methods-sheets/1",
   "title": "methods-sheets/1: the methods of a finished run as tables",
-  "description": "The answer of `mzlab-cli flow report RUNDIR --tables`, of `flow_methods_tables` of the `flowmethods` .wasm and of the app route `flow/methods?op=tables`: the seven sheets of the workbook of `--sheet`, cell by cell. Code: crates/mzlab-feat/src/methods/sheets.rs, docs/agenti/methods-sheet.md.",
+  "description": "The answer of `mzlab-cli flow report RUNDIR --tables`, of `flow_methods_tables` of the `flowmethods` .wasm and of the app route `flow/methods?op=tables`: the sheets of the workbook of `--sheet`, cell by cell. The seven sheets of the methods are always there; a run that found transformation products has the two sheets of its results in front of them. Code: crates/mzlab-feat/src/methods/sheets.rs, crates/mzlab-feat/src/methods/results.rs, docs/agenti/methods-sheet.md.",
   "type": "object",
   "required": ["schema", "sheets"],
   "additionalProperties": false,
@@ -11,13 +11,13 @@
     "sheets": {
       "type": "array",
       "minItems": 7,
-      "maxItems": 7,
+      "maxItems": 9,
       "items": {
         "type": "object",
         "required": ["name", "rows"],
         "additionalProperties": false,
         "properties": {
-          "name": {"enum": ["Parameters", "Files", "Libraries", "Versions", "Steps", "Levels", "References"]},
+          "name": {"enum": ["Products", "Kinetics (areas)", "Parameters", "Files", "Libraries", "Versions", "Steps", "Levels", "References"]},
           "rows": {
             "type": "array",
             "minItems": 1,

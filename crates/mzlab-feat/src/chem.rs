@@ -79,6 +79,7 @@ mod inchi;
 mod inchi_layers;
 pub mod labels;
 pub mod link;
+pub mod logp_pred;
 pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
