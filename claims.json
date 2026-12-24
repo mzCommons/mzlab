@@ -1,6 +1,7 @@
 {
   "APP-SAMPLE-LABELS": {
     "branch": "claude/app-sample-labels",
+    "checkout": "81115397f6d2489ba0a2a670e22ba9a8",
     "created": 1798120811,
     "expires": 1798149611,
     "lease": 28800,
