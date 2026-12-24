@@ -178,6 +178,29 @@ fn a_rule_on_a_conjugate_agrees_with_the_formula_found() {
 }
 
 #[test]
+fn the_best_rows_of_a_long_run_are_shown_even_below_the_threshold() {
+    // sixty rows no formula of the parent fits well: none reaches the threshold, and the run would show nothing
+    let mut fs: Vec<String> = (8..=14)
+        .flat_map(|c| [6, 8, 10, 12, 14, 16, 18].map(move |h| format!("C{c}H{h}N2O3")))
+        .collect();
+    fs.truncate(49);
+    fs.push("C14H18N2O5S".into());
+    let list: Vec<&str> = fs.iter().map(String::as_str).collect();
+    let c = Case::new(&list);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(list.len()));
+    c.rank(&mut b, 5.0);
+    let shown = b.status.iter().filter(|&&s| s == ST_TP).count();
+    assert!(shown > 0 && shown <= 20, "{shown} rows shown");
+    // the one nearest the parent is among them
+    assert_eq!(b.status[list.len() - 1], ST_TP);
+    // with few rows there is no distribution to stand out from, so nothing is shown
+    let few = Case::new(&list[..40]);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(40));
+    few.rank(&mut b, 5.0);
+    assert!(b.status.iter().all(|&s| s == ST_UNEXPLAINED));
+}
+
+#[test]
 fn fragments_in_common_with_the_parent_raise_the_score() {
     let mut c = Case::new(&["C14H18N2O4S", "C14H18N2O4S"]);
     c.parent = Some(spec(&["C8H10NO", "C6H8N"]));
