@@ -1,18 +1,4 @@
 {
-  "FLOW-COMPOUND-PAGE": {
-    "branch": "claude/flow-compound-page",
-    "checkout": "d9ffa650af4c47319aa27dbf2ced6799",
-    "created": 1798074728,
-    "expires": 1798078328,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/tests/data/group/z2.json",
-      "crates/mzlab-feat/tests/data/group/z2_max3.json",
-      "tests_e2e/e2e_flow_report_tables.py"
-    ],
-    "seen": 1798074728
-  },
   "FLOW-PARAM-ORIGIN": {
     "branch": "claude/param-origin",
     "checkout": "a66bb5d594274a16a72132dc1fd20672",
