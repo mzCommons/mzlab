@@ -127,26 +127,6 @@
     ],
     "seen": 1798103330
   },
-  "TP-DELTA-TEXT": {
-    "branch": "claude/tp-delta-text-7869",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798105765,
-    "expires": 1798120165,
-    "lease": 14400,
-    "owner": "claude-tp-delta",
-    "paths": [
-      "TP_Mine/tests/rete_fixture.json",
-      "crates/mzlab-feat/src/interp/edit.rs",
-      "crates/mzlab-feat/src/network/json.rs",
-      "crates/mzlab-feat/src/product_names.rs",
-      "crates/mzlab-feat/tests/interp.rs",
-      "docs/agenti/interp.md",
-      "docs/agenti/network.md",
-      "docs/schemi/interp-1.json",
-      "docs/schemi/rete-1.json"
-    ],
-    "seen": 1798105765
-  },
   "TP-SHAPE": {
     "branch": "claude/flow-tp-shape",
     "checkout": "1f2bd88dcec24043a591097891d28a9a",
