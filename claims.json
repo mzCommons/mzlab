@@ -50,32 +50,6 @@
     ],
     "seen": 1798076404
   },
-  "RAW-OPEN-WAITS": {
-    "branch": "claude/raw-open-waits-1798075632",
-    "checkout": "b667b20f157744e29a7fd9f4b9314a94",
-    "created": 1798075652,
-    "expires": 1798090052,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session_tests.rs",
-      "docs/agenti/measurements-speed-raw.md",
-      "docs/agenti/native-reading.md",
-      "docs/agenti/readers-module.md",
-      "mzlab/web/archivio.js",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/rust-nativo.js",
-      "mzlab/web/rust-worker.js",
-      "tests/carica_worker_node.mjs",
-      "tests/lettori_trap_glue.js",
-      "tests/lettori_trap_node.mjs",
-      "tests/test_archivio.py"
-    ],
-    "seen": 1798075652
-  },
   "TP-SCHEME-FIGURE": {
     "branch": "claude/tp-scheme-figure-1798069495",
     "checkout": "b2f89722e05a4ee8aa2399b50a89ac6a",
