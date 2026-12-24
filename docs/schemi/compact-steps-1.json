@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "steps-compact/1",
   "title": "steps-compact/1: the Flow steps without their prose",
-  "description": "The answer of `mzlab-cli flow steps --compact`: per step the id, version, title, ports with their data types, the names of the parameters and of the algorithms. What is the default is left out: `version` when 1, a port's `type` when it equals its `name`, `params` and `algorithms` when empty, `executable_native` when true. The full descriptors (step/1) are `flow steps --json [--id ID]`. Code: crates/mzlab-cli/src/steps_cmd.rs.",
+  "description": "The answer of `mzlab-cli flow steps --compact`: per step the id, version, title, ports with their data types, the names of the parameters and of the algorithms. What is the default is left out: `version` when 1, a port's `type` when it equals its `name` (or when it is `report` and the name is no data type), `params` and `algorithms` when empty, `executable_native` when true. The full descriptors (step/1) are `flow steps --json [--id ID]`. Code: crates/mzlab-cli/src/steps_cmd.rs.",
   "type": "object",
   "required": [
     "schema",
@@ -50,7 +50,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "description": "Omitted when equal to `name`."
+                  "description": "Omitted when equal to `name`, or when it is `report` and `name` is no data type."
                 },
                 "many": {
                   "const": true
@@ -74,7 +74,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "description": "Omitted when equal to `name`."
+                  "description": "Omitted when equal to `name`, or when it is `report` and `name` is no data type."
                 },
                 "many": {
                   "const": true
