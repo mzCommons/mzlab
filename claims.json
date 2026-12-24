@@ -68,21 +68,6 @@
     ],
     "seen": 1798098246
   },
-  "NIGHT-0553-REDS": {
-    "branch": "claude/night-2412-firefox",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798098519,
-    "expires": 1798105719,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/sito-rust.yml",
-      "docs/agenti/service-worker.md",
-      "mzlab/web/new-file-watch.js",
-      "tests_e2e/e2e_flow_plain_words.py"
-    ],
-    "seen": 1798098519
-  },
   "TP-PROCESS-PRESETS": {
     "branch": "claude/flow-tp-process-preset",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
