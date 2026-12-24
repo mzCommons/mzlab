@@ -38,8 +38,8 @@ none) and there is no sheet: the workbook is the seven of the methods.
 2. **Kinetics (areas)**: one row per feature and one column per treated time of the run, with the area the run
    measured. The t0 is a control, not a time of the course, so it has no column.
 
-The structure of a product, its reactivity and its floor of aquatic toxicity are not here yet: the structure of
-a generated hypothesis is only its formula (#7768).
+The structure of a product and its reactivity are not here yet: the structure of a generated hypothesis is
+only its formula (#7768).
 
 ## The seven sheets of the methods
 1. **Parameters**: step, step version, instance, algorithm, preset, parameter, file, value, unit, default,
