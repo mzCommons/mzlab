@@ -178,7 +178,7 @@ fn arc_of(
     {
         return None;
     }
-    let delta = json::delta_label(&forms[p.from], &forms[p.to]);
+    let delta = crate::netarcs::delta_label(&forms[p.from], &forms[p.to]);
     let reason = json::reason(&delta, rule.id.as_str(), p.kinetic, ms2.as_ref(), dm);
     Some(Arc {
         from: a.id,

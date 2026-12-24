@@ -17,6 +17,7 @@ pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.kinetic_class", Exec::Made(kinetic_class_job)),
     ("table.trend", Exec::File("report", trend_job)),
     ("tp.pillars", Exec::File("report", pillars_job)),
+    ("tp.scheme", Exec::Made(crate::flow_network::scheme_job)),
 ];
 
 /// The transformation table whose RT directions the pillars read (the one `tp.link` and `tp.network` use).
@@ -154,7 +155,7 @@ mod kinclass_tests;
 
 #[cfg(test)]
 #[path = "flow_pillars_tests.rs"]
-mod pillars_tests;
+pub(crate) mod pillars_tests;
 
 #[cfg(test)]
 #[path = "flow_trend_tests.rs"]
