@@ -43,7 +43,7 @@
   const observed = v => ({ resolution: (v && v.resolution || []).filter((/** @type {any} */ x) => typeof x === "string"), polarity: (v && v.polarity || []).filter(Number.isFinite), ms_levels: (v && v.ms_levels || []).filter(Number.isFinite) });
 
   const ROOT = ["format", "program", "profile", "inputs", "steps", "operations", "final_table"], INPUT = ["name", "sha256", "bytes", "type", "facets"];
-  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params"];
+  const STEP = ["id", "step", "algorithm", "preset", "label", "in", "params", "user"];
   /** @param {string} path @param {string} expected */
   const shape = (path, expected) => fail("err.flow.shape", { path, expected });
   const isObj = (/** @type {any} */ x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -64,7 +64,10 @@
         for (const [k, x] of members(st, path, STEP)) {
           const at = `${path}.${k}`;
           if (k === "params" && !isObj(x)) throw shape(at, "object");
-          else if (k === "in") {
+          else if (k === "user") {
+            if (!Array.isArray(x)) throw shape(at, "array");
+            x.forEach((y, j) => needText(y, `${at}[${j}]`));
+          } else if (k === "in") {
             for (const [port, r] of members(x, at, Object.keys(isObj(x) ? x : {}))) {
               const p = `${at}.${port}`;
               if (Array.isArray(r)) r.forEach((y, j) => needText(y, `${p}[${j}]`));

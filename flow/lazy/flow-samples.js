@@ -69,7 +69,7 @@
   F.withReadings = plan => {
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.functions) : [];
     const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${String(f.file).split("#")[0]}:${r}`)))].join(",");
-    if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) (s.params ||= {}).functions = list;
+    if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) { (s.params ||= {}).functions = list; F.byUser(s, "functions"); }
     return plan;
   };
   /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms1|ms2`, comma separated @param {string} name */

@@ -14,11 +14,11 @@ use crate::flow_scheme_tree::place;
 use crate::hypo::{Counts, Rules};
 use crate::interp_read::{read_meta, read_row};
 use crate::netarcs::{counts, delta_label, neutral_mass};
+use crate::product_names::{product_names, Named};
 use crate::sortc::SortC;
 use crate::store::{read_table, Slice};
 use crate::table::Aligned;
 use crate::tp::{NO_PARENT, ST_TP};
-use crate::tp_name::{names, Named};
 
 pub const COLUMNS: &str = "from,to,from_row,to_row,reaction,delta_formula,delta_mass,delta_mass_observed,delta_rt_min,source,rule_origin,generation,kinetics,ms2_equal,ms2_shifted,level,main";
 
@@ -212,7 +212,7 @@ fn own_arcs(
     arcs
 }
 
-/// The names of the products, by mass and order of elution (`tp_name`); the parent keeps its own.
+/// The names of the products, by mass and order of elution (`product_names`); the parent keeps its own.
 fn name_products(products: &mut [Product]) {
     let named: Vec<Named> = products[1..]
         .iter()
@@ -223,7 +223,7 @@ fn name_products(products: &mut [Product]) {
             rt: Some(p.rt),
         })
         .collect();
-    for (p, n) in names(&named).into_iter().enumerate() {
+    for (p, n) in product_names(&named).into_iter().enumerate() {
         products[p + 1].name = n;
     }
 }
