@@ -119,8 +119,8 @@ function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} *
   pushIh(p);
   const rec = intRec(p, s, lo, hi, null, zero); p.ints.push(rec); p._intCur = rec.id; p._intT = Date.now();
   draw(p);
-  // MRM: the same window goes to the other transition panels (quantifier and qualifier), where it can still be moved on its own
-  if (p.type === "mrm" && mirror) tabPanels().filter((/** @type {Bag} */ q) => q !== p && q.type === "mrm" && q._a && q._a.sr).forEach((/** @type {Bag} */ q) => { const s2 = q._a.sr.find((/** @type {Bag} */ x) => x.k === s.k && x.ion !== s.ion); if (s2) addInt(q, s2, a, b, false, zero); });
+  // MRM: the same window goes to the other transition of the same precursor in the other panels (quantifier and qualifier), if measured there, where it can still be moved on its own. A SIM ion names no precursor: no copy
+  const q1 = String(s.ion).split(">", 1)[0] + ">"; if (p.type === "mrm" && mirror) tabPanels().filter((/** @type {Bag} */ q) => q !== p && q.type === "mrm" && q._a && q._a.sr).forEach((/** @type {Bag} */ q) => { const s2 = q._a.sr.find((/** @type {Bag} */ x) => x.k === s.k && x.ion !== s.ion && String(x.ion).startsWith(q1) && x.x[0] < hi && x.x[x.x.length - 1] > lo); if (s2) addInt(q, s2, a, b, false, zero); });
   return true;
 }
 function intRec(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ lo, /** @type {number} */ hi, base = /** @type {number[] | null} */ (null), zero = false) {
