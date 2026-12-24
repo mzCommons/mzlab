@@ -10,7 +10,7 @@
   const STATE = ["D", "T", "F", "A"], STATE_NAME = ["detected", "targeted", "filled", "absent"];
   const TYPES = ["mass", "isotopes", "MS2", "fragments", "network", "kinetics", "controls", "RT", "frequency", "external"];
   const TYPE_NAME = { mass: "mass", isotopes: "isotopes", MS2: "MS2", fragments: "fragments", network: "network", kinetics: "kinetics", controls: "controls", RT: "RT", frequency: "frequency", external: "external" };
-  const REASON = { EV_AGAINST_OPEN: "a proof against is open", EV_INDISTINGUISHABLE: "cannot be told apart from another candidate", EV_NO_MS2: "no MS2", EV_WEAK_MS2: "weak MS2 (impure precursor)", EV_KINETICS_INFO: "kinetics is informative only", EV_NO_PROOF: "no proof in favour", EV_ONLY_FREQUENCY: "only the frequency, which proves nothing about the identity", EV_ONLY_CONTROLS: "only above the blank (and the frequency): the signal is real, the identity is not proved" };
+  const REASON = { EV_AGAINST_OPEN: "a proof against is open", EV_INDISTINGUISHABLE: "cannot be told apart from another candidate", EV_NO_MS2: "no MS2", EV_WEAK_MS2: "weak MS2 (impure precursor)", EV_KINETICS_INFO: "kinetics is informative only", EV_NO_PROOF: "no proof in favour", EV_ONLY_FREQUENCY: "only the frequency", EV_ONLY_CONTROLS: "only above the blank (and the frequency): the signal is real, the identity is not proved" };
   const ROW_H = 30;
 
   // ------------------------------------------------------------ the .mzfeat of a series (MZFEAT01: magic, u64 length of the meta, meta JSON, arrays aligned to 64 bytes)

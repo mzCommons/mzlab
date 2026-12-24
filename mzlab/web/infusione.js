@@ -34,7 +34,7 @@ const INF = (() => {
   /** The nodes as the entries of the scan-filter menu of a cell: [{key, level, n, label, msn}] (the survey is the empty choice of the menu). */
   async function groups(/** @type {number} */ k) {
     const j = await tree(k);
-    return rows(j).map(r => ({ key: "msn:" + r.n.id, level: r.n.level, n: r.n.n, label: `${msTxt(r.n.level)} ${r.path}${r.n.ce != null ? ` · CE ${r.n.ce}` : ""}`, msn: r.n }));
+    return rows(j).map(r => ({ key: "msn:" + r.n.id, level: r.n.level, n: r.n.n, label: `${msTxt(r.n.level)} ${r.path}${r.n.ce != null ? ` · CE ${+(+r.n.ce).toFixed(2)}` : ""}`, msn: r.n }));
   }
   /** Adds the grouping (and the sum) of the tree to a request that names a node: the one place that knows the options. */
   const qs = (/** @type {string} */ url) => {
