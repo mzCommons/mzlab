@@ -3,7 +3,6 @@ The faults are made here and not with Playwright routes: WebKit does not show a 
 import functools
 import tempfile
 import threading
-import time
 from pathlib import Path
 
 from servi import Handler, Server
@@ -21,7 +20,7 @@ def hold_libraries():
 
 
 class FaultyServer:
-    """`plan[piece](n)` says what the n-th request of a piece gets: ok, cut, corrupt or hold. `hits` counts the requests, `offline` refuses every piece and the catalog."""
+    """`plan[piece](n)` says what the n-th request of a piece gets: ok, cut (half the bytes), drop (none), corrupt or hold. `hits` counts the requests, `offline` refuses every piece and the catalog."""
 
     def __init__(self, site):
         self.plan, self.hits, self.offline = {}, {}, False
@@ -74,16 +73,14 @@ class _Faulty(Handler):
             wait.wait(120)
         if act == "corrupt":
             body = bytes([body[0] ^ 0xFF]) + body[1:]
-        self._send(body, "application/octet-stream", cut=act == "cut")
+        self._send(body, "application/octet-stream", cut={"cut": 2, "drop": len(body) + 1}.get(act, 0))
 
-    def _send(self, body, kind, cut=False):
+    def _send(self, body, kind, cut=0):
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        # half a body and a closed connection: with no byte at all a browser would ask again by itself
-        self.wfile.write(body[: len(body) // 2] if cut else body)
+        # a part of the body and a closed connection: without even the headers a browser would ask again by itself
+        self.wfile.write(body[: len(body) // cut] if cut else body)
         if cut:
-            # the half must be with the page before the line drops: a browser that sees both at once throws the bytes away, and a later try that brings them counts as progress
-            self.wfile.flush(); time.sleep(0.2)
             self.close_connection = True

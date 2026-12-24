@@ -145,7 +145,8 @@ try:
         step("a GC-EI file gets no LC download button and the line says why", gc_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
-            plan["prova-pos/002.bin"] = lambda n: "cut"
+            # half the piece once, then nothing: a browser may throw away the bytes that come together with the end of the line, so a second half could count as progress and start the tries again
+            plan["prova-pos/002.bin"] = lambda n: "cut" if n == 1 else "drop"
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('No connection')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2, hits           # the corrupt piece was fetched again
