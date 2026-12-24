@@ -1,23 +1,4 @@
 {
-  "AREA-MANY-PEAKS-FREEZE": {
-    "branch": "claude/many-peaks-page-1798095718",
-    "checkout": "8d24111d7f7d452cb72a375bcc6a40d8",
-    "created": 1798095816,
-    "expires": 1798113816,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-integration.md",
-      "mzlab/web/area-etichette.js",
-      "mzlab/web/barre-maniglie.js",
-      "mzlab/web/integra-base.js",
-      "mzlab/web/integra-estremi.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "mzlab/web/qualita.js",
-      "tests_e2e/e2e_integra_hr.py"
-    ],
-    "seen": 1798095816
-  },
   "TP-PROCESS-PRESETS": {
     "branch": "claude/flow-tp-process-preset",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
