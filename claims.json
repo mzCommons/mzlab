@@ -53,20 +53,5 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798084019
-  },
-  "TP-METAB-RULES": {
-    "branch": "claude/flow-tp-metab-rules",
-    "created": 1798084073,
-    "expires": 1798105673,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-feat/src/chem/groups.rs",
-      "crates/mzlab-feat/tests/graph.rs",
-      "crates/mzlab-feat/tests/hypo_rules2.rs",
-      "docs/agenti/mzfeat-tp.md"
-    ],
-    "seen": 1798084073
   }
 }
