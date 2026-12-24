@@ -152,6 +152,7 @@ impl<R: ReadAt> Routes<R> {
         let (mut cell, mut acc, mut points) = (i64::MIN, crate::analysis::Acc::default(), 0usize);
         let (mut key, mut mz, mut y, mut n) = (vec![], vec![], vec![], vec![]);
         let mut together = crate::linejoin::Together::default();
+        let mut own = crate::hrstep::OwnRead::new(if profile { t.n } else { 0 });
         let hr_lines = matches!(cells, Cells::Hr(_)) && !profile;
         self.idx.each_peak_for(t.si, &t.lut, |row, m, v| {
             let c = cells.key(m);
@@ -169,6 +170,9 @@ impl<R: ReadAt> Routes<R> {
             if hr_lines {
                 together.see(row, mz.len());
             }
+            if profile {
+                own.see(row, m);
+            }
         })?;
         if cell != i64::MIN {
             key.push(cell);
@@ -179,6 +183,7 @@ impl<R: ReadAt> Routes<R> {
         let scans = t.n as f64;
         Ok(match cells {
             Cells::Hr(ppm) if profile => {
+                let own = own.done();
                 // a cell that takes two points of a scan holds their mean, not their sum
                 let y: Vec<f64> = y
                     .iter()
@@ -192,6 +197,7 @@ impl<R: ReadAt> Routes<R> {
                     Made {
                         scans: t.n,
                         ppm: if t.n > 1 { ppm } else { 0.0 },
+                        own: (t.n > 1).then_some(&own),
                     },
                 )
             }
@@ -277,9 +283,15 @@ fn between(lines: impl Iterator<Item = (f64, f64)>, half: impl Fn(f64) -> f64) -
     out
 }
 
-/// The tops of a high-resolution profile (`hrpeaks::tops`): a peak ends at a gap of empty cells wider than the spacing of the points around it.
+/// The tops of a high-resolution profile (`hrpeaks::tops`): a peak ends at a gap wider than the step of a scan, or of the cells around it.
 fn tops(key: &[i64], mz: &[f64], y: &[f64], made: Made) -> Vec<Line> {
-    let joined = |i: usize| key[i] - key[i - 1] <= GAP || crate::hrpeaks::next_to(mz, i, 0.0, 0.0);
+    let keep = crate::hrpeaks::kept(mz, y, made);
+    let key: Vec<i64> = keep.iter().map(|&i| key[i]).collect();
+    let (mz, y) = &crate::hrpeaks::pick(mz, y, &keep);
+    let joined = |i: usize| {
+        made.own.is_none() && key[i] - key[i - 1] <= GAP
+            || crate::hrpeaks::next_to(mz, i, 0.0, made)
+    };
     let line = |t: crate::hrpeaks::Top| Line {
         mz: t.mz,
         y: t.y,

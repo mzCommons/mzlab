@@ -76,7 +76,7 @@ impl Mean {
         match &self.b {
             Some(b) if self.points.is_some() => {
                 let (step, ppm) = self.points.unwrap_or_default();
-                let made = Made { scans: b.n.max(1), ppm: if b.n > 1 { ppm } else { 0.0 } };
+                let made = Made { scans: b.n.max(1), ppm: if b.n > 1 { ppm } else { 0.0 }, own: b.own.as_ref() };
                 hr_peaks(&b.mz, &b.y, step, made, least)
             }
             Some(b) if self.unit => merge_unit(&b.mz, &b.y),
@@ -234,7 +234,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     sel.extend(b.sel);
     let mut scan_ids = a.scan_ids;
     scan_ids.extend(b.scan_ids);
-    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids })
+    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids, own: a.own.or(b.own) })
 }
 
 /// The background of `req`: from the file `bg`, else the main file.

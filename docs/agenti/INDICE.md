@@ -11,7 +11,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | Agilent `.D` folder reader (`crates/mzlab-core/src/agilent/`) | `docs/agenti/agilent.md` |
 | loading animation (`base`) and the switched-off animated analyzers (`an-*.js`: quadrupole, TOF, Orbitrap, ESI, trap, FT-ICR, QqQ, Paul, sector, IMS, MALDI) | `docs/agenti/analyzers.md` |
 | `flow archive`: one ZIP per run readable without mzLab (indexed mzML, CSV, mzTab-M, `prov.json`, schemas, `MANIFEST.sha256`, `README.txt`, `archive/1`); index added to a plain mzML (`mzmlwrite/reindex.rs`) | `docs/agenti/archive.md` |
-| anonymous public proxy of the assistant (`proxy/`, Cloudflare Worker, spending `Ledger`, ports, hash list) | `docs/agenti/assistant-proxy.md` |
+| anonymous public proxy of the assistant (`mzlab/proxy/`, Cloudflare Worker, spending `Ledger`, ports, hash list) | `docs/agenti/assistant-proxy.md` |
 | Banco 2b (area: Attributio in Rust (level cascade, Banco 2b, MZ binary of…) | `docs/agenti/attributio-banco.md` |
 | exports (area: Attributio in Rust (level cascade, Banco 2b, MZ binary of…) | `docs/agenti/attributio-export.md` |
 | isotopes and elemental composition (area: Attributio in Rust (level cascade, Banco 2b, MZ binary of…) | `docs/agenti/attributio-isotopi.md` |

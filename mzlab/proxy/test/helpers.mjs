@@ -10,7 +10,7 @@ import { buildAllowlist, loadRust, ROOT } from "../build-allowlist.mjs";
 import { memoryProxy } from "../adapters/memoria.js";
 
 const DATA = join(ROOT, "crates/mzlab-llm/tests/data");
-// a fake key, assembled at run time so that no key-shaped literal is written in proxy/ (the acceptance grep of the PR stays empty)
+// a fake key, assembled at run time so that no key-shaped literal is written in mzlab/proxy/ (the acceptance grep of the PR stays empty)
 export const FAKE_KEY = ["sk", "ant", "api03", "FAKEKEYFORTHEPROXYTESTS0123456789abcdef"].join("-");
 export const OWNER = "a phrase only the owner knows";
 export const ORIGIN = "https://freeesta.github.io";

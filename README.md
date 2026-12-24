@@ -42,7 +42,7 @@ Repository layout:
 | `mzlab/` | The web interface (plain HTML and JavaScript in `mzlab/web/`) and the Python reference used only by tests |
 | `TP_Mine/`, `flow/` | Web modules for transformation products and for multi-step plans (Flow) |
 | `data/regulatory/` | Regulatory substance lists with their sources |
-| `proxy/` | Cloudflare Worker of the optional AI assistant demo |
+| `mzlab/proxy/` | Cloudflare Worker of the optional AI assistant demo |
 | `tests/`, `tests_e2e/`, `fuzz/` | Python tests, browser tests (Playwright), fuzz targets |
 | `tools/`, `docs/`, `vendor/` | Development tools, documentation, vendored third-party code |
 
