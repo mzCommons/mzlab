@@ -41,7 +41,7 @@ fn the_mrm_function_is_chromatograms_not_spectra() {
     for (j, (q1, q3)) in [("200.1", "100.2"), ("300.3", "150.4")].iter().enumerate() {
         assert_eq!(
             ids[1 + j],
-            format!("SRM SIC Q1={q1} Q3={q3} function=2 offset={j}")
+            format!("SRM SIC Q1={q1} Q3={q3} polarity=negative function=2 offset={j}")
         );
         let c = l.chromatogram(0, ids[1 + j]).unwrap();
         assert_eq!(c.time.len(), 3);
@@ -67,15 +67,15 @@ fn a_channel_with_q3_equal_to_q1_is_a_transition_only_beside_other_products() {
     assert_eq!(
         ids(&[(200.1, 100.2, 0.05), (300.3, 300.3, 0.05)]),
         [
-            "SRM SIC Q1=200.1 Q3=100.2 function=2 offset=0",
-            "SRM SIC Q1=300.3 Q3=300.3 function=2 offset=1"
+            "SRM SIC Q1=200.1 Q3=100.2 polarity=negative function=2 offset=0",
+            "SRM SIC Q1=300.3 Q3=300.3 polarity=negative function=2 offset=1"
         ]
     );
     assert_eq!(
         ids(&[(200.1, 200.1, 0.05), (300.3, 300.3, 0.05)]),
         [
-            "SIC 200.1 function=2 offset=0",
-            "SIC 300.3 function=2 offset=1"
+            "SIC 200.1 polarity=negative function=2 offset=0",
+            "SIC 300.3 polarity=negative function=2 offset=1"
         ]
     );
 }

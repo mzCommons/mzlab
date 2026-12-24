@@ -85,7 +85,7 @@ fn a_masslynx_folder_is_the_same_through_the_session() {
     let (ta, td) = (traces(&mut ext), traces(&mut *direct));
     assert_eq!(ta, td, "the chromatograms differ");
     assert!(
-        ta.contains("SRM SIC Q1=200.1 Q3=100.2 function=2"),
+        ta.contains("SRM SIC Q1=200.1 Q3=100.2 polarity=negative function=2"),
         "the MRM function is a trace: {ta}"
     );
     assert!(

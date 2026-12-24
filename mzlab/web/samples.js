@@ -119,13 +119,13 @@ const SAMPLES = (() => {
     const warn = [];
     if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-    const head = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+    const head = tableCells(lines[0], sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
     const col = n => head.indexOf(n);
     if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
     const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
     const rows = [];
     lines.slice(1).forEach((ln, i) => {
-      const raw = ln.split(sep), c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
+      const raw = tableCells(ln, sep), c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
       if (!g("filename")) return;
       const ty = g("sample_type").toLowerCase();
       let type = null;

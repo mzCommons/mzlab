@@ -22,20 +22,25 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
    Open **Export** to save the batch report and the outputs before you select New run. **Save the table (CSV)** gives the table for a spreadsheet. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    The signals found in two or more files come first, the strongest on top.
-   **Trend** is a small curve of the areas over the time of the samples, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
+   **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
    After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
    **With a name** shows only the signals that Flow could name.
-   Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
+   Show more adds up to 100 rows.
 
-## The signal behind a row
+## The page of a compound
 
-Open a row to see what its numbers and its name rest on.
+Select a name to open its page. **Results** or Escape goes back, the arrows go to the next one. The page shows only what the data have:
 
-- **XIC** draws the signal in every file on one scale. The shaded band is the integrated peak and the dashed line its apex. Blanks are dashed and grey, so you can compare them with the samples.
-- **MS2** is the spectrum that Flow searched in the library. A row without one says so.
-- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how well it fits.
+- the m/z, the retention time and, for a product, its difference from the molecule and the reaction;
+- **Chromatogram**: the signal in every sample on one scale, with the integrated peak shaded;
+- **MS²**: the spectrum against the one of the molecule, or against the library, with the shared peaks in colour;
+- **Where it changed**: the part of the molecule that the MS² points at (high resolution only);
+- **Area over time**, **Areas** and **Isotopes** of the formula, measured and expected;
+- other formulas, other ions, retention time and known molecules, closed until you select them.
 
-The drawings come from the indexes of your files. If they are missing, the row names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
+The small buttons copy a value, the table or a figure. **Copy** takes the facts of the compound. **Open in Data** shows the XIC of every file.
+
+The drawings come from the indexes of your files. If they are missing, the page names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
 
 Before you start, each file says whether it has MS2 spectra. A library search needs them.
 

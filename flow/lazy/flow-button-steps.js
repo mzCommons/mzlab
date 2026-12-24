@@ -55,7 +55,8 @@
   /** the step of the page a step of the plan belongs to @param {string} id */
   const stage = id => /** @type {any} */ (window).FLOW.stageOf(id);
 
-  function row() {
+  /** @param {boolean} [shut] no panel is open at first */
+  function row(shut) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
@@ -65,7 +66,7 @@
     function open(id, focus) {
       for (const [k, tab] of tabs) {
         tab.setAttribute("aria-selected", String(k === id));
-        tab.tabIndex = k === id ? 0 : -1;
+        tab.tabIndex = k === (id || STEPS[0]) ? 0 : -1;
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
@@ -94,7 +95,7 @@
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
     };
-    open("files");
+    open(shut ? "" : "files");
     return {
       box, open,
       panel: (/** @type {string} */ id) => panels.get(id),

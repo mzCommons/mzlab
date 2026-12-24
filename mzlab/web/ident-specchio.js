@@ -158,6 +158,6 @@ export function wireTools(/** @type {HTMLElement} */ b, /** @type {{ lossOn: () 
     const p = o.pick(); if (!p) return; const txt = rowOf(p.r, p.nq, p.unit, p.bare);
     // the provenance line is added by the engine; the shared formatter gives the bare row back when it cannot, and the toast says which one was copied
     const tsv = typeof PROV !== "undefined" ? PROV.tsv(txt, { p: o.sp, table: "library-mirror" }) : Promise.resolve(txt);
-    try { await W.clipboardCopy({ "text/plain": tsv }); W.toast?.(t((await tsv) === txt ? "bn.idn.mx.copiedBare" : "bn.idn.mx.copied")); } catch (_) { W.toast?.(t("bn.idn.mx.noCopy")); }
+    try { await W.clipboardCopy({ "text/plain": tsv }); W.toast?.(t(/^# mzLab /.test(await tsv) ? "bn.idn.mx.copied" : "bn.idn.mx.copiedBare")); } catch (_) { W.toast?.(t("bn.idn.mx.noCopy")); }
   };
 }

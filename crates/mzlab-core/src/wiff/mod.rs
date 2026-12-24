@@ -29,6 +29,7 @@ pub mod idx;
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
+pub mod embedded;
 mod experiments;
 pub mod listing;
 mod open_modes;
@@ -48,6 +49,7 @@ mod run;
 #[cfg(not(feature = "estesi"))]
 pub mod scan;
 pub mod tof;
+mod tof_tokens;
 mod unindexed;
 mod window;
 

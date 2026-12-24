@@ -198,6 +198,7 @@ I18N.add("en", {
   "draw.import.fix.replaced": "replacing {count} characters it could not read",
   "draw.import.failed": "Could not import: {message}",
   "draw.error.ketcherNotStarted": "Ketcher did not start",
+  "draw.error.ketcherOffline": "Drawing needs an internet connection the first time it opens. Reconnect and try again.",
   "draw.retry": "Try again",
   "draw.center.title": "Center the drawing in the canvas",
   "draw.zoom.in": "Zoom in",

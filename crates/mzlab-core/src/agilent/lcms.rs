@@ -174,7 +174,7 @@ impl AgilentD {
     ) -> Result<(Vec<f64>, Vec<f64>)> {
         let (x, y) = self.stored_points(peak, r)?;
         self.check_points(r, &x, &y)?;
-        let (x, y) = if Self::is_linear_profile(r) {
+        let (x, y) = if Self::is_profile(r) {
             trim_zeros(&x, &y)
         } else {
             (x, y)
@@ -252,11 +252,12 @@ impl AgilentD {
                 .collect();
             (f64_at(&u, 0), f64_at(&u, 8), y)
         };
-        let times: Vec<f64> = (0..n).map(|i| x0 + i as f64 * dx).collect();
-        Ok((
-            self.to_mz(r, &times)?,
-            y.iter().map(|&v| v as f64).collect(),
-        ))
+        // nine points in ten may be zero: only the ones that stay get an m/z, with the two ends, which the record states (`check_points`)
+        let (times, y): (Vec<f64>, Vec<f64>) = (0..n)
+            .filter(|&i| i == 0 || i + 1 == n || beside_signal(&y, i))
+            .map(|i| (x0 + i as f64 * dx, f64::from(y[i])))
+            .unzip();
+        Ok((self.to_mz(r, &times)?, y))
     }
 }
 
@@ -328,13 +329,18 @@ pub(super) fn linear_axis(
     )
 }
 
-/// Like msconvert, a run of zeros of a QqQ profile is cut down to the zero on each side of a non-zero point.
+/// The point `i` is not zero, or is next to one that is not.
+fn beside_signal<T: PartialEq + Default>(y: &[T], i: usize) -> bool {
+    let zero = T::default();
+    y[i.saturating_sub(1)..(i + 2).min(y.len())]
+        .iter()
+        .any(|v| *v != zero)
+}
+
+/// Like msconvert, a run of zeros of a profile is cut down to the zero on each side of a non-zero point.
 pub(super) fn trim_zeros(x: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let keep = |i: usize| {
-        y[i] != 0.0 || (i > 0 && y[i - 1] != 0.0) || y.get(i + 1).is_some_and(|v| *v != 0.0)
-    };
     (0..y.len())
-        .filter(|&i| keep(i))
+        .filter(|&i| beside_signal(y, i))
         .map(|i| (x[i], y[i]))
         .unzip()
 }
