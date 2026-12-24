@@ -1,5 +1,5 @@
 """The methods of a finished run in Export (#7794), with the real engine, on two example files: the table of the parameters with where each value comes from, its filters from the
-keyboard, and the workbook, which has the bytes of `mzlab-cli flow report --sheet` for the same run; a result with no record of its run has the button off and says why.
+keyboard, the one value the test changed as "changed by you", and the workbook, which has the bytes of `mzlab-cli flow report --sheet` for the same run; a result with no record of its run has the button off and says why.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_methods.py"""
 # covers: flow/lazy/flow-button-methods.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-button-result.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
@@ -47,7 +47,9 @@ try:
             with pg.expect_download() as d: review.get_by_role("button", name=name, exact=True).click()
             d.value.save_as(tmp / as_name); return tmp / as_name, d.value.suggested_filename
         def shown():
-            review.get_by_label("All signals").check(); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
+            review.get_by_label("All signals").check(); review.get_by_role("tab", name=re.compile("^Find signals")).click()
+            field = review.get_by_role("spinbutton", name="m/z tolerance (ppm)", exact=True); field.fill("7"); field.press("Tab"); expect(review.get_by_role("tab", name=re.compile("^Find signals"))).to_contain_text("1 setting changed")
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
             expect(review.locator(".flow-table tbody tr").first).to_be_visible(); expect(table).to_have_count(0)      # the engine starts when Export opens
             review.get_by_role("tab", name=re.compile("^Export")).click(); expect(rows.first).to_be_visible()
             assert table.locator("thead th").all_inner_texts() == ["Parameter", "Value", "Default", "Source"]
@@ -60,6 +62,10 @@ try:
             floor = rows.filter(has_text="Noise floor").filter(has_text=RAW[0].name); expect(floor).to_have_count(1); expect(floor.locator("td").last.locator("small")).not_to_be_empty()
             measured.press("Tab"); expect(table).to_be_focused()
         step("the filter keeps the values measured on the files, each with its file and its proof", filtered)
+        def mine():
+            yours = review.get_by_role("button", name=re.compile("^Changed by you")); expect(yours).to_contain_text("(1)"); yours.click(); expect(rows).to_have_count(1)
+            assert rows.first.get_attribute("data-source") == "you" and rows.first.locator("td").nth(1).inner_text() == "7 ppm", rows.first.inner_text()
+        step("the filter of the user's own values has the one setting that was changed", mine)
         def workbook():
             book, name = saved("Save methods (Excel)", "page.xlsx"); assert name == "flow-g1-methods.xlsx", name
             names = re.findall(r'<sheet name="([^"]+)"', zipfile.ZipFile(book).read("xl/workbook.xml").decode()); assert names == SHEETS, names

@@ -98,7 +98,9 @@
     });
     file.disabled = !has;
     file.title = t(has ? "save.tip" : "no.record");
-    box.append(node("h3", title), file, said);
+    const head = node("h3", title);
+    head.setAttribute("aria-level", "2"); // The title of the page above it is level 1.
+    box.append(head, file, said);
     host.append(box);
     return async () => {
       if (!has) return;
