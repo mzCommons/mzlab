@@ -16,7 +16,8 @@ const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHer
 
 /** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
 export function part() {
-  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), session = [...(NB.session || []), ...(old.session || [])];
+  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), entries = [...(NB.session || []), ...(old.session || [])],
+    session = entries.filter((e, i) => entries.findIndex(x => ident(x) === ident(e)) === i);      // one entry per file: the open one before the one that waited
   const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
