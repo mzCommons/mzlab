@@ -80,7 +80,7 @@ I18N.add("en", {
   "method.doc.btn.ms2.none": "No MS² scan of this precursor inside the RT window of the entry",
   "method.doc.btn.ms2.nodda": "This file has no MS² scans to open",
   "method.doc.incl.title": "Inclusion list",
-  "method.doc.incl.note": "As written in the method: the precursors the instrument was asked to fragment, not a list of compounds found.",
+  "method.doc.incl.note": "As written in the method: the precursors the instrument was asked to fragment.",
   "method.doc.incl.rt": "RT (min)",
   "method.doc.incl.pol": "Polarity",
   "method.doc.incl.pos": "positive",

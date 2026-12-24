@@ -23,7 +23,7 @@ I18N.add("en", {
   "flow.report.why.technical": "repeat injection of the same sample",
   "flow.report.why.control": "control",
   "flow.report.why.blank": "blank",
-  "flow.report.mixturesNote": "Only samples with the same site, matrix, method and period are compared, so each sample needs a site. The expected number assumes that the two analytes are independent. Two analytes found together do not prove a common source.",
+  "flow.report.mixturesNote": "Only samples with the same site, matrix, method and period are compared, so each sample needs a site. The expected number assumes that the two analytes are independent.",
   "flow.report.pairsCut": "Not every pair is listed:",
   "flow.report.mixturePairs": "Pairs of analytes",
   "flow.report.mixtureStrata": "Pairs by site, matrix, period and method",

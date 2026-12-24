@@ -62,7 +62,7 @@ def test_sheets_and_a_valid_xlsx():
       const u8 = xlsxBuild(sh); return { names: sh.map(s => s.name), n: sh[0].rows.length, w: sh[0].head.length, rw: sh[0].rows[0].length, ev: sh[1].rows.length, par: Object.fromEntries(sh[3].rows), pk: [u8[0], u8[1]], size: u8.length,
         txt: Buffer.from(u8).toString('latin1').includes('Library records') }""" % str(WEB / "xlsx.js"))
     assert r["names"] == ["Features", "Evidence", "Library records", "Parameters"] and r["n"] == 6 and r["w"] == r["rw"]
-    assert r["ev"] > 6 and r["par"]["table SHA-256"] == "ab" * 32 and r["par"]["precursor tolerance (ppm)"] == 10 and "never identifications" in r["par"]["note"]
+    assert r["ev"] > 6 and r["par"]["table SHA-256"] == "ab" * 32 and r["par"]["precursor tolerance (ppm)"] == 10 and "Schymanski et al. 2014" in r["par"]["note"]
     assert r["pk"] == [0x50, 0x4B] and r["size"] > 500 and r["txt"]
 
 

@@ -83,6 +83,13 @@ One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysi
   | 4 Mbps, 100 ms | 400 | 269 | 1,269 | 381 |
 - Levels of `mzlab-core`: `3` 318,422 B with one codegen unit and 302,345 B with two; `s` 279,088 and `z` 249,116 B with one. `3` with two units is kept, as in `search`.
 
+### The loaded methods out of the engine (WASM-ENGINE-CAP, #7783, 24 Dec 2026)
+- The engine on main was 2,309,038 B, over its tolerance (2,305,800). No single change did it: it grew in small steps.
+- What moved: the readers of `.dam` (OLE2, Analyst streams), Waters `.EXP` and Shimadzu `.lcm`, the check of a method against a run, the gradients. Only a session with a loaded method needs them. They are now in `filemethod` (`Labs`, `gradient_make`).
+- Engine 2,309,038 -> 2,122,101 B (gzip 1,014,356 -> 937,986), 74 kB under its cap. `filemethod` 302,345 -> 477,244 B (gzip 136,110 -> 209,299).
+- `Engine.item_method` gives the whole `/api/method` answer of a session without methods, so the module is asked for these routes only when a method is loaded. The name check of the scan list (`/api/filemethod`) fetches the same module after a file opens: the total bytes of such a visit do not change (-76 kB gzip before the first file, +73 kB after).
+- Next candidates, by retained size before `wasm-opt`: `engine_origin` (107 kB), `engine_map_route` (66 kB), `engine_prepare_upload` (40 kB).
+
 ## Molecules and MSn (WASM-JOIN-MOLECULE)
 Six modules on `mzlab_feat::chem` are now two: `molkit` (with `grafo` and `parentcard`) and `msngrafo` (with `msnregole` and `msnfigura`).
 - Sizes, raw / gzip -9 B: `molkit` 1,298,202 / 620,403 -> 786,489 / 363,807; `msngrafo` 1,170,039 / 532,433 -> 920,073 / 408,264. With main of 23 Dec evening they are 786,902 / 363,979 and 940,414 / 412,247.
