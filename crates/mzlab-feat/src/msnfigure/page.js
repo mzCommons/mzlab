@@ -56,7 +56,7 @@ function detail(id) {
   const cs = (n.formula && n.formula.candidates) || [];
   if (!cs.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No candidate formula for this ion."; box.appendChild(p); return; }
   const tb = document.createElement("table"), cap = document.createElement("caption"), hd = document.createElement("tr");
-  cap.textContent = "Candidate formulas of the ion (proposals, not identifications)";
+  cap.textContent = "Candidate formulas of the ion";
   tb.appendChild(cap);
   for (const c of ["Candidate", "Error (ppm)", "Chosen", "Proofs"]) cell(hd, c, "", "th");
   tb.appendChild(hd);

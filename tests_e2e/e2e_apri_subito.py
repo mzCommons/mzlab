@@ -61,7 +61,8 @@ try:
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "panels", "the first file opened by itself"
             assert pg.evaluate("E.files.filter(f => f.vis && !f.gone).length") == 1 and pg.evaluate("E.files.find(f => f.vis && !f.gone).k") == pg.evaluate("firstOpenK(S.sess)"), "only the first file is shown"
             assert not pg.is_visible("#drop") and not pg.is_visible("#wtable"), "the landing is gone"
-            assert pg.locator(".convprog, .cp-spin, #fl-up .fl").count() == 0, "nothing of the loading is left"
+            # the last repaint of the side rows waits its turn (RUOLI.coalesce: 8 times what the one before cost), a few frames on a slow machine
+            wait_for_js(pg, "!document.querySelector('.convprog, .cp-spin, #fl-up .fl')", 2000)
             txt = pg.inner_text("body")
             assert "Loading finished" not in txt and "Loading the files" not in txt, "no end-of-loading text"
         step("the first file opens by itself, the others wait in the list", landing_then_click)
@@ -92,6 +93,15 @@ try:
             assert pg.evaluate("document.activeElement.closest('#wtable') !== null"), "Enter on the button puts the focus on the table"
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "landing"
         step("«Sample table» sits below the list and works after the X", table_button_after_close)
+        def role_and_time():
+            name = pg.evaluate("ST.files.find(f => f.time === 30).name")
+            both = f"[ST.files.find(f => f.name === '{name}'), E.files.find(f => f.file === '{name}')].map(f => f.type + ' ' + f.time).join()"
+            role = pg.locator("#flist tr", has=pg.locator(f".ldname[title='{name}']")).locator("select[data-k=type]")
+            role.select_option("blank"); wait_for_js(pg, both + " === 'blank null,blank null'", 10000)
+            role.select_option("sample"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'std' }}])"); wait_for_js(pg, both + " === 'standard null,standard null'", 10000)      # the same from the list of the files
+            pg.evaluate(f"samplesEdit([{{ file: '{name}', role: 'sample' }}])"); wait_for_js(pg, both + " === 'sample 30,sample 30'", 10000)
+        step("a sample that becomes a blank or a standard and then a sample again has the time it had", role_and_time)
         def hr_aside():
             pg.set_input_files("#pick", [str(HR)])
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 4 && !document.querySelector('#hrmix').hidden", 60000)

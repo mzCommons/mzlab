@@ -21,7 +21,8 @@ The app style sheet is split into one file per area, so two UI changes in differ
 | `app-panels.css` | close X, panel zoom bars, data dialogs, mass calibration, spectrum header |
 | `app-draw.css` | Draw page: editor frame, export dialog, touch sizes |
 | `app-touch-map.css` | loading screen, XIC rows, touch and pen, map header, soft keyboard |
-| `app-phone.css` | phone card, table viewer, narrow-screen header |
+| `app-phone.css` | phone card, table viewer, narrow-screen header, the Flow page and its steps |
+| `app-flow-results.css` | Flow: the page of one compound, trends of the table, the bar of a run at work |
 | `app-dialogs.css` | peak detection, loading table, preset columns, m/z calculator, adducts and losses, MSn tree |
 | `app-landing.css` | work area states, landing and drop zone, file list on touch, drop anywhere |
 | `app-data-toolbar.css` | second toolbar of Data, tick boxes, Draw touch targets, provisional TIC |

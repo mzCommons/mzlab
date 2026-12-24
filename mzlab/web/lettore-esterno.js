@@ -33,11 +33,44 @@ function loadError(/** @type {string} */ fam, /** @type {any} */ e) {
 /** the methods of a session, each through `g` */
 const wrap = (/** @type {(f: Function) => Function} */ g, /** @type {Record<string, Function>} */ o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, g(f)]));
 
-/** @param {Function} native_external the one of the .wasm of this worker */
-export function createEsterno(native_external) {
+/** The sessions opened before the engine asks, by the members and their SHA-1: `take` gives each once. @param {Map<string, any>} loaded the modules, by family */
+function createEarly(loaded) {
+  /** @type {Map<string, { w: any, h: number, c: number, header: string, turn: (read: Function) => void }>} */
+  const kept = new Map();
+  const keyOf = (/** @type {ArrayLike<string>} */ names, /** @type {ArrayLike<number>} */ sizes, /** @type {string[]} */ sums) => sums.every(Boolean) ? JSON.stringify([Array.from(names), Array.from(sizes), sums]) : "";
+  const drop = (/** @type {string} */ k) => { const e = kept.get(k); kept.delete(k); if (e) try { e.w.close(e.h); } catch (_) { /* a module that trapped: its sessions went with it */ } };
+  return {
+    /** the session of these members on module `w`, reading through `read` from now on; null when none is ready */
+    take(/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {string[]} */ sums, /** @type {Function} */ read, /** @type {any} */ w) {
+      const k = keyOf(names, sizes, sums), e = kept.get(k);
+      if (!e) return null;
+      if (e.w !== w) { drop(k); return null; }      // of an instance that trapped since
+      kept.delete(k); e.turn(read);
+      return e;
+    },
+    /** opens the dataset (every member with its SHA-1) and reads the header of sample `c` while this worker has nothing else to do. Returns what closes the session if nobody took it.
+     * Its reads go through `read` until the engine gives its own @param {string[]} names @param {Float64Array} sizes @param {string[]} sums @param {any} read @param {number} c @returns {() => void} */
+    open(names, sizes, sums, read, c) {
+      const fam = famigliaEsterna(names), w = loaded.get(fam), k = keyOf(names, sizes, sums);
+      if (!w || !w.open_with_sha1 || !k || kept.has(k)) return () => {};
+      let now = read;
+      const through = Object.assign((/** @type {number} */ i, /** @type {number} */ o, /** @type {number} */ n) => now(i, o, n),
+        { into: (/** @type {number} */ i, /** @type {number} */ o, /** @type {Uint8Array} */ v) => { if (now.into) return now.into(i, o, v); const b = now(i, o, v.length); v.set(b); return b.length; } });
+      try {
+        const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam))(), h = g(() => w.open_with_sha1(names, sizes, through, sums));
+        if (kept.size > 3) drop(/** @type {string} */ (kept.keys().next().value));      // none is kept for a file nobody asked again
+        const e = { w, h, c, header: "", turn: (/** @type {Function} */ r) => { now = r; } };
+        kept.set(k, e); e.header = g(() => w.file_header(h, c));
+      } catch (_) { drop(k); }      // the engine opens it itself and tells what is wrong
+      return () => drop(k);
+    },
+  };
+}
+
+/** @param {Function} native_external the one of the .wasm of this worker @param {boolean} [table] the index builder: of the header it reads only what the scan table needs, so the module gives that alone (`table_header`: a `.raw` reads neither its method nor its trailers) */
+export function createEsterno(native_external, table = false) {
   /** @type {Map<string, any>} the modules loaded, by family */
-  const loaded = new Map();
-  let registered = false;
+  const loaded = new Map(), early = createEarly(loaded); let registered = false;
   /** @type {Map<string, string>} the SHA-1 of the members the page took while it copied them, by name and size (`prepara`) */
   const known = new Map();
   const takes = (/** @type {string} */ fam) => !!fam;
@@ -51,7 +84,7 @@ export function createEsterno(native_external) {
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam));
-    const h = g(() => w.open_part ? w.open_part(names, sizes, read, sums, part ?? -1) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
+    const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => w.open_part ? w.open_part(names, sizes, read, sums, part ?? -1) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),
@@ -71,7 +104,7 @@ export function createEsterno(native_external) {
       chromatograms: (/** @type {number} */ c) => w.chromatograms(h, c),
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => w.chromatogram(h, c, id),
       method: (/** @type {number} */ c) => w.method(h, c),
-      file_header: (/** @type {number} */ c) => w.file_header(h, c),
+      file_header: (/** @type {number} */ c) => (mine && mine.c === c ? mine.header : table && w.table_header ? w.table_header(h, c) : w.file_header(h, c)),
       // the spectra a truncated file declares but does not hold (a module of an older build has none)
       missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
       // why: `warn.file.truncated`, `warn.raw.eventsRefused`, `warn.raw.damaged` (empty for a module of an older build)
@@ -108,7 +141,7 @@ export function createEsterno(native_external) {
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
     direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
-    open,
+    open, ahead: early.open,
     loaded: () => [...loaded.keys()],
     /** `early_tic(names, sizes, read)` of the module of `fam` once loaded (`prepara`): the TIC of a `.raw` from its scan head; null for a module of an older build */
     earlyTic(/** @type {string} */ fam) { const w = loaded.get(fam); return w && w.early_tic ? trapGuard(fam, w.early_tic, () => loaded.delete(fam)) : null; },

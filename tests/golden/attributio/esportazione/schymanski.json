@@ -920,7 +920,7 @@
     ],
     [
      "rt_logp_z / rt_logp_check (L3)",
-     "RT vs logP consistency relative to the other L3 candidates of the batch (isotonic fit, robust z). |z| > 3.5 = outlier: a clue, not a proof, of a wrong structure."
+     "RT vs logP consistency relative to the other L3 candidates of the batch (isotonic fit, robust z). |z| > 3.5 = outlier: check the structure."
     ],
     [
      "area_sum_<sample>",
@@ -928,7 +928,7 @@
     ],
     [
      "category 'Other / non-target'",
-     "Non-contaminants: a library name does not prove a natural origin (the key 'natural' is a name heuristic)."
+     "Non-contaminants, from the library name (the key 'natural' is a name heuristic, not a natural origin)."
     ],
     [
      "excluded",

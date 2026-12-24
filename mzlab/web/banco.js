@@ -315,16 +315,21 @@ const BANCO = (() => {
     const sh = t[0], txt = PROV.tsv([sh.head.join("\t"), ...sh.rows.map(r => r.map(v => (v == null ? "" : v)).join("\t"))].join("\n"), { p, table: "plot" });
     try { await clipboardCopy({ "text/plain": txt }); nearMsg(I18N.t("bn.copied.txt")); } catch (e) { info(I18N.t("bn.noClip")); }
   }
+  // the file of the type `tab` a new cell is about: the current one, else the first shown (many samples: the first of the list may be hidden)
+  function fileHere(tab) {
+    const l = tabFiles(tab), c = E.files[E.cur], same = c && c.vis ? sibsOf(c) : [];
+    return l.find(f => same.includes(f)) || l.find(f => f.vis) || l[0];
+  }
   function addCell(type) {
-    const tab = tabOfAct() === "mrm" ? "full" : tabOfAct(), f = tabFiles(tab)[0]; if (!f) return;
+    const tab = tabOfAct() === "mrm" ? "full" : tabOfAct(), f = fileHere(tab); if (!f) return;
     const q = E.panels.reduce((m, x) => Math.max(m, x.y + x.h + pnlGap()), 0), w = hostWidth();
     const o = { tab, x: 0, y: q, w, h: type === "map" ? 420 : 300, full: true };
-    const n = openWithUndo(type === "spec" ? addPanel("spec", { ...o, k: f.k, level: f.lv || 1, link: null }) : addPanel(type, o));
+    const n = openWithUndo(type === "spec" ? addPanel("spec", { ...o, k: f.k, level: f.lv || 1, link: null }) : addPanel(type, type === "map" ? { ...o, k: f.k } : o));
     relayout(); fitHost(); setActive(n); n.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() }); uiSave();
   }
   function subXicCell() { let a = act(); if (!a || a.type !== "chrom") { addCell("chrom"); a = act(); } if (a && a.type === "chrom") subXic(a); }
   const FN = {
-    tree: () => { const f = tabFiles("ms2")[0]; if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
+    tree: () => { const f = fileHere("ms2"); if (f && window.COMP) COMP.tree(f.k); else info(I18N.t("bn.treeOnly")); },
   };
   function sync2() {
     if (!Q("#hrbar")) return;
