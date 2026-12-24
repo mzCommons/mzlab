@@ -153,6 +153,10 @@ fn the_window_area_adds_its_sentence_to_the_detection() {
         "{xic}"
     );
     assert!(!xic.contains("Feature areas were summed"));
+    // from the foot the area is the same trapezoid whatever `area_from` says, and only its own sentence is written
+    let foot = run("channel\",\"state\":\"fixed\"},{\"name\":\"area_base\",\"value\":\"foot");
+    assert!(foot.contains("above a baseline"), "{foot}");
+    assert!(!foot.contains("Feature areas were summed"), "{foot}");
 }
 
 #[test]
@@ -176,7 +180,7 @@ fn the_wide_stitch_adds_its_sentence_to_the_detection() {
 /// `max_gap` of the mass traces is named as the missed scans it counts, as in `features.gapfill`.
 #[test]
 fn the_mass_trace_sentence_names_the_missed_scans() {
-    let record = r#"{"schema":"run-report/2","steps":[{"instance":"det","step":"features.detect@2","algorithm":"masstrace@1","status":"ok","params":[
+    let record = r#"{"schema":"run-report/2","steps":[{"instance":"det","step":"features.detect@3","algorithm":"masstrace@1","status":"ok","params":[
 {"name":"floor","value":20000,"state":"fixed"},{"name":"min_points","value":5,"state":"fixed"},{"name":"max_gap","value":1,"state":"fixed"}]}]}"#;
     let text = methods_text(&style("paragraph"), record.as_bytes()).unwrap();
     assert!(
