@@ -180,7 +180,7 @@ fn explanation(
     if !reasons.is_empty() {
         s += &format!("Reasons for the doubt: {}. ", reasons.join("; "));
     }
-    s + "Unit resolution: this is a probability, not an identification."
+    s + "Unit resolution: this is a probability."
 }
 
 fn strs(a: &[String]) -> Value {

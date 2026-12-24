@@ -310,14 +310,7 @@
     // the earlier set leaves this step; an input goes with it only when no other step reads it
     F.setPort(inst, port, refs);
     for (const r of was.filter(own)) if (!S.plan.steps.some((/** @type {any} */ s) => Object.keys(s.in || {}).some(p => F.refs(s, p).includes(r)))) { F.removeInput(S.plan, r.slice(5)); delete held[r.slice(5)]; }
-    for (const l of doc.libraries) {
-      const at = (/** @type {string} */ n) => S.plan.inputs.find((/** @type {any} */ f) => f.name === n), mine = "installed:" + l.id;
-      // a file of the user, or another library, that has this name keeps it: the library takes the next free one
-      let name = l.name; for (let k = 2; at(name) && held[name] !== mine; k++) name = l.name.replace(/\.mzlib$/i, ` (${k}).mzlib`);
-      let input = at(name);
-      if (!input) { input = { name, sha256: "", type: port.type }; S.plan.inputs.push(input); }
-      input.sha256 = l.sha256; held[name] = mine; refs.push("file:" + name);
-    }
+    refs.push(...F.installedInputs(S, doc.libraries));
     F.setPort(inst, port, refs);
     return doc;
   };

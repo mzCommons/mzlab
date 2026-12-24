@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **Do not attach laboratory or personal data** (mzML, wiff, raw files, screenshots with names). Describe the problem in words or use the example files.
-        Support is best effort, with no guaranteed response time.
+        A reply can take a few weeks.
   - type: textarea
     id: cosa
     attributes:

@@ -2,7 +2,7 @@
 
 ## Bond cuts
 
-Click the scissors in the palette on the left of the canvas and draw a line across the bonds to break (two bonds of a ring too), or select them and right-click. The formula and mass appear under each piece. They are candidates. The other commands are in the menu of the scissors: click its corner, or right-click it. With one bond selected, the side panel shows the two ions of that cut and "Apply cut"; "All cuts…" lists every bond.
+Click the scissors in the palette on the left of the canvas and draw a line across the bonds to break (two bonds of a ring too), or select them and right-click. The formula and mass appear under each piece. The other commands are in the menu of the scissors: click its corner, or right-click it. With one bond selected, the side panel shows the two ions of that cut and "Apply cut"; "All cuts…" lists every bond.
 
 ![A drawing cut across one bond, with the formula and mass under each of the two pieces.](../img/draw-cut.png)
 
@@ -18,7 +18,7 @@ Command line: `mzlab-cli mol cut`.
 
 ## Mechanism
 
-Click the curved arrow in the palette. Its menu has the other commands, and the side panel lists the arrows you draw. Draw with curved arrows where the electrons go. The check only says whether each arrow starts at a lone pair, a bond or a radical and ends at an atom or a bond, not whether the mechanism is right.
+Click the curved arrow in the palette. Its menu has the other commands, and the side panel lists the arrows you draw. Draw with curved arrows where the electrons go. The check looks at the two ends of each arrow: it must start at a lone pair, a bond or a radical and end at an atom or a bond. It does not test the chemistry of the mechanism.
 
 ![The mechanism card with one half-head arrow drawn and listed as well formed.](../img/draw-mech.png)
 
@@ -31,6 +31,6 @@ Command line: `mzlab-cli mol mech`.
 
 ## Formula analysis
 
-The "Molecule" tab of the side panel gives the average molar mass, the theoretical isotope pattern with its data table, and the composition by mass. The pattern is theory, not a spectrum.
+The "Molecule" tab of the side panel gives the average molar mass, the theoretical isotope pattern with its data table, and the composition by mass.
 
 Command line: `mzlab-cli mol anal`.

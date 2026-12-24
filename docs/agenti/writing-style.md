@@ -1,30 +1,43 @@
 # Writing public text without the marks of AI prose
 
-For every user-facing text: docs/manual pages, site strings, README, release notes, PR bodies. Source: Wikipedia "Signs of AI writing" (WikiProject AI Cleanup, read 10 Dec 2026). The list describes patterns, not rules; one hit proves nothing, density does. Re-read the page before a large text: it changes with the models.
+One list for every text a user reads: `docs/manual`, `docs/users`, README, public pages, forms, release notes, PR bodies and the strings of the program. Sources, read on 23 Dec 2026: Wikipedia "Signs of AI writing", the `humanizer` skill (github.com/blader/humanizer), and two papers on defensive writing (arXiv 2610.11355 and 2610.36717). Read the Wikipedia page again before a large text, because the signs change with the models.
 
-## Content
-- Puffed-up significance: "stands/serves as", "a testament", "plays a pivotal/crucial/key role", "underscores/highlights its importance", "reflects broader", "evolving landscape", "marks a shift", "setting the stage for". Say what the thing does, with a number.
-- "Has shaped discussions about X, Y and Z": drop it.
-- Notability by listing outlets ("covered by independent media") and identification by a source ("is listed in"): give the source once or nothing.
-- Online presence, "strong digital presence": no.
-- Superficial -ing tails: ", highlighting…", ", ensuring…", ", reflecting…", ", fostering…", ", contributing to…", "valuable insights", "align/resonate with". Cut the tail or put a fact in its place.
-- Vague connection: "in connection with", "associated with", "in association with". Say the relation.
-- Vague attribution: "experts argue", "industry reports", "several sources". Name the source or delete.
-- Outline conclusions: "Despite these challenges…", "Future outlook". End on the concrete consequence.
-- Hedging about sources ("based on available information", "specific details are limited"): state what is known and what was checked.
+## The rules
+1. **No defensive caveats.** Delete a sentence that only protects the author. See the next section.
+2. **Say it once.** A limit goes where the reader acts on it, and in `docs/manual/about/limits.md`. Other pages link to it.
+3. **No "not X, but Y"** when nobody said X. Also "rather than", "not just" and "is X, never Y". Write Y.
+4. **No list of three for the sound.** List as many items as there are.
+5. **No comment tail**: ", highlighting…", ", ensuring…", ", reflecting…". Give the fact or stop.
+6. **No praise and no weight**: professional, robust, seamless, powerful, crucial, pivotal, comprehensive, intricate, meticulous, vibrant, valuable. Give the number or the function. The same for the verbs delve, showcase, foster, bolster, garner, underscore, highlight, enhance, align with, and for the nouns landscape, tapestry, testament, interplay.
+7. **Is and has**, not "serves as", "offers", "features", "represents".
+8. **One name for one thing.** Do not change the word for variety.
+9. **Spell out an abbreviation** the first time on a page: "quality assurance and quality control (QA/QC)".
+10. **Plain form**: sentence case in headings, bold only for the name of a control, no em dash for effect, no emoji.
+11. **No chatbot leftovers**: "I hope this helps", "Let's dive in", "It is important to note", "In summary", "Despite these challenges", empty placeholders, links you did not open.
+12. **Name the source.** "Experts argue" and "several studies" need a reference, or they go.
 
-## Words
-Additionally (opening a sentence), align with, boasts (for "has"), bolstered, crucial, deep dive, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate, landscape (abstract), meticulous, pivotal, robust, showcase, tapestry, testament, underscore (verb), valuable, vibrant.
-- Copula avoided: "serves as / features / offers / represents / refers to" where "is / has" is meant. Write is and has.
-- Negative parallelism: "not just X, but Y", "not X, but Y", "Y rather than X" when nobody said X.
-- Rule of three: three adjectives, three phrases, three items. List as many as there are.
+## Defensive caveats
+The usual names are hedging and defensive writing. The writer adds a doubt nobody raised, so that nobody can blame the text. The reader learns nothing to do.
 
-## Form
-- Title Case in headings (use sentence case); bold in running text; lists of "**Label**: sentence"; emoji in headings or lists; curly quotes; Markdown that the target does not render; wrong heading levels.
-- Em dashes as an effect: use a comma, a colon, brackets or a full stop.
+Ask one question: does this sentence change what the reader does?
+- **No**: delete it.
+- **Yes**: keep it and make it concrete. Say when it happens, what goes wrong and what to do.
 
-## Leftovers to never ship
-"I hope this helps", "Certainly!", "Would you like…", "here is a…", placeholders ("[date]", "[URL]"), invented DOIs or links, links to searches.
+| Defensive | Write |
+|---|---|
+| Unit resolution gives proposals only. | At unit resolution, different compounds can have the same m/z. Confirm the name with a standard. |
+| A match is a candidate, not an identification. | Delete it, or: An isomer can have the same score. Compare the retention time with a standard. |
+| The decision is yours. / It leaves the verdict to you. | Delete it. |
+| Its results are still being validated: check them. | Link to what was tested (`docs/users/validation.md`). |
+| Reading a file is not proof that every number is right. | Name the files that nobody compared, and what to compare. |
+| Best-effort support, no guaranteed response time. | A reply can take a few weeks. (Once, on the support page.) |
 
-## Check
-`python3 tools/controlla.py` does not cover this. Before a push of text, grep the changed files for the words above and the em dash, and read three paragraphs aloud: sentence lengths should differ, no repeated openings. One concept keeps one term.
+Never delete these: a limit of the method, a case where a number is wrong, a loss of data, privacy and safety warnings, license and legal terms. A shorter text must keep every true fact that the reader needs.
+
+## Check before a push
+`python3 tools/controlla.py` does not read style. Search the changed files for these words, then read three paragraphs aloud.
+
+```
+grep -nEi "not an? (identification|verdict|proof)|is yours|up to you|only a (clue|hint)|still being validated|best.effort|not just|rather than|important to note|serves as|robust|seamless|crucial|—" FILES
+```
+One hit proves nothing. Many hits on one page mean that the page needs work.

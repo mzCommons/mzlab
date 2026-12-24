@@ -122,15 +122,14 @@ impl Aligned {
         added
     }
 
-    /// Keeps the rows that look like a product of a series: not detected in the first file (the untreated reference) and detected in one unbroken run of at
-    /// least `files` files (noise and constant background do not appear and disappear only once).
+    /// Keeps the rows that at least `files` files detect and at least one does not: noise repeats in few files and a constant background is in all of
+    /// them. The order of the files does not count, since it comes from their names and not from the times of the series.
     pub fn retain_recurring(&mut self, files: usize) {
         let nf = self.n_files;
         self.retain_rows(|t, r| {
             let cells = &t.state[r * nf..(r + 1) * nf];
-            let on: Vec<usize> = (0..nf).filter(|&k| cells[k] == CELL_DETECTED).collect();
-            let run = on.len() >= files && on[on.len() - 1] - on[0] + 1 == on.len();
-            run && on[0] != 0
+            let on = cells.iter().filter(|&&c| c == CELL_DETECTED).count();
+            on >= files && on < nf
         });
     }
 

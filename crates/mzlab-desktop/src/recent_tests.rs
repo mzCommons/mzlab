@@ -42,6 +42,19 @@ fn a_group_is_one_entry_whatever_the_order() {
         (v[0].n, v[0].parent.as_str(), v[0].name.as_str()),
         (2, "d", "")
     );
+    assert_eq!(v[0].folders, 1);
+}
+
+#[test]
+fn a_group_from_several_folders_says_how_many() {
+    let mut r = Recent::default();
+    r.add(
+        vec![p("/d/a.mzML"), p("/e/b.mzML"), p("/d/c.mzML")],
+        Kind::File,
+        1,
+    );
+    let v = r.view(&|_| true);
+    assert_eq!((v[0].n, v[0].folders), (3, 2));
 }
 
 #[test]

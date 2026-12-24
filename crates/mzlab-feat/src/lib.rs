@@ -134,6 +134,8 @@ pub mod nature;
 pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
+#[cfg(any(feature = "legacy", feature = "interp"))]
+mod product_names;
 pub mod nominal_hint;
 pub mod nearest;
 pub mod norm;

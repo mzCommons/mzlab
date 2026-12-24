@@ -17,4 +17,4 @@
 
 For whoever runs the site: [hosting plan B](../agenti/release.md#plan-b-host-the-site-elsewhere). To contribute: [CONTRIBUTING.md](../../.github/CONTRIBUTING.md). Vulnerabilities: [SECURITY.md](../../.github/SECURITY.md).
 
-Support: mzLab is a research software project maintained on a best-effort basis: report through [issues](https://github.com/mzCommons/mzlab/issues/new/choose); issues are read when time allows, with no guaranteed response time and no support e-mail address.
+Support: open an [issue](https://github.com/mzCommons/mzlab/issues/new/choose). A reply can take a few weeks. There is no support e-mail address.

@@ -1,6 +1,8 @@
 // @ts-check
 // Content for the molecule panel. Request descriptors/1 with sidebar: true.
 // The caller owns the selection, spectrum, and copy and link controls.
+import { logSImpossible } from "./solubility-check.js";
+
 const t = (/** @type {string} */ key) => I18N.t(key);
 const reasons = new Map([
   ["isotope", "draw.side.isotope"], ["radical", "draw.side.radical"],
@@ -16,10 +18,11 @@ function element(tag, text) {
   return el;
 }
 
-/** @param {string} key @param {string} value */
-function row(key, value) {
+/** @param {string} key @param {string} value @param {string} [why] tooltip of the row */
+function row(key, value, why) {
   const line = element("div", "");
   line.className = "ds-row";
+  if (why) line.title = why;
   line.append(element("span", t(key)), element("strong", value));
   return line;
 }
@@ -102,5 +105,8 @@ function details(host, piece, logS) {
   try { estimate = logS(graph); } catch { /* Unsupported graph: no estimate. */ }
   host.append(element("strong", t(label)), row("draw.side.tpsa", number(parent.tpsa, 1)),
     row("draw.props.da.title", [number(parent.hbd, 0), number(parent.hba, 0)].join(" / ")),
-    row("draw.side.logp", number(parent.logp, 2)), row("draw.side.logs", number(estimate, 2)));
+    row("draw.side.logp", number(parent.logp, 2)),
+    logSImpossible(estimate, parent.logp)
+      ? row("draw.side.logs", "–", t("common.logs.impossible"))
+      : row("draw.side.logs", number(estimate, 2)));
 }

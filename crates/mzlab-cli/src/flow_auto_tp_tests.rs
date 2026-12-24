@@ -24,6 +24,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         sample: String::new(),
         functions: String::new(),
         role: String::new(),
+        time_min: None,
         polarity_from: String::new(),
     }
 }
@@ -77,7 +78,7 @@ fn a_name_of_the_catalogue_gets_the_hr_chain_that_passes_the_check() {
     let g = &a.groups[0];
     assert!(g.problems.is_empty(), "{:?}", g.problems);
     let ids = steps_of(&a);
-    for id in ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"] {
+    for id in ["tpg", "tpl", "tpf", "tps", "tpu", "tpq", "tpn", "tpp"] {
         assert!(ids.contains(&id.to_string()), "{id} in {ids:?}");
     }
     let t = g.tp.as_ref().unwrap();
@@ -136,7 +137,9 @@ fn a_formula_without_structure_is_searched_and_the_group_says_the_rules_with_gro
         },
     );
     assert_eq!(a.tp, Some(Parent::Formula("C9H10O3".into())));
-    assert!(steps_of(&a).contains(&"tpg".to_string()));
+    let ids = steps_of(&a);
+    assert!(ids.contains(&"tpg".to_string()) && ids.contains(&"tpn".to_string()));
+    assert!(!ids.contains(&"tpp".to_string()), "a formula has no zones");
     assert!(a.groups[0].notes.iter().any(|n| n.contains("formula only")));
 }
 
@@ -343,4 +346,25 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
             "product {m} is not a target"
         );
     }
+}
+
+#[test]
+fn a_group_without_a_file_to_compare_with_says_so_before_the_run() {
+    let missing = |names: &[&str]| {
+        let files: Vec<Facts> = names.iter().map(|n| f(n, "dda", "hr", 1)).collect();
+        let a = run(&files, ethanol());
+        let line = crate::flow_run::link_warning(&a.groups[0].plan, &a.groups[0].samples_json);
+        let said = a.groups[0].tp.as_ref().unwrap().missing;
+        assert_eq!(line.is_some(), !said.is_empty(), "{line:?}");
+        assert_eq!(auto_json(&a).contains("\"missing\":"), !said.is_empty());
+        said
+    };
+    assert_eq!(missing(&["mix_a.mzML", "mix_b.mzML"]), "control");
+    assert_eq!(missing(&["blank_1.mzML", "blank_2.mzML"]), "treated");
+    assert_eq!(missing(&["mix_a.mzML", "blank_1.mzML"]), "");
+    // the time zero of a series is read from its names
+    assert_eq!(
+        missing(&["C0_Lamp.mzML", "C2_Lamp.mzML", "C5_Lamp.mzML"]),
+        ""
+    );
 }

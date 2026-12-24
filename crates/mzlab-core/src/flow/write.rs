@@ -86,6 +86,13 @@ fn step(o: &mut Out, s: &Instance) {
         o.raw(",\"params\":")
             .raw(&value_text(&Value::Obj(s.params.clone())));
     }
+    let written = |u: &&String| s.params.iter().any(|p| p.0 == **u);
+    let mut user: Vec<String> = s.user.iter().filter(written).cloned().collect();
+    if !user.is_empty() {
+        crate::sortc::slice_ord(&mut user);
+        let names = user.into_iter().map(Value::Str).collect();
+        o.raw(",\"user\":").raw(&value_text(&Value::Arr(names)));
+    }
     o.raw("}");
 }
 

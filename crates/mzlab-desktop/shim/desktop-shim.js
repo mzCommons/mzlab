@@ -85,7 +85,7 @@
   };
   // a saved Flow result (.flowpkg) opens in the Flow page, as on the site (drop-unico.js): the page reads this one itself, so it gets the bytes, not a stub
   const saved = f => /\.flowpkg$/i.test(f.name) && !f.err && !f.mzlabZipError;
-  const bytesOf = (/** @type {File} */ stub) => fetch(BASE + "file?id=" + stub.type.split("=")[1] + "&off=0&len=" + stub.size);
+  const bytesOf = (/** @type {File} */ stub, len = stub.size) => fetch(BASE + "file?id=" + stub.type.split("=")[1] + "&off=0&len=" + Math.min(len, stub.size));
   // a structure file dropped on the Draw page is drawn there (drop-unico.js): the page reads it itself too
   const forDraw = f => /\.(mol|sdf|sd|rxn|cdxml|cdx|ket|smi)$/i.test(f.name) && !f.err && !f.mzlabZipError && document.documentElement.classList.contains("in-draw") && !!window.TPDraw?.files;
   const openSaved = async (/** @type {File} */ stub) => {
@@ -93,16 +93,19 @@
     if (r.ok) document.dispatchEvent(new CustomEvent("flowpkg", { detail: new File([await r.blob()], stub.name) }));
     else upload([toFile({ id: 0, name: stub.name, size: 0, err: await r.text() })], "data");      // moved or not readable: the page says so
   };
-  const give = async (/** @type {File[]} */ all, /** @type {string} */ into) => {
-    const drawn = all.filter(forDraw), files = all.filter(f => !drawn.includes(f)), real = [];
+  const give = async (/** @type {File[]} */ all, /** @type {string} */ into, show = false) => {
+    const drawn = all.filter(forDraw), real = [];
+    let files = all.filter(f => !drawn.includes(f));
     for (const f of drawn) { const r = await bytesOf(f); if (r.ok) real.push(new File([await r.blob()], f.name)); else files.push(toFile({ id: 0, name: f.name, size: 0, err: await r.text() })); }
     if (real.length) window.TPDraw.files(real).catch(() => {});      // a start that failed has its own notice
+    files = await import("./own-files.js").then(m => m.take(files, bytesOf, toFile)).catch(() => files);      // libraries and sequences: not samples
     if (!files.length) return;
+    if (show && files.some(f => !saved(f)) && typeof window.setView === "function") window.setView("data");
     await upload(files.filter(f => !saved(f)), into);
     const result = files.find(saved);
     if (result) await openSaved(result);
   };
-  const deliver = (files, into) => give(files.map(toFile), into);
+  const deliver = (files, into, show) => give(files.map(toFile), into, show);
   // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
   addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
@@ -131,8 +134,7 @@
     const files = await T.core.invoke("register_paths", { paths });
     const d = document.getElementById("drop");
     const lone = f => /\.(dam|exp|lcm)$/i.test(f.name) && !f.name.includes("/");          // a method inside a folder comes with its folder
-    if ((!d || !d.offsetParent) && files.some(f => !lone(f) && !saved(f) && !forDraw(f)) && typeof window.setView === "function") window.setView("data");   // past the loading screen: open them in the Data view
-    await deliver(files.filter(f => !lone(f)), "data");
+    await deliver(files.filter(f => !lone(f)), "data", !d || !d.offsetParent);      // past the loading screen: open them in the Data view
     await deliver(files.filter(lone), "dam");
   });
 

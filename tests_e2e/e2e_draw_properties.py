@@ -10,12 +10,24 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path="/usr/bin/chromium" if Path("/usr/bin/chromium").exists() else None)
         page = browser.new_page(viewport={"width": 330, "height": 800})
+        # the module and what it imports are served, so that its own imports resolve
+        files = {"/" + name: WEB / name for name in ("disegno-proprieta.js", "solubility-check.js")}
+
+        def serve(route):
+            path = route.request.url.removeprefix("http://localhost")
+            if path == "/":
+                route.fulfill(content_type="text/html", body="<!doctype html><title>t</title>")
+            elif path in files:
+                route.fulfill(content_type="text/javascript", path=files[path])
+            else:
+                route.abort()
+
+        page.route("**/*", serve)
+        page.goto("http://localhost/")
         for name in ("i18n", "lang/en/draw", "lang/en/draw-properties"):
             page.add_script_tag(path=WEB / (name + ".js"))
-        page.evaluate("""async source => {
-          const url = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}));
-          const {renderProperties} = await import(url);
-          URL.revokeObjectURL(url);
+        page.evaluate("""async () => {
+          const {renderProperties} = await import('/disegno-proprieta.js');
           const host = document.body.appendChild(document.createElement('aside'));
           const structure = {text:'Ion', charge:1, unpaired:0, odd:false};
           const neutral = {molfile:'parent', hydrogenDelta:-1, logp:2, tpsa:27, hbd:1, hba:2};
@@ -32,7 +44,7 @@ def main():
             }));
             renderProperties(host, pieces, graph => { window.used.push(graph); return -1; });
           };
-        }""", (WEB / "disegno-proprieta.js").read_text(encoding="utf-8"))
+        }""")
         page.evaluate("show(0)")
         assert page.get_by_text("Select a molecule").count() == 1
         page.evaluate("show(1)")
