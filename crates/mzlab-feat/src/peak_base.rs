@@ -37,12 +37,24 @@ fn noise(y: &[f64]) -> f64 {
     1.4826 * median(&mut d) / core::f64::consts::SQRT_2
 }
 
+/// The noise with the slope of the signal taken out (second differences): on the flanks of a peak `noise` is mostly their slope.
+fn noise_off_slope(y: &[f64]) -> f64 {
+    let mut d: Vec<f64> = y
+        .windows(3)
+        .map(|w| (w[0] - 2.0 * w[1] + w[2]).abs())
+        .collect();
+    1.4826 * median(&mut d) / libm::sqrt(6.0)
+}
+
 /// A side where the signal rises again by more than this share of the height of the peak (and `RISE_NOISE` times the noise) is a valley before a neighbour.
 const RISE: f64 = 0.05;
 const RISE_NOISE: f64 = 3.0;
-/// A side still this share of the height of the peak above the lowest signal around it is a cut between two peaks, not a foot, even when the noise hides the
-/// rise: with the test of the rise alone the noise decided whether two fused peaks kept their area or lost half of it.
+/// A side still above this share of the height of the peak over the lowest signal around it is a cut between two peaks, not a foot, even when the noise hides
+/// the rise: with the test of the rise alone the noise decided whether two fused peaks kept their area or lost half of it. Both the level over the lowest
+/// signal and the peak over the level must stand out of the noise (`CUT_NOISE`, `STANDS` times), or a background that drifts under noise would be a cut.
 const CUT: f64 = 0.4;
+const CUT_NOISE: f64 = 3.0;
+const STANDS: f64 = 2.0;
 
 /// Lowest running mean of the trace `near` the peak: the background of a peak with a neighbour on both sides, where few scans are free.
 fn lowest(near: &[f64]) -> f64 {
@@ -57,7 +69,10 @@ fn lowest(near: &[f64]) -> f64 {
 fn beside(y: &[f64], (a, z): (usize, usize), apex: f64, noise: f64, near: &[f64]) -> (f64, f64) {
     let (la, rz) = (mean_around(y, a), mean_around(y, z));
     let floor = lowest(near);
-    let cut = floor + CUT * (apex - floor);
+    let sd = noise_off_slope(near);
+    let top = (a..=z).map(|i| mean_around(y, i)).fold(la, f64::max);
+    let cut =
+        |v: f64| v - floor > (CUT * (apex - floor)).max(CUT_NOISE * sd) && top - v > STANDS * sd;
     let of = |r: core::ops::Range<usize>, level: f64| {
         let top = r.clone().map(|i| mean_around(y, i)).fold(level, f64::max);
         let valley = top - level > (RISE * (apex - level)).max(RISE_NOISE * noise);
@@ -65,7 +80,7 @@ fn beside(y: &[f64], (a, z): (usize, usize), apex: f64, noise: f64, near: &[f64]
             return None;
         }
         let m = median(&mut y[r].to_vec());
-        (m.min(level) <= cut).then_some(m)
+        (!cut(m.min(level))).then_some(m)
     };
     let l = of(a.saturating_sub(BESIDE)..a, la);
     let r = of(z + 1..(z + 1 + BESIDE).min(y.len()), rz);
