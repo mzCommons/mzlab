@@ -28,26 +28,6 @@
     ],
     "seen": 1798155281
   },
-  "QUEUE-REPORTS": {
-    "branch": "claude/project-thread-o4ktfx",
-    "checkout": "37b9185dd2ca44e69161bf8acd1717b9",
-    "created": 1798154661,
-    "expires": 1798183461,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/coda-drift.yml",
-      ".github/workflows/triage.yml",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/issue-workflow.md",
-      "docs/agenti/triage.md",
-      "tests/test_coda_drift.py",
-      "tools/coda_drift.py",
-      "tools/issue_labels.py",
-      "tools/triage_queue.py"
-    ],
-    "seen": 1798154661
-  },
   "TP-ROWS-ONE-OPEN": {
     "branch": "claude/interp-rows-one-open",
     "checkout": "e789b74500954d429e3440deeb6a63fa",
