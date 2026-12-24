@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+lib.AUTO_TIMES = False          # the times of the names, as `flow batch` reads them: a time written in the page would be one the user gave
 
 import versione   # the release version the browser and the CLI write into the plan
 steps = []
