@@ -1,6 +1,7 @@
 {
   "NEW-FILE-FOLDER": {
     "branch": "claude/new-file-folder",
+    "checkout": "3672655988cd4e1fbda0d9d15aaf1057",
     "created": 1798093379,
     "expires": 1798104179,
     "lease": 10800,
