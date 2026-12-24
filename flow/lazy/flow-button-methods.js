@@ -97,9 +97,9 @@
       file.disabled = false;
     });
     file.disabled = !has;
-    if (!has) file.title = t("no.record");
+    if (!has) file.title = I18N.t("flow.methods.no.record");
     press.append(file, told);
-    list.append(U.saves.line(press, t("save.tip")));
+    list.append(U.saves.line(press, I18N.t("flow.methods.save.tip")));
     const head = node("h3", title);
     head.setAttribute("aria-level", "2"); // The title of the page above it is level 1.
     box.append(head, said);
