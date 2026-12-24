@@ -37,6 +37,10 @@
     if (job.op === "needs" || job.op === "revise") {
       return { text: dec.decode(await call("flow/library-" + (job.op === "needs" ? "needs" : "revision"), job.body)) };
     }
+    if (job.op === "sheet" || job.op === "tables") {
+      const bytes = await call("flow/methods?op=" + job.op, job.body);
+      return job.op === "sheet" ? { bytes } : { text: dec.decode(bytes) };
+    }
     if (job.op === "open") {
       const params = encodeURIComponent(JSON.stringify({ have: job.have || [] }));
       return { info: dec.decode(await call("flow/package?op=info&params=" + params, job.body)), bytes: await call("flow/package?op=read", job.body) };
