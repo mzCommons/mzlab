@@ -139,19 +139,6 @@
     ],
     "seen": 1798105039
   },
-  "NEW-FILE-BATCH": {
-    "branch": "claude/new-file-batch-7884",
-    "checkout": "bd2e8f88dc2c4ce0bb9683edea6334eb",
-    "created": 1798104402,
-    "expires": 1798118802,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/new-file-watch.js",
-      "tests_e2e/e2e_new_file.py"
-    ],
-    "seen": 1798104402
-  },
   "TP-DELTA-TEXT": {
     "branch": "claude/tp-delta-text-7869",
     "checkout": "e084689f87384178972c700c0806f7ac",
