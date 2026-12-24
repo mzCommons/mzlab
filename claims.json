@@ -1,6 +1,7 @@
 {
   "TP-SMILES-SPLIT": {
     "branch": "claude/flow-tp-smiles-1798070000",
+    "checkout": "6b2cb2163907475bb1137dd8138cb527",
     "created": 1798101784,
     "expires": 1798108984,
     "lease": 7200,
