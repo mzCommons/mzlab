@@ -198,8 +198,8 @@ const versionOf = async (/** @type {string} */ id) => {
   const had = id ? pageOf.get(id) : "";
   if (had !== undefined) return had;
   let v = await caches.match(PAGE + id).then(r => r ? r.text() : "").catch(() => "");
-  if (!v) {                                                            // a worker started from a blob has no request here: it is of the version of the open pages, when they agree
-    const c = await sw.clients.get(id), all = c && c.type !== "window" ? await Promise.all((await sw.clients.matchAll({ type: "window" })).map(w => versionOf(w.id))) : [];
+  if (!v) {      // a worker started from a blob has no request here: it is of the version of the open pages, when they agree. Not clients.get(id): Firefox answers it only when that worker is ready, after the scripts it asks for here
+    const w = await sw.clients.matchAll({ type: "window" }), all = w.some(c => c.id === id) ? [] : await Promise.all(w.map(c => versionOf(c.id)));
     if (all.length && all.every(x => x === all[0])) v = all[0];
   }
   if (!pageOf.get(id)) pageOf.set(id, v); return v;

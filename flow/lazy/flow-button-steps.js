@@ -55,7 +55,7 @@
 
   /** @param {boolean} [shut] no panel is open at first */
   function row(shut) {
-    const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map();
+    const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
     list.setAttribute("aria-label", I18N.t("flow.step.list"));
@@ -68,6 +68,8 @@
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
+      for (const job of waiting.get(id) || []) void job();
+      waiting.delete(id);
     }
     for (const id of STEPS) {
       const tab = node("button"), panel = node("div");
@@ -97,6 +99,8 @@
     return {
       box, open,
       panel: (/** @type {string} */ id) => panels.get(id),
+      /** Work that waits for the first time a panel opens. @param {string} id @param {() => Promise<void>} job */
+      whenOpen(id, job) { if (panels.get(id).hidden) waiting.set(id, [...waiting.get(id) || [], job]); else void job(); },
       /** @param {string} id @param {string} value @param {string} [note] */
       say(id, value, note = "") {
         const [, v, n] = tabs.get(id).children;

@@ -104,6 +104,7 @@ pub fn link_bytes(
             smiles: &p.smiles,
             structure: &p.structure,
             rt: p.rt,
+            profile: &p.profile,
         },
         &String::from_utf8_lossy(hypotheses),
         table,

@@ -85,8 +85,8 @@ pub mod run_kinclass;
 pub mod run_pillars;
 #[cfg(feature = "flow_trend")]
 pub mod run_trend;
-#[cfg(feature = "flow_package")]
-pub mod run_package;
+#[cfg(feature = "flow_package")] pub mod run_package;
+#[cfg(feature = "flow_methods")] pub mod run_methods;
 #[cfg(feature = "quant_targets")]
 pub mod run_quant;
 

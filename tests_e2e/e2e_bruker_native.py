@@ -15,7 +15,9 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         asked = []
+        scripts = []
         pg.on("request", lambda q: asked.append(q.url) if "wasm-lettori/" in q.url else None)
+        pg.on("request", lambda q: scripts.append(q.url.split("/")[-1]) if "new-file-watch.js" in q.url else None)
         def opens():
             pg.set_input_files("#pickdir", TOP)
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
@@ -40,6 +42,11 @@ try:
             fams.discard("manifest"); assert "bruker" in fams and not fams - {"bruker", "zstd"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
         step("only the module bruker was downloaded and no route missed", module)
+        def watcher():
+            # a folder becomes one sample named x.mzML: the notice of a version never met must still watch it (#7871)
+            assert scripts, "new-file-watch.js was not loaded for a folder of a maker"
+            assert pg.evaluate("typeof window.NEWFILE") == "object", pg.evaluate("typeof window.NEWFILE")
+        step("the watcher of new versions is loaded for the folder", watcher)
         def download():
             m = pg.evaluate("(async () => { const rb = await window.MZLAB_RUST_READY, f = await rb.nativeToMzml('x.mzML', 1 << 20, undefined, undefined); return { size: f.size, head: await f.slice(0, 300).text() }; })()")
             assert "<indexedmzML" in m["head"] and m["size"] > 1000, m

@@ -30,6 +30,8 @@ pub struct TpRequest {
     pub max_per_generation: u32,
     /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
     pub roles_confirmed: bool,
+    /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
+    pub profile: String,
 }
 
 /// How the typed molecule was read.
@@ -202,7 +204,7 @@ pub fn chain_of(
     list: &[crate::samples::Sample],
 ) -> Chain {
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
-    let sha = parent_json(parent, &adduct)
+    let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
     let times: std::collections::BTreeSet<u64> = list
         .iter()
@@ -249,6 +251,10 @@ fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str,
     }
     params
 }
+
+/// Da on each side of an m/z for the targets made of a high-resolution table and for their areas: the 0.5 Da the steps start from belongs to unit
+/// resolution, and here it would join neighbouring ions and sum the background of a whole mass into the area.
+const HR_DA: f64 = 0.01;
 
 fn hr_steps(
     o: &mut Out,
@@ -307,14 +313,14 @@ fn hr_steps(
         "tpu",
         "features.union@1",
         &[("table", "tps.table,gap.table")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
     step(
         o,
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
@@ -469,8 +475,9 @@ pub fn chain(
     }
 }
 
-/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, and `adduct` when it is not the one of the polarity).
-pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, `adduct` when it is not the one of the polarity, and `profile` when the user
+/// chose a set of reactions: without them the bytes are the same as before).
+pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
@@ -485,6 +492,9 @@ pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
         .str(s);
     if !by_polarity(adduct) {
         o.raw(",\"adduct\":").str(adduct);
+    }
+    if !profile.is_empty() {
+        o.raw(",\"profile\":").str(profile);
     }
     o.raw("}\n");
     Some(o.0)
