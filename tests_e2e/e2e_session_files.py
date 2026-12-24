@@ -2,12 +2,13 @@
 # cannot be read (session-away.js, explore.js nbRead): a file removed, the list put in another order (with its undo), a file missing at the reload and opened again, a failed read.
 # Example files only (mzlab/web/esempi). Needs the site and the .wasm: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_session_files.py
 # covers: mzlab/web/file-index.js, mzlab/web/session-away.js, mzlab/web/mrm-rebind.js, mzlab/web/nb-tabs.js, mzlab/web/nb-pendiente.js, mzlab/web/lr-sessione.js
-import json, os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, re, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 MRM = ["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-15min.mzML"]
 FULL = ["FullScan-0min.mzML", "FullScan-15min.mzML"]
+HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -208,6 +209,17 @@ def given_again(pg):
         got, sure, ref, ints, away, notice = pg.evaluate(state); by = {r[0]: r for r in got}
         assert [by[f] for f in files if f != MRM[2]] == [r for r in want if r[0] != MRM[2]] and by[MRM[2]][4] == "sample", (got, want)
         assert sure.count(False) == 1 and ref == MRM[1] and ints == sorted(f for f in files if f != MRM[2]) and away == 1 and MRM[2] in notice, (sure, ref, ints, away, notice)
+def resolutions(pg):
+    """The notice names a file with two parts (Full Scan + MS2) once, and not the files that wait in the sample table for their resolution."""
+    stage(pg, [EX / f for f in HR]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0 && E.panels.length > 0", 60000)
+    line = pg.evaluate("() => { const f = E.files.find(f => f.ms2_exps?.some(x => String(x.ce).length > 6)), x = f.ms2_exps.find(x => String(x.ce).length > 6); return scanLine({ level: 2, prec: x.prec }, [{ f, d: {} }], { scans: 3 }); }")
+    assert re.search(r"CE \d+(\.\d{1,2})? eV$", line), line      # a stepped energy is a mean with many digits in the file
+    pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB)"); drop_file(pg, "HRMS-10min"); wait_for_js(pg, "E.files.length === 2", 60000)
+    said = pg.wait_for_selector("#session-away").inner_text(); assert said.count("HRMS-10min.mzML") == 1 and "#" not in said, said
+    pg.set_input_files("#pick", [str(EX / HR[1])]); wait_for_js(pg, "E.files.length === 4 && OPENNOW.busy() === 0 && !document.querySelector('#session-away')", 60000)
+    stage(pg, [EX / FULL[0]]); wait_for_js(pg, "ST.files.length === 3 && OPENNOW.busy() === 0", 60000)
+    pg.evaluate("document.querySelector('#hrmix-lr').click()"); wait_for_js(pg, "OPENNOW.world() === false && OPENNOW.busy() === 0 && E.panels.some(p => p.type === 'chrom')", 60000)
+    wait_for_js(pg, "NB.ui?.away?.files.length === 4", 30000); assert not pg.query_selector("#session-away"), pg.inner_text("#session-away")
 def failed_read(times, port):
     def run(pg):
         ket = json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": {"type": "molecule", "atoms": [{"label": "C", "location": [0, 0, 0]}, {"label": "O", "location": [1, 0, 0]}], "bonds": [{"type": 1, "atoms": [0, 1]}]}})
@@ -235,6 +247,7 @@ step("another file opened while the saved one is missing: the usual panels, the 
 step("a saved role goes to the file with its content, never to another file with its name", lambda: session(8894, roles_by_content))
 step("integrations, labels and colours go to the file with their content; those of a replaced file wait", lambda: session(8895, panels_by_content))
 step("files added, then all of them missing and given again: colours, groups, roles, times and the reference stay", lambda: session(8896, given_again))
+step("high and low resolution: a file is named once, the ones set aside in the table are not missing", lambda: session(8897, resolutions))
 step("one failed read of the notebook: nothing is written over it", failed_read(1, 8885))
 step("a store that does not answer: the page says so and the stored work stays", failed_read(1000, 8886))
 print("\nSTEPS"); [print(" ", s) for s in steps]
