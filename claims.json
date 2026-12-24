@@ -1,6 +1,7 @@
 {
   "FLOW-WHILE-OPENING": {
     "branch": "claude/flow-button-split",
+    "checkout": "41a30dee1f58406ea6e339c8b2fd8e37",
     "created": 1798090714,
     "expires": 1798105114,
     "lease": 14400,
