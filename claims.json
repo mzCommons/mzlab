@@ -1,21 +1,4 @@
 {
-  "AREA-FUSED-NOISE": {
-    "branch": "claude/area-one-rule",
-    "checkout": "fde7281e4c844fc1ac62a16cd1eeb76c",
-    "created": 1798095374,
-    "expires": 1798109774,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-core/src/flow/auto_tp.rs",
-      "crates/mzlab-feat/src/peak_base.rs",
-      "crates/mzlab-feat/src/peak_base_tests.rs",
-      "docs/agenti/mzfeat-area.md"
-    ],
-    "seen": 1798095374
-  },
   "FLOW-ADVANCED-WHILE-OPENING": {
     "branch": "claude/flow-advanced-opening",
     "checkout": "066bbbaeac9e48e78cf6dd7a81b7bcce",
