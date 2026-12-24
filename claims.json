@@ -1,29 +1,4 @@
 {
-  "FLOW-NIGHT-HUNT": {
-    "branch": "claude/flow-night-hunt",
-    "created": 1798085847,
-    "expires": 1798093047,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/interp/comparison.rs",
-      "crates/mzlab-feat/src/network/interp_in.rs",
-      "crates/mzlab-feat/src/network/run.rs",
-      "crates/mzlab-feat/tests/network_interp.rs",
-      "crates/mzlab-feat/tests/network_run.rs",
-      "docs/agenti/flow-button.md",
-      "docs/agenti/flow-ux.md",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-package.js",
-      "flow/lazy/flow-button-programs.js",
-      "flow/lazy/flow-button.js",
-      "flow/lazy/flow-plan.js",
-      "flow/lazy/flow-results.js",
-      "tests_e2e/e2e_flow_pick.py",
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798085847
-  },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
     "checkout": "aea969947a694224ad3153d66af2ca69",
