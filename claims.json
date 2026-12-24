@@ -16,6 +16,7 @@
   },
   "HR-AUTO-UV-BELOW-ZERO": {
     "branch": "claude/uv-hr-below-zero",
+    "checkout": "c001c5d067884300af2889d2df0e59b5",
     "created": 1798119499,
     "expires": 1798148299,
     "lease": 28800,
