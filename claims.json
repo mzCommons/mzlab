@@ -131,32 +131,5 @@
       "crates/mzlab-ops/src/run/feat/run_meta.rs"
     ],
     "seen": 1798073800
-  },
-  "TP-STRUCTURE-LOGP": {
-    "branch": "claude/tp-structure-logp-7764",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798074070,
-    "expires": 1798088470,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_link_biot_tests.rs",
-      "crates/mzlab-feat/src/finder_base/series.rs",
-      "crates/mzlab-feat/src/hypo.rs",
-      "crates/mzlab-feat/src/hypo/biot.rs",
-      "crates/mzlab-feat/src/hypo/sources.rs",
-      "crates/mzlab-feat/src/interp/edit.rs",
-      "crates/mzlab-feat/src/interp/json.rs",
-      "crates/mzlab-feat/src/untargeted/ident.rs",
-      "crates/mzlab-feat/tests/biot.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "crates/mzlab-ops/src/run/feat/state.rs",
-      "docs/agenti/biotransformer.md",
-      "docs/agenti/interp.md",
-      "docs/schemi/hypotheses-3.json",
-      "docs/schemi/imported-1.json",
-      "docs/schemi/interp-1.json"
-    ],
-    "seen": 1798074070
   }
 }
