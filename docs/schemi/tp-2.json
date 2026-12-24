@@ -214,6 +214,14 @@
          ],
          "minimum": 0
         },
+        "shape": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 1
+        },
         "group": {
          "type": "string",
          "description": "conjugation group added whole to the rest of the formula, when the formula needed one"

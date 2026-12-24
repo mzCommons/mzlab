@@ -1,7 +1,8 @@
-//! `flow steps --compact` leaves out what is the default (`version` 1, a port's `type` equal to its name, `params` and `algorithms` when empty,
+//! `flow steps --compact` leaves out what is the default (`version` 1, a port's `type` equal to its name or `report` when the name is no type, `params` and `algorithms` when empty,
 //! `executable_native` when true): putting those keys back gives the same facts as the full listing (`flow steps --json`), step by step.
 
 use crate::execute;
+use mzlab_core::step::DataType;
 use serde_json::Value;
 
 fn json(args: &[&str]) -> Value {
@@ -79,7 +80,7 @@ fn the_omitted_keys_restore_to_the_full_listing() {
     );
 }
 
-/// The ports of one side: the full descriptor keys them by name; same flags and types, a missing `type` being the port's name; `same` counts the
+/// The ports of one side: the full descriptor keys them by name; same flags and types, a missing `type` being the port's name, or `report` when no type has that name; `same` counts the
 /// types left out.
 fn ports(c: &Value, f: &Value, same: &mut usize, at: &str) {
     let (c, f) = (c.as_array().unwrap(), f.as_object().unwrap());
@@ -87,15 +88,16 @@ fn ports(c: &Value, f: &Value, same: &mut usize, at: &str) {
     for p in c {
         let name = p["name"].as_str().unwrap();
         let q = &f[name];
+        let default = DataType::from_name(name).map_or("report", DataType::name);
         assert_eq!(
-            p.get("type").unwrap_or(&p["name"]),
-            &q["type"],
+            p.get("type").and_then(Value::as_str).unwrap_or(default),
+            q["type"],
             "{at} {name} type"
         );
         assert_ne!(
             p.get("type"),
-            Some(&p["name"]),
-            "{at} {name}: a type equal to the name is left out"
+            Some(&Value::from(default)),
+            "{at} {name}: the default type is left out"
         );
         *same += usize::from(p.get("type").is_none());
         for k in ["many", "optional"] {

@@ -1,6 +1,7 @@
 //! The score of a product on invented rows: what each part adds, the threshold, the rows it never touches.
 
 use super::*;
+use crate::aligned_meta::RowQ;
 use crate::hypo::{Dir, SRC_IMPORTED, SRC_RULE};
 use crate::tp::{ST_CONTROL, ST_PARENT, VIA_RULE};
 use mzlab_core::elements::{ion_mz, mass};
@@ -178,6 +179,29 @@ fn a_rule_on_a_conjugate_agrees_with_the_formula_found() {
 }
 
 #[test]
+fn the_best_rows_of_a_long_run_are_shown_even_below_the_threshold() {
+    // sixty rows no formula of the parent fits well: none reaches the threshold, and the run would show nothing
+    let mut fs: Vec<String> = (8..=14)
+        .flat_map(|c| [6, 8, 10, 12, 14, 16, 18].map(move |h| format!("C{c}H{h}N2O3")))
+        .collect();
+    fs.truncate(49);
+    fs.push("C14H18N2O5S".into());
+    let list: Vec<&str> = fs.iter().map(String::as_str).collect();
+    let c = Case::new(&list);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(list.len()));
+    c.rank(&mut b, 5.0);
+    let shown = b.status.iter().filter(|&&s| s == ST_TP).count();
+    assert!(shown > 0 && shown <= 20, "{shown} rows shown");
+    // the one nearest the parent is among them
+    assert_eq!(b.status[list.len() - 1], ST_TP);
+    // with few rows there is no distribution to stand out from, so nothing is shown
+    let few = Case::new(&list[..40]);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(40));
+    few.rank(&mut b, 5.0);
+    assert!(b.status.iter().all(|&s| s == ST_UNEXPLAINED));
+}
+
+#[test]
 fn fragments_in_common_with_the_parent_raise_the_score() {
     let mut c = Case::new(&["C14H18N2O4S", "C14H18N2O4S"]);
     c.parent = Some(spec(&["C8H10NO", "C6H8N"]));
@@ -233,4 +257,24 @@ fn the_parts_survive_the_file() {
     );
     assert_eq!((a.cuts, a.d_o, a.d_h), (z.cuts, z.d_o, z.d_h));
     assert!((a.score - z.score).abs() < 0.01 && z.shared.is_none());
+}
+
+#[test]
+fn a_row_whose_peak_is_not_a_peak_scores_below_the_same_row_with_a_good_one() {
+    let mut c = Case::new(&["C12H14N2O2S", "C12H14N2O2S", "C12H14N2O2S"]);
+    for shape in [0.97, 0.3] {
+        c.table.meta.push(&RowQ {
+            q_shape: shape,
+            ..RowQ::NONE
+        });
+    }
+    c.table.meta.push(&RowQ::NONE);
+    let s = c.scores();
+    assert!(s[0] > s[2] && s[2] > s[1], "{s:?}");
+    let seen = |r: usize| {
+        let mut b = block(&[ST_UNEXPLAINED; 3]);
+        c.rank(&mut b, 0.0);
+        b.fit_of(r)[0].ranked.as_ref().unwrap().shape
+    };
+    assert!(seen(0) == Some(f64::from(0.97_f32)) && seen(2).is_none());
 }

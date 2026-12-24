@@ -8,7 +8,7 @@
 //! one of the parent, the share of that MS2 the formula explains and the M+1/M. Never the retention time: where a product elutes depends on the method.
 //! The weights were fitted on public series of one laboratory and checked on a series of another one; how is in `docs/agenti/mzfeat-tp.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
@@ -22,6 +22,13 @@ use crate::hypo::Hypothesis;
 /// The threshold of `flow auto`. On the development series it keeps the number of rows shown of the version before the score and more than doubles the
 /// products of the lists of the authors among them; `-2` shows twice as many rows for about a third more of them (`docs/agenti/mzfeat-tp.md`).
 pub const SCORE_MIN: f64 = -1.0;
+/// The best rows of a run are shown even below the threshold: the share of the scored rows they must stand above, and how many of them at most. Measured on
+/// the two public series: on the one the weights were fitted on it adds 6 right products for 31 more rows over 70 parents, and on a series of metabolites,
+/// where no row reaches the threshold at all, it gives 19 rows with 5 right products instead of nothing (#7810).
+const TOP_SHARE: f64 = 0.99;
+const TOP_ROWS: usize = 20;
+/// Fewest scored rows for that second arm: under this many there is no distribution to stand out from, and a rule alone must not become a product.
+const TOP_MIN: usize = 50;
 /// Window of a hypothesis on the ion of a row, ppm.
 const HYP_PPM: f64 = 5.0;
 /// Fragments: tolerance (Da and ppm, the wider), lowest peak over the base peak, distance from the precursor of the last peak read (Da).
@@ -29,67 +36,6 @@ const FRAG_DA: f64 = 1.2e-3;
 const FRAG_PPM: f64 = 6.0;
 const FRAG_REL: f64 = 0.01;
 const FRAG_PREC: f64 = 0.02;
-/// Added to a share before its logarithm; a share that could not be measured counts as `UNKNOWN`.
-const SHARE_FLOOR: f64 = 0.02;
-const UNKNOWN: f64 = 0.02;
-
-/// The weights of the parts.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Scale {
-    pub base: f64,
-    /// One bond cut, two bonds cut, no piece within two cuts; without a structure `none` is the weight of another skeleton than the parent's.
-    pub one: f64,
-    pub two: f64,
-    pub none: f64,
-    /// Per oxygen, and per pair of hydrogens, away from the piece.
-    pub d_o: f64,
-    pub d_h: f64,
-    pub ppm: f64,
-    pub shared: f64,
-    pub losses: f64,
-    pub explained: f64,
-    /// The M+1/M against the one of the formula. Zero today: it moved nothing on the series it was fitted on, and the M+1 of half the products is not
-    /// measured at all (`evid::producers::m1_ratio`).
-    pub m1: f64,
-}
-
-/// The weights for a parent with (or without) a structure and with (or without) an MS2.
-fn scale(structure: bool, ms2: bool) -> Scale {
-    let w = |base,
-             [one, two, none]: [f64; 3],
-             [d_o, d_h, ppm]: [f64; 3],
-             [shared, losses, explained]: [f64; 3]| {
-        Scale {
-            base,
-            one,
-            two,
-            none,
-            d_o,
-            d_h,
-            ppm,
-            shared,
-            losses,
-            explained,
-            m1: 0.0,
-        }
-    };
-    match (structure, ms2) {
-        (true, true) => w(
-            0.95,
-            [-0.8, -1.95, -4.35],
-            [0.15, -0.5, -0.85],
-            [0.65, 0.1, 4.1],
-        ),
-        (true, false) => w(
-            0.1,
-            [-1.05, -2.5, -5.55],
-            [0.0, -0.6, -1.0],
-            [0.0, 0.0, 0.0],
-        ),
-        (false, true) => w(1.9, [0.0, 0.0, -2.25], [0.0, 0.0, -1.0], [0.95, 0.2, 3.95]),
-        (false, false) => w(-0.35, [0.0, 0.0, -2.95], [0.0, 0.0, -1.25], [0.0, 0.0, 0.0]),
-    }
-}
 
 /// What the ranking reads.
 pub struct Rank<'a> {
@@ -110,8 +56,12 @@ pub struct Rank<'a> {
 
 #[path = "score_groups.rs"]
 mod groups;
+#[path = "score_scale.rs"]
+mod weights;
 
 use groups::{mass_of_counts, minus, plus, GROUPS, REST_DA, REST_SHARE};
+use weights::scale;
+pub use weights::Scale;
 
 type Counts = Vec<(String, i64)>;
 
@@ -208,31 +158,7 @@ struct Row {
     shared: Option<f64>,
     losses: Option<f64>,
     m1: Option<f64>,
-}
-
-impl Scale {
-    /// The score without the share the formula explains, which costs most to measure.
-    fn before(&self, k: &Ranked, ppm: f64) -> f64 {
-        let log = |v: Option<f64>| libm::log(v.unwrap_or(UNKNOWN) + SHARE_FLOOR);
-        let cut = match k.cuts {
-            Some(0) => 0.0,
-            Some(1) => self.one,
-            Some(_) => self.two,
-            None => self.none,
-        };
-        self.base
-            + cut
-            + self.d_o * f64::from(k.d_o.abs().min(6))
-            + self.d_h * (f64::from(k.d_h.abs()) / 2.0).min(6.0)
-            + self.ppm * ppm.abs().min(5.0)
-            + self.shared * log(k.shared)
-            + self.losses * log(k.losses)
-            + self.m1 * k.m1.map_or(0.0, |r| libm::log(r.max(0.05)).abs().min(2.0))
-    }
-
-    fn with_explained(&self, before: f64, explained: Option<f64>) -> f64 {
-        before + explained.map_or(0.0, |v| self.explained * (v - 0.6))
-    }
+    shape: Option<f64>,
 }
 
 struct Ranker<'r, 'a> {
@@ -272,6 +198,14 @@ impl<'r, 'a> Ranker<'r, 'a> {
         })
     }
 
+    /// The shape quality of the peak of a row, when the table carries the quality of its peaks.
+    fn shape_of(&self, r: usize) -> Option<f64> {
+        let (a, m) = (self.inp.aligned, &self.inp.aligned.meta);
+        (m.len() == a.len())
+            .then(|| f64::from(m.q_shape[r]))
+            .filter(|v| v.is_finite())
+    }
+
     fn row(&self, r: usize) -> Row {
         let mz = self.inp.aligned.mz[r];
         let peaks = (self.inp.spectra)(r).map_or_else(Vec::new, |p| peaks_of(p, mz));
@@ -284,6 +218,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             shared: of(0.0),
             losses: of(self.inp.mz - mz),
             m1: self.inp.m1.get(r).copied().flatten(),
+            shape: self.shape_of(r),
             mz,
             peaks,
         }
@@ -361,6 +296,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             losses: row.losses,
             explained: None,
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
+            shape: row.shape,
             group: group.map(|(name, _, _)| (*name).to_string()),
         }
     }
@@ -432,6 +368,35 @@ fn ion_text(c: &Counts, z: i32) -> String {
     formula_text(&c.iter().map(with).collect::<Vec<_>>())
 }
 
+/// The rows shown as products: those from `min_score` up, plus the best of the run when they stand out from the rest of it (`TOP_SHARE` of the scored rows,
+/// at most `TOP_ROWS`). The second arm is what carries the threshold from one kind of study to another: a series whose evidence is weaker everywhere, such as
+/// metabolites without an MS2 of the parent, still gives its shortlist instead of an empty table.
+fn shown_rows(scores: &[(usize, f64)], min_score: f64) -> BTreeSet<usize> {
+    let mut out: BTreeSet<usize> = scores
+        .iter()
+        .filter(|(_, s)| *s >= min_score)
+        .map(|(r, _)| *r)
+        .collect();
+    if scores.len() < TOP_MIN {
+        return out;
+    }
+    let mut sorted: Vec<f64> = scores.iter().map(|(_, s)| *s).collect();
+    crate::sortc::slice_by(&mut sorted, |a, b| a.total_cmp(b));
+    let Some(cut) = quantile(&sorted, TOP_SHARE) else {
+        return out;
+    };
+    let mut top: Vec<&(usize, f64)> = scores.iter().filter(|(_, s)| *s >= cut).collect();
+    crate::sortc::slice_by(&mut top, |a, b| b.1.total_cmp(&a.1));
+    out.extend(top.iter().take(TOP_ROWS).map(|(r, _)| *r));
+    out
+}
+
+/// The value at the share `q` of `sorted` (ascending), `None` when it is empty.
+fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
+    let last = sorted.len().checked_sub(1)?;
+    Some(sorted[((last as f64) * q).round() as usize])
+}
+
 impl TpBlock {
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
@@ -444,20 +409,29 @@ impl TpBlock {
             return;
         };
         self.fit_candidates.clear();
+        let mut scores: Vec<(usize, f64)> = Vec::new();
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
                 continue;
             }
             let c = ranker.best(r);
-            let score = c.first().and_then(|x| x.ranked.as_ref()).map(|k| k.score);
-            if score.is_some_and(|s| s >= inp.min_score) {
+            if let Some(k) = c.first().and_then(|x| x.ranked.as_ref()) {
+                scores.push((r, k.score));
+            }
+            if !c.is_empty() {
+                self.fit_candidates.push((r as u32, c));
+            }
+        }
+        let shown = shown_rows(&scores, inp.min_score);
+        for r in 0..self.status.len() {
+            if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
+                continue;
+            }
+            if shown.contains(&r) {
                 self.status[r] = ST_TP;
                 self.via[r] |= VIA_FORMULA;
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
-            }
-            if !c.is_empty() {
-                self.fit_candidates.push((r as u32, c));
             }
         }
     }

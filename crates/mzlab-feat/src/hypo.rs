@@ -5,8 +5,6 @@
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
 pub mod biot;
-pub mod ecosar_io;
-mod ecosar_read;
 mod filter;
 pub mod m2obs;
 mod rules;
