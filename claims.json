@@ -27,6 +27,7 @@
   },
   "MZXML-OPEN-FAST": {
     "branch": "claude/mzxml-open-1798074758",
+    "checkout": "5dcf258940ec4565bf0bb1d99d37ecd9",
     "created": 1798076806,
     "expires": 1798091206,
     "lease": 14400,
