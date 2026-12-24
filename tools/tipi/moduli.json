@@ -293,6 +293,7 @@
     "../../mzlab/web/rust-prefetch.js",
     "../../mzlab/web/riscalda.js",
     "../../mzlab/web/lettore-esterno.js",
+    "../../mzlab/web/told-traces.js",
     "../../mzlab/web/impronta.js",
     "../../mzlab/web/carica-modulo.js",
     "../../mzlab/web/rust-centroidi.js",
