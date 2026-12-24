@@ -50,7 +50,7 @@ def test_a_packed_package_stays_as_it_is():
     assert deb_xz.repack(once) == once
 
 
-@pytest.mark.parametrize("bad", [b"PK\x03\x04", package(DATA)[:-40], package(DATA) + b"x" * 60])
+@pytest.mark.parametrize("bad", [b"PK\x03\x04", package(DATA)[:-40], package(DATA) + b"x" * 60], ids=["not a package", "cut", "damaged member"])
 def test_a_damaged_package_is_refused(bad):
     with pytest.raises(ValueError):
         deb_xz.repack(bad)
