@@ -451,6 +451,16 @@ const NAVON = async w => (await w.ctx.caches.open("mzlab-opz")).put(new Request(
   assert.equal(await (await w.get("static/lazy.js")).text(), "lazy()", "unchanged too");
   assert.equal(w.st.updates >= 1, true);
 }
+{ // a newer worker waits: it is told to take over once the page is quiet, not while the page still asks for its files
+  const w = mondo(); await pieno(w);
+  const told = []; w.sw.registration.waiting = { postMessage: m => told.push(m.op) };
+  const ask = async () => { const t = w.timers.filter(f => f.ms === 250); assert.equal(t.length, 1, "one question under way"); w.timers.splice(w.timers.indexOf(t[0]), 1)[0](); await new Promise(r => setTimeout(r, 20)); };
+  await w.get("static/app.js"); await w.get("static/lazy.js");
+  await ask();
+  assert.deepEqual(told, [], "the page asked a moment ago");
+  w.st.skew += 1500; await ask();
+  assert.deepEqual(told, ["sw-attiva"]);
+}
 { // the first install in nav=cache (no active worker) does not wait: skipWaiting and the background fill as by default
   const w = mondo();
   await NAVON(w);

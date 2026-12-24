@@ -88,8 +88,11 @@ def static_hits(): return {k: v for k, v in state["hits"].items() if k.startswit
 
 
 def wait_big(pg, timeout=90):
-    """Vendor files (Ketcher, openchemlib) go to the cache of big files when their download ends: a warm reload before that asks for them again."""
-    want = json.dumps(sorted(k for k, _ in state["hits"].items() if k.startswith("/static/vendor/")))
+    """Vendor files (Ketcher, openchemlib) go to the cache of big files when their download ends: a warm reload before that asks for them again.
+    The page asks for the parts of Ketcher one after the other (first-paint.js `warm`), so the list is the one of the site, not only what was asked until now."""
+    parts = json.loads((work / "n0" / "static" / "ketcher-files.json").read_text(encoding="utf-8"))
+    pg.evaluate("window.MZLAB_WARM_KETCHER()")          # at once, not at the next idle moment (no effect when it already started)
+    want = json.dumps(sorted({k for k, _ in state["hits"].items() if k.startswith("/static/vendor/")} | {"/static/vendor/ketcher/" + f for f in parts}))
     wait_for_js(pg, """(async () => { const ps = %s, n = (await caches.keys()).find(k => k.startsWith('mzlab-big-')); if (!n) return !ps.length;
         const c = await caches.open(n); for (const p of ps) if (!(await c.match(new URL(p, location.origin).href))) return false; return true; })()""" % want, timeout * 1000)
 

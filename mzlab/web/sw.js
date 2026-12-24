@@ -13,7 +13,7 @@ const APPFX = typeof NOMI !== "undefined" ? NOMI.CACHE_APP : "mzlab-app-", APP =
 const sw = /** @type {any} */ (self);
 const BASE = new URL("./", location.href);                       // the site root: this file sits there
 const NC = { cache: /** @type {RequestCache} */ ("no-cache") };  // revalidate: GitHub Pages sends max-age=600
-const NAV_MS = 3000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
+const NAV_MS = 3000, SKIP_MS = 10000, FILL_AFTER_MS = 2500, FILL_PARALLEL = 6, FILL_RETRY_MS = 30000, FILL_RETRY_MAX_MS = 600000;
 const MARK = new URL(".fill-done", BASE).href;                   // present in the app cache once the background fill finished
 const NEVER = new Set(["static/manifest.json", "static/build.json", "static/sw-manifest.json"]);   // answer for the build itself: always from the network
 const T0 = Date.now();
@@ -375,7 +375,7 @@ sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil
     for (const c of await sw.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ op: "sw-nuova" });
     return;
   }
-  sw.skipWaiting();
+  if (sw.registration.active) setTimeout(() => sw.skipWaiting(), SKIP_MS); else sw.skipWaiting();      // while a page loads, asking makes Chromium restart the older worker, and a file of the page can be lost: `empujar` tells when it is quiet
   arrancar();                                                          // not awaited: the first page must not wait for it
 })()));
 /** The page's Light mode: kept, and the fill resumes at once (no back-off) when it turns off. */
@@ -497,15 +497,15 @@ const grande = async (/** @type {Request} */ req) => {
     throw err;
   }
 };
-let nudged = 0, tidied = 0;
+let nudge = 0, tidied = 0;
 /** Looks again for earlier caches whose last page was closed (after a wait: a page being replaced is still a client while the next one loads). */
 const tidy = async () => {
   if (Date.now() - tidied < FILL_RETRY_MS || !(await previas()).length) return;
   tidied = Date.now();
   await new Promise(r => setTimeout(r, FILL_AFTER_MS)).then(olvidar);
 };
-/** A newer worker waits although it asked to skip waiting (it asked while this one held an event open, and the browser looks again only when asked again): ask once more, at most once a second. Not in nav=cache, where the newer one waits on purpose. */
-const empujar = () => { const w = sw.registration.waiting; if (!w || Date.now() - nudged < 1000) return; nudged = Date.now(); navCache().then(on => { if (!on) w.postMessage({ op: "sw-attiva" }); }); };
+/** A newer worker waits although it asked to skip waiting: it asked while this one held an event open. It is told to ask again once the page is quiet, not in the middle of a load (with a debugger attached Chromium stops the older worker even with requests open, and the newer one then waited 30 s). Not in nav=cache, where the newer one waits on purpose. */
+const empujar = () => { if (nudge || !sw.registration.waiting) return; nudge = setTimeout(() => { nudge = 0; if (pageNet || Date.now() - lastAsk < QUIET_MS) empujar(); else navCache().then(on => { if (!on) sw.registration.waiting?.postMessage({ op: "sw-attiva" }); }); }, 250); };
 sw.addEventListener("fetch", (/** @type {FetchEvent} */ e) => {
   empujar();
   lastAsk = Date.now();
