@@ -1,1 +1,14 @@
-{}
+{
+  "TP-CUT-WIDER": {
+    "branch": "claude/flow-tp-cut-wider",
+    "created": 1798113606,
+    "expires": 1798124406,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_tests.rs"
+    ],
+    "seen": 1798113606
+  }
+}
