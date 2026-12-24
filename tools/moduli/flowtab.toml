@@ -6,8 +6,8 @@ chiavi = { flowtab = 8 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 1564672
-misura = 1489196
-nota = "the steps of the Flow on tables, their statistics, features.mrm, quant.targets, the Flow package and the reports; lazy, loaded at the first of them; WASM-JOIN-FLOW (23 Dec 2026): eleven modules of 3,088,021 B in all joined, 1,489,196 B (local build), cap 585,728 -> 1,564,672 (x 1.05, 4 KiB; the eleven caps summed to 3,129,344)"
+misura = 1498949
+nota = "the steps of the Flow on tables, their statistics, features.mrm, quant.targets, the Flow package and the reports; lazy, loaded at the first of them; WASM-JOIN-FLOW (23 Dec 2026): eleven modules of 3,088,021 B in all joined, 1,498,949 B (local build), cap 585,728 -> 1,564,672 (x 1.05, 4 KiB; the eleven caps summed to 3,129,344)"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
 [exception]

@@ -87,5 +87,5 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   - `grafo` and `parentcard` into `molkit`: 1,298,202 -> 786,489 B, caps 1,568,768 -> 827,392.
   - `msnregole` and `msnfigura` into `msngrafo`: 1,170,039 -> 920,073 B (940,414 with main of the evening), caps 1,499,136 -> 991,232.
 - Modules joined: `flowstat`, `flowcompare`, `flowkinclass`, `flowpillars`, `flowtrend`, `flowpkg`, `flowreports`, `flowemerging`, `quanttargets` and `quantions` into `flowtab`; `flowkin` into `flowcal` (WASM-JOIN-FLOW, 23 Dec 2026), at the owner's request (fewer modules).
-  Eleven modules of 3,088,021 B -> 1,489,196 B, cap 3,129,344 summed -> 1,564,672 (x 1.05, 4 KiB; `[exception]` in its toml). `flowcal` + `flowkin` 379 kB -> 281,097 B, cap 512,000. Local builds (`wasm-join.md`).
+  Eleven modules of 3,088,021 B -> 1,498,949 B, cap 3,129,344 summed -> 1,564,672 (x 1.05, 4 KiB; `[exception]` in its toml). `flowcal` + `flowkin` 379 kB -> 286,108 B, cap 512,000. Local builds (`wasm-join.md`).
 - Moved from the engine to `filemethod` (WASM-ENGINE-CAP = #7783, 24 Dec 2026): the loaded methods and the gradients. Local builds: engine 2,309,038 (over its tolerance on main) -> 2,122,101 B, cap 2,196,000 unchanged; `filemethod` 302,345 -> 477,244 B, cap 319,488 -> 503,808 (x 1.05, 4 KiB; `[exception]` in its toml). Why: `wasm-join.md`.
