@@ -142,6 +142,7 @@
   },
   "TP-DELTA-TEXT": {
     "branch": "claude/tp-delta-text-7869",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798103751,
     "expires": 1798118151,
     "lease": 14400,
