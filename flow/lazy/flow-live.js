@@ -40,7 +40,6 @@
     await raw("new", { plan: JSON.parse(text), registry: x.registry, version: String(G.MZLAB_VERSION || ""), identities: x.ids });
     if (!following || held) await raw("pause");
   };
-
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
   const call = (x, op, body) => {
     // a retired session never speaks to the scheduler again: the one of the new plan answers on the same address
