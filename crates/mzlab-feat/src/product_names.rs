@@ -209,3 +209,41 @@ fn digits(mz: f64, n: usize) -> String {
     let s = format!("{mz:.6}");
     s.split('.').nth(1).unwrap_or("").chars().take(n).collect()
 }
+
+/// Element order of a label: C, H, N, O, S, then alphabetical.
+fn label_rank(e: &str) -> (usize, String) {
+    let k = ["C", "H", "N", "O", "S"]
+        .iter()
+        .position(|x| *x == e)
+        .unwrap_or(5);
+    (k, e.to_string())
+}
+
+/// `+O`, `−2H`, `+O−2H`, `−CH2`: gains first, then losses, with one sign for the elements that share it. A group of one element puts the count in
+/// front (`+2O`, `−2H`); a group of several is written as a formula (`−CH2`, `−C2H4`), the way the table of the sites reads the same changes.
+pub fn change_label(d: &BTreeMap<String, i64>) -> String {
+    let mut items: Vec<(&String, &i64)> = d.iter().collect();
+    items.sortc_by_key(|(e, _)| label_rank(e));
+    let mut out = String::new();
+    for sign in [1i64, -1] {
+        let group: Vec<_> = items.iter().filter(|(_, n)| n.signum() == sign).collect();
+        if group.is_empty() {
+            continue;
+        }
+        out.push(if sign > 0 { '+' } else { MINUS });
+        let alone = group.len() == 1;
+        for &&(e, &n) in &group {
+            let count = (n.abs() != 1)
+                .then(|| n.abs().to_string())
+                .unwrap_or_default();
+            if alone {
+                out.push_str(&count);
+                out.push_str(e);
+            } else {
+                out.push_str(e);
+                out.push_str(&count);
+            }
+        }
+    }
+    out
+}
