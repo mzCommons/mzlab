@@ -1,22 +1,4 @@
 {
-  "CHEM-WASM-ROOM": {
-    "branch": "claude/project-thread-4qwd58",
-    "checkout": "eab6761a5dab45d488ab23c8300f4a0c",
-    "created": 1798153959,
-    "expires": 1798182759,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-chem/src/embed.rs",
-      "crates/mzlab-chem/src/xtb/d4.rs",
-      "crates/mzlab-chem/src/xtb/d4_tests.rs",
-      "crates/mzlab-chem/src/xtb/mod.rs",
-      "docs/agenti/reactivity.md",
-      "docs/agenti/wasm-caps-log.md",
-      "tools/moduli/chem.toml"
-    ],
-    "seen": 1798153959
-  },
   "QUEUE-REPORTS": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "37b9185dd2ca44e69161bf8acd1717b9",
