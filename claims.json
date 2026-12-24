@@ -24,6 +24,23 @@
     ],
     "seen": 1798109590
   },
+  "NIGHT-0856-REDS": {
+    "branch": "claude/night-one-plan-route",
+    "created": 1798110035,
+    "expires": 1798117235,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/37_feature_table.js",
+      "mzlab/web/archivio.js",
+      "tests_e2e/e2e_affianca_vivo.py",
+      "tests_e2e/e2e_due_tab_reset.py",
+      "tests_e2e/e2e_filelist_scale.py",
+      "tests_e2e/e2e_flow_one_plan.py",
+      "tests_e2e/e2e_mappa_tabella.py"
+    ],
+    "seen": 1798110035
+  },
   "TP-DELTA-TEXT": {
     "branch": "claude/tp-delta-text-7869",
     "checkout": "e084689f87384178972c700c0806f7ac",
