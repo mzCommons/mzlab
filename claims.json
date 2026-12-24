@@ -37,25 +37,6 @@
     ],
     "seen": 1798154661
   },
-  "SITE-PACK-PREFIX": {
-    "branch": "claude/site-pack-prefix",
-    "checkout": "2422bf9bb55f475e9d33488ac6c6f6bd",
-    "created": 1798154210,
-    "expires": 1798183010,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/measurements-speed-site.md",
-      "docs/agenti/service-worker.md",
-      "docs/agenti/site-speed-roadmap.md",
-      "mzlab/web/sw-packs.js",
-      "tests/sw_packs_node.mjs",
-      "tests/test_site_packs.py",
-      "tests_e2e/misura_h2.py",
-      "tools/site_packs.py"
-    ],
-    "seen": 1798154210
-  },
   "WHATIS-ZOOM-7789": {
     "branch": "claude/whatis-zoom",
     "checkout": "3c8983f459784a26a87fb62fcbabce8a",
