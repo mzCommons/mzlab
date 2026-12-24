@@ -13,6 +13,7 @@
   },
   "TP-CONJUGATE": {
     "branch": "claude/flow-tp-conjugate",
+    "checkout": "3aac0a6851734a188a2f81f00d609755",
     "created": 1798099615,
     "expires": 1798106815,
     "lease": 7200,
