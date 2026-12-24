@@ -63,7 +63,8 @@ try:
 
         def early():
             page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
-            q = pg.context.new_page(); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); q.set_default_timeout(120000); q.goto(URL)   # a browser of its own: a second tab opens the files of the first again
+            q.wait_for_selector("#drop", state="attached")
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
