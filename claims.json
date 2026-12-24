@@ -94,6 +94,7 @@
   },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/flow-wait-drawing",
+    "checkout": "8e4515f6325c417db728686aae6edee9",
     "created": 1798099342,
     "expires": 1798102942,
     "lease": 3600,
