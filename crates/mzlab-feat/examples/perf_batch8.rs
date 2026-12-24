@@ -1,4 +1,4 @@
-//! Times the table steps of the series on synthetic data: alignment, isotopes, RT correction, normalisation and the deconvolution of isomers.
+//! Times the table steps of the series on synthetic data: alignment, isotopes, RT correction and normalisation.
 //!
 //!     cargo run --release -p mzlab-feat --example perf_batch8 -- [features=50000] [files=40]
 //!
@@ -7,7 +7,6 @@
 use std::time::Instant;
 
 use mzlab_feat::align::{align, AlignParams};
-use mzlab_feat::deconvolve::{deconvolve_isomers, DeconvolveParams};
 use mzlab_feat::isotopes::{group, IsoParams};
 use mzlab_feat::norm::{factors, Method};
 use mzlab_feat::rtmap::RtParams;
@@ -189,69 +188,6 @@ fn bench_rtwarp() {
     }
 }
 
-#[allow(clippy::needless_range_loop)]
-fn bench_deconvolve() {
-    // 200 scans of 30 co-eluting isomers with 60 fragments each
-    let mut rng = Rng(7);
-    let (scans, isomers) = (200usize, 30usize);
-    let spectra: Vec<Vec<f64>> = (0..isomers)
-        .map(|_| {
-            (0..60)
-                .map(|_| {
-                    if rng.unit() < 0.4 {
-                        rng.unit() * 100.0
-                    } else {
-                        0.0
-                    }
-                })
-                .collect()
-        })
-        .collect();
-    let (mut mzs, mut ints, mut rts) = (Vec::new(), Vec::new(), Vec::new());
-    for i in 0..scans {
-        let t = i as f64 * 0.01;
-        let (mut mz, mut it) = (Vec::new(), Vec::new());
-        for f in 0..60 {
-            let v: f64 = (0..isomers)
-                .map(|j| {
-                    spectra[j][f]
-                        * (-0.5 * ((t - 0.3 - 1.4 * j as f64 / isomers as f64) / 0.05).powi(2))
-                            .exp()
-                })
-                .sum();
-            if v > 1.0 {
-                mz.push(100.0 + f as f64 * 7.3);
-                it.push(v);
-            }
-        }
-        mzs.push(mz);
-        ints.push(it);
-        rts.push(t);
-    }
-    let xr: Vec<f64> = (0..scans).map(|i| i as f64 * 0.01).collect();
-    let xy: Vec<f64> = xr
-        .iter()
-        .map(|&t| {
-            (0..isomers)
-                .map(|j| {
-                    (-0.5 * ((t - 0.3 - 1.4 * j as f64 / isomers as f64) / 0.05).powi(2)).exp()
-                })
-                .sum()
-        })
-        .collect();
-    for (name, k) in [("3 components", 3usize), ("30 isomers", 30)] {
-        let p = DeconvolveParams {
-            max_components: k,
-            ..DeconvolveParams::default()
-        };
-        best(
-            &format!("deconvolve {name}"),
-            || deconvolve_isomers(&mzs, &ints, &rts, Some((&xr, &xy)), &p),
-            |r| format!("{r:?}").into_bytes(),
-        );
-    }
-}
-
 fn main() {
     let arg = |i: usize, d: usize| {
         std::env::args()
@@ -271,5 +207,4 @@ fn main() {
     bench_norm(&refs, files);
     bench_isotopes(&tables[0], n);
     bench_rtwarp();
-    bench_deconvolve();
 }

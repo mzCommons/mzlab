@@ -20,10 +20,7 @@ WORKER_ROOT = "mzlab/web/rust-worker.js"
 # does not ask for it yet, with the issue.
 VERDICT = {
     "TP_Mine/files/feat-desktop-pool.js": ("native", "the pool of the app itself: every step is a route `feat/*`", "feat/"),
-    "TP_Mine/files/finder-desktop.js": ("native", "mzFinder of the app, every call native", "rpc"),
-    "TP_Mine/files/finder-lr.js": ("native", "the low-resolution Dig: in the app the series is native (`natives`)", "natives"),
-    "TP_Mine/files/finder-tabella.js": ("native", "the table of the products, native in the app", "desk"),
-    "TP_Mine/files/tpmine-worker.js": ("native", "it imports finder-desktop.js when the page says it is the app", "init.desktop"),
+    "TP_Mine/files/tpmine-worker.js": ("native", "the native routes `finder/*` when the page says it is the app", "init.desktop"),
     "TP_Mine/js/25_untarget.js": ("native", "readyNative()", "MZLAB_DESKTOP"),
     "TP_Mine/js/32_pipeline.js": ("native", "the pipeline of the app runs on the native pool", "MZLAB_DESKTOP"),
     "TP_Mine/js/34_pipeline_run.js": ("native", "the same run, native", "MZLAB_DESKTOP"),

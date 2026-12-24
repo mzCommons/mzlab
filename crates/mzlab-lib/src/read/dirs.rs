@@ -72,7 +72,6 @@ pub(super) fn read_index_dir<S: Source>(src: &S, s: &SectionEntry) -> Result<Ind
         return Err(Error::corrupt("section"));
     }
     Ok(IndexDir {
-        off: s.offset,
         data_off,
         n_entries,
         pages,

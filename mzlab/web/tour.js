@@ -752,9 +752,6 @@ const TOUR = (() => {
         if (typeof upload === "function") {
           await upload([file], "data");
         }
-        // until the files open at once the staged example still needs the button; without it (landing D) nothing is clicked
-        const op = /** @type {HTMLButtonElement | null} */ (document.getElementById("opbtn"));
-        if (op && !op.disabled) op.click();
         // the example opens at once: wait for its row in the side list, then point at the sample table and at the first file
         const poll = setInterval(() => {
           const l = document.getElementById("loading");

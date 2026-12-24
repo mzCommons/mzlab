@@ -128,13 +128,7 @@
     return `<div class="tpr-tw${n > 10 ? " sc" : ""}"${n > 10 ? ` tabindex="0" role="region" aria-label="Features of the identity"` : ""}><table class="tpr"><caption class="sr-only">Features of the identity</caption><thead><tr><th scope="col">Feature</th><th scope="col" class="n"><i>m/z</i></th><th scope="col" class="n">RT</th><th scope="col">Role</th><th scope="col">Level</th><th scope="col">Candidate</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead><tbody>${x.members.map(line).join("")}</tbody></table></div>`;
   }
 
-  /** positive and negative tables → pairs that can be the same molecule (same neutral mass under the usual adduct pairs, RT within a window); evidence only */
-  async function pairPolarity(pos, neg, call, o = {}) {
-    const f = t => t.features.map(x => ({ k: x.key, mz: x.mz, rt: x.rt }));
-    return call("polarity_pairs", { pos: f(pos), neg: f(neg), ppm: o.ppm ?? 5, rt_min: o.rtMin ?? 0.15 });
-  }
-
-  const UNTID = { OPT, MIN_COMMON, structKey, payload, compute, annotate, single, edgeText, evidenceText, edgeShort, hypothesisText, networkSvg, identityHtml, membersHtml, pairPolarity };
+  const UNTID = { OPT, MIN_COMMON, structKey, payload, compute, annotate, single, edgeText, evidenceText, edgeShort, hypothesisText, networkSvg, identityHtml, membersHtml };
   G.UNTID = UNTID;
   if (typeof module !== "undefined") module.exports = UNTID;
 })();

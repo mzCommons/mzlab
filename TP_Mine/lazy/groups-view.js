@@ -5,7 +5,6 @@
 // condition and the exports. It computes nothing: every number (areas, ratios, sets, shapes, Prev.) is read from the JSON. Texts in English (Tabui has no `lang/` keys); colours only from CSS variables
 // (Okabe-Ito for the first 8 conditions); every chart has its table of the data (TDATI); no animation.
 //   TPGROUPS_VIEW.mount(el, groups, { parentName, onOpenRow(rowId) }) → { destroy(), setFilter(value), selectRow(rowId), state(), csv(kind) }
-//   TPGROUPS_VIEW.rowDetail(el, groups, rowId) → boolean: the table «by condition» and the chart of one row (the open row of the table of Tabui)
 (() => {
   "use strict";
   const G = /** @type {any} */ (window);
@@ -293,7 +292,7 @@ ${SVGCSS.replace(/\.gv-svg/g, ".gv .gv-svg")}`;
       let figs;
       if (many) figs = `<div class="gv-multi" role="group" aria-label="${esc(r.tp_name)}: one small chart per condition">${sh.map(c => `<figure><figcaption>${esc(c)}${c === ref ? " (ref)" : ""}</figcaption>${plot(r, [c], { ymax: top * 1.08, small: true })}</figure>`).join("")}</div>`;
       else figs = `<div class="gv-fig gv-sc free" tabindex="0" role="region" aria-label="Chart of ${esc(r.tp_name)}, scrollable" id="gv-tpfig">${plot(r, sh, { ymax: top * 1.08 })}</div>`;
-      box.innerHTML = `<div class="gv-bar">${V.fixed ? "" : `<label for="gv-tpsel">TP</label><select id="gv-tpsel">${rows.map(x => `<option value="${x.row}">${esc(x.tp_name)} (m/z ${num(x.mz, 1)}, RT ${num(x.rt, 1)})</option>`).join("")}</select>`}` +
+      box.innerHTML = `<div class="gv-bar"><label for="gv-tpsel">TP</label><select id="gv-tpsel">${rows.map(x => `<option value="${x.row}">${esc(x.tp_name)} (m/z ${num(x.mz, 1)}, RT ${num(x.rt, 1)})</option>`).join("")}</select>` +
         `<span role="group" aria-label="Value shown"><button type="button" data-mode="area" aria-pressed="${st.mode === "area"}">Area</button><button type="button" data-mode="pct" aria-pressed="${st.mode === "pct"}">% of max</button>${curves ? `<button type="button" data-mode="own" aria-pressed="${st.mode === "own"}">% of each own max</button>` : ""}</span>` +
         `${curves && ids.length > 1 ? `<span role="group" aria-label="Layout of the curves"><button type="button" data-layout="overlay" aria-pressed="${!many}">Overlaid</button><button type="button" data-layout="side" aria-pressed="${many}">Side by side</button></span>` : ""}` +
         `${cmpOptions().length ? `<label for="gv-cmp">Compare</label><select id="gv-cmp"><option value="all">All conditions</option>${cmpOptions().map(o => `<option value="${esc(o.value)}"${o.value === st.cmp ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>` : ""}` +
@@ -434,21 +433,6 @@ ${SVGCSS.replace(/\.gv-svg/g, ".gv .gv-svg")}`;
     };
   }
 
-  /** the part of the view that belongs to ONE row, for the open row of the table of Tabui: what the row is in each condition (presence, area, ratio, Prev.) and its chart (same chart and `TDATI` table as the view)
-   * @param {HTMLElement} el @param {Groups} g @param {number} rowId the `row` of groups/1 (the id of the row in the table) @returns {boolean} false when the output has no such row */
-  function rowDetail(el, g, rowId) {
-    const V = context(el, g, {}), r = V.byRow.get(rowId);
-    if (!r) { el.innerHTML = ""; return false; }
-    V.fixed = true; V.st.tp = rowId;
-    el.innerHTML = `<div class="gv" data-gv><table><caption class="sr-only">${esc(r.tp_name)} in each condition. ● present, ○ absent.</caption><thead><tr><th scope="col">Condition</th><th scope="col" class="n">Area</th><th scope="col" class="n">Ratio to the reference</th><th scope="col">Shape</th><th scope="col">Prev.</th></tr></thead><tbody>` +
-      r.cond.map((/** @type {GCell} */ c) => `<tr><th scope="row">${esc(c.id)}${c.id === g.reference ? '<span class="ref">ref</span>' : ""}</th><td class="n"><span class="gv-pres" aria-hidden="true">${c.present ? "●" : "○"}</span><span class="sr-only">${c.present ? "present" : "absent"}, </span>${sci(c.present ? c.area : c.kin.length ? c.kin[c.kin.length - 1].area : null)}</td>` +
-        `<td class="n">${esc(ratioText(r, c, g.reference))}</td><td>${esc(c.shape || "—")}</td><td>${c.present && c.prev && c.prev.verdict ? `<span class="gv-pv ${c.prev.verdict.split(" ")[1] || ""}" title="${esc(prevTitle(c))}">Prev. ${PREV_SYM[c.prev.verdict] || ""}<span class="sr-only"> ${esc(prevTitle(c))}</span></span>` : "—"}</td></tr>`).join("") +
-      `</tbody></table><div id="gv-tp"></div></div>`;
-    tpPart(V); exportPart(V); eventPart(V);
-    V.drawTp();
-    return true;
-  }
-
   /** the Kinetics tab of Tabui with several conditions: the chart of one TP at a time, one curve per condition (layout, value and comparison are the user's choice), the parent per condition and the exports
    * @param {HTMLElement} el @param {Groups} g @param {GOpts} [opts] */
   function kinetics(el, g, opts = {}) {
@@ -459,5 +443,5 @@ ${SVGCSS.replace(/\.gv-svg/g, ".gv .gv-svg")}`;
     return { destroy() { el.innerHTML = ""; }, selectRow(/** @type {number} */ id) { V.select(id, false); }, state() { return { tp: V.st.tp, mode: V.st.mode, layout: V.st.layout, cmp: V.st.cmp }; } };
   }
 
-  G.TPGROUPS_VIEW = { mount, rowDetail, kinetics, slug, sci };
+  G.TPGROUPS_VIEW = { mount, kinetics, slug, sci };
 })();

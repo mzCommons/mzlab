@@ -53,7 +53,7 @@
   const factsOf = async f => JSON.parse((await load()).flow_facts(f.name, f.kind, f.bytes, f.info));
 
   /** the batch of the files (`FlowBatch`, the engine of `mzlab-cli flow batch`), from facts already read; the caller frees it (flow-web-batch.js)
-   * With `o.tp` (as in `planTp`) the batch runs the plan with the TP chain, from the module `flowtp`; each group then also gives `parent`, the text of its `parent.json`.
+   * With `o.tp` (`{query, candidates: [{id, name, formula, smiles, synonyms}], adduct, max, confirmed}`: the page looks the molecule up and passes the records it found) the batch runs the plan with the TP chain, from the module `flowtp`; each group then also gives `parent`, the text of its `parent.json`.
    * @param {any[]} facts @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], unreadable?: {file: string, detail: string}[], steps: string, tp?: {query: string, candidates?: any[], adduct?: string, max?: number, confirmed?: boolean}}} o */
   const batch = async (facts, o) => {
     const m = await load(o.tp ? "flowtp" : "flowplan"), args = [JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(o.unreadable || [])];
@@ -74,20 +74,7 @@
     return m.flow_auto(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps);
   };
 
-  /**
-   * As `plan`, with the TP option (module `flowtp`): `tp` = `{query, candidates: [{id, name, formula, smiles, synonyms}], adduct, max, confirmed}`; the page looks the molecule up and
-   * passes the records it found, as `mzlab-cli flow auto --tp` does.
-   * @param {{name: string, kind: "mzml" | "raw", bytes: number, info: Uint8Array}[]} files
-   * @param {{preset?: string, libraries?: {name: string, sha256: string, bytes: number}[], sets?: string[], steps: string}} o
-   * @param {{query: string, candidates?: any[], adduct?: string, max?: number, confirmed?: boolean}} tp
-   * @returns {Promise<string>}
-   */
-  const planTp = async (files, o, tp) => {
-    const m = await load("flowtp"), facts = await Promise.all(files.map(factsOf));
-    return m.flow_auto_tp(JSON.stringify(facts), o.preset || "auto", JSON.stringify(o.libraries || []), (o.sets || []).join("\n"), o.steps, JSON.stringify(tp));
-  };
-
-  F.planWasm = { warm, plan, planTp, facts: factsOf, batch };
+  F.planWasm = { warm, plan, facts: factsOf, batch };
   // this file itself comes down when the page is idle: the module follows it, at low priority and also when idle; the app has no wasm-feat/, so it fetches nothing
   if (!/** @type {any} */ (globalThis).MZLAB_DESKTOP) warm();
 })();

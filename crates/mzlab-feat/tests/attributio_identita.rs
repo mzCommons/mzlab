@@ -8,14 +8,13 @@ use attributio_common::*;
 use mzlab_feat::attributio::annotate::{
     gnps_comparer, load_annotations, Annotations, BasicCuration, Curation, Feature,
 };
-use mzlab_feat::attributio::coherence::coherence_report;
 use mzlab_feat::attributio::curation::{classify_noncec, TableCuration};
 use mzlab_feat::attributio::identity::{
-    feature_level_counts, identity_table, identity_table_by_structure, inchikey_skeleton,
-    level_counts, load_confident_inventory, DROP_GROUPS,
+    feature_level_counts, identity_table, inchikey_skeleton, level_counts,
+    load_confident_inventory, DROP_GROUPS,
 };
 use mzlab_feat::attributio::io::Io;
-use mzlab_feat::attributio::members::{feature_evidence, identity_members, EvidenceExtras};
+use mzlab_feat::attributio::members::{feature_evidence, EvidenceExtras};
 use mzlab_feat::attributio::names::{canonical_name, split_rt_isomer};
 use mzlab_feat::attributio::pattern::Pattern;
 use mzlab_feat::attributio::sources::load_sources;
@@ -184,7 +183,7 @@ fn evidence_json(r: &Run) -> Vec<Value> {
 }
 
 #[test]
-fn the_evidence_and_the_members_equal_the_reference_tool() {
+fn the_evidence_equals_the_reference_tool() {
     let r = run();
     let g = golden("sintetica", "membri.json");
     let want = g["evidence"].as_array().expect("evidence");
@@ -201,47 +200,6 @@ fn the_evidence_and_the_members_equal_the_reference_tool() {
             .find(|m| m["_pol"] == w["_pol"] && m["_id"] == w["_id"])
             .expect("row");
         same(m, &w, &format!("{} {}", w["_pol"], w["_id"]));
-    }
-    with_io!(r.fx, io);
-    let x = EvidenceExtras::load(&r.fx.campaign, &io, 10.0).expect("extras");
-    let ev = feature_evidence(&r.fx.campaign.id, &r.ann.features, &r.src, &x, &r.cur);
-    let members = identity_members(&ev);
-    let want = g["members"].as_array().expect("members");
-    assert_eq!(members.len(), want.len(), "members");
-    for (m, w) in members.iter().zip(want) {
-        let mine = json!({
-            "name": m.name, "campaign": m.campaign, "group": m.group, "category": m.category, "best_level": m.best_level,
-            "n_features": m.n_features, "first_block": m.first_block, "inchikey": m.inchikey, "smiles": m.smiles, "ik_basis": m.ik_basis,
-            "name_sources": m.name_sources, "lookup_name": m.lookup_name, "note": m.note,
-        });
-        let mut w = w.clone();
-        for k in ["member_type", "lists", "formula", "mono_mass"] {
-            w.as_object_mut().expect("row").remove(k);
-        }
-        same(&mine, &w, &format!("{} {:?}", m.name, m.first_block));
-    }
-}
-
-#[test]
-fn the_structural_identity_table_equals_the_reference_tool() {
-    let r = run();
-    let g = golden("sintetica", "membri.json");
-    let got = identity_table_by_structure(&r.ann.features, &r.sites, &r.cur, &DROP_GROUPS);
-    let want = g["by_structure"].as_array().expect("rows");
-    assert_eq!(got.len(), want.len());
-    for (row, w) in got.iter().zip(want) {
-        assert_eq!(row.dedup_key, w["dedup_key"].as_str().expect("key"));
-        assert_eq!(row.identity, w["identity"].as_str().expect("identity"));
-        assert_eq!(
-            row.best_level as i64,
-            w["best_level"].as_i64().expect("level")
-        );
-        assert_eq!(row.key_type, w["key_type"].as_str().expect("type"));
-        assert_eq!(json!(row.names_merged), w["names_merged"]);
-        assert_eq!(row.group, w["group"].as_str().expect("group"));
-        for (s, v) in &row.in_site {
-            assert_eq!(json!(v), w[format!("in_{s}")], "{} in {s}", row.identity);
-        }
     }
 }
 
@@ -263,10 +221,8 @@ fn every_feature_has_the_untid_of_its_polarity() {
 }
 
 #[test]
-fn the_coherence_report_and_the_inventory_hold_on_the_synthetic_campaign() {
+fn the_inventory_holds_on_the_synthetic_campaign() {
     let r = run();
-    let rep = coherence_report(&r.ann.features, &r.sites, &r.cur);
-    assert!(rep.failed().is_empty(), "violated: {:?}", rep.failed());
     let inv = load_confident_inventory(&r.ann.features, &r.sites, &r.cur, &[1, 2, 3]);
     let all = identity_table(&r.ann.features, &r.sites, &r.cur, &[]);
     assert_eq!(
@@ -295,33 +251,6 @@ fn feature(id: i64, level: i32, name: &str) -> Feature {
 
 fn sites() -> Vec<String> {
     vec!["SiteA".into(), "SiteB".into()]
-}
-
-#[test]
-fn two_features_with_one_skeleton_and_two_names_are_one_structural_identity() {
-    let mut a = feature(1, 2, "Fictol");
-    let mut b = feature(2, 3, "Fictol, alternative name");
-    a.inchikey_skeleton = Some("ABCDEFGHIJKLMN".into());
-    b.inchikey_skeleton = Some("ABCDEFGHIJKLMN".into());
-    let by_name = identity_table(
-        &[a.clone(), b.clone()],
-        &sites(),
-        &BasicCuration,
-        &DROP_GROUPS,
-    );
-    assert_eq!(by_name.len(), 2, "the name method keeps two names apart");
-    let by_structure = identity_table_by_structure(&[a, b], &sites(), &BasicCuration, &DROP_GROUPS);
-    assert_eq!(by_structure.len(), 1);
-    let row = &by_structure[0];
-    assert_eq!(
-        (
-            row.identity.as_str(),
-            row.best_level,
-            row.names_merged.len()
-        ),
-        ("Fictol", 2, 2)
-    );
-    assert_eq!(row.key_type, "inchikey_skeleton");
 }
 
 #[test]

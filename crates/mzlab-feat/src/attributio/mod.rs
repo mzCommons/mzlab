@@ -8,7 +8,6 @@ pub mod annotate;
 pub mod campaign;
 mod campaign_read;
 pub mod checks;
-pub mod coherence;
 pub mod curation;
 pub mod detection;
 pub mod error;

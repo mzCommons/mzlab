@@ -100,23 +100,8 @@ pub fn interpolate(t: f64, before: Option<(f64, f64)>, after: Option<(f64, f64)>
     }
 }
 
-/// The scans of file `k` that belong to the row (`select` with the edges of the peak in this file), without peaks and purity yet.
-pub fn pick_scans<R: ReadAt>(ix: &Index<R>, k: usize, mz: f64, limits: (f64, f64)) -> Vec<Ms2Scan> {
-    pick_scans_with(ix, k, mz, limits, &LinkParams::default())
-}
-
-/// `pick_scans` with the thresholds of `p`.
-pub fn pick_scans_with<R: ReadAt>(
-    ix: &Index<R>,
-    k: usize,
-    mz: f64,
-    limits: (f64, f64),
-    p: &LinkParams,
-) -> Vec<Ms2Scan> {
-    pick_scans_in(ix, &Ms2Sorted::of(ix), k, mz, limits, p)
-}
-
-/// `pick_scans_with` for a file whose `Ms2Sorted` is already built (one per file for all the rows).
+/// The scans of file `k` that belong to the row (`select` with the edges of the peak in this file and the thresholds of `p`), without peaks and purity
+/// yet; the `Ms2Sorted` of the file is built once for all the rows.
 pub fn pick_scans_in<R: ReadAt>(
     ix: &Index<R>,
     m2: &Ms2Sorted,

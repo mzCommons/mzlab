@@ -5,7 +5,6 @@ use std::collections::HashMap;
 
 use mzlab_core::json::{self, Value};
 
-use super::sample::stem;
 use super::Res;
 
 /// The old path of the parent of the series, which lives in `crate::series_parent` so that `mzlab-ops` and `network` do not depend on `legacy`.
@@ -35,45 +34,6 @@ impl FileIn {
     pub fn is_treated(&self) -> bool {
         !self.is_ref() && self.t > 0.0 && self.kind == "sample"
     }
-}
-
-/// The files of `api.run` that make the series: samples, blanks and controls (standards are not columns of the table).
-pub fn lc_files(files_json: &str) -> Res<Vec<FileIn>> {
-    let v = json::parse(files_json.as_bytes()).map_err(|e| e.to_string())?;
-    let mut out = Vec::new();
-    for f in v.arr() {
-        let name = f
-            .get("name")
-            .and_then(Value::str)
-            .unwrap_or_default()
-            .to_string();
-        let kind = f
-            .get("type")
-            .and_then(Value::str)
-            .unwrap_or("sample")
-            .to_string();
-        if !matches!(kind.as_str(), "sample" | "blank" | "control") {
-            continue;
-        }
-        let time = f.get("time").and_then(Value::f64);
-        let mut x = FileIn {
-            label: stem(&name),
-            name,
-            kind,
-            time,
-            t: f64::NAN,
-            cond: String::new(),
-            replicate: None,
-            order: 0,
-        };
-        x.t = match time {
-            Some(t) => t,
-            None if x.is_ref() => -1.0,
-            None => f64::NAN,
-        };
-        out.push(x);
-    }
-    Ok(out)
 }
 
 /// One proof of an identity (`contributi` of `evid/1`).

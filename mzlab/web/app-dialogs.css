@@ -12,7 +12,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 /* loading table: fixed columns and fixed blocks from the first row, so no phase of the loading moves anything */
 .fl-uphead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:2px 8px}
 .cvtool{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:36px;margin-top:8px}
-.cvtool .cvl,.cvtool .cvr2{display:flex;align-items:center;gap:8px;min-height:32px}
+.cvtool .cvr2{display:flex;align-items:center;gap:8px;min-height:32px}
 .cvtool [data-off]{visibility:hidden}
 .cvtool .cvr2 details{margin:0}
 .ldwrap{margin-top:8px;overflow-x:auto}
@@ -63,9 +63,9 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .ldtab td input[data-xk][aria-invalid=true]{border-color:var(--bad)}
 .ldtab tbody td{height:48px}
 .ldtab td select,.ldtab td input[type=text]{max-width:100%;box-sizing:border-box}
-.ldtab tr.cvr .prog i,.convprog .prog i{width:100%;transform-origin:left center;transform:scaleX(0)}
+.convprog .prog i{width:100%;transform-origin:left center;transform:scaleX(0)}
 .convprog .cp-head{min-height:34px}.convprog .cp-phase{min-height:1.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.convprog [data-r=detail]{min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(prefers-reduced-motion:no-preference){.ldtab tr.cvr .prog i,.convprog .prog i{transition:transform .35s linear}}
+@media(prefers-reduced-motion:no-preference){.convprog .prog i{transition:transform .35s linear}}
 
 /* m/z calculator: adduct table */
 .cadd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:6px 0}.cadd[hidden]{display:none}

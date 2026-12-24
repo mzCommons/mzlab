@@ -1,12 +1,11 @@
-//! The rows of the transformation list of mzFinder (`name;change[;comment]`, `parse_transformations`), the signed changes of formula and their texts,
-//! with the error texts of the Python (`str(e)`). `lists` reads the list through them and `legacy` (`transf`, `formula`) adds them to the rules;
-//! they depend only on the elements, so `lists` does not depend on `legacy`.
+//! The signed changes of formula of the lists (`+O`, `-H2`) and their texts, with the error texts of the Python (`str(e)`). `lists` reads a change through
+//! them; they depend only on the elements.
 
 use mzlab_core::elements::parse_term;
 use mzlab_core::error::Error;
 
 /// Python's `repr` of a string (quotes and the usual escapes; enough for the texts of the formulas).
-pub fn pyrepr(s: &str) -> String {
+fn pyrepr(s: &str) -> String {
     let q = if s.contains('\'') && !s.contains('"') {
         '"'
     } else {
@@ -54,15 +53,6 @@ pub(crate) fn formula_text(e: &Error) -> String {
 /// Signed counts per element, ordered by symbol (a sorted `Vec`: a map would add its code to the `.wasm`).
 pub type Delta = Vec<(String, i64)>;
 
-/// One row `name;change[;comment]`.
-pub struct Row {
-    pub name: String,
-    pub delta: Delta,
-    pub comment: String,
-    /// Times the change may repeat; `None` = the default of the rules (the text of mzFinder has no such column).
-    pub max_repeat: Option<u32>,
-}
-
 /// A minus as papers and word processors write it: hyphens, dashes and the minus sign.
 fn is_minus(c: char) -> bool {
     matches!(
@@ -106,36 +96,6 @@ pub fn parse_delta(text: &str) -> Result<Delta, String> {
     Ok(out)
 }
 
-/// A line break of Python's `str.splitlines` (the empty pieces of `\r\n` are skipped like any empty line).
-fn is_break(c: char) -> bool {
-    matches!(
-        c,
-        '\n' | '\r' | '\x0b' | '\x0c' | '\x1c'..='\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}'
-    )
-}
-
-/// `parse_transformations`: one per line, empty lines and `#` lines ignored.
-pub fn parse(text: &str) -> Result<Vec<Row>, String> {
-    let mut rows = Vec::new();
-    for ln in text.split(is_break) {
-        let ln = ln.trim();
-        if ln.is_empty() || ln.starts_with('#') {
-            continue;
-        }
-        let parts: Vec<&str> = ln.split(';').map(str::trim).collect();
-        if parts.len() < 2 || parts[1].is_empty() {
-            return Err(format!("invalid line (expected «name;change»): {ln}"));
-        }
-        rows.push(Row {
-            name: parts[0].to_string(),
-            delta: parse_delta(parts[1])?,
-            comment: parts.get(2).map_or("", |s| s).to_string(),
-            max_repeat: None,
-        });
-    }
-    Ok(rows)
-}
-
 /// '+O', '-C-O', ... (`chem.fmt_delta`).
 pub(crate) fn delta_text(d: &Delta) -> String {
     let mut o = String::new();
@@ -148,3 +108,7 @@ pub(crate) fn delta_text(d: &Delta) -> String {
     }
     o
 }
+
+#[cfg(test)]
+#[path = "transf_base_tests.rs"]
+mod tests;

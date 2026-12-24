@@ -1,8 +1,8 @@
 """mzFinder in the desktop shim, in Chromium, without Tauri: the page of the desktop (dist/, made by prepare.py: no Pyodide, no wasm-feat/), mzFinder on, against the real native
-engine (`cargo run --example serve`, the mzlab:// protocol over HTTP). A synthetic high-resolution series whose bytes go to the app once: classify, the Dig,
-its details and the table of the products. The Dig equals the one of `cargo run --example finder` (timing aside) and no request names pyodide or wasm-feat. Run from the repository root:
+engine (`cargo run --example serve`, the mzlab:// protocol over HTTP). A synthetic high-resolution series that the engine opens by its path: the identities of
+the ions, the Pipeline panel, the tables of other programs and the cuts of a structure; no request names pyodide or wasm-feat. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_finder.py"""
-import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.error, urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 PAGE_PORT, ENGINE_PORT = 8851, 8852
-PARENT = {"name": "parent", "neutral": "C21H32N2O2", "adduct": "[M+H]+"}
+PARENT = "C21H32N2O2"
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -22,40 +22,15 @@ def step(name, fn):
 if not (DIST / "index.html").exists():
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
 try:
-    import numpy
+    import numpy  # noqa: F401
 except ImportError:
     print("SKIP numpy is needed for the synthetic series"); sys.exit(0)
 
 tmp = Path(tempfile.mkdtemp(prefix="shim_finder_"))
-ser, nat = tmp / "ser", tmp / "nat"
+ser = tmp / "ser"
 subprocess.run([sys.executable, "tools/feat_mirato.py", "--seed", "2", "--profile", "piccolo", "--scale", "1.0", "--out", str(ser)], cwd=ROOT, check=True, capture_output=True)
-idx = sorted(ser.glob("*.mzidx"))
-files = [f.with_suffix(".mzML") for f in idx]
-nat.mkdir()
-subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-feat-wasm", "--example", "finder", "--", str(nat), *map(str, idx), "--parent", PARENT["neutral"],
-                "--rules", str(ROOT / "TP_Mine" / "data" / "regole_tp_3.json")], cwd=ROOT, check=True, capture_output=True)
-native = {"run": json.loads((nat / "run.json").read_text()), "detail": json.loads((nat / "detail.json").read_text())}
-# the MSn file of the standard (a structure with the formula of the parent) and the frozen answers of the former Python engine on it
-sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(ROOT / "TP_Mine" / "tests"))
-import msn_synth  # noqa: E402
-G = json.loads((ROOT / "tests" / "golden" / "finder_msn_e2e.json").read_text(encoding="utf-8"))
-SMI, ION = G["smiles"], G["ion"]
-(tmp / "msn").mkdir()
-msn_ml = msn_synth.write_msn(tmp / "msn" / "std_msn.mzML", {tuple(tuple(x) for x in k): [tuple(x) for x in peaks] for k, peaks in G["nodes"]}, n_scans=5)
-def ties(a, b, at):
-    """top_sites: the order of sites whose log-likelihoods differ by rounding only (the sums of numpy) is free; the last group may be cut anywhere"""
-    ll = lambda x: next(v for v in x.values() if isinstance(v, float))
-    near = lambda u, v: abs(u - v) <= 1e-9 * max(1.0, abs(u), abs(v))
-    assert len(a) == len(b), (at, len(a), len(b))
-    i = 0
-    while i < len(a):
-        j = i
-        while j < len(a) and near(ll(a[j]), ll(a[i])): j += 1
-        for x, y in zip(a[i:j], b[i:j]): assert near(ll(x), ll(y)), (at, x, y)
-        if j < len(a):
-            key = lambda z: z["site"]
-            close(sorted(a[i:j], key=key), sorted(b[i:j], key=key), f"{at}[{i}:{j}]")
-        i = j
+files = [f.with_suffix(".mzML") for f in sorted(ser.glob("*.mzidx"))]
+CASES = json.loads((ROOT / "tests" / "golden" / "feat" / "finder.json").read_text(encoding="utf-8"))      # frozen answers of the former Python engine
 
 
 def close(a, b, at=""):
@@ -63,8 +38,7 @@ def close(a, b, at=""):
     if isinstance(a, dict) and isinstance(b, dict):
         assert set(a) == set(b), (at, sorted(set(a) ^ set(b)))
         for k in a:
-            if k == "top_sites" and isinstance(a[k], list): ties(a[k], b[k], f"{at}.{k}")
-            else: close(a[k], b[k], f"{at}.{k}")
+            close(a[k], b[k], f"{at}.{k}")
     elif isinstance(a, list) and isinstance(b, list):
         assert len(a) == len(b), (at, len(a), len(b))
         for i, (x, y) in enumerate(zip(a, b)): close(x, y, f"{at}[{i}]")
@@ -74,21 +48,12 @@ def close(a, b, at=""):
         assert a == b, (at, a, b)
 
 
-# the low-resolution series (TP_Mine/tests/lr_synth.py) and its Dig by the native example of the .wasm (the same pipeline)
-sys.path.insert(0, str(ROOT / "TP_Mine" / "tests")); import lr_synth  # noqa: E402
-lrs = lr_synth.write_series(tmp / "lr")
-LR_FILES = [{"name": f["name"], "type": f["type"], "time": f["time"], "kind": "full"} for f in lrs]
-demo_mz = lr_synth.demo.PARENT_MZ
-LR_PARENT = {"name": "parent", "neutral": "CC(C)N1C(=O)C2=CC=CC=C2NS1(=O)=O", "adduct": "[M+H]+"}
-(tmp / "lr_files.json").write_text(json.dumps(LR_FILES)); (tmp / "lr_parent.json").write_text(json.dumps(LR_PARENT))
-(tmp / "lr_nat").mkdir()
-subprocess.run(["cargo", "run", "--release", "-q", "-p", "mzlab-finder-lr-wasm", "--example", "finder_lr", "--", str(tmp / "lr_nat"), str(tmp / "lr_files.json"), str(tmp / "lr_parent.json"),
-                str(ROOT / "TP_Mine" / "data" / "regole_tp_3.json"), *[f["path"] for f in lrs]], cwd=ROOT, check=True, capture_output=True)
-lr_native = {"run": json.loads((tmp / "lr_nat" / "run.json").read_text()), "detail": json.loads((tmp / "lr_nat" / "detail.json").read_text())}
 subprocess.run(["cargo", "build", "-q", "-p", "mzlab-desktop", "--example", "serve"], cwd=ROOT, check=True)
-eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE_PORT)], stdout=subprocess.PIPE, text=True,
+eng = subprocess.Popen([str(ROOT / "target" / "debug" / "examples" / "serve"), str(ENGINE_PORT), *map(str, files)], stdout=subprocess.PIPE, text=True,
                        env={**os.environ, "MZLAB_LIBDIR": str(tmp / "Librerie"), "MZLAB_APP_DIR": str(tmp / "app")})
+fids = {}
 for line in eng.stdout:
+    if line.startswith("FILE "): _, i, name, _size = line.split(); fids[name] = int(i)
     if line.startswith("READY"): break
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -122,34 +87,17 @@ try:
         pg.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); pg.wait_for_selector("#drop", timeout=300000)
         pg.wait_for_function("typeof window.TPCALL === 'function' && window.MZLAB_DESKTOP === true", timeout=300000)
         pg.evaluate("() => window.QTOOLS.ensure()")
-        def put(paths):                  # the bytes of the files go to the app once, as the removed page did with its file chooser
-            import base64
-            for x in paths:
-                pg.evaluate("async ([n, b]) => { const a = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await window.TPCALL.put(n, a.buffer); }", [Path(x).name, base64.b64encode(Path(x).read_bytes()).decode()])
-        got = {}
-        def choose():
-            put(files)
-            info = pg.evaluate("([n]) => window.TPCALL('classify', n)", [[f.name for f in files]])
-            assert [i["name"] for i in info] == [f.name for f in files] and all(i.get("hr_kind") == "hr" for i in info), info
-            got["files"] = [{"name": i["name"], "type": i["type"], "time": i.get("time"), "kind": "hr"} for i in info]
-        step("Choose mzML: the files go to the app, classify says high resolution", choose)
-        def dig():
-            run = pg.evaluate("([f, p]) => window.TPCALL('run', f, p, {}, '')", [got["files"], PARENT])
-            a, n = dict(run), dict(native["run"])
-            for k in ("timing", "settings"): a.pop(k, None); n.pop(k, None)
-            assert a == n, [k for k in n if a.get(k) != n.get(k)]
-            assert run["n_candidates"] >= 1 and set(run["timing"]) >= {"feature", "align", "proofs", "dig", "total"}, run["timing"]
-        step("run: the Dig equals the native example's (timing aside)", dig)
-        def details():
-            for d in native["detail"]: assert pg.evaluate("([i]) => window.TPCALL('detail', i)", [d["id"]]) == d, d["id"]
-        step("detail of the first candidates equals the native example's", details)
-        def tp_table():
-            ids = [d["id"] for d in native["detail"]]
-            t = pg.evaluate("([i]) => window.TPCALL('tp_table', i)", [ids])
-            assert t and t.get("schema") == "tptab/1" and [x["row"] for x in t["rows"]] == ids, t
-            for x in t["rows"]: assert all(x.get(k) is not None for k in ("in_t0", "in_blank", "t0_ratio", "blank_ratio")), x
-            assert t == pg.evaluate("([i]) => window.TPCALL('tp_table', i)", [ids]), "the table changes between two calls"
-        step("tp_table: the table of the products has the t0 and Blank columns filled", tp_table)
+        def index():
+            for f in files:              # as the Data tab does with a file picked in the dialog
+                pg.evaluate("""async ([name, fid]) => { for (const body of [{ op: 'lr_put', name, fid }, { op: 'lr_index', name }]) {
+                    const r = await fetch('http://mzlab.localhost/rpc', { method: 'POST', body: JSON.stringify(body) }); if (!r.ok) throw new Error(await r.text()); } }""", [f.name, fids[f.name]])
+        step("the engine opens the files of the series by their path and builds their indexes", index)
+        def identities():
+            for fn, key in (("identity_graph", "identity"), ("origin_evidence", "origin")):
+                for i, c in enumerate(CASES[key][:5]): close(pg.evaluate("([fn, p]) => window.TPCALL(fn, p)", [fn, c["payload"]]), c["out"], f"{fn} {i}")
+            bad = pg.evaluate("() => window.TPCALL('identity_graph', 'not json').then(() => '', e => String(e.message || e))")
+            assert bad and "rpc" not in bad, bad
+        step("the identities of the ions and the proofs of origin on the native routes (= the frozen answers)", identities)
         def pipeline_pool():
             r = pg.evaluate("""async ([names, rulesUrl, parent]) => {
                 const pool = (await import('/static/mzfinder/feat-desktop-pool.js')).createDesktopPool();
@@ -165,7 +113,7 @@ try:
                 const csv = await new Blob(await Array.fromAsync(await (await import('/static/mzfinder/feat-desktop-pool.js')).tableFile({ samples: smp, spec: '', sha256: sha, polarity: 1, export_kind: 'full_mzmine' }))).text();
                 let wrong = ''; try { await pool.table('qc', { samples: smp, spec: '', sha256: '0'.repeat(64), polarity: 1 }); } catch (x) { wrong = x.key || String(x); }
                 return { qc: Array.isArray(qc.file) ? qc.file.length : -1, csv: csv.length, wrong, list, crate: await pool.crateVersion(), prev: Object.keys(prev), n: stored.length, table: table.length, evid: e.table.length, tried: h.tried, reg: !!h.registry };
-            }""", [[f.name for f in files], "/static/mzfinder/regole_tp_3.json", PARENT["neutral"]])
+            }""", [[f.name for f in files], "/static/mzfinder/regole_tp_3.json", PARENT])
             assert all(f.name + ".mzidx" in r["list"] for f in files), r["list"]
             assert r["n"] == len(files) and r["table"] > 100 and r["evid"] >= r["table"] and r["reg"] and r["crate"], r
             assert r["qc"] == len(files) and r["csv"] > 100 and r["wrong"] == "error.featState", (r["qc"], r["csv"], r["wrong"])
@@ -217,80 +165,6 @@ try:
             assert r["n"] == 2 and r["formula"] == "C2H6O" and r["groups"] and r["part"], r
             assert r["bad"].startswith("error.grafo"), r
         step("structure graph: the cuts of a molfile, a partial structure and the SMILES of a parent on the native route", grafo_native)
-        def transformations():
-            user = "my rule;+O;a row of the user"
-            run = pg.evaluate("([f, p, t]) => window.TPCALL('run', f, p, {}, t)", [got["files"], PARENT, user])
-            assert run["n_candidates"] >= 1, run["n_candidates"]
-            r = pg.evaluate("([f, p]) => window.TPCALL('run', f, p, {}, 'no change here').then(() => 'ran', e => String(e.message || e))", [got["files"], PARENT])
-            assert "invalid line" in r, r
-            rows = pg.evaluate("() => window.TPCALL('transf_rows', 'my rule;+O;a row\\nbad line')")
-            rows = json.loads(rows) if isinstance(rows, str) else rows
-            assert len(rows["rows"]) >= 1, rows
-        step("a list of transformations of the user runs; a bad row says what is wrong", transformations)
-        def msn_standard():
-            put([msn_ml])
-            info = pg.evaluate("([n]) => window.TPCALL('classify', n)", [["std_msn.mzML"]])
-            assert info[0].get("hr_kind") == "msn", info
-            files = got["files"] + [{"name": "std_msn.mzML", "type": info[0]["type"], "time": None, "kind": "msn"}]
-            call = lambda fn, *a: pg.evaluate("([fn, a]) => window.TPCALL(fn, ...a)", [fn, list(a)])
-            run = call("run", files, {"name": "parent", "smiles": SMI}, {}, "")
-            assert [x["name"] for x in run["files"]] == [x["name"] for x in got["files"]], run["files"]
-            close(run["tree"], G["tree"], "tree")
-            close(run["calibration"], G["calibration"], "calibration")
-            close(call("msn_tree"), run["tree"], "msn_tree")
-            close(call("frag_tree"), G["frag_tree"], "frag_tree")
-            ds = [call("detail", x["id"]) for x in run["rows"][:12]]
-            rows = {x["id"]: x for x in run["rows"]}
-            for d in ds:
-                if not (d.get("ms2") and d["row"]["formula"]):
-                    assert d["localization"] is None and rows[d["id"]]["region"] is None, d["id"]
-                    close(call("frag_tree_compare", d["id"]), G["compare_none"], f"compare {d['id']}")
-                    continue
-                want = G["localization"][str(d["id"])]["l"]
-                close(d["localization"], want, f"localization {d['id']}")
-                close(d["ms2"]["evidence"], want.get("evidence", []), f"evidence {d['id']}")
-                ok = want.get("ok")
-                assert rows[d["id"]]["region"] == (want["region"] if ok else None) and rows[d["id"]]["margin"] == (round(want["margin"], 2) if ok else None), ("row", d["id"])
-                close(call("frag_tree_compare", d["id"]), G["localization"][str(d["id"])]["cmp"], f"compare {d['id']}")
-        step("run with an MSn file: tree, calibration, localization, frag_tree and frag_tree_compare (= the frozen Python answers)", msn_standard)
-        def lr_series():
-            put([f["path"] for f in lrs])
-            run = pg.evaluate("([f, p]) => window.TPCALL('run', f, p, {}, '')", [LR_FILES, LR_PARENT])
-            a, n = dict(run), dict(lr_native["run"])
-            a.pop("timing", None); n.pop("timing", None)
-            assert a == n, [k for k in n if a.get(k) != n.get(k)]
-            assert run["rows"][0]["label"] == "parent", run["rows"][0]
-            assert lr_native["detail"], "no row passes the criteria"
-            for d in lr_native["detail"]: assert pg.evaluate("([i]) => window.TPCALL('detail', i)", [d["id"]]) == d, d["id"]
-            t = pg.evaluate("() => window.TPCALL('frag_tree')")
-            assert t == {"ok": False, "mode": "lr", "note": "no MS2 of the parent in the files", "nodes": []}, t
-        step("a low-resolution series: the Dig and the details equal the native example's", lr_series)
-        def lr_ms2_mrm():
-            import dati_sintetici as DS; from valida import lr_sintetici as LS; import finder_demo as demo
-            rng = numpy.random.default_rng(3); pm = demo.PARENT_MZ + demo.SHIFT
-            epi, std, t0 = (tmp / "lr" / n for n in ("lr_EPI.mzML", "lr_MRM-std.mzML", "lr_MRM-t0.mzML"))
-            DS._write(epi, [DS._spec(i, 8.8 + 0.02 * i, numpy.array([pm - 61, pm - 44, pm - 17]), numpy.array([120., 500., 900.]) * rng.normal(1, 0.05), level=2, prec=pm, ce=30) for i in range(21)], [])
-            LS.write_mrm(std, 10.0, 1); LS.write_mrm(t0, 3.0, 2)
-            put([epi, std, t0])
-            files = LR_FILES + [{"name": epi.name, "type": "sample", "time": None, "kind": "ms2"}, {"name": std.name, "type": "standard", "time": None, "kind": "mrm"}, {"name": t0.name, "type": "sample", "time": 0, "kind": "mrm"}]
-            call = lambda fn, *a: pg.evaluate("([fn, a]) => window.TPCALL(fn, ...a)", [fn, list(a)])
-            run = call("run", files, LR_PARENT, {}, "")
-            assert run["rows"][0]["label"] == "parent" and [r["id"] for r in run["rows"]] == [r["id"] for r in lr_native["run"]["rows"]], "the rows change with MS2 and MRM files"
-            m = run["mrm"]; assert m and len(m["rows"]) == 2 and len(m["transitions"]) >= 2, m          # the integration of every transition, no calibration line
-            assert m["calibration"] is None and not [k for k in ("slope", "intercept") if k in json.dumps(m).lower()], "the program draws no calibration line"
-            d = call("detail", run["rows"][0]["id"])
-            assert d["ms2"] and d["ms2"]["scans"] > 0 and d["ms2"]["fragments"], d.get("ms2")           # the EPI scans of the parent, with their fragments
-            t = call("frag_tree"); assert t["mode"] == "lr", t
-            e = call("estimate", [f["name"] for f in LR_FILES if f["type"] != "blank"], str(demo.PARENT_MZ))
-            e = json.loads(e) if isinstance(e, str) else e
-            assert e and all(k in e for k in ("da", "rt_tol", "dead", "fwhm")), e
-            assert e["drift"]["n"] >= 2 and e["rt_tol"] >= e["drift"]["value"], e                   # rt_tol = max(2 x FWHM, drift of the parent)
-        step("a low-resolution series with MS2 EPI and MRM files: rows, mrm table, MS2 of the parent, tree and estimate", lr_ms2_mrm)
-        def lr_no_formula():
-            call = lambda fn, *a: pg.evaluate("([fn, a]) => window.TPCALL(fn, ...a)", [fn, list(a)])
-            run = call("run", LR_FILES, {"name": "parent", "mz": demo_mz}, {}, "")
-            assert run["rows"] and run["rows"][0]["label"] == "parent" and run["parent"]["formula"] == "", (run["parent"], run["rows"][:1])
-        step("a low-resolution series with a parent known only by its m/z runs in the app", lr_no_formula)
         def clean():
             bad = [u for u in reqs if re.search(r"pyodide|wasm-feat|mzlab\.zip", u, re.I)]
             assert not bad, bad[:5]

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "tptab/1",
  "title": "tptab/1: the table of the transformation products",
- "description": "The products of a feature table with the block of `tp.link` (CLI `mzlab-cli table products`, app `finder/tp_table`, browser `.wasm` `table` `tp_table`): one row per product, per row formed and not explained, and for the parent. Codes: status 0 product, 1 control, 2 in-source fragment, 3 formed and not explained, 4 parent; kinship 0 none to 4 certain; via (bits) 1 rule, 2 cleavage, 4 imported, 8 MS2, 16 network; notes (bits) 1 in time 0, 2 in-source fragment coelutes, 4 in-source fragment of a product, 8 mixed MS2, 16 blank, 32 time 0, 64 dark, 128 no time 0. Times are minutes. Code: crates/mzlab-feat/src/tp/table.rs, tmax.rs.",
+ "description": "The products of a feature table with the block of `tp.link` (CLI `mzlab-cli table products`, app `feat/table` kind `tp_table`, browser `.wasm` `table` `tp_table`): one row per product, per row formed and not explained, and for the parent. Codes: status 0 product, 1 control, 2 in-source fragment, 3 formed and not explained, 4 parent; kinship 0 none to 4 certain; via (bits) 1 rule, 2 cleavage, 4 imported, 8 MS2, 16 network; notes (bits) 1 in time 0, 2 in-source fragment coelutes, 4 in-source fragment of a product, 8 mixed MS2, 16 blank, 32 time 0, 64 dark, 128 no time 0. Times are minutes. Code: crates/mzlab-feat/src/tp/table.rs, tmax.rs.",
  "type": "object",
  "required": [
   "schema",

@@ -108,19 +108,3 @@ pub fn uv_text_of(params: &[(String, Value)], files: &mut [Source], cap: usize) 
     }
     Ok(out)
 }
-
-/// `uv_text` for the browser (`flowtab`): `params_json` is the step's parameters merged with its defaults, the files are packed as `manifest`
-/// (JSON `[{"name","len"}]`, in the order of the plan) over their concatenated bytes `blob`.
-pub fn uv_packed(params_json: &str, manifest: &str, blob: &[u8], cap: usize) -> Result<String> {
-    let params = crate::flow_ms2::json_params(params_json)?;
-    let bad = || Error::new("err.uv.manifest");
-    let list = mzlab_core::json::parse(manifest.as_bytes())?;
-    let (mut at, mut files) = (0usize, Vec::new());
-    for f in list.arr() {
-        let len = f.get("len").and_then(Value::f64).ok_or_else(bad)? as usize;
-        let name = f.get("name").and_then(Value::str).ok_or_else(bad)?;
-        files.push((name, blob.get(at..at + len).ok_or_else(bad)?));
-        at += len;
-    }
-    uv_text(&params, &files, cap)
-}

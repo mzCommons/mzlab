@@ -62,7 +62,6 @@ pub(crate) fn run(p: &Value) -> Result<Answer> {
         "lr_edges" => k::lr_edges(&f(0), &f(1), n(2), b(3), &f(4), &mut out),
         "peak_quality" => k::peak_quality(&f(0), &f(1), u(a(2)), u(a(3)), &mut out),
         "label_peaks" => k::label_peaks(&f(0), &f(1), u(a(2)), n(3), n(4), b(5), &mut out),
-        "main_peak" => k::main_peak(&f(0), &f(1), b(2), &mut out),
         "flat_window" => k::flat_window(&f(0), n(1), u(a(2)), &mut out),
         "trace_fondo" => k::trace_fondo(&f(0), &f(1), &f(2), &mut out),
         "fondo_front" => return bytes(k::fondo_front(&f(0), &f(1)), &[]),

@@ -3,7 +3,7 @@
 //! sync handle). Outputs are byte arrays (`.mzfeatf`, `.mzfeat`); errors are JSON `{"error_key": ..., "params": {...}}` strings (the page translates the key).
 //! The steps themselves are in `run`, shared with the native example, so the browser and the desktop write the same bytes.
 #![forbid(unsafe_code)]
-// the .wasm of `finder` (or `finder_msn`) alone has no step that writes to a sink or reads the stored files
+// the .wasm of `finder_edge` alone has no step that writes to a sink or reads the stored files
 #![cfg_attr(
     not(any(
         feature = "detect",
@@ -27,12 +27,8 @@ use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
 #[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 mod blocks_js;
-#[cfg(feature = "finder")]
-pub mod finder;
 #[cfg(feature = "finder_edge")]
 pub mod finder_edge;
-#[cfg(feature = "finder_msn")]
-pub mod msn;
 pub mod progress_js;
 // the plain modules live in `mzlab-ops`; re-exported under their old paths
 pub use mzlab_ops::run::feat::{estimate, run, run_evid, run_tp};
@@ -318,26 +314,6 @@ pub fn flow_estimate(
 #[wasm_bindgen]
 pub fn estimate_blank(body: &str) -> std::result::Result<String, JsValue> {
     mzlab_core::estimates_blank::route(body).map_err(js_err)
-}
-
-#[cfg(feature = "detect")]
-/// Drift of the RT of the parent along a series: `files` = the `.mzfeatf` of its files (an `Array` of `Uint8Array`), `parent_mz` the m/z of its ion,
-/// `base_rt_tol` the tolerance from the width of the peaks (NaN = none). JSON `{drift, n, rts, rt_tol}` (`mzlab_feat::params_drift`): `rt_tol` = max(width, drift).
-#[wasm_bindgen]
-pub fn drift_series(
-    files: Array,
-    parent_mz: f64,
-    base_rt_tol: f64,
-) -> std::result::Result<String, JsValue> {
-    let mut src = JsStored { files };
-    let mut all = Vec::new();
-    for k in 0..src.count() {
-        let bytes = src.bytes(k).map_err(js_err)?;
-        all.push(mzlab_feat::store::read_file(&bytes).map_err(js_err)?.0);
-    }
-    let refs: Vec<&mzlab_feat::table::FileFeatures> = all.iter().collect();
-    let d = mzlab_feat::params_drift::parent_drift(&refs, parent_mz);
-    Ok(mzlab_feat::params_drift::drift_json(&d, base_rt_tol))
 }
 
 #[cfg(feature = "proofs")]

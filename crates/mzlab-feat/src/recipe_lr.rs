@@ -159,14 +159,9 @@ impl Recipe {
         Ok(())
     }
 
-    /// `for_index` with the floor and the minimum height of a high-resolution file estimated from its noise, upwards or downwards
-    /// (`params_height::high_levels`; `min_height_basis` and `floor_basis` keep the lump), and its m/z tolerances left to the files of the series (`mztol`).
-    /// Used by the Flow steps; an explicit value of the plan replaces it afterwards.
-    pub fn for_index_estimated<R: ReadAt>(index: &mut Index<R>) -> Result<Recipe> {
-        Recipe::for_index_estimated_in(index, Recipe::default().detect.polarity)
-    }
-
-    /// `for_index_estimated` on the MS1 scans of `polarity` (`features.estimate` on a negative file).
+    /// `for_index` on the MS1 scans of `polarity`, with the floor and the minimum height of a high-resolution file estimated from its noise, upwards or
+    /// downwards (`params_height::high_levels`; `min_height_basis` and `floor_basis` keep the lump), and its m/z tolerances left to the files of the
+    /// series (`mztol`). Used by the Flow steps; an explicit value of the plan replaces it afterwards.
     pub fn for_index_estimated_in<R: ReadAt>(
         index: &mut Index<R>,
         polarity: Option<i8>,

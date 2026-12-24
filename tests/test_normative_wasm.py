@@ -1,4 +1,4 @@
-"""The reader of the regulatory package in WebAssembly (`normative_listings` of crates/mzlab-feat-wasm, feature `finder`) gives the same `listings` JSON, byte for
+"""The reader of the regulatory package in WebAssembly (`normative_listings` of crates/mzlab-feat-wasm, feature `finder_edge`) gives the same `listings` JSON, byte for
 byte, as the native `mzlab-cli db normative listings`, on the package that `normative pack` writes from the committed lists. A file without the extension is refused by both.
 Skipped without cargo, the wasm32 target, wasm-bindgen or node."""
 import subprocess
@@ -27,7 +27,7 @@ def built(tmp_path_factory):
     root = tmp_path_factory.mktemp("normwasm")
     build("-p", "mzlab-cli", runner=run)
     pkg = root / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "finder", runner=run)))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "finder_edge", runner=run)))
     (root / "run.js").write_text(NODE)
     out = root / "package"
     run(str(cli_bin()), "db", "normative", "pack", "normative", str(out))

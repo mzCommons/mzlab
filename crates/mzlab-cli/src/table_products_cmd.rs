@@ -1,5 +1,5 @@
 //! `mzlab-cli table products`: the table of the transformation products of a feature table (`tptab/1`).
-//! The bytes are those of the app (`finder/tp_table`) and, with fewer than two series, of the browser (`tp_table`): one engine, `mzlab_ops::run::table::core`.
+//! The bytes are those of the app (`feat/table`, kind `tp_table`) and, with fewer than two series, of the browser (`tp_table`): one engine, `mzlab_ops::run::table::core`.
 
 use mzlab_core::error::Result;
 use mzlab_core::samples::{propose, to_json};

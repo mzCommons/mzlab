@@ -1,13 +1,9 @@
-//! `api.formula_info`: the molecular formula of the parent from a formula or a SMILES (`neutral_formula`,
-//! `smiles_formula`), its neutral mass and the m/z of the ion. The error texts are those of Python (`str(e)`), since the page shows them.
+//! The molecular formula of the parent from a formula or a SMILES (`neutral_formula`, `smiles_formula`). The error texts are those of Python
+//! (`str(e)`), since the page shows them.
 
-use mzlab_core::elements::{fmt, ion_mz, mass, mass_of, parse_formula, Formula};
-use mzlab_core::json::{round, Out};
+use mzlab_core::elements::{mass_of, parse_formula, Formula};
 
 use crate::transf_base::formula_text;
-
-/// The old path of `pyrepr`, which lives in `crate::transf_base` so that `lists` does not depend on `legacy`.
-pub use crate::transf_base::pyrepr;
 
 /// Normal valences of the organic subset (`_ORGANIC`).
 fn valences(el: &str) -> &'static [u32] {
@@ -301,38 +297,4 @@ pub fn neutral_formula(text: &str) -> Result<Formula, String> {
         return parse_formula(t).map_err(|e| formula_text(&e));
     }
     smiles_formula(t)
-}
-
-/// `api.formula_info(text, adduct)` as JSON.
-pub fn formula_info(text: &str, adduct: &str) -> String {
-    let mut o = Out::default();
-    let f = match neutral_formula(text) {
-        Ok(f) => f,
-        Err(e) => {
-            o.raw("{\"ok\":false,\"error\":").str(&e).raw("}");
-            return o.0;
-        }
-    };
-    let m = mass(&f);
-    let Some(z) = ion_mz(m, adduct) else {
-        o.raw("{\"ok\":false,\"error\":")
-            .str(&pyrepr(adduct))
-            .raw("}");
-        return o.0;
-    };
-    let t = text.trim();
-    let plain: String = t.chars().filter(|&c| c != ' ').collect();
-    let from_formula = !plain.is_empty()
-        && plain.chars().all(char::is_alphanumeric)
-        && t.chars().next().is_some_and(char::is_uppercase)
-        && !text.contains('(');
-    o.raw("{\"ok\":true,\"formula\":").str(&fmt(&f));
-    o.raw(",\"neutral\":")
-        .num(round(m, 4))
-        .raw(",\"mz\":")
-        .num(round(z, 4));
-    o.raw(",\"from\":")
-        .str(if from_formula { "formula" } else { "SMILES" })
-        .raw("}");
-    o.0
 }

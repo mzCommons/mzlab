@@ -11,18 +11,17 @@
 //! | GNPS2 | InChIKey-Planar and SMILES of the exact-mass hit |
 //! | mzMine library | InChIKey and SMILES of the hit, ONLY if its formula agrees with the entry's own precursor (a failed lookup of the export silently reuses the previous structure) |
 //!
-//! When the name source carries no usable structure the identity is resolved later by its name (`lookup_name`). Nothing here changes a count.
+//! When the name source carries no usable structure the identity has only its name. Nothing here changes a count.
 
 use super::annotate::{Curation, Feature};
 use super::formula::{structure_fit, STRUCTURE_TOL_PPM};
 use super::identity::{curated, inchikey_skeleton};
 use super::io::{join, Io};
-use super::pattern::Pattern;
 use super::readers::sirius::load_sirius;
 use super::untid::{untid_column, Untid};
 use super::{Campaign, Result, Sources};
 use crate::sortc::SortC;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::HashMap;
 
 /// What the typed rows of the readers do not keep: the CSI adduct, the structure and reference of the SIRIUS spectral match, the adduct, library and
 /// spectrum of the best GNPS2 hit.
@@ -316,118 +315,4 @@ pub fn feature_evidence(
             }
         })
         .collect()
-}
-
-/// A member of the registry: one identity, with the structure of the source that named it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Member {
-    pub campaign: String,
-    pub name: String,
-    pub group: String,
-    pub category: String,
-    pub best_level: i32,
-    pub n_features: usize,
-    pub first_block: Option<String>,
-    pub inchikey: Option<String>,
-    pub smiles: Option<String>,
-    pub ik_basis: String,
-    pub name_sources: String,
-    /// The name to search for an identity without structure.
-    pub lookup_name: Option<String>,
-    pub note: String,
-}
-
-fn not_a_name() -> &'static Pattern {
-    static P: std::sync::OnceLock<Pattern> = std::sync::OnceLock::new();
-    P.get_or_init(|| Pattern::new(r"^(unidentified|oprea|zinc|ncgc|cid[\s:]|compound\b)"))
-}
-
-/// The name to search for an identity without structure: the curated name without its trailing qualifier (`Sulfamethoxazole (antibiotic)` →
-/// `Sulfamethoxazole`); `None` for placeholders and library codes.
-pub fn lookup_name(identity: &str) -> Option<String> {
-    if not_a_name().search(&identity.trim().to_lowercase()) {
-        return None;
-    }
-    let mut s = identity;
-    let t = identity.trim_end();
-    if t.ends_with(')')
-        && let Some(o) = t.rfind('(')
-        && !t[o + 1..t.len() - 1].contains(['(', ')'])
-    {
-        s = t[..o].trim_end();
-    }
-    Some(s.trim().to_string()).filter(|n| !n.is_empty())
-}
-
-fn joined<'a>(it: impl Iterator<Item = &'a str>) -> String {
-    it.collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>()
-        .join("+")
-}
-
-/// Evidence aggregated to one member row per `(campaign, identity, first block)`; an identity whose naming source has no structure is one row without block.
-pub fn identity_members(ev: &[FeatureEvidence]) -> Vec<Member> {
-    let mut by: BTreeMap<(&str, &str), Vec<&FeatureEvidence>> = BTreeMap::new();
-    for e in ev {
-        by.entry((e.campaign.as_str(), e.identity.as_str()))
-            .or_default()
-            .push(e);
-    }
-    let mut out = Vec::new();
-    for ((camp, ident), g) in by {
-        let base = |h: &[&FeatureEvidence]| Member {
-            campaign: camp.to_string(),
-            name: ident.to_string(),
-            group: g[0].group.clone(),
-            category: g[0].category.clone(),
-            best_level: h.iter().map(|e| e.level).min().unwrap_or(3),
-            n_features: h.len(),
-            first_block: None,
-            inchikey: None,
-            smiles: None,
-            ik_basis: String::new(),
-            name_sources: joined(g.iter().map(|e| e.name_source.as_str())),
-            lookup_name: None,
-            note: String::new(),
-        };
-        let mut blocks: BTreeMap<&str, Vec<&FeatureEvidence>> = BTreeMap::new();
-        for e in g.iter().filter(|e| e.name_block.is_some()) {
-            blocks
-                .entry(e.name_block.as_deref().unwrap_or_default())
-                .or_default()
-                .push(e);
-        }
-        if blocks.is_empty() {
-            let lb: BTreeSet<&str> = g.iter().filter_map(|e| e.loader_block.as_deref()).collect();
-            let note = if lb.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    "loader block {}",
-                    lb.into_iter().collect::<Vec<_>>().join("/")
-                )
-            };
-            out.push(Member {
-                lookup_name: lookup_name(ident),
-                note,
-                ..base(&g)
-            });
-            continue;
-        }
-        for (blk, h) in blocks {
-            out.push(Member {
-                first_block: Some(blk.to_string()),
-                inchikey: h
-                    .iter()
-                    .filter_map(|e| e.name_inchikey.as_deref())
-                    .find(|k| k.chars().count() == 27)
-                    .map(str::to_string),
-                smiles: h.iter().find_map(|e| e.name_smiles.clone()),
-                ik_basis: joined(h.iter().map(|e| e.name_source.as_str())),
-                ..base(&h)
-            });
-        }
-    }
-    out
 }

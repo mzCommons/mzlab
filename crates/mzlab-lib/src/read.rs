@@ -84,7 +84,6 @@ struct Chunked {
 
 #[derive(Default)]
 struct IndexDir {
-    off: u64,
     data_off: u64,
     n_entries: u64,
     pages: Vec<(u32, u32, u32)>, // first m/z, count, crc
@@ -690,9 +689,4 @@ impl<S: Source> Library<S> {
             &self.frag
         }
     }
-}
-
-#[allow(dead_code)]
-fn _unused(d: &IndexDir) -> u64 {
-    d.off
 }

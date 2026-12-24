@@ -377,14 +377,7 @@
       const a = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement) ? document.activeElement : null;
       refresh(); if (a && a.isConnected) a.focus();
     });
-    /** @param {string[]} keys */
-    function setCols(keys) { cols = o.cols.filter(c => keys.includes(c.key) || c.sticky); draw(); }
     fitSlot();
-    /** a chip that was born disabled (`off` = the key of the help that says why) becomes usable @param {string} key */
-    function enableChip(key) {
-      const b = host.querySelector(`[data-chip="${key}"]`), c = (o.chips || []).find(x => x.key === key); if (!b || !c) return;
-      b.removeAttribute("aria-disabled"); if (c.help && G.TPHELP) b.setAttribute("data-tt", c.help); else b.removeAttribute("data-tt");
-    }
     /** clears the chips and the search (a row that the filters hide has to be shown) */
     function reset() {
       st.chips.clear(); st.q = ""; if (q) q.value = "";
@@ -392,7 +385,7 @@
       if (o.onFilter) o.onFilter([]);
       refresh();
     }
-    return { setCols, enableChip, reset, setChip,
+    return { reset, setChip,
       /** the keys of the chips that are on */
       get chips() { return [...st.chips]; },
       /** all the rows (the chips and the search filter them here); the open row stays open if it is still shown, else it is closed @param {any[]} rows */

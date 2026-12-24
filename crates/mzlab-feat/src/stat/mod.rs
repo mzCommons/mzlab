@@ -37,7 +37,7 @@ pub struct Layout {
     pub group_of: Vec<Option<usize>>,
     pub blank: Vec<bool>,
     pub reference: Option<usize>,
-    /// Per condition, the re-injections left out of it (`layout_from_design`): reported as `reinjectionLeftOut`. Empty or short = none.
+    /// Per condition, the re-injections left out of it (`layout_with`): reported as `reinjectionLeftOut`. Empty or short = none.
     pub left_out: Vec<usize>,
 }
 
@@ -48,12 +48,6 @@ impl Layout {
             .filter(|&i| self.group_of[i] == Some(group))
             .collect()
     }
-}
-
-/// The layout of a design: conditions by name, sample files by their group, blanks by their type; the reference of the design.
-/// A re-injection is not a replicate: it leaves its condition and is counted in `left_out` (`sample_injections`).
-pub fn layout_from_design(samples: &[Sample], d: &Design) -> Layout {
-    layout_with(samples, d, false)
 }
 
 /// What each file is to its sample (`samples::injections`: same type, condition and sample ID). A QC or a blank counts once per injection.
@@ -69,7 +63,8 @@ pub fn sample_injections(samples: &[Sample]) -> Vec<Injection> {
     injections(&keys)
 }
 
-/// `layout_from_design`; with `mean` the re-injections are folded into their first injection by the caller (`reinjection_bases`), so only one without a
+/// The layout of a design: conditions by name, sample files by their group, blanks by their type; the reference of the design. A re-injection is not a
+/// replicate: it leaves its condition and is counted in `left_out` (`sample_injections`); with `mean` the re-injections are folded into their first injection by the caller (`reinjection_bases`), so only one without a
 /// sample ID is reported as left out.
 pub fn layout_with(samples: &[Sample], d: &Design, mean: bool) -> Layout {
     let names: Vec<String> = d.conditions.iter().map(|c| c.name.clone()).collect();

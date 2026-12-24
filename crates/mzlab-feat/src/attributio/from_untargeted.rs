@@ -5,7 +5,7 @@
 //!
 //! `build` returns the `Campaign` and the `Sources` that `attributio::readers`/`sources` build from a campaign folder: each file of the series is a site
 //! (`F1`, `F2`, ...) with the sorbents `U` (the file) and `V` (empty), so a feature is detected where its cell is detected or filled; the feature id is the 1-based row; the MS2 of a
-//! row is the spectrum of its most intense scan (`most_intense_ms2`). The sources that need other programs (SIRIUS, GNPS2, mzmine libraries, standards,
+//! row is the one the caller gives. The sources that need other programs (SIRIUS, GNPS2, mzmine libraries, standards,
 //! the chemist's decisions) are empty, which is the case of a campaign without those folders.
 
 use crate::attributio::campaign::Env;
@@ -16,15 +16,9 @@ use crate::attributio::readers::ms2::Spectrum;
 use crate::attributio::readers::sirius::SiriusTables;
 use crate::attributio::sources::{PolSources, Sources};
 use crate::attributio::Campaign;
-use crate::ms2isomer::Isomers;
-use crate::ms2own::{Ion, Ms2Scans};
-use crate::ms2spec::read_peaks;
-use crate::sortc::SortC;
 use crate::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED};
 use crate::untargeted::ident::Idents;
 use crate::untargeted::isotopes::IsoGroups;
-use mzlab_core::error::Result as CoreResult;
-use mzlab_core::idxread::{Index, ReadAt};
 use std::collections::HashMap;
 
 /// `campaign.toml` of the table: one site per file, two sorbents (the cascade is made for dual-SPE campaigns; `V` is never detected), the layout of the sample columns of mzmine.
@@ -147,57 +141,4 @@ pub fn build(
         counts,
     };
     Ok((campaign, sources))
-}
-
-/// The most intense MS2 scan of each row, read from the `.mzidx` of the file where the ion is highest: among the MS2 scans that isolated the
-/// ion of the row (`ms2own`) in the RT range of the peak there, the one with the highest TIC. `open(k)` gives the index of file `k`.
-pub fn most_intense_ms2<R: ReadAt>(
-    t: &Aligned,
-    polarity: i8,
-    mut open: impl FnMut(usize) -> CoreResult<Index<R>>,
-) -> CoreResult<Vec<Option<Spectrum>>> {
-    let isomers = Isomers::of(t);
-    let mut out: Vec<Option<Spectrum>> = vec![None; t.len()];
-    for k in 0..t.n_files {
-        let mine: Vec<usize> = (0..t.len())
-            .filter(|&r| {
-                let c = t.cell(r, k);
-                t.state[c] == CELL_DETECTED
-                    && (0..t.n_files).all(|j| t.height[t.cell(r, j)] <= t.height[c])
-            })
-            .collect();
-        if mine.is_empty() {
-            continue;
-        }
-        let mut ix = open(k)?;
-        let scans = Ms2Scans::of(&ix);
-        let chosen: Vec<(usize, u32)> = mine
-            .iter()
-            .filter_map(|&r| {
-                let c = t.cell(r, k);
-                let (rt, w) = (f64::from(t.apex_rt[c]), f64::from(t.width[c]) / 2.0);
-                let ion = Ion {
-                    mz: t.mz[r],
-                    charge: t.meta.charge.get(r).copied().unwrap_or(0),
-                    polarity,
-                    rt: (rt - w, rt + w),
-                };
-                let found = isomers.own(&ix, r, k, scans.of_ion(&ix, &ion));
-                let g = found.of_the_row()?.best(&ix)?;
-                Some((r, g))
-            })
-            .collect();
-        let wanted: Vec<u32> = chosen.iter().map(|c| c.1).collect();
-        let peaks = read_peaks(&mut ix, polarity, &wanted)?;
-        for (r, g) in chosen {
-            if let Some((mz, it)) = peaks.get(&g) {
-                out[r] = Some(Spectrum {
-                    mz: mz.clone(),
-                    intensity: it.clone(),
-                    precursor: t.mz[r],
-                });
-            }
-        }
-    }
-    Ok(out)
 }

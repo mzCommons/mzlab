@@ -66,7 +66,7 @@ jobs:
           restore-keys: desktop-shim-${{ runner.os }}-
       - run: python -m pip install --require-hashes -r tools/requirements-ci.txt && python tools/ci_apt_sources.py && python -m playwright install --with-deps chromium
       - name: Site
-        run: python tools/build_site.py --no-pyodide
+        run: python tools/build_site.py
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
         run: |
           python tools/ci_tool.py wasm-bindgen
@@ -299,7 +299,7 @@ jobs:
           "$RUNNER_TEMP/repeat_hint_win.exe" | tee "$RUNNER_TEMP/repeat_hint_win.txt"
           grep -q "^test result: ok. 1 passed" "$RUNNER_TEMP/repeat_hint_win.txt"
       - name: "The page of the program (no Python, the app has none)"
-        run: python tools/build_site.py --no-pyodide
+        run: python tools/build_site.py
       - name: Libraries WASM engine in the page (the .mzlib files of the folder are read by it; built like in pages.yml, never committed)
         shell: bash
         run: |
@@ -575,7 +575,7 @@ jobs:
         run: |
           python -m pip install --require-hashes -r tools/requirements-ci.txt
           python tools/ci_tool.py tauri-cli --version "$TAURI_CLI"
-          python tools/build_site.py --no-pyodide
+          python tools/build_site.py
       - name: App start check and self-update
         run: |
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::warning::no updater key: nothing to test here"; exit 0; fi

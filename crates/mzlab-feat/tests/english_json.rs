@@ -152,14 +152,3 @@ fn the_tp_meta_is_english() {
     assert_eq!(v["counts"]["dropped_by_t0"], 2);
     assert_eq!(v["roles"]["blank_kinds"][0], "solvent");
 }
-
-/// The network of the Dig has the parent node `parent` (it was an Italian id).
-#[test]
-fn the_saved_network_is_english() {
-    let text = std::fs::read_to_string(
-        root().join("crates/mzlab-feat/tests/data/mass_network_timolol.json"),
-    )
-    .unwrap();
-    let v = check(&text, "network");
-    assert_eq!(v["nodes"][0]["id"], "parent");
-}

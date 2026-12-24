@@ -12,8 +12,6 @@
     for (const g of F.BASE) for (const id of g.steps) F.addStep(plan, reg, id);
     return plan;
   };
-  /** instance ids of the base: configurable, never removable @param {any} plan */
-  F.baseIds = plan => new Set(F.BASE.flatMap((/** @type {any} */ g) => g.steps).map((/** @type {string} */ s) => F.instanceOf(plan, s.split(".").pop()) ? s.split(".").pop() : ""));
   /** @param {any} plan @param {string} stepId the instance of a step, if the plan has one */
   F.findStep = (plan, stepId) => plan.steps.find((/** @type {any} */ s) => s.step.split("@")[0] === stepId);
 

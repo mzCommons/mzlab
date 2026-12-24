@@ -1,6 +1,6 @@
 //! mzFinder in the app: the routes `feat/*` of `rpc`, the native twin of `TP_Mine/files/feat-worker.js`. The steps are the ones the `.wasm` runs (`mzlab_ops::run::feat::run`),
 //! over the `.mzidx` of the index folder of the app (`idxbuild.rs`), so the `.mzfeat` has the same bytes as the one of the site. What a step leaves (the `.mzfeatf` of each file,
-//! the table, the hypotheses, the Dig) stays in `FeatState`, because the page does not hold bytes of files here: it names the registered files and asks for the next step.
+//! the table, the hypotheses) stays in `FeatState`, because the page does not hold bytes of files here: it names the registered files and asks for the next step.
 //! The routes `finder/*` are in `feat_finder.rs`. Errors are `{error_key, params}` like the rest of `rpc`.
 
 use std::collections::HashMap;
@@ -9,8 +9,6 @@ use mzlab_core::budget::MemBudget;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::Out;
 use mzlab_core::{Error, Result};
-use mzlab_feat::legacy::dig::Dig;
-use mzlab_feat::legacy::lr::LrDig;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::feat::run::{self, HypoRun};
 use serde_json::Value;
@@ -136,8 +134,6 @@ impl State {
         let mut g = self.feat_lock();
         g.table = Some(out);
         g.hypo = None;
-        g.dig = None;
-        g.lr = None;
         a
     }
 
@@ -182,20 +178,11 @@ impl State {
             .map(|a| a.iter().map(num).collect())
             .unwrap_or_default();
         let (pm, pr) = (num(&p["parent_mz"]), num(&p["parent_rt"]));
-        let mut parent = (pm.is_finite() && pr.is_finite()).then_some((pm, pr));
+        let parent = (pm.is_finite() && pr.is_finite()).then_some((pm, pr));
         let mut g = self.feat_lock();
         let (Some(table), Some(h)) = (g.table.as_ref(), g.hypo.as_ref()) else {
             return Err(Error::new("error.featState"));
         };
-        // `files` + `parent` (the page's JSON): the parent peak of the aligned table, as the site's worker does (`finder_parent`) before the proofs
-        if let (Some(files), Some(par)) = (p["files"].as_str(), p["parent"].as_str()) {
-            let m = mzlab_feat::legacy::series::parent(par)
-                .map_err(crate::feat_finder::user)?
-                .mz;
-            parent = mzlab_feat::legacy::parent_peak(files, par, table)
-                .map_err(crate::feat_finder::user)?
-                .map(|x| (m, x.1));
-        }
         let budget = step_budget();
         let mut out = Vec::new();
         run::evidence_to(
@@ -210,8 +197,6 @@ impl State {
         )?;
         let a = written(&out);
         g.table = Some(out);
-        g.dig = None;
-        g.lr = None;
         a
     }
 
@@ -483,11 +468,6 @@ pub struct FeatState {
     /// the table and the files of a run set aside while the run of the other polarity is done (`feat/polpair`)
     pub(crate) keep: Option<Kept>,
     pub(crate) hypo: Option<HypoRun>,
-    pub(crate) dig: Option<Dig>,
-    /// the Dig of a low-resolution series (`finder/lr_dig`); `dig` and `lr` are never both held, and `lr` holds the names of its columns
-    pub(crate) lr: Option<(LrDig, Vec<String>)>,
-    /// the MSn tree of the standard of the last `finder/dig` (none without an MSn file)
-    pub(crate) msn: Option<crate::feat_msn::Msn>,
     /// the files of `feat/table` `export` the page has not read and dropped yet (`feat_export.rs`)
     pub(crate) parts: crate::feat_export::Parts,
     /// the tables the page opened from a file (`feat/table` `hold`)

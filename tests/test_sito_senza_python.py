@@ -26,9 +26,8 @@ def test_python_files_finds_what_must_not_be_there(tmp_path):
 def test_the_built_site_has_no_python_and_needs_no_net(tmp_path):
     out = tmp_path / "site"
     env = {"HTTPS_PROXY": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9", "PATH": "/usr/bin:/bin"}      # a download would fail
-    for flags in ([], ["--no-pyodide"], ["--pyodide-dir", str(tmp_path)]):                  # the flags the workflows pass are accepted and do nothing
-        subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), *flags, "--out", str(out)], check=True, capture_output=True, env=env)
-        assert build_site.python_files(out) == []
-        assert not (out / "static" / "mzfinder" / "tpmine.zip").exists() and not (out / "static" / "mzfinder" / "mzlab.zip").exists()
-        assert not (out / "static" / "mzfinder" / "pyodide").exists() and "py" not in __import__("json").loads((out / "static" / "mzfinder" / "indice.json").read_text())
-        assert not list(out.rglob("*.py"))
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(out)], check=True, capture_output=True, env=env)
+    assert build_site.python_files(out) == []
+    assert not (out / "static" / "mzfinder" / "tpmine.zip").exists() and not (out / "static" / "mzfinder" / "mzlab.zip").exists()
+    assert not (out / "static" / "mzfinder" / "pyodide").exists() and "py" not in __import__("json").loads((out / "static" / "mzfinder" / "indice.json").read_text())
+    assert not list(out.rglob("*.py"))

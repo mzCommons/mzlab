@@ -1169,7 +1169,7 @@ def _pairwise_windowed_corr(Y: np.ndarray, thr: float = 0.05, min_overlap: int =
             vy = syy - sy * sy / cnt
             prod = vx * vy
             r = cov / np.sqrt(prod)
-        # a flat trace has no correlation: a rounded variance <= 0 (even a tiny negative one) or a non-finite product gives NaN, as in roi_cluster.rs
+        # a flat trace has no correlation: a rounded variance <= 0 (even a tiny negative one) or a non-finite product gives NaN
         r[(cnt < min_overlap) | ~np.isfinite(r) | (vx <= 0) | (vy <= 0) | (prod <= 0) | ~np.isfinite(prod)] = np.nan
         Rm[a:b] = r
     return Rm

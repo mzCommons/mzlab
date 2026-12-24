@@ -19,7 +19,6 @@ REF = {                       # committed name -> script
     "composizione_rotta.json": "composition_route_reference.py",
     "msntree.json": "msntree_reference.py",
     "stats.json": "stats_reference.py",
-    "componenti.json": "components_reference.py",
     "statmat.json": "statmat_reference.py",
     "statistica.json": "statistics_reference.py",
     "msntree_rotta": "msntree_route_reference.py",

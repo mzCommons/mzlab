@@ -540,7 +540,6 @@ const BARRA = (() => {
     saveState();
     if (changed && opt.announce !== false) announce(t(side === "left" ? "side.movedLeft" : "side.movedRight"));
   }
-  function toggleSide() { setSide(_side === "left" ? "right" : "left"); }
 
   function announce(/** @type {string} */ msg) {
     let a = Q1("#sb-live");
@@ -1080,7 +1079,7 @@ const BARRA = (() => {
     notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,
     setTab: show, show, toggle, close, toggleDrawer,
-    setSide, toggleSide, setWidth, dockCalc,
+    setSide, setWidth, dockCalc,
     syncMode, syncHR: syncMode, fit,
     get labelLevel() { return _lvl; },
     get fitStats() { return _fitStats; },

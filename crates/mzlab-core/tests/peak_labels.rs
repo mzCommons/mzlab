@@ -1,6 +1,6 @@
 //! Labels of the main peaks: a synthetic TIC with three peaks (RT and apex), a UV spectrum with two maxima at different wavelengths, the base peak of an MS scan.
 
-use mzlab_core::peak_labels::{main_peak, select};
+use mzlab_core::peak_labels::select;
 
 fn gauss(t: f64, c: f64, w: f64, h: f64) -> f64 {
     h * (-((t - c) / w).powi(2) / 2.0).exp()
@@ -60,34 +60,6 @@ fn a_flat_noise_trace_has_no_label() {
         })
         .collect();
     assert!(select(&rt, &y, 8, 0.05, 5.0, false).is_empty());
-}
-
-#[test]
-fn uv_spectrum_maximum_is_the_tallest_wavelength() {
-    let nm: Vec<f64> = (0..200).map(|i| 200.0 + i as f64 * 2.0).collect();
-    let a: Vec<f64> = nm
-        .iter()
-        .map(|&w| gauss(w, 254.0, 12.0, 80.0) + gauss(w, 330.0, 15.0, 30.0))
-        .collect();
-    let (w, v) = main_peak(&nm, &a, true).unwrap();
-    assert!((w - 254.0).abs() < 1.0 && (v - 80.0).abs() < 1.0);
-    let b: Vec<f64> = nm
-        .iter()
-        .map(|&w| gauss(w, 254.0, 12.0, 30.0) + gauss(w, 330.0, 15.0, 80.0))
-        .collect();
-    let (w2, _) = main_peak(&nm, &b, true).unwrap();
-    assert!(
-        (w2 - 330.0).abs() < 1.0,
-        "a second trace has its maximum elsewhere: {w2}"
-    );
-}
-
-#[test]
-fn ms_base_peak_is_not_refined() {
-    let (mz, i) = main_peak(&[100.1, 301.14, 450.2], &[10.0, 900.0, 40.0], false).unwrap();
-    assert_eq!((mz, i), (301.14, 900.0));
-    assert!(main_peak(&[1.0, 2.0], &[0.0, -1.0], false).is_none());
-    assert!(main_peak(&[], &[], true).is_none());
 }
 
 fn run(minutes: f64, centers: &[(f64, f64)]) -> (Vec<f64>, Vec<f64>) {

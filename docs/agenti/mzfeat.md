@@ -73,7 +73,7 @@ The crate runs detection (level L1 of the pipeline): from the MS1 peaks of a `.m
 `--analyse` runs the whole pipeline and prints times per step and counts (`--no-split` skips the maximum splitting), `--tsv DIR` writes the table; `python3 tools/valida/picchi.py DIR_VERITA DIR_TSV` compares it with the truth of the synthetics of `sintetici_identita.py`.
 
 ## Example `examples/perf_batch8.rs`
-`cargo run --release -p mzlab-feat --example perf_batch8 [N_FEATURE] [N_FILE]` measures the best time and the SHA-256 of the output of alignment, normalization, isotopes, RT drift (LOESS and RANSAC) and deconvolution; the same SHA before and after a change proves the output did not change.
+`cargo run --release -p mzlab-feat --example perf_batch8 [N_FEATURE] [N_FILE]` measures the best time and the SHA-256 of the output of alignment, normalization, isotopes and RT drift (LOESS and RANSAC); the same SHA before and after a change proves the output did not change.
 
 ## Pitfalls
 - The `.mzidx` of a high-resolution MS1 keeps m/z and intensity in `f32` (`hr1`): `each_peak` widens them to `f64`, as Python does with `astype(float64)`; the thresholds (2e4, 2e5) are exact in `f32`, so the comparisons coincide.

@@ -178,18 +178,13 @@ def stage_names():
 def stage_members(feat, C):
     import attributio.curation as cu
     from attributio.chem import members
-    from attributio.identity import identity_table_by_structure
     saved = (cu.CEC_MAP, cu.NONCEC_OVERRIDE)
     cu.CEC_MAP = cu.NAME_MAP = _curation_table(CAMPAIGN / "curation" / "name_map.csv")
     cu.NONCEC_OVERRIDE = _curation_table(CAMPAIGN / "curation" / "category_override.csv")
     try:
         ev = members.feature_evidence(C, feat)
-        mem = members.identity_members(ev)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            st = identity_table_by_structure(feat, list(C.sites))
         ev_cols = [c for c in ev.columns if c not in ("spec_reference",)] + ["spec_reference"]
-        return {"evidence": frame_rows(ev, ev_cols), "members": frame_rows(mem), "by_structure": frame_rows(st)}
+        return {"evidence": frame_rows(ev, ev_cols)}
     finally:
         cu.CEC_MAP, cu.NONCEC_OVERRIDE = saved
 

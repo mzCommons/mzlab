@@ -1,5 +1,4 @@
-//! Labels of the main peaks of a chromatogram (RT + the quantity that defines the peak, as in Xcalibur): which peaks deserve a label,
-//! and the main peak of the spectrum taken at an apex (base peak m/z of an MS scan, absorbance maximum of a UV spectrum).
+//! Labels of the main peaks of a chromatogram (RT + the quantity that defines the peak, as in Xcalibur): which peaks deserve a label.
 //! Used by the chromatogram drawing through `mzlab-wasm`; the peaks come from `peaks::detect_peaks`, no second detector.
 
 use crate::peaks::{detect_full, Params};
@@ -223,31 +222,4 @@ pub fn select(
         .collect();
     crate::sortc::slice_by_key(&mut out, |l| l.apex_i);
     out
-}
-
-/// The tallest point of a spectrum (`x` = m/z or nm): `(x, y)`; a UV curve is refined with the parabola through the apex and its two neighbours.
-/// `None` when there is no positive point.
-pub fn main_peak(x: &[f64], y: &[f64], refine: bool) -> Option<(f64, f64)> {
-    let n = x.len().min(y.len());
-    let mut best: Option<usize> = None;
-    for i in 0..n {
-        if y[i] > 0.0 && best.is_none_or(|b| y[i] > y[b]) {
-            best = Some(i);
-        }
-    }
-    let i = best?;
-    if refine && i > 0 && i + 1 < n {
-        let (y0, y1, y2) = (y[i - 1], y[i], y[i + 1]);
-        let d = y0 - 2.0 * y1 + y2;
-        if d < 0.0 {
-            let t = (0.5 * (y0 - y2) / d).clamp(-1.0, 1.0);
-            let step = if t < 0.0 {
-                x[i] - x[i - 1]
-            } else {
-                x[i + 1] - x[i]
-            };
-            return Some((x[i] + t * step, y1 - 0.25 * (y0 - y2) * t));
-        }
-    }
-    Some((x[i], y[i]))
 }

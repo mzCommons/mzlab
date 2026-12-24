@@ -6,36 +6,6 @@ use super::vocab::canon;
 use crate::attributio::error::Result;
 use crate::attributio::frame::{to_num, Frame};
 
-/// Columns of `compound_registry.csv`, in order.
-pub const REGISTRY_COLUMNS: [&str; 26] = [
-    "inchikey",
-    "inchikey_first_block",
-    "canonical_name",
-    "pubchem_title",
-    "formula",
-    "monoisotopic_mass",
-    "smiles",
-    "pubchem_cid",
-    "cas",
-    "dtxsid",
-    "norman_ids",
-    "norman_sle",
-    "xlogp",
-    "xlogp_source",
-    "pcl_categories",
-    "in_pubchemlite",
-    "pcl_annotation_count",
-    "roles",
-    "project_names",
-    "best_level",
-    "project_group",
-    "project_category",
-    "suspect_lists",
-    "ik_basis",
-    "sources",
-    "updated_on",
-];
-
 /// Columns of `reglist_membership.csv`, in order.
 pub const MEMBERSHIP_COLUMNS: [&str; 18] = [
     "inchikey_skeleton",

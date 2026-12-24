@@ -5,9 +5,6 @@
 use crate::error::{Error, Result};
 use crate::json::Value;
 
-/// The version of the operation log whose entries carry `actor`; an entry without it is an `oplog/1` line, read as it is.
-pub const OPLOG: &str = "oplog/2";
-
 /// The three actors, in the words saved in the files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Actor {

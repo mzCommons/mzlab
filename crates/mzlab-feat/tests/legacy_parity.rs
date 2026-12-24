@@ -1,12 +1,12 @@
-//! The parts of mzFinder ported to Rust (`legacy/`) against the frozen answers of the former Python engine: `formula_info`, the
-//! names of `classify`, the kinetic descriptors, the MS2 consensus, the three components of the MS2 similarity and the MSn tree with its
+//! The parts of mzFinder ported to Rust (`legacy/`) against the frozen answers of the former Python engine: the formula of
+//! the parent, the names of the samples, the MS2 consensus, the three components of the MS2 similarity and the MSn tree with its
 //! library and localisation, numbers within 1e-9.
 
+use mzlab_core::elements::fmt;
 use mzlab_feat::legacy::edge::{origin_evidence, Iimn};
 use mzlab_feat::legacy::fragtree::{elements_of, two_level, vec_of, TwoLevel};
-use mzlab_feat::legacy::{
-    formula_info, identity_graph, kinetics, ms2, msn, polarity_pairs, sample, similarity,
-};
+use mzlab_feat::legacy::{identity_graph, ms2, msn, polarity_pairs, sample, similarity};
+use mzlab_feat::parent_formula::neutral_formula;
 use serde_json::Value;
 
 fn golden() -> Value {
@@ -58,11 +58,17 @@ fn same(a: &Value, b: &Value, what: &str) {
 }
 
 #[test]
-fn formula_info_matches_python() {
+fn parent_formula_matches_python() {
     for c in golden()["formula_info"].as_array().unwrap() {
-        let (t, a) = (c["text"].as_str().unwrap(), c["adduct"].as_str().unwrap());
-        let got: Value = serde_json::from_str(&formula_info(t, a)).unwrap();
-        same(&got, &c["out"], &format!("formula_info({t:?}, {a:?})"));
+        let (t, o) = (c["text"].as_str().unwrap(), &c["out"]);
+        // the answer of this case is about the unknown adduct, not about the formula
+        if c["adduct"] == "[M+Q]+" {
+            continue;
+        }
+        match neutral_formula(t) {
+            Ok(f) => assert_eq!(Some(fmt(&f).as_str()), o["formula"].as_str(), "{t:?}"),
+            Err(e) => assert_eq!(Some(e.as_str()), o["error"].as_str(), "{t:?}"),
+        }
     }
 }
 
@@ -75,56 +81,6 @@ fn names_match_python() {
         assert_eq!(g.label, o["label"].as_str().unwrap(), "{name}: label");
         assert_eq!(g.kind, o["type"].as_str().unwrap(), "{name}: type");
         assert_eq!(g.time, o["time"].as_f64(), "{name}: time");
-    }
-}
-
-#[test]
-fn kinetics_match_python() {
-    for (i, c) in golden()["kinetics"].as_array().unwrap().iter().enumerate() {
-        let (t, y) = (floats(&c["times"]), floats(&c["y"]));
-        let d = kinetics::descriptors(&t, &y);
-        let Some(o) = c["out"].as_object() else {
-            assert!(d.is_none(), "case {i}: Python has no descriptors");
-            continue;
-        };
-        let d = d.unwrap_or_else(|| panic!("case {i}: no descriptors"));
-        close(d.onset, o["onset"].as_f64().unwrap(), "onset");
-        close(d.tmax, o["tmax"].as_f64().unwrap(), "tmax");
-        close(
-            d.residual_fraction,
-            o["residual_fraction"].as_f64().unwrap(),
-            "residual",
-        );
-        close(
-            d.unimodal_residual,
-            o["unimodal_residual"].as_f64().unwrap(),
-            "unimodal residual",
-        );
-        assert_eq!(
-            d.unimodal(),
-            o["unimodal"].as_bool().unwrap(),
-            "case {i}: unimodal"
-        );
-        assert_eq!(
-            d.class_text(),
-            o["class_text"].as_str().unwrap(),
-            "case {i}: class"
-        );
-        all_close(&d.profile, &floats(&o["profile"]), "profile");
-        all_close(&d.times, &floats(&o["times"]), "times");
-        if let Some(a) = c["absent"].as_bool() {
-            let tr: Vec<f64> = t
-                .iter()
-                .zip(&y)
-                .filter(|p| *p.0 > 0.0)
-                .map(|p| *p.1)
-                .collect();
-            assert_eq!(
-                kinetics::not_in_reference(&tr, c["ref_max"].as_f64().unwrap()),
-                a,
-                "case {i}: absent"
-            );
-        }
     }
 }
 

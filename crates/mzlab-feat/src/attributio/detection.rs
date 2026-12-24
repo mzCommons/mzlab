@@ -89,52 +89,6 @@ fn or_into(into: &mut [bool], with: &[bool]) {
     }
 }
 
-/// `site_detected_any`: DETECTED in at least one sorbent of the site (`sorbents` = all of the campaign when `None`).
-pub fn site_detected_any(
-    c: &Campaign,
-    f: &Frame,
-    site: &str,
-    pol: &str,
-    sorbents: Option<&[String]>,
-) -> Result<Vec<bool>> {
-    let mut m = vec![false; f.len()];
-    for s in sorbents.unwrap_or(&c.sorbents) {
-        or_into(&mut m, &detected_mask(c, f, site, s, pol)?);
-    }
-    Ok(m)
-}
-
-/// `matrix_detected` for a list of sites: DETECTED in at least one site that the table has.
-pub fn sites_detected(
-    c: &Campaign,
-    f: &Frame,
-    sites: &[String],
-    pol: &str,
-    sorbents: Option<&[String]>,
-) -> Result<Vec<bool>> {
-    let mut m = vec![false; f.len()];
-    for s in sites {
-        if has_site(c, f, s, pol) {
-            or_into(&mut m, &site_detected_any(c, f, s, pol, sorbents)?);
-        }
-    }
-    Ok(m)
-}
-
-/// `matrix_detected` for a matrix key of the campaign.
-pub fn matrix_detected(
-    c: &Campaign,
-    f: &Frame,
-    matrix: &str,
-    pol: &str,
-    sorbents: Option<&[String]>,
-) -> Result<Vec<bool>> {
-    let sites = c
-        .matrix_sites(matrix)
-        .ok_or_else(|| CampaignError::value(format!("KeyError: '{matrix}'")))?;
-    sites_detected(c, f, sites, pol, sorbents)
-}
-
 /// `neutral_mass`: per feature the first valid (> 0) value among the campaign's columns, otherwise m/z minus (POS) or plus (NEG) the proton.
 pub fn neutral_mass(c: &Campaign, f: &Frame, pol: &str) -> Vec<Option<f64>> {
     let cols: Vec<usize> = c
@@ -150,44 +104,6 @@ pub fn neutral_mass(c: &Campaign, f: &Frame, pol: &str) -> Vec<Option<f64>> {
             first.or_else(|| mz.and_then(|k| f.num(r, k)).map(|v| v - delta))
         })
         .collect()
-}
-
-/// `site_id_set`: the ids of the features detected at a site.
-pub fn site_id_set(
-    c: &Campaign,
-    f: &Frame,
-    site: &str,
-    pol: &str,
-    sorbents: Option<&[String]>,
-) -> Result<Vec<i64>> {
-    let m = site_detected_any(c, f, site, pol, sorbents)?;
-    let id = f.col("id").ok_or_else(|| key_error("id"))?;
-    Ok((0..f.len())
-        .filter(|&r| m[r])
-        .filter_map(|r| f.int(r, id))
-        .collect())
-}
-
-/// `spe_overlap`: dual-SPE complementarity at one site, `(only first, both, only second)`.
-pub fn spe_overlap(
-    c: &Campaign,
-    f: &Frame,
-    site: &str,
-    pol: &str,
-    sorbents: Option<&[String]>,
-) -> Result<(usize, usize, usize)> {
-    let sb = sorbents.unwrap_or(&c.sorbents);
-    if sb.len() < 2 {
-        return Err(CampaignError::value("IndexError: tuple index out of range"));
-    }
-    let a = detected_mask(c, f, site, &sb[0], pol)?;
-    let b = detected_mask(c, f, site, &sb[1], pol)?;
-    let count = |p: fn(bool, bool) -> bool| a.iter().zip(&b).filter(|(x, y)| p(**x, **y)).count();
-    Ok((
-        count(|x, y| x && !y),
-        count(|x, y| x && y),
-        count(|x, y| y && !x),
-    ))
 }
 
 /// How `site_area` combines the sorbents.

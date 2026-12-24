@@ -2,8 +2,7 @@
 //! transformation list of mzFinder read through the same code with the same rows.
 
 use mzlab_core::json::parse;
-use mzlab_feat::legacy::transf;
-use mzlab_feat::lists::{errors_json, from_csv, from_json, from_legacy_text, to_json, Kind, Liste};
+use mzlab_feat::lists::{errors_json, from_csv, from_json, to_json, Kind, Liste};
 
 const TRANSF: &str = "name;delta;max_repeat;comment\nhydroxylation;+O;3;lit: ref one\ndemethylation;-CH2;;\n\"loss, water\";-H2O;2;\"a \"\"quoted\"\" note\"\n";
 const ADDUCTS: &str =
@@ -107,22 +106,4 @@ fn a_header_is_required_except_for_the_text_of_mzfinder() {
     // the header-less form is `name;change[;comment]`
     let l = from_csv(Kind::Transformations, "# list\nhydroxylation;+O;note\n").unwrap();
     assert_eq!(l.len(), 1);
-}
-
-#[test]
-fn the_text_of_mzfinder_gives_the_same_rows_through_the_list() {
-    let text = "# comment\nhydroxylation;+O\n\nloss;-H2O;lit: a reference\nsame again;+O\n";
-    let direct = transf::parse(text).unwrap();
-    let via = from_legacy_text(text).unwrap().transformation_rows();
-    assert_eq!(direct.len(), via.len());
-    for (a, b) in direct.iter().zip(&via) {
-        assert_eq!(
-            (&a.name, &a.delta, &a.comment, a.max_repeat),
-            (&b.name, &b.delta, &b.comment, b.max_repeat)
-        );
-    }
-    assert!(
-        from_legacy_text("one;").is_err(),
-        "the errors are those of the text"
-    );
 }

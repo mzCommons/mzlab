@@ -38,7 +38,6 @@ mod feat_fukui_sites;
 mod feat_graph;
 mod feat_held;
 mod feat_import;
-mod feat_msn;
 mod feat_progress;
 mod feat_row;
 mod feat_untargeted;
