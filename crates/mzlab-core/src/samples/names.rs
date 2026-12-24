@@ -376,6 +376,32 @@ pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) ->
     explained(files, given).0
 }
 
+/// The names (lower case, without extension) that say no time and no role of their own; None for the others.
+fn plain_names(files: &[(String, String, String)]) -> Vec<Option<Vec<char>>> {
+    let of = |(name, _, file_kind): &(String, String, String)| {
+        let (stem, _, guess) = guess_sample(name);
+        let low: Vec<char> = stem.to_lowercase().chars().collect();
+        let all = without_tie(name).to_lowercase();
+        let kind = kind_of(&all, &low, guess, None, file_kind == "msn");
+        (kind == "sample" && time_of(&low).is_none()).then_some(low)
+    };
+    files.iter().map(of).collect()
+}
+
+/// Each sample with the places of its fields in the name; `written` is the replicate of the name.
+fn with_positions(
+    samples: Vec<Sample>,
+    spans: Vec<positions::Spans>,
+    written: Vec<Option<(usize, usize, u32)>>,
+) -> Vec<Proposal> {
+    let mut out = Vec::with_capacity(samples.len());
+    for ((sample, sp), w) in samples.into_iter().zip(spans).zip(written) {
+        let positions = sp.finish(&sample, w.map(|(a, b, _)| (a, b)));
+        out.push(Proposal { sample, positions });
+    }
+    out
+}
+
 /// The one loop of the proposals; `word` is the role word of a name (none for the built-in rules alone, which then compile as before).
 fn explained<F: Fn(&str) -> Option<Hit>>(
     files: &[(String, String, String)],
@@ -386,20 +412,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     let mut prefixes = Vec::with_capacity(files.len());
     let mut written = Vec::with_capacity(files.len());
     let mut spans = Vec::with_capacity(files.len());
-    // the names that say no time and no role of their own
-    let plain = files.iter().map(|(name, _, file_kind)| {
-        let (stem, _, guess) = guess_sample(name);
-        let low: Vec<char> = stem.to_lowercase().chars().collect();
-        let kind = kind_of(
-            &without_tie(name).to_lowercase(),
-            &low,
-            guess,
-            None,
-            file_kind == "msn",
-        );
-        (kind == "sample" && time_of(&low).is_none()).then_some(low)
-    });
-    let mut letters = letter_times(&plain.collect::<Vec<_>>());
+    let mut letters = letter_times(&plain_names(files));
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
         let bare = without_tie(name);
         let (stem, _, guess) = guess_sample(name);
@@ -462,17 +475,5 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             c.replicate = *n;
         }
     }
-    let p = out
-        .into_iter()
-        .zip(spans)
-        .zip(written)
-        .map(|((c, sp), w)| {
-            let positions = sp.finish(&c, w.map(|(a, b, _)| (a, b)));
-            Proposal {
-                sample: c,
-                positions,
-            }
-        })
-        .collect();
-    (p, uses)
+    (with_positions(out, spans, written), uses)
 }

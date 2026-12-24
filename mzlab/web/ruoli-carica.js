@@ -38,7 +38,7 @@ const RUOLI = /** @type {any} */ ((() => {
   /** a role or a time (minutes) chosen on another page (Flow), written as an edit of the row of the table: one step to undo. False without a row
    * @param {string} name @param {{ role?: string, time?: number | null }} what */
   function edit(name, what) {
-    const f = ST.files.find((/** @type {Voce} */ x) => x.name === name);
+    const f = /** @type {any} */ (ST.files.find((/** @type {Voce} */ x) => x.name === name));
     if (!f) return false;
     if (what.role) { f.ed = 1; f.gR = false; setRole(f, what.role); }
     if (what.time !== undefined) { f.time = what.time; f.gT = false; f.tc = 1; }
@@ -62,7 +62,7 @@ const RUOLI = /** @type {any} */ ((() => {
       const f = get().find(x => x.name === c.file);
       if (!f || f.ed) continue;
       // the whole list is asked, because a series is read from all its names: an older row only takes a time it did not have
-      if (!fresh.has(f.name) && (f.time != null || f.tc || roleOf(f) !== "sample" || c.time_min == null || !["sample", "t0"].includes(c.kind))) continue;
+      if (!fresh.has(f.name) && (f.time != null || (/** @type {any} */ (f)).tc || roleOf(f) !== "sample" || c.time_min == null || !["sample", "t0"].includes(c.kind))) continue;
       const r = c.kind === "calibration" ? "std" : c.kind === "t0" ? "sample" : c.kind;
       setRole(f, r); f.gR = true;
       if (TIMED.has(r) && c.time_min != null) { f.time = r === "dark" ? darkTime(c.time_min) : c.time_min; f.gT = true; }

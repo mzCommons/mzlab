@@ -1,7 +1,7 @@
 """The roles and the times of the files in the Files step of Flow (#7755), with the real engine: a series C0, C2, C5 is read from the names; without a file to compare with
 the page says so before Start and gives the role with one menu; what is changed there is in the sample table of Data, and a time written in the table reaches the plan.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_roles.py"""
-# covers: flow/lazy/flow-button-files.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-web-batch.js, mzlab/web/ruoli-carica.js, mzlab/web/ruoli-celle.js
+# covers: flow/lazy/flow-button-files.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-roles.js, flow/lazy/flow-web-batch.js, mzlab/web/ruoli-carica.js, mzlab/web/ruoli-celle.js
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
