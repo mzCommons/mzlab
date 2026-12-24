@@ -41,7 +41,7 @@ try:
             assert "scans" in rows.first.get_attribute("aria-description")
             src = pg.evaluate("E.files[0].analog.find(a=>a.kind==='pressure')")
             detail = pg.locator(".can-pop:not([hidden]) [data-kind=press] .can-detail").text_content()
-            assert src["id"] in detail and src["unit"] in detail, detail
+            assert src["id"] in detail and detail.endswith("bar"), (src, detail)      # a pressure is shown in bar whatever the unit of the file, as on its axis
             tic = pg.evaluate("document.querySelector('.can-pop:not([hidden]) [data-group=tic]').title")
             assert tic == "Total ion current: every scan added, all MS levels together", tic          # lang/en/channels.js canali.tip.tic
         step("groups, column names, one TIC row for a one-level file and its hover text", groups)

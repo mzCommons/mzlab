@@ -25,12 +25,14 @@ use std::collections::BTreeSet;
 #[path = "run_dig.rs"]
 pub mod dig;
 
-/// The parent file as written: a JSON `{"formula"|"neutral", "smiles", "rt"}`, or one line with a formula (written as `elements::fmt` writes it) or a SMILES.
+/// The parent file as written: a JSON `{"formula"|"neutral", "smiles", "rt", "profile"}`, or one line with a formula (written as `elements::fmt` writes it) or a SMILES.
 /// `formula` is empty when the file gives only a SMILES.
 pub struct ParentFile {
     pub formula: String,
     pub smiles: String,
     pub rt: Option<f64>,
+    /// The set of reactions to use (`profiles` of the rule file), empty for the one the rules call their own.
+    pub profile: String,
     /// The adduct of the parent ion when the file says a valid one, else `[M+H]+` (its sign is the polarity of the products).
     pub adduct: String,
 }
@@ -63,6 +65,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula,
             smiles: s("smiles"),
             rt,
+            profile: s("profile"),
             adduct,
         };
     }
@@ -74,6 +77,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula: line,
             smiles: String::new(),
             rt: None,
+            profile: String::new(),
             adduct: "[M+H]+".into(),
         }
     } else {
@@ -81,6 +85,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             formula: String::new(),
             smiles: line,
             rt: None,
+            profile: String::new(),
             adduct: "[M+H]+".into(),
         }
     }
@@ -138,6 +143,7 @@ pub fn generate_text(
     rules: &[u8],
     formula: &str,
     structure: &str,
+    profile: Option<&str>,
     hp: &HypoParams,
     lists: &[biot::Parsed],
     isotopes: &[&[u8]],
@@ -151,7 +157,12 @@ pub fn generate_text(
     } else {
         biot::log_json(lists)
     };
-    Ok(registry_of(rules, formula, structure, &hp, &imported)?.to_json_with(&log))
+    Ok(registry_of(rules, formula, structure, profile, &hp, &imported)?.to_json_with(&log))
+}
+
+/// The set of reactions of a link parent, `None` when it asks for none.
+fn set<'a>(p: &'a LinkParent) -> Option<&'a str> {
+    Some(p.profile).filter(|x| !x.is_empty())
 }
 
 /// The registry of a parent under the rules and the imported compounds.
@@ -159,6 +170,7 @@ fn registry_of(
     rules: &[u8],
     formula: &str,
     structure: &str,
+    profile: Option<&str>,
     hp: &HypoParams,
     imported: &[Imported],
 ) -> Result<Registry> {
@@ -172,7 +184,8 @@ fn registry_of(
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let rules = Rules::parse_profile(rules, st.profile.as_deref())?;
+    // the profile the parent file asks for wins: the structure text of a SMILES carries none
+    let rules = Rules::parse_profile(rules, profile.or(st.profile.as_deref()))?;
     generate(&rules, &inp, &st.ion_params(hp)?)
 }
 
@@ -182,6 +195,8 @@ pub struct LinkParent<'a> {
     pub smiles: &'a str,
     pub structure: &'a str,
     pub rt: Option<f64>,
+    /// The set of reactions of the rule file the parent file asks for, "" for the one the rules call their own.
+    pub profile: &'a str,
 }
 
 /// What the proofs leave for the interpretation: the table with `tp/2`, the registry the search annotated, the parent as the interpretation reads it,
@@ -324,12 +339,12 @@ fn registry_params(
     let log = imported_block(text);
     let v = log.and_then(|_| parse(text.as_bytes()).ok());
     let same = |hp: &HypoParams| -> Option<Vec<Imported>> {
-        let own = registry_of(rules, p.formula, p.structure, hp, &[]).ok()?;
+        let own = registry_of(rules, p.formula, p.structure, set(p), hp, &[]).ok()?;
         let (Some(v), Some(log)) = (&v, log) else {
             return (own.to_json() == text).then(Vec::new);
         };
         let imported = imported_of(v, &ways(&own));
-        let with = registry_of(rules, p.formula, p.structure, hp, &imported).ok()?;
+        let with = registry_of(rules, p.formula, p.structure, set(p), hp, &imported).ok()?;
         (with.to_json_with(log) == text).then_some(imported)
     };
     [2u8, 3, 1, 4].into_iter().find_map(|max_steps| {

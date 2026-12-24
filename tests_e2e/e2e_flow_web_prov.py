@@ -149,6 +149,10 @@ FORMULA = """async csv => {
   for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
   return null;
 }"""
+# the rows the results page shows, by ID, for a table with products: the file of the page alone, without its dialog
+KEPT_ROWS = """async files => {
+  QTOOLS.guided ||= {}; await TPLAZY.load('flow-button-rows.js');
+  return [...QTOOLS.guided.rows.kept(files, true)].map(String); }"""
 # the fields of a record that differ by nature between the two runs: times, the memory peak, who ran it and whether the step was reused
 def diff(a, b, path=""):
     if isinstance(a, dict) and isinstance(b, dict):
@@ -281,12 +285,22 @@ try:
             assert lines["profile-rows"] < lines["profile"], lines
         step("the rows a blank shows are left out: the page writes the same view and the same CSV as flow batch", rows)
         step("MRM: the page writes the run folder of flow batch, and flow save takes it", lambda: presets("mrm"))
-        def molecule(g, tp):
+        def molecule(g, tp, *sets):
             q = opened(GROUPS["hr"][0]); tp = tp or q.evaluate(FORMULA, (run / "hr" / "g1" / "run" / "csv.csv").read_text())
             assert tp, "a row of the table that a formula fits"
-            cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / g, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--tp", tp)
-            presets(g, q, tp)
-        step("with a molecule: the record tells the TP steps as flow batch does", lambda: molecule("hr-tp", ""))
+            cli("flow", "batch", *[DEMO / f for f in GROUPS["hr"][0]], "--out", run / g, "--budget-mb", "192", "--json", "--lib", run / "lib.msp", "--tp", tp, *[x for s in sets for x in ("--set", s)])
+            presets(g, q, tp, sets); return q
+        def table(g, name): return [line.split(",") for line in (run / g / "g1" / "run" / name).read_text().splitlines()]
+        def products():
+            # the table with the products numbers its rows again (#7801): its CSV says what each row is
+            molecule("hr-tp", ""); head, *rows = table("hr-tp", "tpc.csv"); assert "parent" in [r[head.index("tp_status")] for r in rows], head
+        def product_rows():
+            head, *rows = table("hr-tp", "tpc.csv"); areas = sorted(max(float(v or 0) for h, v in zip(head, r) if h.endswith(":area")) for r in rows)
+            q = molecule("hr-tp-rows", "", f"flt.min_area={areas[len(areas) // 2]}"); files = [{"name": n, "text": (run / "hr-tp-rows" / "g1" / "run" / n).read_text()} for n in ("flt.json", "tpv.json")]
+            shown = q.evaluate(KEPT_ROWS, files); left = [r[0] for r in table("hr-tp-rows", "tpc.csv")[1:]]
+            assert sorted(shown) == sorted(left) and 0 < len(left) < len(rows), (len(shown), len(left), len(rows))
+        step("with a molecule: the record tells the TP steps as flow batch does", products)
+        step("with a molecule and a rule of Align: the page hides the rows its CSV leaves out", product_rows)
         step("with a molecule absent from the files: the record keeps the error of the step, as flow batch writes it", lambda: molecule("hr-absent", "C10H12N2O2"))
 
         b.close()

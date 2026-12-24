@@ -227,6 +227,8 @@ pub mod readerxic_par;
 pub mod rawprofile;
 pub mod rawprofile_fig;
 pub mod shape_gates;
+/// The points of a stored profile that are signal or beside it.
+pub mod signal_runs;
 mod rawxic_judge;
 pub mod rawxic_trace;
 pub mod rawxic_mdf;
@@ -304,6 +306,7 @@ pub mod cmdfuzzy;
 pub mod search_box;
 pub mod textread;
 pub mod jsonround;
+pub mod smallint;
 pub mod channels;
 pub mod channels_uv;
 pub mod routes;

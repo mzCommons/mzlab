@@ -110,7 +110,7 @@ def _pda(rng, total, rt_end=22.0):
     return t, y
 
 
-def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str = False, dad: bool = False) -> None:
+def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str = False, dad: bool = False, scale: float = 1.0) -> None:
     k = 0.035
     P = 2.0e7 * _exp(-k * t)
     comps = [  # (m/z observed, RT, sigma, amplitude)
@@ -132,7 +132,7 @@ def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str
             v = a * _g(rt, c, s) * rng.normal(1, 0.03)
             if v > 200:
                 mz.append(m + rng.normal(0, 0.03)); it.append(v)
-        o = np.argsort(mz); mz = np.array(mz)[o]; it = np.array(it)[o]
+        o = np.argsort(mz); mz = np.array(mz)[o]; it = np.array(it)[o] * scale
         specs.append(_spec(i, rt, mz, it, neg=neg)); tic.append(it.sum()); bpc.append(it.max())
     tp, yp = _pda(rng, _exp(-k * t))
     _write(path, specs, [_chrom(0, "TIC", rts, tic), _chrom(1, "BPC", rts, bpc), _chrom(2, "TWC", tp, yp)] + ([_pressure_chrom(3, "" if pressure in (True, "two") else pressure)] if pressure else []) + ([_pressure_chrom(4, "", "Column Pressure 2")] if pressure == "two" else []))

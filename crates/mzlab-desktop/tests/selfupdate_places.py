@@ -144,6 +144,12 @@ def site_with_click(tmp: Path) -> Path:
     return site
 
 
+def unasked(env: dict) -> None:
+    """After a start that ended badly macOS can ask at the next one whether to open the windows again, and the app waits for the answer for ever."""
+    for e in (env, None):
+        subprocess.run(["defaults", "write", e2e.IDENT, "ApplePersistenceIgnoreState", "-bool", "YES"], env=e, check=True, timeout=60)
+
+
 def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     """The last published version with the page of this build in it, as a user has after the update of the pages: the page finds the new version and downloads
     it, a click installs it, the new version opens and the settings and the last session are still there."""
@@ -157,7 +163,7 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     try:
         # the published version can end by itself at the start on a Mac, on an Intel one often (APP-MAC-ABORT, fixed since)
         if MAC:
-            app.unasked(env)
+            unasked(env)
         for _ in range(STARTS):
             code, tail = launch(app.program, [left.file], pages, timeout + 60)
             if report.exists():

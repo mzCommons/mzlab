@@ -14,7 +14,7 @@ import numpy as np
 
 from .explore import Session, sniff
 from .i18n import UserError, message
-from .peaks import mean_digits, merge_unit, pad_zeros, profile_peaks
+from .peaks import decimals, levels, means, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
 from .reader.profile import is_ei
 from .project import guess_conc, guess_sample
@@ -286,13 +286,13 @@ class App:
         item = self._item(k)
         item.run.activate()
         rt, y = item.total(kind, level, mz0, mz1, prec, filt)
-        return {"rt": rounded(rt, 4), "y": rounded(y, 1)}
+        return {"rt": rounded(rt, 4), "y": rounded(y, decimals(y))}
 
     def xic(self, ks: list[int], mz: float, tol: float, level: int) -> dict:
         out = []
         for k in ks:
             rt, y = self._item(k).xic(mz, tol, level)
-            out.append({"k": k, "rt": rounded(rt, 4), "y": rounded(y, 1)})
+            out.append({"k": k, "rt": rounded(rt, 4), "y": rounded(y, decimals(y))})
         return {"mz": mz, "tol": tol, "traces": out}
 
     def qaqc_ion(self, ks: list[int], roles: list[str], mz: float, rt: float, win: float, tol: float, unit: str = "da",
@@ -311,7 +311,7 @@ class App:
             item.run.activate()
             t = item._tbl(level)
             y = t.xic(mz, tol_da)
-            pk = qaqc.peak_in_window(rounded(t.rt, 4), rounded(y, 1), rt, win, lines[i] if lines else None, unit != "da")
+            pk = qaqc.peak_in_window(rounded(t.rt, 4), rounded(y, decimals(y)), rt, win, lines[i] if lines else None, unit != "da")
             if not pk:
                 rows.append(None)
                 continue
@@ -465,7 +465,7 @@ class App:
         return {"mode": item.spectrum_mode(level), "mz": np.asarray(mz, float), "y": np.asarray(y, float)}
 
     @staticmethod
-    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True, digits=lambda v: round(float(v), 1)) -> dict:
+    def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True, digits=levels) -> dict:
         """A spectrum for the front end. Centroids: the peaks (merged by unit window if asked). Profile: `mz`/`y` are the PEAKS (one per
         nominal mass, `peaks.profile_peaks`) and `pmz`/`py` the profile points, drawn as a line; labels, table, ruler and clicks use the peaks."""
         prof = item.profile(level, hr)
@@ -475,10 +475,10 @@ class App:
         if item.spectrum_mode(level) == "profile":
             pm, py = profile_peaks(mz, y)
             lm, ly = pad_zeros(mz, y, item._step(level))
-            return {"mode": "profile", "mz": r3(pm), "y": [digits(v) for v in py], "pmz": r3(lm), "py": [digits(v) for v in ly]}
+            return {"mode": "profile", "mz": r3(pm), "y": digits(py), "pmz": r3(lm), "py": digits(ly)}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
-        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": [digits(v) for v in y]}
+        return {"mode": item.spectrum_mode(level), "mz": r3(mz), "y": digits(y)}
 
     def nearest_scan(self, k: int, rt: float, filter: str | None = None, level: int = 1, precursor: float | None = None) -> dict:
         ans = self._item(k).nearest_scan(rt, level, precursor, filter)
@@ -521,9 +521,9 @@ class App:
         pt = item.ptol(level, precursor, hr)
         mz, y, n = item.spectrum(rt0, rt1, level, precursor, prec_tol=pt, bin_da=bin_da, bg=bg, hr=hr, filt=filt)
         if bg is not None:           # a difference is drawn as lines (up and down), never as a profile
-            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": [mean_digits(v) for v in y], "scans": n,
+            return {"mode": "centroid", "diff": True, "mz": [round(float(v), 4) for v in mz], "y": means(y), "scans": n,
                     **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
-        out = {**self._spec_json(item, level, mz, y, merge, hr, mean_digits), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
+        out = {**self._spec_json(item, level, mz, y, merge, hr, means), "scans": n, **item.window_scans(rt0, rt1, level, precursor, pt, filt)}
         if merge is None and out.get("n") and out["mode"] == "centroid" and not item.hr_on(level, hr):      # no scan of the level at all = the engine's fixed empty answer
             out["auto_merge"] = True                  # the engine's own choice, stated (the request did not say)
         return out
@@ -600,7 +600,7 @@ class App:
         _, inv = np.unique(np.rint(mz / item._step(level)).astype(np.int64), return_inverse=True)
         sy, n = np.bincount(inv, weights=y), np.bincount(inv)
         mz = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), np.bincount(inv, weights=mz) / np.maximum(n, 1))
-        return App._spec_json(item, level, mz, sy / len(sids), None, hr, *([mean_digits] if len(sids) > 1 else []))
+        return App._spec_json(item, level, mz, sy / len(sids), None, hr, *([means] if len(sids) > 1 else []))
 
     def msn_tree(self, k: int, formula: str | None = None, ppm: float = 5.0) -> dict:
         """Tree of the fragmentation paths of file k (MSn files; see chem/msntree.py)."""
