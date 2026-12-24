@@ -10,6 +10,7 @@ pub mod comparison;
 pub mod drawing;
 pub mod edit;
 pub mod filters;
+pub mod fukui_sites;
 pub mod json;
 pub mod ms2link;
 pub mod querychk;

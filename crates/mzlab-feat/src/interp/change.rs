@@ -10,7 +10,7 @@ use super::edit::{self, Candidate};
 use crate::finder_base::series::Hyp;
 use crate::hypo::parse_delta;
 use crate::table::{ROLE_ISOTOPE, ROLE_M};
-use crate::tp::{NetworkLink, ST_TP, VIA_MS2};
+use crate::tp::{NetworkLink, ST_TP, VIA_FORMULA, VIA_MS2};
 
 /// What is known of the change of a row (the fields of `RowInterp` with the same names).
 #[derive(Default)]
@@ -48,6 +48,13 @@ impl<'a> Changes<'a> {
     }
 
     pub fn row(&self, inp: &Inputs, hyps: &[&Hyp], row: usize) -> Change {
+        let list = by_score(inp, hyps, row);
+        if !list.is_empty() {
+            return Change {
+                list,
+                ..Change::default()
+            };
+        }
         let (list, on) = by_hypothesis(inp, hyps, row);
         let tp = &inp.table.tp;
         if !list.is_empty() || tp.status.get(row) != Some(&ST_TP) {
@@ -98,6 +105,27 @@ fn by_hypothesis(inp: &Inputs, hyps: &[&Hyp], row: usize) -> (Vec<Candidate>, Op
         .map(|k| (at(t.member_mz[k]), (t.member_mz[k], t.member_role[k])))
         .find(|(c, _)| !c.is_empty())
         .map_or((own, None), |(c, ion)| (c, Some(ion)))
+}
+
+/// The candidates of a product the score chose (`tp::score`), best first; a formula that is also the one of a hypothesis keeps its source.
+fn by_score(inp: &Inputs, hyps: &[&Hyp], row: usize) -> Vec<Candidate> {
+    let (t, shift) = (inp.table, inp.parent.mz - mass(&inp.parent.neutral));
+    if t.tp.via.get(row).is_none_or(|v| v & VIA_FORMULA == 0) {
+        return Vec::new();
+    }
+    let known = edit::candidates_with(t.mz[row], &inp.parent.neutral, hyps, inp.link.match_ppm);
+    let of = |formula: &str| {
+        if let Some(c) = known.iter().find(|c| c.neutral_formula == formula) {
+            return Some(c.clone());
+        }
+        let f = mzlab_core::elements::parse_formula(formula).ok()?;
+        Some(Candidate {
+            source: "formula",
+            ..edit::of_network(&f, &inp.parent.neutral, t.mz[row], shift)
+        })
+    };
+    let best = t.tp.fit_of(row).iter();
+    best.filter_map(|c| of(&c.neutral_formula)).collect()
 }
 
 /// `f` after the change `delta` of a rule; `None` when it takes atoms the formula does not have.
