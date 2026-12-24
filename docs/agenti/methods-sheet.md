@@ -25,7 +25,23 @@ at its byte cap, and a run already writes the record the workbook is made from. 
   second table: it gives every parameter its default and its unit. The CLI passes `flow::steps()`, the page
   the descriptor lists it ships. Without it the default, source and unit columns stay empty.
 
-## The seven sheets
+## The two sheets of the results
+A run that found transformation products gets them in front of the methods: whoever opens the workbook wants
+the products first. Engine `crates/mzlab-feat/src/methods/results.rs` (`result_sheets`), from the `tptab/1` of
+the run, the same bytes `table products` writes. No `tptab/1` (a run with no products, or a caller that has
+none) and there is no sheet: the workbook is the seven of the methods.
+1. **Products**: feature, m/z, RT, change, neutral and ion formula, mass error in ppm, status, kinship with the
+   parent, what explains the row, files with a peak, largest area and height, time of the maximum, that time
+   over the half-life of the parent, whether it is still rising at the last time, and the t0 and the blank. The
+   codes of the block `tp/2` are written as words (`product`, `formed, not explained`, `probable`,
+   `rule, MS2`), never as numbers.
+2. **Kinetics (areas)**: one row per feature and one column per treated time of the run, with the area the run
+   measured. The t0 is a control, not a time of the course, so it has no column.
+
+The structure of a product, its reactivity and its floor of aquatic toxicity are not here yet: the structure of
+a generated hypothesis is only its formula (#7768).
+
+## The seven sheets of the methods
 1. **Parameters**: step, step version, instance, algorithm, preset, parameter, file, value, unit, default,
    source, evidence. The source is `estimated from the data` when the step measured the value (the evidence
    is its proof) and `default` when the value is the one of the preset or of the descriptor. For any other
@@ -48,6 +64,13 @@ Numbers stay numbers in the sheet; a cell the run has nothing for stays empty, n
 ## Rules
 - The thresholds of the identification levels are parameters of `annot.level`, so they are already rows of
   the Parameters sheet; the Levels sheet counts rows and states nothing about them.
+- Every column of a prediction keeps the `_pred` suffix of the engine that made it, and a number of the run
+  stays the number of the run: the workbook rounds for the eye (six decimals on an m/z, three on a time) and
+  rounds nothing else.
+- The CLI finds the table of the products by the instance of the step `tp.link` in the record of the run
+  (`lnk.mzfeat` for the template of `flow recipe`); the page and the app are given the `tptab/1` they already
+  hold (`products.json` in the body of the route `flow/methods`, the fourth argument of the two `.wasm`
+  exports).
 - The workbook is the same bytes wherever it is written: the sheets are built once in Rust and the parts are
   stored by `zip::zip_stored` with a fixed date.
 - Tests: `crates/mzlab-feat/src/methods/sheets_tests.rs` (where each value comes from, the join with the
