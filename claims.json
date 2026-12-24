@@ -34,6 +34,7 @@
   },
   "LIB-WHATIS-ZOOM": {
     "branch": "claude/whatis-zoom",
+    "checkout": "3c8983f459784a26a87fb62fcbabce8a",
     "created": 1798071933,
     "expires": 1798082733,
     "lease": 10800,
