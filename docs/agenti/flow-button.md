@@ -53,6 +53,8 @@ A run on a molecule opens on its products, the parent first; the other signals a
 A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
 The results of SIRIUS and GNPS2 come in through Identify (`flow-button-programs.js`, [package](flow-package.md)).
 
+Export shows the parameters of the finished run as a table and saves its methods as a workbook (`flow-button-methods.js`, [methods](methods-sheet.md)). `whenOpen(id, job)` of the row of steps runs a job the first time a panel opens.
+
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 
 The engine supplies file facts, roles, exclusions, steps, values and keys.

@@ -43,6 +43,7 @@ mod feat_row;
 mod feat_untargeted;
 mod flow_batch;
 mod flow_live;
+mod flow_methods;
 mod flow_progress;
 mod flow_reuse;
 mod flow_run;
