@@ -59,6 +59,16 @@ fn step_ref(s: &str, instance: &str) -> Result<(String, u32)> {
     Ok((id.into(), v))
 }
 
+/// The texts of the array `key`.
+fn strs(v: &Value, key: &str) -> Vec<String> {
+    v.get(key)
+        .map(Value::arr)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|x| x.str().map(str::to_string))
+        .collect()
+}
+
 fn instance(v: &Value) -> Result<Instance> {
     let id = text(v, "id").ok_or_else(|| Error::new("err.flow.instance").with("field", "id"))?;
     if !instance_id_ok(&id) {
@@ -93,9 +103,16 @@ fn instance(v: &Value) -> Result<Instance> {
     };
     // an older version of the step (or its old parameter names) is read as the current one
     let mut version = version;
-    if let Some((v, p, _)) = super::migrate::migrate_params(&step, version, &params) {
-        (version, params) = (v, p);
+    let mut user: Vec<String> = strs(v, "user");
+    if let Some((new, p, _)) = super::migrate::migrate_params(&step, version, &params) {
+        for u in &mut user {
+            if let Some(name) = super::migrate::migrate_name(&step, version, u) {
+                *u = name;
+            }
+        }
+        (version, params) = (new, p);
     }
+    user.retain(|u| params.iter().any(|p| p.0 == *u));
     Ok(Instance {
         id,
         step,
@@ -105,18 +122,11 @@ fn instance(v: &Value) -> Result<Instance> {
         label: text(v, "label"),
         ins,
         params,
+        user,
     })
 }
 
 fn observed(v: &Value) -> Observed {
-    let strs = |k: &str| {
-        v.get(k)
-            .map(Value::arr)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|x| x.str().map(str::to_string))
-            .collect()
-    };
     let nums = |k: &str| -> Vec<f64> {
         v.get(k)
             .map(Value::arr)
@@ -126,7 +136,7 @@ fn observed(v: &Value) -> Observed {
             .collect()
     };
     Observed {
-        resolution: strs("resolution"),
+        resolution: strs(v, "resolution"),
         polarity: nums("polarity").iter().map(|x| *x as i8).collect(),
         ms_levels: nums("ms_levels").iter().map(|x| *x as u32).collect(),
     }

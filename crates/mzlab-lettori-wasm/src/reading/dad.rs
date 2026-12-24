@@ -1,8 +1,9 @@
-//! The optical (DAD / PDA) answers of the `sciex`, `shimadzu`, `waters` and `thermo` modules: the UV map, the spectrum in a window of time, the trace in a band of wavelengths, the proposed band, and the whole matrix
+//! The optical (DAD / PDA) answers of the `agilent`, `sciex`, `shimadzu`, `waters` and `thermo` modules: the UV map, the spectrum in a window of time, the trace in a band of wavelengths, the proposed band, and the whole matrix
 //! as bytes (`transport::encode_dad`). The engine's `ExternalReader` asks them; the module holds the matrix, the engine reads neither format. `null`: the sample has none.
 use super::session::Sessions;
 #[cfg(any(
     not(target_family = "wasm"),
+    feature = "agilent",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
@@ -32,6 +33,7 @@ impl Sessions {
     }
     #[cfg(any(
         not(target_family = "wasm"),
+        feature = "agilent",
         feature = "sciex",
         feature = "shimadzu",
         feature = "waters",
@@ -42,8 +44,9 @@ impl Sessions {
     }
 }
 
-/// The exports of the page: only the `sciex`, `shimadzu`, `waters` and `thermo` modules have a detector, the others keep them out.
+/// The exports of the page: only the `agilent`, `sciex`, `shimadzu`, `waters` and `thermo` modules have a detector, the others keep them out.
 #[cfg(any(
+    feature = "agilent",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
@@ -77,6 +80,7 @@ mod exports {
     }
 }
 #[cfg(any(
+    feature = "agilent",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",

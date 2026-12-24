@@ -24,7 +24,7 @@ pub struct Losses {
     pub headers: usize,
     /// Members of an archive or a folder (mzPeak) that are missing or whose bytes do not match their checksum: what was read may lack data or hold wrong values.
     pub members: usize,
-    /// Detectors of a Thermo `.raw` (UV, diode array, pressure) the file declares and does not give (`warn.raw.detectorLost`): the scans are read.
+    /// Detectors of a Thermo `.raw` or of an Agilent ChemStation run (UV, diode array, pressure) the file declares and does not give (`warn.raw.detectorLost`): the scans are read.
     pub detectors: usize,
     /// No scan of the file states a retention time (`warn.file.noTimes`): mzML does not require one, so the read is complete and the times are not shown.
     pub no_times: bool,

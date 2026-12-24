@@ -34,7 +34,7 @@ try:
             pg.keyboard.press("Tab"); wait_for_js(pg, "document.querySelector('#pal-l').innerText.includes('Copy m/z')")
             t = pg.inner_text("#pal-l"); assert "Copy as text line" in t and "Copy formula" in t, t
             pg.locator("#pal-l li[role=option]", has_text="Copy m/z").first.click(); wait_for_js(pg, "document.querySelector('#paletta').hidden")
-            v = clip(); assert re.fullmatch(r"\d+(\.\d+)?", v) and abs(float(v) - 179.035) < 0.6, v      # the example files are low resolution: the row shows 179
+            v = clip(""); assert re.fullmatch(r"\d+(\.\d+)?", v) and abs(float(v) - 179.035) < 0.6, v      # the example files are low resolution: the row shows 179
         import re
         step("Tab on an ion row shows its actions; «Copy m/z» puts the m/z in the clipboard", tab_actions)
         def line_and_back():

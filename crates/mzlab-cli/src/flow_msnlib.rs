@@ -55,7 +55,7 @@ pub fn library_step() -> Step {
         ..Step::core(
             "msn.library_export",
             "MSn tree as a library",
-            "Writes the spectra of the fragmentation graph as an MSP or MassBank library, one record per spectrum of the tree, with the proposed formula and the neutral loss of each explained peak. The formulas are candidates of the graph, not identifications.",
+            "Writes the spectra of the fragmentation graph as an MSP or MassBank library, one record per spectrum of the tree, with the proposed formula and the neutral loss of each explained peak.",
         )
     }
 }
@@ -82,7 +82,7 @@ pub fn table_step() -> Step {
         ..Step::core(
             "msn.table_export",
             "MSn graph as a table",
-            "Writes the fragmentation graph as CSV: its ions with the proposed sub-formulas, its modifications (neutral losses between ions) or its peaks. The formulas are candidates of the graph, not identifications.",
+            "Writes the fragmentation graph as CSV: its ions with the proposed sub-formulas, its modifications (neutral losses between ions) or its peaks.",
         )
     }
 }

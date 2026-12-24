@@ -163,6 +163,8 @@ function defaultLayoutTab(/** @type {string} */ t) {
     // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
     let tries = 0;
     const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h), tiled = { plots, h: initial };
+    // a layout whose plots are all closed is let go: the list held every panel of a long session
+    for (const g of TILED.splice(0)) if (g.plots.some(p => E.panels.includes(p))) TILED.push(g);
     TILED.push(tiled);
     const fix = () => {
       // the student already resized them

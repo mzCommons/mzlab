@@ -8,7 +8,7 @@ async function toWorld(/** @type {boolean} */ hr, /** @type {{ sent: Set<string>
     loading(true);
     try {
       // the panels of the closed world point at its files: they go first (no late draw asks for a file that is gone)
-      if (E.panels.length) closeAllPanels();
+      uiSave(true); if (E.panels.length) closeAllPanels(true);      // the work of this world is saved as it stands, and comes back with it
       await post("api/new", {});      // closes the open files, the uploaded ones stay
       sent.clear();
       const fs = ST.files.filter((/** @type {FileRiga} */ f) => f.kind in GORD);

@@ -1,0 +1,1 @@
+| Agilent ChemStation detectors: UV spectra (`dad1.uv`) and traces (`.ch`: DAD, FID) of a `.D`, byte layouts and what is not read (`crates/mzlab-core/src/agilent/detector.rs`) | `docs/agenti/agilent-detectors.md` |

@@ -128,6 +128,7 @@
     "../../mzlab/web/conv-dad.js",
     "../../mzlab/web/libreria-copia.js",
     "../../mzlab/web/libreria-struttura.js",
+    "../../mzlab/web/solubility-check.js",
     "../../mzlab/web/libreria-review.js",
     "../../mzlab/web/libreria-revisione.js",
     "../../mzlab/web/libreria-registro.js",

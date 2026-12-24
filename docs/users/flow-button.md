@@ -21,20 +21,25 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
    Open **Export** to save the batch report and the outputs before you select New run. **Save the table (CSV)** gives the table for a spreadsheet. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    The signals found in two or more files come first, the strongest on top.
-   **Trend** is a small curve of the areas over the time of the samples, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
+   **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
    After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
    **With a name** shows only the signals that Flow could name.
-   Select a signal to inspect its stable key, alternatives and file states. Show more adds up to 100 rows.
+   Show more adds up to 100 rows.
 
-## The signal behind a row
+## The page of a compound
 
-Open a row to see what its numbers and its name rest on.
+Select a name to open its page. **Results** or Escape goes back, the arrows go to the next one. The page shows only what the data have:
 
-- **XIC** draws the signal in every file on one scale. The shaded band is the integrated peak and the dashed line its apex. Blanks are dashed and grey, so you can compare them with the samples.
-- **MS2** is the spectrum that Flow searched in the library. A row without one says so.
-- **MS2 against the library** replaces it when the run had a library: your spectrum above, the library spectrum below, the shared peaks in colour. Choose another candidate to see how well it fits.
+- the m/z, the retention time and, for a product, its difference from the molecule and the reaction;
+- **Chromatogram**: the signal in every sample on one scale, with the integrated peak shaded;
+- **MS²**: the spectrum against the one of the molecule, or against the library, with the shared peaks in colour;
+- **Where it changed**: the part of the molecule that the MS² points at (high resolution only);
+- **Area over time**, **Areas** and **Isotopes** of the formula, measured and expected;
+- other formulas, other ions, retention time and known molecules, closed until you select them.
 
-The drawings come from the indexes of your files. If they are missing, the row names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
+The small buttons copy a value, the table or a figure. **Copy** takes the facts of the compound. **Open in Data** shows the XIC of every file.
+
+The drawings come from the indexes of your files. If they are missing, the page names the files to open in Data. A result that you open again does not carry the library: run Flow again to see the library spectrum. A row of an MRM run is a transition, and its chromatogram is in Data.
 
 Before you start, each file says whether it has MS2 spectra. A library search needs them.
 
@@ -43,13 +48,13 @@ Before you start, each file says whether it has MS2 spectra. A library search ne
 Select Advanced to open the canvas. It fills the window and shows the plan of the page. Add steps, change every setting and save the plan there. If the files make more than one group, choose the group next to **Back to Flow**.
 
 Select **Open…** at the top of the page to use a saved plan again. If its files are open, Flow runs that plan. If other files are open, Flow takes its settings for them and names the steps it could not use.
-The canvas has the five columns of the page. Select a card to see and change its settings on the right. Use Add step under a column to add a step there. Templates, the list of steps and the command for the terminal are under More. Undo gives back what the canvas had before.
+The canvas has the five columns of the page. Select a card to see and change its settings on the right. Use Add step under a column to tick the steps you want, or Select all, and add them together. A grey step says what it needs. Templates, the list of steps and the command for the terminal are under More. Undo gives back what the canvas had before.
 Select **Back to Flow** to return. A changed value becomes a setting of the page. A larger change, such as a new step or another sample list, makes a **custom plan** for that group: Start runs it as you built it, and the settings of the page do not change it. **Use the automatic plan** drops it.
 Files are chosen on the page. A file that the custom plan does not read is left out and named. With some added steps, a run in the browser has no complete record and cannot be saved as one file. Its single outputs can.
 
 ## Limits
 
-The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. Unit-resolution files give proposals only, saved as a file of their own.
+The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. For unit-resolution files the proposed products are saved in a separate file. Different compounds can have the same m/z there: confirm a product with its MS2 spectrum or a standard.
 
 The table shows the largest area of each signal among the files. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
 

@@ -41,6 +41,18 @@ def test_the_state_of_a_row_follows_the_phase():
     assert run("['read','scans','chrom','x',undefined].map(n.rowState)") == ["nread", "nscan", "nchrom", "index", "index"]
 
 
+def test_a_format_of_one_sample_is_listed_from_its_first_bytes():
+    page = (WEB / "rust-nativo-pagina.js").as_uri()
+    code = """import(%r).then(async({makeNativo})=>{const asked=[],read=[],f=(name,text)=>[{name,blob:{size:text.length,slice:(a,b)=>{read.push(b-a);return new Blob([text.slice(a,b)])}}}];
+      const rb=makeNativo({rpc:async m=>{asked.push(m.members[0].name);return{info:'{"samples":[]}'}},base:n=>n,current:()=>null,abort(){}}),out=[];
+      for(const m of [f('d/a.b.mzXML','<?xml?><mzXML>'),f('b.MZDATA','<mzData version="1.05">'),f('c.mzXML','no xml'),f('d.mzXML','x'.repeat(5000)+'<mzXML>'),f('e.lcd','<mzXML>')])out.push(await rb.nativeSamples(m));
+      console.log(JSON.stringify([out,asked,read]))})""" % page
+    out, asked, read = json.loads(subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout)
+    assert out == [{"samples": [{"id": 1, "name": "a.b"}]}, {"samples": [{"id": 1, "name": "b"}]}] + [{"samples": []}] * 3
+    # the others go to the engine, which tells why it cannot read them
+    assert asked == ["c.mzXML", "d.mzXML", "e.lcd"] and read == [4096] * 4
+
+
 def test_only_a_plain_numpress_mzml_becomes_a_native_sample_and_the_order_is_kept():
     r = run("""(async()=>{
       const flagged=n.sample('n.mzML','k',[{name:'n.mzML',blob:new Blob(['x'])}],0,1,false),

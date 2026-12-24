@@ -54,6 +54,33 @@ assert.strictEqual(ext.earlyTic("agilent"), null, "a module not loaded has no ea
 globalThis.fakeMode = "trap";
 assert.throws(() => ext.earlyTic("thermo")(raw, sizes, rd), WebAssembly.RuntimeError);
 assert.deepStrictEqual(ext.loaded(), [], "a trap in early_tic drops the module too");
+// a `.raw` opened ahead of the engine (`ahead`): its opening and its header are not done twice, the reads pass to the reader of the engine, and only the same bytes (SHA-1) take it
+{
+  globalThis.fakeMode = "ok"; await ext.prepara(raw, [{ name: "a.raw", size: 1, sha1: "aa" }]);
+  const log = globalThis.fakeLog, mine = () => Uint8Array.of(1), engine = () => Uint8Array.of(2);
+  log.length = 0;
+  ext.ahead(raw, sizes, ["aa"], mine, 0);
+  assert.deepStrictEqual(log, ["open aa", "header"]);
+  const s = open(raw, sizes, engine);
+  assert.strictEqual(s.file_header(0), "whole 1", "the header read ahead");
+  assert.strictEqual(s.method(0), "method 2", "from now on the engine's reader, `into` too");
+  assert.deepStrictEqual(log, ["open aa", "header"]);
+  assert.strictEqual(s.file_header(1), "whole 2", "another sample is read");
+  s.close();
+  assert.strictEqual(open(raw, sizes, engine).file_header(0), "whole 2", "taken once: the next opening is its own");
+  log.length = 0;
+  const back = ext.ahead(raw, sizes, ["aa"], mine, 0); back(); back();
+  assert.deepStrictEqual(log, ["open aa", "header", "close"], "given back when the index did not come");
+  ext.ahead(raw, sizes, ["bb"], mine, 0);
+  assert.strictEqual(open(raw, sizes, engine).file_header(0), "whole 2", "other bytes under the same name and size");
+  ext.ahead(raw, sizes, [""], mine, 0); assert.strictEqual(log.filter(x => x === "open ").length, 0, "no SHA-1: nothing is opened ahead");
+  globalThis.fakeMode = "trap"; ext.ahead(raw, sizes, ["cc"], mine, 0);
+  assert.deepStrictEqual(ext.loaded(), [], "a trap ahead drops the module and is not thrown: the engine opens the file itself");
+  globalThis.fakeMode = "ok"; await ext.prepara(raw); assert.strictEqual(open(raw, sizes, engine).method(0), "method 2");
+  // the index builder asks the header of the scan table, which costs a fraction of the whole
+  let build = null; const table = createEsterno(o => { build = o; }, true); await table.prepara(raw, [{ name: "a.raw", size: 1, sha1: "aa" }]);
+  assert.strictEqual(build(raw, sizes, engine).file_header(0), "table 2");
+}
 // a SCIEX pair (lettore-esterno.js): the engine has no .wiff reader, every pair opens on the module with the part the engine asks
 const pair = ["v.wiff", "v.wiff.scan"], two = Float64Array.from([1, 1]);
 globalThis.fakeMode = "ok";
