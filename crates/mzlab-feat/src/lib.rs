@@ -83,8 +83,6 @@ mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
 #[cfg(feature = "attributio")]
-pub mod flow_hazard;
-#[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
 pub mod flow_rtpredict;

@@ -1,10 +1,8 @@
 // Ported from Attributio diagnostics/publication_table.py.
-//! The flags, the hazard cells and the sort metadata of a row of the publication table.
+//! The flags and the sort metadata of a row of the publication table.
 
-use super::publication_ev::*;
 use super::publication_ids::PFeat;
 use super::publication_text::*;
-use crate::attributio::frame::Cell;
 use crate::attributio::rt_logp::Z_FLAG;
 use std::collections::BTreeSet;
 
@@ -164,26 +162,4 @@ pub(super) fn is_isomer_name(name: &str) -> bool {
     let tail = &name[i + 12..];
     tail.strip_suffix(" min")
         .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.'))
-}
-
-/// The hazard columns of a compound that no registry knows: the fixed record with its caveats.
-pub(super) fn hazard_cells(name: &str, lv: i32) -> Vec<Cell> {
-    let mut caveats: Vec<&str> = Vec::new();
-    if is_isomer_name(name) {
-        caveats.push("RT isomer: hazard of the named structure, the peak may be another isomer");
-    }
-    if lv == 3 {
-        caveats.push("Level 3: hazard of the CSI:FingerID candidate structure");
-    }
-    caveats.push("no structure in the registry");
-    vec![
-        text("Not assessable"),
-        text("not assessable"),
-        text(""),
-        text("Not assessable"),
-        text("not assessable"),
-        text(""),
-        text(caveats.join("; ")),
-        text(""),
-    ]
 }
