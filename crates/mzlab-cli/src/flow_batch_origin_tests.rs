@@ -48,7 +48,7 @@ fn one_set_on_an_automatic_plan_is_the_only_value_of_the_user() {
     let steps = report.get("steps").unwrap().arr();
     let mut user = Vec::new();
     for s in steps {
-        let id = s.get("name").or(s.get("id")).and_then(Value::str).unwrap();
+        let id = s.get("instance").and_then(Value::str).unwrap();
         for p in s.get("params").map_or(&[][..], Value::arr) {
             let origin = p.get("origin").and_then(Value::str);
             let measured = p.get("state").and_then(Value::str) == Some("estimated");
