@@ -135,7 +135,7 @@ try:
                 wait_for_js(pg, "document.querySelectorAll('.iep:not([hidden])').length>=0")
                 pb = pg.evaluate("(()=>{const b=document.querySelector('.pnl.mrm').getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})()")
                 for hd in pg.locator(".iep:not([hidden])").all():
-                    b = hd.bounding_box(); assert b["x"] >= pb[0] - 1 and b["x"] + b["width"] <= pb[2] + 1 and b["height"] >= 24, (name, b, pb)
+                    b = hd.bounding_box(); assert b["x"] >= pb[0] - 1 and b["x"] + b["width"] <= pb[2] + 1 and b["height"] > 23.99, (name, b, pb)   # Firefox gives 23.99997 for a 24 px box
             step(f"{name}: any end handle shown stays in the panel and is at least 24 px", handles)
             def undo():
                 pg.evaluate("HISTORY.undo()"); assert pg.evaluate(f"{M}.ints.length") == 0
