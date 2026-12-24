@@ -81,6 +81,7 @@
   },
   "SW-REVALIDATE-304": {
     "branch": "claude/sw-304-1798078500",
+    "checkout": "8a723c09b4174d54b8cab9964f621241",
     "created": 1798078540,
     "expires": 1798092940,
     "lease": 14400,
