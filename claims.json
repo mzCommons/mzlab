@@ -37,6 +37,7 @@
   },
   "OPEN-AHEAD-ALL": {
     "branch": "claude/open-ahead-all",
+    "checkout": "3dffb2f74daf430b8e89c76c162156d0",
     "created": 1798122110,
     "expires": 1798150910,
     "lease": 28800,
