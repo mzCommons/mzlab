@@ -14,23 +14,6 @@
     ],
     "seen": 1798119302
   },
-  "LONG-TRACE-AREA": {
-    "branch": "claude/project-thread-mfu1xr",
-    "checkout": "229394acce8f4d69bbe22add065a065b",
-    "created": 1798118305,
-    "expires": 1798147105,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peakq_auto.rs",
-      "crates/mzlab-core/src/peakq_auto_test.rs",
-      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
-      "crates/mzlab-core/tests/long_trace_areas.rs",
-      "crates/mzlab-picchi/src/signal.rs",
-      "docs/agenti/data-integration.md"
-    ],
-    "seen": 1798118305
-  },
   "OPEN-TRACES-ONCE": {
     "branch": "claude/open-traces-once",
     "checkout": "3dffb2f74daf430b8e89c76c162156d0",
