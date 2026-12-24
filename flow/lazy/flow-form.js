@@ -64,7 +64,7 @@
       // a value the program measures in the files when the plan runs: the field is empty, because the default is not the value of the run
       const measured = p["x-estimate"] && !explicit && !(name in named), cur = explicit ? inst.params[name] : measured ? null : defaults[name];
       const set = (/** @type {any} */ v) => {
-        if (p["x-estimate"] && v != null) inst.params = { ...inst.params, [name]: v };   // also when it equals the default: left out, it would be measured
+        if (p["x-estimate"] && v != null) { inst.params = { ...inst.params, [name]: v }; F.byUser(inst, name); }   // also when it equals the default: left out, it would be measured
         else F.setParam(inst, step, name, v);
         done();
       };

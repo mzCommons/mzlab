@@ -175,3 +175,24 @@ fn inputs_that_differ_only_in_case_have_distinct_file_roots() {
     assert!(!roots[0].eq_ignore_ascii_case(&roots[1]), "{roots:?}");
     assert_eq!(roots[2], "y");
 }
+
+#[test]
+fn the_values_a_person_gave_are_named_and_kept() {
+    let plan = |user: &str| {
+        format!(
+            r#"{{"format":"mzflow/2","inputs":[],"steps":[{{"id":"graph","step":"graph.make@1","params":{{"ppm":7,"name":"x"}},"user":{user}}}]}}"#
+        )
+    };
+    let read = |user: &str| parse(plan(user).as_bytes());
+    // a name with no value in the plan is dropped; the written order is the alphabetical one
+    let p = read(r#"["ppm","gone","name"]"#).unwrap();
+    let text = super::super::plan_json(&p);
+    assert!(text.contains(r#""user":["name","ppm"]"#), "{text}");
+    assert_eq!(
+        super::super::plan_json(&parse(text.as_bytes()).unwrap()),
+        text
+    );
+    assert!(!super::super::plan_json(&read("[]").unwrap()).contains("user"));
+    assert_eq!(read(r#""ppm""#).unwrap_err().key, "err.flow.shape");
+    assert_eq!(read("[1]").unwrap_err().key, "err.flow.shape");
+}
