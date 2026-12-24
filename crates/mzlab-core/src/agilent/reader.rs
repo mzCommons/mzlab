@@ -89,6 +89,7 @@ impl AgilentReader {
             d,
             peak,
             peak_len,
+            peak_sha1: None,
             profile,
             ims,
             scans,
@@ -287,6 +288,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
+    let peak_sha1 = peak_at.and_then(|i| fs.members[i].sha1.take());
     let profile = Second::take(&mut fs, data_file);
     let others = small::others(&small);
     let signals = signals::found(&small);
@@ -325,14 +327,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     limits.ok_entries(d.records.len() as u64)?;
     let peak =
         peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
-    Ok(Box::new(AgilentReader::new(
-        d,
-        peak,
-        peak_at.unwrap_or(0) as u16,
-        peak_len,
-        profile,
-        ims,
-    )))
+    let mut l = AgilentReader::new(d, peak, peak_at.unwrap_or(0) as u16, peak_len, profile, ims);
+    l.peak_sha1 = peak_sha1;
+    Ok(Box::new(l))
 }
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -350,6 +347,8 @@ pub struct AgilentReader {
     d: AgilentD,
     peak: Option<Box<dyn ReadAt>>,
     peak_len: u64,
+    /// SHA-1 of the file of `peak` when the caller has it (`Member::sha1`).
+    peak_sha1: Option<String>,
     /// The file of the profile scans when `peak` holds only the others.
     profile: Option<Second>,
     /// The frames of an ion-mobility run: `peak` holds their points.
@@ -393,6 +392,23 @@ impl Reader for AgilentReader {
         Ok(self.d.spectrum_of(k, &r, mz, it))
     }
 
+    // the points of a scan come from its record and its block alone, whatever was read before; the frames of an ion-mobility run and the points of
+    // `data.ms`, all in memory, stay with the one reader (no room is found for another)
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_cache_bytes(&self) -> usize {
+        if self.ims.is_some() || self.d.inline.is_some() {
+            return usize::MAX;
+        }
+        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8;
+        self.d.records.len().saturating_mul(record)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> {
+        let (_, r) = self.record(k).ok()?;
+        (r.points as usize <= limit).then(|| self.scan(c, k).ok())?
+    }
+
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
         Ok(header_fields(&self.d, self.record(k)?.1))
@@ -433,11 +449,17 @@ impl Reader for AgilentReader {
         self.one(c)?;
         self.srm()?;
         let sha = match (&mut self.peak, self.d.inline.is_some()) {
+            (Some(_), false) if self.peak_sha1.is_some() => {
+                self.peak_sha1.clone().unwrap_or_default()
+            }
             (Some(p), false) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
             _ => String::new(),
         };
         let profile = match &mut self.profile {
-            Some(p) => sha1_of(&mut Windowed::new(&mut p.data, p.len), p.len)?,
+            Some(p) => match &p.sha1 {
+                Some(known) => known.clone(),
+                None => sha1_of(&mut Windowed::new(&mut p.data, p.len), p.len)?,
+            },
             None => String::new(),
         };
         Ok(Some(self.d.header(&sha, &profile)))

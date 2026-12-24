@@ -162,7 +162,13 @@ impl Batch {
         let done = rows.iter().filter(|f| f.state == "done").count();
         o.raw("{\"file\":").str(&t);
         o.raw(",\"files\":").int(done as i64).raw(",\"csv\":");
-        match there(&["export.table_csv"], "csv") {
+        // the last one that was written: the table of the products, or the plain one when `tp.link` could not run
+        let g = &self.auto.groups[k];
+        let exports = g.plan.steps.iter().rev();
+        let mut csv = exports
+            .filter(|s| s.step == "export.table_csv")
+            .map(|s| format!("{}/run/{}.csv", g.id, s.id));
+        match csv.find(|p| exists(p)) {
             Some(c) => o.str(&c),
             None => o.raw("null"),
         };

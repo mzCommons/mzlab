@@ -72,20 +72,17 @@ try:
 
         def apply_undo():
             S = "(() => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; return n.__flow; })()"
-            if pg.locator("#flx-facts-props button[aria-label^='Apply']").count() == 0:
-                # an empty plan: a step the proposals name, added as the user would
-                pg.evaluate(f"() => {{ const S = {S}; FLOW.addStep(S.plan, S.reg, 'features.detect'); S.refresh(null); }}")
-                pg.click("#flx-facts button:is([title='Read open files again'],[data-tip='Read open files again'])")
-                pg.wait_for_selector("#flx-facts-props button[aria-label^='Apply']", timeout=30000)
-            # a proposal equal to the value of the plan changes nothing («Already set.»): the first one that changes it is one entry of Undo
-            tried = []
-            while pg.locator("#flx-facts-props button[aria-label^='Apply']").count():
-                before = pg.evaluate(f"() => {{ const S = {S}; return [S.history.length, JSON.stringify(S.plan)]; }}")
-                btn = pg.locator("#flx-facts-props button[aria-label^='Apply']").first
-                tried.append(btn.get_attribute("aria-label")); btn.click()
-                after = pg.evaluate(f"() => {{ const S = {S}; return [S.history.length, JSON.stringify(S.plan)]; }}")
-                if after[1] != before[1]: break
-            assert after[0] == before[0] + 1 and after[1] != before[1], (tried, before[0], after[0])
+            # the canvas takes the plan the page makes for the open files; its first group (MRM) has no step the proposals name: one is added as the user would, with a value of the user
+            wait_for_js(pg, f"{S}.plan.inputs.some(i => i.type === 'samples')", 60000)
+            pg.evaluate(f"""() => {{ const S = {S}, i = S.plan.steps.find(s => s.step.startsWith('features.detect@')) || FLOW.addStep(S.plan, S.reg, 'features.detect');
+              FLOW.setParam(i, S.reg.byId.get('features.detect'), 'max_gap', 4); S.refresh(null); }}""")
+            pg.click("#flx-facts button:is([title='Read open files again'],[data-tip='Read open files again'])")
+            card = pg.locator(".flx-facts-prop[aria-label*='features.detect'][aria-label*='max_gap = ']"); expect(card).to_have_count(1, timeout=30000)
+            want = float(card.get_attribute("aria-label").split(" = ")[1])
+            state = f"() => {{ const S = {S}, i = S.plan.steps.find(s => s.step.startsWith('features.detect@')); return [S.history.length, JSON.stringify(S.plan), i.params?.max_gap ?? FLOW.defaults(i, S.reg.byId.get('features.detect')).max_gap]; }}"
+            before = pg.evaluate(state); assert before[2] == 4 != want, (before, want)
+            card.get_by_role("button", name="Apply").click(); after = pg.evaluate(state)
+            assert after[0] == before[0] + 1 and after[2] == want, (want, before, after); expect(card).to_contain_text("Applied (Undo restores it).")
             pg.evaluate(f"() => {S}.undo()")
             assert pg.evaluate(f"() => JSON.stringify({S}.plan)") == before[1], "Undo gives the plan back"
             if pg.locator("#flx-facts-props button[aria-label^='Discard']").count():
@@ -169,8 +166,9 @@ try:
             # with a blank in the sample list the view opens with «Not in blank» on: a row that filter hides is shown all the same
             hidden = q.evaluate("""async () => { let n = document.querySelector('#flx-root'); while (n && !n.__flow) n = n.parentElement; const S = n.__flow, item = S.results.gap[0];
               const names = FEATMAP.names, ids = FEATMAP.rows().map(r => r.id);
-              S.plan.inputs.push({ name: 'list', sha256: '', type: 'samples' });
-              S.samples = { ...S.samples, list: { schema: 'samples/1', samples: names.map((file, i) => ({ file, kind: i ? 'sample' : 'blank', injection_order: i + 1, replicate: 1, series: '', matrix: '', time_unit: 'min' })) } };
+              // the page's own list when the canvas already took the plan of the page: a plan has one
+              if (!S.plan.inputs.some(i => i.type === 'samples')) S.plan.inputs.push({ name: 'list', sha256: '', type: 'samples' });
+              S.samples = { ...S.samples, [S.plan.inputs.find(i => i.type === 'samples').name]: { schema: 'samples/1', samples: names.map((file, i) => ({ file, kind: i ? 'sample' : 'blank', injection_order: i + 1, replicate: 1, series: '', matrix: '', time_unit: 'min' })) } };
               await FLOW.openResult(item);
               while (!/of [1-9]/.test(document.querySelector('.flx-res #ft-n').textContent)) await new Promise(r => setTimeout(r, 20));
               return [document.querySelector('.flx-res [data-fc=blank]').getAttribute('aria-pressed'), ids.filter(id => !FEATMAP.rows().some(r => r.id === id))]; }""")

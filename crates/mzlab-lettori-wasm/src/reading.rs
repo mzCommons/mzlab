@@ -282,7 +282,13 @@ pub fn open(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<u32, 
 }
 /// `open` with the SHA-1 of each member when the page took it while copying the file (empty text: unknown): the header of the mzML uses it instead of
 /// reading the file again.
-#[cfg(any(feature = "thermo", feature = "aperti"))]
+#[cfg(any(
+    feature = "thermo",
+    feature = "aperti",
+    feature = "agilent",
+    feature = "waters",
+    feature = "bruker"
+))]
 #[wasm_bindgen]
 pub fn open_with_sha1(
     names: js_sys::Array,

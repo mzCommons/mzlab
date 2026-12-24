@@ -6,6 +6,8 @@ use super::*;
 pub(super) struct Second {
     pub member: u16,
     pub len: u64,
+    /// Its SHA-1 when the caller has it (`Member::sha1`).
+    pub sha1: Option<String>,
     pub data: Box<dyn ReadAt>,
 }
 
@@ -16,6 +18,7 @@ impl Second {
         Some(Second {
             member: i as u16,
             len: fs.members[i].dim,
+            sha1: fs.members[i].sha1.take(),
             data: std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())),
         })
     }

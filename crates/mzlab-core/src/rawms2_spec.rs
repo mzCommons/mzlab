@@ -107,7 +107,8 @@ fn spectrum_rows(
             }
             let mut o = Out::default();
             o.raw("{\"bin\":").int(k).raw(",\"mz\":").num(mz);
-            o.raw(",\"mean\":").num(round(s / n, 3));
+            o.raw(",\"mean\":")
+                .num(crate::smallint::rounded_mean(s / n));
             o.raw(",\"share\":").num(round(100.0 * s / n / base, 2));
             o.raw(",\"loss_da\":")
                 .opt((!dia).then_some(loss))
@@ -139,7 +140,7 @@ fn spectrum_summary(ask: &Ask, n_scans: usize, cells: &[(i64, f64)], losses: &[&
             .raw("{\"mz\":")
             .num(ask.bin.centre(k))
             .raw(",\"mean\":")
-            .num(round(v / n_scans.max(1) as f64, 3))
+            .num(crate::smallint::rounded_mean(v / n_scans.max(1) as f64))
             .raw("}"),
         None => s.raw("null"),
     };

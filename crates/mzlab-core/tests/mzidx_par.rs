@@ -105,14 +105,10 @@ fn a_worker_whose_reader_does_not_open_leaves_its_scans_to_the_caller() {
 }
 
 #[test]
-fn only_the_thermo_raw_and_four_threads_or_more_take_the_threads() {
+fn only_the_thermo_raw_the_agilent_d_and_four_threads_or_more_take_the_threads() {
     assert!(mzidx_par::decodes_alone(Format::ThermoRaw));
-    for f in [
-        Format::SciexWiff,
-        Format::SciexDam,
-        Format::AgilentD,
-        Format::Mzml,
-    ] {
+    assert!(mzidx_par::decodes_alone(Format::AgilentD));
+    for f in [Format::SciexWiff, Format::SciexDam, Format::Mzml] {
         assert!(!mzidx_par::decodes_alone(f), "{f:?}");
     }
     assert_eq!(

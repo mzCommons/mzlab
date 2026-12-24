@@ -47,6 +47,7 @@ fn interp(row: usize, neutral: &str, vs: Option<VsParent>) -> RowInterp {
             ppm: 0.4,
             source: "rule",
             provenance: String::new(),
+            smiles: String::new(),
         }],
         on: None,
         from: None,

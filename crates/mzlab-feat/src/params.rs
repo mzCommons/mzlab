@@ -7,7 +7,8 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 
 use crate::axis::{da, estimate_defect, half, MassAxis, LR_TOL};
-use crate::histbin::Edges;
+pub use crate::histbin::{Hist, BIN};
+use crate::histbin::{BINS, LO};
 use crate::params_drift::anchors_json;
 pub use crate::params_unit::{
     da_from_offsets, dead_time, DA_MAX, DA_MIN, RT_FACTOR, RT_TOL_MAX, RT_TOL_MIN,
@@ -17,50 +18,11 @@ use crate::table::FileFeatures;
 use crate::trace::Params;
 use crate::trace_base::filled;
 
-/// Width of a bin of the histograms, in decades.
-pub const BIN: f64 = 0.1;
-/// Lowest edge of the histograms: log10 of the intensity (1 count).
-const LO: f64 = 0.0;
-/// Number of bins (10 decades).
-const BINS: usize = 100;
 /// Traces used for the tolerance and the width: the strongest ones, at most.
 const STRONG: usize = 80;
 /// Tolerance bounds, ppm.
 const PPM_MIN: f64 = 1.0;
 const PPM_MAX: f64 = 20.0;
-/// Histogram of log10 values in bins of `BIN` decades from `LO`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Hist {
-    pub counts: Vec<u64>,
-}
-
-impl Hist {
-    pub fn new() -> Hist {
-        Hist {
-            // fixed size: BINS histogram counters
-            counts: vec![0; BINS],
-        }
-    }
-    /// Counts `v` (> 0); values outside the range go in the first or last bin.
-    pub fn add(&mut self, v: f64) {
-        if v > 0.0 {
-            // the bin of `floor((log10(v) - LO) / BIN)`, found among the edges (a logarithm per peak was most of the estimate)
-            static EDGES: std::sync::OnceLock<Edges> = std::sync::OnceLock::new();
-            let e = EDGES.get_or_init(|| Edges::new(LO, BIN, BINS));
-            self.counts[e.bin(v)] += 1;
-        }
-    }
-    /// Intensity at the lower edge of bin `i`.
-    pub fn edge(i: usize) -> f64 {
-        libm::pow(10.0, LO + i as f64 * BIN)
-    }
-}
-
-impl Default for Hist {
-    fn default() -> Self {
-        Hist::new()
-    }
-}
 
 /// Noise floor and what it comes from.
 #[derive(Debug, Clone, PartialEq)]
@@ -125,8 +87,8 @@ pub fn noise_from_hist(h: &Hist) -> Option<Noise> {
     }
     let at = LO + (mode as f64 + 0.5 + off) * BIN;
     Some(Noise {
-        floor: libm::pow(10.0, at + FLOOR_SIGMAS * sigma),
-        mode: libm::pow(10.0, at),
+        floor: libm::pow(10.0, at + FLOOR_SIGMAS * sigma) / h.scale,
+        mode: libm::pow(10.0, at) / h.scale,
         sigma,
     })
 }
@@ -203,9 +165,18 @@ pub struct Estimate {
 const SAMPLE_PEAKS: u64 = 4 << 20;
 const PIECE: u64 = 1 << 16;
 
+/// The highest intensity of a section.
+pub(crate) fn section_top<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<f64> {
+    let top = &index.arrays(si)?.bp_inten;
+    Ok(top
+        .iter()
+        .filter(|v| v.is_finite())
+        .fold(0.0, |m, v| v.max(m)))
+}
+
 /// Histogram of the intensities of the peaks of the MS1 section; a file with more than `SAMPLE_PEAKS` peaks is read in pieces at even distances.
 pub fn intensity_hist<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Hist> {
-    let mut h = Hist::new();
+    let mut h = Hist::up_to(section_top(index, si)?);
     let n = index.sections[si].n_peaks;
     // the m/z are not needed: `each_inten` does not read them
     let mut add = |_p: usize, it: f64| h.add(it);
@@ -383,9 +354,12 @@ pub fn example_picks(f: &FileFeatures) -> Vec<usize> {
         .collect()
 }
 
-/// Histogram of the heights of the features (same bins as the intensities).
-pub fn height_hist(f: &FileFeatures) -> Hist {
-    let mut h = Hist::new();
+/// Histogram of the heights of the features (the bins of `like`, the one of the intensities).
+pub fn height_hist(f: &FileFeatures, like: &Hist) -> Hist {
+    let mut h = Hist {
+        scale: like.scale,
+        ..Hist::new()
+    };
     for &v in &f.height {
         h.add(v as f64);
     }
@@ -394,7 +368,7 @@ pub fn height_hist(f: &FileFeatures) -> Hist {
 
 fn hist_json(o: &mut Out, h: &Hist) {
     o.raw("{\"lo\":")
-        .num(LO)
+        .num(LO - libm::round(libm::log10(h.scale)))
         .raw(",\"step\":")
         .num(BIN)
         .raw(",\"counts\":[");
@@ -405,6 +379,11 @@ fn hist_json(o: &mut Out, h: &Hist) {
 }
 
 fn example_json(o: &mut Out, e: &Example) {
+    // whole counts, unless the values are small
+    let least = match mzlab_core::smallint::shown_decimals(&e.y) {
+        1 => 0,
+        d => d,
+    };
     o.raw("{\"mz\":").num(e.mz).raw(",\"rt\":").num(e.rt);
     o.raw(",\"left\":")
         .num(e.left)
@@ -414,14 +393,14 @@ fn example_json(o: &mut Out, e: &Example) {
         .num(e.height)
         .raw(",\"x\":")
         .rounded(&e.x, 4);
-    o.raw(",\"y\":").rounded(&e.y, 0).raw("}");
+    o.raw(",\"y\":").rounded(&e.y, least).raw("}");
 }
 
 /// The preview as JSON: `{n, heights, intensities, noise, ppm, fwhm, examples}` (+ `defect`, and `unit: true` on the 1 Da axis); every estimate carries the numbers it comes from.
 pub fn preview_json(est: &Estimate, f: &FileFeatures, examples: &[Example]) -> String {
     let mut o = Out::default();
     o.raw("{\"n\":").int(f.len() as i64).raw(",\"heights\":");
-    hist_json(&mut o, &height_hist(f));
+    hist_json(&mut o, &height_hist(f, &est.intensities));
     o.raw(",\"intensities\":");
     hist_json(&mut o, &est.intensities);
     o.raw(",\"noise\":");
@@ -437,7 +416,11 @@ pub fn preview_json(est: &Estimate, f: &FileFeatures, examples: &[Example]) -> S
             o.raw("null");
         }
     }
-    crate::params_height::min_height_json(&mut o, est.noise.as_ref(), est.unit);
+    crate::params_height::min_height_json(
+        &mut o,
+        est.noise.as_ref(),
+        est.unit.then_some(est.intensities.top),
+    );
     o.raw(",\"ppm\":{\"value\":")
         .opt(est.ppm)
         .raw(",\"sigma\":")

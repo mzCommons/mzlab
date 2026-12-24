@@ -193,6 +193,10 @@
             "type": "string",
             "description": "Present only for an imported entry: where it came from (for a BioTransformer row: reaction, enzyme, biosystem, precursor); entries merged on one ion join theirs with ` | `."
           },
+          "smiles": {
+            "type": "string",
+            "description": "Present only for an imported entry whose list gave a structure; a rule changes a formula, not a structure. Entries merged on one ion keep the first structure seen."
+          },
           "outcome": {
             "oneOf": [
               {

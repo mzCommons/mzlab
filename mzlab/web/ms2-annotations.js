@@ -96,6 +96,7 @@ function header(p, s) {
   }
   b.hidden = false;
   const q = s.result?.precursor;
+  b.dataset.ms2Setup = q ? "formula" : "";                 // fitHd keeps a header button that carries a formula out of «⋯»
   b.textContent = q ? subText(q.neutral) + " " + q.adduct + (s.losses ? ", " + reference(s) : "") :
     T(s.pending ? "ctx.ms2.wait" : "ctx.ms2.formulas");
   b.title = T(q ? "ctx.ms2.edit" : "ctx.ms2.setup");
