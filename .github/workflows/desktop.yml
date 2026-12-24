@@ -375,6 +375,13 @@ jobs:
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the page is once in the bundle (tauri.macos.conf.json), not in each of the two programs of the universal binary
+      - name: The page of the app is one file (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)
+          cmp crates/mzlab-desktop/web.pack "$app/Contents/Resources/web.pack"
+          ls -l "$app/Contents/MacOS" "$app/Contents/Resources" target/universal-apple-darwin/desktop/bundle/*/*.{dmg,tar.gz} || true
       # The Mac window: Tauri skips the Finder styling on a CI runner, so the .dmg it made is a plain window with two small icons. Rebuild it from the same .app with
       # dmgbuild (no Finder, hashed in tools/requirements-ci.txt; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
       - name: Styled .dmg (macOS)
