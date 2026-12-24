@@ -13,6 +13,8 @@ pub struct Version<'a> {
     pub found: &'a str,
     pub read_as: &'a str,
     pub verified: bool,
+    /// How the file is built (`version_guess::head`); empty when the reader gives none, and then left out of the report.
+    pub head: &'a str,
 }
 
 /// The version of the first entry of `method/1.warnings` that has one (`version_guess::Guess::note`): not verified. `None`: every version is a known one.
@@ -25,6 +27,7 @@ pub fn version_in(warnings: &[Value]) -> Option<Version<'_>> {
         found: t("found"),
         read_as: t("read_as"),
         verified: false,
+        head: t("head"),
     })
 }
 
@@ -89,13 +92,17 @@ fn members(l: &Losses) -> Option<Value> {
 
 /// The version as the report writes it.
 fn version_value(v: Version) -> Value {
-    Value::Obj(vec![
+    let mut o = vec![
         ("format".into(), s(v.format)),
         ("mark".into(), s(v.mark)),
         ("found".into(), s(v.found)),
         ("read_as".into(), s(v.read_as)),
         ("verified".into(), Value::Bool(v.verified)),
-    ])
+    ];
+    if !v.head.is_empty() {
+        o.push(("head".into(), s(v.head)));
+    }
+    Value::Obj(o)
 }
 
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.

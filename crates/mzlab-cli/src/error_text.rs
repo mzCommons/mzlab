@@ -314,7 +314,8 @@ fn render_params(msg: &str, key: &str, par: Vec<(String, String)>) -> String {
     };
     let mut t = text.to_string();
     let mut rest = String::new();
-    for (k, v) in par {
+    // the header of a refused file is for `--json` and the page: a line has no room for it
+    for (k, v) in par.into_iter().filter(|(k, _)| k != "head") {
         let sign = format!("{{{k}}}");
         if t.contains(&sign) {
             let name = (k == "fase")
