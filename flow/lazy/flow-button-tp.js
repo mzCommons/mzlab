@@ -38,20 +38,24 @@
   /** The m/z in a text, or 0 @param {string} text */
   const massIn = text => /^\d{2,4}([.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : 0;
 
-  /** One of the two answers. @param {string} key @param {boolean} on */
-  function answer(key, on) {
+  /** The sets of reactions of the rule file that can be chosen, the default first (`regole_tp_3.json`, `profiles`; `tests/test_flow_tp_profiles.py` keeps the two lists equal).
+   * The default is not sent: a run without a choice is the run of before. @type {[string, string][]} */
+  const PROFILES = [["photocatalysis", "flow.tp.profile.photocatalysis"], ["metabolism_I_II", "flow.tp.profile.metabolism"]];
+
+  /** One of the radio answers. @param {string} key @param {boolean} on @param {string} [group] */
+  function answer(key, on, group = "flow-goal") {
     const label = node("label"), input = document.createElement("input");
     label.className = "flow-check";
     input.type = "radio";
-    input.name = "flow-goal";
+    input.name = group;
     input.checked = on;
     label.append(input, node("span", I18N.t(key)));
     return { label, input };
   }
 
   /** The TP option of a request: the molecule picked, else every record that has the name typed.
-   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed */
-  async function asked(query, chosen, adduct, confirmed) {
+   * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile */
+  async function asked(query, chosen, adduct, confirmed, profile) {
     let candidates = chosen ? [chosen] : [];
     if (!chosen) {
       const typed = query.replace(/\s/g, "");
@@ -59,7 +63,7 @@
       candidates = all.filter((/** @type {any} */ r) => r.score === 0 && r.formula !== typed);
     }
     return {
-      query, adduct, confirmed,
+      query, adduct, confirmed, ...(profile && profile !== PROFILES[0][0] ? { profile } : {}),
       candidates: candidates.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, formula: r.formula, smiles: r.smiles || "", synonyms: [query] })),
     };
   }
@@ -98,14 +102,17 @@
     sure.type = "checkbox";
     confirm.className = "flow-check";
     confirm.append(sure, node("span", I18N.t("flow.tp.confirm")));
-    options.append(pick, confirm);
+    const reactions = node("fieldset"), sets = PROFILES.map(([id, key], k) => ({ id, ...answer(key, !k, "flow-tp-profile") }));
+    reactions.className = "flow-profile";
+    reactions.append(node("legend", I18N.t("flow.tp.profile")), ...sets.map(x => x.label));
+    options.append(pick, reactions, confirm);
     area.className = "flow-molecule";
     said.className = "flow-tp-said";
     said.setAttribute("role", "status");
     area.append(host, options, said);
     box.className = "flow-goal";
     box.append(node("legend", I18N.t("flow.goal.title")), all.label, one.label, area);
-    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input };
+    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input, sets };
   }
 
   /** What the user answered in this visit: it stays when files are added or removed, until Reset. The kinetics are confirmed for one set of files only. @type {any} */
@@ -114,7 +121,8 @@
   /** @param {any[]} files the files of the settings @param {() => void} changed */
   function molecule(files, changed) {
     const example = EXAMPLES.find(([names]) => files.length && files.every(f => names.test(f.name)))?.[1] || "";
-    const { box, area, host, options, said, ion, sure, confirm, all, one } = parts(!!example);
+    const { box, area, host, options, said, ion, sure, confirm, all, one, sets } = parts(!!example);
+    const profile = () => sets.find(x => x.input.checked)?.id || PROFILES[0][0];
     /** @type {HTMLInputElement | null} */ let input = null;
     /** @type {any} */ let chosen = null;
     let text = example;
@@ -132,12 +140,13 @@
     box.oninput = e => { if (e.target === input) e.stopPropagation(); };   // a letter is not a molecule yet: the plan waits for the whole word
     all.onchange = one.onchange = () => { layout(); note(); if (one.checked) input?.focus(); };
     ion.onchange = sure.onchange = () => note();
+    for (const x of sets) x.input.onchange = () => note();
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked) : undefined;
+    const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, profile()) : undefined;
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 */
     function show(doc) {
@@ -155,16 +164,17 @@
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
       take(c.name, { ...c, ...record, id: c.id });
     }
-    /** @param {{ one: boolean, text: string, chosen: any, ion: string, sure: boolean }} was what `keep` gave, for the next visit on the same files */
+    /** @param {{ one: boolean, text: string, chosen: any, ion: string, sure: boolean, profile?: string }} was what `keep` gave, for the next visit on the same files */
     function restore(was) {
       ({ text, chosen } = was);
       ion.value = was.ion;
+      for (const x of sets) x.input.checked = x.id === (was.profile || PROFILES[0][0]);
       sure.checked = was.sure;
       one.checked = was.one;
       all.checked = !was.one;
       layout();
     }
-    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked });
+    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked, profile: profile() });
     const note = () => { answered = { ...keep(), sure: false }; };
     if (answered) restore(answered);
     return {

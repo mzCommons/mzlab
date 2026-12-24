@@ -42,7 +42,7 @@ All are on by default. In the request an installed library has the text `install
 
 **What to look for** (`flow-button-tp.js`, `U.molecule`) is the first question of the settings: all signals, or the transformation products of one molecule. The box takes a name, a formula or the m/z of an ion.
 An m/z has no formula, so it predicts nothing: the list offers the molecules whose ion fits it (0.5 Da at unit resolution, else 10 ppm), and without a pick the results open on the search of that m/z.
-The example files propose their own molecule (`EXAMPLES`). The answer of the user stays when files are added or removed (`answered`), until Reset or a reload.
+The example files propose their own molecule (`EXAMPLES`). The set of reactions (Reactions: photocatalysis, the default, or metabolism) is `profile` of the `tp` option; the default is not sent. The page lists the sets of `regole_tp_3.json` that are not frozen (`PROFILES`; `tests/test_flow_tp_profiles.py` keeps the list equal to the file). The answer of the user stays when files are added or removed (`answered`), until Reset or a reload.
 
 The molecule is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.

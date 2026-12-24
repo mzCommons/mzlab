@@ -1,4 +1,4 @@
-//! The TP option shared by `flow auto` and `flow batch`: the flags `--tp`, `--tp-adduct`, `--tp-max`, `--tp-confirmed` and the look-up of the molecule in the local
+//! The TP option shared by `flow auto` and `flow batch`: the flags `--tp`, `--tp-adduct`, `--tp-max`, `--tp-profile`, `--tp-confirmed` and the look-up of the molecule in the local
 //! catalog (no network). The records go into `Options`, so the core compiles the same plan for both commands.
 
 use mzlab_core::error::Error;
@@ -7,6 +7,8 @@ use mzlab_core::flow::auto_tp::{Candidate, TpRequest};
 use mzlab_core::json::{self, Value};
 
 use crate::Outcome;
+
+const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 
 fn tp_mut(o: &mut Options) -> &mut TpRequest {
     o.tp.get_or_insert_with(TpRequest::default)
@@ -26,6 +28,7 @@ pub(super) fn flag(
             n.map(|n| tp_mut(o).max_per_generation = n)
                 .ok_or_else(|| "--tp-max needs a whole number from 1 to 1000".to_string())
         }),
+        "--tp-profile" => value().map(|v| tp_mut(o).profile = v),
         "--tp-confirmed" => {
             tp_mut(o).roles_confirmed = true;
             Ok(())
@@ -70,6 +73,11 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
             "message",
             "--tp needs the molecule: name, synonym or formula",
         )));
+    }
+    if !t.profile.is_empty() {
+        // a name the rule file does not have, or a frozen one, stops here and not in the middle of a run
+        mzlab_feat::hypo::Rules::parse_profile(RULES, Some(&t.profile))
+            .map_err(|e| Outcome::fail_error(&e))?;
     }
     t.candidates = candidates_of(&t.query)?;
     Ok(())
