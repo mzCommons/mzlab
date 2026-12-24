@@ -16,6 +16,19 @@
     ],
     "seen": 1798095374
   },
+  "FLOW-ADVANCED-WHILE-OPENING": {
+    "branch": "claude/flow-advanced-opening",
+    "created": 1798095404,
+    "expires": 1798109804,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_one_plan.py",
+      "tests_e2e/e2e_flow_plain_words.py"
+    ],
+    "seen": 1798095404
+  },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/flow-wait-drawing",
     "checkout": "8e4515f6325c417db728686aae6edee9",
