@@ -317,24 +317,6 @@
     ],
     "seen": 1798155800
   },
-  "SEC-DRAW-FRAME-ORIGIN": {
-    "branch": "claude/draw-frame-policy-4860",
-    "created": 1798156013,
-    "expires": 1798177613,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/update_serve.rs",
-      "crates/mzlab-desktop/src/update_serve_tests.rs",
-      "docs/agenti/drawing.md",
-      "docs/agenti/study-security.md",
-      "mzlab/web/vendor/ketcher/index.html",
-      "shots/taglio-preview.png",
-      "tests/test_ketcher_frame_csp.py",
-      "tests_e2e/e2e_draw_frame_policy.py"
-    ],
-    "seen": 1798156013
-  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/project-thread-s085gp",
     "checkout": "53648d77e41240a09aea49bb3cd51627",
