@@ -1,6 +1,7 @@
 //! The strongest signals of one detected file (`signals/1`), for a drawing of a run that is still going on: four columns of the `.mzfeatf`, read by offsets.
 //! The page (`flow_signals` of the `.wasm`), the app (`flow/batch/signals`) and `mzlab-cli flow signals` give this text.
 
+use crate::sortc::SortC;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::jsonb::{floats, text, write, Obj};
@@ -27,9 +28,9 @@ pub fn signals_json(r: &mut dyn ReadAt, size: u64, most: usize) -> Result<String
         return Err(crate::store_base::bad());
     }
     let mut ix: Vec<usize> = (0..mz.len()).collect();
-    ix.sort_by(|&a, &b| area[b].total_cmp(&area[a]));
+    ix.sortc_by(|&a, &b| area[b].total_cmp(&area[a]));
     ix.truncate(most);
-    ix.sort_by(|&a, &b| rt[a].total_cmp(&rt[b]));
+    ix.sortc_by(|&a, &b| rt[a].total_cmp(&rt[b]));
     let pick = |f: &dyn Fn(usize) -> f64| floats(&ix.iter().map(|&i| f(i)).collect::<Vec<_>>());
     let file = origin_from_meta(&o.meta).inputs.into_iter().next();
     let doc = Obj::new()
