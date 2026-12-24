@@ -32,6 +32,29 @@
     ],
     "seen": 1798071665
   },
+  "FLOW-WAIT-PROGRESS": {
+    "branch": "claude/project-thread-7ae7rk",
+    "created": 1798072026,
+    "expires": 1798079226,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-live.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-batch-desktop.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-wait.js",
+      "flow/lazy/flow-button.js",
+      "flow/lazy/flow-live.js",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/lang/contesto/flow-button.json",
+      "mzlab/web/lang/en/flow-button.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests/test_flow_wait.py",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1798072026
+  },
   "LIB-WHATIS-ZOOM": {
     "branch": "claude/whatis-zoom",
     "checkout": "3c8983f459784a26a87fb62fcbabce8a",
