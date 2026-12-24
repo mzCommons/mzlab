@@ -10,9 +10,9 @@ const RUN: &str = r#"{"schema":"run-report/2",
            {"name":"t30.mzML","bytes":130,"sha256":"22","type":"mzml"}],
  "lists":[{"name":"massbank.mzlib","bytes":900,"sha256":"33","type":"library"}],
  "steps":[{"instance":"det","step":"features.detect@2","algorithm":"centwave@1","status":"ok","ms":900,
-           "params":[{"name":"min_height","value":1000,"state":"fixed"},
+           "params":[{"name":"min_height","value":1000,"state":"fixed","origin":"user"},
                      {"name":"mz_tol","value":7.5,"state":"estimated","proof":"sigma 1.9 ppm on 4120 centroids"},
-                     {"name":"snr","value":3,"state":"fixed"}],
+                     {"name":"snr","value":3,"state":"fixed","origin":"default"}],
            "warnings":["warn.features.levelsHigh"],"params_sha256":"cc"}],
  "levels":{"files":2,"rows":40,"auto":{"4":30,"5":10},"other":{}}}"#;
 
@@ -97,6 +97,20 @@ fn every_parameter_says_where_its_value_comes_from() {
     assert_eq!(row("mz_tol", unit), "ppm");
     assert_eq!(row("mz_tol", evidence), "sigma 1.9 ppm on 4120 centroids");
     assert_eq!(find(p, "features.detect", 2), "det");
+}
+
+#[test]
+fn only_a_value_a_person_gave_is_changed_by_you() {
+    let source = |origin: &str| {
+        let run = RUN.replace(",\"origin\":\"user\"", origin);
+        let all = methods_sheets(run.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+        let of = |r: &&Vec<Cell>| as_text(&r[5]) == "min_height";
+        as_text(&all[0].rows.iter().find(of).unwrap()[10])
+    };
+    assert_eq!(source(",\"origin\":\"user\""), USER);
+    assert_eq!(source(",\"origin\":\"plan\""), PLAN);
+    // a record of a version that did not keep it accuses nobody
+    assert_eq!(source(""), UNKNOWN);
 }
 
 #[test]

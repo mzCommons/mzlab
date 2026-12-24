@@ -28,8 +28,10 @@ at its byte cap, and a run already writes the record the workbook is made from. 
 ## The seven sheets
 1. **Parameters**: step, step version, instance, algorithm, preset, parameter, file, value, unit, default,
    source, evidence. The source is `estimated from the data` when the step measured the value (the evidence
-   is its proof), else `default` when the value is the one of the preset or of the descriptor, `changed by
-   you` when it differs, and `no default` when the descriptor has none. A step whose files did not all use
+   is its proof) and `default` when the value is the one of the preset or of the descriptor. For any other
+   value it is the `origin` of the record (`mzrun.md`): `changed by you` for a `--set` or an edit in the page,
+   `set by the plan` for what the automatic plan or a template wrote. A record of an earlier version has no
+   origin: `not the default`, or `no default` when the descriptor has none. A step whose files did not all use
    the same value (`by_file`) gets one row per file, with the file named.
 2. **Files**: the data files with their type, size and SHA-256, and from the sample list the role, blank
    kind, time, series, replicate, polarity, matrix, batch, sample, concentration, injection order and date.
