@@ -1,0 +1,5 @@
+{
+  "flow.methods.all": "Flow page, Export after the run, table of the parameters: filter that shows every row; {n} = number of rows.",
+  "flow.methods.estimated": "Same table: filter of the values the engine measured on the files; {n} = number of rows.",
+  "flow.methods.set": "Same table: filter of the values that differ from the default; {n} = number of rows."
+}

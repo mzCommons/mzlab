@@ -1,6 +1,6 @@
 //! The sheets of `report.methods_sheet@1`: everything a methods section needs, as tables instead of prose (owner, 24 Dec 2026). From the
 //! `run-report/2` record of a run, the `samples/1` list of its files and the `step/1` registry it ran with, it builds the seven sheets of one
-//! workbook: parameters with their defaults and what the user changed, files with roles and times, libraries, versions, steps, levels and
+//! workbook: parameters with their defaults and where each value comes from, files with roles and times, libraries, versions, steps, levels and
 //! references. It states what was set and what the run counted, never a verdict. One function for the CLI, the app and the browser.
 
 use mzlab_core::error::{Error, Result};
@@ -10,7 +10,8 @@ use mzlab_core::xlsx::{text, word, Cell, Sheet};
 
 /// Where the value of a parameter comes from.
 const ESTIMATED: &str = "estimated from the data";
-const USER: &str = "changed by you";
+/// Another value than the default. The record does not say who chose it, the user or the automatic plan.
+const SET: &str = "not the default";
 const DEFAULT: &str = "default";
 const NO_DEFAULT: &str = "no default";
 
@@ -111,7 +112,7 @@ fn param_row(s: &Value, step: Option<&Value>, p: &Value, file: &str) -> Vec<Cell
     } else if fallback.is_none() {
         NO_DEFAULT
     } else {
-        USER
+        SET
     };
     vec![
         text(bare(&full)),
@@ -428,6 +429,35 @@ pub fn methods_workbook(
     Ok(mzlab_core::xlsx::workbook(&methods_sheets(
         run, samples, registry,
     )?))
+}
+
+/// The same sheets as JSON (`methods-sheets/1`), for the page and for agents: a number stays a number, an empty cell is `null`.
+pub fn methods_tables(
+    run: &[u8],
+    samples: Option<&[u8]>,
+    registry: Option<&[u8]>,
+) -> Result<String> {
+    let value = |c: Cell| match c {
+        Cell::Empty => Value::Null,
+        Cell::Num(x) => Value::Num(x),
+        Cell::Word(s) | Cell::Text(s) => Value::Str(s),
+    };
+    let sheets = methods_sheets(run, samples, registry)?
+        .into_iter()
+        .map(|s| {
+            let rows = s
+                .rows
+                .into_iter()
+                .map(|r| Value::Arr(r.into_iter().map(value).collect()));
+            Value::Obj(vec![
+                ("name".into(), Value::Str(s.name)),
+                ("rows".into(), Value::Arr(rows.collect())),
+            ])
+        });
+    Ok(write(&Value::Obj(vec![
+        ("schema".into(), Value::Str("methods-sheets/1".into())),
+        ("sheets".into(), Value::Arr(sheets.collect())),
+    ])))
 }
 
 #[cfg(test)]

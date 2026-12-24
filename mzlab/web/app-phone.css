@@ -170,6 +170,14 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-table td:first-child>button:is(:hover,[aria-expanded=true]){border-color:var(--line)}
 @media(pointer:coarse){#flow-review .flow-table td:first-child>button{min-height:44px}}
 #flow-review .flow-table td:first-child>small{display:inline}
+/* the parameters of a run: long, so it scrolls in its box under its header; each step is a line of its own */
+#flow-review .flow-methods{max-height:28rem;overflow:auto;margin-top:.25rem}
+#flow-review .flow-methods th{white-space:nowrap}
+#flow-review .flow-methods thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+#flow-review .flow-methods tbody th{padding-top:.9rem}
+#flow-review .flow-methods td{padding-block:.15rem;vertical-align:top;overflow-wrap:break-word}
+#flow-review .flow-methods td:first-child{min-width:7rem}
+#flow-review .flow-methods td>small{display:block;margin-inline-start:0}
 .flow-trend{display:block;overflow:visible}
 .flow-trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
 .flow-trend :is(circle,rect){fill:var(--accent)}
