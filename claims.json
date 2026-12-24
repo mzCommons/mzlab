@@ -228,5 +228,16 @@
       "docs/schemi/rete-1.json"
     ],
     "seen": 1798103751
+  },
+  "TP-SCHEME-FIGURE": {
+    "branch": "claude/tp-scheme-figure-1798069495",
+    "created": 1798104256,
+    "expires": 1798111456,
+    "lease": 7200,
+    "owner": "claude",
+    "paths": [
+      "tests/test_tp_scheme_wasm.py"
+    ],
+    "seen": 1798104256
   }
 }
