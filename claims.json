@@ -1,6 +1,7 @@
 {
   "MCP-LIST-SMALLER": {
     "branch": "claude/mcp-list-smaller-1798090145",
+    "checkout": "ca54f23940f34c19bdddff69360e65ee",
     "created": 1798091774,
     "expires": 1798098974,
     "lease": 7200,
