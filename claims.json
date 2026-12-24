@@ -1,4 +1,18 @@
 {
+  "FLOW-MANY-FILES": {
+    "branch": "claude/flow-many-files",
+    "created": 1798120501,
+    "expires": 1798149301,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/tests/open_files_limit.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-lettori/src/folder.rs"
+    ],
+    "seen": 1798120501
+  },
   "HR-AUTO-UV-BELOW-ZERO": {
     "branch": "claude/uv-hr-below-zero",
     "checkout": "c001c5d067884300af2889d2df0e59b5",
