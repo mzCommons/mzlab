@@ -1,1 +1,46 @@
-{}
+{
+  "TP-FUKUI-SITES": {
+    "branch": "claude/tp-fukui-sites-7765",
+    "created": 1798093150,
+    "expires": 1798107550,
+    "lease": 14400,
+    "owner": "claude-tp-fukui",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/ion.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/mol_fukui_sites_cmd.rs",
+      "crates/mzlab-cli/src/mol_fukui_sites_cmd_tests.rs",
+      "crates/mzlab-cli/src/plain.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-desktop/src/feat.rs",
+      "crates/mzlab-desktop/src/feat_fukui_sites.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/tests/fukui_sites.rs",
+      "crates/mzlab-feat-wasm/src/interp_js.rs",
+      "crates/mzlab-feat/src/chem/positions.rs",
+      "crates/mzlab-feat/src/chem/positions/prior.rs",
+      "crates/mzlab-feat/src/interp/fukui_sites.rs",
+      "crates/mzlab-feat/src/interp/fukui_sites_tests.rs",
+      "crates/mzlab-feat/src/interp/mod.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/fukui-sites.md",
+      "docs/agenti/index/fukui-sites.md",
+      "docs/manual/cli/ref-mol.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/fukui-sites-1.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "tests/dati/fukui_sites.json",
+      "tests/dati/fukui_sites_input.json",
+      "tests/dati/fukui_sites_reatt.json",
+      "tests/fukui_sites_node.js",
+      "tests/test_fukui_sites_wasm.py",
+      "tools/moduli/interp.toml"
+    ],
+    "seen": 1798093150
+  }
+}
