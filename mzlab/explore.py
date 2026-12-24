@@ -12,7 +12,7 @@ from xml.sax.saxutils import unescape
 import numpy as np
 
 from .bigfiles import hr_profile
-from .differenza import subtract_spectrum, whole_ions
+from .differenza import subtract_mean, whole_ions
 from .i18n import UserError
 from .peaks import join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
@@ -930,10 +930,9 @@ class Item:
         """
         u, smz, sy, n = whole_ions(self, level, hr, self._binned(rt0, rt1, level, precursor, prec_tol, bin_da, hr, raw1=bg is None, filt=filt), bg is not None)
         if bg is not None and len(u):
-            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr))
+            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr), least=0.0)
             if bn and len(bu):
-                smz, sy = subtract_spectrum(smz, sy, bmz, by, float(bg.get("factor", 1.0)), unit=not self.hr_on(level, hr),
-                                            tol=float(bg.get("tol", 5.0)), clip=bool(bg.get("clip", True)))
+                smz, sy = subtract_mean(self, level, hr, (smz, sy), (bmz, by), bg)
         if min_rel > 0 and len(sy):
             keep = sy >= min_rel * sy.max()
             smz, sy = smz[keep], sy[keep]

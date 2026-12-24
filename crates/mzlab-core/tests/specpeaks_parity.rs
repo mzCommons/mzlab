@@ -47,7 +47,10 @@ fn peaks_like_python() {
     for (r, row) in rows.iter().enumerate() {
         let (mz, y) = (nums(&row["mz"]), nums(&row["y"]));
         let num = |k: &str| row[k].as_f64().unwrap();
-        let made = || Made { scans: num("scans") as usize, ppm: num("ppm") };
+        let made = || Made {
+            scans: num("scans") as usize,
+            ppm: num("ppm"),
+        };
         let (gm, gy) = match row["kind"].as_str().unwrap() {
             "profile" => profile_peaks(&mz, &y, row["min_rel"].as_f64().unwrap()),
             "pad" => pad_zeros(&mz, &y, row["step"].as_f64().unwrap()),
