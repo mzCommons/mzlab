@@ -13,6 +13,7 @@ import e2e_selfupdate as e2e
 from e2e_selfupdate import MAC, MARK, WIN, Linux, Mac, Windows, rust_program, start, until
 
 SUDO = [] if WIN or os.geteuid() == 0 else ["sudo"]
+STARTS = 15                # of the published version in one case, before the check says that it does not work
 
 
 class Deb(Linux):
@@ -154,8 +155,10 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     # the page arrives in a run that finds no new version: the click belongs to the next one
     pages = env | {"MZLAB_SELFUPDATE_TEST_ENDPOINT": "http://127.0.0.1:9/latest.json", "MZLAB_SMOKE": str(report), "MZLAB_SMOKE_TIMEOUT": str(int(timeout)), "MZLAB_SMOKE_WEB": base}
     try:
-        # the published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since)
-        for _ in range(5):
+        # the published version can end by itself at the start on a Mac, on an Intel one often (APP-MAC-ABORT, fixed since)
+        if MAC:
+            app.unasked(env)
+        for _ in range(STARTS):
             code, tail = launch(app.program, [left.file], pages, timeout + 60)
             if report.exists():
                 break
@@ -165,10 +168,10 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
     took = json.loads(e2e._read(report) or "{}").get("ok") is True and (code == 0 or (MAC and code is None))
     if not took:
         return [f"release: the published version did not take the page of this build: {e2e._read(report)[:600]} {tail[-600:]}"]
-    for _ in range(5):
+    for _ in range(STARTS):
         first = start(app, env)
         if MAC:
-            app.front()          # the page of a covered window can stand still, and with it the click
+            app.front(first)          # the page of a covered window can stand still, and with it the click
         until(lambda: " over " in e2e._read(log) or first.poll() is not None, timeout)
         if " over " in e2e._read(log) or first.poll() is None:
             break

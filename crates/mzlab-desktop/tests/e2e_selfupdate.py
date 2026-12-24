@@ -193,7 +193,12 @@ class Mac(Linux):
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
 
-    def front(self) -> None:
+    def unasked(self, env: dict) -> None:
+        """After a start that ended badly macOS can ask at the next one whether to open the windows again, and the app waits for the answer for ever."""
+        for e in (env, None):
+            subprocess.run(["defaults", "write", IDENT, "ApplePersistenceIgnoreState", "-bool", "YES"], env=e, check=True, timeout=60)
+
+    def front(self, first: subprocess.Popen) -> None:
         """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
         def info(*what: str) -> str:
             return subprocess.run(["lsappinfo", *what], capture_output=True, text=True, check=False, timeout=60).stdout.strip()
@@ -204,7 +209,7 @@ class Mac(Linux):
             subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to activate'], check=False, timeout=60)
             time.sleep(1)
             return IDENT in info("info", "-only", "bundleid", info("front"))
-        if not until(ahead, 60):
+        if not until(lambda: first.poll() is not None or ahead(), 60):
             print(f"the window did not come to the front; there is {info('info', '-only', 'name', info('front'))}", file=sys.stderr)
             for pid in self.running():          # where it stands: a program that hangs, or a question of the system on the screen
                 told = subprocess.run(["sample", str(pid), "1", "-mayDie"], capture_output=True, text=True, check=False, timeout=60).stdout
@@ -376,7 +381,7 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
         return fails
     if kind not in AT_CLOSE:
         if MAC and kind in ("alone", "builds"):
-            app.front()
+            app.front(first)
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
         if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
             fails.append(f"{kind}: somebody else asked for the install")
