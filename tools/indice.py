@@ -28,7 +28,7 @@ GROUPS = [  # (title, path prefix, one line per file?)
     ("Tools (`tools/`)", "tools/", True),
     ("mzFinder (`TP_Mine/`)", "TP_Mine/", False),
     ("Graphical Flow (`flow/`)", "flow/", False),
-    ("Public proxy of the assistant (`proxy/`)", "proxy/", True),
+    ("Public proxy of the assistant (`mzlab/proxy/`)", "mzlab/proxy/", True),
     ("Test (`tests/`, `tests_e2e/`)", "tests", False),
     ("Parser fuzzing (`fuzz/`)", "fuzz/", False),
     ("Independent checks (`docs/controlli/`)", "docs/controlli/", False),

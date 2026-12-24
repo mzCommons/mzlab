@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { sha256hex } from "./assist-proxy.js";
 import { bindRust } from "./rust.js";
 
-export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const ASSIST = "crates/mzlab-llm/data/assist";
 // the tool catalog the demo sends (the subset `mzlab_llm::tools::DEMO_TOOLS`)
 export const CATALOGS = ["docs/schemi/tools-demo-1.json"];
@@ -181,6 +181,6 @@ export async function loadRust(dir) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const rust = await loadRust(process.argv[2] || join(ROOT, "proxy/wasm"));
+  const rust = await loadRust(process.argv[2] || join(ROOT, "mzlab/proxy/wasm"));
   process.stdout.write(JSON.stringify(await buildAllowlist(rust), null, 1) + "\n");
 }

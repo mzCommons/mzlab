@@ -1,4 +1,4 @@
-//! The ledger of the public proxy (`proxy/assist-proxy.js`) through `mzlab_llm::spend::Ledger`: the host keeps the JSON state, each call takes it and
+//! The ledger of the public proxy (`mzlab/proxy/assist-proxy.js`) through `mzlab_llm::spend::Ledger`: the host keeps the JSON state, each call takes it and
 //! gives back `{"...": result, "state": new state}`. The same code counts the money in the CLI, the desktop app, the site and the proxy.
 
 use std::sync::OnceLock;

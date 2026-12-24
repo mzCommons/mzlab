@@ -1,9 +1,9 @@
-// The proxy of the public demo for e2e_llm_consenso.py: the real proxy (proxy/assist-proxy.js) with every host service in memory (proxy/adapters/memoria.js)
+// The proxy of the public demo for e2e_llm_consenso.py: the real proxy (mzlab/proxy/assist-proxy.js) with every host service in memory (mzlab/proxy/adapters/memoria.js)
 // and the fake provider of the proxy tests, behind a tiny HTTP server on 127.0.0.1. The test routes https://localhost:<port> here; the page's Origin is
 // swapped for the site's (the proxy accepts only that) and given back in the CORS answer. GET /__vars?NAME=VALUE changes PHASE or ASSIST_OFF.
 // Usage: node tests_e2e/finto_proxy.mjs PORT (MZLAB_LLM_WASM_DIR = the folder of the llm .wasm of the built site). Prints «ready» once listening.
 import http from "node:http";
-import { setup, ORIGIN } from "../proxy/test/helpers.mjs";
+import { setup, ORIGIN } from "../mzlab/proxy/test/helpers.mjs";
 
 const port = Number(process.argv[2]);
 const vars = { PHASE: "0" };
