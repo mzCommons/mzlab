@@ -76,6 +76,12 @@ pub fn isotope_score(
     if expected < ISO_MIN_RATIO {
         return None;
     }
+    let ratio = m1_ratio(files, mz, rt)?;
+    Some((1.0 - (ratio - expected).abs() / expected).clamp(0.0, 1.0))
+}
+
+/// The observed M+1/M of an ion in the file where it is strongest (areas of the raw trace around the apex), 0 when the M+1 is not found; `None` when the ion is not.
+pub fn m1_ratio(files: &[FeatIndex], mz: f64, rt: f64) -> Option<f64> {
     let (best, pos) = files
         .iter()
         .filter_map(|f| f.find(mz, rt, FIND_RT).map(|p| (f, p)))
@@ -88,7 +94,7 @@ pub fn isotope_score(
     let heavy = best
         .find(mz + D_13C, apex, ISO_RT)
         .map_or(0.0, |p| best.feats.area_win[p]);
-    Some((1.0 - ((heavy / light) - expected).abs() / expected).clamp(0.0, 1.0))
+    Some(heavy / light)
 }
 
 /// A centroided MS2 spectrum.
