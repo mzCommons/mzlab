@@ -79,26 +79,6 @@
     ],
     "seen": 1798078354
   },
-  "TP-STRUCTURE-LOGP": {
-    "branch": "claude/tp-structure-logp-7764",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798079368,
-    "expires": 1798093768,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/tests/interp.rs",
-      "crates/mzlab-feat/tests/ms2spec_opts.rs",
-      "crates/mzlab-feat/tests/network_interp.rs",
-      "crates/mzlab-feat/tests/rowident.rs",
-      "crates/mzlab-feat/tests/tp_network.rs",
-      "crates/mzlab-feat/tests/tp_roles.rs",
-      "crates/mzlab-feat/tests/tp_rowfacts.rs",
-      "crates/mzlab-feat/tests/tp_view.rs",
-      "tests/dati/biotransformer.json"
-    ],
-    "seen": 1798079368
-  },
   "TP-TMAX-OVER-HALFLIFE": {
     "branch": "claude/tp-tmax-7763",
     "checkout": "aea969947a694224ad3153d66af2ca69",
