@@ -1,6 +1,7 @@
 {
   "APP-PANIC-ABORT": {
     "branch": "claude/app-panic-abort",
+    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
     "created": 1798121400,
     "expires": 1798132200,
     "lease": 10800,
