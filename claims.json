@@ -87,6 +87,7 @@
   },
   "FLOW-TEST-SCRATCH": {
     "branch": "claude/flow-test-scratch",
+    "checkout": "c6e5d2ca4e064b8288457eb2f48e0919",
     "created": 1798111096,
     "expires": 1798114696,
     "lease": 3600,
