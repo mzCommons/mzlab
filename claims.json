@@ -35,5 +35,29 @@
       "tools/site_packs.py"
     ],
     "seen": 1798154210
+  },
+  "WHATIS-ZOOM-7789": {
+    "branch": "claude/whatis-zoom",
+    "created": 1798154305,
+    "expires": 1798165105,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/spectral-match.md",
+      "docs/manual/hr/libraries.md",
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-fascia.js",
+      "mzlab/web/libreria-finestra-css.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-ms1.js",
+      "mzlab/web/libreria-revisione.js",
+      "mzlab/web/libreria-zoom.js",
+      "mzlab/web/libreria.js",
+      "tests/test_mirror_zoom.py",
+      "tests_e2e/e2e_ricerca_ms2.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798154305
   }
 }
