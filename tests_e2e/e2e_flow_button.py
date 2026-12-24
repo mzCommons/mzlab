@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
+from lib_flow_drawing import check_drawing  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
@@ -51,11 +52,13 @@ const F = {
       {group:"other",files:[{name:"other.json",text:'{"format":"annot/1","rows":[]}'}]},
       {group:"one",record:{prov:{schema:"prov/1"}},files:[{name:"levels.json",text:annot}]}]};
   },cancel(){window.finish()},
+  // what the detection found in each file: nothing for the second one until the test says so
+  signals:async (group,files)=>files.map(name=>name==="a.mzML"||window.both?{schema:"signals/1",file:name,count:1200,mz:[111.11111,222.22222],rt:[1,3],area:[5,9]}:null),
   // an output of the last batch, by its path in the folder of the batch
   read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); },
   tables:async()=>({pool:{},files:[]})      // no index: an open row says which file to open
  },
- planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{steps:[
+ planWasm:{batch:async (files,asked)=>(window.asked=asked,{groups:()=>files.length,group:()=>JSON.stringify({id:"one",samples:JSON.stringify({schema:"samples/1"}),plan:{inputs:["a","b"].map(n=>({name:n+".mzML",type:"mzml"})),steps:[
    {id:"det",step:"features.detect@2",...(asked.sets.length?{params:{floor:Number(asked.sets[0].split("=")[1])}}:{})},
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx
@@ -344,6 +347,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(running.locator("output")).to_have_text("40 %")
     assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.4) < 1e-9
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_drawing(pg, page)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
@@ -352,7 +356,7 @@ def check_run(pg, page, modal, start, desktop):
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
-    expect(running.locator("output")).to_have_text("40 %")
+    expect(running.locator("output")).to_have_text("80 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
     pg.evaluate("setView('data')")
@@ -444,7 +448,7 @@ def check(browser, desktop, flag, width, height):
     nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="stylesheet" href="/app-phone.css"><link rel="stylesheet" href="/app-flow-results.css"><nav id="nav">{nav}</nav>
-    <script>window.{engine}=true;window.E={{files:[]}};</script>
+    <script>window.{engine}=true;window.E={{files:[]}};window.nice=(a,b)=>[a,b];</script>
     <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
     window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
     <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""

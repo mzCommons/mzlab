@@ -26,7 +26,7 @@
     /** @param {string} id */
     const card = id => {
       const mine = all.filter(s => s.card === id), ended = mine.filter(s => ENDED.test(s.state)).length, now = lead(mine);
-      let state = !mine.length ? "none" : ended === mine.length ? "done" : ended || now ? "running" : "waiting";
+      let state = !mine.length ? "none" : ended === mine.length ? "done" : ended || now || mine.some(s => s.part) ? "running" : "waiting";
       // the table is written before the searches end: Export is done after all the others
       if (id === "export" && ended && !now && all.some(s => s.card !== id && !ENDED.test(s.state))) state = "waiting";
       return { state, share: share(mine), now, counted: !now || now.counted };
@@ -42,7 +42,7 @@
         if (!s) return;
         const files = ev.di > 1;
         Object.assign(s, { state: ev.stato, part: ev.parte || 0, of: ev.di || 0, counted: files || typeof ev.frac === "number" });
-        s.share = ENDED.test(s.state) ? 1 : s.state === "running" ? Math.min(1, Math.max(files ? s.part / s.of : 0, ev.frac || 0)) : 0;
+        s.share = ENDED.test(s.state) ? 1 : Math.min(1, Math.max(files ? s.part / s.of : 0, ev.frac || 0));      // between two files a step waits: what it read stays
         percent = Math.max(percent, Math.min(99, Math.floor(100 * share(all) + 1e-9)));      // a pass made again without a bad file does not go back
       },
     };
@@ -84,9 +84,9 @@
 
   /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
   function show(guide, F, choice, cancel) {
-    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div");
+    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
     box.className = "flow-wait";
-    box.append(cards.list, node("p", I18N.t("flow.page.running")));
+    box.append(cards.list, ...(drawing ? [drawing.box] : []), node("p", I18N.t("flow.page.running")));
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");
@@ -129,11 +129,12 @@
     if (guide.visible()) stop.focus();
     return {
       /** @param {any} ev */
-      event(ev) { run.event(ev); draw(); },
+      event(ev) { run.event(ev); draw(); drawing?.event(ev); },
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
        * @param {HTMLElement} title @param {string} text */
       end(title, text) {
         document.removeEventListener("tpview", place);
+        drawing?.end();
         box.remove();
         if (guide.visible()) { bar.remove(); title.focus(); return; }
         const said = node("span", text);

@@ -8,6 +8,7 @@
 //   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
+//   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
 //   F.batch.running()
 // request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
 // `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
@@ -21,7 +22,7 @@
   const oops = (/** @type {string} */ key, params = {}) => Object.assign(new Error(key), { key, params });
   /** the request of the last start, the session of the group that runs and whether Cancel was asked */
   /** @type {any} */ let last = null;
-  /** @type {{ S: any, cancelled: boolean } | null} */ let now = null;
+  /** @type {{ S: any, group?: string, cancelled: boolean } | null} */ let now = null;
 
   /** @type {Promise<any> | null} */ let regP = null;
   /** the registry of the steps the Flow page uses */
@@ -221,7 +222,7 @@
         kept.add(name);
       };
       const S = { plan: g.plan, reg, only: g.files, samplesJson: { ...texts, "samples.json": g.samples, ...parents }, parents, problems: [], redraw: () => {}, keep };
-      me.S = S;
+      me.S = S; me.group = g.id;
       await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
       if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
@@ -264,6 +265,17 @@
   const cancel = () => { if (!now) return; now.cancelled = true; if (now.S && F.live) F.live.stop(now.S); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
 
+  /** the strongest signals (`signals/1`, `most` at most) of files of the group that runs, null for a file not read yet @param {string} group @param {string[]} files @param {number} most */
+  const signals = async (group, files, most) => {
+    const x = F.live && F.live.state(), det = now && x && x.S === now.S && now.group === group && x.plan.steps.find((/** @type {any} */ s) => base(s) === "features.detect");
+    if (!det) return [];
+    const p = await kit().getPool();
+    return Promise.all(files.map(async item => {
+      const key = x.keys.get(x.jk({ instance: det.id, item })), path = F.liveJobs.DIR + key + ".mzfeatf";
+      return key && await F.liveJobs.has(p, path) ? kit().ask({ op: "signals", paths: [], stored: [path], most }) : null;
+    }));
+  };
+
   /** the bytes of an output of the last batch @param {string} path under its folder */
   const read = async path => (await kit().getPool()).fs.read(OUT + path);
   /** what the page keeps beside a table of the last batch, null takes it away @param {string} path @param {string | null} text */
@@ -286,5 +298,5 @@
     return p.ident("table", "table_match_rows", { table: table.slice(), samples: new TextDecoder().decode(samples), params: JSON.stringify(rows.params), sha: rows.table_sha256, paths });
   };
 
-  F.batch = { libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
+  F.batch = { signals, libraryRows, fromData, roles, preflight, own, ownOf, sameSide, start, retry, cancel, read, keep, tables, running: () => !!now, DIR: OUT };
 })();
