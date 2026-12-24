@@ -69,6 +69,9 @@
   /** an output of the batch, null when it is not there @param {any} F @param {string} path @returns {Promise<Uint8Array | null>} */
   const output = (F, path) => F.batch.read(path).catch(() => null);
 
+  /** the molecule of a search for products, an input of the run */
+  const PARENT = "parent.json";
+
   /** The package of a group of the last batch. @param {any} F @param {any} g the group in the batch @param {any} group its record and samples */
   async function save(F, g, group) {
     const { plan, prov, run_report: report } = group.record;
@@ -76,6 +79,8 @@
     const files = [["plan.json", enc.encode(plan)], ["prov.json", enc.encode(prov)]];
     if (report) files.push(["report.json", enc.encode(report)]);
     if (group.samples) files.push(["../samples.json", enc.encode(group.samples)]);
+    const parent = await output(F, g.group + "/" + PARENT);
+    if (parent) files.push(["../" + PARENT, parent]);
     for (const name of written(prov)) for (const path of [name, ...(name.endsWith(".mzfeat") ? [name.replace(/\.mzfeat$/, ".hits.json")] : [])]) {
       const body = await output(F, g.run + "/" + path);
       if (body) files.push([path, body]);
@@ -97,7 +102,7 @@
     if (!json) throw Error(I18N.t("flow.package.no.last"));
     const doc = JSON.parse(json), groups = [], plans = [];
     for (const g of doc.groups) {
-      const dir = g.group + "/", [plan, prov, report, samples, parent] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json", "parent.json"].map(n => text(dir + n)));
+      const dir = g.group + "/", [plan, prov, report, samples, parent] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json", PARENT].map(n => text(dir + n)));
       const files = [];
       for (const name of prov ? written(prov) : []) {
         if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
@@ -125,14 +130,14 @@
     const origin = list && U.table.origin(list);
     const group = {
       group: id, samples, attrib, bytes, stem, table: members.get("tables/" + stem + ".mzfeat")?.slice(), hits: text("hits/" + stem + ".json"), record: { plan: text("plan.json"), prov: text("prov.json"), run_report: text("report.json") },
-      files: info.files.filter((/** @type {any} */ f) => f.role === "output").map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
+      files: info.files.filter((/** @type {any} */ f) => f.role === "output" && !f.path.endsWith("/" + PARENT)).map((/** @type {any} */ f) => ({ name: f.path.split("/").pop(), text: text(f.path) })),
       origin,
       // the steps of unit-resolution files have their own presets, and only they read transitions
       unit: plan.steps.some((/** @type {any} */ s) => s.preset === "lr" || s.preset === "unit" || s.step.startsWith("features.mrm@")),
     };
     const doc = { groups: [{ group: id, state: info.problem ? "partial" : "complete", problem: info.problem, table: {}, files: attrib.files.map((/** @type {any} */ f) => ({ file: f.file, role: kinds.get(f.file), state: "done" })) }] };
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
-    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
+    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples, parent: text("outputs/" + PARENT) }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
   }
   /** The members of a package by their path, and what the engine says of it. @param {Uint8Array} bytes */
   async function members(bytes) {

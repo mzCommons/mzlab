@@ -115,6 +115,19 @@ try:
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
+        def molecule():
+            pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("Transformation products of one molecule").check()
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = rows(pg); name, data = save(pg)
+            folder = tmp / "tp"
+            for path, text in pg.evaluate(FOLDER).items():
+                to = folder / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
+            word = json.loads((folder / "parent.json").read_text())["name"]; assert word and before[0][1].startswith(word), before[0]
+            o = cli("flow", "save", folder / "run", "--out", tmp / "tp.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
+            assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
+            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; assert save(other)[1] == data
+            pg.context.close(); other.context.close()
+        step("a search for products opens again with the name of its molecule", molecule)
+
         def by_mass():
             """The engine finds the first ion, in the run and in its saved file, by the m/z the CLI finds it with."""
             table = tmp / "g1" / "run" / "gap.mzfeat"; first = json.loads(cli("table", "attrib", table, "--samples", tmp / "g1" / "samples.json", "--json").stdout)["rows"][0]
