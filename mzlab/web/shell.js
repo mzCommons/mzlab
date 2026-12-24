@@ -389,9 +389,9 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
   try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
     rowsOut();FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note();window.ZIPOPEN&&window.ZIPOPEN.sweep()}}}
-// a file the user gives with "#" in its name enters with "_" (hashFree, conversione.js) and the notice says so, once per .wiff pair
-function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
-  return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
+// a file the user gives with a sign the list cannot hold in its name enters with "_" (signFree, conversione.js) and the notice says so, once per .wiff pair; spaces at the ends go without a word
+function signRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
+  return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?signFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n)&&n!==f.name.trim())rep.notes.push(I18N.t("load.note.signRenamed",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}
 // A maker's file in the batch: a folder or a pair already grouped into one native sample keeps its mzML name, so its members say what it is
 function makerFile(/** @type {FileCarica} */ f){const lot=/** @type {any} */ (f).mzlabNat||/** @type {any} */ (f).mzlabModulo;
@@ -401,7 +401,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
   files=await zipToFiles(files,rep);
-  files=hashRename(clashRename(files,rep),rep);
+  files=signRename(clashRename(files,rep),rep);
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
   if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
