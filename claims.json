@@ -1,6 +1,7 @@
 {
   "DESKTOP-DOC-SIZE": {
     "branch": "claude/desktop-doc-size",
+    "checkout": "26e74e91fd224e05bfec27cac1bb2b86",
     "created": 1798131117,
     "expires": 1798159917,
     "lease": 28800,
