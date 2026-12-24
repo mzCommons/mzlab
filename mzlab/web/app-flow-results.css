@@ -1,0 +1,101 @@
+/* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
+#flow-review.flow-single>:not(.flow-one){display:none}
+.flow-one{--flow-moved:var(--warn-ink,#b45309);container-type:inline-size}
+.flow-one :is(.flow-top,.flow-nav,.flow-part,.flow-copier){display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
+.flow-one .flow-cols>div>:empty{display:none}
+.flow-one h2{margin:0;font-size:calc(22px*var(--tz,1))}
+.flow-one h3{margin:0;font-size:calc(14px*var(--tz,1))}
+.flow-one .flow-top>small{margin:0!important}
+.flow-one .flow-nav{margin-inline-start:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#flow-review .flow-one button{margin:0}
+#flow-review .flow-one button:is(.flow-copy,.flow-back){background:none;border-color:transparent}
+#flow-review .flow-one button.flow-back::before{content:"\2190\00a0"}
+#flow-review .flow-one button.flow-copy{display:grid;place-items:center;min-width:28px;min-height:28px;padding:0;color:var(--muted)}
+#flow-review .flow-one button.flow-copy:hover{color:var(--ink);background:var(--soft)}
+.flow-one button[data-done=yes]{color:var(--ok)!important}
+.flow-one .flow-copier{position:relative;gap:.2rem;display:inline-flex}
+.flow-one .flow-said:not(:empty){position:absolute;top:100%;inset-inline-end:0;z-index:2;padding:2px 6px;border-radius:6px;background:var(--ink);color:var(--panel);font-size:12px;white-space:nowrap}
+.flow-one .flow-facts{display:flex;flex-wrap:wrap;gap:.6rem 1.8rem;margin:.9rem 0 1.1rem}
+.flow-one .flow-facts dt{color:var(--muted);font-size:.8125rem}
+.flow-one .flow-facts dd{display:flex;align-items:center;min-height:28px;margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.flow-one .flow-facts dd>:not(.flow-copier){white-space:pre}
+.flow-one .flow-cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:1.4rem 2rem}
+.flow-one .flow-cols>div{display:grid;gap:1.4rem;align-content:start;min-width:0}
+.flow-one .flow-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1.4rem 2rem;align-items:start}
+#flow-review .flow-one section{border:0;margin:0;padding:0}
+.flow-one .flow-part{position:relative;min-height:28px;margin-bottom:.3rem;padding-inline-end:36px}
+.flow-one .flow-part>.flow-copier{position:absolute;top:0;inset-inline-end:0}
+.flow-one .flow-formula{display:flex;align-items:center}
+.flow-one .flow-keys{display:flex;flex-wrap:wrap;gap:.1rem .8rem;margin:0;color:var(--muted);font-size:.8125rem}
+.flow-one :is(.flow-keys,.flow-areas) i{display:inline-block;width:10px;height:10px;margin-inline-end:5px;border-radius:3px;vertical-align:-1px}
+.flow-one i.key-seen{background:var(--accent)}
+.flow-one i.key-due{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.flow-one i.key-moved{background:var(--flow-moved)}
+.flow-one i.key-zone{background:#a9c4f7}
+.flow-one .flow-keys i.key-dash{height:0;border-top:2px dashed var(--muted);border-radius:0;width:16px;vertical-align:4px}
+.flow-one .flow-figure svg{display:block;max-width:100%;font-family:inherit}
+.flow-one .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.flow-one .flow-figure text.said{fill:var(--ink)}
+.flow-one .flow-figure :is(.grid,.axis,.peak,.line){fill:none}
+.flow-one .flow-figure .grid{stroke:var(--line);opacity:.6}
+.flow-one .flow-figure .axis{stroke:var(--line)}
+.flow-one .flow-figure .line{stroke-width:1.5;stroke-linejoin:round}
+.flow-one .flow-figure .band{fill:var(--accent);opacity:.08}
+.flow-one .flow-figure .quiet{opacity:.55}
+.flow-one .flow-figure .seen{fill:var(--accent)}
+.flow-one .flow-figure .due{fill:none;stroke:var(--muted);stroke-width:1.5}
+.flow-one .flow-zone{background:#fff;border-radius:6px;padding:.4rem}
+.flow-one .flow-zone svg{display:block;width:100%;height:auto;max-height:260px}
+.flow-one .flow-areas :is(td,th){padding:.3rem .4rem}
+.flow-one .flow-areas tr:last-child td{border-bottom:0}
+.flow-one .flow-areas .most{font-weight:600}
+#flow-review .flow-one .flow-areas td small{display:inline;margin:0 .5rem 0 0}
+.flow-one .flow-areas .bar{width:30%}
+.flow-one .flow-areas .bar i{display:block;margin:0;height:12px;background:var(--accent);border-radius:2px}
+.flow-one .flow-more{display:grid;align-items:start;gap:0 2rem;margin-top:.6rem}
+.flow-one .flow-more[hidden]{display:none}
+.flow-one summary{min-height:32px;line-height:32px;cursor:pointer}
+.flow-one .flow-more ul{margin:.1rem 0 .5rem;padding-inline-start:1.1rem}
+@container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}}
+@media(pointer:coarse){#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
+.flow-trend{display:block;width:100%;min-width:96px;max-width:26rem;overflow:visible}
+#flow-review .flow-curve{width:28%}
+@media(hover:hover){#flow-review .flow-table tbody>tr[data-uid]:hover{background:var(--soft)}}
+.flow-trend polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.flow-trend :is(circle,rect){fill:var(--accent)}
+@media(max-width:700px){
+  /* a setting under its name, so a choice is read whole */
+  #flow-review .fl-form{grid-template-columns:minmax(0,1fr)}
+  #flow-review .fl-form>*,#flow-review .fl-form .fl-tipnote{grid-column:1}
+  #flow-review .fl-form>span:empty{display:none}
+}
+/* a run at work: one bar, above the cards on the page of Flow, over the other pages while the user is there */
+#flow-running{position:fixed;bottom:1rem;right:1rem;width:min(22rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.5rem .75rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
+#flow-running.over{grid-template-columns:minmax(0,1fr) auto}
+#flow-running :is(p,button){margin:0}
+#flow-running output{min-width:4.4ch;font-size:calc(18px*var(--tz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#flow-running small{display:none}      /* over a plot the bar stays low */
+.flow-wait #flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
+#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
+#flow-running progress::-webkit-progress-bar{background:transparent}
+#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
+#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
+.flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;padding:.75rem 1rem;box-shadow:none}
+.flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
+.flow-wait>p{margin:0;color:var(--muted)}
+@media(pointer:coarse){#flow-running button{min-height:44px}}
+@media(max-width:700px){.flow-wait #flow-running small{min-height:4.2em}}      /* three lines: the cards stay still when the step changes */
+.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}
+.flow-wait .flow-steps i[hidden]{display:none}
+.flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
+/* no count from the step: only its strip moves */
+.flow-wait .uncounted b{width:30%;animation:flowstrip 1.6s ease-in-out infinite}
+.flow-signals{position:relative;margin:1rem 0;padding:.5rem 0 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:calc(13px*var(--tz,1))}
+.flow-signals figcaption{padding:0 .75rem .25rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.flow-signals canvas{display:block;width:100%;touch-action:pan-y}
+.flow-signals output{position:absolute;pointer-events:none;padding:.25rem .5rem;background:var(--ink);color:var(--panel);border-radius:6px;font-variant-numeric:tabular-nums;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+@keyframes flowstrip{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media(prefers-reduced-motion:no-preference){#flow-running progress::-webkit-progress-value{transition:inline-size .3s linear}.flow-wait .flow-steps b{transition:transform .3s linear}}
+@media(prefers-reduced-motion:reduce){.flow-wait .uncounted b{animation:none;width:100%;opacity:.4}}
+:root[data-a11y-reduce] .flow-wait .uncounted b{animation:none;width:100%;opacity:.4}
+#flow-review details:not([open])>label{display:none}
