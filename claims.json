@@ -1,1 +1,43 @@
-{}
+{
+  "AGILENT-NEUTRAL-LOSS": {
+    "branch": "claude/project-thread-uurm4p",
+    "created": 1798142776,
+    "expires": 1798171576,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_mzml_tests.rs",
+      "crates/mzlab-cli/src/convert_scan.rs",
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/items_cmd.rs",
+      "crates/mzlab-cli/src/raw_comp_cmd.rs",
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/centroids/tests_index.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/mzmlwrite/content.rs",
+      "crates/mzlab-core/src/rawcomp.rs",
+      "crates/mzlab-core/src/rawcomp_tests.rs",
+      "crates/mzlab-core/src/source.rs",
+      "crates/mzlab-core/tests/agilent_described.rs",
+      "crates/mzlab-desktop/src/pick.rs",
+      "crates/mzlab-desktop/src/zip_pick.rs",
+      "crates/mzlab-desktop/tests/zip_pick.rs",
+      "crates/mzlab-lettori/tests/agilent_ims.rs",
+      "crates/mzlab-lettori/tests/common_shell/mod.rs",
+      "crates/mzlab-lettori/tests/uimf.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/agenti/zip-open.md",
+      "mzlab/explore.py",
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/scroll.js",
+      "tests/test_lettori_parita_uimf.py",
+      "tests_e2e/e2e_hr_scanbin.py",
+      "tests_e2e/e2e_zip.py"
+    ],
+    "seen": 1798142776
+  }
+}
