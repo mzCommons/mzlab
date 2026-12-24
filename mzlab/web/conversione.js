@@ -79,8 +79,14 @@ const CONV = {
     }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e.cancelled) { ui.done(); g.end(); } else { ui.fail(e.json ? I18N.err(e.json).message : e.message); g.end(); } return null; }
   },
-  // the files that can be saved, in the order of the list
-  listed() { return [...new Set([...this.files.keys(), ...this.native()])]; },
+  // the files that can be saved, in the order of the list; the samples of one maker's file by their number: they are ready in any order, and of two with one name the later one yields, as in the CLI
+  listed() {
+    const list = [...new Set([...this.files.keys(), ...this.native()])], id = (/** @type {string} */ n) => this.meta.get(n)?.id ?? 0, sets = /** @type {Map<string, string[]>} */ (new Map());
+    const of = (/** @type {string} */ n) => { const m = this.meta.get(n)?.members[0]; return m ? m.name.split("/")[0] + ":" + m.blob.size : n; };
+    for (const n of list) sets.set(of(n), [...sets.get(of(n)) || [], n]);
+    for (const v of sets.values()) v.sort((a, b) => id(a) - id(b));
+    return list.map(n => /** @type {string} */ (/** @type {string[]} */ (sets.get(of(n))).shift()));
+  },
   // the name a file is saved under: its own, or with «sample name» the one the route gave
   nameOf(/** @type {string} */ name) { const r = this.nameBy === "sample" ? this.renames.get(name) : null; return r ? r.out : name; },
   // the names of every file as the engine gives them (`api/samples/mzml_names`, the function of `mzlab-cli file convert --name sample`): the page only tells it, per file, the file it came from, the sample
