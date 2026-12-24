@@ -57,7 +57,7 @@ export function back() {
   a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
-    Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
+    Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, sf.place >= 0 ? { place: sf.place } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
   }
   if (here.some(sf => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(here));
   a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));

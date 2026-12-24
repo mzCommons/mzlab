@@ -3,12 +3,12 @@
 // the number of files, the parent folder's name and a `missing` flag; a click asks it to open the entry again and the files arrive as the stubs of the dialog.
 // Page only, loaded by desktop-shim.js inside the app; the site keeps its files in the browser and has no such list.
 
-/** @typedef {{ i: number, name: string, n: number, parent: string, kind: "file" | "folder", opened: number, missing: boolean }} RecentView */
+/** @typedef {{ i: number, name: string, n: number, parent: string, folders?: number, kind: "file" | "folder", opened: number, missing: boolean }} RecentView */
 
 const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (window).I18N.t(k, p);
 
 /** the words of an entry: the file name, `N files from <folder>` for a group, `Folder <name>` for a dataset folder @param {RecentView} r */
-export const label = r => r.n > 1 ? t("recent.group", { n: r.n, parent: r.parent }) : r.kind === "folder" ? t("recent.folder", { name: r.name }) : r.name;
+export const label = r => r.n > 1 ? ((r.folders || 1) > 1 ? t("recent.group.folders", { n: r.n, folders: r.folders }) : t("recent.group", { n: r.n, parent: r.parent })) : r.kind === "folder" ? t("recent.folder", { name: r.name }) : r.name;
 
 /** @param {any} tau window.__TAURI__ @param {(f: { id: number, name: string, size: number }) => File} toFile @param {(files: File[]) => void} give hands the files to the page */
 export function mount(tau, toFile, give) {
