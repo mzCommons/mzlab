@@ -23,10 +23,10 @@ use crate::hypo::Hypothesis;
 /// products of the lists of the authors among them; `-2` shows twice as many rows for about a third more of them (`docs/agenti/mzfeat-tp.md`).
 pub const SCORE_MIN: f64 = -1.0;
 /// The best rows of a run are shown even below the threshold: the share of the scored rows they must stand above, and how many of them at most. Measured on
-/// the two public series: on the one the weights were fitted on it adds 6 right products for 31 more rows over 70 parents, and on a series of metabolites,
-/// where no row reaches the threshold at all, it gives 19 rows with 5 right products instead of nothing (#7810).
-const TOP_SHARE: f64 = 0.99;
-const TOP_ROWS: usize = 20;
+/// the two public series with the shape of the peak in the score: the best 1 % (at most 20) gave 233 right products in 504 rows on the development series and
+/// 10 in 16 on the metabolites, the best 5 % (at most 50) gives 296 in 1,607 and 20 in 56 (#7853, #7810).
+const TOP_SHARE: f64 = 0.95;
+const TOP_ROWS: usize = 50;
 /// Fewest scored rows for that second arm: under this many there is no distribution to stand out from, and a rule alone must not become a product.
 const TOP_MIN: usize = 50;
 /// Window of a hypothesis on the ion of a row, ppm.
