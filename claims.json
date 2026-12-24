@@ -1,4 +1,20 @@
 {
+  "FLOW-RUN-LEAK": {
+    "branch": "claude/hr-long-session",
+    "created": 1798076751,
+    "expires": 1798080351,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-libraries.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/composizione.js",
+      "tests_e2e/e2e_hr_msnelenco.py",
+      "tests_e2e/e2e_long_session.py"
+    ],
+    "seen": 1798076751
+  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
