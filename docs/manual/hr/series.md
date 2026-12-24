@@ -1,6 +1,6 @@
 # Series views for high resolution
 
-These views work on a feature table and on several files, and they are in "Series statistics" (command "Series statistics" in [Search](../tools/search.md)). They appear in high-resolution mode. Every result is a candidate with its evidence; the program does not say what an ion is.
+These views work on a feature table and on several files, and they are in "Series statistics" (command "Series statistics" in [Search](../tools/search.md)). They appear in high-resolution mode.
 
 ## Feature table
 
