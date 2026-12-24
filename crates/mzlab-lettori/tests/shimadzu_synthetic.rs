@@ -3,6 +3,7 @@
 mod common;
 
 use common::shimadzu::*;
+use common::shimadzu_profile::lcd2020_profiles;
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, SHIMADZU_PROFILE, SPECTRUM_DAMAGED};
 
@@ -267,6 +268,39 @@ fn a_single_quadrupole_says_polarity_reads_wide_scans_and_counts_profiles() {
     let m = l.method(0).unwrap();
     assert!(m.contains("1 profile scans not read"), "{m}");
     assert!(!m.contains("records not decoded"), "{m}");
+}
+
+#[test]
+fn profile_scans_are_read_when_the_centroid_scans_confirm_their_axis() {
+    let mut l = open("p.lcd", lcd2020_profiles(6, 0.0)).unwrap();
+    let x = l.losses(0).unwrap();
+    assert_eq!((x.declared, x.read, x.cause), (12, 12, ""));
+    let s = l.scan(0, 1).unwrap();
+    assert!(s.profile && s.polarity == 1 && s.level == 1);
+    assert!(!l.scan(0, 0).unwrap().profile);
+    // the margins are left out, both ends are the ones of the method
+    assert_eq!((s.mz.len(), s.mz[0], s.mz[1200]), (1201, 100.0, 220.0));
+    // a packed sample gives its counts
+    assert_eq!((s.mz[250], s.intensity[250]), (125.0, 60_000.0));
+    assert_eq!((s.mz[1050], s.intensity[1050]), (205.0, 600.0));
+    assert_eq!(l.extra_mzml(&s).window, Some((100.0, 220.0)));
+    let m = l.method(0).unwrap();
+    assert!(m.contains("confirmed by 30 of 30 ions"), "{m}");
+    assert!(!m.contains("not read"), "{m}");
+}
+
+#[test]
+fn profile_scans_that_the_centroid_scans_do_not_confirm_stay_unread() {
+    for off in [-1.0, -0.5, 0.5, 1.0, 10.0] {
+        let mut l = open("p.lcd", lcd2020_profiles(6, off)).unwrap();
+        let x = l.losses(0).unwrap();
+        let got = (x.declared, x.read, x.cause);
+        assert_eq!(got, (12, 6, SHIMADZU_PROFILE), "{off}");
+        assert!(!l.method(0).unwrap().contains("confirmed by"), "{off}");
+    }
+    // too few ions prove nothing
+    let mut l = open("p.lcd", lcd2020_profiles(1, 0.0)).unwrap();
+    assert_eq!(l.losses(0).unwrap().read, 1);
 }
 
 #[test]

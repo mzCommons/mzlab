@@ -32,7 +32,7 @@ impl Shape {
     }
 }
 
-fn u16_at(r: &[u8], at: usize) -> Option<u16> {
+pub(super) fn u16_at(r: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(r.get(at..at + 2)?.try_into().ok()?))
 }
 
@@ -92,6 +92,9 @@ fn lc_width(r: &[u8]) -> Option<usize> {
     u16_at(r, 52).map(|w| if w == 1 { 4 } else { usize::from(w) })
 }
 
+/// The bytes of the header of a record of `Mass Raw Data`.
+pub(super) const LC_HEAD: usize = 64;
+
 /// The flags of a record of `Mass Raw Data` at byte 44: negative polarity and profile data.
 const LC_NEGATIVE: u8 = 0x04;
 const LC_PROFILE: u8 = 0x10;
@@ -108,15 +111,16 @@ pub(super) fn lc_polarity(r: &[u8]) -> i8 {
     }
 }
 
-/// A profile scan of `Mass Raw Data`: no points, `u16` samples after the head, their number in the `u32` at 60. The record does not
-/// say the m/z of the first sample, so it is counted and not read.
+/// The bytes that a profile scan of `Mass Raw Data` gives for itself: no points, `u16` samples after the head, their number in the `u32` at 60.
+fn profile_len(r: &[u8]) -> Option<usize> {
+    let n = u32::from_le_bytes(r.get(60..LC_HEAD)?.try_into().ok()?) as usize;
+    let profile = r[44] & LC_PROFILE != 0 && n > 0;
+    n.checked_mul(2)?.checked_add(LC_HEAD).filter(|_| profile)
+}
+
+/// A whole profile scan of `Mass Raw Data`. The record does not say the m/z of its samples: `profile::axis`.
 pub(super) fn is_profile(r: &[u8]) -> bool {
-    let len = r.get(60..64).and_then(|b| b.try_into().ok());
-    r.get(44).is_some_and(|b| b & LC_PROFILE != 0)
-        && len.is_some_and(|b| {
-            let n = u32::from_le_bytes(b) as usize;
-            n > 0 && n.checked_mul(2).and_then(|b| b.checked_add(64)) == Some(r.len())
-        })
+    profile_len(r) == Some(r.len())
 }
 
 /// The layout of a record of `Mass Raw Data`: event at 8, code of the width of the intensity at 52, point count at 54, points from 64.
@@ -124,13 +128,24 @@ pub(super) fn lc_shape(r: &[u8]) -> Option<Shape> {
     validate(
         r,
         Shape {
-            head: 64,
+            head: LC_HEAD,
             w: lc_width(r)?,
             npk: usize::from(u16_at(r, 54)?),
             mrm: false,
             ev: u16_at(r, 8)?,
         },
     )
+}
+
+/// The layout of a profile record whose `npk` samples are given.
+pub(super) fn lc_profile(r: &[u8], npk: usize) -> Option<Shape> {
+    Some(Shape {
+        head: LC_HEAD,
+        w: 2,
+        npk,
+        mrm: false,
+        ev: u16_at(r, 8)?,
+    })
 }
 
 /// Point `j` of a record already validated by `forma_*`: (m/z or Q1 × 20, Q3 × 20 for MRM, intensity).
@@ -170,7 +185,8 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
             let (w, mrm) = gc_kind(kind);
             (GC_HEAD, w, usize::from(u16_at(r, ko + 2)?), mrm)
         }
-        None => (64, lc_width(r)?, usize::from(u16_at(r, 54)?), false),
+        None if profile_len(r).is_some() => return profile_len(r),
+        None => (LC_HEAD, lc_width(r)?, usize::from(u16_at(r, 54)?), false),
     };
     let f = Shape {
         head,

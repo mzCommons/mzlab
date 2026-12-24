@@ -70,6 +70,9 @@ fn the_flags_of_a_single_quadrupole_record_say_polarity_and_profile() {
     assert!(!is_profile(&p));
     p[60..64].copy_from_slice(&20u32.to_le_bytes());
     assert!(is_profile(&p));
+    // the walk with no index steps over a profile scan
+    let twice = [p.clone(), p.clone()].concat();
+    assert_eq!(rebuild(&twice, false, 3), vec![0, 104, 208]);
     p[44] = 0x41;
     assert!(!is_profile(&p));
 }

@@ -13,6 +13,7 @@ mod common;
 use common::shimadzu::*;
 use common::shimadzu_ittof::{lcd_ittof, lcd_ittof_of, MS};
 use common::shimadzu_pda::pda;
+use common::shimadzu_profile::lcd2020_profiles;
 use common::shimadzu_qtof::*;
 
 /// The session of the module as the `Module` the engine sees (what `JsModule` does through the JS functions).
@@ -123,6 +124,12 @@ fn a_gc_ms_qgd_with_mrm_is_the_same_through_the_session() {
 fn an_lc_ms_lcd_is_the_same_through_the_session() {
     let (a, _) = same("a.lcd", &lcd2020(3));
     assert!(a.contains("<spectrumList count=\"6\""));
+}
+
+#[test]
+fn the_profile_scans_of_an_lcd_are_the_same_through_the_session() {
+    let (a, _) = same("p.lcd", &lcd2020_profiles(5, 0.0));
+    assert_eq!(a.matches("name=\"profile spectrum\"").count(), 5);
 }
 
 #[test]

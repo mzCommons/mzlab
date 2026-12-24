@@ -9,6 +9,7 @@ mod meta;
 mod mrm;
 mod pda;
 mod product;
+mod profile;
 mod prop;
 mod qtof;
 mod reader;
@@ -16,6 +17,7 @@ mod rec;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, Sample, CONTRATTO};
 
@@ -147,6 +149,34 @@ fn holds_qtof(ole: &Ole) -> bool {
     })
 }
 
+/// What the method says of the records: how the axis of the profile scans was confirmed, and the records not read.
+fn records_told(d: &Data, meta: &mut Meta) {
+    if let Some(a) = &d.axis {
+        // the axis is worked out, not written in the file: the method says from what
+        meta.fields.push(Field::new(
+            "shimadzu:Mass Raw Data/Status",
+            "profileAxis",
+            format!(
+                "m/z {} to {}, confirmed by {} of {} ions of the centroid scans",
+                a.low, a.high, a.agree, a.ions
+            ),
+        ));
+    }
+    if d.profiles > 0 {
+        meta.warnings.push(format!(
+            "{} profile scans not read: no centroid scan of the file confirms the m/z of their samples",
+            d.profiles
+        ));
+    }
+    if d.unreadable > d.profiles {
+        meta.warnings.push(format!(
+            "{} of {} records not decoded",
+            d.unreadable - d.profiles,
+            d.records
+        ));
+    }
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let refused = fs.not_accepted();
     let (i, c) = find(&mut fs).ok_or(refused)?;
@@ -197,19 +227,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     if let Some(p) = &uv {
         d.cromat.push(p.trace(d.cromat.len()));
     }
-    if d.profiles > 0 {
-        meta.warnings.push(format!(
-            "{} profile scans not read: their records do not hold the m/z of the samples",
-            d.profiles
-        ));
-    }
-    if d.unreadable > d.profiles {
-        meta.warnings.push(format!(
-            "{} of {} records not decoded",
-            d.unreadable - d.profiles,
-            d.records
-        ));
-    }
+    records_told(&d, &mut meta);
     let name = base_name(&m.name);
     Ok(Box::new(ShimadzuReader {
         samples: vec![Sample {

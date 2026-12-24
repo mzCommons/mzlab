@@ -11,6 +11,7 @@ use mzlab_core::readers::{Limits, ScanEntry};
 
 use super::mrm::{self, Channel, Traces};
 use super::product::Product;
+use super::profile::{self, Axis};
 use super::rec::{self, Shape};
 
 pub(super) const UNITS: &str = "number of detector counts";
@@ -79,7 +80,9 @@ pub(super) struct Data {
     pub products: Vec<Product>,
     pub records: usize,
     pub unreadable: usize,
-    /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`): whole, in a layout with no m/z axis in the record.
+    /// The m/z axis of the profile scans of a single quadrupole, when the file confirms it.
+    pub axis: Option<Axis>,
+    /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`) with no confirmed axis: they are whole.
     pub profiles: usize,
 }
 
@@ -130,6 +133,10 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
                     .with("detail", "Spectrum Index does not fit the records")
             })?
         };
+        if fam == Fam::Lc {
+            let status = ole.read(&format!("{g}/Status")).unwrap_or_default();
+            d.axis = profile::axis(&status, |i| record(&raw, &offs, i), n);
+        }
         scans(&mut d, (fam, &raw, &offs, &rt, &tic), n, &mut srm, limits)?
     };
     if !tic.is_empty() {
@@ -223,6 +230,12 @@ fn product_entry(p: &Product, i: usize, rt: f64, tic: f64) -> ScanEntry {
     }
 }
 
+/// Record `i` of a raw stream whose records start at `offs`.
+fn record<'a>(raw: &'a [u8], offs: &[u64], i: usize) -> Option<&'a [u8]> {
+    let a = usize::try_from(*offs.get(i)?).ok()?;
+    raw.get(a..offs.get(i + 1).map_or(raw.len(), |&o| o as usize))
+}
+
 /// The scan records of `.qgd` and `Mass Raw Data` into `d.pos`/`d.indice` (MRM records of a `.qgd` into `srm`); returns the hash of the m/z list and the m/z range of each scan.
 fn scans(
     d: &mut Data,
@@ -233,15 +246,12 @@ fn scans(
 ) -> Result<Vec<(u64, (f64, f64))>> {
     let mut prints = Vec::new();
     for i in 0..n {
-        let a = usize::try_from(offs[i]).unwrap_or(usize::MAX);
-        let b = offs.get(i + 1).map_or(raw.len(), |&o| o as usize);
-        let r = (a <= b).then(|| raw.get(a..b)).flatten();
-        let f = r.and_then(|r| {
-            if fam == Fam::Gc {
-                rec::gc_shape(r, rec::gc_place(r))
-            } else {
-                rec::lc_shape(r)
-            }
+        let r = record(raw, offs, i);
+        let axis = d.axis.filter(|a| r.is_some_and(|r| a.covers(r)));
+        let f = r.and_then(|r| match &axis {
+            Some(a) => rec::lc_profile(r, a.inside()),
+            None if fam == Fam::Gc => rec::gc_shape(r, rec::gc_place(r)),
+            None => rec::lc_shape(r),
         });
         let (Some(r), Some(f)) = (r, f) else {
             d.unreadable += 1;
@@ -268,7 +278,10 @@ fn scans(
         let mz = (0..f.npk)
             .map(|j| f64::from(rec::point(r, &f, j).0) / 20.0)
             .filter(|&v| v > 0.0);
-        let (mn, mx) = mz.fold((f64::MAX, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
+        let (mn, mx) = match &axis {
+            Some(a) => (a.low, a.high),
+            None => mz.fold((f64::MAX, 0.0f64), |(a, b), v| (a.min(v), b.max(v))),
+        };
         let filter = if fam == Fam::Gc {
             format!("EI {}", if rec::gc_is_sim(r) { "SIM" } else { "scan" })
         } else {
@@ -290,9 +303,9 @@ fn scans(
             precursore: None,
             position: None,
         });
-        d.pos.push((a, b - a, f));
+        d.pos.push((offs[i] as usize, r.len(), f));
         // a `.qgd` record says itself that it is SIM
-        let h = if fam == Fam::Lc && f.npk <= SIM_POINTS {
+        let h = if fam == Fam::Lc && axis.is_none() && f.npk <= SIM_POINTS {
             rec::fingerprint(r, &f)
         } else {
             0

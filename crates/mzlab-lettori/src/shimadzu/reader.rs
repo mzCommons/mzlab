@@ -83,12 +83,14 @@ impl Reader for ShimadzuReader {
             .get(a..a + n)
             .ok_or_else(|| refusal("scan outside the raw stream"))?;
         let product = self.d.products.get(k);
-        let pts = match product {
-            Some(p) => {
+        let axis = self.d.axis.filter(|a| a.covers(r));
+        let pts = match (&axis, product) {
+            (Some(a), _) => a.points(r),
+            (None, Some(p)) => {
                 let r = mrm::record(&self.d.raw, a);
                 p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
             }
-            None => ascending(
+            (None, None) => ascending(
                 // an unused channel of a SIM record is a point at m/z 0: `scans` leaves it out of the range too
                 (0..f.npk)
                     .map(|j| rec::point(r, &f, j))
@@ -107,7 +109,7 @@ impl Reader for ShimadzuReader {
             level: v.livello,
             rt: v.rt,
             polarity: v.polarita,
-            profile: product.is_some(),
+            profile: product.is_some() || axis.is_some(),
             filter: v.filtro.clone(),
             precursor: v.precursore,
             mz: pts.iter().map(|p| p.0).collect(),
@@ -192,7 +194,10 @@ impl Reader for ShimadzuReader {
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra {
             sim: s.filter.contains("SIM"),
-            window: self.d.products.get(s.index).map(|p| p.window()),
+            window: match self.d.axis.filter(|_| s.profile) {
+                Some(a) => Some((a.low, a.high)),
+                None => self.d.products.get(s.index).map(|p| p.window()),
+            },
             ..SpectrumExtra::default()
         }
     }
