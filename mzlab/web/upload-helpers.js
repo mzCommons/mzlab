@@ -13,13 +13,23 @@ function namesCut(/** @type {string[]} */ a,/** @type {number} */ max){return a.
 function closeUnopen(){const u=$("#unopen");u.hidden=true;u.textContent=""}
 /** An mzML of the list with spectra missing (cut, or opened while it was still being copied: the copy may hold its final size from the start) is read again when it is given again: it may be whole now. */
 const readInPart=(/** @type {string} */ name)=>/\.mzml(\.gz)?$/i.test(name)&&(/** @type {any} */ (window).MZLAB_LR?.missing?.get(name)||0)>0;
-function dropDups(/** @type {FileCarica[]} */ files){
+/** The rows of the list that given mzML files are: file -> name of its row, null when it is none of them; a file with nothing to compare is not in the map. A row is the file when it has
+ * the same size, a name the file could have got in the list (its own, «x_2», «x (folder)») and the same first and last 64 KB (`lr_same`, the `probe` of its index): two runs of one method can
+ * have one name and one size, and a folder given again must not enter a second time under its folder names. */
+async function givenRows(/** @type {FileCarica[]} */ files){const known=new Map(),rb=ST.files.length?window.MZLAB_RUST:null;if(!rb||!rb.rpc)return known;
+  const part=(/** @type {string} */ n)=>/^(.*?)(\.mzml)$/i.exec(n),bySize=new Map();ST.files.forEach((/** @type {FileRiga} */ g)=>{bySize.has(g.size)||bySize.set(g.size,[]);bySize.get(g.size).push(g)});
+  for(const f of files){const p=f.mzlabNat||f.mzlabModulo||f.mzlabGz?null:part(plainName(f.name));if(!p)continue;
+    const like=(bySize.get(f.size)||[]).filter((/** @type {FileRiga} */ g)=>{const q=part(g.name);return q&&q[1].startsWith(p[1])&&/^(_\d+| \(.*\))?$/.test(q[1].slice(p[1].length))});
+    if(!like.length)continue;known.set(f,null);
+    for(const g of like.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>a.name.length-b.name.length))try{if(JSON.parse((await rb.rpc({op:"lr_same",name:g.name,blob:f})).info).same){known.set(f,g.name);break}}catch(_){known.delete(f);break}}      // no index to compare with: name and size decide, as for any other file
+  return known}
+function dropDups(/** @type {FileCarica[]} */ files,/** @type {Map<FileCarica, string | null>} */ known=new Map()){
   // a file of the table that is not open (removed, set aside) is not a duplicate: picking it again ticks it, as its box in the table would; one still on its way in (queued or opening) is a duplicate
-  const row=(/** @type {FileCarica} */ f)=>ST.files.find((/** @type {FileRiga} */ g)=>g.name===plainName(f.name)&&g.size===f.size),again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&!readInPart(g.name)&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});
+  const row=(/** @type {FileCarica} */ f)=>{const k=known.get(f);return k===null?undefined:ST.files.find((/** @type {FileRiga} */ g)=>g.name===(k||plainName(f.name))&&g.size===f.size)},again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&!readInPart(g.name)&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});
   if(again.length){again.forEach(f=>OPENNOW.tick(row(f),true));renderFiles();files=files.filter(f=>!again.includes(f))}
-  const dups=files.filter(f=>INFLIGHT.has(fkey(f))||ST.files.some((/** @type {FileRiga} */ g)=>g.name===plainName(f.name)&&g.size===f.size&&!readInPart(g.name)));if(!dups.length)return files;
+  const dups=files.filter(f=>INFLIGHT.has(fkey(f))||(row(f)&&!readInPart(row(f).name)));if(!dups.length)return files;
   const msg=dups.length===1?I18N.t("load.dup.one",{name:dups[0].name}):I18N.t("load.dup.many",{n:dups.length});CartCarica.note(msg);setTimeout(()=>{const n=$("#cartinfo");if(n&&n.textContent===msg)CartCarica.note("")},5000);
-  dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===plainName(f.name));if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
+  dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===(row(f)||f).name);if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
   return files.filter(f=>!dups.includes(f))}
 /** A loose file with the name of a row of the list (another size, or read in part: else the same size is a duplicate, dropDups) must not replace that row and inherit its role, time and
  * type: it enters under the next free name ("x_2.mzML"), and so does a second one of the batch with a name. Names with a sign the list cannot hold (signRename) and .wiff pairs keep their own rules. */

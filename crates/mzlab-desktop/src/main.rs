@@ -34,6 +34,7 @@ mod smoke_flow;
 mod smoke_quit;
 mod startup;
 mod update_watch;
+mod web_file_app;
 mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
@@ -408,6 +409,7 @@ fn main() {
     let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();
+    web_file_app::attach(&mut ctx);
     let builder = tauri::Builder::default()
         .plugin(open::single_instance())
         .plugin(tauri_plugin_dialog::init());

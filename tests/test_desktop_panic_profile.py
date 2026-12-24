@@ -1,5 +1,5 @@
 """The desktop app unwinds on a panic, so that the web view library can catch the exceptions of macOS (crates/mzlab-desktop/src/panic_exit.rs);
-the other builds abort."""
+the other builds abort, the packages of Linux and Windows too."""
 import tomllib
 from pathlib import Path
 
@@ -9,6 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_only_the_desktop_app_unwinds():
     p = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["profile"]
     assert p["desktop"]["panic"] == "unwind" and p["release"]["panic"] == "abort"
+
+
+def test_the_packages_of_linux_and_windows_carry_no_unwinding():
+    flow = (ROOT / ".github/workflows/desktop.yml").read_text(encoding="utf-8")
+    step = flow[flow.index("- name: Installer\n"):]
+    assert "CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}" in step[:step.index("run: cargo tauri build")]
 
 
 def test_a_panic_of_our_code_still_ends_the_app():
