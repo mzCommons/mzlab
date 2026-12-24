@@ -31,6 +31,9 @@ While files are opening (`refresh()` of `flowGuide`) the first settings wait for
 
 The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
 
+With a molecule (#7801) `tp.link` adds rows and numbers all of them again, so nothing made on `gap` fits its table. The CSV of the page is `tpc`, made on `tpl.tp`, with the column `tp_status`; with a rule of Align it reads `tpv`, the same rule on that table, and the page hides the rows by `tpv.json`.
+`csv` stays for a run whose `tp.link` stops. `batch.json` names the last CSV that was written.
+
 **A saved plan** (`#flow-open` with a `.json`): `tpmine-loader.js` puts the file in `QTOOLS.guidedPlan` and sends `flowplan`; `planFile` of the link takes it, also when it was opened before its files. A group that reads one of its files gets the difference as `--set` lines, or runs it as its own plan. For other files `borrow` takes only the parameters of the steps with the same id and version, never the polarity, and the page names the steps left out.
 
 The installed libraries of Identify (`flow-button-libraries.js`) are the ones the engine chooses for each ion mode of the files with MS2 (`installed-libs/1`, `flow_installed_choose`), at most 16 with the files of the user.
