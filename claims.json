@@ -1,4 +1,19 @@
 {
+  "APP-PANIC-ABORT": {
+    "branch": "claude/app-panic-abort",
+    "created": 1798121400,
+    "expires": 1798132200,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "Cargo.toml",
+      "crates/mzlab-desktop/src/panic_exit.rs",
+      "docs/agenti/rust-desktop.md",
+      "tests/test_desktop_panic_profile.py"
+    ],
+    "seen": 1798121400
+  },
   "APP-SAMPLE-LABELS": {
     "branch": "claude/app-sample-labels",
     "checkout": "81115397f6d2489ba0a2a670e22ba9a8",
