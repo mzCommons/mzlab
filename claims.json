@@ -1,6 +1,7 @@
 {
   "FOLDER-GIVEN-TWICE": {
     "branch": "claude/same-file",
+    "checkout": "0c74615358744e77a8ab402d993d320e",
     "created": 1798120129,
     "expires": 1798148929,
     "lease": 28800,
