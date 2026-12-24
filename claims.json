@@ -1,4 +1,30 @@
 {
+  "3D-MAP-SPEED": {
+    "branch": "claude/project-thread-eyliik",
+    "created": 1798139734,
+    "expires": 1798168534,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/mapaxis.rs",
+      "crates/mzlab-core/src/mapcells.rs",
+      "crates/mzlab-core/src/mapgrid.rs",
+      "crates/mzlab-core/src/maproute.rs",
+      "crates/mzlab-core/src/mapscan.rs",
+      "crates/mzlab-core/src/maptop.rs",
+      "crates/mzlab-core/src/mapzoom.rs",
+      "crates/mzlab-core/tests/mapzoom_parity.rs",
+      "docs/agenti/map-3d.md",
+      "docs/agenti/measurements-speed.md",
+      "docs/agenti/optimizations-tried.md",
+      "mzlab/web/mappa3d-data.js",
+      "mzlab/web/mappa3d.js",
+      "tests_e2e/e2e_mappa3d.py",
+      "tests_e2e/e2e_mappa_nav3d.py"
+    ],
+    "seen": 1798139734
+  },
   "WATERS-QUAD-LEVEL": {
     "branch": "claude/project-thread-uurm4p",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
