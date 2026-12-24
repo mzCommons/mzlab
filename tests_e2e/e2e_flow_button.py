@@ -166,7 +166,7 @@ def check_results(modal):
     expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
     assert detail.evaluate("cell => cell.scrollWidth <= cell.clientWidth + 1")
     modal.get_by_role("button", name="Nominal hit").click()
-    expect(detail).to_contain_text("Unit-resolution clue, no confidence level")
+    expect(detail).to_contain_text("Unit-resolution match, no confidence level")
     expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
         modal.locator(f'[data-uid="uid{i}"] button').click()

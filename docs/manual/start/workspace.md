@@ -11,7 +11,6 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Files | the list of loaded files |
 | Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
-| QA/QC | [quality control of the series](../data/qaqc.md): control ions, drift, blanks |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
 | Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
