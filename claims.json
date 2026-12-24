@@ -44,6 +44,7 @@
   },
   "NEW-FILE-ASK": {
     "branch": "claude/project-thread-3atuvi",
+    "checkout": "aea969947a694224ad3153d66af2ca69",
     "created": 1798082518,
     "expires": 1798086118,
     "lease": 3600,
