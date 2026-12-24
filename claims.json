@@ -11,36 +11,6 @@
     ],
     "seen": 1798099342
   },
-  "TP-PACKAGE-SHEETS": {
-    "branch": "claude/tp-package-sheets-7768",
-    "checkout": "e084689f87384178972c700c0806f7ac",
-    "created": 1798098903,
-    "expires": 1798113303,
-    "lease": 14400,
-    "owner": "claude-tp-package",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/features.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/flow_report.rs",
-      "crates/mzlab-cli/src/flow_report_tests.rs",
-      "crates/mzlab-cli/src/table_products_cmd.rs",
-      "crates/mzlab-desktop/src/flow_methods.rs",
-      "crates/mzlab-desktop/tests/flow_methods.rs",
-      "crates/mzlab-feat-wasm/src/run_methods.rs",
-      "crates/mzlab-feat/src/methods/mod.rs",
-      "crates/mzlab-feat/src/methods/results.rs",
-      "crates/mzlab-feat/src/methods/results_tests.rs",
-      "crates/mzlab-feat/src/methods/sheets.rs",
-      "crates/mzlab-feat/src/methods/sheets_tests.rs",
-      "docs/agenti/methods-sheet.md",
-      "docs/schemi/methods-sheets-1.json",
-      "flow/lazy/worker-flow-package.js",
-      "tests/flow_methods_node.js",
-      "tests/test_flow_methods_wasm.py",
-      "tools/moduli/flowmethods.toml"
-    ],
-    "seen": 1798098903
-  },
   "TP-TABLE-LOGP": {
     "branch": "claude/tp-table-logp",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
