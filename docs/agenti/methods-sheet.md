@@ -1,16 +1,22 @@
-# The methods workbook of a run (`flow report --sheet`)
+# The methods of a run as a workbook and as a table (`flow report --sheet`, `--tables`)
 
 What a methods section needs, as tables and not as prose (owner, 24 Dec 2026). Engine
-`crates/mzlab-feat/src/methods/sheets.rs` (`methods_sheets`, `methods_workbook`), workbook writer
+`crates/mzlab-feat/src/methods/sheets.rs` (`methods_sheets`, `methods_workbook`, `methods_tables`), workbook writer
 `crates/mzlab-core/src/xlsx.rs`, command `mzlab-cli flow report RUNDIR --sheet BOOK.xlsx [--samples S.json]`
 (`crates/mzlab-cli/src/flow_report.rs`). It is a command and not a Flow step: the compact list of the steps is
 at its byte cap, and a run already writes the record the workbook is made from. The prose of
 `report.methods@1` stays as it is.
 
-The browser export and the route of the app come with the download control of the Flow page (#7794), which
-also picks the `.wasm` module: inside `flowtab` the workbook costs about 43 kB and takes that module over its
-cap, and `flowpkg` would need a cap 22 % above its own, more than the 10 % a new function may raise
-(`wasm-caps.md`). Whoever adds it measures the module and sets the cap in the same PR.
+## Site, app and CLI
+- `--tables` (instead of `--sheet`) gives the same sheets as JSON, `methods-sheets/1` (`docs/schemi/`): `sheets` with `name` and
+  `rows`, the first row being the header. A number stays a number, an empty cell is `null`.
+- Site: `flow_methods_sheet` and `flow_methods_tables` of the `.wasm` `flowmethods` (`run_methods.rs`, feature `flow_methods`), called by
+  `worker-flow-package.js`. A module of its own: inside `flowtab` it goes over the cap (+7.4 %), inside `flowpkg` it is +31 %.
+- App: route `flow/methods?op=sheet|tables` (`crates/mzlab-desktop/src/flow_methods.rs`), body = the packed `report.json` and `samples.json`.
+- Page: `flow-button-methods.js`, in Export of a finished run, one block for each group. The table is the first sheet: a line for each
+  step, the parameter with the name of its form, the value, the default, where the value comes from and its proof. The filters keep the
+  values the user changed, the ones the plan set or the ones measured on the files. The engine starts when Export opens (`whenOpen` of `flow-button-steps.js`).
+  Without the `run-report/2` of the run the button is off and says why. A table of another program has no run here, so no block.
 
 ## Inputs
 - `run`: the `run-report/2` record of the run. Another schema is `err.run_report.prov`.
@@ -22,8 +28,10 @@ cap, and `flowpkg` would need a cap 22 % above its own, more than the 10 % a new
 ## The seven sheets
 1. **Parameters**: step, step version, instance, algorithm, preset, parameter, file, value, unit, default,
    source, evidence. The source is `estimated from the data` when the step measured the value (the evidence
-   is its proof), else `default` when the value is the one of the preset or of the descriptor, `changed by
-   you` when it differs, and `no default` when the descriptor has none. A step whose files did not all use
+   is its proof) and `default` when the value is the one of the preset or of the descriptor. For any other
+   value it is the `origin` of the record (`mzrun.md`): `changed by you` for a `--set` or an edit in the page,
+   `set by the plan` for what the automatic plan or a template wrote. A record of an earlier version has no
+   origin: `not the default`, or `no default` when the descriptor has none. A step whose files did not all use
    the same value (`by_file`) gets one row per file, with the file named.
 2. **Files**: the data files with their type, size and SHA-256, and from the sample list the role, blank
    kind, time, series, replicate, polarity, matrix, batch, sample, concentration, injection order and date.
@@ -45,4 +53,5 @@ Numbers stay numbers in the sheet; a cell the run has nothing for stays empty, n
 - Tests: `crates/mzlab-feat/src/methods/sheets_tests.rs` (where each value comes from, the join with the
   sample list, the parts of the workbook) and `crates/mzlab-cli/src/flow_report_tests.rs` (the file the command
   writes for a real run folder is the workbook of the engine with this registry, and every parameter row of
-  that run knows where its value comes from).
+  that run knows where its value comes from), `tests/test_flow_methods_wasm.py` (`.wasm` = CLI),
+  `crates/mzlab-desktop/tests/flow_methods.rs` (app = engine) and `tests_e2e/e2e_flow_methods.py` (the page: table, filters, the file saved = CLI).

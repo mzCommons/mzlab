@@ -62,10 +62,10 @@ try:
             return pg
         def rows(pg):
             """Every row of the table: its key and what the user reads."""
-            expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
+            expect(pg.locator("#flow-review .flow-table tbody tr").first).to_be_visible(timeout=120000)
             more = pg.get_by_role("button", name="Show more")
             while more.is_visible(): more.click()
-            return pg.locator("#flow-review tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
+            return pg.locator("#flow-review .flow-table tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
         def save(pg):
             pg.get_by_role("tab", name="Export").click()
             with pg.expect_download() as d: pg.get_by_role("button", name="Save result").click()
@@ -149,7 +149,7 @@ try:
             o = cli("flow", "save", run, "--out", tmp / "decided.flowpkg", "--json"); assert o.returncode == 0 and json.loads(o.stdout)["decisions"] == 1, (o.stdout[-600:], o.stderr[-600:])
             pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
             got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
-            pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review tbody tr")).to_have_count(1)
+            pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review .flow-table tbody tr")).to_have_count(1)
             pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
             # dropped on Data, and a file with a changed byte
             pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
@@ -182,7 +182,7 @@ try:
             panel.locator("section input[type=file]").set_input_files(files)
             expect(panel).to_contain_text("structure_identifications: 1 of 2 results are on a row"); expect(panel).to_contain_text("Left out: 1 with a row ID that this table does not have (999999)")
             def back(pg):
-                pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review tbody tr"); expect(shown).to_have_count(2)
+                pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review .flow-table tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
                 shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")

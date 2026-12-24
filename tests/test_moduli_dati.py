@@ -31,8 +31,8 @@ def test_every_module_is_built_by_a_script():
         if r["parte"] != "core":
             assert (ROOT / "crates" / r["pacchetto"] / "Cargo.toml").is_file(), n
     chiavi = [k for r in mod.values() for k in r.get("chiavi", {})]
-    assert len(chiavi) == len(set(chiavi)) == 55
-    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 56))
+    assert len(chiavi) == len(set(chiavi)) == 56
+    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 57))
 
 
 def test_workflow_caps_come_from_the_data():
