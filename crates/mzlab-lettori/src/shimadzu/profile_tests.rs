@@ -39,3 +39,14 @@ fn the_distance_is_that_of_the_middle_of_the_peak_from_the_ion() {
     assert_eq!(a.distance(&triangle(12, 5), 100.0), None);
     assert_eq!(a.distance(&triangle(1212, 5), 220.0), None);
 }
+
+#[test]
+fn a_ranked_value_is_the_one_of_the_sorted_list() {
+    let v: Vec<u64> = (0..50).map(|k| k * 7919 % 31 * 1000).collect();
+    let mut sorted = v.clone();
+    sorted.sort_unstable();
+    for (k, want) in sorted.iter().enumerate() {
+        assert_eq!(ranked(&v, k), *want, "{k}");
+    }
+    assert_eq!(ranked(&[], 0), 0);
+}

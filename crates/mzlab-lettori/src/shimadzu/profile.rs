@@ -45,10 +45,18 @@ fn counts(r: &[u8]) -> impl Iterator<Item = u64> + '_ {
     })
 }
 
-fn median(v: &[u64]) -> u64 {
-    let mut v = v.to_vec();
-    v.sort_unstable();
-    v.get(v.len() / 2).copied().unwrap_or(0)
+/// The value at place `k` of the sorted `v`, by bisection on the value: a sort costs kilobytes of `.wasm`.
+fn ranked(v: &[u64], k: usize) -> u64 {
+    let (mut low, mut high) = (0, v.iter().copied().max().unwrap_or(0));
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if v.iter().filter(|y| **y <= mid).count() > k {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    low
 }
 
 impl Axis {
@@ -104,7 +112,7 @@ impl Axis {
         // sums of `w` samples, so that a spike of one sample is not the peak
         let sums: Vec<u64> = near.windows(w).map(|s| s.iter().sum()).collect();
         let (top, &most) = sums.iter().enumerate().max_by_key(|p| p.1)?;
-        let base = median(&sums);
+        let base = ranked(&sums, sums.len() / 2);
         if most < 3 * base + 30 * w as u64 {
             return None;
         }
@@ -143,12 +151,9 @@ impl Axis {
                 .map(|j| rec::point(c, &shape, j))
                 .map(|(mz, _, y)| (f64::from(mz) / 20.0, y))
                 .collect();
-            let mut heights: Vec<u64> = ions.iter().map(|p| p.1).collect();
-            heights.sort_unstable();
-            let Some(&middle) = heights.get(heights.len() / 2) else {
-                continue;
-            };
-            let least = heights[heights.len().saturating_sub(IONS)].max(STRONG * middle);
+            let heights: Vec<u64> = ions.iter().map(|p| p.1).collect();
+            let least = ranked(&heights, heights.len().saturating_sub(IONS))
+                .max(STRONG * ranked(&heights, heights.len() / 2));
             let y: Vec<u64> = counts(r).collect();
             for &(mz, h) in ions.iter().filter(|p| p.1 >= least) {
                 if ions.iter().any(|q| q.1 > h && (q.0 - mz).abs() < ALONE) {
