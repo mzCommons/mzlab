@@ -377,6 +377,13 @@ jobs:
           CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the page is once in the bundle (tauri.macos.conf.json), not in each of the two programs of the universal binary
+      - name: The page of the app is one file (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)
+          cmp crates/mzlab-desktop/web.pack "$app/Contents/Resources/web.pack"
+          ls -l "$app/Contents/MacOS" "$app/Contents/Resources" target/universal-apple-darwin/desktop/bundle/*/*.{dmg,tar.gz} || true
       # `mzlab` and `mzlab-cli` hold the same engine: xz sees it, the gzip of Tauri does not. Before the signature and before every check that installs the package
       - name: .deb packed with xz (Linux)
         if: runner.os == 'Linux'

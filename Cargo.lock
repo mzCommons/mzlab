@@ -2569,6 +2569,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "rayon",
+ "ruzstd",
  "serde",
  "serde_json",
  "sha2 0.11.3",
