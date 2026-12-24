@@ -64,6 +64,7 @@ embed!(
     "feature_pipeline-3.json",
     "feature_slots-1.json",
     "tags-1.json",
+    "tptab-1.json",
     "attrib-1.json",
     "feature_uv-1.json",
     "features-notes-1.json",
