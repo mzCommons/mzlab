@@ -96,7 +96,7 @@ fn plan_dir(tag: &str, plan: &str) -> std::path::PathBuf {
 #[test]
 fn a_wrong_plan_is_exit_3_with_its_path_in_check_and_in_dry_run() {
     let good = String::from_utf8(
-        run(&["flow", "steps", "--id", "features.detect@2", "--template"]).stdout,
+        run(&["flow", "steps", "--id", "features.detect@3", "--template"]).stdout,
     )
     .unwrap();
     let wrong = [
@@ -104,7 +104,7 @@ fn a_wrong_plan_is_exit_3_with_its_path_in_check_and_in_dry_run() {
         ("schema", good.replacen("\"format\"", "\"schema\"", 1), "schema"),
         ("param", good.replace("\"params\"", "\"param\""), "steps[0].param"),
         ("steps", r#"{"format":"mzflow/2","steps":{}}"#.to_string(), "steps"),
-        ("params", r#"{"format":"mzflow/2","steps":[{"id":"detect","step":"features.detect@2","in":{"index":"file:index.mzidx"},"params":[1]}]}"#.to_string(), "steps[0].params"),
+        ("params", r#"{"format":"mzflow/2","steps":[{"id":"detect","step":"features.detect@3","in":{"index":"file:index.mzidx"},"params":[1]}]}"#.to_string(), "steps[0].params"),
         ("unknown_param", good.replace("\"floor\"", "\"flor\""), "detect.params.flor"),
         ("mistyped", good.replace("\"min_height\":200000", "\"min_height\":\"high\""), "detect.params.min_height"),
         ("empty", r#"{"format":"mzflow/2","steps":[]}"#.to_string(), "steps"),
@@ -138,7 +138,7 @@ fn a_wrong_plan_is_exit_3_with_its_path_in_check_and_in_dry_run() {
 #[test]
 fn dry_run_of_a_valid_plan_prints_what_would_run_and_writes_nothing() {
     let good = String::from_utf8(
-        run(&["flow", "steps", "--id", "features.detect@2", "--template"]).stdout,
+        run(&["flow", "steps", "--id", "features.detect@3", "--template"]).stdout,
     )
     .unwrap();
     let d = plan_dir("dry", &good);
@@ -153,7 +153,7 @@ fn dry_run_of_a_valid_plan_prints_what_would_run_and_writes_nothing() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let text = String::from_utf8_lossy(&o.stdout).into_owned();
     assert!(
-        text.contains("features.detect@2 (detect)") && text.contains("[1/1]"),
+        text.contains("features.detect@3 (detect)") && text.contains("[1/1]"),
         "{text}"
     );
     assert_eq!(

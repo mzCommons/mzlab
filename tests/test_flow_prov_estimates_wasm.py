@@ -37,7 +37,7 @@ def built(tmp_path_factory):
         series(data / (root + ".mzML"), defect, seed)
     plan = {"format": "mzflow/2", "inputs": [{"name": r + ".mzML", "type": "raw"} for r in ROOTS],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + r + ".mzML" for r in ROOTS]}},
-                      {"id": "det", "step": "features.detect@2", "in": {"index": ["idx.index"]}}]}
+                      {"id": "det", "step": "features.detect@3", "in": {"index": ["idx.index"]}}]}
     (d / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     cli("flow", "run", str(d / "plan.json"), "--in", str(data), "--out", str(d / "out"))
     (d / "registry.json").write_text(cli("flow", "steps", "--json").stdout, encoding="utf-8")

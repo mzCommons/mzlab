@@ -144,9 +144,5 @@ pub(super) fn lines(o: &mut Out, (mz, y): (&[f64], &[f64]), nd: usize) {
     for (i, v) in mz.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).num(round(*v, nd));
     }
-    o.raw("],\"y\":[");
-    for (i, v) in y.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).num(round(*v, 1));
-    }
-    o.raw("]}");
+    o.raw("],\"y\":").levels(y).raw("}");
 }

@@ -26,9 +26,10 @@ export function featManifest(base, fresh = false) {
 /**
  * The module `key` of the manifest, started on its bytes once their SHA-256 is the one written there: `Error(key)` when the manifest lacks it, `Error("sha")` on other bytes.
  * On a SHA-256 mismatch (a tab kept open across a deploy), the cached manifest is dropped and fetched afresh once with `no-cache` and a cache-busted JS glue URL.
- * @param {URL} base the wasm-feat/ folder @param {string} key @returns {Promise<any>}
+ * `fresh`: how many instances of it a trap has broken; the glue keeps one instance per URL, so a new one needs a URL it has not seen.
+ * @param {URL} base the wasm-feat/ folder @param {string} key @param {number} [fresh] @returns {Promise<any>}
  */
-export async function featModule(base, key) {
+export async function featModule(base, key, fresh = 0) {
   let e = (await featManifest(base))[key];
   if (!e) throw new Error(key);
   let bytes = await (await fetch(new URL(e.wasm, base))).arrayBuffer();
@@ -42,6 +43,7 @@ export async function featModule(base, key) {
   }
   const js = new URL(e.js, base);
   if (refreshed) js.searchParams.set("sha", String(e.sha256).slice(0, 12));
+  if (fresh) js.searchParams.set("g", String(fresh));
   const mod = await import(js.href);
   await mod.default({ module_or_path: bytes });
   return mod;

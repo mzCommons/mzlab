@@ -2,7 +2,7 @@
 //! facts, its SVG chart when there are points (XIC of every file on one scale, kinetics, MS1 at the apex, MS2) or the step and command that fill it; a provenance
 //! footer (table and input files with SHA-256, the recipe and its step versions, the trace window) and the mzLab citation. No clock and no external resource:
 //! the same bytes on the site, in the app and from the CLI. The table's side (`feature-card-docs/1`: slots, row, kinetics, recipe, files) is read by
-//! `mzlab_ops` (`.wasm` `slots`); the page is drawn here from it (`.wasm` `msnfigura`). Written with `H`: no `format!` and no float formatting of `core::fmt`.
+//! `mzlab_ops` (`.wasm` `slots`); the page is drawn here from it (`.wasm` `msngrafo`). Written with `H`: no `format!` and no float formatting of `core::fmt`.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};

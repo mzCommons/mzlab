@@ -29,6 +29,8 @@ pub struct Imported {
     pub mass: Option<f64>,
     /// Where the compound came from (the tool, the reaction, the enzyme, the precursor); empty for a typed list. Written in the registry only when present.
     pub provenance: String,
+    /// Structure of the compound, when the list gives one; empty otherwise. Written in the registry only when present.
+    pub smiles: String,
 }
 
 /// Twice the ring and double bond count, with the lowest valence of each element; None when one has no fixed valence.
@@ -282,6 +284,7 @@ fn hypothesis(
         rt_ref: None,
         alternatives,
         provenance: String::new(),
+        smiles: String::new(),
     }
 }
 
@@ -421,6 +424,7 @@ pub fn from_families(bases: &[FamilyBase], p: &HypoParams) -> Vec<Hypothesis> {
                 rt_ref: Some(b.rt),
                 alternatives: Vec::new(),
                 provenance: String::new(),
+                smiles: String::new(),
             });
         };
         add("m+1", own, b.mz + D13C, b.polarity);
@@ -454,6 +458,7 @@ pub fn from_families(bases: &[FamilyBase], p: &HypoParams) -> Vec<Hypothesis> {
                 rt_ref: Some(b.rt),
                 alternatives: Vec::new(),
                 provenance: String::new(),
+                smiles: String::new(),
             });
         }
     }
@@ -485,6 +490,7 @@ pub fn from_imported(list: &[Imported], p: &HypoParams) -> Result<Vec<Hypothesis
                 rt_ref: None,
                 alternatives: Vec::new(),
                 provenance: it.provenance.clone(),
+                smiles: it.smiles.clone(),
             });
             continue;
         }
@@ -492,6 +498,7 @@ pub fn from_imported(list: &[Imported], p: &HypoParams) -> Result<Vec<Hypothesis
         let label = it.name.clone();
         let mut h = hypothesis(&f, p, label, SRC_IMPORTED, 0, 0, Dir::Free, Vec::new());
         h.provenance = it.provenance.clone();
+        h.smiles = it.smiles.clone();
         out.push(h);
     }
     out.retain(|h| h.mz >= p.min_mz);

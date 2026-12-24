@@ -19,7 +19,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
-   Open **Export** to save the batch report and the outputs before you select New run. **Save the table (CSV)** gives the table for a spreadsheet. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
+   Open **Export** to save the batch report and the outputs before you select New run. **Save the table (CSV)** gives the table for a spreadsheet: the numbers in its first column are the signal numbers of the page. With a molecule, the column `tp_status` says what each row is. The files that each step wrote are under **Files of the single steps**. **Save g1 as mzTab-M** gives the table of a group in the open format mzTab-M 2.0, with the areas and without the names. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    The signals found in two or more files come first, the strongest on top.
    **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
    After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
@@ -56,7 +56,7 @@ Files are chosen on the page. A file that the custom plan does not read is left 
 
 The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. For unit-resolution files the proposed products are saved in a separate file. Different compounds can have the same m/z there: confirm a product with its MS2 spectrum or a standard.
 
-The table shows the largest area of each signal among the files. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+The table shows the largest area of each signal among the files. An area is the peak alone: the background beside it is taken out, in measured and in filled values. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
 
 ## Optional reports
 

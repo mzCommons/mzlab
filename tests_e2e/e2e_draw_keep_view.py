@@ -1,6 +1,6 @@
 """Drawing: edits written back through the .ket (radical mark, lone pairs) keep the zoom and the position of the canvas. Ketcher's setMolecule refits the
 zoom and recentres unless it gets preserveCanvasPosition (KEEP_VIEW of disegno-parziali.js): a drawing zoomed in until it fills the canvas shrank on every edit.
-Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+Needs site/static/wasm-feat/molkit (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-radicale.js, mzlab/web/disegno-meccanismo.js, mzlab/web/disegno-parziali.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

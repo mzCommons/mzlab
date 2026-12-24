@@ -5,7 +5,7 @@
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
   /** The notes of the engine that the box of the molecule already tells, in the words of the page. */
-  const SAID = /^(TP search|unit resolution: tp|no kinetics)/;
+  const SAID = /^(TP search|unit resolution: tp|no kinetics|tp\.link needs a (treated file|file to compare))/;
   /** @param {File} file */
   async function library(file) {
     const bytes = await file.arrayBuffer();
@@ -95,12 +95,15 @@
     for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
-  /** The choices of the last run. A new run on the same files starts from them, so one change does not cost all the others.
+  /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.
    * @type {any} */ let last = null;
   /** @param {any} q */
   const same = q => q.files.map((/** @type {any} */ f) => f.name).join("\n");
+  /** @param {any} q */
+  const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
   function keep(q, { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign }) {
+    U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, off: list.off(), settings: settings.value, sets: [...sets],
       libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
@@ -108,7 +111,7 @@
   }
   /** @param {any} q @param {any} form */
   function recall(q, { preset, list, settings, sets, libs, installed, molecule, dialog, sign }) {
-    if (last?.files !== same(q)) return;
+    if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
     list.set(last.off);
@@ -166,13 +169,13 @@
       const rules = U.rows.switches(sets, () => update()); view.panel("align").append(rules.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
-      const notice = node("div");
-      view.box.prepend(molecule.box, notice);
+      const notice = node("div"), need = U.need();
+      view.box.prepend(molecule.box, need.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
-      dialog.addEventListener("close", link.end, { once: true });
+      dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
       const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
-      recall(q, form);
+      recall(q, form); U.leave = () => keep(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
       async function update() {
@@ -195,14 +198,14 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules]) part.show(preview.doc);
+          for (const part of [list, rules]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }

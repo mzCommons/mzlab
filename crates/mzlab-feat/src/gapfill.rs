@@ -30,11 +30,13 @@ pub struct FillParams {
     pub long_trace: usize,
     /// The area of a filled cell is the trapezoid on the real retention times (`area_from` = `xic` of `features.detect`), not sum x median interval.
     pub xic: bool,
+    /// The area of a filled cell is measured from the base of its peak (`peak_base`, `area_base` = `foot`), as the one of a detected row.
+    pub foot: bool,
     /// The m/z offset of this file, Da (`mzcal`): the windows of the rows (corrected m/z) are looked for at m/z + `mz_shift` in the raw scans. Not in the text.
     pub mz_shift: f64,
 }
 
-// written by hand so that `xic` appears only when on: the fingerprints of the tables without it stay the same
+// written by hand so that `xic` and `foot` appear only when on: the fingerprints of the tables without it stay the same
 impl std::fmt::Debug for FillParams {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut d = f.debug_struct("FillParams");
@@ -46,6 +48,9 @@ impl std::fmt::Debug for FillParams {
             .field("long_trace", &self.long_trace);
         if self.xic {
             d.field("xic", &self.xic);
+        }
+        if self.foot {
+            d.field("foot", &self.foot);
         }
         d.finish()
     }
@@ -61,6 +66,7 @@ impl Default for FillParams {
             max_gap: 2,
             long_trace: 400,
             xic: false,
+            foot: false,
             mz_shift: 0.0,
         }
     }
@@ -125,7 +131,7 @@ pub(crate) fn expected_window(
 /// Area (counts x seconds) and apex height (counts) of the strongest peak of the row's own (`own_apex`) in the scans `t.i0..t.i1`; `y` holds the summed
 /// intensity of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
 /// `x` is the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes) is aligned with `y`: with `p.xic` the area
-/// is the trapezoid on it instead of the sum times `dt`.
+/// is the trapezoid on it instead of the sum times `dt`, with `p.foot` the one above the base of the peak.
 fn trace_area_in(
     y: &[f64],
     (s0, rt): (usize, &[f64]),
@@ -162,7 +168,9 @@ fn trace_area_in(
     if seg.iter().filter(|&&v| v > 0.0).count() < p.min_points || z - a + 1 > p.long_trace {
         return None;
     }
-    let area = if p.xic {
+    let area = if p.foot {
+        crate::peak_base::area(rt, y, (a, z), dt)
+    } else if p.xic {
         crate::quality::trapezoid(&rt[a..=z], seg, dt)
     } else {
         seg.iter().sum::<f64>() * dt

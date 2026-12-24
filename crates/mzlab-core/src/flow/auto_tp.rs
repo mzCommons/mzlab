@@ -156,6 +156,8 @@ pub struct GroupTp {
     pub expected_mz: Option<f64>,
     pub kinetics: &'static str,
     pub steps: Vec<String>,
+    /// The role no file of the group has and `tp.link` needs: `control` (a time zero, a blank or a dark control), `treated` or empty.
+    pub missing: &'static str,
 }
 
 /// The extra inputs and steps of a group (JSON fragments to append) and its summary.
@@ -208,25 +210,25 @@ pub fn chain_of(
         .collect();
     let mut c = chain(req, parent, f, pol, &sha, times.len() > 1);
     if c.info.status == "planned" {
-        c.notes.extend(roles_note(list));
+        c.info.missing = crate::samples::missing_role(list);
+        c.notes.extend(roles_note(list, c.info.missing));
     }
     c
 }
 
 /// What the roles of the group mean for `tp.link`, said before the run: the one that is missing, or treated files without a time.
-fn roles_note(list: &[crate::samples::Sample]) -> Option<String> {
-    let r = crate::samples::per_tp(list);
-    let missing = if r.treated.is_empty() && r.untimed.is_empty() {
-        "a treated file (role sample)"
-    } else if r.t0.is_empty() && r.blank.is_empty() && r.dark.is_empty() {
-        "a file to compare with (role t0, blank or dark)"
-    } else {
-        return r.treated.is_empty().then(|| {
-            "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
-        });
+fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> {
+    let needs = match missing {
+        "treated" => "a treated file (role sample)",
+        "control" => "a file to compare with (role t0, blank or dark)",
+        _ => {
+            return crate::samples::per_tp(list).treated.is_empty().then(|| {
+                "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
+            });
+        }
     };
     Some(format!(
-        "tp.link needs {missing} and the group has none: set it in the sample list"
+        "tp.link needs {needs} and the group has none: set it in the sample list"
     ))
 }
 
@@ -278,6 +280,14 @@ fn hr_steps(
         ],
         &[("polarity", polarity.to_string())],
     );
+    // the table the page shows: the rows of `gap` and the products `tp.link` adds, numbered again. `csv` stays, for when `tp.link` cannot run
+    step(
+        o,
+        "tpc",
+        "export.table_csv@1",
+        &[("table", "tpl.tp"), ("samples", "file:samples.json")],
+        &[],
+    );
     step(
         o,
         "tpf",
@@ -306,7 +316,7 @@ fn hr_steps(
         &[("raw", idx), ("targets", "tpu.targets")],
         &[],
     );
-    let mut ids: Vec<String> = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"]
+    let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
         .to_vec();
     if req.roles_confirmed && time_known {
@@ -453,6 +463,7 @@ pub fn chain(
             expected_mz: Some(mass + delta),
             kinetics,
             steps: ids,
+            missing: "",
         },
         notes,
     }

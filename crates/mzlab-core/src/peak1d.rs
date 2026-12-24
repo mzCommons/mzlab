@@ -125,7 +125,14 @@ fn noise_of(rt: &[f64], ys: &[f64], y: &[f64], ia: usize, rt_tol: f64) -> (f64, 
         let m = quiet.iter().sum::<f64>() / n;
         noise = (quiet.iter().map(|v| (v - m).powi(2)).sum::<f64>() / n).sqrt();
     }
-    (base, if noise == 0.0 { 1.0 } else { noise })
+    (
+        base,
+        if noise == 0.0 {
+            crate::smallint::least_noise(y)
+        } else {
+            noise
+        },
+    )
 }
 
 /// Edges of the peak: walk down until the signal is under `thr` or goes up again (ripples in the upper half are ignored).

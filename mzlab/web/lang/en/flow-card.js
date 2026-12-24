@@ -49,7 +49,7 @@ I18N.add("en", {
   "flow.card.semi.slotUsed": "Estimates from {name} in the semi-quantitative slot (not calibrated).",
   "flow.card.semi.slotFailed": "The estimates in {name} were not shown.",
   "flow.card.pil.slotPick": "Pillars…",
-  "flow.card.pil.slotChoose": "Choose pillars file (pillars/1 of Three pillars of the link) for table",
+  "flow.card.pil.slotChoose": "Choose pillars file (pillars/1 of Pillars of the link) for table",
   "flow.facts.estimate": "Measured on the files ({from}): {value} {unit}, median over {files, plural, one {# file} other {# files}}, from {min} to {max}. Not applied.",
   "flow.card.biot.label": "BioTransformer",
   "flow.card.biot.input": "Download input file",

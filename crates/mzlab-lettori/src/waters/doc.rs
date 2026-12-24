@@ -15,14 +15,17 @@ const FILE_MAX: usize = 200;
 const FIELDS_MAX: usize = 4000;
 const FORMAT: &str = "waters-raw";
 
-/// The SHA-1 of every member, computed once (the members are read through, none is held).
+/// The SHA-1 of every member: the one the caller took while it copied the file, else computed once (the members are read through, none is held).
 fn prints(l: &mut WatersReader) -> &[Option<String>] {
     if l.sha1.is_none() {
         let v =
             l.c.fs
                 .members
                 .iter_mut()
-                .map(|m| sha1_hex(&mut m.data, m.dim).ok())
+                .map(|m| {
+                    let known = m.sha1.clone();
+                    known.or_else(|| sha1_hex(&mut m.data, m.dim).ok())
+                })
                 .collect();
         l.sha1 = Some(v);
     }
