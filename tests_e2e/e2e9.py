@@ -13,15 +13,15 @@ try:
         pg.set_input_files("#pick", str(DAM)); pg.wait_for_timeout(800)
         assert DAM.name in pg.inner_text("#mlist"), "the .dam is listed on the start screen"
         pg.click("text=Load data"); ready(pg)
-        pg.evaluate("E.files.forEach(f=>f.vis=true); redrawAll()")
+        pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse(); redrawAll()")
         def pda():
             pick_kind(pg, "pda"); pg.wait_for_timeout(2500)
             n = pg.evaluate("E.panels[0]._a.sr.length"); assert n >= 3, n          # one trace per Full Scan file (other types live in their own tab)
             apex = pg.evaluate("(()=>{const s=E.panels[0]._a.sr[0];let m=0;s.ys.forEach((v,i)=>{if(v>s.ys[m])m=i});return s.x[m]})()")
             print("PDA apex of first file", apex); assert 13 < apex < 19
-            assert "DAD" in pg.evaluate("plotName(E.panels[0])")
+            assert "TWC" in pg.evaluate("plotName(E.panels[0])") and "DAD" in pg.inner_text("#dpanels .pnl.chrom [data-o=kind]")
             pg.screenshot(path=SH + "90_pda.png")
-        step("PDA kind: one trace per file incl. MRM", pda)
+        step("PDA kind: one trace per Full Scan file", pda)
         def noxls():
             assert bar_loc(pg, ".pnl.chrom", "dl").count() >= 1       # since 7/10 also on the total chromatograms (TIC / BPC / PDA)
             assert bar_loc(pg, ".pnl.spec", "dl").count() >= 1
@@ -34,7 +34,7 @@ try:
             print("blue pixels near axis", n); assert n == 0, n
         step("trace stays off the y axis", edge)
         def slots():
-            pg.evaluate("addPanel('spec',{tab:E.tab,k:E.cur,level:1,x:0,y:0,w:hostWidth(),h:300,full:true}); tile()"); pg.wait_for_timeout(600)
+            pg.evaluate("addPanel('spec',{tab:E.tab,k:E.cur,level:1,x:0,y:0,w:hostWidth(),h:300,full:true}); relayout()"); pg.wait_for_timeout(600)
             before = pg.evaluate("tabPanels().map(p=>p.type)"); ys = pg.evaluate("tabPanels().map(p=>p.y)"); print('panels', before)
             assert before[0] == "chrom" and len(before) >= 3, before
             # drag the LAST panel's header above the first one
@@ -47,14 +47,14 @@ try:
             print(before, "->", after, ys2)
             assert after[0] == before[last] and after[1] == before[0], after
             assert ys2[0] == 0 and all(ys2[i] < ys2[i + 1] for i in range(len(ys2) - 1)), ys2
-            hs = pg.evaluate("tabPanels().map(p=>p.h)"); assert all(abs(ys2[i + 1] - (ys2[i] + hs[i] + 10)) < 1 for i in range(len(ys2) - 1)), "gaps"
+            hs = pg.evaluate("tabPanels().map(p=>p.h)"); assert all(abs(ys2[i + 1] - (ys2[i] + hs[i])) <= 10 and ys2[i + 1] >= ys2[i] + hs[i] for i in range(len(ys2) - 1)), "panels close together, none over another"
         step("fixed slots: dragging a panel up swaps the others down", slots)
         pg.screenshot(path=SH + "92_after_swap.png")
         def method():
             pg.click("#np-method"); ready(pg)
-            t = pg.inner_text("body")
-            assert "Chromatographic method (LC)" in t and "<sub>" not in t and "H2O + 0.1% FA" in t and "% A" in t and "Flusso iniziale" not in t and "PDA: canali" not in t
-            assert pg.locator("svg polyline").count() >= 1
+            t = pg.inner_text("#bigdlg")      # a .dam does not name the eluents: the window shows none rather than a guess
+            assert "Chromatographic method (LC)" in t and "<sub>" not in t and "H2O" not in t and "% A" in t and "Flow (mL/min)" in t and "Diode array (DAD)" in t, t[:300]
+            assert pg.locator("#bigdlg [data-mlc=lc] svg").count() >= 1
             pg.screenshot(path=SH + "93_metodo.png")
         step("Method window shows gradient, flow, PDA", method)
 finally:

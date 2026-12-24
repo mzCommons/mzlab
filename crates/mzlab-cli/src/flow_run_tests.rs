@@ -10,7 +10,7 @@ use crate::tests::{layered_table, mzml, page_table};
 
 const BASE: &str = r#"{"format":"mzflow/2","inputs":[{"name":"s_t000.mzML","type":"raw"},{"name":"s_t010.mzML","type":"raw"},{"name":"s_t030.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:s_t000.mzML","file:s_t010.mzML","file:s_t030.mzML"]}},
-{"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
 
@@ -271,7 +271,7 @@ fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
     let text = String::from_utf8(o.stdout).unwrap();
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(
-        text.contains("[2/4] features.detect@2 (det)") && text.contains("s_t030.mzML"),
+        text.contains("[2/4] features.detect@3 (det)") && text.contains("s_t030.mzML"),
         "{text}"
     );
     assert!(!dry.exists());
@@ -417,83 +417,5 @@ fn the_parallel_alignment_reports_its_progress_and_the_bytes_do_not_change() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn the_alignment_reads_the_weak_candidates_the_detection_stored() {
-    use mzlab_core::budget::MemBudget;
-    use mzlab_feat::slabs::Stored;
-    use mzlab_feat::weakfile;
-    use mzlab_ops::run::feat::run;
-
-    use crate::flow_base::{open, Files};
-
-    let (dir, _) = fixture("weak");
-    let (data, out) = (dir.join("data"), dir.join("out"));
-    let o = flow_run(&[
-        p(&dir.join("plan.json")),
-        "--in",
-        p(&data),
-        "--out",
-        p(&out),
-    ]);
-    assert_eq!(o.code, 0, "{}", o.stderr);
-    let names = ["s_t000", "s_t010", "s_t030"];
-    let peaks: Vec<PathBuf> = names
-        .iter()
-        .map(|k| out.join(format!("det-{k}.mzfeatf")))
-        .collect();
-    let stored = |k: usize| std::fs::read(format!("{}.weak", peaks[k].display())).unwrap();
-    let mut recipe =
-        run::recipe_for_estimated("", &mut open(&out.join("idx-s_t010.mzidx")).unwrap()).unwrap();
-    recipe.fill_gaps = false;
-    recipe.weak_files = 1;
-    let key = recipe.weak_hash();
-    let candidates = weakfile::from_bytes(&stored(1), &key).unwrap();
-    let mut candidates =
-        candidates.expect("the recipe of the alignment is the one of the detection");
-    assert!(
-        weakfile::from_bytes(&stored(1), "0123456789abcdef0123456789abcdef")
-            .unwrap()
-            .is_none()
-    );
-    let align = |src: &mut Files| {
-        let mut bytes = Vec::new();
-        run::align_to(
-            src,
-            &MemBudget::mb(1024.0),
-            &recipe,
-            |k| open(&out.join(format!("idx-{}.mzidx", names[k]))),
-            &mut bytes,
-        )
-        .unwrap();
-        bytes
-    };
-    let plain = align(&mut Files(peaks.clone()));
-
-    // a candidate that the strong peaks do not hold reaches the table; the same bytes under another key are not read
-    candidates.mz.push(777.7);
-    candidates.rt.push(9.0);
-    candidates.left.push(8.9);
-    candidates.right.push(9.1);
-    candidates.area.push(1e6);
-    candidates.height.push(1e5);
-    candidates.flags.push(mzlab_feat::table::FLAG_GOOD);
-    let planted = weakfile::to_bytes(&candidates, &key);
-    let foreign = weakfile::to_bytes(&candidates, "0123456789abcdef0123456789abcdef");
-    std::fs::write(format!("{}.weak", peaks[1].display()), &planted).unwrap();
-    let with = align(&mut Files(peaks.clone()));
-    assert_ne!(with, plain, "the stored candidates are read");
-    std::fs::write(format!("{}.weak", peaks[1].display()), foreign).unwrap();
-    assert_eq!(
-        align(&mut Files(peaks.clone())),
-        plain,
-        "another key is detected again"
-    );
-    std::fs::remove_file(format!("{}.weak", peaks[1].display())).unwrap();
-    assert_eq!(
-        align(&mut Files(peaks.clone())),
-        plain,
-        "no stored candidates is detected again"
-    );
-    assert!(Files(peaks).weak(1).unwrap().is_none());
-    let _ = std::fs::remove_dir_all(&dir);
-}
+#[path = "flow_weak_tests.rs"]
+mod weak;

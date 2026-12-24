@@ -85,7 +85,7 @@ pub(crate) fn page_table(
         .collect();
     if r.detect.axis.is_da() {
         r.screen
-            .set_file_floors((0..files.len()).map(|k| recipe_of(k).fill.floor).collect());
+            .set_file_levels((0..files.len()).map(recipe_of).collect());
     }
     let (tables, origin) = run::read_files(&det).unwrap();
     (
@@ -129,7 +129,7 @@ pub(crate) fn layered_table(files: &[(String, Vec<u8>)], layers: &str, as_text: 
         .collect();
     if r.detect.axis.is_da() {
         r.screen
-            .set_file_floors((0..files.len()).map(|k| recipe_of(k).fill.floor).collect());
+            .set_file_levels((0..files.len()).map(recipe_of).collect());
     }
     let (tables, origin) = run::read_files(&det).unwrap();
     run::align(&tables, &origin, &r, open).unwrap()

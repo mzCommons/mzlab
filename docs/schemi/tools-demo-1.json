@@ -108,7 +108,7 @@
               "export.table_csv@1",
               "features.align@1",
               "features.companions@1",
-              "features.detect@2",
+              "features.detect@3",
               "features.estimate@1",
               "features.gapfill@1",
               "features.group@1",
@@ -953,7 +953,7 @@
           },
           {
             "properties":{
-              "step":{"const":"features.detect@2"},
+              "step":{"const":"features.detect@3"},
               "name":{
                 "enum":[
                   "algorithm",
@@ -971,6 +971,7 @@
                   "merge_overlap",
                   "budget",
                   "area_from",
+                  "area_base",
                   "stitch",
                   "min_width",
                   "min_snr",
@@ -1059,7 +1060,12 @@
                   {
                     "enum":["channel","window","xic"],
                     "default":"xic",
-                    "description":"Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; window (the former default) sums every point of the quality window over the row's scans."
+                    "description":"Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; an area from the foot is always this one; window (the former default) sums every point of the quality window over the row's scans."
+                  },
+                  {
+                    "enum":["foot","zero"],
+                    "default":"foot",
+                    "description":"Foot measures each peak above the line between its two feet: the median of the 10 scans beyond each side, with the limits drawn in to where the signal meets it. Zero counts everything down to zero, background included, with the area of area_from."
                   },
                   {
                     "enum":["strict","wide"],
@@ -4338,7 +4344,7 @@
                 "export.table_csv@1",
                 "features.align@1",
                 "features.companions@1",
-                "features.detect@2",
+                "features.detect@3",
                 "features.estimate@1",
                 "features.gapfill@1",
                 "features.group@1",

@@ -33,7 +33,7 @@ fn word(v: &Value) -> String {
     }
 }
 
-/// The step id without its version (`features.detect@2` -> `features.detect`).
+/// The step id without its version (`features.detect@3` -> `features.detect`).
 fn bare(step: &str) -> &str {
     step.split('@').next().unwrap_or(step)
 }
@@ -89,12 +89,12 @@ mod tests {
     #[test]
     fn proposals_become_set_lines_for_the_plan_instances() {
         let proposal = r#"{"schema":"param-proposal/1","proposals":[
-{"step":"features.detect@2","algorithm":"masstrace","name":"floor","value":1000,"rule":"R-floor-1","signals":["s"],"confidence":"high","range_ok":true,"proof":"inspection:f0"},
+{"step":"features.detect@3","algorithm":"masstrace","name":"floor","value":1000,"rule":"R-floor-1","signals":["s"],"confidence":"high","range_ok":true,"proof":"inspection:f0"},
 {"step":"features.align@1","name":"rt_warp","value":"piecewise","rule":"R-align-2","signals":["s"],"confidence":"low","range_ok":false,"proof":"inspection:f0"},
-{"step":"features.detect@2","name":"rt_range","value":[1,20],"rule":"R-rt-1","signals":["s"],"confidence":"medium","range_ok":true,"proof":"inspection:f0"},
+{"step":"features.detect@3","name":"rt_range","value":[1,20],"rule":"R-rt-1","signals":["s"],"confidence":"medium","range_ok":true,"proof":"inspection:f0"},
 {"step":"tp.dig_lr@1","name":"tol_da","value":0.5,"rule":"R-dig-1","signals":["s"],"confidence":"low","range_ok":true,"proof":"inspection:f0"}]}"#;
         let plan = parse(
-            br#"{"steps":[{"id":"pos","step":"features.detect@2"},{"id":"neg","step":"features.detect@1"},{"id":"al","step":"features.align@1"}]}"#,
+            br#"{"steps":[{"id":"pos","step":"features.detect@3"},{"id":"neg","step":"features.detect@1"},{"id":"al","step":"features.align@1"}]}"#,
         )
         .unwrap();
         let want = "--set pos.floor=1000   # R-floor-1 high confidence, masstrace only

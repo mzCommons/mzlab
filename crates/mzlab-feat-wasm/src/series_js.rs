@@ -31,16 +31,16 @@ pub fn series_recipe(
     let mut r = recipe_for(text, &mut ix)?;
     let (mut facts, mut kinds, mut wanted) = (Vec::new(), Vec::new(), Vec::new());
     let own_floors = r.detect.axis.is_da() || r.floor_basis.is_some();
-    // a series of measured floors fills each file at the floor its own profile gave (`run::with_file_floors`, the rule of `flow run`)
-    let mut floors = Vec::new();
+    // a series of measured floors reads each file at the levels its own profile gave (`run::with_file_floors`, the rule of `flow run`)
+    let mut own = Vec::new();
     for (k, &size) in sizes.iter().enumerate() {
         if k > 0 {
             ix = open_one(read, k, size)?;
             if own_floors {
-                floors.push(recipe_for(text, &mut ix)?.fill.floor);
+                own.push(recipe_for(text, &mut ix)?);
             }
         } else {
-            floors.push(r.fill.floor);
+            own.push(r.clone());
         }
         let f = facts_in(&ix, r.detect.polarity);
         let name = ix.source.get("name").and_then(|v| v.str()).unwrap_or("");
@@ -51,7 +51,7 @@ pub fn series_recipe(
     mzlab_feat::nature::one_kind(&kinds)?;
     r.screen.centroid_files = wanted;
     if own_floors {
-        r.screen.set_file_floors(floors);
+        r.screen.set_file_levels(own);
     }
     Ok((r, facts))
 }
