@@ -1,4 +1,23 @@
 {
+  "TP-AUTO-SMILES": {
+    "branch": "claude/flow-tp-smiles-1798070000",
+    "created": 1798092150,
+    "expires": 1798106550,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_tp_args.rs",
+      "crates/mzlab-core/src/flow/auto_input.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-core/src/flow/auto_tp_tests.rs",
+      "crates/mzlab-core/src/search_box.rs",
+      "crates/mzlab-core/src/search_box/smiles.rs",
+      "docs/agenti/cli-flow.md",
+      "mzlab/web/lang/en/flow-goal.js"
+    ],
+    "seen": 1798092150
+  },
   "TP-PACKAGE-SHEETS": {
     "branch": "claude/tp-package-sheets-7768",
     "checkout": "e084689f87384178972c700c0806f7ac",
