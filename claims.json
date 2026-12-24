@@ -1,6 +1,7 @@
 {
   "FLOW-IDENTIFY-FORMULAS": {
     "branch": "claude/flow-identify-formulas",
+    "checkout": "5ddec40b8bcf413faf5cedae148c9f8b",
     "created": 1798078250,
     "expires": 1798092650,
     "lease": 14400,
