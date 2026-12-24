@@ -276,9 +276,70 @@ fn the_adduct_asked_reaches_the_steps_and_the_default_one_leaves_the_plan_as_it_
     assert!(with(&lr, "[M+Na]+")
         .1
         .contains("[M+Na]+ is used for the parent only"));
-    let file = |adduct: &str| parent_json(&Parent::Formula("C2H6O".into()), adduct).unwrap();
+    let file = |adduct: &str| parent_json(&Parent::Formula("C2H6O".into()), adduct, "").unwrap();
     assert!(file("[M+Na]+").contains("\"adduct\":\"[M+Na]+\""));
     assert!(!file("[M+H]+").contains("adduct"));
+}
+
+#[test]
+fn the_set_of_reactions_is_written_in_the_parent_file_and_only_then() {
+    let file = |profile: &str| parent_json(&Parent::Formula("C2H6O".into()), "", profile).unwrap();
+    assert_eq!(
+        file(""),
+        "{\"name\":\"\",\"formula\":\"C2H6O\",\"smiles\":\"\"}\n"
+    );
+    assert_eq!(
+        file("metabolism_I_II"),
+        "{\"name\":\"\",\"formula\":\"C2H6O\",\"smiles\":\"\",\"profile\":\"metabolism_I_II\"}\n"
+    );
+    // the plan names the file by its hash: a group with another set of reactions is another job
+    let chain = |profile: &str| {
+        let req = TpRequest {
+            profile: profile.into(),
+            ..ethanol()
+        };
+        let auto = run(&hr_series(), req);
+        plan_json(&auto.groups[0].plan)
+    };
+    assert_eq!(
+        chain(""),
+        plan_json(&run(&hr_series(), ethanol()).groups[0].plan)
+    );
+    assert_ne!(chain("metabolism_I_II"), chain(""));
+}
+
+#[test]
+fn the_dialog_and_the_flag_take_a_set_of_reactions() {
+    use mzlab_core::flow::auto_input::tp_request;
+    let doc = |extra: &str| format!("{{\"query\":\"ethanol\"{extra}}}");
+    assert_eq!(tp_request(&doc("")).unwrap().profile, "");
+    assert_eq!(
+        tp_request(&doc(",\"profile\":\"metabolism_I_II\""))
+            .unwrap()
+            .profile,
+        "metabolism_I_II"
+    );
+    assert!(tp_request(&doc(",\"profile\":\"a b\"")).is_err());
+    // a name the rule file lacks and a frozen set stop at the flag, with the key the engine gives
+    for (name, key) in [
+        ("nothing", "error.hypo.profile"),
+        ("ozone_chlorine", "error.hypo.profileFrozen"),
+    ] {
+        let mut o = Options {
+            tp: Some(TpRequest {
+                query: "ethanol".into(),
+                profile: name.into(),
+                ..TpRequest::default()
+            }),
+            ..Options::default()
+        };
+        let out = super::tp_args::resolve(&mut o).unwrap_err();
+        assert_eq!(
+            out.error.as_ref().map(|e| e.key.as_str()),
+            Some(key),
+            "{name}"
+        );
+    }
 }
 
 #[test]

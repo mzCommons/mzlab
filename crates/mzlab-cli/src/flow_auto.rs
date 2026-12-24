@@ -16,7 +16,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
 usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
-                           [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
+                           [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
@@ -31,6 +31,7 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
+  --tp-profile P  the set of reactions of the rule file: photocatalysis (default) or metabolism_I_II; written in parent.json
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
@@ -178,7 +179,10 @@ fn write_plans(a: &Auto, dir: &Path) -> Result<(), Outcome> {
         put("samples.json", &g.samples_json)?;
         // the plans of the TP option read `parent.json` as an input: it sits next to them, so `--in DIR/gN` finds it
         let adduct = g.tp.as_ref().map_or("", |t| t.adduct.as_str());
-        if let Some(t) = a.tp.as_ref().and_then(|p| parent_json(p, adduct)) {
+        if let Some(t) =
+            a.tp.as_ref()
+                .and_then(|p| parent_json(p, adduct, &a.tp_profile))
+        {
             put("parent.json", &t)?;
         }
     }

@@ -30,6 +30,8 @@ pub struct TpRequest {
     pub max_per_generation: u32,
     /// The user confirmed the roles and times of the files in the dialog (the kinetics need it).
     pub roles_confirmed: bool,
+    /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
+    pub profile: String,
 }
 
 /// How the typed molecule was read.
@@ -202,7 +204,7 @@ pub fn chain_of(
     list: &[crate::samples::Sample],
 ) -> Chain {
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
-    let sha = parent_json(parent, &adduct)
+    let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
     let times: std::collections::BTreeSet<u64> = list
         .iter()
@@ -473,8 +475,9 @@ pub fn chain(
     }
 }
 
-/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, and `adduct` when it is not the one of the polarity).
-pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
+/// The text of `parent.json`, the file the plan reads (`{name, formula, smiles}`, `adduct` when it is not the one of the polarity, and `profile` when the user
+/// chose a set of reactions: without them the bytes are the same as before).
+pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
@@ -489,6 +492,9 @@ pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
         .str(s);
     if !by_polarity(adduct) {
         o.raw(",\"adduct\":").str(adduct);
+    }
+    if !profile.is_empty() {
+        o.raw(",\"profile\":").str(profile);
     }
     o.raw("}\n");
     Some(o.0)
