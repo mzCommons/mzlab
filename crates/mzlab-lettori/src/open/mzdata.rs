@@ -468,6 +468,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .unwrap_or("x.xml")
         .to_string();
     let dim = m.dim;
+    let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
     let cut = unclosed(&mut *data, dim, "mzData")?;
     let (rows, dropped) = pass(&mut data, dim, limits)?;
@@ -510,7 +511,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         cut,
         declared,
         cabin: cabin(&head),
-        sha1: None,
+        sha1,
         last: RefCell::new(None),
     }))
 }

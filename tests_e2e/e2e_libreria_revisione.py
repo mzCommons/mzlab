@@ -10,7 +10,7 @@ def setup_review(page):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     allowed = {"/" + name: WEB / name for name in (
-        "libreria-revisione.js", "libreria-finestra-css.js", "libreria-struttura.js", "libreria-registro.js",
+        "libreria-revisione.js", "libreria-finestra-css.js", "libreria-struttura.js", "libreria-registro.js", "solubility-check.js",
         "mol-svg.js", "vendor/openchemlib.js", "libreria-contesto.js", "ident-controlli.js", "ident-flags.js", "lang/en/library-candidate.js")}
 
     def serve(route):

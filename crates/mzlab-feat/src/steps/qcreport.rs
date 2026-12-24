@@ -42,7 +42,7 @@ pub fn run_order() -> Step {
         ..Step::core(
             "qc.run_order",
             "Check run order",
-            "Reads the sample table and reports, for each batch, the number of files of each role, the largest gap between two QC injections, the blanks and the distinct standard levels, with a warning for a gap above the limit, a batch without QC or blank, too few standard levels, and a missing or repeated injection order. It reports facts, never a verdict.",
+            "Reads the sample table and reports, for each batch, the number of files of each role, the largest gap between two QC injections, the blanks and the distinct standard levels, with a warning for a gap above the limit, a batch without QC or blank, too few standard levels, and a missing or repeated injection order.",
         )
     }
 }

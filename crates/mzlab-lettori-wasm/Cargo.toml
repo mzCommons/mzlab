@@ -14,9 +14,9 @@ crate-type = ["cdylib", "rlib"]
 aperti = ["lettura", "mzlab-lettori/aperti"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
-agilent = ["lettura", "mzlab-lettori/agilent"]
 sciex = ["lettura", "mzlab-lettori/sciex"]
 # with the matrix of the diode array and its views
+agilent = ["lettura", "mzlab-lettori/agilent", "mzlab-core/mappa-dad"]
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
 # every run of the maker in one module, with `.uimf` (PNNL), on the same SQLite reader
