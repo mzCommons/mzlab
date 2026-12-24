@@ -174,7 +174,7 @@ try:
             tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text(re.compile(r"High resolution, MS1 and DDA\s*HRMS-")); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
             tab("Export").click(); steps_of = review.locator("details", has_text="Files of the single steps"); assert not steps_of.evaluate("d => d.open")
             with pg.expect_download() as d: review.get_by_role("button", name="Save the table (CSV)").click()
-            assert d.value.suggested_filename == "csv.csv"
+            assert d.value.suggested_filename == "tpc.csv"      # the table with the products
             steps_of.locator("summary").press("Enter")
             with pg.expect_download() as d: steps_of.get_by_role("button", name="Save grp.json").click()
             assert d.value.suggested_filename == "grp.json"; assert review.evaluate("d => d.scrollWidth <= d.clientWidth")
