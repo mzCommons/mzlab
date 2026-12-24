@@ -1,17 +1,4 @@
 {
-  "LIB-DIMSPEC-MONA": {
-    "branch": "claude/project-thread-vctl1t",
-    "checkout": "056964bb5e3b4ec98a44b895432ffef2",
-    "created": 1798156178,
-    "expires": 1798184978,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/library-sources.md",
-      "tools/librerie_catalogo.json"
-    ],
-    "seen": 1798156178
-  },
   "MOVE-NORMATIVE": {
     "branch": "claude/move-normative-6086",
     "checkout": "1330ed61125141c899bd87df774bf4c5",
