@@ -1,1 +1,16 @@
-{}
+{
+  "TP-TABLE-LOGP": {
+    "branch": "claude/tp-table-logp",
+    "created": 1798101569,
+    "expires": 1798115969,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/logp_pred.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/schemi/steps-tabui-1.json",
+      "tools/moduli/interp.toml"
+    ],
+    "seen": 1798101569
+  }
+}
