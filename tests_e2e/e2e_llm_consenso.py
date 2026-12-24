@@ -7,6 +7,7 @@ With a fake proxy (tests_e2e/finto_proxy.mjs: the real mzlab/proxy/ code on adap
 llm/proxy-host.js and into the CSP of the transport as tools/build_site.py does): the consent of the demo lasts one visit (sessionStorage), shows the
 exact JSON; a closed proxy (403) shows the owner passphrase field and the passphrase lets the request through with the spend counter; a proxy switched
 off (503) says «Assistant not available» once and leaves only the parts without a model; no host but the site and the fake proxy."""
+# covers: mzlab/proxy/
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_startup import scripts_as_files
