@@ -43,6 +43,7 @@
   },
   "XSD-FETCH-RETRY": {
     "branch": "claude/xsd-fetch-retry",
+    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
     "created": 1798119999,
     "expires": 1798127199,
     "lease": 7200,
