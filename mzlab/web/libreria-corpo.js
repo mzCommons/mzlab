@@ -381,7 +381,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     };
     let off = null; const fails = []; let done = 0;
     try {
-      if (T() && T().event) off = await T().event.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
+      const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
+      if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
         if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail })}`)); }
         else { const r = await call("download", { ids }, show); done += r.done.length; r.failed.forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.key, f.params)}`)); }

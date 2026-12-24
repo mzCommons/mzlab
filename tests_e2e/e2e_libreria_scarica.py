@@ -272,6 +272,21 @@ try:
             pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.length > 0 && !document.querySelector('#libdlg [data-one]')", timeout=60000)
             s = pg.evaluate("T.states()"); assert sorted(x[0] for x in s) == ["prova-due.mzlib", "prova-pos.mzlib"], s
         step("other rows stay usable while a package downloads: they queue and run after it", queue_others)
+        def app_events():
+            # the app says the progress with events; `event` is beside `core` in window.__TAURI__, and this stand-in has the same shape
+            pg.evaluate("T.wipe()"); plan.clear(); boot(); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[data-auto='recent'] #lib-list > p"); pg.wait_for_selector("#libdlg [data-one='prova-pos']")
+            pg.evaluate("""() => { let tell = null; window.gone = 0;
+              const ended = new Promise(ok => { window.finish = ok; });
+              window.__TAURI__ = { event: { listen: async (name, f) => { if (name === "lib-progress") tell = p => f({ payload: p }); return () => { gone++; }; } },
+                core: { invoke: async c => { if (c === "lib_download" || c === "lib_install_zip") { tell({ id: "prova-pos", piece: 1, pieces: 4, bytes: 5e6, total: 1e7 }); await ended; return JSON.stringify({ done: [], failed: [] }); } return "{}"; } } }; }""")
+            pg.click("#libdlg [data-one='prova-pos']")
+            pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloading: 5 of 10 MB')", timeout=5000)
+            pg.wait_for_function("(() => { const b = document.querySelector('#lib-avail-st [data-r=bar]'); return b.querySelector('i').getBoundingClientRect().width > b.getBoundingClientRect().width / 3; })()", timeout=5000)
+            pg.evaluate("""async () => { const box = document.createElement("div"); box.id = "zip-try"; document.querySelector("#libdlg").append(box);
+              (await import(new URL("static/libreria-zip.js", document.baseURI))).mount(box, { T: () => __TAURI__.core, errText: k => k, refresh: async () => {}, reload: async () => {} }); box.querySelector("#lib-zip-go").click(); }""")
+            pg.wait_for_function("document.querySelector('#zip-try [aria-live]').innerText.includes('prova-pos: piece 1 of 4')", timeout=5000)
+            pg.evaluate("finish()"); pg.wait_for_function("gone === 2", timeout=5000)
+        step("in the app the events of the engine move the bar of the download and the line of «Install from file»", app_events)
         def auto_update():
             # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
             pg.evaluate("T.wipe()"); plan.clear(); hits.clear()
