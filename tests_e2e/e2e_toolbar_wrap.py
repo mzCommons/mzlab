@@ -72,6 +72,18 @@ try:
                 pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 2)
                 g = geo(pg); check_row(g, ("sweep", w)); assert g["h"] < 40, (w, "row height", g["h"])
         step("continuous resize 3000 to 800 px keeps one row", resize_sweep)
+        def folded_room():
+            # folded, the Add group is one «+»: it does not hold free room while the file name is cut
+            seen = 0
+            for w in range(1500, 780, -60):
+                pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 4)
+                deck, free, name, most = pg.evaluate("""(() => { const f = document.getElementById('fsel'), g = document.getElementById('g-add'), box = g.getBoundingClientRect();
+                  const last = [...g.querySelectorAll('button')].filter(b => b.offsetParent).pop().getBoundingClientRect(), c = f.cloneNode(true);
+                  c.style.cssText = 'position:absolute;visibility:hidden;flex:none'; f.parentNode.append(c); const most = c.offsetWidth; c.remove();
+                  return [g.classList.contains('deck'), box.right - last.right, f.offsetWidth, most]; })()""")
+                seen += deck; assert not deck or free < 60 or name >= most - 8, (w, "free room in the folded group", round(free), "file name", name, "of", most)
+            assert seen, "the group never folded"
+        step("the folded Add group leaves its room to the file name", folded_room)
         def keyboard():
             pg.set_viewport_size({"width": 900, "height": 900}); frames(pg, 3)
             pg.evaluate("window._lastAdd = [...document.querySelectorAll('#g-add button')].filter(b => b.offsetParent).pop().id"); pg.focus("#" + pg.evaluate("window._lastAdd")); frames(pg, 2)

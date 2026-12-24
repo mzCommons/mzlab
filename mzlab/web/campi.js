@@ -65,6 +65,13 @@
   const on = (/** @type {string} */ k, /** @type {(e: any, x: HTMLInputElement) => void} */ f) => document.addEventListener(k, e => { const x = field(e.target); if (x) f(e, x); }, true);
   on("focusin", (e, x) => { if (x.type !== "number") { x.inputMode ||= "decimal"; x.autocomplete = "off"; } last.delete(x); });
   on("beforeinput", (e, x) => { if (!last.has(x)) last.set(x, x.value); });
+  // <input type=number> drops the comma (Chrome, Safari in English: «7,5» = 75) or calls the text invalid (Firefox): a decimal comma goes in as a point, as in the data-num fields
+  const point = (/** @type {Event} */ e, /** @type {HTMLInputElement} */ x, /** @type {string | null} */ t) => {
+    if (x.type !== "number" || x.readOnly || !t?.includes(",") || (t !== "," && !num(t) && num(t) !== 0)) return;
+    e.preventDefault(); document.execCommand("insertText", false, t.trim().replace(",", "."));
+  };
+  on("keydown", (e, x) => { if (e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey) point(e, x, ","); });   // Safari in English: a refused key gives no beforeinput
+  on("beforeinput", (e, x) => point(e, x, e.data));                                                            // paste, on-screen keyboards
   on("input", (e, x) => { if (!e.isTrusted) return; if (why(x)) e.stopImmediatePropagation(); else fed.add(x); });
   on("change", (e, x) => { const m = why(x); if (!m) { last.delete(x); fed.delete(x); x.removeAttribute("aria-invalid"); } else { e.stopImmediatePropagation(); refuse(x, m); } });
   // Enter submits a form without a change

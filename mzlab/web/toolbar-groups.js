@@ -92,7 +92,8 @@ function installAddStrip() {
   let full = 0;
   function fitAdd() {
     if (!group?.offsetWidth) return;
-    // Fold into the + menu when the full labels do not fit (measured with the + hidden).
+    // Fold into the + menu when the full labels do not fit (measured with the + hidden, and with the room of the labels also when folded).
+    group.classList.remove("slim");
     const style = getComputedStyle(group);
     const gap = parseFloat(style.columnGap) || 0;
     const room = group.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -104,6 +105,7 @@ function installAddStrip() {
       if (folded) group.classList.add("deck");
     }
     const deck = folded ? full + 40 > room : full > room;   // 40 px of spare room before it unfolds, so it does not flicker
+    group.classList.toggle("slim", deck);
     const focus = document.activeElement;
     if (add.hidden === deck) {
       const restore = !deck && add.getAttribute("aria-expanded") === "true";
