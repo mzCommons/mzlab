@@ -49,30 +49,5 @@
       "docs/agenti/measurements-rust.md"
     ],
     "seen": 1798155104
-  },
-  "WIFF-READ-FAST": {
-    "branch": "claude/project-thread-5m5cx0",
-    "checkout": "1c86e5cdb45d45a59e38063543a48bc9",
-    "created": 1798155012,
-    "expires": 1798183812,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/ole.rs",
-      "crates/mzlab-core/src/ole/chain.rs",
-      "crates/mzlab-core/src/ole/tests.rs",
-      "crates/mzlab-core/src/wiff/bpc.rs",
-      "crates/mzlab-core/src/wiff/dad_tests.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/points.rs",
-      "crates/mzlab-core/src/wiff/points_tests.rs",
-      "crates/mzlab-core/src/wiff/scan.rs",
-      "crates/mzlab-core/src/wiff/tof.rs",
-      "crates/mzlab-core/src/wiff/tof_tokens.rs",
-      "docs/agenti/index/measurements-speed-wiff.md",
-      "docs/agenti/measurements-speed-raw.md",
-      "docs/agenti/measurements-speed-wiff.md"
-    ],
-    "seen": 1798155012
   }
 }
