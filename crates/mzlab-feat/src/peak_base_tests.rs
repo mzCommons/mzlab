@@ -93,14 +93,33 @@ fn a_peak_cut_by_the_file_keeps_the_area_it_shows() {
     near(area(&rt, &end, (34, 59), 0.6), shown, 0.03);
 }
 
-/// A neighbour beside the edge is not background: the base there is the signal at the valley.
+/// A neighbour beside the edge is not background: the base there is the one of the free side.
 #[test]
 fn a_neighbour_beyond_the_edge_does_not_raise_the_base() {
     let n = 120;
     let (one, two) = (bell(n, 50.0, 4.0, 1e5), bell(n, 75.0, 4.0, 1e6));
     let y = plus(&one, |i| two[i]);
-    // the valley stays above the background, so a tenth of the peak is under the line
-    near(area(&times(n), &y, (35, 61), 0.6), truth(4.0, 1e5), 0.1);
+    near(area(&times(n), &y, (35, 61), 0.6), truth(4.0, 1e5), 0.03);
+}
+
+/// Fused peaks cut at the valley keep their areas, on a background or not: a line from the valley would halve them.
+#[test]
+fn fused_peaks_are_cut_at_the_valley_down_to_their_common_background() {
+    let n = 160;
+    let (a, b, c) = (
+        bell(n, 60.0, 4.0, 1e5),
+        bell(n, 72.0, 4.0, 8e4),
+        bell(n, 84.0, 4.0, 1e5),
+    );
+    let e = hiss(n, 500.0);
+    for level in [0.0, 5e4] {
+        let two = plus(&a, |i| b[i] + level + e[i]);
+        near(area(&times(n), &two, (40, 66), 0.6), truth(4.0, 1e5), 0.06);
+        near(area(&times(n), &two, (66, 92), 0.6), truth(4.0, 8e4), 0.06);
+        // the middle one has a neighbour on both sides and the trace ends on their slopes: up to a fifth short (from the valleys it was three quarters)
+        let three = plus(&two, |i| c[i]);
+        near(area(&times(n), &three, (66, 78), 0.6), truth(4.0, 8e4), 0.2);
+    }
 }
 
 #[test]
