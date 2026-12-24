@@ -83,7 +83,7 @@ pub(super) fn build_index(
                 polarita: d.polarity_of(r),
                 tic: r.tic,
                 base_peak: Some(r.base_mz).filter(|m| *m > 0.0),
-                // a SIM scan says its ions only in its spectrum
+                // a SIM scan says its ions only in its spectrum (`readers::filter_with_ions`)
                 filtro: d.filter_of(r.scan_type, &[]).trim_end().to_string(),
                 precursore: d.target_of(r),
                 position: d.inline.is_none().then_some(Position {

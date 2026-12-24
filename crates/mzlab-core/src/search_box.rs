@@ -13,7 +13,7 @@ mod request;
 mod row;
 mod scanfile;
 mod series;
-mod smiles;
+pub(crate) mod smiles;
 mod spectrum;
 
 use crate::error::Result;

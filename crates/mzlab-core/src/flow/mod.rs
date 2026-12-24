@@ -10,6 +10,7 @@ mod auto_plan;
 mod auto_roles;
 mod auto_rows;
 pub mod auto_tp;
+mod auto_tp_text;
 pub mod batch;
 mod batch_json;
 mod batch_own;

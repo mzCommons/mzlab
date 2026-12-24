@@ -99,7 +99,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   function open(k, s) {
     const gen = s.gen;
     return rpc({ op: "idxopen", slot: k, name: s.name, pol: s.pol, part: s.part }).then(r => {
-      if (s.gen !== gen) return;                                              // the worker died and respawn() started a new open: this stale answer must not touch the slot
+      if (s.gen !== gen || slots[k] !== s) return;                            // the worker died and respawn() started a new open, or the session changed: this stale answer must not touch the slot, nor read a whole file nobody shows
       s.idx = r.dead || r.error ? null : JSON.parse(r.info);                 // { scans, hr1 }
       if (!s.idx) { s.mzml = refusedMemory(r.error, notify) ? (s.bad = true, Promise.resolve()) : openMzml(k, s); return s.mzml; }      // no memory beside the open files (routes_open.rs): the whole mzML would need more, so it is not tried
     });

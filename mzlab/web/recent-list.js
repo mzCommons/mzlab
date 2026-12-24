@@ -25,6 +25,13 @@ export function mount(tau, toFile, give) {
   const btn = (/** @type {string} */ text, /** @type {string} */ cls) => { const e = document.createElement("button"); e.type = "button"; e.textContent = text; e.className = cls; return e; };
   // the texts of the list are not in the first part of the catalog: wait for the rest (I18N.rest is empty once it is in) so no key is asked for too early
   const catalogIn = async () => { for (let i = 0; i < 200 && /** @type {any} */ (window).I18N.rest; i++) await new Promise(r => setTimeout(r, 50)); };
+  /** the place `r` has in the engine's list now: opening an entry moves it to the top, so the place it was drawn with can belong to another one. @param {RecentView} r */
+  const place = async r => {
+    const now = /** @type {RecentView[]} */ (await tau.core.invoke("recent_list")), key = (/** @type {RecentView} */ x) => JSON.stringify([x.name, x.n, x.parent, x.folders, x.kind, x.opened]);
+    const x = now.find(y => key(y) === key(r));
+    if (!x) throw new Error("no such entry");
+    return x.i;
+  };
   async function draw() {
     await catalogIn();
     /** @type {RecentView[]} */ let list = [];
@@ -46,13 +53,14 @@ export function mount(tau, toFile, give) {
       const b = btn(name, "recent-open linkbtn"); b.disabled = r.missing;
       b.title = t("recent.open", { name }); b.setAttribute("aria-label", t("recent.open", { name }));
       b.onclick = async () => {
-        try { give((await tau.core.invoke("recent_open", { i: r.i })).map(toFile)); } catch (_) { b.title = t("recent.failed", { name }); await draw(); }
+        try { give((await tau.core.invoke("recent_open", { i: await place(r) })).map(toFile)); } catch (_) { b.title = t("recent.failed", { name }); }
+        await draw();
       };
       li.append(b);
       li.append(el("span", r.missing ? t("recent.missing") : new Date(r.opened * 1000).toLocaleDateString(), "muted recent-note"));
       if (r.missing) {
         const x = btn("×", "recent-x linkbtn"); x.setAttribute("aria-label", t("recent.remove", { name })); x.title = t("recent.remove", { name });
-        x.onclick = async () => { await tau.core.invoke("recent_remove", { i: r.i }); await draw(); };
+        x.onclick = async () => { try { await tau.core.invoke("recent_remove", { i: await place(r) }); } catch (_) { /* gone already: the new list says so */ } await draw(); };
         li.append(x);
       }
       ul.append(li);
@@ -62,6 +70,8 @@ export function mount(tau, toFile, give) {
   draw();
   // File > Open Recent of the macOS menu: the engine registered the files and sends them like a drop
   if (tau.event && typeof tau.event.listen === "function") tau.event.listen("recent-opened", (/** @type {{ payload?: { id: number, name: string, size: number }[] }} */ ev) => { give(((ev && ev.payload) || []).map(toFile)); draw(); });
+  // a drop or a dialog just noted what it opened (`recent_cmd.rs`): New session shows this list again without a change of focus
+  if (tau.event && typeof tau.event.listen === "function") tau.event.listen("recent-changed", () => { draw(); });
   addEventListener("focus", draw);          // a file opened from outside or removed meanwhile
   return draw;
 }

@@ -9,6 +9,7 @@ use crate::idxread::ReadAt;
 use crate::method::{self, Source, SrcFile};
 use crate::mzml::{ChromKind, Chromatogram, Run, Spectrum};
 use crate::mzmlwrite::{Header, Precursore, SpectrumExtra};
+use crate::readers::sim::sim_ions;
 
 /// The highest charge a record may state: a larger number is not a charge.
 const MAX_CHARGE: i32 = 200;
@@ -28,13 +29,7 @@ impl AgilentD {
         let source = if self.is_gc() { "EI " } else { "" };
         match scan_type {
             SCAN_FULL => format!("{source}Scan"),
-            SCAN_SIM => format!(
-                "{source}SIM {}",
-                mz.iter()
-                    .map(|m| format!("{m:.1}"))
-                    .collect::<Vec<_>>()
-                    .join(",")
-            ),
+            SCAN_SIM => format!("{source}SIM {}", sim_ions(mz)),
             super::lcms::SCAN_MRM => format!("{source}MRM"),
             super::lcms::SCAN_PRODUCT => format!("{source}Product ion"),
             super::lcms::SCAN_LOSS => format!("{source}Neutral loss"),
