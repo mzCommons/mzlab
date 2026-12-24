@@ -21,20 +21,5 @@
       "tools/moduli/interp.toml"
     ],
     "seen": 1798099701
-  },
-  "TRACE-LONG-RUN-KERNELS": {
-    "branch": "claude/peak-labels-long-run-1798098594",
-    "checkout": "f199b3582f7f441b9246feea4e426450",
-    "created": 1798099571,
-    "expires": 1798117571,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peak_labels.rs",
-      "crates/mzlab-core/src/peakq_auto.rs",
-      "crates/mzlab-core/src/trace_fondo.rs",
-      "crates/mzlab-core/tests/peak_labels.rs"
-    ],
-    "seen": 1798099571
   }
 }
