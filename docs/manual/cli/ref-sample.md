@@ -113,7 +113,7 @@ mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
 | Argument | Kind | Required |
 |---|---|---|
 | `META.csv` | path | yes |
-| `FILE|DIR...` | path | yes |
+| `FILE\|DIR...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|

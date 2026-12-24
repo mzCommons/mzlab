@@ -3,7 +3,8 @@
 //  2. two first calls of getPool (flow-web-run.js) make one pool;
 //  3. two alignments raised to the high memory budget at once put the budget back only when the last one ends (flow-live-jobs.js raiseBudget);
 //  4. a Flow session whose plan was replaced stops its jobs of the pool and never speaks to the scheduler again (flow-live.js);
-//  5. an alignment still waiting for the big-memory lock when its session is replaced submits nothing to the pool (flow-live-jobs.js).
+//  5. an alignment still waiting for the big-memory lock when its session is replaced submits nothing to the pool (flow-live-jobs.js);
+//  6. a late event of a step of the plan just replaced is not reported as a step of the plan on the screen (flow-live.js).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -148,6 +149,30 @@ Object.defineProperty(globalThis, "navigator", { value: { storage: opfs, hardwar
   await r.done;
   assert.deepEqual(aligned, [], "a retired session must not start the alignment");
   assert.deepEqual(finished, ["err.flow.cancelled"]);
+}
+// ---- 6. the late events of the plan a template has just replaced (the state S stays, its plan changes)
+{
+  const step = id => ({ id, step: id === "centroid" ? "spectra.centroid@1" : "spectra.msn_graph@1", in: {}, params: {} });
+  globalThis.FLOW = { runners: { web: { available: () => true, small: () => false, kit: { poolIfAny: () => null, getPool: async () => ({}), KNOWN: ["spectra.centroid", "spectra.msn_graph"] } } }, exportPlan: p => p, defaults: () => ({}) };
+  globalThis.fetch = async () => { throw new Error("no scheduler"); };
+  const heard = [];
+  globalThis.CustomEvent ||= class { constructor(type, o) { this.type = type; this.detail = o.detail; } };
+  globalThis.document = { addEventListener() {}, querySelector: () => null, dispatchEvent: e => heard.push(e.detail.passo) };
+  load("flow/lazy/flow-live.js");
+  const live = globalThis.FLOW.live, S = { plan: { steps: [step("centroid")], inputs: [] }, reg: { steps: {} } };
+  await live.attach(S, true).catch(() => {});
+  const x = live.state();
+  S.plan = { steps: [step("graph")], inputs: [] };          // the session follows at its next `replan`
+  const node = (seq, instance, state) => ({ seq, kind: "node", instance, state });
+  let events = [node(1, "centroid", "reused")];
+  globalThis.fetch = async url => { const op = String(url).split("/").pop(), out = op === "events" ? events.splice(0) : null; return { text: async () => JSON.stringify(out) }; };
+  await x.call("pause");
+  await until(() => x.seq === 1);
+  assert.deepEqual(heard, [], "a step of the replaced plan was reported");
+  x.plan = S.plan; events = [node(2, "graph", "running")];
+  await x.call("pause");
+  await until(() => x.seq === 2);
+  assert.deepEqual(heard, ["graph"], "the steps of the plan on the screen are reported");
 }
 console.log("ok");
 process.exit(0);
