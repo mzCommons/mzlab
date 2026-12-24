@@ -1,6 +1,7 @@
 {
   "FLOW-ADVANCED-WHILE-OPENING": {
     "branch": "claude/flow-advanced-opening",
+    "checkout": "066bbbaeac9e48e78cf6dd7a81b7bcce",
     "created": 1798094960,
     "expires": 1798109360,
     "lease": 14400,
