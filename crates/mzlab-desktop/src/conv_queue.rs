@@ -389,6 +389,7 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
             let mut g = lock(&inner);
             let Some(s) = g.take() else {
                 g.threads -= 1;
+                crate::heap_rest::soon();
                 return;
             };
             s

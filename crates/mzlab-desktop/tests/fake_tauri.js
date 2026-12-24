@@ -19,7 +19,7 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "recent_list") return window.__RECENT || [];
     if (cmd === "session_last") return window.__SESSION || { n: 0, missing: [] };
     if (cmd === "session_reopen") return window.__REOPENED || { files: [], missing: [] };
-    if (cmd === "recent_open") { if ((window.__RECENT || [])[a.i] && window.__RECENT[a.i].missing) throw "missing"; return window.__RECENT_FILES || []; }
+    if (cmd === "recent_open") { window.__RECENT_I = a.i; if ((window.__RECENT || [])[a.i] && window.__RECENT[a.i].missing) throw "missing"; return window.__RECENT_FILES || []; }
     if (cmd === "recent_remove") { (window.__RECENT || []).splice(a.i, 1); return null; }
     if (cmd === "recent_clear") { window.__RECENT = []; return null; }
     return [];

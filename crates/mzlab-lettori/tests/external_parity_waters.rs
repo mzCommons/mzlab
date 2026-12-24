@@ -65,6 +65,20 @@ fn traces(l: &mut dyn Reader) -> String {
         .join("\n")
 }
 
+/// The site receives the files of a folder in the order the browser lists them: it must not change what is written.
+#[test]
+fn the_order_of_the_members_does_not_change_the_mzml() {
+    let mut set = common_waters::synthetic_set();
+    set.members.reverse();
+    let mut other = mzlab_lettori::open_bare(set, &Limits::sito()).unwrap();
+    let (a, b) = (mzml(&mut *other), mzml(&mut *open()));
+    assert!(
+        a.matches("<sourceFile ").count() > 1,
+        "more than one member"
+    );
+    assert!(a == b, "the mzML depends on the order of the members");
+}
+
 #[test]
 fn a_masslynx_folder_is_the_same_through_the_session() {
     let mut direct = open();

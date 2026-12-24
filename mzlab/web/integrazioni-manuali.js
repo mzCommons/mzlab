@@ -43,7 +43,7 @@ const ICON = {
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M10.5 5.5V3.8a1.3 1.3 0 0 0-1.3-1.3H3.8a1.3 1.3 0 0 0-1.3 1.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/></svg>',
 };
 
-/** @typedef {{ p: any, it: any, k: number, tr: number, rt?: ArrayLike<number>, label: string, fol?: boolean, src?: boolean }} Rec */
+/** @typedef {{ p: any, it: any, k: number, file: string, tr: number, rt?: ArrayLike<number>, label: string, fol?: boolean, src?: boolean }} Rec */
 /** `had`: rows at the last draw (null before the first), so an integration after none opens the card; `say`: the text for the live status at the next draw; `log`: the
  * per-file lines of the last automatic integration (this session only). */
 /** @type {{ sig: string, recs: Rec[], ks: number[], windows: string, times: string, csv: string, busy: number, focus: any, had: number | null, reach: number, say: string, log: string[], sums: any[], byShape: boolean, conc: string }} */
@@ -70,12 +70,12 @@ async function records() {
       if (!m || !f || f.gone || !baseOf(it) || seen.has(sig)) continue;
       const list = await getMrm(+m[1]), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === m[2]);
       if (tr < 0) continue;
-      seen.add(sig); out.push({ p, it, k: +m[1], tr, rt: list[tr].rt, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
+      seen.add(sig); out.push({ p, it, k: +m[1], file: f.file, tr, rt: list[tr].rt, label: labelOf(list[tr], tr), ...(src.has(it) ? { src: true } : {}) });
     }
     if (G.SEGUE && p._a && p._a.sr) for (const it of G.SEGUE.all(p, p._a.sr)) {
       if (!it.fol || !baseOf(it)) continue;
       const list = await getMrm(it.k), tr = list.findIndex((/** @type {any} */ x) => String(x.id) === it.key.split("|")[2]);
-      if (tr >= 0) fols.push({ p, it, k: it.k, tr, rt: list[tr].rt, label: labelOf(list[tr], tr), fol: true });
+      if (tr >= 0) fols.push({ p, it, k: it.k, file: E.files[it.k]?.file || "", tr, rt: list[tr].rt, label: labelOf(list[tr], tr), fol: true });
     }
   }
   return out.concat(fols);
@@ -91,10 +91,10 @@ function bounds(r) {
   const { rt, it } = r, a = Math.min(it.a, it.b), b = Math.max(it.a, it.b);
   return rt?.length ? [rt[nearIdx(rt, a)], rt[nearIdx(rt, b)]] : [a, b];
 }
-/** Split rows lie within the snapped parent. @param {string[]} row @param {string[]} head */
+/** Split rows lie within the snapped parent. The sample is the one of the record: after a switch of resolution `k` is a place in another list of files. @param {string[]} row @param {string[]} head */
 function recOf(row, head) {
   const iS = col(head, "sample"), iA = col(head, "start_min"), iB = col(head, "end_min");
-  const mine = st.recs.filter(r => sampleOf(E.files[r.k].file || "") === row[iS] && r.label === row[0]);
+  const mine = st.recs.filter(r => sampleOf(r.file) === row[iS] && r.label === row[0]);
   return live(mine.find(r => !r.fol && bounds(r)[0] <= +row[iA] && +row[iB] <= bounds(r)[1])
     || mine.filter(r => r.fol).sort((x, y) => Math.abs(x.it.a - +row[iA]) - Math.abs(y.it.a - +row[iA]))[0] || null);   // a window applied from another sample: the nearest one of the channel
 }
@@ -519,6 +519,6 @@ async function copyList(x, y) {
   if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
   return ok;
 }
-G.MANINT = { copyList, rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
+G.MANINT = { copyList, rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k]?.file || ""), times: Object.fromEntries(st.ks.flatMap(k => E.files[k] ? [[E.files[k].label, E.files[k].time ?? null]] : [])) }) };
 document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
 soon();

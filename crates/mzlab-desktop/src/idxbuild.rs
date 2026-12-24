@@ -68,6 +68,9 @@ impl Drop for ActiveBuild<'_> {
                 g.remove(&self.1);
             }
         }
+        if g.is_empty() {
+            crate::heap_rest::soon();
+        }
     }
 }
 
