@@ -35,7 +35,7 @@ def check(pg, folder):
     pg.wait_for_selector("#lw-list tbody tr")
     rows = pg.inner_text("#lw-list")
     assert "Inside" in rows and "Centre" in rows and "Outside" not in rows, rows
-    assert "Similarity only" in pg.inner_text("#lw-verdict") and not pg.locator("#lv-dec").count()
+    assert "Select a peak in MS¹" in pg.inner_text("#lw-verdict") and not pg.locator("#lv-dec").count()
     # the distance from the centre of the window is no mass error
     assert set(pg.locator("#lw-list tbody tr td:nth-child(5)").all_inner_texts()) == {"–"}, rows
     pg.get_by_text("Fragment XIC · all MS² windows", exact=False).first.click()
@@ -55,7 +55,7 @@ def check(pg, folder):
     pg.wait_for_selector("#lw-list tbody tr")
     rows = pg.inner_text("#lw-list")
     assert "Inside" in rows and "Centre" not in rows, rows
-    assert "Fragments may come from other ions" in pg.inner_text("#libwhat")
+    assert "This window holds the fragments of every ion" in pg.inner_text("#libwhat")
     pg.click("#lw-x")
     pg.evaluate("DDA.selectMs2(panel2,eventId)")
     pg.wait_for_function("LIB.queryOf(panel2)?.isolation?.source==='window_center'")

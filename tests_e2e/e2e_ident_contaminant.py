@@ -1,5 +1,5 @@
 """Libraries tab, known contaminant (CONT-MS2-TAG, #5927): a library hit whose InChIKey skeleton is in the contaminant set carries the badge «Common contaminant · class» and,
-in identity mode, one of two levels read from its scores: «Spectrum matches» or «Spectrum differs» (scores, no verdict). The hit stays in the list at its place; a skeleton
+in identity mode, one of two levels read from its scores: «Spectrum matches» or «Spectrum differs» (scores). The hit stays in the list at its place; a skeleton
 outside the set has no badge. The set is the page's `static/contaminanti/chiavi.json` (built in CI), served here by a route with invented keys. Synthetic data."""
 
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

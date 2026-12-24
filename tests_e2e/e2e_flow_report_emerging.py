@@ -37,7 +37,7 @@ def check(area):
     expect(area.get_by_role("heading", name=re.compile("^Emerging signals"))).to_be_visible()
     # the shift of each campaign and the rule of the join are stated before the tables
     expect(area).to_contain_text("Retention shift of each campaign")
-    expect(area).to_contain_text("A join is a proposal")
+    expect(area).to_contain_text("were never detected in the same campaign")
     tracks = box(area, "Tracks")
     tracks.locator("summary").click()
     rows = tracks.get_by_role("row")
