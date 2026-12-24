@@ -1,1 +1,17 @@
-{}
+{
+  "FLOW-SAME-NAME": {
+    "branch": "claude/flow-same-name",
+    "created": 1798123940,
+    "expires": 1798152740,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_facts.rs",
+      "crates/mzlab-cli/src/flow_facts_tests.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/flow_set.rs",
+      "docs/agenti/flow-batch.md"
+    ],
+    "seen": 1798123940
+  }
+}
