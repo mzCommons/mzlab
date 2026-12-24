@@ -17,24 +17,5 @@
       "mzlab/web/rust-scans.js"
     ],
     "seen": 1798121723
-  },
-  "UV-SNR-DRIFT": {
-    "branch": "claude/uv-snr-drift",
-    "checkout": "254d58c84ce04ace92182b9ea9f71e65",
-    "created": 1798120170,
-    "expires": 1798148970,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_fig.rs",
-      "crates/mzlab-core/src/manint_follow.rs",
-      "crates/mzlab-core/src/manint_snr.rs",
-      "crates/mzlab-core/src/manint_snr_tests.rs",
-      "crates/mzlab-core/src/manint_trace.rs",
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "docs/manual/data/integration.md"
-    ],
-    "seen": 1798120170
   }
 }
