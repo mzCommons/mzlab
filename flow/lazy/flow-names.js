@@ -90,6 +90,25 @@
   };
   F.INPUT_NAMES = { raw: "Raw files", mzml: "mzML files", mzidx: "Scan index", spectra: "MS2 spectra", library: "Spectral library", structure: "Parent structure", samples: "Sample list", table: "Feature table" };
 
+  /** what a step can need that no step makes by itself, by F.needKey: in words after «Needs», the title of its card, the files to choose; `made`: the page starts it empty @type {Record<string, {words: string, title?: string, accept?: string, made?: boolean}>} */
+  F.NEEDS = {
+    library: { words: "a spectral library", title: "Spectral library", accept: ".msp,.mgf,.json,.txt" },
+    suspects: { words: "a suspect list", title: "Suspect list", accept: ".mzsus,.csv,.tsv,.txt" },
+    lists: { words: "a regulatory list", title: "Regulatory list", accept: ".mzsus" },
+    snapshots: { words: "the hazard tables", title: "Hazard tables", accept: ".csv" },
+    structure: { words: "the parent molecule", title: "Parent structure" },
+    design: { words: "a design table", title: "Design table", accept: ".csv,.tsv,.txt,.json" },
+    "spectra.insilico.suspects": { words: "candidate structures", title: "Candidate structures", accept: ".csv,.tsv,.txt,.json" },
+    "structure.moiety.candidates": { words: "a list of structures", title: "List of structures", accept: ".csv,.tsv,.txt,.json" },
+    "rt.predict.standards": { words: "the retention times of known compounds", title: "Known retention times", accept: ".csv" },
+    "features.pair.pos": { words: "a table of the positive mode", accept: ".mzfeat" }, "features.pair.neg": { words: "a table of the negative mode", accept: ".mzfeat" },
+    "quant.calibrate.curves": { words: "calibration curves", title: "Calibration curves", accept: ".csv" },
+    "quant.curve.responses": { words: "the peak areas", title: "Peak areas", accept: ".csv" }, "quant.curve.standards": { words: "a table of standards", title: "Standards", accept: ".csv,.json" },
+    "quant.kinetics.areas": { words: "the areas of the targets", title: "Peak areas", accept: ".csv" }, "quant.targets.targets": { words: "a target list", title: "Target list", accept: ".csv,.json" },
+    "quant.semi_estimate.standards": { words: "standards with their concentration", title: "Standards", accept: ".csv" }, "report.methods.run": { words: "the record of a run", title: "Run record", accept: ".json" },
+    "tp.review.decisions": { words: "your decisions", title: "Decisions", made: true },
+  };
+
   /** the base: always present, configurable, never removable. The first entry is also the node that holds the raw files */
   F.BASE = [
     { key: "import", title: "Import data", why: F.NAMES["index.mzidx"][2], steps: ["spectra.centroid", "index.mzidx"] },

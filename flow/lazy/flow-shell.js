@@ -10,7 +10,7 @@
 
   /** a small menu under `anchor`; items {label, line, on?, run}. Closes on Escape, on a click outside and after a choice @param {HTMLElement} anchor @param {any[]} items @param {HTMLElement} host */
   F.menu = (anchor, items, host) => {
-    host.querySelectorAll(".flx-pop").forEach(n => n.remove());
+    host.querySelectorAll(".flx-pop,.flx-pick").forEach(n => n.remove());
     const pop = F.el("div", { class: "flx-pop", role: "menu" });
     const shut = () => { pop.remove(); document.removeEventListener("pointerdown", out, true); anchor.setAttribute("aria-expanded", "false"); };
     const close = () => { shut(); anchor.focus({ preventScroll: true }); };
@@ -54,19 +54,11 @@
         F.menu(anchor, items, root);
       },
       selected: () => selected,
-      add: (/** @type {string} */ col, /** @type {HTMLElement} */ anchor) => F.menu(anchor, col === "files" ? inputs() : steps(col), root),
+      add: (/** @type {string} */ col, /** @type {HTMLElement} */ anchor) => (col === "files" ? F.menu(anchor, inputs(), root) : F.pick(S, col, anchor, root, { go, shows, say })),
     };
     /** what can be added to the first column: a file of each kind */
     const inputs = () => F.INPUT_TYPES.filter((/** @type {string} */ t) => F.INPUT_NAMES[t]).map((/** @type {string} */ t) => ({ label: F.INPUT_NAMES[t], on: S.plan.inputs.some((/** @type {any} */ f) => f.type === t),
       run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addInput(S.plan, t); }); shows(F.canvasModel(S).nodes.find((/** @type {any} */ n) => n.key === "file:" + made.name) ? "file:" + made.name : "import"); } }));
-    /** the steps of a column: first the analyses with the steps they need, then every other step @param {string} col */
-    const steps = col => {
-      const ready = F.ADDONS.filter((/** @type {any} */ a) => F.stageOf(F.lastOf(a.steps)) === col), taken = new Set(ready.flatMap((/** @type {any} */ a) => a.steps));
-      const has = (/** @type {string} */ id) => !!F.findStep(S.plan, id);
-      return [...ready.map((/** @type {any} */ a) => ({ label: a.name, line: a.line, on: a.steps.every(has), run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addAddon(S, a); }); if (made) shows(made.id); } })),
-        ...S.reg.steps.filter((/** @type {any} */ s) => s.id !== "meta.compare" && F.stageOf(s.id) === col && !taken.has(s.id)).map((/** @type {any} */ s) => ({ label: F.nameOf(s.id)[0], line: F.nameOf(s.id)[2], on: has(s.id),
-          run: () => { let made = /** @type {any} */ (null); go(() => { made = F.addStep(S.plan, S.reg, s.id); }); shows(made.id); } }))];
-    };
     /** selects a card and brings it in view @param {string} key */
     const shows = key => { selected = key; redraw(); cv.reveal(key); };
     const el0 = (/** @type {string} */ k) => cv.view.querySelector(`[data-key="${CSS.escape(k)}"]`);

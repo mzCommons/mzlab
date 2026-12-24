@@ -11,7 +11,7 @@
 
 ![The search box with the list of tools](../img/search.png)
 
-Arrows move through the list, Enter runs the selected entry, Esc closes the box. The results show their evidence (mass error, tolerance); a coincidence of mass is a clue, not an identification.
+Arrows move through the list, Enter runs the selected entry, Esc closes the box. Each result shows its mass error and the tolerance used.
 
 ## Commands by name
 
