@@ -1,6 +1,7 @@
 {
   "MRM-MIRROR-PRECURSOR": {
     "branch": "claude/mrm-mirror-precursor",
+    "checkout": "1e69ccd75e68443b82b87bbd4effc39a",
     "created": 1798117134,
     "expires": 1798145934,
     "lease": 28800,
