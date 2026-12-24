@@ -34,9 +34,9 @@ mzLab builds up to 12 3D shapes of the drawn molecule and keeps the one with the
 
 The molecule must be neutral, without radicals, and made of H, C, N, O, F, Si, P, S, Cl, Br or I.
 
-Some small molecules do not hold one more electron. The tab then says that f⁺ and f⁰ need care.
+Some small molecules do not hold one more electron. For these f⁺ and f⁰ are less reliable, and the tab says so.
 
-An index describes the isolated molecule. It does not know the other reagent, the steric hindrance or the pH, so read it as a hint and compare it with your data.
+The calculation uses the molecule alone. The other reagent, steric hindrance and pH can move the reaction to another site.
 
 ## From the command line
 

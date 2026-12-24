@@ -10,7 +10,7 @@ Please **do not open a public issue** for a security problem. Use the private fo
 2. Describe what you found, how to reproduce it and which version or page address is affected.
 3. Never attach real laboratory or personal data: a synthetic file or a description is enough.
 
-This project is maintained on a best-effort basis: we read every report and aim to answer within a few weeks, but we cannot promise a deadline. When a fix is released, the advisory is published and the reporter is credited unless they prefer not to be.
+We read every report and aim to answer within a few weeks. When a fix is released, the advisory is published and the reporter is credited unless they prefer not to be.
 
 ## Supported versions
 

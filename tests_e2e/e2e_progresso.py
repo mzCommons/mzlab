@@ -110,8 +110,9 @@ try:
             for name, v in seen.items():
                 print("   ", name, [(t, pc, tx) for t, pc, tx in v])
                 for (t, pc, tx), (t2, pc2, tx2) in zip(v, v[1:]):
-                    queued = tx.startswith(("Queued",))
-                    if queued: assert "%" not in tx, (name, tx)                      # queued: no percent
+                    # at 0 % before «Queued» the row was already waiting: the worker, busy with the other files, tells it when it reads the message
+                    queued = tx.startswith("Queued") or (pc == 0 and tx2.startswith("Queued"))
+                    if tx.startswith("Queued"): assert "%" not in tx, (name, tx)                      # queued: no percent
                     assert queued or pc == 100 or pc2 != pc or t2 - t <= 400, (name, t, pc, tx, t2 - t)      # 100: read, waiting to open
         step("five mzML: no row stays at the same percent for more than 400 ms unless queued", no_stall)
         c5.close()
