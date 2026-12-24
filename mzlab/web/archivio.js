@@ -256,13 +256,13 @@ export const promote = (/** @type {string} */ kind, /** @type {string} */ from, 
 });
 
 // ---- read leases: the worker of the engine reads an index in use through a SyncAccessHandle (direct, no copy through the browser process, which a File read has).
-// The handle is exclusive, so it is closed after LEASE_IDLE ms without reads and whenever the worker has no request in flight (parkAll; another tab can write the file), before this worker writes, moves or removes the file,
+// The handle is shared with other readers (exclusive in a browser that ignores the mode), and no one writes the file while it is open, so it is closed after LEASE_IDLE ms without reads and whenever the worker has no request in flight (parkAll; another tab can write the file), before this worker writes, moves or removes the file,
 // and reopened by wake() at the next request. Without a handle (taken, or not supported) leaseRead() answers -1 and the caller reads the File as before.
 /** @typedef {{ kind: string, name: string, ah: FileSystemSyncAccessHandle | null, fh: FileSystemFileHandle | null, dh: FileSystemDirectoryHandle | null, timer: number, last: number, open: Promise<void> | null, dead: boolean }} Lease */
 const LEASE_IDLE = 2000, leases = /** @type {Map<string, Lease>} */ (new Map());   // a lease keeps the FileSystemFileHandle (`fh`) of its file between two openings
 const lkey = (/** @type {string} */ kind, /** @type {string} */ name) => kind + "/" + name;
-// a source file of a maker (files/) is only read: its handle is shared with the builders' (a browser that ignores the mode gives an exclusive one, parked with the others)
-const MODE = /** @type {Record<string, { mode: "read-only" } | undefined>} */ ({ files: { mode: "read-only" } }), sah = (/** @type {FileSystemFileHandle} */ fh, /** @type {string} */ kind) => /** @type {any} */ (fh).createSyncAccessHandle(MODE[kind]);
+// a lease only reads: a source file of a maker (files/) is shared with the builders, an index (idx/) with the workers of Flow, which would otherwise wait for a map that is still drawing and give up
+const MODE = /** @type {Record<string, { mode: "read-only" } | undefined>} */ ({ files: { mode: "read-only" }, idx: { mode: "read-only" } }), sah = (/** @type {FileSystemFileHandle} */ fh, /** @type {string} */ kind) => /** @type {any} */ (fh).createSyncAccessHandle(MODE[kind]);
 function park(/** @type {Lease} */ l) { clearTimeout(l.timer); l.timer = 0; if (l.ah) { try { l.ah.close(); } catch (_) { /* already closed */ } l.ah = null; } }
 function arm(/** @type {Lease} */ l) { l.timer = setTimeout(() => { const rest = l.last + LEASE_IDLE - performance.now(); if (rest > 0) { arm(l); } else park(l); }, LEASE_IDLE); }
 async function openLease(/** @type {Lease} */ l) {
