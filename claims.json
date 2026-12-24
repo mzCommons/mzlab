@@ -16,6 +16,19 @@
     ],
     "seen": 1798080146
   },
+  "FLOW-PARAM-ORIGIN": {
+    "branch": "claude/methods-origin",
+    "created": 1798080336,
+    "expires": 1798087536,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/methods/sheets.rs",
+      "crates/mzlab-feat/src/methods/sheets_tests.rs",
+      "docs/agenti/methods-sheet.md"
+    ],
+    "seen": 1798080336
+  },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/flow-wait-drawing",
     "created": 1798079847,
