@@ -47,8 +47,52 @@ def test_the_worker_calls_the_real_decoder(tools):  # noqa: F811
 
 def test_groups_keep_a_pack_small_and_leave_out_what_the_page_already_has():
     big = {f"static/m{i}.wasm": site_packs.MAX_RAW // 2 for i in range(5)}
-    out = site_packs.groups({**big, "static/b.js": 1, "static/a.css": 1, "static/c.png": 1, site_packs.ENGINE: 9, site_packs.STARTUP + "x.js": 1})
-    assert [len(g) for g in out] == [2, 2, 1, 2] and out[-1] == ["static/a.css", "static/b.js"]
+    flow = [w + "x.wasm" for w in site_packs.WARM]
+    out = site_packs.groups({**big, **dict.fromkeys(flow, 1), "static/b.js": 1, "static/a.css": 1, "static/c.png": 1, site_packs.ENGINE: 9, site_packs.STARTUP + "x.js": 1})
+    assert [len(g) for g, _ in out] == [2, 2, 1, 2] and out[-1] == (["static/a.css", "static/b.js"], [])
+    assert [p for _, p in out[:3]] == [[*flow, site_packs.ENGINE], [*flow, site_packs.ENGINE, "static/m0.wasm", "static/m1.wasm"], [*flow, site_packs.ENGINE, *[f"static/m{i}.wasm" for i in range(4)]]]
+
+
+def test_a_pack_and_its_prefix_stay_within_the_memory_of_the_decoder():
+    files = {f"static/m{i:02}.wasm": site_packs.MAX_RAW // 3 for i in range(20)}
+    out = site_packs.groups({**files, site_packs.ENGINE: site_packs.MAX_RAW})
+    assert max(sum(files.get(p, site_packs.MAX_RAW) for p in g + prefix) for g, prefix in out) <= site_packs.MAX_ALL < 1 << site_packs.WINDOW
+    seen = {site_packs.ENGINE}
+    for g, prefix in out:
+        assert set(prefix) <= seen, "a prefix is the engine or a file of an earlier pack"
+        seen |= set(g)
+
+
+def test_text_travels_by_the_moment_the_page_takes_it(tmp_path):
+    """Files the page has already and files it asks only on use are never in one pack: the worker leaves out a pack it has half of."""
+    page = {"index.html": '<script src="static/head.js"></script>', "static/carica.js": 'var L = ["list.js","m:mod.js"];', "static/head.js": "", "static/list.js": "", "static/mod.js": 'import{a}from"./dep.js";',
+            "static/dep.js": "", "static/late.js": 'import("./later.js")', "static/later.js": "", "static/draw.js": "", "static/disegno-x.js": "", "static/mzfinder/t.js": ""}
+    for rel, body in page.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(body, encoding="utf-8")
+    start = site_packs.start_files(tmp_path)
+    assert start == {"static/head.js", "static/list.js", "static/mod.js", "static/dep.js"}
+    assert [sorted(g) for g, _ in site_packs.groups(dict.fromkeys(page, 1), start)] == [
+        ["static/dep.js", "static/head.js", "static/list.js", "static/mod.js"], ["static/disegno-x.js", "static/draw.js"], ["static/mzfinder/t.js"],
+        ["index.html", "static/carica.js", "static/late.js", "static/later.js"]]
+
+
+def test_the_page_asks_by_itself_for_the_modules_no_pack_holds():
+    lazy = (ROOT / "flow" / "lazy" / "flowplan-wasm.js").read_text(encoding="utf-8")
+    assert "flowplan-wasm.js" in (ROOT / "flow" / "js" / "flow-tool.js").read_text(encoding="utf-8")
+    assert all(re.search(rf'"{w.split("/")[-2]}"', lazy) for w in site_packs.WARM)
+
+
+@pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
+def test_a_pack_with_a_prefix_is_the_rest_of_one_zstd_frame():
+    prefix, raw = bytes(range(256)) * 600, bytes(range(256)) * 300 + b"new"
+    z, at, blocks = site_packs.zstd(raw, prefix), 0, b""
+    while at < len(prefix):
+        b = prefix[at:at + (1 << 17)]
+        blocks += (len(b) << 3).to_bytes(3, "little") + b
+        at += len(b)
+    assert subprocess.run(["zstd", "-dc"], input=z[:6] + blocks + z[6:], capture_output=True, check=True).stdout == prefix + raw
+    assert len(z) < 200 < len(site_packs.zstd(raw))
 
 
 def test_the_worker_can_name_every_type_of_a_pack():
@@ -68,7 +112,10 @@ def test_seal_writes_packs_that_hold_the_files_of_the_manifest(tmp_path):
     for pk in index:
         packed = (out / pk["file"]).read_bytes()
         assert hashlib.sha256(packed).hexdigest() == pk["sha256"]
-        raw, at = subprocess.run(["zstd", "-dc"], input=packed, capture_output=True, check=True).stdout, 0
+        first = b"".join((out / p).read_bytes() for p, _ in pk.get("prefix", []))
+        if first:
+            packed = packed[:6] + (len(first) << 3).to_bytes(3, "little") + first + packed[6:]
+        raw, at = subprocess.run(["zstd", "-dc"], input=packed, capture_output=True, check=True).stdout[len(first):], 0
         for p, n in pk["files"]:
             assert hashlib.sha256(raw[at:at + n]).hexdigest() == man["files"][p]
             at += n
