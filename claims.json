@@ -1,4 +1,22 @@
 {
+  "FLOW-WHILE-OPENING": {
+    "branch": "claude/flow-while-opening",
+    "created": 1798086415,
+    "expires": 1798100815,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button.js",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/lang/contesto/flow-files.json",
+      "mzlab/web/lang/en/flow-files.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_plain_words.py"
+    ],
+    "seen": 1798086415
+  },
   "WASM-JOIN-MOLECULE": {
     "branch": "claude/wasm-join-molecule-1798067024",
     "checkout": "d1caba762bd04cc397605d43b6327744",
