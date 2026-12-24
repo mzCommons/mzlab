@@ -40,6 +40,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
+- The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
 - **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.
 - **Shimadzu LCMS-IT-TOF** `.lcd` files open on the site, in the app and in the CLI: MS and MS2 profiles of both polarities, with precursors, and the UV spectra when the file has them. The m/z come from the tuning stored in the file. MS3 has not been tried on a real file.
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
