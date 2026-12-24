@@ -71,7 +71,7 @@ const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:ro
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)
-    gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
+    gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,kept:o&&o.kept,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
   if(typeof CONV!=="undefined")CONV.forget(Object.keys(old).filter(n=>!ST.files.some((/** @type {FileRiga} */ f)=>f.name===n)));
   if(list.some(f=>!old[f.name]))hrMixPreselect();
   // roles and times proposed from the names by the engine (samples/1)
