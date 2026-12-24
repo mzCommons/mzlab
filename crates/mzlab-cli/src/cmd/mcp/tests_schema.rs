@@ -82,6 +82,31 @@ fn the_tool_list_stays_under_100_kb() {
     assert!(n < 100_000, "{n} bytes");
 }
 
+/// What is the same in every tool is said once, in the instructions of the server: the usage line starts after the words of the command, and an empty
+/// `required` is left out.
+#[test]
+fn a_tool_does_not_repeat_its_name_or_an_empty_list() {
+    let list = super::tools::list();
+    for t in list.arr() {
+        let of = |k: &str| t.get(k).and_then(Value::str).unwrap();
+        let words = format!("mzlab-cli {}", of("name").replace('_', " "));
+        assert!(!of("description").contains(&words), "{words}");
+        let schema = t.get("inputSchema").unwrap();
+        assert!(schema.get("required").is_none_or(|r| !r.arr().is_empty()));
+    }
+    let text = |n: &str| {
+        let t = list
+            .arr()
+            .iter()
+            .find(|t| t.get("name").and_then(Value::str) == Some(n));
+        t.and_then(|t| t.get("description"))
+            .and_then(Value::str)
+            .unwrap()
+    };
+    assert!(text("ion_mz").ends_with(" Usage: TEXT [--adduct A]"));
+    assert!(!text("ion_elements").contains("Usage"));
+}
+
 /// `--share summary` promises an answer under 32 KB: every tool called with no arguments (most answer with their usage error, a few with a
 /// big catalog) stays under it, and a cut says so and says how to get the rest.
 #[test]
@@ -129,12 +154,8 @@ fn a_command_with_a_form_without_arguments_does_not_require_them() {
     let m = tool("spectrum_match");
     let args = m.get("properties").and_then(|p| p.get("args")).unwrap();
     assert!(args.get("minItems").is_none());
-    assert!(!m
-        .get("required")
-        .unwrap()
-        .arr()
-        .iter()
-        .any(|r| r.str() == Some("args")));
+    let required = m.get("required").map_or(&[][..], Value::arr);
+    assert!(!required.iter().any(|r| r.str() == Some("args")));
 }
 
 /// A client sees only what the schema lists: every flag that the command's own help writes in its usage is there, with its type.
