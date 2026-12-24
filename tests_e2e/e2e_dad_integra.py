@@ -65,7 +65,7 @@ try:
             assert pg.evaluate("I18N.t('canali.manint.h.areaUv')") in hs and pg.evaluate("I18N.t('canali.manint.h.area')") not in hs, hs
             tip = pg.evaluate(f"(() => {{ const l = ({XWCS}[0]._a.lbls || []).find(l => l.int); return l ? (l.tip || '') : null; }})()")
             assert tip == "" or tip is None, tip      # the area label has no hover text: the area is on the label itself
-        step("an XWC integrates like an XIC: no question, the peak of compound A has its area in mAU·s on the Manual integrations card and a label without hover text", integrate)
+        step("an XWC integrates like an XIC: no question, the peak of compound A has its area in mAU·s on the Integrations card and a label without hover text", integrate)
         def base():
             P = f"{XWCS}[0]"
             assert pg.evaluate(f"{P}.ints[0].bm") == "edges", "a UV peak is measured from its base"

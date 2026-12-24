@@ -127,12 +127,15 @@ pub(crate) fn members_json(
     off: Option<&Offset>,
     // opt-in (`ions=1`): the factor (None: no method time and no quantum), the scan type and whether the caller named it
     scale: Option<(Option<&Factor>, crate::ionscale::ScanKind, bool)>,
+    // the FAIMS voltages each point adds up (`idxcycle::voltages`), empty when it adds none
+    voltages: &str,
 ) -> String {
     let mut o = Out::default();
     o.raw("\"ms_level\":")
         .int(i64::from(ask.level))
         .raw(",\"n_scans\":")
-        .int(n as i64);
+        .int(n as i64)
+        .raw(voltages);
     o.raw(",\"scan_time_s\":").num(round(dt_s, 4));
     o.raw(",\"ion_quantum\":").raw(quantum);
     o.raw(",\"mz_offset\":");

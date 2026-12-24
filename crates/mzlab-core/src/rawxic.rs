@@ -508,6 +508,7 @@ impl<R: ReadAt> Routes<R> {
                 &counting.json,
                 off.as_ref(),
                 scale.as_ref().map(|s| (s.0.as_ref(), s.1, s.2)),
+                &self.idx.trace_adds(ask.level, self.pol),
             ),
             rows: rows.into_iter().flatten().collect(),
         })

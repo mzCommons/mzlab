@@ -5,12 +5,12 @@
 import { loadModulo } from "./carica-modulo.js";
 import { load } from "./rust-msngrafo.js";
 
-/** An Agilent method folder `*.m`: the .wasm `filemethod` (crates/mzlab-filemethod-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
-async function agilentM() {
+/** The .wasm `filemethod` (crates/mzlab-filemethod-wasm: Agilent folders `*.m`, the loaded methods, gradients), fetched at the first of them. A module that cannot be fetched fails this request only, not the engine. */
+export async function methodModule() {
   try { return await load("filemethod"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
 }
 
-export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
+export function createMetodoOps({ engine, ARCH, readerFor, open, sync, labs }) {
   const wiffDocs = new Map();               // mzML name -> { doc: method/1 JSON of the sample it was made from, sha: of the .wiff, sample }
   const base = n => String(n).split("#")[0];
   const madeFrom = (s, sha) => !!s.sample && s.sources.some(q => q.sha1 === sha);
@@ -50,17 +50,20 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
         return { info: String(reader.wiff_whole(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n))) };
       }
       // a *.m method folder: its files come in one buffer
-      case "lr_metodo_m": return { info: (await agilentM()).agilent_m_metodo(m.name, m.names, m.lens, m.data) };
+      case "lr_metodo_m": return { info: (await methodModule()).agilent_m_metodo(m.name, m.names, m.lens, m.data) };
       // the rows of that folder against the method/1 of the open run (names and ions: agilent/quant_check.rs)
-      case "lr_metodo_m_check": return { info: (await agilentM()).agilent_m_check(m.name, m.m_doc, m.run_doc) };
+      case "lr_metodo_m_check": return { info: (await methodModule()).agilent_m_check(m.name, m.m_doc, m.run_doc) };
       case "lr_metodo": {                    // { source: "mzml" | "wiff" | "dam" | "none", method: {...} }
-        await sync();
         const o = await open(m), e = engine();
         // a sample of a maker's file: from its reader
         const nat = e.native_metodo(o.slot);
         const emb = nat || e.mzml_metodo(o.f.size, o.rd);
         const wiff = emb ? "" : wiffDoc(o, base(m.name));
-        let doc = emb || wiff || e.lab_metodo(o.slot, m.name, o.f.size, o.rd);
+        let doc = emb || wiff;
+        if (!doc) {                          // the loaded methods are asked only for a file that says nothing of its own
+          await sync();
+          if (labs()) { const q = await open(m); doc = labs().document(e.item_method(q.slot, m.name, q.f.size, q.rd), m.name); }
+        }
         let source = emb ? "mzml" : wiff ? "wiff" : doc ? "dam" : "none";
         // an mzML written by another program: its header (a part of a DDA file, «name#MS1», reads the header of its file)
         const file = String(m.name).split("#")[0];

@@ -1,4 +1,4 @@
-"""Ion ratio in the card «Manual integrations» (synthetic MRM mzML, no laboratory data): two standards with the qualifier at half of the quantifier, a sample on
+"""Ion ratio in the card «Integrations» (synthetic MRM mzML, no laboratory data): two standards with the qualifier at half of the quantifier, a sample on
 the same ratio and one far off. The switch «Ion ratio» adds the four columns of the engine, the verdict of the historic 2002/657 band is Pass for the sample on the
 ratio and Fail for the other, the standards are the files the sample table calls std (the roles go to the engine), and the table is the bytes of `mzlab-cli
 peak table --columns ionratio --roles`. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI.
