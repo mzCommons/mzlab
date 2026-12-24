@@ -16,35 +16,6 @@
     ],
     "seen": 1798152993
   },
-  "HR-PROFILE-MEAN-SPLIT": {
-    "branch": "claude/hr-profile-mean-179815072331522",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798152555,
-    "expires": 1798181355,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/hrpeaks.rs",
-      "crates/mzlab-core/src/hrpeaks_tests.rs",
-      "crates/mzlab-core/src/hrroutes.rs",
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/hrstep.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/profspec.rs",
-      "crates/mzlab-core/src/specdiff.rs",
-      "crates/mzlab-core/src/specions.rs",
-      "crates/mzlab-core/src/spectrum.rs",
-      "crates/mzlab-core/src/spectrum_mixed.rs",
-      "crates/mzlab-core/tests/specpeaks_parity.rs",
-      "docs/agenti/fast-viewer.md",
-      "mzlab/app.py",
-      "mzlab/differenza.py",
-      "mzlab/explore.py",
-      "mzlab/peaks.py",
-      "tools/specpeaks_reference.py"
-    ],
-    "seen": 1798152555
-  },
   "MOVE-PROXY": {
     "branch": "claude/move-proxy-6086",
     "checkout": "7639ab106f5b4c79905c05df930cde63",
