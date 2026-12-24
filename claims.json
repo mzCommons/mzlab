@@ -70,6 +70,7 @@
   },
   "SMALL-INTENSITY": {
     "branch": "claude/simple-laws",
+    "checkout": "13ec6b5f1ea84142870ffa9c00a1563d",
     "created": 1798088075,
     "expires": 1798098875,
     "lease": 10800,
