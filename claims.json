@@ -12,21 +12,6 @@
     ],
     "seen": 1798120811
   },
-  "FLOW-MANY-FILES": {
-    "branch": "claude/flow-many-files",
-    "checkout": "b91cfb4f6cbe477dabfaabc6d5e0f4a3",
-    "created": 1798120501,
-    "expires": 1798149301,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/entry.rs",
-      "crates/mzlab-cli/tests/open_files_limit.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-lettori/src/folder.rs"
-    ],
-    "seen": 1798120501
-  },
   "UV-SNR-DRIFT": {
     "branch": "claude/uv-snr-drift",
     "checkout": "254d58c84ce04ace92182b9ea9f71e65",
