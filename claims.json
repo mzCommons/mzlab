@@ -28,20 +28,6 @@
     ],
     "seen": 1798119499
   },
-  "SELECT-ROBUST": {
-    "branch": "claude/select-robust",
-    "checkout": "3f7f8bbe4e214f37a2641bf80fa19241",
-    "created": 1798120362,
-    "expires": 1798149162,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-picchi/src/sortc.rs",
-      "crates/mzlab-picchi/src/sortc_tests.rs",
-      "docs/agenti/measurements-rust.md"
-    ],
-    "seen": 1798120362
-  },
   "UV-SNR-DRIFT": {
     "branch": "claude/uv-snr-drift",
     "checkout": "254d58c84ce04ace92182b9ea9f71e65",
