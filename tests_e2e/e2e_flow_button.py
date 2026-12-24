@@ -438,7 +438,7 @@ def check(browser, desktop, flag, width, height):
     engine = "MZLAB_DESKTOP" if desktop else "MZLAB_BROWSER"
     nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-    <link rel="stylesheet" href="/app-phone.css"><nav id="nav">{nav}</nav>
+    <link rel="stylesheet" href="/app-phone.css"><link rel="stylesheet" href="/app-flow-results.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};</script>
     <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
     window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
