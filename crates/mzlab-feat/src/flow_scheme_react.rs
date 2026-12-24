@@ -3,6 +3,7 @@
 
 use crate::hypo::{Counts, Rule, Rules};
 use crate::netarcs::same_change;
+use crate::sortc::SortC;
 
 /// The rules that explain a change.
 pub(crate) struct Found {
@@ -80,7 +81,7 @@ impl<'a> Reactions<'a> {
             .copied()
             .filter(|r| same_change(from, to, &r.delta))
             .collect();
-        one.sort_by_key(|r| (r.id != first, r.level));
+        one.sortc_by_key(|r| (r.id != first, r.level));
         let mut names: Vec<String> = Vec::new();
         let mut add = |n: String| {
             if !names.contains(&n) {
@@ -108,7 +109,7 @@ impl<'a> Reactions<'a> {
                 }
             }
         }
-        two.sort_by_key(|t| t.0);
+        two.sortc_by_key(|t| t.0);
         let best = two.first().map(|t| t.0);
         for (_, a, b) in &two {
             add(format!("{} + {}", words(&a.id), words(&b.id)));

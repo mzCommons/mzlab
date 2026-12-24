@@ -5,6 +5,7 @@
 use mzlab_core::cite::svg_metadata;
 
 use crate::flow_scheme::{Arc, Product, Scheme};
+use crate::sortc::SortC;
 
 const BOX: (f64, f64) = (156.0, 64.0);
 /// Between two columns: the words of a reaction fit here.
@@ -114,7 +115,7 @@ fn rows(s: &Scheme) -> (Vec<Option<f64>>, f64) {
         kids[a.from].push(a.to);
     }
     for k in &mut kids {
-        k.sort_by(|&a, &b| {
+        k.sortc_by(|&a, &b| {
             let (p, q) = (&s.products[a], &s.products[b]);
             p.mz.total_cmp(&q.mz)
                 .then(p.rt.total_cmp(&q.rt))

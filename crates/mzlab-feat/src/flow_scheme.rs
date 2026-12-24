@@ -14,6 +14,7 @@ use crate::flow_scheme_tree::place;
 use crate::hypo::{Counts, Rules};
 use crate::interp_read::{read_meta, read_row};
 use crate::netarcs::{counts, delta_label, neutral_mass};
+use crate::sortc::SortC;
 use crate::store::{read_table, Slice};
 use crate::table::Aligned;
 use crate::tp::{NO_PARENT, ST_TP};
@@ -288,11 +289,12 @@ pub fn scheme(
         add_network(&mut arcs, &products, &at, &react, n)?;
     }
     place(&mut products, &mut arcs);
-    arcs.sort_by_key(|a| (products[a.to].generation, a.to, !a.main, a.from));
+    arcs.sortc_by_key(|a| (products[a.to].generation, a.to, !a.main, a.from));
     Ok(Scheme { products, arcs })
 }
 
 fn quoted(s: &str) -> String {
+    let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([',', '"', '\n']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

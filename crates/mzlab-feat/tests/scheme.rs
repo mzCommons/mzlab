@@ -134,7 +134,7 @@ fn every_product_has_one_main_arc_and_its_column() {
         "{}",
         b("reaction")
     );
-    assert_eq!((b("delta_formula"), b("delta_mass")), ("+O", "15.99491"));
+    assert_eq!((b("delta_formula"), b("delta_mass")), ("'+O", "15.99491"));
     assert_eq!(
         (b("source"), b("generation"), b("main")),
         ("rule+network", "1", "yes")

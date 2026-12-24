@@ -11,7 +11,7 @@
   {"name": "from_row", "type": "integer", "description": "row of the source in the feature table"},
   {"name": "to_row", "type": "integer", "description": "row of the product in the feature table"},
   {"name": "reaction", "type": "string", "description": "the reactions that give this change of formula, the likeliest first, separated by ` | `; `a + b` is two reactions in a row; empty when no rule gives it"},
-  {"name": "delta_formula", "type": "string", "description": "change of the neutral formula, gains first, with the true minus (U+2212)"},
+  {"name": "delta_formula", "type": "string", "description": "change of the neutral formula, gains first, with the true minus (U+2212); a text that starts with + has a leading apostrophe, as in every CSV of mzLab"},
   {"name": "delta_mass", "type": "number", "description": "mass of that change, Da, 5 decimals"},
   {"name": "delta_mass_observed", "type": "number", "description": "difference of the m/z of the two rows, 5 decimals"},
   {"name": "delta_rt_min", "type": "number", "description": "RT of the product minus RT of the source, 3 decimals"},
