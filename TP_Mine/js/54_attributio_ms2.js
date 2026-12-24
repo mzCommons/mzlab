@@ -88,7 +88,7 @@
       const f = q("#ms2-cand").files && q("#ms2-cand").files[0];
       if (!f) { ctx.say("Choose a candidate list (CSV with SMILES).", true); return; }
       const r = await ask([f], { op: "insilico", ...feature(), candidates: "__ms2/" + f.name }, "Ranking candidates…");
-      if (r) table(out, "In-silico ranking of " + r.candidates + " candidates (hypotheses, not identities)", ["Name", "Formula", "Score", "Mass error (ppm)", "Explained peaks"],
+      if (r) table(out, "In-silico ranking of " + r.candidates + " candidates", ["Name", "Formula", "Score", "Mass error (ppm)", "Explained peaks"],
         r.ranked.map((/** @type {any} */ c) => [c.name || c.id, c.formula, fx(c.score, 3), fx(c.mass_ppm, 2), c.explained.length]));
     };
     q("#ms2-shift").onclick = async () => {
