@@ -388,8 +388,16 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
             h.components.push(("analyzer".into(), a.into(), n.into()));
         }
     }
-    for (m, s) in l.c.fs.members.iter().zip(sha) {
-        let n = base(&m.name);
+    // by name: the order in which the page received the folder must not reach the written mzML
+    let mut sources: Vec<_> =
+        l.c.fs
+            .members
+            .iter()
+            .map(|m| base(&m.name))
+            .zip(sha)
+            .collect();
+    mzlab_core::sortc::slice_by(&mut sources, |a, b| a.0.cmp(b.0));
+    for (n, s) in sources {
         if n.len() == 12
             && n.to_ascii_uppercase().starts_with("_FUNC")
             && n.to_ascii_uppercase().ends_with(".DAT")

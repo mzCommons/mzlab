@@ -62,6 +62,13 @@ impl Sessions {
         Ok(encode_scan(&self.reader(h)?.scan_data(c, k)?))
     }
 
+    /// The profile points scan `k` of sample `c` keeps apart from its peaks (`Reader::scan_profile`), as `scan` writes a scan; `None` when it has none.
+    #[cfg(feature = "thermo")]
+    pub fn scan_profile(&mut self, h: u32, c: usize, k: usize) -> Result<Option<Vec<u8>>> {
+        let s = self.reader(h)?.scan_profile(c, k)?;
+        Ok(s.map(|s| encode_scan(&s)))
+    }
+
     /// Scan `k` of sample `c` kept here until the next one: `scan_parts` hands over views of its columns instead of a block.
     pub fn scan_parts(&mut self, h: u32, c: usize, k: usize) -> Result<&Spectrum> {
         self.last = None;

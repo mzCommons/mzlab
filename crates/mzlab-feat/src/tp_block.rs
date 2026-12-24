@@ -186,4 +186,6 @@ pub struct Ranked {
     pub explained: Option<f64>,
     /// Observed M+1/M over the one of the formula.
     pub m1: Option<f64>,
+    /// Group added whole to the rest of the formula before the comparison with the parent (`glucuronide`, `sulfate`, ...), when the formula needed one.
+    pub group: Option<String>,
 }

@@ -90,6 +90,19 @@ fn the_imported_hypotheses_are_proved_and_keep_their_provenance() {
         row.contains("\"smiles\":\"CCCCNS(=O)(=O)c1ccc(cc1)C(=O)Nc1ccc(OC(=O)C2CCC2)cc1\""),
         "{row}"
     );
+    // and the predicted logP of that structure, the number Drawing gives, right after it
+    let smiles = "CCCCNS(=O)(=O)c1ccc(cc1)C(=O)Nc1ccc(OC(=O)C2CCC2)cc1";
+    let logp = mzlab_feat::chem::logp_pred::of(smiles).unwrap();
+    assert!(
+        row.contains(&format!("\"smiles\":\"{smiles}\",\"logp_pred\":{logp}")),
+        "{row}"
+    );
+    // a product with no structure has no logP either
+    assert!(
+        rows.iter()
+            .all(|r| r.contains("\"smiles\":\"") || !r.contains("logp_pred")),
+        "a logP without a structure"
+    );
     // the structure travels with the provenance: a hypothesis from a rule alone has none
     assert!(
         rows.iter()

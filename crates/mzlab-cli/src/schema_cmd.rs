@@ -211,6 +211,7 @@ embed!(
     "search-1.json",
     "cmd-fuzzy-1.json",
     "selection-1.json",
+    "signals-1.json",
     "spectrum-1.json",
     "spectrum-ions-1.json",
     "spectrum-bins-1.json",

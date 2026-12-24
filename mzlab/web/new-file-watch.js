@@ -23,7 +23,7 @@ export function unverified(file, doc) {
 export function novelty(v, f) {
   const size = f.bytes ? `${W.I18N.fix(f.bytes / 1e6, 1)} MB` : "", version = `${v.mark} ${v.found}`;
   /** @type {[string, string | undefined][]} */
-  const rows = [["mzLab", W.MZLAB_VERSION || "?"], [t("newfile.d.format"), `${v.format} ${version}`], [t(f.opened ? "newfile.d.readas" : "newfile.d.tried"), v.read_as],
+  const rows = [[W.APP_NAME, W.MZLAB_VERSION || "?"], [t("newfile.d.format"), `${v.format} ${version}`], [t(f.opened ? "newfile.d.readas" : "newfile.d.tried"), v.read_as],
     [t("newfile.d.check"), f.check], [t("newfile.d.instrument"), f.instrument], [t("newfile.d.scans"), f.scans ? String(f.scans) : ""], [t("newfile.d.size"), size]];
   return { format: v.format, version, opened: f.opened, size, title: `[File] ${v.format} ${version}`, details: /** @type {[string, string][]} */ (rows.filter(r => r[1])), header: v.head || "" };
 }
