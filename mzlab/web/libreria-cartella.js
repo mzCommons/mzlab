@@ -109,9 +109,9 @@ const CARTELLA = (() => {
       return [...this.h].map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
     }
   }
-  /** @type {(file: LibFile, onProgress?: (done: number, total: number) => void) => Promise<string>} */ async function sha256Of(file, onProgress) {         // a Blob-like file: read in slices of 4 MiB
-    if (file.size <= 4 << 20 && typeof crypto !== "undefined" && crypto.subtle) { const d = await crypto.subtle.digest("SHA-256", await file.slice(0, file.size).arrayBuffer()); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-    const h = new Sha256(); const CH = 4 << 20;
+  /** @type {(file: LibFile, onProgress?: (done: number, total: number) => void) => Promise<string>} */ async function sha256Of(file, onProgress) {         // a Blob-like file: by the browser up to 96 MiB (ten times faster, whole in memory), else in slices of 4 MiB
+    if (file.size <= (onProgress ? 4 : 96) << 20 && typeof crypto !== "undefined" && crypto.subtle) { const d = await crypto.subtle.digest("SHA-256", await file.slice(0, file.size).arrayBuffer()); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+    const h = new Sha256(), CH = 4 << 20;
     for (let o = 0; o < file.size; o += CH) { h.update(new Uint8Array(await file.slice(o, Math.min(file.size, o + CH)).arrayBuffer())); if (onProgress) onProgress(Math.min(file.size, o + CH), file.size); }
     return h.hex();
   }

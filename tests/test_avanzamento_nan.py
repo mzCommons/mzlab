@@ -13,11 +13,11 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 def test_non_finite_fraction_is_indeterminate_and_does_not_poison_max():
     out = json.loads(subprocess.run(["node", str(MJS)], check=True, capture_output=True, encoding="utf-8").stdout)
     assert out == [
-        ["0.2", "20", "20%"],
-        ["NaN", None, "0%"],            # indeterminate, not "NaN"
-        ["0.5", "50", "50%"],           # a finite value resumes: max was not poisoned
-        ["Infinity", None, "0%"],
-        ["null", None, "0%"],
-        ["undefined", None, "0%"],
-        ["0.4", "50", "50%"],           # still forward only
+        ["0.2", "20", "scaleX(0.2)"],
+        ["NaN", None, "scaleX(0)"],            # indeterminate, not "NaN"
+        ["0.5", "50", "scaleX(0.5)"],           # a finite value resumes: max was not poisoned
+        ["Infinity", None, "scaleX(0)"],
+        ["null", None, "scaleX(0)"],
+        ["undefined", None, "scaleX(0)"],
+        ["0.4", "50", "scaleX(0.5)"],           # still forward only
     ]
