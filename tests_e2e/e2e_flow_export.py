@@ -50,6 +50,7 @@ try:
         def plain():
             run(); expect(review.get_by_role("button", name=names)).to_have_count(0)
             assert lines.count() == lines.locator("small").count() == lines.locator("button").count(), "a file without what it is for"
+            assert not [t for t in lines.locator("button").all_inner_texts() if t.startswith("Save the table of")], "a work table of a step is on top of the list"
         step("each file has what it is for; without a library, a list or formulas there are no identifications", plain)
         def listed():
             review.get_by_role("button", name=re.compile("^New run")).first.click(); tab("Identify").click(); csv = tmp / "list.csv"; csv.write_text("name,inchikey,formula,mass\nAlpha,AAAAAAAAAAAAAA-AAAAAAAAAA-N,CH4O,1999.9\n", encoding="utf-8")
