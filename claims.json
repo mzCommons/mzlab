@@ -65,5 +65,18 @@
       "docs/agenti/data-integration.md"
     ],
     "seen": 1798118305
+  },
+  "SETTINGS-EMPTY-BOX": {
+    "branch": "claude/settings-empty-box",
+    "created": 1798118320,
+    "expires": 1798147120,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/users/desktop.md",
+      "mzlab/web/impostazioni-comp.css",
+      "tests_e2e/e2e_predefinito.py"
+    ],
+    "seen": 1798118320
   }
 }
