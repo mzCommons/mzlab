@@ -452,11 +452,34 @@ pub fn ricker(width: f64, n: usize) -> Vec<f64> {
         .collect()
 }
 
+/// One scale far wider than the step of the points, on the means of groups that leave 16 of them to the width: the wavelet has 10 widths of points,
+/// so at full density the time grows with the square of the points of a peak.
+fn cwt_wide(y: &[f64], w: f64) -> Vec<f64> {
+    let g = (w / 16.0) as usize;
+    let means: Vec<f64> = y
+        .chunks(g)
+        .map(|c| c.iter().sum::<f64>() / c.len() as f64)
+        .collect();
+    let c = cwt_ricker(&means, &[w / g as f64]).remove(0);
+    let (last, up) = (c.len() - 1, (g as f64).sqrt());
+    (0..y.len())
+        .map(|i| {
+            let x = ((i as f64 + 0.5) / g as f64 - 0.5).clamp(0.0, last as f64);
+            let j = (x as usize).min(last.saturating_sub(1));
+            let next = c[(j + 1).min(last)];
+            (c[j] + (next - c[j]) * (x - j as f64)) * up
+        })
+        .collect()
+}
+
 pub fn cwt_ricker(y: &[f64], widths: &[f64]) -> Vec<Vec<f64>> {
     let n = y.len();
     widths
         .iter()
         .map(|&w| {
+            if w > 64.0 {
+                return cwt_wide(y, w);
+            }
             let k = ((10.0 * w).min(n as f64 - 1.0) as usize) | 1;
             let wv = ricker(w, k);
             let h = (k / 2) as i64;
