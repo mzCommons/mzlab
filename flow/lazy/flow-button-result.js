@@ -428,10 +428,11 @@
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }
     if (result.json) {
-      const list = node("ul");
+      // one group: the last line of its list; more groups: a list of its own
+      const lists = out.querySelectorAll(".flow-saves"), list = lists.length === 1 ? lists[0] : node("ul");
       list.className = "flow-saves";
       list.append(U.saves.line(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)), I18N.t("flow.export.batch")));
-      out.append(list);
+      if (lists.length !== 1) out.append(list);
     }
     found();
     U.mass = 0;
