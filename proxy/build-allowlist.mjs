@@ -74,16 +74,12 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `area_base` of features.detect)
   // (the parameter `min_score` of tp.link on top of the area from the foot of the peak)
   if (tools.includes("63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4")) {
-    tools.push("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041");
+    tools.push("defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0");
   }
   if (tools.includes("defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0")) {
     tools.push("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041");
   }
   // (the default `baseline` of chrom.transitions)
-  // (the parameter `min_score` of tp.link)
-  if (tools.includes("fbabb2e52f99cccc35ed969abe3015fd96b916e555e8f39e4af5abd8846b33c7")) {
-    tools.push("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041");
-  }
   if (tools.includes("154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041")) {
     tools.push("cfe9f3a577e84b4561a89d02b0f7f9eb3697d78558ce828d54b1f62470dbbf5b");
   }
