@@ -6,6 +6,7 @@
 mod aes;
 pub mod alpb;
 mod basis;
+mod d4;
 mod map;
 mod sasa;
 mod scc;
@@ -13,7 +14,6 @@ mod water;
 
 use mzlab_core::error::{Error, Result};
 use nalgebra::DMatrix;
-use sci_form_qm::xtb::d4::D4Model;
 use sci_form_qm::xtb::gfn2_params;
 
 pub use basis::{ANGSTROM_TO_BOHR, EV_PER_HARTREE};
@@ -33,7 +33,7 @@ pub struct System {
     /// Löwdin S^(-1/2).
     x: DMatrix<f64>,
     aes: aes::Aes,
-    d4: D4Model,
+    d4: d4::D4Model,
     solv: Option<DMatrix<f64>>,
     /// Energy that does not depend on the charges (Hartree): repulsion and three-body dispersion.
     fixed: f64,
@@ -64,7 +64,7 @@ impl System {
             .eigenvalues
             .map(|v| if v > 1e-8 { 1.0 / v.sqrt() } else { 0.0 });
         let x = &e.eigenvectors * DMatrix::from_diagonal(&inv) * e.eigenvectors.transpose();
-        let d4 = D4Model::new(el, &pos);
+        let d4 = d4::D4Model::new(el, &pos);
         Ok(System {
             gamma: basis::gamma(&pos, &b),
             aes: aes::Aes::new(el, &pos, &cn),
