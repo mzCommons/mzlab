@@ -115,6 +115,9 @@ Median (min-max) and max RSS, without → with `ROUND_MAX` (32 MB): 64 MB 2684 (
 - Row merge (`lr/merge.rs`, m/z index against the pairwise loop, crowded random table, native): 2 000 rows 1.0 ms against 12.2 ms (49 merges each), 20 000 rows 32 ms against 1.21 s (3 427 merges each).
 - Browser (headless Chromium, site built without `wasm-opt`, 2 files per condition: t0 and t10): Dig from "Run" to the table, 20 files (10 conditions) 0.9-1.9 s (median 1.3 s), 40 files (20 conditions) 2.4-2.9 s (median 2.4 s): ratio 1.8× (single tests 1.5-2.7×, short and noisy times). Browser memory peak during the Dig 770-840 MB with 20 files, 850-915 MB with 40 (1.03-1.1×). First draw of the "Compare conditions" view 38-67 ms.
 
+## MS2 links of a long series (ENGINE-MS2LINK-FAST, `ms2links`)
+The rows are in m/z order, so a scan looks only at those in its window, and the last link of each row is kept, not searched. The step `features.ms2_link` alone in a plan of 38 dense HR DDA mzML (4 vCPU cloud, `cli` profile, `main` 5d3a8f0): 10.6 and 11.2 s before, 3.2 s after; `lnk.json` identical by `cmp`. What is left is the SHA-256 of the indexes and the JSON.
+
 ## Interpretation of the TPs on real data (`tools/valida/tp_timololo.py`)
 Metrics (numbers only in the private repository): literature TPs in view, concordant regions, position disagreements to review, new candidates, decoy FDR (`decoys.survived / decoys.rules`), null distribution of the margin, agreement with the mzmine gold (if the list is there).
 
