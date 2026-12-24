@@ -31,8 +31,9 @@ fn schemas() -> Result<PathBuf, String> {
                 std::process::id(),
                 tid.trim_start_matches("ThreadId")
             ));
+            // --retry: one 503 or 429 of GitHub is asked again (after 1, 2, 4 and 8 s), a 404 is not
             let ok = Command::new("curl")
-                .args(["-fsS", "-m", "30", "-o"])
+                .args(["-fsS", "-m", "30", "--retry", "4", "-o"])
                 .arg(&part)
                 .arg(format!("{BASE}{n}"))
                 .status()
