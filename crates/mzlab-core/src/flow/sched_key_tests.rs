@@ -42,8 +42,8 @@ fn a_preset_named_or_a_value_written_is_another_run_of_a_step_that_measures() {
         "\"in\":{\"index\"",
     );
     let named = bare.replace(
-        "\"step\":\"features.detect@2\",",
-        "\"step\":\"features.detect@2\",\"preset\":\"hr\",",
+        "\"step\":\"features.detect@3\",",
+        "\"step\":\"features.detect@3\",\"preset\":\"hr\",",
     );
     let written = plan_text(&["f1.raw"], 1, 1);
     assert_ne!(bare, named);

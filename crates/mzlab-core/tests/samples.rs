@@ -465,3 +465,15 @@ fn a_blank_injected_twice_in_one_container_stays_a_blank() {
         ]
     );
 }
+
+#[test]
+fn alone_reads_each_name_without_the_others() {
+    let ask = |more: &str| {
+        let files = ["C0_Lamp", "C2_Lamp", "C5_Lamp"].map(|n| format!("{{\"name\":\"{n}\"}}"));
+        let doc = format!("{{\"files\":[{}]{more}}}", files.join(","));
+        let list = samples::from_json(samples::route("propose", &doc).unwrap().as_bytes()).unwrap();
+        list.iter().map(|s| s.time_min).collect::<Vec<_>>()
+    };
+    assert_eq!(ask(""), [Some(0.0), Some(2.0), Some(5.0)]);
+    assert_eq!(ask(",\"alone\":true"), [None; 3]);
+}

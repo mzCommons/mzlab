@@ -33,9 +33,8 @@ top = D / "serie"
 agilent_sintetico.write_old(top, "gcsynth.D", 60, gc=True)
 agilent_sintetico.write_old(top / "cut", "incompleta.D", 60, gc=True)
 (top / "cut/incompleta.D/data.ms").unlink()
-lc = agilent_sintetico.write_old(top / "lc", "lcsynth.D", 60)      # an LC/MSD run of two signals: the same records under the names of ChemStation, and the method with their polarity
-shutil.copy(lc / "data.ms", lc / "MSD2.MS"); (lc / "data.ms").rename(lc / "MSD1.MS"); (lc / "ACQ.M").mkdir()
-(lc / "ACQ.M/ACQ.MS").write_bytes(b"[General]\r\nSignal Summary=EPos\r\nSignal Summary 2=ENeg\r\n")
+lc = agilent_sintetico.write_lcmsd_uv(top / "lc")      # an LC/MSD run of two signals with its diode array, and the method with their polarity
+cut = agilent_sintetico.write_lcmsd_uv(top / "lccut", "uvcut.D", cut=300)
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(100):      # the server answers before the page is asked for
     try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1); break
@@ -75,6 +74,21 @@ try:
             got = pg.evaluate("ST.files.map(f => [f.name, f.polarity]).sort()")
             assert [x[1] for x in got] == ["positive", "negative"] and all(f"signal {i + 1}" in x[0] for i, x in enumerate(got)), got
         step("an LC/MSD .D of two signals: a row for each, with its polarity", signals)
+        def uv():
+            pg = page(); pg.set_input_files("#pickdir", str(lc)); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
+            pg.click("text=Load data"); pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 2 && E.files.every(f => f.pda)", timeout=120000)
+            v = pg.evaluate("fetch('api/uvspec?k=0&rt0=0&rt1=9').then(r => r.json())"); at = max(range(len(v["nm"])), key=lambda i: v["mau"][i])
+            assert len(v["nm"]) == 21 and v["nm"][at] == 260, v
+            assert pg.evaluate("E.files[0].analog.map(a => a.id)") == ["DAD1A: Sig=260,4 Ref=off"], pg.evaluate("E.files[0].analog")
+            # «Download .mzML» with the UV spectra: the file of `file convert --set conv.dad=true`
+            got = pg.evaluate("async () => { CONV.uvSpectra = true; return await (await CONV.make([...CONV.native()][0])).text(); }")
+            assert got.count('"MS:1000804"') >= 60, len(got)
+        step("an LC/MSD .D with its diode array: UV spectra, the trace of the detector, and the mzML with them", uv)
+        def uv_cut():
+            pg = page(); pg.set_input_files("#pickdir", str(cut)); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
+            tip = pg.locator("[data-partial]").first.get_attribute("title")
+            assert "1 detector of the file" in tip, tip
+        step("the same with a cut dad1.uv: the scans are there and the row says a detector is not whole", uv_cut)
         def notice():
             pg = page(); pg.set_input_files("#pickdir", str(top / "cut/incompleta.D"))
             pg.wait_for_function("document.querySelector('#unopen') && /has no AcqData/.test(document.querySelector('#unopen').innerText)", timeout=60000)

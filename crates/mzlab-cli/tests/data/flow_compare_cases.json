@@ -400,7 +400,7 @@
             "index": "file:x.mzidx"
           },
           "params": {
-            "step": "features.detect@2",
+            "step": "features.detect@3",
             "variants": [
               {
                 "algorithm": "masstrace"

@@ -2,7 +2,7 @@
 
 ## Drawing check
 
-The card is in the Editor menu at the bottom of the panel. It looks for mistakes in what is drawn: valence, charges, isotopes and wedges. It does not look at spectra. A wrong valence gives a wrong number of hydrogens, and so a wrong formula and mass.
+The card is in the Editor menu at the bottom of the panel. It looks for mistakes in what is drawn: valence, charges, isotopes and wedges. A wrong valence gives a wrong number of hydrogens, and so a wrong formula and mass.
 
 ![The drawing check card with one valence mistake and its explanation.](../img/draw-check.png)
 
@@ -18,6 +18,6 @@ The card gives the R/S of the centres and the E/Z of the double bonds that the d
 
 ![The CIP card listing S for one centre and E for one double bond.](../img/draw-cip.png)
 
-Mass spectrometry cannot tell these stereoisomers apart: the labels describe the drawing. No descriptors are given for a drawing with generic (query) atoms or bonds, for an aromatic ring that cannot be written with alternating double bonds, or for a drawing of more than 400 atoms.
+The labels come from the drawing alone, because stereoisomers usually give the same mass spectrum. No descriptors are given for a drawing with generic (query) atoms or bonds, for an aromatic ring that cannot be written with alternating double bonds, or for a drawing of more than 400 atoms.
 
 Command line: `mzlab-cli mol cip`.

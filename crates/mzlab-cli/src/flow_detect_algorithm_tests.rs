@@ -42,7 +42,8 @@ fn sha(files: &[(String, Vec<u8>)], name: &str) -> String {
 #[test]
 fn the_default_detection_is_byte_identical_to_the_one_before_the_scope_moved() {
     // the unit-profile levels written as the user's own values: the bytes pinned here are those of the constants, not of the measured levels (`lr_measured.rs`)
-    let files = run("default", LEVELS);
+    // and the areas down to zero, as every run measured them when the bytes were pinned
+    let files = run("default", &[LEVELS, &["det.area_base=zero"]].concat());
     for (name, expected) in [
         (
             "det-s_t000.mzfeatf",
@@ -75,6 +76,7 @@ fn the_noise_gates_off_write_the_bytes_of_the_recipe_without_them() {
             "det.min_width=0",
             "det.min_snr=0",
             "det.min_sigma=0",
+            "det.area_base=zero",
             "det.floor=3000",
             "det.min_height=7000",
             "gap.floor=3000",

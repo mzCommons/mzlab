@@ -27,7 +27,7 @@ pub(super) fn quant_semi_estimate() -> Step {
         ..Step::core(
             "quant.semi_estimate",
             "Semi-quantitative estimate",
-            "Estimates the concentration of every feature from the standards you measured: the response factor (area / concentration) of each standard is modelled in log space against the retention time (a line from 5 standards, the median below) and a feature gets area / factor with a 90 % interval. The estimate is never a calibrated value and sits in its own columns; the standards rows get none. Nothing from other people's data is inside the model.",
+            "Estimates the concentration of every feature from the standards you measured: the response factor (area / concentration) of each standard is modelled in log space against the retention time (a line from 5 standards, the median below) and a feature gets area / factor with a 90 % interval. The estimate sits in its own columns; the standards rows get none. Nothing from other people's data is inside the model.",
         )
     }
 }

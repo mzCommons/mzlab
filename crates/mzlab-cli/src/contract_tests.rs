@@ -34,6 +34,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "slots", "/no/t.mzfeat", "--id", "1"],
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
+    &["table", "products", "/no/t.mzfeat"],
     &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "attrib", "/no/t.mzfeat"],
     &["table", "long", "/no/t.json", "--kind", "areas"],

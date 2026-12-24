@@ -20,7 +20,7 @@ pub(crate) mod tsq;
 mod warnings;
 #[cfg(test)]
 use warnings::scan_warnings;
-use warnings::{block_warnings, device_log_warning, file_warnings, skipped_warnings};
+use warnings::{block_warnings, device_log_warning, file_warnings, guessed_head, skipped_warnings};
 
 use crate::agilent;
 use crate::method::{self, lc_sections, num, obj, text, Source, V};
@@ -362,8 +362,8 @@ pub fn from_raw<R: Read + Seek>(
         .unwrap_or_default();
     let (lc, _) = script::lc_of(script_text).map_or((None, None), |l| lc_sections(&l));
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
-    warn.extend(file_warnings(raw, notes));
-    warn.extend(skipped_warnings(&unread));
+    warn.extend(file_warnings(raw, notes, &guessed_head(raw, source)));
+    warn.extend(skipped_warnings(&unread, ""));
     warn.extend(device_log_warning(devices.unread));
     let (exps, settings) = experiments_of(&blocks, &items, &mut warn);
     warn.extend(block_warnings(

@@ -55,9 +55,9 @@ const NOTES_FIXED: [(&str, &str); 10] = [
     ("match_type", "direct = library hit on the SAME precursor (|ppm| <= 20) -> true L2a; analog = similar spectrum of a DIFFERENT mass (GNPS analogue search): not the same molecule; mzMine (no ppm) = mzMine hit, no error reported."),
     ("putative_class / analog_hypothesis", "Analogue hits only: reading of the mass difference (homologue, transformation, artifact, near-isobaric, unassigned). Always putative."),
     ("matched_peaks / mz_error_ppm", "Shared MS2 peaks and precursor error of the best library hit (GNPS2; SIRIUS for the peaks). mzMine does not report them."),
-    ("rt_logp_z / rt_logp_check (L3)", "RT vs logP consistency relative to the other L3 candidates of the batch (isotonic fit, robust z). |z| > 3.5 = outlier: a clue, not a proof, of a wrong structure."),
+    ("rt_logp_z / rt_logp_check (L3)", "RT vs logP consistency relative to the other L3 candidates of the batch (isotonic fit, robust z). |z| > 3.5 = outlier: check the structure."),
     ("area_sum_<sample>", "Sum of the areas of all collapsed features (all sorbents), DETECTED only. Semi-quantitative proxy."),
-    ("category 'Other / non-target'", "Non-contaminants: a library name does not prove a natural origin (the key 'natural' is a name heuristic)."),
+    ("category 'Other / non-target'", "Non-contaminants, from the library name (the key 'natural' is a name heuristic, not a natural origin)."),
     ("excluded", "Identities left out of the count: library codes and internal standards / carry-over."),
     ("n = 1 per sample", "Exploratory: no statistical tests, no p-values."),
 ];

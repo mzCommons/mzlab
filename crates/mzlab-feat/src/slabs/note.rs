@@ -12,9 +12,9 @@ pub fn warp_map_stored(
     if !r.align.warp.on() || r.join.is_some() {
         return Ok(None);
     }
-    let rt = match r.mode {
-        Mode::Ion => &r.rt,
-        Mode::Family => &r.align.rt,
+    let rt = &match r.mode {
+        Mode::Ion => r.series_rt(),
+        Mode::Family => r.align.rt,
     };
     let mut s = survey(src, budget)?;
     let _all = budget.reserve("align", s.all.len() * 8)?;

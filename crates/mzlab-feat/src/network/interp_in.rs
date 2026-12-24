@@ -52,7 +52,7 @@ pub fn rows_from_interp(
                 neutral_formula: c.neutral_formula.clone(),
                 ion_formula: c.ion_formula.clone(),
                 equal: v.map(|v| v.equal.clone()).unwrap_or_default(),
-                shifted: v.map(|v| v.shifted.clone()).unwrap_or_default(),
+                shifted: v.map(|v| v.moved()).unwrap_or_default(),
                 has_ms2: v.is_some(),
             })
         })

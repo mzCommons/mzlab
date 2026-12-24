@@ -259,6 +259,7 @@ fn record(
         params,
         estimates: vec![],
         by_file: vec![],
+        origin: vec![],
         files: vec![],
         states: 0,
         used: reads,

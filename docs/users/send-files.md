@@ -36,6 +36,8 @@ Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is 
 
 ## How to offer a file
 
+When you open a file of a version mzLab has never met, a small window asks what you want to share: "Info" (version and instrument), "Header" (how the file is built, with the text blanked) or "Whole file", which opens the form below. You can read the exact text before you send it. [Privacy](privacy.md) lists what each choice sends.
+
 1. Open the ["Offer a file" form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). In mzLab, the "Donate this file" link next to a read error opens it with the format, size, version and error already filled in. It never puts in the file name or a path.
 2. Give the file in the box "The file, or a link to download it". The file is required.
    - **Attach it.** Drag it into the box. GitHub takes files up to 25 MB and only some types (for example `.zip`, `.gz`, `.csv`, `.txt`, `.pdf`). Put an instrument file, or a folder (`.D`, `.d`, Waters `.raw`), in a `.zip` first. Keep the `.wiff` together with its `.wiff.scan`.
