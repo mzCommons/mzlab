@@ -161,10 +161,25 @@ pub fn tp_table_json<R: ReadAt>(
     samples_json: &str,
     rows_json: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, mut s) = load(r, size, samples_json)?;
+    let names = mzlab_feat::store::table_names(r, size)?;
+    name_series(&mut s, &conditions(samples_json, &names)?);
     let rows = rows_of(rows_json)?;
     let changes = changes_of(r, size, &t)?;
     mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), None, &changes)
+}
+
+/// The samples of `text` (`samples/1`) in the order of the files `names`, with their condition (`series`), which the samples of the table do not keep.
+fn conditions(text: &str, names: &[String]) -> Result<Vec<mzlab_core::samples::Sample>> {
+    let text = mzlab_core::samples::order_like(text, names)?;
+    mzlab_core::samples::from_json(text.as_bytes())
+}
+
+/// The condition of each treated file in `group`: the time of the maximum of a product is read in each condition alone.
+fn name_series(s: &mut [Sample], cs: &[mzlab_core::samples::Sample]) {
+    for (x, c) in s.iter_mut().zip(cs).filter(|(x, _)| x.kind == "sample") {
+        x.group.clone_from(&c.series);
+    }
 }
 
 /// The rows of the JSON list `rows_json`; `None` for an empty text.
@@ -193,11 +208,11 @@ pub fn tp_table_cond_json<R: ReadAt>(
     series_json: &str,
     infos_json: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, mut s) = load(r, size, samples_json)?;
     let rows = rows_of(rows_json)?;
     let names = mzlab_feat::store::table_names(r, size)?;
-    let series_json = mzlab_core::samples::order_like(series_json, &names)?;
-    let cs = mzlab_core::samples::from_json(series_json.as_bytes())?;
+    let cs = conditions(series_json, &names)?;
+    name_series(&mut s, &cs);
     let infos = mzlab_feat::tp::infos_from_json(infos_json)?;
     let changes = changes_of(r, size, &t)?;
     mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), Some((&cs, &infos)), &changes)

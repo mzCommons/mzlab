@@ -119,7 +119,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
         .put(
             "description",
             text(&format!(
-                "positional arguments, in this order: {}",
+                "positional, in this order: {}",
                 names.join(" ")
             )),
         );

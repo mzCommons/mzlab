@@ -135,6 +135,7 @@ pub fn table_json_with(
         .raw(",\"blank\":")
         .int(blank.len() as i64)
         .raw("},\"rows\":[");
+    let courses = super::tmax::courses(t, s);
     let mut first = true;
     let all = rows.is_none().then(|| default_rows(t));
     let list = rows.or(all.as_deref()).unwrap_or(&[]);
@@ -152,6 +153,7 @@ pub fn table_json_with(
             blank: &blank,
             keep: None,
             changes,
+            courses: &courses,
         };
         if let Some(c) = strongest(t, r, &conds) {
             (cx.keep, cx.t0, cx.blank) = (Some(c.keep.as_slice()), &c.t0, &c.blank);
@@ -241,6 +243,8 @@ struct Cx<'a> {
     /// With conditions: the treated files of the condition the row is read in (the others count 0).
     keep: Option<&'a [bool]>,
     changes: &'a [(u32, String)],
+    /// The series where the parent has a half-life; empty = the rows have no `tmax_over_half_life`.
+    courses: &'a [super::tmax::Course],
 }
 
 fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
@@ -252,6 +256,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         blank,
         keep,
         changes,
+        courses,
     } = *cx;
     let kept = |k: usize| keep.is_none_or(|v| v[k]);
     let series: Vec<f64> = tr_files
@@ -306,6 +311,11 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         .raw(",\"max_height\":")
         .num(round(max_h, 1));
     o.raw(",\"tmax\":").opt(tmax);
+    if !courses.is_empty() {
+        let v = super::tmax::row(t, r, courses);
+        o.raw(",\"tmax_over_half_life\":")
+            .raw(&mzlab_core::jsonb::write(&v));
+    }
     o.raw(",\"in_t0\":")
         .raw(if m_t0 > 0.0 { "true" } else { "false" });
     o.raw(",\"in_blank\":")
