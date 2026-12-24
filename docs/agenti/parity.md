@@ -64,7 +64,6 @@ Rule (`AGENTS.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | `features.estimate` (one `estimates/1` per file, `<instance>-<root>.json`) | yes | yes | `e2e_flow_web_estimate.py` (`.wasm` `hr`, `flow_estimate` = `run_estimate::estimate_of`); the root of the name is given by the scheduler (`root` of `next`) |
 | `import.raw`, `convert.mzml`, `features.table`, `spectra.chimeric`, `meta.compare` | no as a step (many in the `.wasm` of a panel) | yes | to do (Flow area: executors in `F.liveJobs` with a test equal to `flow run`); list in `SOLO_APP` of `tests/test_parita_passi.py` |
 | `features.ms2_link` (`ms2links/1`; `spectrum link` = `ms2_decide`) | yes | yes | `test_ms2links_wasm.py` (`.wasm` `hr`), `flow_ms2links_tests.rs`; view with Unlink and Link (`flow-views-ms2links.js`, app op `ms2decide`): `e2e_flow_ms2links_ui.py`, `parity_ms2_decide.rs` |
-| `annot.hazard` | yes | yes | `tests/test_hazard_wasm.py` |
 | `structure.draw` | yes (editor) | no | limit: a drawing is not a computation |
 
 ## Reading, conversion, export

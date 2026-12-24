@@ -63,6 +63,7 @@ try:
             assert pg.evaluate("!document.querySelector('.pnl.map [data-ft=run]').disabled && document.querySelector('.pnl.map [data-ft=cancel]').disabled")
             assert pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-l li')].every(l => !/waiting/.test(l.textContent))"), txt(".mzft-l")
         step("Run: the table is under the map and the markers are on", run_it)
+        CHARTS = "document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length"
         def open_rows():
             # the table takes the width of the panel; an open row draws the XIC and the spectrum of that row, not a failure of the engine
             w = pg.evaluate("(() => { const p = document.querySelector('.pnl.map .mzft'), h = p.querySelector('#ft-host'); return [h.getBoundingClientRect().width, p.getBoundingClientRect().width]; })()")
@@ -71,12 +72,31 @@ try:
             seen = []
             for i in ids:
                 pg.evaluate("i => document.querySelector(`.pnl.map #ft-t tbody tr.clk[data-id=\"${i}\"] [data-tg]`).click()", i)
-                wait_for_js(pg, "document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length >= 2 || /failed|Cannot|no index/.test((document.querySelector('.pnl.map #tp-det')||{}).textContent||'')")
+                try: wait_for_js(pg, CHARTS + " >= 2")
+                except Exception as e: raise AssertionError(("no charts in row", i, txt("#tp-det")[:300])) from e
                 q = pg.evaluate("i => ({ open: document.querySelector('.pnl.map #ft-t [data-tg][aria-expanded=true]').dataset.tg, n: document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length, tip: document.querySelector('.pnl.map #tp-det .tpr-ch svg')?.dataset.ttText || '', txt: document.querySelector('.pnl.map #tp-det').textContent.slice(0, 200) })", i)
                 assert q["open"] == i and q["n"] >= 2, q
                 seen.append(pg.evaluate("document.querySelector('.pnl.map #tp-det .tpr-ov .tpr-ch svg').innerHTML"))
             assert len(set(seen)) == 3, "every row has its own chart"
         step("An open row draws its own XIC and spectrum, in a table as wide as the panel", open_rows)
+        def busy_index():
+            # an index that a writer holds: the row says why; opened again when the index is free, it draws its charts
+            pg.evaluate("""() => new Promise((ok, no) => {
+                const code = `onmessage = async e => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("idx");
+                  if (e.data === "free") { self.h.close(); postMessage("free"); return; }
+                  for await (const [n, f] of d.entries()) if (/\\.mzidx$/.test(n) && !/\\.cen\\./.test(n)) for (let i = 0; i < 200 && !self.h; i++) { try { self.h = await f.createSyncAccessHandle(); } catch (_) { await new Promise(r => setTimeout(r, 50)); } }
+                  postMessage(self.h ? "held" : "not held"); }`;
+                const w = window.__hold = new Worker(URL.createObjectURL(new Blob([code]))); w.onmessage = e => e.data === "held" ? ok() : no(new Error(e.data)); w.postMessage("hold"); })""")
+            pick = "document.querySelectorAll('.pnl.map #ft-t tbody tr.clk [data-tg]')[3]"
+            try:
+                pg.evaluate(pick + ".click()")
+                try: wait_for_js(pg, "(document.querySelector('.pnl.map #tp-det .tpr-ov .tpr-none')||{textContent:'reading'}).textContent.indexOf('reading') < 0")
+                except Exception as e: raise AssertionError(("no reason in the row", txt("#tp-det")[:300])) from e
+                assert pg.evaluate(CHARTS) < 2
+            finally: pg.evaluate("() => new Promise(ok => { __hold.onmessage = () => { __hold.terminate(); ok(); }; __hold.postMessage('free'); })")
+            pg.evaluate(pick + ".click()"); pg.evaluate(pick + ".click()")
+            wait_for_js(pg, CHARTS + " >= 2")
+        step("A row opened while its index is busy draws its charts when it is opened again", busy_index)
         def again():
             pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
             wait_for_js(pg, "(() => { const t = (document.querySelector('.pnl.map .mzft-s')||{}).textContent||''; return /^Done/.test(t); })()")

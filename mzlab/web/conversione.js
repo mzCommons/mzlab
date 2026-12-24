@@ -364,7 +364,7 @@ const CONVROWS = {
   // the table of the loading: the columns have a fixed width from the first row, so no phase moves them; `head` = the row of headings, `body` = the rows, `conc` = the concentration column is there
   table(/** @type {string} */ head, /** @type {string} */ body, conc = true, extra = 0, time = true) {
     // the narrowest table: 140 px for the file names (the one column without a width) plus the widths of app-dialogs.css (.ldtab col); in less room the box scrolls
-    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 112;
+    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 124;
     return `<div class="ldwrap"><table class="ldtab" style="--ldmin:${min}px"><colgroup><col class="c-use"><col><col class="c-exp"><col class="c-typ">${time ? '<col class="c-tim">' : ""}${conc ? '<col class="c-con">' : ""}<col class="c-siz">${'<col class="c-x">'.repeat(extra)}<col class="c-act"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   },
   // the count of the ended rows by kind of file (full scan, MS2, MRM, infusion, mixed, other), the failed, cancelled and truncated ones, and the time from the first start to the last end

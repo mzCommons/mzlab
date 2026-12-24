@@ -38,3 +38,26 @@ fn one_pair_of_masses_in_two_windows_gives_two_transitions_with_their_own_times(
         ("srm:230>162@40", "srm|2|230.0>162.0||40||#2")
     );
 }
+
+/// A method tells two compounds of the same nominal masses apart in the third decimal: two channels, each named by its own
+/// masses whatever the order in the file; a second window of one of them is still its `#2`.
+#[test]
+fn masses_that_differ_in_the_third_decimal_are_two_channels() {
+    let chroms = vec![
+        srm(0, 230.101, 95.1, 45.0, "one"),
+        srm(1, 230.102, 95.1, 45.0, "two"),
+        srm(2, 230.102, 95.1, 45.0, "two again"),
+        srm(3, 230.101, 80.0, 45.0, "other"),
+    ];
+    let c = Channels::da(&[], &chroms, &Facts::default(), "m.mzML");
+    let groups: Vec<_> = c.v[1..].iter().map(|x| x.group.as_str()).collect();
+    assert_eq!(
+        groups,
+        [
+            "srm|2|230.101>95.1||45||",
+            "srm|2|230.102>95.1||45||",
+            "srm|2|230.102>95.1||45||#2",
+            "srm|2|230.1>80.0||45||",
+        ]
+    );
+}

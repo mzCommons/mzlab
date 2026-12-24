@@ -1,20 +1,12 @@
 // Ported from Attributio diagnostics/publication_table.py.
 //! The fixed texts of the README of the publication table: the dictionary of the columns that does not depend on the campaign and the definitions of the flags.
 
-pub const DICT_HEAD: [(&str, &str); 36] = [
+pub const DICT_HEAD: [(&str, &str); 28] = [
     ("ID", "Progressive number: anthropogenic contaminants first, then by confidence level, then by name."),
     ("Compound", "Curated common name of the identity (one row per compound; synonyms, brand names and library codes of the same compound merged)."),
     ("Confidence level", "Identification confidence after Schymanski et al. (Environ. Sci. Technol. 2014, 48, 2097): 1, 2a or 3 (criteria below). The best level among the features of the compound."),
     ("Use category", "anthropogenic contaminant (curated list of contaminants of emerging concern and industrial chemicals) or not classified as anthropogenic (not in that list; this is not a claim of natural origin)."),
     ("Contaminant class", "Class of the anthropogenic contaminant (curated)."),
-    ("Acute aquatic hazard", "Acute aquatic hazard category of the structure, CLP Annex I Table 4.1.0 with the GHS (UN) thresholds on the lowest acute L(E)C50 among fish (96 h LC50), crustaceans (48 h EC50) and algae or aquatic plants (72-96 h ErC50 / EC50): Acute 1 (<= 1 mg/L), Acute 2 (> 1 to 10 mg/L), Acute 3 (> 10 to 100 mg/L), Not classified (> 100 mg/L or no effects at saturation); Not assessable = no structure or no data. Acute 2 and 3 exist in the UN GHS, not in the EU CLP. A hazard class, not a risk: the areas are signals, not concentrations."),
-    ("Acute hazard tier", "Source tier of the acute category; the first tier with a category decides: regulatory (CLP harmonised classification), measured (L(E)C50 from the US EPA ECOTOX Knowledgebase, laboratory tests, geometric mean per species, or curated literature values), notified classification (H-statements of PubChem's GHS section: ECHA C&L notifications and other classifiers), predicted (curated read-across, else US EPA ECOSAR 2.2 class-based QSAR; baseline narcosis only = lower bound), not assessable."),
-    ("Acute hazard basis", "The data that decided the acute category: taxon, species, endpoint, duration, value (mg/L) and number of results, the H-statements, the ECOSAR classes and predicted values, or the curated basis."),
-    ("Chronic aquatic hazard", "Chronic (long-term) aquatic hazard category, CLP Annex I Table 4.1.0: from chronic NOEC/EC10 (Chronic 1 <= 0.1, Chronic 2 <= 1 mg/L), else from acute L(E)C50 (Chronic 1 <= 1, 2 <= 10, 3 <= 100 mg/L), the more stringent when chronic data miss a trophic level (CLP 4.1.3.3); Chronic 4 = safety net or notified H413. The substance is assumed NOT rapidly degradable (no degradability data used): a worst case for degradable compounds."),
-    ("Chronic hazard tier", "Source tier of the chronic category (as for the acute one; predicted chronic values are ECOSAR chronic values, ChV)."),
-    ("Chronic hazard basis", "The data that decided the chronic category, with the route (chronic data, acute data, or both)."),
-    ("Hazard caveat", "Limits of the hazard record: Level 3 (hazard of the CSI:FingerID candidate, an isomer may differ), RT isomer (hazard of the named structure), a predicted category contradicted by a notified classification."),
-    ("Hazard cross-check", "What the lower tiers say when they disagree with the category given (tier and category)."),
     ("Neutral molecular formula", "Neutral molecular formula of the structure (ASCII)."),
     ("Monoisotopic mass (Da)", "Monoisotopic mass of the molecular formula (Da)."),
     ("InChIKey", "InChIKey of the structure given by the source that named the compound; when that source gives only the connectivity block (14 characters), the full key of the PubChem representative structure. LC-HRMS does not determine stereochemistry: compare on the first block."),

@@ -35,30 +35,9 @@ pub fn diff(a: &Formula, b: &Formula) -> BTreeMap<String, i64> {
     d
 }
 
-/// Element order of a label: C, H, N, O, S, then alphabetical.
-fn rank(e: &str) -> (usize, String) {
-    let k = ["C", "H", "N", "O", "S"]
-        .iter()
-        .position(|x| *x == e)
-        .unwrap_or(5);
-    (k, e.to_string())
-}
-
-/// `+O`, `−2H`, `+O−2H`: gains first, then losses.
+/// `+O`, `−2H`, `+O−2H`, `−CH2`: the label of a change (`product_names::change_label`).
 pub fn label(d: &BTreeMap<String, i64>) -> String {
-    let mut items: Vec<(&String, &i64)> = d.iter().collect();
-    items.sortc_by_key(|(e, _)| rank(e));
-    let mut out = String::new();
-    for sign in [1i64, -1] {
-        for &(e, &n) in items.iter().filter(|(_, n)| n.signum() == sign) {
-            out.push(if sign > 0 { '+' } else { MINUS });
-            if n.abs() != 1 {
-                out.push_str(&n.abs().to_string());
-            }
-            out.push_str(e);
-        }
-    }
-    out
+    crate::product_names::change_label(d)
 }
 
 /// One way to the formula of a row.

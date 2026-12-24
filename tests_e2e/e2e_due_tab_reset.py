@@ -29,8 +29,11 @@ try:
         A, B = tabs
         step("the first tab opens a file", lambda: opens(A, "B_FullMass-t0"))
         def reset():
-            B.evaluate("QQRESET.wipe('files')")
-            assert B.evaluate("(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab').catch(() => null); return !d || !await d.getDirectoryHandle('files').catch(() => null); })()"), "the reset left the folder"
+            rep = B.evaluate("QQRESET.wipe('files')")
+            # the first tab may make the folder again at once, empty: the report says it was removed, and the file must not be there
+            assert "mzlab" in rep["opfs"] and not [e for e in rep["errors"] if e.startswith("opfs")], ("the reset left the folder", rep)
+            kept = B.evaluate("(async () => { try { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('files'), out = []; for await (const n of d.keys()) out.push(n); return out; } catch (_) { return []; } })()")
+            assert not kept, ("the reset left files", kept)
             B.close()
         step("the second tab removes all the files with their folders", reset)
         step("the first tab opens another file without a reload", lambda: opens(A, "B_FullMass-t15"))

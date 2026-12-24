@@ -116,6 +116,18 @@ try:
             step("axe: the open MS2 picker", ms2_axe)
         step("the engine answered every request", lambda: (lambda m: m and (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
+        def of_shown():
+            """The detectors offered are those of the files shown: the DAD of a hidden file would open an empty panel."""
+            q = r.page(p); load(q, ("dadsim", "nodad")); open_kind(q, "mrm"); wait_for_js(q, f"!!{MRM} && !!{MRM}.el.querySelector('[data-o=canali]')", timeout=30000)
+            def offered(show):
+                q.evaluate("on => { fileViewDo(() => E.files.forEach(f => { f.vis = !f.pda || on; })); renderFileList(); redrawAll(); }", show); frames(q, 3)
+                q.evaluate(f"{MRM}.el.querySelector('[data-o=canali]').click()")
+                wait_for_js(q, f"!!{MRM}.el.querySelector('.can-pop:not([hidden])')")
+                n = q.evaluate(f"{MRM}.el.querySelectorAll('.can-pop [data-kind=pda]').length"); q.keyboard.press("Escape"); frames(q, 2)
+                return n
+            got = [offered(True), offered(False), offered(True)]; q.close()
+            assert got == [1, 0, 1], got
+        step("the DAD row follows the files shown", of_shown)
         for names, want in ((("dadsim",), True), (("nodad",), False)):
             q = r.page(p); load(q, names); open_kind(q, "mrm"); wait_for_js(q, f"!!{MRM} && !!{MRM}.el.querySelector('[data-o=canali]')", timeout=30000)
             def alone(q=q, want=want, name=names[0]):
