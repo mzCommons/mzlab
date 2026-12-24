@@ -12,29 +12,6 @@
     ],
     "seen": 1798120811
   },
-  "FEATURES-TWIN-COLUMNS": {
-    "branch": "claude/features-twin-columns",
-    "checkout": "5dfa57323e064edf981d46b6ea7b6c49",
-    "created": 1798121425,
-    "expires": 1798150225,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/features.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/features_label_tests.rs",
-      "crates/mzlab-cli/src/features_report.rs",
-      "crates/mzlab-cli/src/sample_members.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-feat/src/export.rs",
-      "crates/mzlab-feat/src/export_write.rs",
-      "crates/mzlab-feat/tests/export.rs",
-      "docs/schemi/features-report-1.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js"
-    ],
-    "seen": 1798121425
-  },
   "UV-SNR-DRIFT": {
     "branch": "claude/uv-snr-drift",
     "checkout": "254d58c84ce04ace92182b9ea9f71e65",
