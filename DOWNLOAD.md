@@ -41,11 +41,14 @@ If the hashes differ, stop. Download the file and checksums again from the same 
 
 ## Open the app on a Mac (unsigned)
 
-1. Open the verified `.dmg` and drag mzLab into **Applications**.
-2. Open mzLab. On older versions of macOS, you can **right-click** the app and choose **Open**.
-3. For an unidentified developer warning, use **System Settings > Privacy & Security > Open Anyway** only if you trust the download and your organization permits it.
+mzLab has no Apple signature yet, so macOS blocks the first start. Do these steps only for a file from the official release page.
 
-If macOS reports damage or malware, stop. Do not remove quarantine with `xattr -dr com.apple.quarantine` to bypass that warning.
+1. Compare the checksum of the `.dmg` with `SHA256SUMS`, as described above. If it differs, stop.
+2. Open the `.dmg` and drag mzLab into **Applications**.
+3. Open mzLab. If macOS blocks it, go to **System Settings > Privacy & Security** and choose **Open Anyway**. On macOS 14 or earlier you can also **right-click** the app and choose **Open**.
+4. If macOS says that the app **is damaged** and the checksum was right, the cause is the missing signature. Run this command in Terminal, then open mzLab again: `xattr -dr com.apple.quarantine /Applications/mzLab.app`. It removes the download mark from mzLab only.
+
+If macOS says that the app contains malware or will damage your computer, stop, move it to the Trash and [report it](https://github.com/mzCommons/mzlab/security/advisories/new). On a computer of your organization, ask its administrator first.
 
 ## Windows and Linux
 

@@ -9,14 +9,15 @@ let away = /** @type {Away | null} */ (null), box = /** @type {HTMLElement | nul
 let known = /** @type {Set<string>} */ (new Set());
 const ident = (/** @type {any} */ f) => `${f.file}|${f.sha256 || ""}`;
 const isHere = (/** @type {string} */ name) => E.files.some((/** @type {any} */ f) => f.file === name && !f.gone);
-/** The panel can open: its file is here, and so is a file of its tab. @param {Bag} sp */
-const canOpen = sp => (!sp.k || isHere(sp.k)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
+/** The panel can open: its file is here (for a chromatogram, which names none: a file of its own work), and so is a file of its tab. @param {Bag} sp */
+const canOpen = sp => (sp.k ? isHere(sp.k) : !sp.names || sp.names.some(isHere)) && (!sp.tab || E.files.some((/** @type {any} */ f) => !f.gone && f.kind === sp.tab));
 
 const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHere(f.file));
 
 /** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
 export function part() {
-  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), session = [...(NB.session || []), ...(old.session || [])];
+  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), entries = [...(NB.session || []), ...(old.session || [])],
+    session = entries.filter((e, i) => entries.findIndex(x => ident(x) === ident(e)) === i);      // one entry per file: the open one before the one that waited
   const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
@@ -56,7 +57,7 @@ export function back() {
   a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);
-    Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
+    Object.assign(f, { vis: sf.vis !== false, label: sf.label || f.label }, sf.ugrp ? { ugrp: sf.ugrp } : {}, sf.place >= 0 ? { place: sf.place } : {}, /^#[0-9a-f]{6}$/i.test(sf.color || "") ? { color: sf.color, colorSet: true } : {});
   }
   if (here.some(sf => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(here));
   a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
@@ -72,7 +73,9 @@ export function clear() { away = null; notice(); }
 /** Names the files that are not here; a list still being opened file by file has nothing to say yet. */
 function notice() {
   if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(notice); return; }
-  const names = (away?.files || []).map(f => SAVEDNAMES.shown(f.file));
+  // one name for the parts of a file (Full Scan + MS2); a file not ticked in the sample table is not missing: its box, or the switch of resolution there, opens it
+  const aside = new Set(ST.files.filter((/** @type {any} */ f) => f.kind in GORD && !f.use).map((/** @type {any} */ f) => f.name));
+  const names = [...new Set((away?.files || []).map(f => fileBase(f.file)))].filter(n => !aside.has(n)).map(n => SAVEDNAMES.shown(n));
   box?.remove(); box = null; if (!names.length) return;
   const d = box = document.createElement("div"); d.id = "session-away"; d.setAttribute("role", "status");
   d.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:6900;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2);overflow-wrap:anywhere";

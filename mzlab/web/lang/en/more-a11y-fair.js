@@ -1,6 +1,7 @@
 I18N.add("en", {
   "app.title": "Mass spectrometry · {app}",
   "common.close": "Close",
+  "common.logs.impossible": "No solubility estimate: the method returns an impossible value for this structure.",
   "dialog.discard": "Close and lose your unsaved changes?",
   "common.cancel": "Cancel",
   "common.help": "Help",
@@ -465,7 +466,7 @@ I18N.add("en", {
   "cx.expand": "Expand: all the parameters",
   "cx.copied": "Copied: {f}",
   "cx.noMz": "Type an m/z, or pick a peak with the right button: «Generate formula».",
-  "cx.applied": "Formula {f} written on the spectrum (a candidate, not an identification).",
+  "cx.applied": "Formula {f} written on the spectrum.",
   "cx.applyNone": "No peak of the spectrum falls inside the tolerance of this formula.",
   "cx.title": "Elemental composition",
   "cx.clear": "Remove chart formulas",

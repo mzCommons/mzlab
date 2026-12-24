@@ -198,12 +198,12 @@ function mountFooter(/** @type {Element} */ side) {
     if (show) editor.closest("#draw-footer")?.scrollIntoView({ block: "end" });
   };
   editor.addEventListener("click", () => showEditor(body.hidden));
-  // A press on another footer button closes the menu after its click: closing at the press moves the footer and the click is lost.
+  // A press elsewhere in the panel closes the menu after its click: closing at the press moves the panel and the click is lost.
   let afterClick = false;
   document.addEventListener("pointerdown", e => {
     afterClick = false;
     if (body.hidden || !(e.target instanceof Element) || e.target.closest("#ed-grp")) return;
-    if (e.target.closest("#draw-footer")) afterClick = true; else showEditor(false);
+    if (side.contains(e.target)) afterClick = true; else showEditor(false);
   });
   document.addEventListener("click", () => { if (afterClick) { afterClick = false; showEditor(false); } });
   document.addEventListener("mzlab-card-open", e => {

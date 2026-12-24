@@ -28,6 +28,7 @@ LIST = [
     {"i": 0, "name": "run-a.mzML", "n": 1, "parent": "data", "kind": "file", "opened": 1765000000, "missing": False},
     {"i": 1, "name": "", "n": 3, "parent": "batch", "kind": "file", "opened": 1764000000, "missing": False},
     {"i": 2, "name": "gone.mzML", "n": 1, "parent": "old", "kind": "file", "opened": 1763000000, "missing": True},
+    {"i": 3, "name": "", "n": 5, "parent": "batch", "folders": 2, "kind": "file", "opened": 1762000000, "missing": False},
 ]
 try:
     with sync_playwright() as p:
@@ -42,7 +43,7 @@ try:
         def listed():
             pg.wait_for_selector("#recent li", timeout=15000)
             txt = pg.inner_text("#recent")
-            assert "Recent" in txt and "run-a.mzML" in txt and "3 files from batch" in txt and "not found" in txt, txt
+            assert "Recent" in txt and "run-a.mzML" in txt and "3 files from batch" in txt and "5 files from 2 folders" in txt and "not found" in txt, txt
             assert pg.is_disabled("#recent li:nth-child(3) .recent-open"), "a missing entry must not open"
             assert not pg.is_disabled("#recent li:nth-child(1) .recent-open")
             assert pg.evaluate("[...I18N.late]") == [], "a key of the list was asked for before the rest of the catalog"
@@ -64,7 +65,7 @@ try:
         step("an entry chosen in File > Open Recent reaches the page like a drop", from_menu)
         def removed():
             pg.click("#recent li:nth-child(3) .recent-x")
-            pg.wait_for_function("document.querySelectorAll('#recent li').length === 2", timeout=10000)
+            pg.wait_for_function("document.querySelectorAll('#recent li').length === 3", timeout=10000)
             assert "gone.mzML" not in pg.inner_text("#recent")
         step("a missing entry is removed by its ×", removed)
         def cleared():

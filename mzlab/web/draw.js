@@ -12,7 +12,7 @@ import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountB
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
-import { labelMenu, copyRows } from "./disegno-copia.js";
+import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
 import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
@@ -458,7 +458,7 @@ async function showInfo1() {
     const v = (/** @type {number} */ x, /** @type {number} */ d) => m ? x.toFixed(d) : "&ndash;"; if (m && ion) usedNeutral = true;
     const fo = m ? m.getMolecularFormula().formula : p.c.formula;       // a cut piece is closed with H: the formula is that of the SMILES shown
     const sign = ion && !m ? (p.c.q > 0 ? "<sup>+</sup>" : "<sup>&minus;</sup>") : "";
-    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(dsc && dsc.logp, 2)}</b></td><td class="num">${v(sol, 2)}</td><td class="num">${v(dsc && dsc.tpsa, 0)}</td><td class="num">${dsc ? dsc.hbd + "/" + dsc.hba : "&ndash;"}</td></tr>`);
+    rows.push(`<tr><td>${fmtF(fo)}${sign}</td><td class="num"><b>${v(dsc && dsc.logp, 2)}</b></td>${m && logSImpossible(sol, dsc && dsc.logp) ? `<td class="num muted" title="${EH(I18N.t("common.logs.impossible"))}">&ndash;</td>` : `<td class="num">${v(sol, 2)}</td>`}<td class="num">${v(dsc && dsc.tpsa, 0)}</td><td class="num">${dsc ? dsc.hbd + "/" + dsc.hba : "&ndash;"}</td></tr>`);
   }
   pc.hidden = !rows.length && !charged;
   if (!pc.hidden) Q("#prop-body").innerHTML = (rows.length ? `<table class="sm"><tr><th>${EH(I18N.t(set.size ? "draw.props.selection" : "draw.props.structure"))}</th><th class="num">logP</th><th class="num">logS</th><th class="num">TPSA</th><th class="num" title="${EH(I18N.t("draw.props.da.title"))}">D/A</th></tr>${rows.join("")}</table>` : "")

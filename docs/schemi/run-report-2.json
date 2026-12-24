@@ -54,7 +54,8 @@
         "name": {"type": "string"},
         "value": {},
         "state": {"enum": ["estimated", "fixed"]},
-        "proof": {}
+        "proof": {},
+        "origin": {"enum": ["user", "plan", "preset", "default"], "description": "Who gave the value: a person (`--set` or an edit in the page), whoever made the plan, the preset, the default of the step. Absent for a measured value and for a record of an earlier version."}
        }
       }
      }

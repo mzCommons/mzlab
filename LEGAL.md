@@ -1,6 +1,6 @@
 # Legal notes
 
-Plain statements on what mzLab is, what it is not and what it sends. The license of the code is in [`LICENSE`](LICENSE) (MIT); third-party material and its licenses are in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md).
+What mzLab is for, what it sends over the network, and the terms for the files you share. The license of the code is in [`LICENSE`](LICENSE) (MIT); third-party material and its licenses are in [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md).
 
 ## Intended use and no warranty
 - mzLab is research and teaching software. It is not a medical device and is not meant for diagnostic, clinical or forensic decisions, nor as the sole basis of a regulatory or legal compliance decision.
