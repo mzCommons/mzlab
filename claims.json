@@ -1,6 +1,7 @@
 {
   "APP-LINUX-NONUTF8": {
     "branch": "claude/app-linux-nonutf8",
+    "checkout": "6da0e83e5d33483e8733911c09c64c9a",
     "created": 1798118081,
     "expires": 1798146881,
     "lease": 28800,
