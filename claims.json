@@ -49,6 +49,27 @@
     ],
     "seen": 1798117526
   },
+  "MANUAL-PROGRAM-DIFF": {
+    "branch": "claude/manual-against-program",
+    "created": 1798117615,
+    "expires": 1798146415,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/data/chromatograms.md",
+      "docs/manual/data/integration.md",
+      "docs/manual/data/method.md",
+      "docs/manual/data/mrm.md",
+      "docs/manual/data/uv.md",
+      "docs/manual/files/formats.md",
+      "docs/manual/guides/quantify-mrm.md",
+      "docs/manual/start/workspace.md",
+      "docs/users/flow-button.md",
+      "docs/users/flow-result-file.md",
+      "docs/users/tutorial-mrm.md"
+    ],
+    "seen": 1798117615
+  },
   "MRM-MIRROR-PRECURSOR": {
     "branch": "claude/mrm-mirror-precursor",
     "checkout": "1e69ccd75e68443b82b87bbd4effc39a",
