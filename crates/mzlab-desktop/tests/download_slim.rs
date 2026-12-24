@@ -81,13 +81,16 @@ fn a_slim_package_gets_its_index_and_is_checked_against_the_full_file() {
     let srv = serve(pieces_of(&pkg, pieces.clone()));
     let t = tempfile::tempdir().unwrap();
     let folder = Folder::new(t.path().join("L"));
-    let mut phases = Vec::new();
+    let (mut phases, mut fracs) = (Vec::new(), Vec::new());
     let src = Http::with_base(&format!("http://127.0.0.1:{}/", srv.port));
     download_package(&folder, &src, &pkg, &no_cancel(), &mut |p| {
-        phases.push(p.phase)
+        phases.push(p.phase);
+        fracs.extend(p.frac);
     })
     .unwrap();
-    assert_eq!(phases.last(), Some(&Some("index")));
+    phases.dedup();
+    assert_eq!(phases, [None, Some("unpack"), Some("index")]);
+    assert!(fracs.is_sorted() && fracs[0] == 0.0 && *fracs.last().unwrap() <= 1.0);
     let got = std::fs::read(t.path().join("L/mzlab-pos.mzlib")).unwrap();
     assert_eq!(got, full, "the installed file is the complete build");
     let side: serde_json::Value = serde_json::from_slice(

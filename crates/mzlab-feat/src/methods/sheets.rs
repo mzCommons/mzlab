@@ -11,6 +11,9 @@ use mzlab_core::xlsx::{text, word, Cell, Sheet};
 /// Where the value of a parameter comes from.
 const ESTIMATED: &str = "estimated from the data";
 const USER: &str = "changed by you";
+const PLAN: &str = "set by the plan";
+/// Not the default, in a record of a version that did not keep who gave the value.
+const UNKNOWN: &str = "not the default";
 const DEFAULT: &str = "default";
 const NO_DEFAULT: &str = "no default";
 
@@ -108,10 +111,13 @@ fn param_row(s: &Value, step: Option<&Value>, p: &Value, file: &str) -> Vec<Cell
         ESTIMATED
     } else if same(value, fallback) {
         DEFAULT
-    } else if fallback.is_none() {
-        NO_DEFAULT
     } else {
-        USER
+        match field(p, "origin").as_str() {
+            "user" => USER,
+            "plan" => PLAN,
+            _ if fallback.is_none() => NO_DEFAULT,
+            _ => UNKNOWN,
+        }
     };
     vec![
         text(bare(&full)),

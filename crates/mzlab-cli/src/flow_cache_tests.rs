@@ -187,8 +187,8 @@ fn naming_the_default_preset_runs_the_detection_again() {
     let first = std::fs::read(out.join("gap.mzfeat")).unwrap();
     let text = std::fs::read_to_string(&plan).unwrap();
     let named = text.replace(
-        r#""step":"features.detect@1","#,
-        r#""step":"features.detect@1","preset":"hr","#,
+        r#""step":"features.detect@3","#,
+        r#""step":"features.detect@3","preset":"hr","#,
     );
     assert_ne!(named, text);
     std::fs::write(&plan, named).unwrap();

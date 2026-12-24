@@ -1,0 +1,67 @@
+// @ts-check
+// The role and the time of a file in the Files step of Flow, and what the search of the products lacks. A role changed here is changed in the sample table of
+// Data, which stays the only place that holds it.
+(() => {
+  "use strict";
+  const U = /** @type {any} */ (window).QTOOLS.guided;
+  const { node } = U;
+  /** Writes a role or a time in the sample table, as one step to undo. The page then asks for the plan again (event `samples`). @param {string} file @param {{ role?: string, time?: number | null }} what */
+  const write = (file, what) => RUOLI.edit(file, what) || /** @type {any} */ (window).samplesEdit([{ file, ...what }]);
+  /** The role and the time of one file. */
+  U.setting = (/** @type {string} */ file) => {
+    const role = document.createElement("select"), time = document.createElement("input"), unit = node("span", I18N.t("flow.roles.min")), out = node("small");
+    for (const r of ["sample", "t0", "blank", "dark", "infusion", "std", "qc"]) role.add(new Option(I18N.t("load.role." + r), r));
+    role.setAttribute("aria-label", I18N.t("flow.roles.role", { file }));
+    role.onchange = () => write(file, role.value === "sample" ? { role: "sample", time: time.dataset.min && time.dataset.min !== "0" ? Number(time.dataset.min) : null } : { role: role.value });
+    time.type = "text";
+    time.inputMode = "decimal";
+    time.autocomplete = "off";
+    time.setAttribute("aria-label", I18N.t("flow.roles.time", { file }));
+    time.onchange = () => {
+      const v = parseDecimal(time.value, false), bad = Number.isNaN(v);
+      time.setAttribute("aria-invalid", String(bad));
+      time.title = bad ? I18N.t("flow.roles.bad") : "";
+      if (!bad) write(file, { role: "sample", time: v });
+    };
+    return {
+      parts: [role, time, unit, out],
+      /** @param {string} is the role in the plan, "" for a file left out @param {number | null} minutes */
+      show(is, minutes) {
+        const known = [...role.options].some(o => o.value === is), timed = is === "sample" || is === "t0";
+        role.hidden = !known;
+        time.hidden = unit.hidden = !timed;
+        out.textContent = known ? "" : is ? U.words.role(is) : I18N.t("flow.files.left");
+        if (known) role.value = is;
+        time.dataset.min = minutes == null ? "" : String(minutes);
+        time.value = minutes == null ? "" : I18N.num(minutes);
+        time.setAttribute("aria-invalid", "false");
+      },
+    };
+  };
+
+  /** What the search of the products lacks, said before Start, with the way to give it. `missing` of flowauto/1 names the role. */
+  U.need = () => {
+    const box = node("div"), text = node("p"), label = node("label", I18N.t("flow.roles.control.pick")), pick = document.createElement("select"), go = U.button(I18N.t("flow.roles.anyway"), () => {});
+    label.append(pick);
+    box.className = "flow-need";
+    box.setAttribute("role", "group");
+    box.hidden = true;
+    box.append(text, label, go);
+    box.oninput = e => e.stopPropagation();
+    pick.onchange = () => { if (pick.value) write(pick.value, { role: "t0" }); };
+    return {
+      box,
+      /** @param {any[]} groups of flowbatch/1 @param {() => void} start starts the run @returns {() => void} what Start does: the run, or this box if something is missing */
+      show(groups, start) {
+        const g = groups.find(x => x.tp?.missing);
+        box.hidden = !g;
+        if (!g) return start;
+        text.textContent = I18N.t(g.tp.missing === "control" ? "flow.roles.control" : "flow.roles.treated");
+        label.hidden = g.tp.missing !== "control";
+        pick.replaceChildren(new Option(I18N.t("flow.roles.control.choose"), ""), ...g.files.map((/** @type {any} */ f) => new Option(f.file)));
+        go.onclick = start;
+        return () => { box.scrollIntoView({ block: "nearest" }); (label.hidden ? go : pick).focus(); };
+      },
+    };
+  };
+})();

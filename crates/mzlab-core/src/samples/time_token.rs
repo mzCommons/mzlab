@@ -107,7 +107,7 @@ fn number_ends(s: &[char], i: usize, p_point: bool) -> impl Iterator<Item = usiz
 }
 
 /// The start of the name and every position after a separator or an opening parenthesis (`RET (3h)`).
-fn after_prefix(s: &[char]) -> impl Iterator<Item = usize> + '_ {
+pub(super) fn after_prefix(s: &[char]) -> impl Iterator<Item = usize> + '_ {
     std::iter::once(0).chain(
         (0..s.len())
             .filter(|&i| is_sep(s[i]) || s[i] == '(')

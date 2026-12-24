@@ -84,7 +84,11 @@ pub(super) fn group_tp(o: &mut Out, t: &GroupTp) {
     for (i, s) in t.steps.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(s);
     }
-    o.raw("]}");
+    o.raw("]");
+    if !t.missing.is_empty() {
+        o.raw(",\"missing\":").str(t.missing);
+    }
+    o.raw("}");
 }
 
 /// One group, `k` its position.
