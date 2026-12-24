@@ -13,7 +13,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:600]))
 D = Path(tempfile.mkdtemp(prefix="manint_csv_"))
-ds.full_scan(D / "scan, one.mzML", 0, np.random.default_rng(11)); ds.mrm(D / "std.mzML", 90000.0, np.random.default_rng(12), 1)
+ds.full_scan(D / "scan, one.mzML", 0, np.random.default_rng(11)); ds.mrm(D / "std.mzML", 90000.0, np.random.default_rng(12), 1); ds.hr_series(D / "hr.mzML", np.random.default_rng(13), [(364.1, 5.0, 0.06, 1e6)])
 r = Run(port=8894, wd="/tmp/wd_manint_csv")
 # integrates the tallest peak of the first series of the panel `p`, in the file shown
 PEAK = "(p => { setActive(p); p.imode = null; p.intf = 'all'; const s = p._a.sr[0]; let k = 0; s.y.forEach((v, i) => { if (v > s.y[k]) k = i; }); intTargets(p, s.x[k], null).forEach(q => autoInt(p, q, s.x[k])); })(E.panels.find(p => p.type === '%s' && p._a && p._a.sr && p._a.sr.length))"
@@ -87,6 +87,15 @@ try:
             _, text = exports()
             assert text.split("\n", 1)[1] == pg.evaluate("MANINT.state().csv")
         step("only transitions: the engine's bytes", transitions)
+        def other_world():
+            """The table follows each change of the list of files: with fewer files than the place its rows were made for, it still knows their sample."""
+            pg.set_input_files("#pick", [str(D / "hr.mzML")])
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && !document.querySelector('#hrmix').hidden", timeout=60000)
+            assert max(pg.evaluate("MANINT.state().ks")) >= 1, "the rows are not of the first file: the check would prove nothing"
+            show_table(pg); pg.click("#hrmix-hr")
+            wait_for_js(pg, "OPENNOW.busy() === 0 && OPENNOW.world() === true && E.files.length === 1", timeout=60000); hold(pg, 1500)
+            assert pg.evaluate("!document.querySelector('#errbox') || document.querySelector('#errbox').hidden || !document.querySelector('#errbox').innerText.trim()"), pg.evaluate("document.querySelector('#errbox').innerText")
+        step("high resolution after a standard with a concentration: no error", other_world)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

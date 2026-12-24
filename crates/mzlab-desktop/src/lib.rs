@@ -52,6 +52,7 @@ mod flow_stage;
 mod flow_tables;
 pub mod folder;
 mod folder_facts;
+mod heap_rest;
 mod idx_progress;
 pub mod idxbuild;
 mod idxbuild_nat;

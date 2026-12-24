@@ -46,6 +46,7 @@ pub(crate) fn note(app: &AppHandle, paths: &[PathBuf], kind: Kind) {
     }
     let shown = here.clone();
     change(&d, |r| r.add(here, kind, now()));
+    let _ = app.emit_to("main", "recent-changed", ()); // the list on the start page follows
     crate::menu::refresh_recent(app);
     in_system(app, move || recent_os::note(&shown));
 }

@@ -51,13 +51,19 @@ try:
         step("Undo of Remove all while files wait to open: all of them open and keep their copies", undo_queued)
         def set_aside():
             pg.evaluate("window.__go = true; window.post = window.__p0; 0")
-            name = os.path.basename(files[0]); pg.evaluate("removeAllFiles()"); wait_for_js(pg, "ST.files.length === 0", 30000)
+            pg.evaluate("removeAllFiles()"); wait_for_js(pg, "ST.files.length === 0", 30000)
             pg.wait_for_function(COUNT.replace("return o; }", "return o.files === 0 && o.idx === 0; }"), timeout=30000)
-            pg.evaluate(f"OPENNOW.hold([{name!r}])"); pg.set_input_files("#pick", files)
+            drop_stalled(); name = pg.evaluate("ST.files.map(f => f.name).filter(n => !OPENNOW.isOpen(n)).at(-1)")
+            pg.evaluate(f"OPENNOW.hold([{name!r}]); window.__go = true; 0")
             wait_for_js(pg, f"UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === {N} && {OPEN} === {N - 1}", 120000)
             pg.evaluate("removeAllFiles()"); wait_for_js(pg, "ST.files.length === 0", 30000)
             pg.wait_for_function(COUNT.replace("return o; }", "return o.files === 0 && o.idx === 0; }"), timeout=30000)
         step("Remove all also frees a file set aside (unticked, never opened)", set_aside)
+        def given_again():
+            pg.set_input_files("#pick", files)
+            wait_for_js(pg, f"UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === {N}", 120000)
+            assert pg.evaluate(OPEN) == N, f"left out: {pg.evaluate('ST.files.filter(f => !OPENNOW.isOpen(f.name)).map(f => f.name)')}"
+        step("A file removed while it was set aside opens when it is given again", given_again)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()
