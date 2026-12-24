@@ -1,6 +1,7 @@
 {
   "TP-THRESHOLD": {
     "branch": "claude/flow-tp-threshold",
+    "checkout": "81714226c2374df594d80835b4c70f15",
     "created": 1798102297,
     "expires": 1798109497,
     "lease": 7200,
