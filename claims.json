@@ -1,6 +1,7 @@
 {
   "APP-LINUX-DOWNLOADS": {
     "branch": "claude/app-linux-downloads",
+    "checkout": "38b2776e4edc4fb38dc7e3d24ac51d54",
     "created": 1798118107,
     "expires": 1798146907,
     "lease": 28800,
