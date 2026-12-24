@@ -12,6 +12,18 @@
     ],
     "seen": 1798097216
   },
+  "SW-FIREFOX-STUCK": {
+    "branch": "claude/sw-firefox-stuck",
+    "created": 1798097373,
+    "expires": 1798111773,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs"
+    ],
+    "seen": 1798097373
+  },
   "TP-PROCESS-PRESETS": {
     "branch": "claude/flow-tp-process-preset",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
