@@ -1,37 +1,4 @@
 {
-  "FLOW-TP-SCORE": {
-    "branch": "claude/flow-tp-score-1798070000",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798071665,
-    "expires": 1798100465,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/flow_link.rs",
-      "crates/mzlab-cli/src/flow_link_tests.rs",
-      "crates/mzlab-feat-wasm/src/lib.rs",
-      "crates/mzlab-feat-wasm/src/run_tp_js.rs",
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/graph.rs",
-      "crates/mzlab-feat/src/chem/pieces.rs",
-      "crates/mzlab-feat/src/evid/producers.rs",
-      "crates/mzlab-feat/src/hypo/structure.rs",
-      "crates/mzlab-feat/src/interp/change.rs",
-      "crates/mzlab-feat/src/steps/tabui_link.rs",
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run_evid.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "flow/lazy/flow-live-jobs.js",
-      "tests/link_biot_wasm_node.js"
-    ],
-    "seen": 1798071665
-  },
   "LIB-DOWNLOAD-FAST": {
     "branch": "claude/library-download-1798070000",
     "checkout": "5baf7557dcbd4e39a885687ef3d5328f",
