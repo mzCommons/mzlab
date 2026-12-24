@@ -1,21 +1,4 @@
 {
-  "FLOW-CANVAS-LATE-PLAN": {
-    "branch": "claude/nightly-three-reds",
-    "created": 1798089275,
-    "expires": 1798096475,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-canvas.js",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-run-ui.js",
-      "tests_e2e/e2e_flow_one_plan.py",
-      "tests_e2e/e2e_llm_fatti.py"
-    ],
-    "seen": 1798089275
-  },
   "TP-FUKUI-SITES": {
     "branch": "claude/tp-fukui-sites-7765",
     "checkout": "e084689f87384178972c700c0806f7ac",
