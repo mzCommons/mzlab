@@ -124,6 +124,25 @@
     if (d.open) await closed;
   };
 
+  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
+  async function run(guide, d, title, body, again, F, choice) {
+    guide.phase("run");
+    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
+    let done = "flow.page.failed.run";
+    try {
+      const result = await F.batch.start(choice.request, { onEvent: wait.event });
+      title.textContent = I18N.t("flow.start.flow.results");
+      body.replaceChildren();
+      body.before(again);
+      d.open = true;
+      guide.phase("results");
+      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);
+      done = "flow.page.done";
+    } finally {
+      wait.end(title, I18N.t(done));
+    }
+  }
+
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
    * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
   T.guidedFlow = async (guide, names) => {
@@ -166,23 +185,4 @@
     }
     if (d.open) await new Promise(resolve => d.onclose = resolve);
   };
-
-  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
-  async function run(guide, d, title, body, again, F, choice) {
-    guide.phase("run");
-    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
-    let done = "flow.page.failed.run";
-    try {
-      const result = await F.batch.start(choice.request, { onEvent: wait.event });
-      title.textContent = I18N.t("flow.start.flow.results");
-      body.replaceChildren();
-      body.before(again);
-      d.open = true;
-      guide.phase("results");
-      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);
-      done = "flow.page.done";
-    } finally {
-      wait.end(title, I18N.t(done));
-    }
-  }
 })();
