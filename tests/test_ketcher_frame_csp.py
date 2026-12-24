@@ -1,5 +1,6 @@
 """The editor frame (Ketcher) carries its own policy on the site, the same one the desktop window sends for it (`FRAME_CSP`, update_serve.rs): a script
-injected through a drawing file cannot be inline, cannot load from another host and cannot send data out (SEC-DRAW-FRAME-ORIGIN, hardening step)."""
+injected through a drawing file cannot be inline, come from a string (`eval`, `blob:`) or another host, and cannot send data out (SEC-DRAW-FRAME-ORIGIN).
+In a browser: tests_e2e/e2e_draw_frame_policy.py."""
 import re
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def test_frame_policy_is_the_one_of_the_desktop_window():
 
 ALLOWED = {
     "default-src": {"'self'"},
-    "script-src": {"'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:"},
+    "script-src": {"'self'", "'wasm-unsafe-eval'"},   # no eval and no blob: a string never becomes a script
     "worker-src": {"'self'", "blob:"},
     "style-src": {"'self'", "'unsafe-inline'"},
     "img-src": {"'self'", "data:", "blob:"},

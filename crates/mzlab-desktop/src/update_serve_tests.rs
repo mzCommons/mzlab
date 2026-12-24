@@ -71,10 +71,10 @@ fn serve_override_serves_a_plain_file_and_never_a_native_one_or_a_symlink() {
 }
 
 #[test]
-fn only_the_editor_frame_gets_the_eval_csp() {
+fn only_the_editor_frame_gets_its_own_csp() {
     let c = frame_csp("/static/vendor/ketcher/index.html").unwrap();
     assert!(
-        c.contains("'unsafe-eval'")
+        c.contains("script-src 'self' 'wasm-unsafe-eval';")
             && c.contains("default-src 'self'")
             && c.contains("object-src 'none'")
     );
