@@ -27,6 +27,7 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         sample: String::new(),
         functions: String::new(),
         role: String::new(),
+        time_min: None,
         polarity_from: String::new(),
     }
 }

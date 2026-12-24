@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::json::{self, Value};
 use crate::samples;
 
-/// The facts the page kept (`[flow_facts, ...]`); a file whose role the user chose also has `role`.
+/// The facts the page kept (`[flow_facts, ...]`); a file whose role or time the user chose also has `role` or `time_min` (null: no time).
 pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
     let doc = json::parse(facts_json.as_bytes())?;
     let one = |v: &Value| {
@@ -36,6 +36,7 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             sample: s("sample"),
             functions: s("functions"),
             role,
+            time_min: v.get("time_min").map(|t| t.f64().filter(|t| *t >= 0.0)),
         })
     };
     doc.arr().iter().map(one).collect()

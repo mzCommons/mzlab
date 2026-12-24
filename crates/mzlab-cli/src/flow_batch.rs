@@ -24,8 +24,8 @@ mod own;
 
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
-usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--lib FILE]... [--suspects FILE]...
-                            [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME]
+usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]...
+                            [--lib FILE]... [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--max-runtime TIME]
                             [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
@@ -35,6 +35,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --polarity P     pos or neg: your answer for the files that declare no polarity (left out as unknown_polarity without it); the others keep theirs
   --file-role F=R  the role of the file F (repeatable), it wins over its name: sample, t0, blank, dark, qc, pool, std, calibration or infusion; NAME@ID for one
                    sample of a .wiff, NAME for all of them
+  --file-time F=M  the sampling time of the sample F in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
@@ -62,6 +63,7 @@ struct Args {
     sample: Option<Vec<u32>>,
     polarity: Option<i8>,
     roles: Vec<(String, String)>,
+    times: Vec<(String, Option<f64>)>,
     libs: Vec<PathBuf>,
     suspects: Vec<PathBuf>,
     opts: Options,
@@ -87,6 +89,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         sample: None,
         polarity: None,
         roles: vec![],
+        times: vec![],
         libs: vec![],
         suspects: vec![],
         opts: Options {
@@ -119,6 +122,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
             "--preset" => a.opts.preset = value("a preset")?,
             "--polarity" => a.polarity = Some(facts::polarity_word(&value("pos or neg")?)?),
             "--file-role" => a.roles.push(facts::role_word(&value("FILE=ROLE")?)?),
+            "--file-time" => a.times.push(facts::time_word(&value("FILE=MINUTES")?)?),
             "--lib" => a.libs.push(PathBuf::from(value("a file")?)),
             "--suspects" => a.suspects.push(PathBuf::from(value("a file")?)),
             "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
@@ -322,7 +326,8 @@ pub(super) fn run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     facts::answer(&mut facts, a.polarity);
-    if let Err(o) = facts::give_roles(&mut facts, &a.roles) {
+    let given = facts::give_roles(&mut facts, &a.roles);
+    if let Err(o) = given.and_then(|()| facts::give_times(&mut facts, &a.times)) {
         return o;
     }
     run_with(a, facts, unreadable)
@@ -366,6 +371,11 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
         facts,
         libs,
     };
+    for g in &batch.auto.groups {
+        if let Some(line) = crate::flow_run::link_warning(&g.plan, &g.samples_json) {
+            eprintln!("warning: {}: {line}", g.id);
+        }
+    }
     for k in 0..batch.auto.groups.len() {
         match () {
             () if a.dry => break,

@@ -15,7 +15,8 @@ use crate::Outcome;
 
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
-usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--lib FILE]... [--suspects FILE]...
+usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
+                           [--suspects FILE]...
                            [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
@@ -23,6 +24,7 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --polarity P   pos or neg: your answer for the files that declare no polarity (left out as unknown_polarity without it); the others keep theirs
   --file-role FILE=ROLE  the role of a file (repeatable), it wins over its name: sample, t0, blank, dark, qc, pool, std, calibration or infusion; FILE@ID for one
                  sample of a .wiff, FILE for all of them
+  --file-time FILE=MIN  the sampling time of a sample in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
   --suspects F   a suspect list (.mzsus, or CSV with name, InChIKey or SMILES, formula or neutral mass) to search by mass in the HR groups (repeatable)
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and over the estimates
@@ -44,6 +46,7 @@ struct Args {
     sample: Option<Vec<u32>>,
     polarity: Option<i8>,
     roles: Vec<(String, String)>,
+    times: Vec<(String, Option<f64>)>,
     libs: Vec<PathBuf>,
     suspects: Vec<PathBuf>,
     opts: Options,
@@ -59,6 +62,7 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
         sample: None,
         polarity: None,
         roles: vec![],
+        times: vec![],
         libs: vec![],
         suspects: vec![],
         opts: Options {
@@ -85,6 +89,9 @@ fn args_of(args: Vec<String>) -> Result<Args, Outcome> {
             "--polarity" => {
                 a.polarity = Some(facts::polarity_word(&value(&mut it)?).map_err(usage)?);
             }
+            "--file-time" => a
+                .times
+                .push(facts::time_word(&value(&mut it)?).map_err(usage)?),
             "--file-role" => a
                 .roles
                 .push(facts::role_word(&value(&mut it)?).map_err(usage)?),
@@ -192,7 +199,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     facts::answer(&mut facts, a.polarity);
-    if let Err(o) = facts::give_roles(&mut facts, &a.roles) {
+    let given = facts::give_roles(&mut facts, &a.roles);
+    if let Err(o) = given.and_then(|()| facts::give_times(&mut facts, &a.times)) {
         return o;
     }
     let facts: Vec<_> = facts.into_iter().map(|(_, f)| f).collect();

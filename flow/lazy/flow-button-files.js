@@ -1,6 +1,6 @@
 // @ts-check
-// The files of a run in the Files step: closed it says how many of the open files go in, open it has a tick for each one, the role the engine gives it and why it
-// leaves one out. The side panel keeps the list of Data as it is: there a tick shows a file in the charts, so it does not choose the files of a run.
+// The files of a run in the Files step: closed it says how many of the open files go in, open it has a tick for each one, its role and its time, and why the
+// engine leaves one out. The side panel keeps the list of Data as it is: there a tick shows a file in the charts, so it does not choose the files of a run.
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
@@ -38,12 +38,14 @@
     box.className = "flow-files";
     box.append(title);
     for (const f of files) {
-      const text = facts(f), row = node("label"), input = document.createElement("input"), role = node("small");
+      const text = facts(f), row = node("div"), label = node("label"), input = document.createElement("input"), set = U.setting(f.name);
       input.type = "checkbox";
       input.checked = true;
       input.onchange = edit;
-      row.append(input, node("span", f.name), role);
-      rows.set(f.name, { row, input, role });
+      row.className = "flow-file";
+      label.append(input, node("span", f.name));
+      row.append(label, ...set.parts);
+      rows.set(f.name, { row, input, set });
       kinds.set(text, [...kinds.get(text) || [], row]);
     }
     for (const [text, mine] of kinds) {
@@ -58,11 +60,11 @@
       off: () => files.filter(f => !on(f)).map(f => f.name),
       /** @param {string[]} [names] the files to leave out */
       set(names = []) { for (const [name, r] of rows) r.input.checked = !names.includes(name); draw(); },
-      /** The role of each file in the plan, and the files the engine leaves out with the reason. @param {any} doc flowbatch/1 */
-      show(doc) {
-        for (const r of rows.values()) r.role.textContent = "";
-        for (const g of doc.groups) for (const f of g.files) if (rows.has(f.file)) rows.get(f.file).role.textContent = U.words.role(f.role);
-        for (const f of doc.left_out || []) if (rows.has(f.file)) rows.get(f.file).role.textContent = I18N.t("flow.files.left");
+      /** The role and the time of each file in the plan; a file the engine leaves out has none. @param {any} doc flowbatch/1 @param {any[]} plans the groups of flowauto/1 */
+      show(doc, plans) {
+        const times = new Map(plans.flatMap(p => (typeof p.samples === "string" ? JSON.parse(p.samples) : p.samples)?.samples || []).map(s => [s.file, s.time_min ?? null]));
+        const role = new Map(doc.groups.flatMap((/** @type {any} */ g) => g.files).map((/** @type {any} */ f) => [f.file, f.role]));
+        for (const [name, r] of rows) r.set.show(role.get(name) || "", times.get(name) ?? null);
       },
     };
   };

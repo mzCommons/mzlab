@@ -35,25 +35,32 @@
   const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
   /** the role of an item of Data, as the engine calls it; "" when it has none @param {any} i */
   const roleOf = i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i);
-  /** what the name of each file says, asked once */
-  const NAMED = /** @type {Map<string, string>} */ (new Map());
+  /** the role and the minutes the name of each file says by itself, asked once. Without the other names: the files that are left can be too few to show a series */
+  const NAMED = /** @type {Map<string, { role: string, time: number | null }>} */ (new Map());
   /** @param {string[]} names */
   const nameThem = async names => {
     const todo = names.filter(n => !NAMED.has(n));
     if (!todo.length) return;
-    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
-    for (const s of doc?.samples || []) NAMED.set(s.file, roleOf({ ...s, role: s.kind }));
+    const doc = await fetch("api/samples/propose", { method: "POST", body: JSON.stringify({ alone: true, files: todo.map(name => ({ name, sha256: "", kind: "" })) }) }).then(r => r.json()).catch(() => null);
+    for (const s of doc?.samples || []) NAMED.set(s.file, { role: roleOf({ ...s, role: s.kind, time: s.time_min }), time: s.time_min ?? null });
   };
-  /** Gives each file the role set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
+  /** the time of the table for a sample, when it is not the one of its name: minutes, null for none, undefined when there is nothing to say @param {any[]} items @param {number | null} named */
+  const timeOf = (items, named) => {
+    const all = [...new Set(items.filter(i => roleOf(i) === "sample").map(i => i.time ?? null))];
+    return all.length !== 1 || all[0] === named || (all[0] !== null && named !== null && Math.abs(all[0] - named) < 1e-6) ? undefined : all[0];
+  };
+  /** Gives each file the role and the time set in the sample table. A file with full scan and MS2 is two items, and Data itself writes "sample": the item with another role speaks for the file.
    * When the table says what the name says, has no role or has two that disagree, the engine reads the name, and tells when it is in doubt. @param {any[]} files @returns {boolean} whether one changed */
   const roles = files => {
     let changed = false;
     for (const f of files) {
-      const all = [...new Set(itemsOf(f.name).map(roleOf))], set = all.filter(r => r && r !== "sample");
-      const said = set.length === 1 ? set[0] : all.length === 1 ? all[0] : "", role = said === NAMED.get(f.name) ? "" : said;
-      if ((f.role || "") === role) continue;
+      const items = itemsOf(f.name), all = [...new Set(items.map(roleOf))], set = all.filter(r => r && r !== "sample"), named = NAMED.get(f.name);
+      const said = set.length === 1 ? set[0] : all.filter(Boolean).length === 1 ? all.filter(Boolean)[0] : "", role = said === named?.role ? "" : said;
+      const time = said === "sample" ? timeOf(items, named?.time ?? null) : undefined;
+      if ((f.role || "") === role && f.time_min === time) continue;
       changed = true;
       if (role) f.role = role; else delete f.role;
+      if (time === undefined) delete f.time_min; else f.time_min = time;
     }
     return changed;
   };
