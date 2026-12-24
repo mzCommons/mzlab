@@ -16,6 +16,10 @@
 ## HR profile spectrum
 - The MS1 section of an HR file is single precision, so the step of the profile points is read from the mzML (`prime_steps`); `route` answers empty and `specexact` (`Engine.spectrum_exact`, op `specexact` of `rpc.rs`) goes through `Routes::mzml_route("/api/spectrum")`: step from the mzML, then the index route. The step stays with the index open: later windows are served by `route`. Test: `profile_hr_spectrum.rs`.
 - The HR spectrum of a scan is decided from the table and the per-scan arrays, without walking the peaks (`Routes::select_scans`); test `spectrum_single_scan.rs`.
+- **Peaks** (`hrpeaks.rs`; Python `peaks.hr_peaks`, `hr_zeros`): every resolved ion is a peak, as high as the line.
+  A gap is judged on the spacing of the points around it, because it grows with m/z on a TOF, Orbitrap or FT-ICR: no zero is drawn inside a peak.
+  A valley under half of the lower top splits two peaks, unless it is within three sigma of the noise of the counts (whole numbers).
+  In a mean of scans, valleys narrower than the tolerance of the file do not count. `spectrum ions` uses the same rule. Unit resolution keeps `profile_peaks`.
 - **Open gap**: `api/scanbin` of profile scans has no Rust route (it ends in `MZLAB_LR_MISS`); `scroll.js` falls back to the window request, so the next-scan key is slower on profile files.
 - **G7 on the site**: a multi-GB mzML may not enter the file list in reasonable time; a case that does not open is a gap of the viewer.
 

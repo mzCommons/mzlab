@@ -1141,7 +1141,8 @@ class Session:
             hr = hr or bool(it.profile(level)["hr"])
         if not rts or not mzs:
             return {"rt0": 0.0, "rt1": 1.0, "nrt": 1, "mz0": 0.0, "dmz": dmz, "nmz": 1}
-        rt0, rt1 = float(np.floor(min(rts))), float(np.ceil(max(rts)))
+        rt0 = float(np.floor(min(rts)))
+        rt1 = max(float(np.ceil(max(rts))), rt0 + 1.0)                 # scans of one whole minute (a single scan at 0): an axis still needs a width
         nrt = int(min(600, max(50, round((rt1 - rt0) / rt_bin))))
         mz0 = float(np.floor(min(mzs))) - (0.0 if hr else 0.2)         # low resolution: bin n = [n - 0.2; n + 0.8], the nominal mass
         return {"rt0": rt0, "rt1": rt1, "nrt": nrt, "mz0": mz0, "dmz": dmz, "nmz": int(max(1, np.ceil((max(mzs) - mz0) / dmz + 1e-9)))}

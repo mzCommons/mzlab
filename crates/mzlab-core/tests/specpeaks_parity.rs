@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use mzlab_core::hrpeaks::{hr_peaks, hr_zeros, Made};
 use mzlab_core::specpeaks::{merge_unit, pad_zeros, profile_peaks};
 use serde_json::Value;
 
@@ -45,9 +46,13 @@ fn peaks_like_python() {
     let mut npeaks = 0;
     for (r, row) in rows.iter().enumerate() {
         let (mz, y) = (nums(&row["mz"]), nums(&row["y"]));
+        let num = |k: &str| row[k].as_f64().unwrap();
+        let made = || Made { scans: num("scans") as usize, ppm: num("ppm") };
         let (gm, gy) = match row["kind"].as_str().unwrap() {
             "profile" => profile_peaks(&mz, &y, row["min_rel"].as_f64().unwrap()),
             "pad" => pad_zeros(&mz, &y, row["step"].as_f64().unwrap()),
+            "hr" => hr_peaks(&mz, &y, num("step"), made(), 0.002),
+            "hrpad" => hr_zeros(&mz, &y, num("step"), made()),
             _ => merge_unit(&mz, &y),
         };
         let (wm, wy) = (nums(&row["peaks"][0]), nums(&row["peaks"][1]));

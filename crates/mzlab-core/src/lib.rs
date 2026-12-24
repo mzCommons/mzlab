@@ -40,6 +40,7 @@ pub mod figure_svg;
 pub mod figure_tiff;
 pub mod ei;
 pub mod fileroutes;
+pub mod hrpeaks;
 pub mod hrroutes;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod chromeleon;

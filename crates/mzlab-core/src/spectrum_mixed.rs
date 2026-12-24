@@ -82,7 +82,17 @@ impl<R: ReadAt> Routes<R> {
         let mut p = self.of_kind(true, |r| {
             r.binned_cells(level, lo, hi, prec, filt, rint(step))
         })?;
-        (p.mz, p.y) = profile_peaks(&p.mz, &p.y, 0.002);
+        (p.mz, p.y) = if l.hr.on {
+            crate::hrpeaks::hr_peaks(
+                &p.mz,
+                &p.y,
+                step,
+                crate::hrpeaks::Made::of(l.hr, p.n, self.msn.opts.sum),
+                0.002,
+            )
+        } else {
+            profile_peaks(&p.mz, &p.y, 0.002)
+        };
         let c = self.of_kind(false, |r| {
             r.binned_lines(
                 level,
