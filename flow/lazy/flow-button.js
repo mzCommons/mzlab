@@ -61,6 +61,7 @@
     const title = node("h2", I18N.t(heading));
     title.id = "flow-review-title";
     title.tabIndex = -1;
+    title.setAttribute("aria-level", "1");      // the title of the page while it is open
     const body = node("div", I18N.t("flow.start.reading.the.selected.files"));
     const again = button(I18N.t("flow.page.again"), () => d.close());
     d.append(title, body);
@@ -68,6 +69,7 @@
     const closed = new Promise(resolve => d.onclose = resolve);
     guide.cancel = () => d.close();
     d.open = true; // Not show(): the page must not take the focus from the menu.
+    guide.headed(d);
     return { d, title, body, again, closed };
   }
 
@@ -85,7 +87,7 @@
     const { d, title, body, again, closed } = visit(guide, "flow.start.flow.results");
     body.textContent = I18N.t("flow.package.opening");
     const table = Array.isArray(source);
-    if (!table) d.append(again);
+    if (!table) body.before(again);
     try {
       await guide.ensure();
       const { F, lists } = await T.flowBoot(T.ctx);
@@ -95,19 +97,19 @@
       if (Array.isArray(source)) {
         const made = await imported(d, title, body, source);
         if (!made) return;
-        d.append(again);
+        body.before(again);
         source = made;
       }
       const { result, plans, note } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
       if (!d.open) return;
-      if (source !== "last") title.append(" · " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
+      if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
       body.replaceChildren();
       await T.guided.results(body, result, F, plans);
       if (note) body.prepend(node("p", note));
       if (guide.visible()) title.focus();
     } catch (error) {
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
-      d.append(again);
+      body.before(again);
     }
     if (d.open) await closed;
   };
@@ -144,7 +146,7 @@
       }
     } catch (error) {
       body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + T.guided.reason(error)));
-      d.append(again);
+      body.before(again);
       d.open = true;
       guide.phase("results");
     }
@@ -181,12 +183,12 @@
           if (stop.disabled) return;
           const plan = choice.plans.find((/** @type {any} */ p) => p.id === ev.group);
           const step = plan?.plan.steps.find((/** @type {any} */ s) => s.id === ev.passo);
-          live.textContent = [ev.group, step?.step || ev.passo, ev.stato].join(" · ");
+          live.textContent = [choice.plans.length > 1 ? T.guided.words.group({ group: ev.group }, choice.plans) : "", step ? F.nameOf(step.step.split("@")[0])[0] : ev.passo].filter(Boolean).join(": ");
         }
       });
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
-      d.append(again);
+      body.before(again);
       d.open = true;
       guide.phase("results");
       await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);

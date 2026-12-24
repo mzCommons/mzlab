@@ -55,7 +55,8 @@
   /** the step of the page a step of the plan belongs to @param {string} id */
   const stage = id => /** @type {any} */ (window).FLOW.stageOf(id);
 
-  function row() {
+  /** @param {boolean} [shut] no panel is open at first */
+  function row(shut) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
@@ -65,7 +66,7 @@
     function open(id, focus) {
       for (const [k, tab] of tabs) {
         tab.setAttribute("aria-selected", String(k === id));
-        tab.tabIndex = k === id ? 0 : -1;
+        tab.tabIndex = k === (id || STEPS[0]) ? 0 : -1;
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
@@ -94,7 +95,7 @@
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
     };
-    open("files");
+    open(shut ? "" : "files");
     return {
       box, open,
       panel: (/** @type {string} */ id) => panels.get(id),
@@ -203,7 +204,7 @@
       view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
-      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card")].filter(Boolean).join(" · "));
+      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card")].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.export.now"));
   }
 

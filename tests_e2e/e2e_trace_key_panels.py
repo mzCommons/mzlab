@@ -119,11 +119,13 @@ try:
             d = pg2.evaluate(LEG); need(len(d["rows"]) == 4, d)    # 2 traces + 2 files: up to 4 entries the legend is not a chip
             for t in d["tr"]:
                 row = next((x for x in d["rows"] if x["k"] == t["k"]), None)
-                need(row is not None and row["c"] == t["c"], "trace entry %s vs trace %s" % (row, t))
-            files = [x for x in d["rows"] if x["k"].startswith("f")]
-            need(len(files) == 2 and files[0]["d"] != files[1]["d"], "the files must differ in line width: %s" % files)
+                need(row is not None and row["d"] == t["d"], "trace entry %s vs trace %s" % (row, t))
+                need(next(x for x in d["rows"] if x["k"] == t["f"])["c"] == t["c"], "the trace %s has not the colour of its file: %s" % (t, d["rows"]))
+            files, ions = ([x for x in d["rows"] if x["k"].startswith(c)] for c in "ft")
+            need(len(files) == 2 and files[0]["c"] != files[1]["c"] and not {x["c"] for x in files} & {x["c"] for x in ions}, "the files differ in colour and no trace entry repeats one: %s" % d["rows"])
+            need(len({x["d"] for x in ions}) == 2, "the traces must differ in line width: %s" % ions)
             need(all(not x["off"] for x in d["rows"]), d["rows"])
-        step("XIC legend: a trace entry has the colour of its trace; the files differ in line width", xic_leg)
+        step("XIC legend of two files: a file entry has the colour of its traces, a trace entry their line width", xic_leg)
 
         step("XIC hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", lambda: top_row(pg2, XP, "XIC"))
 

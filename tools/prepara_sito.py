@@ -19,7 +19,7 @@ import ci_toolchain
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "ticfondo", "mobility", "dad", "isofit", "pack", "raw", "filemethod", "methodview", "agilentm", "estimate", "figure", "functions", "zip", "search", "cascadefig", "specdeconv")
+ROUTES = ("rotte", "flowcal", "ticfondo", "mobility", "dad", "isofit", "pack", "raw", "filemethod", "figure", "zip", "search", "cascadefig", "specdeconv")
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -64,7 +64,7 @@ def up_to_date() -> bool:
 
 
 def add_routes() -> None:
-    """The lazy modules `rotte` (statistics, molecules, Data and Flow routes, crates/mzlab-rotte-wasm), `flowcal` (api/curve) and `ticfondo` (api/tic_background) and `mobility` (api/mobility) and `isofit` (the isotope comparison, iso-fit/1) and `pack` (file pack/unpack/verify-pack) and `zip` (file unzip) and `raw` (api/rawinfo, api/rawxic and the other reads of a raw file) and `filemethod` (api/filemethod, file_method/1) and `methodview` (its lc and dad views) and `specdeconv` (spec-deconv/1) and `search` (the search box, typed text, reference ions, sample names and sequences) into
+    """The lazy modules `rotte` (statistics, molecules, Data and Flow routes, crates/mzlab-rotte-wasm), `flowcal` (api/curve) and `ticfondo` (api/tic_background) and `mobility` (api/mobility) and `isofit` (the isotope comparison, iso-fit/1) and `pack` (file pack/unpack/verify-pack) and `zip` (file unzip) and `raw` (api/rawinfo, api/rawxic and the other reads of a raw file) and `filemethod` (the method of a file, its ion-scale values, Agilent `.m` folders, Waters functions, estimate/1) and `specdeconv` (spec-deconv/1) and `search` (the search box, typed text, reference ions, sample names and sequences) into
     site/static/wasm-feat with their manifest entries; the rest of the manifest is the CI's."""
     mp = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     m = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
@@ -88,7 +88,7 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-mobility-wasm", "-p", "mzlab-dad-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-methodview-wasm", "-p", "mzlab-agilentm-wasm", "-p", "mzlab-estimate-wasm", "-p", "mzlab-figure-wasm", "-p", "mzlab-functions-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-specdeconv-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-mobility-wasm", "-p", "mzlab-dad-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-figure-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-specdeconv-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # cascadefig enables mzlab-core/cascade-figure, which the engine leaves off for size: a build of its own, like flowcal.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-cascadefig-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.

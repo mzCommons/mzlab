@@ -1,4 +1,4 @@
-"""SIM ions in the card «Manual integrations» (synthetic SIM mzML, no laboratory data): two ions whose windows have the same name are one compound, so the
+"""SIM ions in the card «Integrations» (synthetic SIM mzML, no laboratory data): two ions whose windows have the same name are one compound, so the
 switch «Ion ratio» judges them against the standards as it does for two transitions; an ion with another name has no ratio. In a sample whose peak comes later the
 window keeps its edges and the column «Cut» says how much of the peak it leaves out. The table is the bytes of `mzlab-cli peak table`.
 Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_sim_ratio.py"""

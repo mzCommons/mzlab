@@ -48,3 +48,10 @@ pub fn wiff_needs2(name: &str, size: f64, read: Function) -> Result<bool, JsValu
     let ole = container(name, size, &read).map_err(|e| crate::reading::error_json(&e))?;
     Ok(mzlab_core::wiff::listing::spectra_in_wiff2(&ole))
 }
+
+/// True when the `.wiff` of `size` bytes holds its own spectra (`wiff/embedded.rs`), so the page opens it without a `.wiff.scan`.
+#[wasm_bindgen]
+pub fn wiff_whole(name: &str, size: f64, read: Function) -> Result<bool, JsValue> {
+    let ole = container(name, size, &read).map_err(|e| crate::reading::error_json(&e))?;
+    Ok(mzlab_core::wiff::embedded::holds_spectra(&ole))
+}

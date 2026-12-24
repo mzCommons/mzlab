@@ -11,7 +11,7 @@ import lib  # noqa: F401, E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-traces"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-traces"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -152,25 +152,35 @@ def check_results(modal):
     for name, found in [("Files", "1 file"), ("Find signals", "101 signals"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
     modal.get_by_text("Signal 0", exact=True).click()
-    # An open row starts with the ion and ends with the key of the row.
-    expect(modal.locator("td[colspan] p").first).to_have_text("m/z 100.1235, [M+H]+")
-    expect(modal.locator(".flow-detail > *").last).to_have_text("Row ID in the reports: uid0")
+    # The page of a row takes the place of the table: its name has the focus, its ion is the first fact, and nothing names the key of the row.
+    detail = modal.locator(".flow-one")
+    expect(detail.get_by_role("heading", level=2)).to_be_focused()
+    expect(detail).to_have_count(1)
+    expect(modal.locator(".flow-table")).to_be_hidden()
+    expect(detail.locator("dd").first).to_contain_text(re.compile(r"100\.1235\s\[M\+H\]\+"))
+    expect(detail).not_to_contain_text("uid0")
+    modal.page.keyboard.press("Escape")
+    expect(modal.locator('[data-uid="uid0"] button')).to_be_focused()
     modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
-    detail = modal.locator("td[colspan]")
-    expect(detail).to_contain_text("uid17")
     expect(detail.locator("li")).to_have_count(2)
     expect(detail.locator("li").first).to_have_text("Beta <candidate>, entry-b, Score 0.72, Failed criteria: mass, entropy")
     expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score")
     expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
     expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
-    assert detail.evaluate("cell => cell.scrollWidth <= cell.clientWidth + 1")
+    assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
+    # the arrows go through the rows as the table shows them
+    detail.get_by_role("button", name="Next compound").click()
+    expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
+    detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
-    expect(detail).to_contain_text("Unit-resolution clue, no confidence level")
+    expect(detail).to_contain_text("Unit-resolution match, no confidence level")
     expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
+    detail.get_by_role("button", name="Results").click()
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
         modal.locator(f'[data-uid="uid{i}"] button').click()
         expect(detail).to_contain_text(label)
         expect(detail.locator("li")).to_have_count(0)
+        detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="New run").click()
 
 
@@ -437,7 +447,7 @@ def check(browser, desktop, flag, width, height):
             return route.fulfill(body=POOL, content_type="text/javascript")
         if name in ("engine.js", "table.js"):
             return route.fulfill(body=BATCH if name == "engine.js" else TABLE, content_type="text/javascript")
-        path = ROOT / "flow/lazy" / name if name.startswith("flow-button") else WEB / name
+        path = ROOT / "flow/lazy" / name if name.startswith(("flow-button", "flow-evidence")) else WEB / name
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     pg.route("**/*", serve)

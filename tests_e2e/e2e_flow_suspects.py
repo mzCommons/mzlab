@@ -1,5 +1,5 @@
 """The suspect lists of the Identify step (#7521), with the real engine: unit-resolution files cannot have them; on the accurate-mass examples a list adds `screen.suspects` to the run and its record,
-the rows with the mass of a suspect have their own tab, an open row names the suspects and the signal keeps its own name; a new run keeps the list, and without it the step leaves the run.
+the rows with the mass of a suspect have their own tab, the page of a compound names the suspects and the signal keeps its own name; a new run keeps the list, and without it the step leaves the run.
 The list is made here from a mass of the table, with invented names and formulas. Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_suspects.py"""
 # covers: flow/lazy/flow-button-suspects.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-result.js, flow/lazy/flow-web-prov.js
 import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -61,8 +61,8 @@ try:
             sus = json.loads(read("prov.json"))["activity"]["sus"]; assert sus["step"] == "screen.suspects@1" and sus["params"]["ppm"] == 5, sus
             hits = json.loads(read("sus.json"))["hits"]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
             expect(rows.first).to_contain_text("2 suspects have this mass"); name = rows.first.get_by_role("button").first; assert "Alpha" not in name.inner_text(), "a mass was used as the name of the signal"
-            name.click(); expect(review.locator(".flow-table li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+-]?\d\.\d ppm$")).first).to_be_visible()
-        step("the run records the step, its rows have a tab, and an open row names the suspects", run)
+            name.click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+-]?\d\.\d ppm$")).first).to_be_visible()
+        step("the run records the step, its rows have a tab, and the page of a compound names the suspects", run)
         def off():
             again.first.click(); card.click(); expect(card).to_contain_text("suspects"); assert pick.evaluate("p => p.files[0].name") == "list.csv"
             review.get_by_role("button", name="Reset").click(); expect(card).not_to_contain_text("suspects"); expect(start).to_be_enabled()

@@ -1,6 +1,6 @@
 //! The TP option of `flow auto`: one molecule chosen by the user becomes the parent card (name, formula, structure), the rules of one generation and the
 //! chain that searches its transformation products in each group. HR groups get `tp.generate`, `tp.link`, `tp.filter` and, for the products the table
-//! misses, `tp.suspects`, `features.union`, `quant.targets`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
+//! misses, `tp.suspects`, `features.union`, `quant.targets`, then `tp.network` and, with a structure, `tp.position`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
@@ -254,7 +254,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    time_known: bool,
+    (time_known, structure): (bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(polarity, adduct, cap);
@@ -319,7 +319,21 @@ fn hr_steps(
         );
         ids.push("tpk".into());
     }
+    evidence(o, structure, &mut ids);
     ids
+}
+
+/// What the MS2 and the masses say about the products `tp.link` found: which rule joins one to another, and, with a structure, which zone of the parent changed.
+fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
+    let tp = "tpl.tp";
+    let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
+    step(o, "tpn", "tp.network@1", &ins, &[]);
+    ids.push("tpn".into());
+    if structure {
+        let ins = [("tp", tp), ("parent", "file:parent.json")];
+        step(o, "tpp", "tp.position@1", &ins, &[]);
+        ids.push("tpp".into());
+    }
 }
 
 fn notes_of(
@@ -411,7 +425,8 @@ pub fn chain(
     let mut o = Out::default();
     let ids = if hr {
         let polarity = if pol < 0 { "-1" } else { "1" };
-        hr_steps(&mut o, req, polarity, &adduct, cap, time_known)
+        let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
+        hr_steps(&mut o, req, polarity, &adduct, cap, (time_known, structure))
     } else {
         lr_steps(&mut o)
     };

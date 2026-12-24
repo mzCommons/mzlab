@@ -17,6 +17,8 @@ window.RAPPORTO_FLOW = (() => {
 .rf h3{margin:1em 0 .3em;font-size:1em}
 .rf table{border-collapse:collapse;width:100%;margin:.4em 0}
 .rf th,.rf td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+.rf td{overflow-wrap:anywhere;min-width:5em}
+.rf tbody th{overflow-wrap:anywhere;min-width:10em}
 .rf td.n,.rf th.n{text-align:right;font-variant-numeric:tabular-nums}
 .rf .h{font-family:ui-monospace,monospace;font-size:.85em;word-break:break-all}
 .rf .bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 0}
@@ -28,6 +30,7 @@ window.RAPPORTO_FLOW = (() => {
 .rf .bk.err{fill:var(--bad);stroke-dasharray:4 2}
 .rf .tx{fill:var(--ink);font-size:calc(11px*var(--tz,1))}
 .rf [hidden]{display:none}
+@media (forced-colors:active){.rf{--ink:CanvasText;--line:CanvasText;--accent:Highlight;--bad:Canvas}}
 #rf-print{display:none}
 @media print{.rf .bar{display:none}.rf{max-width:none;padding:0;color:#000}.rf h2,.rf h3,.rf h3+p,.rf caption{break-after:avoid}.rf tr,.rf svg{break-inside:avoid}.rf .bk{fill:#888}.rf .bk.err{fill:#fff}
 html.rf-printing,html.rf-printing body{display:block!important;position:static!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
@@ -59,7 +62,7 @@ html.rf-printing #rf-print{--ink:#000;--line:#999;display:block!important}}
     const by = /** @type {Record<string,number>} */ ({});
     for (const s of c.steps) by[s.status] = (by[s.status] || 0) + 1;
     const ok = Object.keys(by).sort().map(k => `${by[k]} ${esc(k)}`).join(", ") || "none";
-    const eng = Object.keys(c.engine).map(k => `${esc(k)} ${esc(c.engine[k])}`).join(" · ");
+    const eng = Object.keys(c.engine).map(k => `${esc(k)} ${esc(val(c.engine[k]))}`).join(" · ");
     return table(["Item", "Value"], [
       ["Engine", esc(eng)], ["Plan SHA-256", c.plan_sha256 ? `<span class="h">${esc(c.plan_sha256)}</span>` : "not recorded"],
       ["Input files", String(c.inputs.length)], ["Lists", String(c.lists.length)], ["Steps", `${c.steps.length} (${ok})`], ["Total time", fmtMs(c.total_ms)],

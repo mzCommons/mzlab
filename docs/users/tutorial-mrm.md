@@ -11,14 +11,14 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 1. Open <https://mzcommons.github.io/mzlab/>.
 2. Click "Try example files" and pick the low-resolution MRM group. The nine files load together, with the first one on screen: four standards (0.6, 2.4, 7.2 and 18 ppm) and five samples taken from 0 to 30 minutes of treatment.
 3. Look at the file table. The concentration of each standard and the time of each sample come from the file names. If a value is wrong, correct it before you go on.
-4. Tick the box of the MRM group in "Files". The panel now draws the quantifier and the qualifier of every file, one color per transition.
+4. Tick the box of the MRM group in "Files". The panel now draws the quantifier and the qualifier of every file, each file in its own color, as in the list, with a different line width for the two transitions.
 
    ![MRM traces of the example standards](../manual/img/mrm.png)
 
 5. Check that both transitions peak together near 14.3 min. If the qualifier peaks elsewhere, review the assignment before you continue.
 6. In "Transitions", keep only the quantifier selected. Drag across the peak from 14.2 to 14.55 min.
 7. Tick "S/N" above the table and press "choose the noise zone" on a row. Then drag a stretch with no peak: the column "S/N (noise zone)" gets its value. The zone belongs to that file; "Share noise region across trace files" (right click on the peak, under "More panel actions") gives it to all.
-8. Read the "Manual integrations" table below the panels. Each row has the file, the apex RT, the area, the height, the S/N and the concentration of the standards.
+8. Read the "Integrations" table below the panels. Each row has the file, the apex RT, the area, the height, the S/N and the concentration of the standards.
 
    ![An integrated peak and the table of areas](../manual/img/integration.png)
 

@@ -24,5 +24,5 @@ The public documentation of mzLab, one page per function, published beside the p
 - A new user-visible function gets its page or its line in the right page, and a line in `index.md`.
 
 ## Links from the program
-The «i» popup (`help.js`, key `help.header.docs`) and the start page row `#dlrow` (`files.docs.btn`) are on (`docs: true` in `sito.js`). On the site they open a panel beside the data (`docs-panel.js`, same-origin frame on `docs/`); the desktop app opens the absolute URL, because the pages are not in its package. In the panel `framed.js` marks the page `framed`: one row (contents, search), the theme of the program, other sites in a new tab. On a narrow page the list of pages comes after the text.
+The «i» popup (`help.js`, key `help.header.docs`) is the only link (owner, 23 Dec 2026: not on the start page), on with `docs: true` in `sito.js`. On the site it opens a panel beside the data (`docs-panel.js`, same-origin frame on `docs/`); the desktop app opens the absolute URL, because the pages are not in its package. In the panel `framed.js` marks the page `framed`: one row (contents, search), the theme of the program, other sites in a new tab. On a narrow page the list of pages comes after the text.
 - Style: `docs/agenti/writing-style.md` (grep the words and the em dash before pushing a page).

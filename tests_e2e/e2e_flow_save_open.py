@@ -92,7 +92,7 @@ try:
 
         def with_files():
             pick(ran, "kept.flowpkg", made["pkg"])
-            expect(ran.locator("#flow-review-title")).to_have_text("Flow results · kept.flowpkg"); assert rows(ran) == made["rows"]
+            expect(ran.locator("#flow-review-title")).to_have_text("Flow results: kept.flowpkg"); assert rows(ran) == made["rows"]
             expect(ran.get_by_text("The raw files are not open")).to_have_count(0)
         step("opened beside its raw files: the same rows, and no word about the traces", with_files)
 
@@ -137,10 +137,10 @@ try:
             pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
             got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
             pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review tbody tr")).to_have_count(1)
-            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Decision: L3 · checked · 2026-12-22")
+            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
             # dropped on Data, and a file with a changed byte
             pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
-            expect(pg.locator("#flow-review-title")).to_have_text("Flow results · again.flowpkg"); assert rows(pg) == made["rows"]
+            expect(pg.locator("#flow-review-title")).to_have_text("Flow results: again.flowpkg"); assert rows(pg) == made["rows"]
             bad = bytearray(made["pkg"]); bad[len(bad) // 2] ^= 1; pick(pg, "bad.flowpkg", bytes(bad))
             expect(pg.locator("#flow-review")).to_contain_text("The result could not be opened."); expect(pg.locator("#flow-review")).not_to_contain_text("err.")
             pg.context.close()
@@ -171,7 +171,7 @@ try:
             def back(pg):
                 pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review td[colspan]")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71")
+                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

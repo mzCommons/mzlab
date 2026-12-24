@@ -129,7 +129,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @returns {Promise<LibSync>} */
   async function openSyncFile(/** @type {string} */ name) {
     const h = await (await (await root()).getFileHandle(name, { create: true })).createSyncAccessHandle(); try { h.truncate(0); } catch (e) { h.close(); throw e; }
-    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw new Error("storage full"); }, size: () => h.getSize(),
+    return { read: (off, len) => { const b = new Uint8Array(len); h.read(b, { at: off }); return b; }, write: (off, data) => { if (h.write(data, { at: off }) !== data.length) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" }); }, size: () => h.getSize(),
       async close(remove) { try { h.flush(); h.close(); } catch (e) { /* closed */ } if (remove) { try { await (await root()).removeEntry(name); } catch (e) { /* not there */ } } } };
   }
   /** @returns {LibMem} */
