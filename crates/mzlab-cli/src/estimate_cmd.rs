@@ -398,6 +398,23 @@ const NOTHING_MEASURED: &str = "nothing could be measured: the files have no MS1
 /// Said when no file could be read: a line for each one says why.
 const NO_FILE_READ: &str = "nothing could be measured: no file could be read";
 
+/// The notes of the document, a line each.
+fn note_lines(doc: &Value) -> String {
+    let mut notes = String::new();
+    for n in doc.get("notes").map_or(&[][..], Value::arr) {
+        // the note's own text (`key` and `params` are what the document carries), never the raw JSON object
+        let params = n.get("params").map_or_else(Vec::new, |m| {
+            m.entries()
+                .iter()
+                .map(|(k, v)| (k.clone(), value_text(v)))
+                .collect()
+        });
+        let key = n.get("key").and_then(Value::str).unwrap_or_default();
+        notes += &format!("note: {}\n", crate::error_text::notice_text(key, params));
+    }
+    notes
+}
+
 /// Puts the entries together (`mzlab_core::estimates::route`) and prints the form asked for; exit 1 when a file gave no estimate or nothing was measured.
 fn answer(
     p: &Parsed,
@@ -448,17 +465,7 @@ fn answer(
         .map_or(&[][..], Value::arr)
         .iter()
         .all(|v| v.get("median").is_none_or(Value::is_null));
-    for n in doc.get("notes").map_or(&[][..], Value::arr) {
-        // the note's own text (`key` and `params` are what the document carries), never the raw JSON object
-        let params = n.get("params").map_or_else(Vec::new, |m| {
-            m.entries()
-                .iter()
-                .map(|(k, v)| (k.clone(), value_text(v)))
-                .collect()
-        });
-        let key = n.get("key").and_then(Value::str).unwrap_or_default();
-        notes += &format!("note: {}\n", crate::error_text::notice_text(key, params));
-    }
+    notes += &note_lines(&doc);
     let out = if as_json {
         with_citation(&answer)
     } else if p.get("--emit-set").is_some() {
