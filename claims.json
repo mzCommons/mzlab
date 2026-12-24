@@ -23,6 +23,7 @@
   },
   "TP-STRUCTURE-LOGP": {
     "branch": "claude/tp-structure-logp-7764",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798074070,
     "expires": 1798088470,
     "lease": 14400,
