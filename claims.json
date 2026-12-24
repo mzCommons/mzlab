@@ -26,5 +26,33 @@
       "tests_e2e/e2e_flow_web_prov.py"
     ],
     "seen": 1798086791
+  },
+  "OPEN-FORMATS-FAST": {
+    "branch": "claude/open-formats-1798082311",
+    "created": 1798086954,
+    "expires": 1798097754,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/lccal.rs",
+      "crates/mzlab-core/src/agilent/lcms.rs",
+      "crates/mzlab-core/src/agilent/lcms_tests.rs",
+      "crates/mzlab-core/src/agilent/lcprofile.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_index.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/mzidx_par.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-core/src/signal_runs.rs",
+      "crates/mzlab-core/tests/mzidx_par.rs",
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
+      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "docs/agenti/measurements-speed.md"
+    ],
+    "seen": 1798086954
   }
 }
