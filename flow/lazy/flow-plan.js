@@ -89,7 +89,7 @@
     if (!inst.step.startsWith("features.union@")) return "";
     const own = (inst.params || {}).polarity, from = own === "-" ? "-" : "+", to = from === "+" ? "-" : "+", id = F.freshId(plan, "features.union");
     inst.params = { ...(inst.params || {}), polarity: from };
-    plan.steps.splice(plan.steps.indexOf(inst) + 1, 0, { id, step: inst.step, in: JSON.parse(JSON.stringify(inst.in || {})), params: { ...inst.params, polarity: to } });
+    plan.steps.splice(plan.steps.indexOf(inst) + 1, 0, { id, step: inst.step, in: JSON.parse(JSON.stringify(inst.in || {})), params: { ...inst.params, polarity: to }, ...(inst.user ? { user: [...inst.user] } : {}) });
     return id;
   };
   /** removes an instance and every reference to it @param {any} plan @param {string} id */

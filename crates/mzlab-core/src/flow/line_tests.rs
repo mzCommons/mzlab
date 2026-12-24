@@ -36,6 +36,7 @@ fn a_line_gives_the_plan_the_cli_set_gives() {
     apply_sets(&mut back, &reg(), &sets_of(&l).unwrap()).unwrap();
     let mut one = parse(PLAN.as_bytes()).unwrap();
     one.steps[0].params.retain(|(n, _)| n != "flag");
+    one.steps[0].user = vec!["name".into(), "ppm".into()]; // a line is `--set`: whoever sends it gives the values
     assert_eq!(plan_json(&back), plan_json(&one));
     // a changed value goes the same way as `--set graph.ppm=9`
     let mut a = parse(PLAN.as_bytes()).unwrap();
