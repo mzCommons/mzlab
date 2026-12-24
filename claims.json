@@ -1,19 +1,4 @@
 {
-  "FEATURE-AREA-FROM-BASE": {
-    "branch": "claude/feature-area-base",
-    "checkout": "86f4df05dab846c8b20da7d6d290ef5f",
-    "created": 1798071718,
-    "expires": 1798075318,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/peak_base.rs",
-      "crates/mzlab-feat/src/peak_base_tests.rs",
-      "docs/agenti/mzfeat-area.md",
-      "tests/test_link_biot_wasm.py"
-    ],
-    "seen": 1798071718
-  },
   "FLOW-WHILE-OPENING": {
     "branch": "claude/flow-while-opening",
     "checkout": "9288404d592e4b498a473efa3a03a972",
