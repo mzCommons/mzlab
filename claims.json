@@ -1,4 +1,29 @@
 {
+  "APP-MAC-WEB-ONCE": {
+    "branch": "claude/app-mac-web-once",
+    "created": 1798119107,
+    "expires": 1798133507,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".gitignore",
+      "Cargo.lock",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/prepare.py",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/web_file.rs",
+      "crates/mzlab-desktop/src/web_file_app.rs",
+      "crates/mzlab-desktop/src/web_file_tests.rs",
+      "crates/mzlab-desktop/tauri.macos.conf.json",
+      "crates/mzlab-desktop/tests/data/letters.zst",
+      "crates/mzlab-desktop/web_file.py",
+      "docs/agenti/rust-desktop.md",
+      "tests/test_app_web_file.py"
+    ],
+    "seen": 1798119107
+  },
   "APP-WIN-CONSOLE-FLASH": {
     "branch": "claude/app-win-console",
     "checkout": "de3aca9484d44f4ab0dd3303ba679394",
