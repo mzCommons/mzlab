@@ -121,6 +121,38 @@ pub fn quantum(y: &[f64]) -> Option<Quantum> {
     })
 }
 
+/// The `q` of an accepted `quantum`, `None` otherwise. Most traces are no counting traces, and their steps say so before any sort: `quantum` is
+/// asked only when `too_fine` finds nothing.
+pub fn accepted_quantum(y: &[f64]) -> Option<f64> {
+    if too_fine(y) {
+        return None;
+    }
+    quantum(y).filter(|q| q.accepted).map(|q| q.q)
+}
+
+/// Bins of `too_fine` from 0 to the median.
+const FINE: usize = 256;
+
+/// Whether the quantum is certainly under the median / `QUANTUM_MAX_IONS`, so never accepted. Either the smallest value is, or two values up to the
+/// median `m` fall in one bin of `m / FINE` and are not one value (`JITTER`): the smallest step kept by `quantum` is then at most their distance
+/// plus the jitter it merges, under twice the bin, `m / 128`.
+fn too_fine(y: &[f64]) -> bool {
+    let live = |v: &f64| v.is_finite() && *v > 0.0;
+    let mut pos: Vec<f64> = y.iter().copied().filter(live).collect();
+    if pos.is_empty() {
+        return false;
+    }
+    let k = (pos.len() - 1) / 2;
+    let m = crate::sortc::nth(&mut pos, k);
+    let mut bins = [0.0f64; FINE + 1];
+    y.iter().copied().filter(live).filter(|v| *v <= m).any(|v| {
+        let bin = &mut bins[((v / m * FINE as f64) as usize).min(FINE)];
+        let other = std::mem::replace(bin, v);
+        v * (QUANTUM_MAX_IONS + 1.0) < m
+            || other > 0.0 && (v - other).abs() > 2.0 * JITTER * v.max(other)
+    })
+}
+
 fn median(v: &mut [f64]) -> f64 {
     crate::sortc::slice_by(v, f64::total_cmp);
     let n = v.len();

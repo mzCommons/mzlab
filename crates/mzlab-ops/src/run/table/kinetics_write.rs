@@ -1,6 +1,6 @@
 //! The pieces of the `kinetics-series/1` text that only write: the `uv` object and the whole document. The choices are made in `kinetics.rs`; nothing here decides.
 
-use mzlab_core::json::Value;
+use mzlab_core::json::{Out, Value};
 use mzlab_core::jsonb::{opt, text, write, Obj};
 use mzlab_core::stats::wspearman;
 
@@ -91,21 +91,6 @@ pub(super) fn document(
             .put("reason", f.out.map_or(Value::Null, text))
             .done()
     });
-    let point_rows = pts.iter().map(|p| {
-        let factor = files[p.file].factor;
-        Obj::new()
-            .put("id", text(&p.id))
-            .put("series", text(&p.series))
-            .put("file", text(&files[p.file].name))
-            .put("time_min", opt(files[p.file].time))
-            .put("area", opt(p.area))
-            .put("factor", opt(factor))
-            .put("value", opt(p.y))
-            .put("state", text(&p.state))
-            .b("used", p.y.is_some())
-            .put("reason", p.out.map_or(Value::Null, text))
-            .done()
-    });
     let choices = log.iter().map(|c| {
         Obj::new()
             .put("key", text(&c.0))
@@ -115,13 +100,13 @@ pub(super) fn document(
             .done()
     });
     let products = super::kinetics_formation::products_json(set, &fits);
-    let mut o = Obj::new()
+    let head = Obj::new()
         .put("format", text("kinetics-series/1"))
         .put("params", params)
         .put("uv", uv)
         .put("files", Value::Arr(file_rows.collect()))
-        .put("points", Value::Arr(point_rows.collect()))
-        .put("fits", Value::Arr(fits));
+        .done();
+    let mut o = Obj::new().put("fits", Value::Arr(fits));
     if !products.is_empty() {
         o.set("products", Value::Arr(products));
     }
@@ -132,5 +117,38 @@ pub(super) fn document(
             Value::Arr(warnings.iter().map(|w| text(w)).collect()),
         )
         .done();
-    write(&o) + "\n"
+    // `points` goes between the two objects, inside their braces
+    let mut out = Out(write(&head));
+    out.0.pop();
+    out.raw(",\"points\":[");
+    points(&mut out, files, pts);
+    out.raw("],").raw(&write(&o)[1..]).raw("\n");
+    out.0
+}
+
+/// The rows of `points`, one per ion and file, straight into the text: by far the longest part, whose tree took many times the memory of its text.
+fn points(out: &mut Out, files: &[File], pts: &[Pt]) {
+    for (i, p) in pts.iter().enumerate() {
+        let f = &files[p.file];
+        out.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
+            .str(&p.id);
+        out.raw(",\"series\":").str(&p.series);
+        out.raw(",\"file\":").str(&f.name);
+        out.raw(",\"time_min\":").opt(f.time);
+        out.raw(",\"area\":").opt(p.area);
+        out.raw(",\"factor\":").opt(f.factor);
+        out.raw(",\"value\":").opt(p.y);
+        out.raw(",\"state\":").str(&p.state);
+        out.raw(if p.y.is_some() {
+            ",\"used\":true"
+        } else {
+            ",\"used\":false"
+        });
+        out.raw(",\"reason\":");
+        match p.out {
+            Some(why) => out.str(why),
+            None => out.raw("null"),
+        };
+        out.raw("}");
+    }
 }

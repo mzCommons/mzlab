@@ -10,7 +10,7 @@ use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
 use crate::peakq::{half_width, quality};
-use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
+use crate::peakq_lrauto::{lr_auto_integrate, LrAuto, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
@@ -75,6 +75,11 @@ pub fn tallest(
     smooth_half: usize,
     valley_pct: f64,
 ) -> (Option<Hit>, usize, usize, bool) {
+    tallest_of(&peaks_of(rt, y, smooth_half, valley_pct), rt, y, x0, x1)
+}
+
+/// Every peak of a trace, for `tallest_of`: the engine reads the whole trace whatever the window, so one answer serves every window on it.
+pub fn peaks_of(rt: &[f64], y: &[f64], smooth_half: usize, valley_pct: f64) -> LrAuto {
     let lp = LrAutoParams {
         half: smooth_half,
         valley: valley_pct / 100.0,
@@ -83,27 +88,37 @@ pub fn tallest(
         despike: true,
         split: Split::Drop,
     };
-    let r = lr_auto_integrate(rt, y, x0, x1, lp);
-    let mut best: Option<usize> = None;
-    for (k, pk) in r.peaks.iter().enumerate() {
-        if best.is_none_or(|b| pk.height > r.peaks[b].height) {
-            best = Some(k);
+    lr_auto_integrate(rt, y, f64::NEG_INFINITY, f64::INFINITY, lp)
+}
+
+/// `tallest` from the peaks of the trace already found (`peaks_of`).
+pub fn tallest_of(
+    r: &LrAuto,
+    rt: &[f64],
+    y: &[f64],
+    x0: f64,
+    x1: f64,
+) -> (Option<Hit>, usize, usize, bool) {
+    let (a, b) = (x0.min(x1), x0.max(x1));
+    let mut best: Option<&LrAutoPeak> = None;
+    let mut found = 0;
+    for pk in r
+        .peaks
+        .iter()
+        .filter(|k| rt[k.apex] >= a && rt[k.apex] <= b)
+    {
+        found += 1;
+        if best.is_none_or(|b| pk.height > b.height) {
+            best = Some(pk);
         }
     }
-    let Some(b) = best else {
+    let Some(pk) = best else {
         return (None, 0, r.half, false);
     };
-    let pk = r.peaks[b];
-    let inside: Vec<usize> = (0..rt.len())
-        .filter(|&i| rt[i] >= x0 && rt[i] <= x1)
-        .collect();
-    let edge = inside.first() == Some(&pk.apex) || inside.last() == Some(&pk.apex);
-    (
-        Some(hit_of(rt, y, &pk, r.noise)),
-        r.peaks.len(),
-        r.half,
-        edge,
-    )
+    let inside = |i: &usize| rt[*i] >= x0 && rt[*i] <= x1;
+    let edge = (0..rt.len()).find(inside) == Some(pk.apex)
+        || (0..rt.len()).rev().find(inside) == Some(pk.apex);
+    (Some(hit_of(rt, y, pk, r.noise)), found, r.half, edge)
 }
 
 /// One peak of `lr_auto_integrate` as a `Hit`, its numbers rounded as the answers print them: what the shape gates of every surface judge

@@ -13,6 +13,7 @@ mod rtref;
 mod run;
 mod targets;
 mod text;
+mod trace;
 
 pub use ions::HEADER_IONS;
 pub use outcome::{IonRatio, Outcome};

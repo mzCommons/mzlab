@@ -256,3 +256,41 @@ fn the_rounding_of_summed_f32_intensities_is_not_a_step() {
     assert_eq!(q.q, 1.0);
     assert!(!q.accepted, "{q:?}");
 }
+
+/// The early answer of `accepted_quantum` never changes the one of `quantum`: counting traces up to and past `QUANTUM_MAX_IONS`, the same with the
+/// rounding of f32 sums, integer analog data, continuous noise, a few points, zeros and values that are not finite.
+#[test]
+fn the_quick_no_of_the_quantum_is_the_full_answer() {
+    let (mut yes, mut no) = (0, 0);
+    for seed in 1..=60u64 {
+        for lam in [0.05, 1.0, 20.0, 95.0, 105.0, 400.0] {
+            for n in [2, 5, 40, 900] {
+                let k = poisson(n, lam, seed);
+                let part: Vec<f64> = (poisson(n, 30.0, seed + 99).iter())
+                    .map(|v| v / 41.0)
+                    .collect();
+                let q = 0.7 + seed as f64;
+                let counts: Vec<f64> = k.iter().map(|v| v * q).collect();
+                let mut odd = counts.clone();
+                odd[0] = f64::NAN;
+                odd[n / 2] = f64::INFINITY;
+                let sums = (k.iter().zip(&part)).map(|(v, p)| v * q * (1.0 + 9e-7 * (p - 0.5)));
+                let noise = k.iter().zip(&part).map(|(v, p)| 50.0 + v + p);
+                let analog = k.iter().map(|v| 1000.0 + v);
+                for y in [
+                    counts.clone(),
+                    odd,
+                    sums.collect(),
+                    noise.collect(),
+                    analog.collect(),
+                    vec![0.0; n],
+                ] {
+                    let full = quantum(&y).filter(|q| q.accepted).map(|q| q.q);
+                    assert_eq!(accepted_quantum(&y), full, "seed {seed} lam {lam} n {n}");
+                    *(if full.is_some() { &mut yes } else { &mut no }) += 1;
+                }
+            }
+        }
+    }
+    assert!(yes > 1000 && no > 1000, "{yes} accepted, {no} refused");
+}

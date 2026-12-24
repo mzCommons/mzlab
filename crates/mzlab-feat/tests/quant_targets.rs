@@ -414,3 +414,31 @@ fn an_apex_on_either_window_edge_is_flagged_and_ids_are_quoted() {
     // the JSON form keeps the id as it is
     assert!(o.json().contains("\"id\":\"a, \\\"b\\\"\""), "{}", o.json());
 }
+
+/// Targets that share a trace (one m/z, or two with no point between them) are integrated once: each row is still the one of the target alone,
+/// whatever the order of the list.
+#[test]
+fn targets_on_one_trace_answer_as_each_alone() {
+    let lines = [
+        "wide,200,0,10",
+        "near,200.0001,2,6",
+        "other,300,2,6",
+        "narrow,200,4.5,5.5",
+        "beside,200,7,9",
+        "none,200,40,50",
+    ];
+    let files = [("s1.mzML", mzml(&sample(), 7))];
+    let table = |l: &[&str]| {
+        let list = format!("id,mz,rt_min,rt_max\n{}\n", l.join("\n"));
+        run_table(&files, &list, &[("da", "0.2")]).csv
+    };
+    let alone: Vec<String> = (lines.iter())
+        .map(|l| table(&[l]).lines().nth(1).unwrap().to_string())
+        .collect();
+    let mut all = lines.to_vec();
+    assert_eq!(table(&all).lines().skip(1).collect::<Vec<_>>(), alone);
+    all.reverse();
+    let mut back: Vec<String> = table(&all).lines().skip(1).map(String::from).collect();
+    back.reverse();
+    assert_eq!(back, alone);
+}

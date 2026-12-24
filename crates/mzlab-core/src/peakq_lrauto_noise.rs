@@ -1,6 +1,6 @@
 //! What `lr_auto_integrate` reads off a trace before it looks for peaks: its noise, the counts of one ion and the automatic smoothing.
 
-use crate::ionstat::quantum;
+use crate::ionstat::accepted_quantum;
 use crate::peak1d::{outside_peaks, PEAK_RUN};
 use crate::peakq_auto::background;
 use crate::peaks::{noise_level, savgol};
@@ -106,11 +106,6 @@ fn noises(y: &[f64]) -> (f64, f64) {
     (cut.map_or(all, |c| all.min(c)), noise)
 }
 
-/// The counts of one ion on a counting trace (`ionstat::quantum`, accepted); `None` for any other trace.
-fn one_ion(y: &[f64]) -> Option<f64> {
-    quantum(y).filter(|q| q.accepted).map(|q| q.q)
-}
-
 /// The share of the FWHM (points) of the tallest peak taken as the automatic half window (tools/synthetic_data_jagged.py, PR body).
 pub const AUTO_FRAC: f64 = 0.4;
 
@@ -171,7 +166,7 @@ const LONG_LR: usize = 20_000;
 /// What the peaks of a trace stand on.
 pub(super) struct Ground {
     pub noise: f64,
-    /// The counts of one ion (`one_ion`), for the Poisson noise around a level background; `None` with the plain fit.
+    /// The counts of one ion (`ionstat::accepted_quantum`), for the Poisson noise around a level background; `None` with the plain fit.
     pub ion: Option<f64>,
     /// The background and the trace above it.
     pub level: Vec<f64>,
@@ -213,7 +208,7 @@ pub(super) fn ground(y: &[f64]) -> Ground {
         return plain();
     }
     // the fit runs along the low points; the level is read again around it: the mean on a counting trace, whose median is up to half an ion off
-    let ion = one_ion(y);
+    let ion = accepted_quantum(y);
     let up = if ion.is_some() {
         near.iter().sum::<f64>() / k as f64
     } else {

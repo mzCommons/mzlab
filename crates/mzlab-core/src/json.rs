@@ -1,5 +1,7 @@
 //! A small JSON reader and writer (the `.mzidx` metadata and scan table are JSON; pulling in serde would cost size in the WASM).
 
+use std::fmt::Write as _;
+
 use crate::error::{Error, Result};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -258,31 +260,39 @@ impl Out {
     }
     pub fn str(&mut self, s: &str) -> &mut Self {
         self.0.push('"');
-        for c in s.chars() {
-            match c {
-                '"' => self.0.push_str("\\\""),
-                '\\' => self.0.push_str("\\\\"),
-                '\n' => self.0.push_str("\\n"),
-                '\r' => self.0.push_str("\\r"),
-                '\t' => self.0.push_str("\\t"),
-                c if (c as u32) < 0x20 => self.0.push_str(&format!("\\u{:04x}", c as u32)),
-                c => self.0.push(c),
+        // the text between two escapes is copied in one piece: names and keys have none
+        let mut from = 0;
+        for (i, &b) in s.as_bytes().iter().enumerate() {
+            if b >= 0x20 && b != b'"' && b != b'\\' {
+                continue;
+            }
+            self.0.push_str(&s[from..i]);
+            from = i + 1;
+            match b {
+                b'"' => self.0.push_str("\\\""),
+                b'\\' => self.0.push_str("\\\\"),
+                b'\n' => self.0.push_str("\\n"),
+                b'\r' => self.0.push_str("\\r"),
+                b'\t' => self.0.push_str("\\t"),
+                _ => self.0.push_str(&format!("\\u{b:04x}")),
             }
         }
+        self.0.push_str(&s[from..]);
         self.0.push('"');
         self
     }
     /// A finite number; NaN and infinities become `null` (never valid JSON otherwise).
     pub fn num(&mut self, v: f64) -> &mut Self {
         if v.is_finite() {
-            self.0.push_str(&format!("{v}"));
+            // writing to a `String` never fails
+            let _ = write!(self.0, "{v}");
         } else {
             self.0.push_str("null");
         }
         self
     }
     pub fn int(&mut self, v: i64) -> &mut Self {
-        self.0.push_str(&v.to_string());
+        let _ = write!(self.0, "{v}");
         self
     }
     pub fn opt(&mut self, v: Option<f64>) -> &mut Self {
@@ -444,5 +454,35 @@ mod tests {
         assert_eq!(round(2.675, 2), 2.67);
         assert_eq!(round(0.5, 0), 0.0);
         assert_eq!(round(1.5, 0), 2.0);
+    }
+
+    /// Every ASCII character and longer ones, alone and between text, against the rule written character by character; and it reads back.
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn a_text_is_escaped_as_character_by_character() {
+        let rule = |c: char| match c {
+            '"' => "\\\"".to_string(),
+            '\\' => "\\\\".to_string(),
+            '\n' => "\\n".to_string(),
+            '\r' => "\\r".to_string(),
+            '\t' => "\\t".to_string(),
+            c if (c as u32) < 0x20 => format!("\\u{:04x}", c as u32),
+            c => c.to_string(),
+        };
+        let chars: Vec<char> = (0..0x80u8)
+            .map(char::from)
+            .chain(['\u{80}', 'é', '→', '\u{fffd}', '𝑚'])
+            .collect();
+        let mut texts: Vec<String> = chars.iter().map(|c| c.to_string()).collect();
+        texts.extend(chars.iter().map(|c| format!("m/z{c}é{c}{c}")));
+        texts.push(chars.iter().collect());
+        texts.push(String::new());
+        for t in &texts {
+            let mut o = Out::default();
+            o.str(t);
+            let want: String = t.chars().map(rule).collect();
+            assert_eq!(o.0, format!("\"{want}\""));
+            assert_eq!(parse(o.0.as_bytes()).unwrap().str(), Some(t.as_str()));
+        }
     }
 }
