@@ -134,6 +134,16 @@ fn fwhm(rt: &[f64], ys: &[f64], apex: usize) -> f64 {
     crate::signal::fwhm_walk(rt, ys, apex)
 }
 
+/// Two apexes of the smoothed trace `sm` with no real valley between them (`VALLEY_FRAC`, and deeper than `depth`), or closer than `MIN_SEP_FWHM` widths.
+fn same_peak(rt: &[f64], sm: &[f64], (a, b): (usize, usize), depth: f64) -> bool {
+    let (i, j) = (a.min(b), a.max(b));
+    let lower = sm[a].min(sm[b]);
+    // one point deep enough is a real valley: the walk stops there
+    let valley = |v: &f64| *v < VALLEY_FRAC * lower && lower - v > depth;
+    let taller = if sm[a] >= sm[b] { a } else { b };
+    i == j || !sm[i..=j].iter().any(valley) || (rt[j] - rt[i]) < MIN_SEP_FWHM * fwhm(rt, sm, taller)
+}
+
 /// At most `max_n` peaks with S/N ≥ `snr_min` and height ≥ `rel_min` times the tallest candidate, by increasing RT.
 /// With `skip_ends` (`rt` in minutes) the peaks in the first and last minutes of the run are not candidates; labels only: the detector and everything else still see them.
 /// A spectrum (nm axis) is labelled with `skip_ends` false.
@@ -168,7 +178,17 @@ pub fn select(
     let mut wide = Wide::new(&rt[..n], &y[..n]);
     // (peak, apex index, smoothing memo slot) of the kept candidates
     let mut cands: Vec<(&crate::peaks::Peak, usize, usize)> = Vec::new();
+    // The threshold is relative to the tallest candidate: a huge solvent peak must not hide the real ones. The peaks come by decreasing height, so the tallest
+    // is the first one kept, and a later peak changes nothing once `max_n` labels are found or its height is under the threshold: a run of hundreds of
+    // thousands of scans has thousands of peaks, and comparing them all with each other never ends.
+    let top =
+        |c: &[(&crate::peaks::Peak, usize, usize)]| c.first().map_or(0.0, |c| c.0.height.max(0.0));
+    let labelled = |p: &crate::peaks::Peak, top: f64| p.snr >= snr_min && p.height >= rel_min * top;
+    let mut count = 0;
     for p in found.iter().filter(|p| (lo..=hi).contains(&rt[p.apex_i])) {
+        if count == max_n || p.height < rel_min * top(&cands) {
+            break;
+        }
         let half = wide.half_of(p.apex_i);
         let k = wide.smooth(half);
         let a = refine_apex(&wide.memo[k].1, p.apex_i, half);
@@ -178,25 +198,17 @@ pub fn select(
         // a taller peak already kept without a real valley between: same peak (judged on the smoother of the two traces)
         let same = cands.iter().any(|&(_, qa, qk)| {
             let kk = if wide.memo[qk].0 > half { qk } else { k };
-            let sm = &wide.memo[kk].1;
-            let (i, j) = (a.min(qa), a.max(qa));
-            let valley = sm[i..=j].iter().copied().fold(f64::INFINITY, f64::min);
-            let lower = sm[a].min(sm[qa]);
-            let taller = if sm[a] >= sm[qa] { a } else { qa };
-            i == j
-                || valley >= VALLEY_FRAC * lower
-                || lower - valley <= snr_min * noise
-                || (rt[j] - rt[i]) < MIN_SEP_FWHM * fwhm(&rt[..n], sm, taller)
+            same_peak(&rt[..n], &wide.memo[kk].1, (a, qa), snr_min * noise)
         });
         if !same {
             cands.push((p, a, k));
+            count += labelled(p, top(&cands)) as usize;
         }
     }
-    // the threshold is relative to the tallest candidate: a huge solvent peak must not hide the real ones
-    let top = cands.iter().map(|(p, _, _)| p.height).fold(0.0, f64::max);
+    let top = top(&cands);
     let mut out: Vec<Label> = cands
         .iter()
-        .filter(|(p, _, _)| p.snr >= snr_min && p.height >= rel_min * top)
+        .filter(|(p, _, _)| labelled(p, top))
         .take(max_n)
         .map(|&(p, a, k)| {
             let (half, sm) = &wide.memo[k];

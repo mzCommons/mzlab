@@ -152,6 +152,8 @@ struct Ctx<'a> {
     thr: f64,
     m: usize,
     slope: f64,
+    /// Lowest level a baseline end may take (`baseline::floor`), read over the whole trace once and not once per peak.
+    floor: f64,
 }
 
 impl Ctx<'_> {
@@ -176,7 +178,6 @@ impl Ctx<'_> {
         if hi < lo + 2 {
             return None;
         }
-        let floor = crate::baseline::floor(self.y);
         let end = |i: usize, on_bg: bool| {
             // never below the zero line, or the lowest point of a trace that goes under it
             (if on_bg {
@@ -184,7 +185,7 @@ impl Ctx<'_> {
             } else {
                 self.b[i] + self.sc[i]
             })
-            .max(floor)
+            .max(self.floor)
         };
         let (base_lo, base_hi) = (end(lo, lo_bg), end(hi, hi_bg));
         let raw: f64 = (lo + 1..=hi)
@@ -247,6 +248,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         thr,
         m,
         slope: p.slope,
+        floor: crate::baseline::floor(y),
     };
     let (lo_t, hi_t) = (x0.min(x1), x0.max(x1));
     let mut out = Vec::new();
