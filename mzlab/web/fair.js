@@ -63,7 +63,7 @@ const FAIR = (() => {
     const pol = spec.polarity < 0 ? "-" : "+";
     d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${T(mb ? "fair.mb.title" : "fair.si.title")}</h3><button class="x" id="fa-x" aria-label="${T("common.close")}" title="${T("common.close")}">&times;</button></div>
       <div class="sm muted" style="margin:4px 0 8px">${T(mb ? "fair.mb.note" : "fair.si.note")}</div>
-      <div class="sm muted">${EHt(spec.file)} · scan ${EHt(spec.sid)} · m/z ${num(spec.prec, 4)} · ${spec.ce != null ? "CE " + EHt(spec.ce) + (spec.nce ? " %" : " eV") : T("fair.noCe")}${spec.act ? " · " + EHt(spec.act) : ""}</div>
+      <div class="sm muted">${EHt(spec.file)} · scan ${EHt(spec.sid)} · m/z ${num(spec.prec, 4)} · ${spec.ce != null ? "CE " + +(+spec.ce).toFixed(2) + (spec.nce ? " %" : " eV") : T("fair.noCe")}${spec.act ? " · " + EHt(spec.act) : ""}</div>
       <fieldset class="fa"><legend>${T("fair.compound")}</legend>${f("name", "fair.name", mem0.lastName || "")}
         <label class="fr"><span>SMILES</span><input id="fa-smiles" value="" autocomplete="off"><button type="button" id="fa-draw" ${window.TPDraw && TPDraw.ready && TPDraw.ready() ? "" : "hidden"}>${T("fair.fromDraw")}</button></label>
         ${mb ? f("ik", "fair.inchikey", "", 'placeholder="XXXXXXXXXXXXXX-YYYYYYYYYY-Z" spellcheck="false"') + f("inchi", "fair.inchi", "") : f("formula", "fair.formulaOpt", "")}
