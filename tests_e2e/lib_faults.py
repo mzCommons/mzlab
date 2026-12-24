@@ -3,6 +3,7 @@ The faults are made here and not with Playwright routes: WebKit does not show a 
 import functools
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from servi import Handler, Server
@@ -83,4 +84,6 @@ class _Faulty(Handler):
         # half a body and a closed connection: with no byte at all a browser would ask again by itself
         self.wfile.write(body[: len(body) // 2] if cut else body)
         if cut:
+            # the half must be with the page before the line drops: a browser that sees both at once throws the bytes away, and a later try that brings them counts as progress
+            self.wfile.flush(); time.sleep(0.2)
             self.close_connection = True
