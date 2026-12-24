@@ -111,8 +111,10 @@ impl Recipe {
         if index.hr1() {
             return Ok(base);
         }
-        let defect = known::or_measure(index, si, (known::DEFECT, LR_FLOOR), |index| {
-            Ok(estimate_defect(index, si, LR_FLOOR)?.map(|d| [d, 0.0, 0.0]))
+        // the strong peaks give the defect: a file of small numbers has them under the constant
+        let strong = (crate::params::section_top(index, si)? / 100.0).min(LR_FLOOR);
+        let defect = known::or_measure(index, si, (known::DEFECT, strong), |index| {
+            Ok(estimate_defect(index, si, strong)?.map(|d| [d, 0.0, 0.0]))
         })?
         .map_or(0.0, |d| d[0]);
         let floor = profile_floor(index, si)?.unwrap_or(LR_FLOOR);

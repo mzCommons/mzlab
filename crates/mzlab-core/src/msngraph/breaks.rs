@@ -112,7 +112,7 @@ pub fn breaks_json(r: &Breaks) -> String {
         .raw(",\"edges\":")
         .int(tot as i64)
         .raw(",\"explained_intensity\":")
-        .num(round(int, 1))
+        .num(crate::smallint::rounded_one(int))
         .raw("},\"nodes\":[");
     for (i, n) in r.nodes.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -155,9 +155,9 @@ pub fn breaks_json(r: &Breaks) -> String {
             .raw("{\"tree\":")
             .str(&s.tree)
             .raw(",\"explained\":")
-            .num(round(s.explained, 1))
+            .num(crate::smallint::rounded_one(s.explained))
             .raw(",\"total\":")
-            .num(round(s.total, 1))
+            .num(crate::smallint::rounded_one(s.total))
             .raw("}");
     }
     o.raw("]}");

@@ -436,6 +436,35 @@ pub fn methods_workbook(
     )?))
 }
 
+/// The same sheets as JSON (`methods-sheets/1`), for the page and for agents: a number stays a number, an empty cell is `null`.
+pub fn methods_tables(
+    run: &[u8],
+    samples: Option<&[u8]>,
+    registry: Option<&[u8]>,
+) -> Result<String> {
+    let value = |c: Cell| match c {
+        Cell::Empty => Value::Null,
+        Cell::Num(x) => Value::Num(x),
+        Cell::Word(s) | Cell::Text(s) => Value::Str(s),
+    };
+    let sheets = methods_sheets(run, samples, registry)?
+        .into_iter()
+        .map(|s| {
+            let rows = s
+                .rows
+                .into_iter()
+                .map(|r| Value::Arr(r.into_iter().map(value).collect()));
+            Value::Obj(vec![
+                ("name".into(), Value::Str(s.name)),
+                ("rows".into(), Value::Arr(rows.collect())),
+            ])
+        });
+    Ok(write(&Value::Obj(vec![
+        ("schema".into(), Value::Str("methods-sheets/1".into())),
+        ("sheets".into(), Value::Arr(sheets.collect())),
+    ])))
+}
+
 #[cfg(test)]
 #[path = "sheets_tests.rs"]
 mod tests;

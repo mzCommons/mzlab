@@ -1,4 +1,4 @@
-//! The bin of an intensity in the log10 histograms of `params` without a logarithm per value: the bin is `floor((log10(v) - lo) / bin)`
+//! The log10 histogram of the intensities of a section (`Hist`), and the bin of an intensity in it without a logarithm per value: the bin is `floor((log10(v) - lo) / bin)`
 //! clamped to the histogram, and its edges are found once by bisection on that same formula (the `libm` log10), so a value is placed by
 //! comparing it with the edges. A value within `BAND` (relative) of an edge takes the formula itself: the log10 of `libm` is within a few ulp,
 //! far below the band, so every value lands in the bin the formula gives (the same counts, the same bytes, native and `.wasm`).
@@ -55,6 +55,66 @@ impl Edges {
             return by_log(v, self.lo, self.bin, self.bins);
         }
         k
+    }
+}
+
+/// Width of a bin of the histograms, in decades.
+pub const BIN: f64 = 0.1;
+/// Lowest edge of the histograms: log10 of the intensity (1 count).
+pub(crate) const LO: f64 = 0.0;
+/// Number of bins (10 decades).
+pub(crate) const BINS: usize = 100;
+/// Highest intensity of a section from which its histogram is not moved: the noise of a file of counts lies three or more decades under it, over 1.
+const TOP: f64 = 1e4;
+
+/// Histogram of log10 values in bins of `BIN` decades from `LO`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hist {
+    pub counts: Vec<u64>,
+    /// Power of ten the intensities are multiplied by, so that small ones do not fall under the lowest edge (1 for a file of counts).
+    pub scale: f64,
+    /// The highest intensity of the section; infinite when nobody said it.
+    pub top: f64,
+}
+
+impl Hist {
+    pub fn new() -> Hist {
+        Hist {
+            // fixed size: BINS histogram counters
+            counts: vec![0; BINS],
+            scale: 1.0,
+            top: f64::INFINITY,
+        }
+    }
+    /// The histogram of a section whose highest intensity is `top`: below `TOP` it is moved by whole decades, so its bins are those of the same file in counts.
+    pub fn up_to(top: f64) -> Hist {
+        let mut h = Hist::new();
+        if top > 0.0 {
+            h.top = top;
+        }
+        if h.top < TOP {
+            h.scale = libm::pow(10.0, libm::ceil(libm::log10(TOP / top)));
+        }
+        h
+    }
+    /// Counts `v` (> 0); values outside the range go in the first or last bin.
+    pub fn add(&mut self, v: f64) {
+        if v > 0.0 {
+            // the bin of `floor((log10(v) - LO) / BIN)`, found among the edges (a logarithm per peak was most of the estimate)
+            static EDGES: std::sync::OnceLock<Edges> = std::sync::OnceLock::new();
+            let e = EDGES.get_or_init(|| Edges::new(LO, BIN, BINS));
+            self.counts[e.bin(v * self.scale)] += 1;
+        }
+    }
+    /// Intensity at the lower edge of bin `i`.
+    pub fn edge(&self, i: usize) -> f64 {
+        libm::pow(10.0, LO + i as f64 * BIN) / self.scale
+    }
+}
+
+impl Default for Hist {
+    fn default() -> Self {
+        Hist::new()
     }
 }
 

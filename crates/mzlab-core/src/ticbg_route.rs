@@ -222,9 +222,9 @@ pub fn tic_background<R: ReadAt>(
     o.raw("{\"rt\":")
         .rounded(&rt, 4)
         .raw(",\"y\":")
-        .rounded(y, 1)
+        .levels(y)
         .raw(",\"raw\":")
-        .rounded(&raw, 1);
+        .levels(&raw);
     o.raw(",\"kind\":").str(kind).raw(",\"ions\":[");
     for (i, ion) in c.ions.iter().enumerate() {
         o.raw(if i > 0 { ",{" } else { "{" });
@@ -239,7 +239,7 @@ pub fn tic_background<R: ReadAt>(
             .raw(",\"cv\":")
             .num(round(ion.cv, 3));
         o.raw(",\"level\":")
-            .num(round(ion.level, 1))
+            .num(crate::smallint::rounded_one(ion.level))
             .raw(",\"share\":")
             .num(round(ion.share, 4));
         o.raw(",\"confidence\":")

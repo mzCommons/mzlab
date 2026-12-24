@@ -1,7 +1,8 @@
 //! The native executor of `tp.generate@1`: the registry of the hypotheses (`hypotheses/3`) of a parent, `mzlab_feat::hypo::generate` on the rules of
 //! the campaign, the call the page makes for the hypotheses of a series (`run_hypotheses`: no suspect index, no families; the optional `imported` input holds
 //! a BioTransformer output or an `imported/1` list, `hypo::biot`).
-//! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles"}`. A bare line is a formula only when it is written as `elements::fmt` writes it.
+//! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles","profile"}`. A bare line is a
+//! formula only when it is written as `elements::fmt` writes it. `"profile"` names the set of reactions of the rule file (`metabolism_I_II` for metabolites).
 
 use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner, Made};
 use crate::flow_nature::{estimates, of_files, written, Nature};
@@ -55,6 +56,7 @@ pub fn generate_text(
         rules.unwrap_or(RULES),
         &formula,
         &structure,
+        Some(p.profile.as_str()).filter(|x| !x.is_empty()),
         &hypo_params(job, nature),
         imported,
         isotopes,

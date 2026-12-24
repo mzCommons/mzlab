@@ -101,7 +101,12 @@ async function sync() {
   return true;
 }
 
-const parsed = () => { const all = G.MANINT.rows(st.csv), head = all[0] || []; return { head, body: all.slice(1), c: n => head.indexOf(n) }; };
+/** The rows of the table, read once per text of the engine: a table of hundreds of peaks asks for them at every row. */
+let table = { csv: "", head: [], body: [], c: () => -1 };
+const parsed = () => {
+  if (table.csv !== st.csv) { const all = G.MANINT.rows(st.csv), head = all[0] || []; table = { csv: st.csv, head, body: all.slice(1), c: n => head.indexOf(n) }; }
+  return table;
+};
 const count = () => st.csv ? parsed().body.length : 0;
 /** The record of a row: same panel, channel and sample, the same nearest samples the integrator used. */
 function recOf(r, c) {
@@ -112,7 +117,7 @@ const KEY = ["apex_rt_min", "area"];      // the two columns the eye looks for, 
 const cls = k => [NUM.includes(k) ? "num" : "", KEY.includes(k) ? "manint-key" : ""].filter(Boolean).join(" "), clsAttr = k => cls(k) ? ` class="${cls(k)}"` : "";
 /** The optional columns the engine added (S/N of the noise stretch, w1/2, plates, tailing, quality), after the others in this order. */
 const MORE = ["sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "auto_state"];
-const cols = () => [...COLS, ...MORE.filter(k => parsed().head.includes(k))];
+const cols = () => { const { head } = parsed(); return [...COLS, ...MORE.filter(k => head.includes(k))]; };
 const NUM = ["auto_area", "auto_start_min", "auto_end_min", "auto_diff_pct", "sn_zone", "w_half_min", "plates", "tailing", "gaussian", "asymmetry", "noise_score", "time_min", "conc", "apex_rt_min", "area", "start_min", "end_min", "height", "snr", "below"];
 const HEAD = { panel: "canali.manint.h.panel", channel: "canali.manint.h.channel", sample: "canali.manint.h.sample", time_min: "canali.manint.h.time", conc: "canali.manint.h.conc",
   area: "canali.manint.h.area", start_min: "canali.manint.h.start", end_min: "canali.manint.h.end", apex_rt_min: "canali.manint.h.apex", height: "canali.manint.h.height",
@@ -137,10 +142,10 @@ function html() {
   const { head, body, c } = parsed(); if (!body.length) return "";
   const units = [...new Set(body.map(r => (r[c("area_unit")] || "").replace(/·s$/, "").replace(/^counts?\b.*$/, "") || "counts"))].sort((a, b) => +(b === "counts") - +(a === "counts"));
   const area = units.join() === "counts" ? t("canali.manint.h.area") : units.join() === "mAU" ? t("canali.manint.h.areaUv") : t("canali.manint.h.areaMix", { u: units.join(" or ") });
-  const ths = cols().map(k => h`<th scope="col"${raw(clsAttr(k))}${raw(TIP[k] ? h` title="${t(TIP[k])}"` : "")}>${k === "area" ? area : t(HEAD[k])}</th>`).join("");
+  const shown = cols(), ths = shown.map(k => h`<th scope="col"${raw(clsAttr(k))}${raw(TIP[k] ? h` title="${t(TIP[k])}"` : "")}>${k === "area" ? area : t(HEAD[k])}</th>`).join("");
   const trs = body.map((r, i) => {
     const rec = recOf(r, c), who = { ch: r[0], s: r[c("sample")] };
-    const tds = cols().map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k))}</td>`).join("");
+    const tds = shown.map(k => h`<td${raw(clsAttr(k))}>${raw(cell(r, c, k))}</td>`).join("");
     const act = rec ? h`<button type="button" class="manint-x" data-xdel="${i}" aria-label="${t("canali.manint.del.aria", who)}" title="${t("canali.manint.del")}">×</button>` : "";
     return h`<tr class="manint-go" data-xgo="${i}" tabindex="0" aria-label="${t("canali.manint.show.aria", who)}">${raw(tds)}<td>${raw(act)}</td></tr>`;
   }).join("");

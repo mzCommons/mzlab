@@ -4176,6 +4176,7 @@
                   "purity_ppm",
                   "purity_min",
                   "match_ppm",
+                  "min_score",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4208,6 +4209,10 @@
                     "minimum":0,
                     "default":5,
                     "description":"Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent"
+                  },
+                  {
+                    "type":"number",
+                    "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
                   },
                   {
                     "type":"number",

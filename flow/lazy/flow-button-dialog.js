@@ -173,7 +173,7 @@
       view.box.prepend(molecule.box, need.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
-      dialog.addEventListener("close", link.end, { once: true });
+      dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
       const form = { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign };
       recall(q, form); U.leave = () => keep(q, form);
       const resetReports = U.reportPicker(view.panel("export"));
