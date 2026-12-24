@@ -1,7 +1,7 @@
 // Ported from Attributio chem/checks.py.
 //! Coherence of the annotations against the chemical registry (warnings only; nothing here changes a count). Every check returns `Finding`s: check, severity,
 //! campaign, identity, InChIKey first block, detail, value. The registry, the members and the evidence are typed rows given by the caller (`Context`); the
-//! detail texts are those of Attributio. Not ported: the checks `categories` and `toxicity` (PubChemLite categories, aquatic hazard records).
+//! detail texts are those of Attributio. Not ported: the checks `categories` and `toxicity` (PubChemLite categories, toxicity records).
 
 use std::collections::HashMap;
 
