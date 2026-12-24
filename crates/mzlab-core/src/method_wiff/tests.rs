@@ -121,6 +121,16 @@ fn the_instrument_record_of_sciex_os_has_no_config_table() {
     assert_eq!(instrument_record(&[pump, state]), None);
 }
 
+#[test]
+fn a_record_cut_by_stray_words_still_names_the_instrument() {
+    let cut = [
+        "Mass Spectrometer:M1 System:0:".to_string(),
+        ", Config Table Ver: 01, Component ID: M1, S/N: S3".to_string(),
+    ];
+    assert_eq!(instrument_record(&cut), Some(&cut[1]));
+    assert_eq!(field(&cut[1], "Component ID:"), Some("M1"));
+}
+
 /// Some firmware writes a description as the component: the model is then the name of the record, and a component that names a model is kept.
 #[test]
 fn a_component_that_only_says_mass_spectrometer_leaves_the_model_to_the_record() {

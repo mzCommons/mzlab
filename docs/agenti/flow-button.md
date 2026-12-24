@@ -3,7 +3,8 @@
 Flow is one view (`flow`, section `#v-flow` inside `#v-data`) between Data and Drawing. Its tab (`#flow-start`) is written in `index.html`, so the header keeps its width
 from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in `tpmine-loader.js` makes the section at the start:
 
-- `#flow-page`: the title, Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other.
+- `#flow-page`: the title, Open (`#flow-open`), Advanced (`#flow-advanced`) and `#flow-guided`, where the settings, the run and the results follow each other. The open settings or results have their own title: `headed()` hides
+  the one of the page and puts its buttons in that row.
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
@@ -26,6 +27,8 @@ Before the run the plan has only automatic values and these lines: Reset drops t
 Back to Flow compares it with what was put there. Changed values that lines can hold become `--set` lines. Anything else (steps, wiring, inputs, sample list) makes `{ plan, texts }` for that group, sent as `plans` of the batch request: the engine runs it as it is (`flow batch --plan`, [batch](flow-batch.md)) and the page never builds it again.
 The page finds the group of a custom plan by its raw files, not by its id, because the ids follow the files checked. Two groups have the same files when these hold both polarities: then the polarity the plan writes tells them apart (`sameSide` of `flow-web-batch.js`). `flowbatch/1` marks the group with `own_plan`. Its forms are hidden, its cards say Custom plan, and Use the automatic plan or Reset drops it.
 Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
+
+The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
 
 **A saved plan** (`#flow-open` with a `.json`): `tpmine-loader.js` puts the file in `QTOOLS.guidedPlan` and sends `flowplan`; `planFile` of the link takes it, also when it was opened before its files. A group that reads one of its files gets the difference as `--set` lines, or runs it as its own plan. For other files `borrow` takes only the parameters of the steps with the same id and version, never the polarity, and the page names the steps left out.
 

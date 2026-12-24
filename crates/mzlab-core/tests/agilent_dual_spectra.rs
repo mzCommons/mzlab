@@ -278,12 +278,13 @@ fn a_recent_run_with_both_files_gives_its_peak_list() {
 fn a_run_length_profile_that_states_no_unpacked_size_is_read() {
     let mut l = readers::open(recent(false, [0.0; 3]), &Limits::desktop()).unwrap();
     let s = l.scan(0, 1).unwrap();
-    assert_eq!(
-        s.intensity,
-        [0.0, 0.0, 5.0, 9.0, 5.0, 0.0, 7.0, 0.0, 0.0, 0.0]
-    );
-    // (0.1 t)^2 with t = 100 + 0.5 i
-    assert!((s.mz[3] - 103.0225).abs() < 1e-9, "{}", s.mz[3]);
+    // of the two zeros before the signal and the three after it, only the ones beside it stay
+    assert_eq!(s.intensity, [0.0, 5.0, 9.0, 5.0, 0.0, 7.0, 0.0]);
+    // (0.1 t)^2 with t = 100 + 0.5 i, i = 1 to 7
+    for (k, mz) in s.mz.iter().enumerate() {
+        let t = 100.5 + 0.5 * k as f64;
+        assert!((mz - (0.1 * t).powi(2)).abs() < 1e-9, "{k}: {mz}");
+    }
 }
 
 /// All Ions: every record says level 1, the scans at a collision energy are MS2 of the whole range, the same window for all, and stay out of the TIC.

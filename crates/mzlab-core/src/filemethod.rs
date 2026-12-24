@@ -413,9 +413,8 @@ pub fn document(sample: Option<u32>, method: Option<&str>, items: &str) -> Resul
     crate::methodview::attach(&document_head(sample, method, items)?, method)
 }
 
-/// The document without its `lc` and `dad` views (a closed object): the site's `.wasm` `filemethod` gives this and the lazy `.wasm` `methodview` adds the
-/// views, so that the view code is not part of a module with a tight cap; `document` joins the two and is the bytes of the CLI and the app.
-pub fn document_head(sample: Option<u32>, method: Option<&str>, items: &str) -> Result<String> {
+/// The document without its `lc` and `dad` views (a closed object), which `document` adds.
+fn document_head(sample: Option<u32>, method: Option<&str>, items: &str) -> Result<String> {
     let items = parse(items.as_bytes())?;
     let doc = match method {
         Some(m) => Some(parse(m.as_bytes())?),

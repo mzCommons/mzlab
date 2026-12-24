@@ -68,13 +68,16 @@ pub(super) fn energy_magnitude(ce: f64) -> f64 {
 /// What the mzML says of a spectrum besides its points: the collision energy and isolation window of its experiment, and (readers module) the spectrum
 /// type (CV term) of precursor-ion and neutral-loss scans.
 pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra {
+    let number = id_field(&s.id, "experiment=");
     let e = id_field(&s.id, "sample=")
         .and_then(|n| l.parts.iter().find(|p| p.w.sample as usize == n))
-        .zip(id_field(&s.id, "experiment="))
+        .zip(number)
         .and_then(|(p, e)| p.w.experiments.get(e.wrapping_sub(1)));
     // the vendor TIC of the block in every build: the engine (no `estesi`) writes the same mzML and index as the CLI and the app
     let mut extra = crate::mzmlwrite::SpectrumExtra {
         tic: header_tic(l, s),
+        // as msconvert writes it
+        preset: number.and_then(|n| u32::try_from(n).ok()),
         ..Default::default()
     };
     let Some(e) = e else { return extra };

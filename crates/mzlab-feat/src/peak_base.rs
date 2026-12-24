@@ -37,15 +37,31 @@ fn noise(y: &[f64]) -> f64 {
     1.4826 * median(&mut d) / core::f64::consts::SQRT_2
 }
 
-/// The background at the limits `a` and `z`: the median beside each one, never above the signal at the limit (a neighbour is not background). A side
-/// where the file ends takes the background of the other.
-fn beside(y: &[f64], a: usize, z: usize) -> (f64, f64) {
-    let of = |s: &[f64]| (s.len() >= FEWEST).then(|| median(&mut s.to_vec()));
-    let l = of(&y[a.saturating_sub(BESIDE)..a]);
-    let r = of(&y[z + 1..(z + 1 + BESIDE).min(y.len())]);
+/// A side where the signal rises again by more than this share of the height of the peak (and `RISE_NOISE` times the noise) is a valley before a neighbour.
+const RISE: f64 = 0.05;
+const RISE_NOISE: f64 = 3.0;
+
+/// Lowest running mean of the trace `near` the peak: the background of a peak with a neighbour on both sides, where few scans are free.
+fn lowest(near: &[f64]) -> f64 {
+    (0..near.len())
+        .map(|i| mean_around(near, i))
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// The background at the limits `a` and `z`: the median beside each one, never above the signal at the limit. A side where the file ends, or where a
+/// neighbour begins (`apex` = height of the peak, `noise`), takes the background of the other: two fused peaks are cut at the valley, down to the background
+/// of both, for a line from the valley would take half of their area away.
+fn beside(y: &[f64], (a, z): (usize, usize), apex: f64, noise: f64, near: &[f64]) -> (f64, f64) {
     let (la, rz) = (mean_around(y, a), mean_around(y, z));
+    let of = |r: core::ops::Range<usize>, level: f64| {
+        let top = r.clone().map(|i| mean_around(y, i)).fold(level, f64::max);
+        let valley = top - level > (RISE * (apex - level)).max(RISE_NOISE * noise);
+        (r.len() >= FEWEST && !valley).then(|| median(&mut y[r].to_vec()))
+    };
+    let l = of(a.saturating_sub(BESIDE)..a, la);
+    let r = of(z + 1..(z + 1 + BESIDE).min(y.len()), rz);
     let (l, r) = match (l, r) {
-        (None, None) => (la.min(rz), la.min(rz)),
+        (None, None) => (lowest(near), lowest(near)),
         _ => (l.or(r).unwrap_or(la), r.or(l).unwrap_or(rz)),
     };
     (l.min(la), r.min(rz))
@@ -54,9 +70,11 @@ fn beside(y: &[f64], a: usize, z: usize) -> (f64, f64) {
 /// The feet of the peak within the edges `lo..=hi` of the trace `y`.
 fn base(y: &[f64], lo: usize, hi: usize) -> Base {
     let apex = (lo..=hi).fold(lo, |k, i| if y[i] > y[k] { i } else { k });
-    let reach = REACH * noise(&y[lo.saturating_sub(FLANK)..(hi + 1 + FLANK).min(y.len())]);
+    let near = &y[lo.saturating_sub(FLANK)..(hi + 1 + FLANK).min(y.len())];
+    let sd = noise(near);
+    let reach = REACH * sd;
     let (mut from, mut to) = (lo, hi);
-    let (mut left, mut right) = beside(y, from, to);
+    let (mut left, mut right) = beside(y, (from, to), y[apex], sd, near);
     for _ in 0..ROUNDS {
         let w = (to - from).max(1) as f64;
         let low =
@@ -67,7 +85,7 @@ fn base(y: &[f64], lo: usize, hi: usize) -> Base {
             break;
         }
         (from, to) = (a, z);
-        (left, right) = beside(y, from, to);
+        (left, right) = beside(y, (from, to), y[apex], sd, near);
     }
     Base {
         from,

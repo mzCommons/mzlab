@@ -207,7 +207,7 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 
 | Argument | Kind | Required |
 |---|---|---|
-| `list|spectrum|xic|find|checks` | value | yes |
+| `list\|spectrum\|xic\|find\|checks` | value | yes |
 | `FILE` | path | yes |
 
 | Flag | Type | Meaning |

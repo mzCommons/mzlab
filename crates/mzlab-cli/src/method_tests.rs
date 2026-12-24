@@ -249,6 +249,27 @@ fn the_fill_time_of_the_trap_is_in_the_method_and_in_every_scan() {
     assert!(text.contains("fill_time_mode&quot;:&quot;dynamic&quot;"));
 }
 
+/// The number of the experiment is on every scan as `MS:1000616`, as msconvert writes it.
+#[test]
+fn every_scan_names_its_experiment() {
+    let Some(w) = fixture().map(|w| w.with_file_name("fill_time.wiff")) else {
+        return;
+    };
+    let out = w.with_file_name("experiment_numbers");
+    let (from, to) = (w.to_string_lossy(), out.to_string_lossy());
+    let o = run(&["file", "convert", &from, "--out", &to]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let text = std::fs::read_to_string(out.join("fill_time.mzML")).unwrap();
+    let term = r#"accession="MS:1000616" name="preset scan configuration" value=""#;
+    let found: Vec<Option<&str>> = text
+        .split("<spectrum ")
+        .skip(1)
+        .map(|s| s.split(term).nth(1)?.split('"').next())
+        .collect();
+    let (survey, product) = (Some("1"), Some("2"));
+    assert_eq!(found, [survey, product, survey, product, survey, product]);
+}
+
 /// The counts of those scans are not proportional to the fill time: the sum of a window names the times and does not count ions from them.
 #[test]
 fn the_ions_of_a_trap_scan_are_not_counted_from_its_fill_time() {

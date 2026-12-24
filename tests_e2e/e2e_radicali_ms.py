@@ -20,7 +20,7 @@ try:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:'draw.cut.heading'}))"); open_labels(pg)
+        pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))"); open_labels(pg)
         pg.select_option("#lb-dec", "4")
         def load(m, n):
             pg.evaluate(f"m => {KJ}.setMolecule(m)", m); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === {n}")

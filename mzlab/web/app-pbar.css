@@ -65,7 +65,7 @@ html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-w
   content:"";width:48px;height:48px;background:currentColor;
   -webkit-mask:var(--drop-mask) center/contain no-repeat;mask:var(--drop-mask) center/contain no-repeat;
 }
-html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js removes them later */
+html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js removes it later */
 .dl-b{display:inline-flex;align-items:center;gap:8px;padding:var(--ctl-py) 14px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:6px;font-weight:500;background:transparent;min-height:32px;box-sizing:border-box}.dl-b:hover{background:var(--sel)}#dlrow{margin-top:0}
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
