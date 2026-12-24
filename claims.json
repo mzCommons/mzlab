@@ -17,6 +17,7 @@
   },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
+    "checkout": "57187a0bd4a24ac5af4f45523afe454b",
     "created": 1798082453,
     "expires": 1798096853,
     "lease": 14400,
