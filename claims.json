@@ -1,4 +1,19 @@
 {
+  "MCP-LIST-SMALLER": {
+    "branch": "claude/mcp-list-smaller-1798090145",
+    "created": 1798091774,
+    "expires": 1798098974,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/schema.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_schema.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "docs/agenti/mcp.md"
+    ],
+    "seen": 1798091774
+  },
   "TP-PACKAGE-SHEETS": {
     "branch": "claude/tp-package-sheets-7768",
     "checkout": "e084689f87384178972c700c0806f7ac",
