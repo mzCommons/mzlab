@@ -2,7 +2,7 @@ I18N.add("en", {
   "draw.cip.heading": "Stereodescriptors (CIP)",
   "draw.cip.intro": "R/S of the centers and E/Z of the double bonds that the drawing defines with wedges and geometry, by the Cahn-Ingold-Prelog rules.",
   "draw.cip.show": "Show R/S and E/Z",
-  "draw.cip.note": "Mass spectrometry cannot tell these stereoisomers apart: the labels describe the drawing, not a sample.",
+  "draw.cip.note": "Stereoisomers have the same mass and formula: mass spectrometry does not tell them apart.",
   "draw.cip.show.title": "Select the atoms of this label on the drawing",
   "draw.cip.busy": "Working out the descriptors…",
   "draw.cip.empty": "The drawing is empty.",
