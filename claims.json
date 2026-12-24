@@ -1,4 +1,17 @@
 {
+  "TP-SMILES-SPLIT": {
+    "branch": "claude/flow-tp-smiles-1798070000",
+    "created": 1798101754,
+    "expires": 1798108954,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-core/src/flow/auto_tp_text.rs",
+      "crates/mzlab-core/src/flow/mod.rs"
+    ],
+    "seen": 1798101754
+  },
   "TP-TABLE-LOGP": {
     "branch": "claude/tp-table-logp",
     "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
