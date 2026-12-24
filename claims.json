@@ -14,6 +14,7 @@
   },
   "SW-FIREFOX-STUCK": {
     "branch": "claude/sw-firefox-stuck",
+    "checkout": "0d8b38e6845b413ba0e84c2bf0551853",
     "created": 1798097373,
     "expires": 1798111773,
     "lease": 14400,
