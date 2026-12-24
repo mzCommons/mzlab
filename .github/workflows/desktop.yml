@@ -373,6 +373,8 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"     # Linux: linuxdeploy is an AppImage and the runners have no FUSE
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
+          # only macOS has exceptions to catch (crates/mzlab-desktop/src/panic_exit.rs); elsewhere a panic ends the app before any unwinding
+          CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
       # `mzlab` and `mzlab-cli` hold the same engine: xz sees it, the gzip of Tauri does not. Before the signature and before every check that installs the package
