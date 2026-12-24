@@ -103,6 +103,7 @@
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
   function keep(q, { preset, list, settings, sets, libs, installed, molecule, dialog, link, sign }) {
+    U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, off: list.off(), settings: settings.value, sets: [...sets],
       libs: [...libs.files], installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
@@ -204,7 +205,7 @@
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { U.leave(); U.leave = null; U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }
