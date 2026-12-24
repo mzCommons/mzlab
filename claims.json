@@ -95,6 +95,7 @@
   },
   "STAT-NEW-TABLE": {
     "branch": "claude/stat-new-table",
+    "checkout": "b30e9e4d4ea54d22b1983abb9b4e0136",
     "created": 1798119025,
     "expires": 1798147825,
     "lease": 28800,
