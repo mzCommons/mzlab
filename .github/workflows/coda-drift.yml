@@ -1,4 +1,4 @@
-# Read GitHub queue issues and main PRs from the default branch. Only the Queue drift report is edited.
+# Read GitHub queue issues and main PRs from the default branch. The report is the summary of the run: no issue is written.
 name: coda-drift
 
 on:
@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read         # the checkout
       pull-requests: read    # /pulls
-      issues: write          # the "Queue drift" issue
+      issues: read           # the queue
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -33,4 +33,4 @@ jobs:
             tools/controlla_coda.py
           sparse-checkout-cone-mode: false
       - name: Compare the pull requests of the last 3 days with the queue
-        run: python3 tools/coda_drift.py --days 3
+        run: python3 tools/coda_drift.py --days 3 | tee -a "$GITHUB_STEP_SUMMARY"
