@@ -383,7 +383,7 @@
   /** runs the plan of S in the live session: starts it if it is not running, and resolves when every step this browser can do is done or reused. Resolves with { steps, table, llm }, rejects with {key, params}
    * @param {any} S @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [opts] */
   const runGuarded = async (S, opts = {}) => {
-    const o = { askMore: G.mzlabAskMore, ...opts };
+    const o = { askMore: G.mzlabAskMore, ...opts }; S.ran = true;      // a plan that was run stays on the canvas (flow-button-canvas.js)
     const live = await attach(S, true);
     // Run is a request to get the plan done: it follows the plan again and goes on if it was paused
     if (live && live.ok && (!following || held)) { following = true; held = false; await hold(live); }

@@ -428,7 +428,7 @@ pub fn lr_edges_detail(
     let base = low[(low.len() as f64 * 0.1).floor() as usize];
     let h = (sm[k] - base).max(0.0);
     let frac = if mrm || (noise > 0.0 && h / noise > 800.0) {
-        (pk.edge_frac / 100.0).min((5.0 * noise / h.max(1.0)).max(0.005))
+        (pk.edge_frac / 100.0).min((5.0 * noise / h.max(f64::MIN_POSITIVE)).max(0.005))
     } else {
         pk.edge_frac / 100.0
     };

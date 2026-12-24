@@ -96,7 +96,9 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
     match crate::mobility_axis::apex(&f.axis.mob, &f.axis.sums) {
         Some(p) => {
             o.raw("{\"mob\":").num(round(p.mob, 6));
-            o.raw(",\"y\":").num(round(p.y, 1)).raw(",\"width\":");
+            o.raw(",\"y\":")
+                .num(crate::smallint::rounded_one(p.y))
+                .raw(",\"width\":");
             match p.width {
                 Some(w) => o.num(round(w, 6)),
                 None => o.raw("null"),
@@ -112,7 +114,7 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
     o.raw(",\"mob\":")
         .rounded(&f.axis.mob, 6)
         .raw(",\"y\":")
-        .rounded(&f.axis.sums, 1)
+        .levels(&f.axis.sums)
         .raw("}");
     Ok(o.0)
 }
@@ -315,7 +317,12 @@ pub fn csv(answer: &str) -> Result<String> {
     for (m, row) in mob.iter().zip(y.chunks((cols as usize).max(1))) {
         for (i, y) in row.iter().enumerate().filter(|c| *c.1 > 0.0) {
             let mz = lo + (i as f64 + 0.5) * (hi - lo) / cols;
-            let _ = writeln!(o, "{},{m},{}", round(mz, 5), round(f64::from(*y), 1));
+            let _ = writeln!(
+                o,
+                "{},{m},{}",
+                round(mz, 5),
+                crate::smallint::rounded_one(f64::from(*y))
+            );
         }
     }
     Ok(o)
