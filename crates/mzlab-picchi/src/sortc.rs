@@ -115,8 +115,7 @@ fn split<T: Copy>(v: &mut [T], keep: impl Fn(T) -> bool) -> usize {
     let mut n = 0;
     for i in 0..v.len() {
         let x = v[i];
-        v[i] = v[n];
-        v[n] = x;
+        v.swap(i, n);
         n += usize::from(keep(x));
     }
     n
