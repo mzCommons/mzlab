@@ -150,14 +150,27 @@ fn a_rule_alone_is_not_enough_and_an_imported_compound_always_is() {
 }
 
 #[test]
-fn a_conjugate_of_a_rule_brings_elements_the_parent_lacks() {
-    // the parent plus C6H8O6: more carbons than the parent has
+fn a_conjugate_is_found_without_a_rule_and_says_which_group_it_took() {
+    // the parent plus C6H8O6: more carbons than the parent has, so no formula within its elements fits
     let gluc = "C20H26N2O9S";
     let mut c = Case::new(&[gluc]);
     let mut b = block(&[ST_UNEXPLAINED]);
     c.rank(&mut b, -2.0);
-    assert!(b.fit_of(0).iter().all(|x| x.neutral_formula != gluc));
+    let best = &b.fit_of(0)[0];
+    assert_eq!(best.neutral_formula, gluc);
+    let k = best.ranked.as_ref().unwrap();
+    assert_eq!(k.group.as_deref(), Some("glucuronide"));
+    // the group itself counts as one change of the parent
+    assert_eq!((k.cuts, k.d_o, k.d_h), (Some(1), 0, 0));
+    assert_eq!(b.status, [ST_TP]);
+}
+
+#[test]
+fn a_rule_on_a_conjugate_agrees_with_the_formula_found() {
+    let gluc = "C20H26N2O9S";
+    let mut c = Case::new(&[gluc]);
     c.hyps = vec![hyp(gluc, SRC_RULE)];
+    let mut b = block(&[ST_UNEXPLAINED]);
     c.rank(&mut b, -2.0);
     assert_eq!(b.fit_of(0)[0].neutral_formula, gluc);
     assert_eq!(b.status, [ST_TP]);
