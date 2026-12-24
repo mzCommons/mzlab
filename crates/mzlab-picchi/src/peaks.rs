@@ -286,8 +286,8 @@ fn ridge_apexes(
     found
 }
 
-/// The last index of the walk down from the apex of height `h` along `path`: it stops under `floor` and at a valley, which is a rise of more than
-/// `ripple` over the lowest point met. With `ripple` zero that is the first point higher than the one before it.
+/// The last index of the walk down from the apex along `path`: it stops under `floor` and at a valley, which is a rise over the lowest point met;
+/// in the upper half of the peak, flat at its top, a rise of `ripple` is none.
 fn border(
     ys: &[f64],
     apex: usize,
@@ -297,7 +297,12 @@ fn border(
 ) -> usize {
     let mut low = apex;
     for j in path {
-        if ys[j] <= floor || ys[j] > ys[low] + ripple + 1e-12 {
+        let rise = if ys[low] > ys[apex] / 2.0 {
+            ripple
+        } else {
+            0.0
+        };
+        if ys[j] <= floor || ys[j] > ys[low] + rise + 1e-12 {
             break;
         }
         if ys[j] <= ys[low] + 1e-12 {
@@ -324,7 +329,7 @@ fn peaks_of(
         // the ripple of the noise on a peak of many points is not a valley (the Python engine stops there); where peaks fill the run the noise is
         // overestimated, so a quarter of the height always is one
         let ripple = if params.scale_to_width {
-            (3.0 * noise).min(h / 4.0)
+            (5.0 * noise).min(h / 4.0)
         } else {
             0.0
         };
@@ -386,7 +391,7 @@ pub fn width_scale(y: &[f64]) -> f64 {
 }
 
 /// Points a trace keeps at least when neighbours are averaged before the search.
-const DENSE: usize = 5_000;
+const DENSE: usize = 2_500;
 /// The fewest points worth averaging: under 3 the search at full density still follows the peaks.
 const PAYS: usize = 3;
 

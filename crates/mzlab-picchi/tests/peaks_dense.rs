@@ -42,16 +42,14 @@ fn at<'a>(found: &'a [Peak], t: &[f64], c: f64) -> Vec<&'a Peak> {
 
 #[test]
 fn the_areas_do_not_depend_on_the_points_per_peak() {
-    for n in [3_000, 5_000, 12_000, 20_000, 60_000] {
-        let (t, y) = trace(n, 25.0, &PEAKS, 0.15);
+    let rates = [3_000, 5_000, 9_000, 12_000, 20_000, 60_000];
+    for (n, noise) in rates.iter().flat_map(|&n| [(n, 0.15), (n, 1.4)]) {
+        let (t, y) = trace(n, 25.0, &PEAKS, noise);
         let d = detect_full(&t, &y, Params::default());
         assert_eq!((d.yc.len(), d.ys.len()), (n, n));
-        // the noise is the one of a point, not of a mean: 0.15 / sqrt(3) for this uniform one
-        assert!(
-            (0.06..0.12).contains(&d.noise),
-            "{n} points: noise {}",
-            d.noise
-        );
+        // the noise is the one of a point, not of a mean: 1 / sqrt(3) of the range for this uniform one
+        let ratio = d.noise / noise;
+        assert!((0.4..0.8).contains(&ratio), "{n} points: noise {ratio}");
         for (c, s, h) in PEAKS {
             let hit = at(&d.peaks, &t, c);
             assert_eq!(hit.len(), 1, "{n} points, the peak at {c} min in one piece");
