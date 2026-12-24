@@ -15,6 +15,7 @@
   },
   "APP-WIN-CONSOLE-FLASH": {
     "branch": "claude/app-win-console",
+    "checkout": "de3aca9484d44f4ab0dd3303ba679394",
     "created": 1798118121,
     "expires": 1798146921,
     "lease": 28800,
