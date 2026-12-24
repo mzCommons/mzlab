@@ -247,6 +247,21 @@ mod lines;
 #[cfg(test)]
 pub(crate) use lines::{lobes_line, rt_warp_line};
 pub(crate) use lines::{memory_advice, progress_line};
+/// What `tp.link` of `plan` will stop on with this sample list, in the words of its error; None when it can run or the plan has no such step. The step comes
+/// after the long ones, so the commands say it before they start.
+pub(crate) fn link_warning(plan: &Plan, samples: &str) -> Option<String> {
+    if !plan.steps.iter().any(|s| s.step == "tp.link") {
+        return None;
+    }
+    let list = mzlab_core::samples::from_json(samples.as_bytes()).ok()?;
+    let key = match mzlab_core::samples::missing_role(&list) {
+        "control" => "err.flow.link.noControl",
+        "treated" => "err.flow.link.noTreated",
+        _ => return None,
+    };
+    Some(crate::error_text::human_error(&Error::new(key)))
+}
+
 /// What `--dry-run` prints: the inputs where they were found and every instance in order with its canonical parameters.
 fn dry_text(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> String {
     let mut s = String::from("inputs:\n");
@@ -347,6 +362,14 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         Ok(r) => r,
         Err(o) => return o,
     };
+    let list = ready
+        .inputs
+        .iter()
+        .find(|f| f.ty.as_deref() == Some("samples"));
+    let list = list.and_then(|f| std::fs::read_to_string(found.get(&f.name)?).ok());
+    if let Some(line) = list.and_then(|text| link_warning(&ready, &text)) {
+        eprintln!("warning: {line}");
+    }
     if a.dry {
         let text = if a.style.json {
             crate::flow_json::dry_json(&ready, &reg, &found)
