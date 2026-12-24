@@ -79,7 +79,9 @@ fn a_name_of_the_catalogue_gets_the_hr_chain_that_passes_the_check() {
     let g = &a.groups[0];
     assert!(g.problems.is_empty(), "{:?}", g.problems);
     let ids = steps_of(&a);
-    for id in ["tpg", "tpl", "tpf", "tps", "tpu", "tpq", "tpn", "tpd", "tpp"] {
+    for id in [
+        "tpg", "tpl", "tpf", "tps", "tpu", "tpq", "tpn", "tpd", "tpp",
+    ] {
         assert!(ids.contains(&id.to_string()), "{id} in {ids:?}");
     }
     let t = g.tp.as_ref().unwrap();
