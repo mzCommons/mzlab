@@ -119,11 +119,11 @@ def check_checkbox_invariants(pg, n):
         active_k: document.activeElement?.dataset?.k ?? null,
         last_k: document.querySelectorAll('#flst input[data-k]')[document.querySelectorAll('#flst input[data-k]').length - 1].dataset.k,
         vis_n: E.files.filter(f => f.vis).length,
-        gall: document.querySelector('#flst .gall')?.checked,
+        gall: document.querySelector('#flst .gall')?.checked, some: document.querySelector('#flst .gall')?.indeterminate,
         colors: [...document.querySelectorAll('#flst input[data-k]')].map(e => e.style.getPropertyValue('--fc')),
     })""")
     assert st["active_k"] == st["last_k"], f"focus lost on Space toggle: {st}"
-    assert st["vis_n"] == n - 1 and st["gall"] is False, f"expected some-ticked state: {st}"
+    assert st["vis_n"] == n - 1 and st["gall"] is False and st["some"] is True, f"expected some-ticked state: {st}"
     assert st["colors"] == colors0, "colour squares must stay unchanged"
     assert st["filelist"] == before["filelist"] and st["flst_mut"] == before["flst_mut"] and st["nw"] == before["nw"], f"checkbox rebuilt list: {before} -> {st}"
 

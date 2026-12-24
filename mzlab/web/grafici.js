@@ -109,10 +109,10 @@ async function rawSeries(p) {
   const data = await Promise.all(mf.map(f => getMrm(f.k).then(tr => ({ f, tr }))));
   data.forEach(({ tr }) => tr.forEach(t => { const key = trKey(t); if (!seen.has(key)) seen.set(key, { key, name: t.name || "" }); }));
   const list = [...seen.values()], sel = mrmSel(p.tr, list.map(l => l.key)); if (p.tr !== p._trAuto) mrmRemember(p.tr, list.map(l => l.key));   // the student's choice outlives the panel
-  const idx = new Map(SIMUI.sortIons(list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => SIMUI.style(f, idx.get(key) ?? 0, list.length, rank, mf.length);   // the place among ALL ions (in the order of the menu): ticking one never recolours another
-  const lookNew = !!mf.length && SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lineOf(mf[0], idx.get(l.key) ?? 0, list.length, mf.length)])));   // the lists beside the chart read this: one line per ion, computed here once
+  const idx = new Map(SIMUI.sortIons(list).map((l, i) => [l.key, i])), want = (/** @type {any} */ key) => !sel || (Array.isArray(sel) ? sel.includes(key) : sel === key);
+  const nOn = SIMUI.inPlay(list.length, mf.length, list.filter(l => want(l.key)).length), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => SIMUI.style(f, idx.get(key) ?? 0, nOn, rank, mf.length);   // the place among ALL ions (in the order of the menu): ticking one never recolours another (one ion of many on several samples: inPlay)
+  const lookNew = !!mf.length && SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lineOf(mf[0], idx.get(l.key) ?? 0, want(l.key) ? nOn : list.length, mf.length)])));   // the lists beside the chart read this: one line per ion, computed here once
   if (JSON.stringify(list) !== JSON.stringify(p._trs) || lookNew) { p._trs = list; ctl(p); }
-  const want = key => !sel || (Array.isArray(sel) ? sel.includes(key) : sel === key);
   const lab = key => SIMUI.label(key);
   data.forEach(({ f, tr }) => tr.forEach(t => {
     const key = trKey(t); if (!want(key)) return;

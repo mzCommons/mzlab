@@ -48,6 +48,15 @@ try:
                     assert ok, (w, "the remove button is clipped", pg.evaluate("""s => { const f = document.getElementById('flist').getBoundingClientRect(); return [f.left, f.right, [...document.querySelectorAll('#flist ' + s)].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.width, r.height]; })]; }""", sel))
             pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 3)
         step("the × of every row is always in view (1400, 900, 600 px)", last_column)
+        def tab_from_a_value():
+            """Tab after a concentration goes to the next control and stays there: the table drawn again with the value kept no focus, and the next keys were lost."""
+            row = pg.locator("#flist tr", has=pg.locator(f"[data-open='{NAMES[0]}']"))
+            row.locator("select[data-k=type]").select_option("standard"); frames(pg, 3)
+            box = pg.locator("#flist input[data-k=conc]").first; box.click(); box.fill("5"); box.press("Tab"); frames(pg, 4)
+            assert pg.evaluate("n => ST.files.find(f => f.name === n).conc", NAMES[0]) == 5
+            assert pg.evaluate("document.getElementById('flist').contains(document.activeElement)"), pg.evaluate("document.activeElement.outerHTML.slice(0, 200)")
+            pg.locator("#flist tr", has=pg.locator(f"[data-open='{NAMES[0]}']")).locator("select[data-k=type]").select_option("sample"); frames(pg, 3)
+        step("Tab out of a concentration keeps the focus in the table", tab_from_a_value)
         def menu():
             b = pg.locator("#flist [data-dl]").first; assert b.inner_text().strip() == "" and b.get_attribute("aria-label"), "icon only, with a name"
             b.click(); frames(pg, 2)

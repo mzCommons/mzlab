@@ -14,8 +14,8 @@ Files: `crates/mzlab-core/src/calib.rs` (pure math: weights, QR, R², inverse), 
 ## Parameters
 - Defaults chosen by the owner (list in the PR): `signal` `area` or `height`; `model` `linear` or `quadratic`; `weight` `1`, `1/x` (default), `1/x2`, `1/y`, `1/y2`; `zero` (line through the origin, false; only `true`/`false`, any other value = `err.flow.curve.param`).
 - `area`: `manual` (default) or `auto` = the `auto_area` column of `peak table --columns auto` (a row with `origin` auto/unmatched keeps `area`; needs `signal=area`); the answer gains `"area":"auto"`. Two runs show how R2 and the concentrations move.
-- `istd`: one name for all analytes or `analyte|IS` pairs separated by `;`. The response becomes area/area of the IS of the same sample; the IS are not calibrated (log row `internal_standard`).
-- `states`: value states a response may have to be used (default `detected`: `peak` = `ok` or `edge`); `peak` flags map to states in `value-states.md`, and the list used is `states` of the `prov/1` activity.
+- `istd`: one name for all analytes or `analyte|IS` pairs separated by `;`. The response becomes area/area of the IS of the same sample; the IS are not calibrated (log row `internal_standard`). The Data view sends literal `[analyte, IS]` pairs as an array: analyte `""` = every other analyte, IS `""` = none for that analyte.
+- `states`: value states a response may have to be used (default `detected`: `peak` = `ok` or `edge`); a table without a `peak` column says it with `origin` = `no_peak`; `peak` flags map to states in `value-states.md`, and the list used is `states` of the `prov/1` activity.
 - `exclude`: `analyte|sample|reason` separated by `;`, `*` = every analyte. The fit never excludes outliers automatically. It logs every manual exclusion with the user's reason.
 - For literal separators in a Flow plan, set `istd_literal` to the exact label and leave `istd` empty. Set `exclude_json` to a string encoding an array of triples and leave `exclude` empty. For example, `{"istd_literal":"I|S;","exclude_json":"[[\"B\",\"std8\",\"bad; x|y\"]]"}` gives the same fit as the Data view with that standard and exclusion.
 
