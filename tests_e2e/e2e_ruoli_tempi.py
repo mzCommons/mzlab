@@ -1,4 +1,4 @@
-"""Roles and times in the loading table (samples/1): the role select (no t0 role: a sample at time 0 is the t0; one Blank only), the times read from the names (plain editable values,
+"""Roles and times in the loading table (samples/1): the role select (Time zero is a sample at time 0; one Blank only), the times read from the names (plain editable values,
 no strip, no warning, nothing to confirm: the files open as soon as they are read; a proposed cell carries the guess class until edited) and the negative time of the dark. Synthetic files with invented names."""
 # covers: mzlab/web/ruoli-carica.js, mzlab/web/ruoli-celle.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,8 +29,8 @@ try:
         def role(n): return pg.eval_on_selector(f"{row(n)} select[data-k=type]", "e => e.value")
         def tval(n): return pg.eval_on_selector(f"{row(n)} input[data-k=time]", "e => e.value")
         def proposals():
-            assert role("X_t000min") == "sample", role("X_t000min")          # no t0 role: the time 0 is the t0
-            assert pg.eval_on_selector(f"{row('X_t000min')} select[data-k=type]", "e => [...e.options].map(o => o.value)") == ["sample", "blank", "dark", "infusion", "standard", "qc"]
+            assert role("X_t000min") == "t0", role("X_t000min")          # a sample at time 0
+            assert pg.eval_on_selector(f"{row('X_t000min')} select[data-k=type]", "e => [...e.options].map(o => o.value)") == ["sample", "t0", "blank", "dark", "infusion", "standard", "qc"]
             assert pg.query_selector("#flist [data-box], #rl-warn, #rl-conf, .rl-bar") is None, "no strip above the table"
             assert role("X_t005min") == "sample" and role("X_t030min") == "sample"
             assert role("X_dark-adsorption") == "dark", role("X_dark-adsorption")

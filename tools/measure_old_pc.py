@@ -108,7 +108,7 @@ def _plan(hr: list[Path]) -> str:
     inputs = ",".join(f'{{"name":"{n}","type":"raw"}}' for n in names)
     return ('{"format":"mzflow/2","inputs":[' + inputs + ',{"name":"samples.json","type":"samples"}],"steps":['
             f'{{"id":"idx","step":"index.mzidx@1","in":{{"source":[{src}]}}}},'
-            '{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},'
+            '{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},'
             '{"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},'
             '{"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}},'
             '{"id":"exp","step":"export.table_csv@1","in":{"table":"gap.table","samples":"file:samples.json"}}]}')

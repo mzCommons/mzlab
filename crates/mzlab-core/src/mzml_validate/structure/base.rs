@@ -1,6 +1,6 @@
 //! Walk: the findings of the whole pass (`finish`) and the helpers every check uses.
 
-use super::{Report, Walk};
+use super::{Report, Walk, MAX_PROBLEMS};
 use crate::mzml_validate::elements::push;
 use crate::mzml_validate::index::Idx;
 use crate::mzml_validate::{Item, Severity};
@@ -11,6 +11,10 @@ impl<'a> Walk<'a> {
     pub(super) fn new(sink: &'a mut dyn FnMut(Item)) -> Self {
         Walk {
             probs: Vec::new(),
+            counted: 0,
+            errors: 0,
+            warnings: 0,
+            unlisted: 0,
             stack: Vec::new(),
             cvs: HashSet::new(),
             ids: HashSet::new(),
@@ -42,6 +46,23 @@ impl<'a> Walk<'a> {
         self.err(&path, "xml", message);
     }
 
+    /// Counts the new findings and leaves out the warnings past the limit; true when the errors reach it.
+    pub(super) fn limit(&mut self) -> bool {
+        while let Some(p) = self.probs.get(self.counted) {
+            if p.severity == Severity::Error {
+                self.errors += 1;
+            } else if self.warnings < MAX_PROBLEMS {
+                self.warnings += 1;
+            } else {
+                self.unlisted += 1;
+                self.probs.remove(self.counted);
+                continue;
+            }
+            self.counted += 1;
+        }
+        self.errors >= MAX_PROBLEMS
+    }
+
     pub(super) fn finish(mut self, stopped: bool) -> Report {
         if !stopped {
             if !self.stack.is_empty() {
@@ -59,8 +80,13 @@ impl<'a> Walk<'a> {
                 self.probs.append(&mut out);
             }
         }
+        if self.unlisted > 0 {
+            let message = format!("{} more warnings not listed", self.unlisted);
+            push(&mut self.probs, Severity::Warning, "", "limit", message);
+        }
         Report {
             problems: self.probs,
+            unlisted: self.unlisted,
             spectra: self.spectra,
             chromatograms: self.chroms,
             indexed: self.idx.present,

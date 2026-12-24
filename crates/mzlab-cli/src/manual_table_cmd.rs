@@ -61,7 +61,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
               (transitions of one Q1, or SIM ions whose windows have the same name; `quant` in the name marks the quantifier, else it is the most intense ion)
   --times PATH    a JSON object {{\"<sample>\": MINUTES or null}} that replaces the time point a sample's name carries (null = none); the others keep theirs
   --shifts    instead of the table, where the FIRST window lands in the other samples, as JSON
-              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\"}}] (the bytes of the page's api/manfollow);
+              [{{\"file\", \"tr\", \"a\", \"b\", \"shift\", \"found_shift\", \"origin\", \"shape\", \"shape_points\", \"line\"}}] (the bytes of the page's api/manfollow);
               found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far)
   --auto      instead of the table, every peak of every channel of every sample found by the engine and grouped by time, as JSON
               {{\"schema\": \"peak-windows/1\", \"windows\", \"log\", \"groups\", \"unmatched\"}} (the bytes of the page's api/manauto); no windows file is needed.

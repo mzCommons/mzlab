@@ -30,7 +30,7 @@ def plan():
     inputs = [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"},
                                                                        {"name": "out.csv", "type": "structure"}, {"name": "mine.csv", "type": "structure"}]
     steps = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
-             {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
+             {"id": "det", "step": "features.detect@3", "in": {"index": ["idx.index"]}},
              {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
              {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
              {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json", "imported": ["file:out.csv", "file:mine.csv"]}},

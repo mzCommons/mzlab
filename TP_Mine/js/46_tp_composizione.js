@@ -42,7 +42,7 @@
         + (hasNeutral ? `<th scope="col">Neutral formula</th>` : "") + `<th scope="col">Ion formula</th><th scope="col" class="n">Δppm</th><th scope="col" class="n">Double bonds</th><th scope="col" class="n">Score</th><th scope="col" class="n">Share</th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<p class="tpr-id"><b>${pick === r.chosen ? "Choice of the program" : "Your choice"}</b> ${esc(cs[pick].formula)}${pick === r.chosen ? "" : ` (the program chose ${esc(cs[r.chosen == null ? 0 : r.chosen].formula)})`}</p>`
         + `<ul class="tpr-pf" aria-label="Reasons">${reasons(cs[pick]).map(t => `<li><span></span><span>${esc(t)}</span></li>`).join("")}</ul>`
-        + `<p class="tpr-id">The share is the part of the total score of the list: a measure of how the candidates compare, not an identification.</p>`;
+        + `<p class="tpr-id">The share is the part of the total score of the list.</p>`;
       box.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => { pick = +(/** @type {HTMLElement} */ (b).dataset.i || 0); draw(); const nb = box.querySelector(`button[data-i="${pick}"]`); if (nb) /** @type {HTMLElement} */ (nb).focus(); }));
     };
     draw();

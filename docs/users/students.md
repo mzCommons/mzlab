@@ -1,6 +1,6 @@
 # Quick guide for students
 
-mzLab lets you look at the LC-MS data of experiment 3 and search for transformation products (TPs). It shows the data: the reasoning is yours. At unit resolution one m/z is a candidate, not an identification.
+mzLab lets you look at the LC-MS data of experiment 3 and search for transformation products (TPs). The Data view does not mark which peak is a TP: you work it out from the chromatograms and the spectra. At unit resolution, different compounds can have the same m/z, so look at the MS2 spectrum before you give a peak a name.
 
 ## Opening the program
 1. Open <https://mzcommons.github.io/mzlab/> in a recent browser (Chrome, Edge, Firefox or Safari) on a computer or tablet. Nothing to install.

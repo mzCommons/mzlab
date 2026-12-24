@@ -119,6 +119,9 @@ impl Recipe {
         r.detect.polarity = polarity;
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
+        // the criteria of the Dig were set on areas down to zero: without the background its noise rows seem to grow too, and match by chance
+        r.steps.quality.area_foot = false;
+        r.fill.foot = false;
         Ok(r)
     }
 
@@ -141,6 +144,8 @@ impl Recipe {
             return Ok(());
         }
         self.detect.min_sigma = LR_MIN_SIGMA;
+        self.steps.quality.area_foot = true;
+        self.fill.foot = true;
         let Some(si) = index.survey_of(self.detect.polarity) else {
             return Ok(());
         };

@@ -1,5 +1,5 @@
 // @ts-check
-// The card «Manual integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
+// The card «Integrations» of the Data view (#manint, under the panels): every window drawn by hand on an ion or transition trace (the `p.ints`
 // of the transition panels, kept in the session), measured again by the engine (`api/manint`, mzlab_core::manint) as one row per window grouped by
 // channel, with the name the user gives it; the CSV export is the engine's bytes, as `mzlab-cli peak table` (one joined table when both are there). Loaded by grafici.js on the first integration.
 import { batchJson } from "./integra-batch-export.js";
@@ -194,7 +194,7 @@ const qcalOpen = () => loadScript("m:quancurve.js").then(async () => openReport(
 /** The Calibration button: grey with its reason while fewer than two open files are standards with a concentration in the sample table. */
 function qcalBtn() {
   const n = SAMPLES_DOC.doc(E.files.filter(f => f && !f.gone)).samples.filter((/** @type {any} */ s) => (s.kind === "std" || s.kind === "calibration") && s.concentration != null).length;
-  return h`<button type="button" class="manint-ic manint-xl" data-qcal aria-label="${t("qcal.open")}" title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg></button>`;
+  return h`<button type="button" class="manint-ic manint-xl" data-qcal title="${n < 2 ? t("qcal.need") : t("qcal.open")}"${raw(n < 2 ? " disabled" : "")}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M2.5 13.5l11-10"/><circle cx="4.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.2" r="1.2" fill="currentColor"/><circle cx="11.5" cy="4.6" r="1.2" fill="currentColor"/></svg><span>${t("qcal.title")}</span></button>`;
 }
 /** Puts the Calibration button after the Excel one, wired (each draw and each change of the sample table). @param {Element | null} el */
 const qcalPut = el => { const x = el && el.querySelector(".manint-head [data-xlsx]"); if (!x) return; el.querySelector("[data-qcal]")?.remove(); x.insertAdjacentHTML("afterend", qcalBtn()); el.querySelector("[data-qcal]")?.addEventListener("click", qcalOpen); };
@@ -238,6 +238,11 @@ function downloadBatch() {
   if (!json) return G.toast(t("canali.manint.batchUnavailable"));
   G.dl("integration-batch.json", json, "application/json");
 }
+/** The first integration (just made by hand, not one that a reload brings back) opens the card under the panels, often below the window: the page moves up just enough to show its first rows, and never so far that more than half of the integrated chart goes under the bar. @param {HTMLElement} el */
+function bringUp(el) {
+  const p = E.active?.el, bar = document.getElementById("pbar"), need = el.getBoundingClientRect().top + Math.min(el.offsetHeight, 150) - innerHeight, room = p?.isConnected ? p.getBoundingClientRect().top + p.offsetHeight / 2 - Math.max(0, bar?.getBoundingClientRect().bottom || 0) : need;
+  if (need > 0 && room > 0) window.scrollBy({ top: Math.min(need, room) });
+}
 function draw() {
   const el = card(); if (!el) return;
   const all = rows(st.csv), head = all[0] || [], iS = col(head, "sample"), iA = col(head, "start_min"), iO = col(head, "origin"), body = ordered(all.slice(1).filter(r => r[iS] !== "sum" || r[iA] !== ""), head);
@@ -271,6 +276,7 @@ function draw() {
   const reach = new Set(body.filter(r => r[col(head, "origin")] !== "manual").map(r => r[iS])).size, lv = el.querySelector("#manint-live");
   if (lv && reach > st.reach) lv.textContent = t("canali.manint.applied", { n: reach });
   st.reach = reach;
+  if ((had === 0 || (had === null && navigator.userActivation?.isActive)) && !el.hidden) FRAME.next(() => bringUp(el));
   if (lv && st.say) { lv.textContent = st.say; st.say = ""; }
   const tg = /** @type {HTMLElement} */ (el.querySelector(".manint-tg")), bx = /** @type {HTMLElement} */ (el.querySelector("#manint-b"));
   qcalPut(el);
@@ -420,7 +426,7 @@ function parts(it) {
   return mine.length > 1 && mine.length === cuts + 1 ? mine.map(r => ({ rt: +r[c("apex_rt_min")], area: +r[c("area")], height: +r[c("height")], wait: false })) : null;
 }
 
-/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
+/** @type {WeakMap<any, { sig: string, source: MzFile, by: WeakMap<MzFile, { a: number, b: number, origin: string, shift: number, line?: number[] }>, ask: WeakSet<MzFile> }>} */ const FW = new WeakMap();
 const followKey = (/** @type {any} */ src) => JSON.stringify([src.key, Math.min(src.a, src.b), Math.max(src.a, src.b), baseOf(src)]);
 /** Where a window drawn on one sample lands on sample `k` (api/manfollow, manint::follow_text: the apex searched within the window's width on each side),
  * undefined until the engine answers (the panel is then drawn again); asked for the samples shown, and again only for one that comes later.
@@ -459,7 +465,7 @@ async function askFollow(p, src, a, b, ks, c) {
     for (const e of rows) {
       const f = files[e.file];
       if (!Number.isInteger(e.file) || e.file <= 0 || !f || f.gone || E.files[all[e.file]] !== f) continue;
-      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift });
+      c.by.set(f, { a: e.a, b: e.b, origin: e.origin, shift: e.shift, ...(e.line ? { line: e.line } : {}) });
       changed = true;
     }
     settled = true;

@@ -66,7 +66,7 @@ CLIENT = """async ({ turns, sub }) => {
 CALLS = {      # one call or more of every tool of the catalog (checked below)
     "flow_list_steps": [{}], "flow_describe_step": [{"step": "table.compare@1"}], "flow_get_plan": [{}], "flow_add_step": [{"step": "table.pca@1", "label": "PCA of f1"}],
     "flow_set_param": [], "flow_remove_step": [], "flow_run": [{}], "flow_status": [{}], "flow_read_result": [], "data_summary": [{}], "data_inspect": [{"files": ["f1", "f3"]}],
-    "params_propose": [{"steps": ["features.detect@2"]}], "table_check": [{}], "table_rows": [{}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
+    "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
     "code_export": [{"language": "python", "goal": "f1"}], "ui_show": [{"show": "select_node", "args": {"instance": "INDEX"}}], "flow_check": [], "flow_propose_plan": []}
 
 def leaks(texts, typed="\0"):

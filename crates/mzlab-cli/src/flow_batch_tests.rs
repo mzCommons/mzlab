@@ -27,12 +27,15 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         sample: String::new(),
         functions: String::new(),
         role: String::new(),
+        time_min: None,
         polarity_from: String::new(),
     }
 }
 
 #[path = "flow_batch_mrm_tests.rs"]
 mod mrm;
+#[path = "flow_batch_origin_tests.rs"]
+mod origin;
 #[path = "flow_batch_plan_tests.rs"]
 mod own;
 #[path = "flow_batch_polarity_tests.rs"]
@@ -312,6 +315,7 @@ fn every_cell_says_its_unit_and_the_algorithm_of_its_area() {
     let cells = group(&doc).get("cells").unwrap();
     assert_eq!(cells.get("unit").and_then(Value::str), Some("counts x s"));
     assert_eq!(cells.get("area_from").and_then(Value::str), Some("xic"));
+    assert_eq!(cells.get("area_base").and_then(Value::str), Some("foot"));
     assert!(cells
         .get("bounds")
         .and_then(Value::str)

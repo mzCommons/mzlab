@@ -8,7 +8,7 @@
   /** @type {() => { files: any[], panels: any[] }} */
   const app = () => (typeof E === "undefined" ? { files: [], panels: [] } : /** @type {any} */ (E));
   /** @typedef {"xic" | "spectrum" | "qc"} Kind */
-  /** @typedef {{ file: string, mz?: number | null, q3?: number | null, rt?: number | null, adduct?: string | null }} At */
+  /** @typedef {{ file: string, mz?: number | null, q3?: number | null, rt?: number | null, adduct?: string | null, with?: string[] }} At `with`: the injections whose XIC goes in the same panel */
   /** @type {Kind[]} */
   const KINDS = ["xic", "spectrum", "qc"];
   /** a transition is the row's when both its masses agree within this, in Da: a unit-resolution method states them with one decimal */
@@ -70,7 +70,7 @@
       return panel;
     }
     const before = new Set(app().panels);
-    await G.openXic(null, { mz: at.mz, diretto: true, file: f.k });
+    await G.openXic(null, { mz: at.mz, diretto: true, ...(at.with ? {} : { file: f.k }) });
     return app().panels.find((/** @type {any} */ q) => !before.has(q)) || null;
   }
 
@@ -79,7 +79,7 @@
     const f = find(at.file, at.adduct).file;
     if (!f || !kinds(at).includes(at.kind)) return false;
     G.setView("data");
-    G.goToFileTab(f);
+    G.goToFileTab(f, at.kind !== "qc");
     if (at.kind === "qc") {
       G.soloFile(f);
       if (Number.isFinite(at.rt)) {
@@ -89,8 +89,9 @@
       }
       return true;
     }
-    if (!f.vis) setVisOf([f], true);
-    const key = JSON.stringify([f.file, at.mz, at.q3 ?? null]), kept = opened.get(key);
+    const hidden = [f, ...(at.with || []).map(name => find(name, at.adduct).file)].filter(x => x && !x.vis);
+    if (hidden.length) setVisOf(hidden, true);
+    const key = JSON.stringify([at.with ? "" : f.file, at.mz, at.q3 ?? null]), kept = opened.get(key);
     const panel = kept && app().panels.includes(kept) ? kept : await trace(f, at);
     if (!panel) return false;
     opened.set(key, panel);
@@ -102,7 +103,7 @@
       if (!Number.isFinite(at.rt)) await G.apexSpectrum(panel, sp);
     }
     await goRt(at.rt, panel);
-    if (panel === kept) G.reveal(panel);
+    G.reveal(panel);
     return true;
   }
 

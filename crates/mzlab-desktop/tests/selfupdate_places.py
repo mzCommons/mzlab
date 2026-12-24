@@ -60,7 +60,7 @@ class Deb(Linux):
 class Portable(Windows):
     """The zip unpacked in a folder, as on a stick: data, copy and new program stay beside the program."""
     platforms = ["windows-x86_64-portable"]
-    cases = ["good", "broken", "alone"]
+    cases = ["good", "broken", "alone", "builds"]
     installs = False
 
     def __init__(self, package: Path, tmp: Path):
@@ -167,6 +167,8 @@ def from_release(app, answers: Path, env: dict, timeout: float) -> list[str]:
         return [f"release: the published version did not take the page of this build: {e2e._read(report)[:600]} {tail[-600:]}"]
     for _ in range(5):
         first = start(app, env)
+        if MAC:
+            app.front()          # the page of a covered window can stand still, and with it the click
         until(lambda: " over " in e2e._read(log) or first.poll() is not None, timeout)
         if " over " in e2e._read(log) or first.poll() is None:
             break

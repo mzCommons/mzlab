@@ -9,6 +9,7 @@ Install at close, with the background download kept:
   dies     as `close`, but the new version is ended before its engine is up: the guard puts the previous version back and starts it
 The page by itself, with no click:
   alone    no file is open: the app relaunches on the new version (needs the focus: on Linux openbox runs)
+  builds   as `alone`, with «Test builds» on and the new version among the builds of main: no release is newer
   held     a file is open: no relaunch in 90 s; the system asks the app to quit, then as `close`; the settings and the files of the last session are still there afterwards
   release  the last PUBLISHED version, with the page of this build in it, takes the new one on a click (needs the owner's key)
 Old and new differ by a mark in the program, so every case knows which of the two is installed. The signature is made with the key of the build
@@ -21,15 +22,14 @@ PATH: the `.AppImage`, `.app.tar.gz` or NSIS `.exe` of a build with `createUpdat
 `.dmg` put mzLab on this computer and take it away: outside CI only with --here.
 Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
+import faulthandler
 import http.server
-import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -37,18 +37,20 @@ import traceback
 from pathlib import Path
 
 VERSION = "99.0.0"
+BUILD = "99.0.1-main.203001020304"   # the number of a build of main (tools/note_app_main.py)
 IDENT = "io.github.freeesta.mzlab"
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 AT_CLOSE = ("close", "dies", "held")                                   # nothing starts the new version: the user does
-KEPT = ("good", "close", "alone", "held", "release")
+KEPT = ("good", "close", "alone", "builds", "held", "release")
 OWNER = "UPDATER_MODE"             # set by desktop.yml: `owner` when the build has the key of the published versions
 MARK = b"mzlab-e2e-mark"          # after the end of the AppImage or of the .exe, where the system does not look
 MARK_FILE = "Contents/Resources/e2e-mark"
 LIMIT = 180                       # src/selfupdate.rs: how long a new version has to confirm
+STUCK = 1200                      # a case that takes longer hangs: the check ends with the line where it waits, before the limit of the step takes the log away too
 
 
-def sign(path: Path, other: bool = False) -> str:
-    """The updater signature of `path` bound to VERSION, made with the build key (the signer reads it from the environment) or, `other`,
+def sign(path: Path, other: bool = False, version: str = VERSION) -> str:
+    """The updater signature of `path` bound to `version`, made with the build key (the signer reads it from the environment) or, `other`,
     with a key made here."""
     env = dict(os.environ)
     if other:
@@ -56,8 +58,14 @@ def sign(path: Path, other: bool = False) -> str:
         subprocess.run(["cargo", "tauri", "signer", "generate", "--ci", "-p", "x", "-w", str(key)], check=True, stdout=subprocess.DEVNULL)
         env.update(TAURI_SIGNING_PRIVATE_KEY=key.read_text(), TAURI_SIGNING_PRIVATE_KEY_PASSWORD="x")
         key.unlink()
-    subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", VERSION, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
+    subprocess.run(["cargo", "tauri", "signer", "sign", "--app-version", version, str(path)], check=True, stdout=subprocess.DEVNULL, env=env)
     return path.with_name(path.name + ".sig").read_text().strip()
+
+
+def unsealed(app: Path) -> str:
+    """Why macOS would call a downloaded copy of this bundle damaged; empty when its signature covers every file."""
+    r = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], capture_output=True, text=True, check=False)
+    return (r.stderr or f"codesign: exit {r.returncode}").strip() if r.returncode else ""
 
 
 def serve(root: Path) -> tuple[http.server.ThreadingHTTPServer, int]:
@@ -82,7 +90,7 @@ def _read(p: Path) -> str:
 
 class Linux:
     platforms = ["linux-x86_64"]
-    cases = ["forged", "good", "broken", "close", "dies", "alone", "held", "release"]
+    cases = ["forged", "good", "broken", "close", "dies", "alone", "builds", "held", "release"]
     released = "appimage"             # the same package in a release (tools/note_release.py)
     installs = False                  # leaves this computer as it was
 
@@ -164,19 +172,16 @@ class Mac(Linux):
         return dict(os.environ, HOME=str(self.home))
 
     def payload(self, pub: Path, broken: bool) -> Path:
-        """The same archive with the mark, or with a program that exits at once."""
+        """The same app with the mark, or with a program that exits at once, signed again as the build signs it."""
         out = pub / "mzlab-new.app.tar.gz"
-        exe = f"{self.unit.name}/Contents/MacOS/{self.program.name}"
-        with tarfile.open(self.package) as src, tarfile.open(out, "w:gz", compresslevel=1) as dst:
-            for m in src.getmembers():
-                data = src.extractfile(m) if m.isfile() else None
-                if broken and m.name.removeprefix("./") == exe:
-                    body = b"#!/bin/sh\nexit 1\n"
-                    m.size, data = len(body), io.BytesIO(body)
-                dst.addfile(m, data)
-            m = tarfile.TarInfo(f"{self.unit.name}/{MARK_FILE}")
-            m.size = len(MARK)
-            dst.addfile(m, io.BytesIO(MARK))
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["tar", "-xzf", str(self.package), "-C", t], check=True)
+            app = Path(t) / self.unit.name
+            (app / MARK_FILE).write_bytes(MARK)
+            if broken:
+                (app / "Contents" / "MacOS" / self.program.name).write_bytes(b"#!/bin/sh\nexit 1\n")
+            subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
+            subprocess.run(["tar", "-czf", str(out), "--options", "compression-level=1", "-C", t, app.name], check=True)
         return out
 
     def new(self) -> bool:
@@ -187,6 +192,20 @@ class Mac(Linux):
 
     def quit(self) -> None:
         subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to quit'], check=True, timeout=60)
+
+    def front(self) -> None:
+        """A program started by another one can stay behind the Finder, and an app that nobody looks at does not relaunch by itself."""
+        def info(*what: str) -> str:
+            return subprocess.run(["lsappinfo", *what], capture_output=True, text=True, check=False, timeout=60).stdout.strip()
+
+        def ahead() -> bool:
+            if not info("find", f"bundleid={IDENT}"):          # not known to the system yet: asked now, it would start a second one
+                return False
+            subprocess.run(["osascript", "-e", f'tell application id "{IDENT}" to activate'], check=False, timeout=60)
+            time.sleep(1)
+            return IDENT in info("info", "-only", "bundleid", info("front"))
+        if not until(ahead, 60):
+            print("the window did not come to the front", file=sys.stderr)
 
 
 class Windows:
@@ -316,6 +335,8 @@ def watched(app, kind: str, log: Path, env: dict, limit: float) -> list[str]:
             fails.append(f"{kind}: the previous version was not put back")
         if rolled.get("version") != VERSION:
             fails.append(f"{kind}: rolled.json {rolled}")
+    if MAC and app.unit.exists() and (why := unsealed(app.unit)):
+        fails.append(f"{kind}: the installed app is not whole for macOS: {why}")
     time.sleep(3)
     if not app.running():
         fails.append(f"{kind}: the app is not running at the end")
@@ -338,7 +359,7 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
     if not until(lambda: len(lines()) >= 1, timeout):
         return [f"{kind}: the app wrote no answer (exit code {first.poll()})"]
     r = json.loads(lines()[0])
-    if r.get("status") != "newer" or r.get("version") != VERSION:
+    if r.get("status") != "newer" or r.get("version") != (BUILD if kind == "builds" else VERSION):
         return [f"{kind}: selfupdate_check answered {r}"]
     if kind in ("forged", "refused"):
         if not until(lambda: len(lines()) >= 2, timeout):
@@ -351,9 +372,11 @@ def drive(app, kind: str, answers: Path, env: dict, timeout: float) -> list[str]
             fails.append(f"{kind}: something changed")
         return fails
     if kind not in AT_CLOSE:
+        if MAC and kind in ("alone", "builds"):
+            app.front()
         fails = watched(app, kind, log, env, timeout + LIMIT + 30)
-        if kind == "alone" and "relaunches by itself" not in _read(log):
-            fails.append("alone: somebody else asked for the install")
+        if kind in ("alone", "builds") and "relaunches by itself" not in _read(log):
+            fails.append(f"{kind}: somebody else asked for the install")
         return fails
     if left:
         until(lambda: '"still open"' in _read(answers) or first.poll() is not None, timeout + 90)          # `held` itself waits 90 s
@@ -432,11 +455,14 @@ def case(host, kind: str, package: Path, timeout: float) -> list[str]:
         pub.mkdir()
         payload = app.payload(pub, kind == "broken")
         srv, port = serve(pub)
-        entry = {"url": f"http://127.0.0.1:{port}/{payload.name}", "signature": sign(payload, kind == "forged")}
-        (pub / "latest.json").write_text(json.dumps({"version": VERSION, "notes": "test", "platforms": {p: entry for p in app.platforms}}))
+        version = BUILD if kind == "builds" else VERSION
+        entry = {"url": f"http://127.0.0.1:{port}/{payload.name}", "signature": sign(payload, kind == "forged", version)}
+        served = {"version": version, "notes": "test", "platforms": {p: entry for p in app.platforms}}
+        (pub / "builds.json").write_text(json.dumps(served | {"version": BUILD}))          # in the other cases the switch is off: nobody may take it
+        (pub / "latest.json").write_text(json.dumps(served if kind != "builds" else served | {"version": "0.0.1"}))
         answers = tmp / "answers.txt"
         env = app.env() | {"MZLAB_SELFUPDATE_TEST_ENDPOINT": f"http://127.0.0.1:{port}/latest.json", "MZLAB_SELFUPDATE_TEST_RUN": str(answers),
-                           "MZLAB_SELFUPDATE_TEST_ACT": {"close": "close", "dies": "close", "alone": "alone", "held": "held"}.get(kind, "install")}
+                           "MZLAB_SELFUPDATE_TEST_ACT": {"close": "close", "dies": "close", "alone": "alone", "builds": "builds", "held": "held"}.get(kind, "install")}
         t0 = time.monotonic()
         try:
             if kind == "release":
@@ -476,10 +502,14 @@ def main() -> int:
             if k == "release" and os.environ.get(OWNER) != "owner":
                 print("release: skipped, the published version only trusts the owner's key", file=sys.stderr)
             elif k in host.cases:
+                print(f"{host.__name__} {k}", file=sys.stderr, flush=True)
+                faulthandler.dump_traceback_later(STUCK, exit=True)
                 try:
                     fails += case(host, k, package, a.timeout)
                 except (OSError, subprocess.SubprocessError, KeyError, ValueError):          # red, but the cases after it still say what they find
                     fails.append(f"{host.__name__} {k}: {traceback.format_exc()}")
+                finally:
+                    faulthandler.cancel_dump_traceback_later()
     if wm:
         wm.terminate()
     for f in fails:

@@ -40,7 +40,7 @@
     "tp.filter": ["Filter products", "search", "Keeps the products that show up in your data."],
     "tp.link": ["Link product spectra", "search", "Attaches the fragment spectra to each product."],
     "tp.network": ["Product network", "search", "Links the products that come from each other, with the evidence for each link."],
-    "tp.pillars": ["Three pillars of the link", "search", "Puts the MS2, the RT shift and the kinetics of each product against the parent, side by side."],
+    "tp.pillars": ["Pillars of the link", "search", "Puts the MS2, the RT shift and the kinetics of each product against the parent, side by side."],
     "tp.position": ["Where it changed", "search", "Proposes which part of the molecule was modified."],
     "structure.render": ["Draw the change", "output", "Draws the parent with the modified position marked."],
     "structure.draw": ["Draw a structure", "input", "Lets you draw the parent compound."],
@@ -60,7 +60,7 @@
     "qc.mass_accuracy": ["Check mass accuracy", "process", "Measures the mass error of each file on known ions and, if you choose a model, corrects the m/z of the feature table."],
     "spectra.ms2": ["Read MS2 spectra", "input", "Reads the MS2 scans of data-dependent runs as spectra."],
     "qc.run_order": ["Check run order", "process", "Counts the QC, blank and standard files of each batch along the injection order and warns about gaps."],
-    "quant.semi_estimate": ["Semi-quantitative estimate", "process", "Estimates the concentration of every feature from the standards you measured, with a 90 % interval; never a calibrated value."],
+    "quant.semi_estimate": ["Semi-quantitative estimate", "process", "Estimates the concentration of every feature from the standards you measured, with a 90 % interval."],
     "export.fbmn_bundle": ["Export for GNPS (FBMN)", "output", "Writes the quantification table, one MS2 spectrum per feature and the ion identity pairs that GNPS feature-based molecular networking takes."],
     "export.annotations": ["Export annotations", "output", "Writes one CSV with the candidates of every identification method for each feature, with the level and the evidence."],
     "report.methods": ["Methods text", "output", "Writes the methods of a run, with every parameter, from its run record."],
@@ -84,10 +84,29 @@
     "tp.review": ["Decide the levels", "search", "Keeps your decision for each row: a level, a note, or not a product."],
     "msn.figure": ["Save graph as figure", "output", "Draws the fragmentation graph as an SVG, an HTML page or a PNG."],
     "meta.compare": ["Compare algorithms", "process", "Runs a step once per variant on the same data and measures how the outputs differ."],
-    "spectra.lookup": ["Find spectra in a library", "search", "Pulls from a library the entries with a given name, accession or precursor m/z."],
+    "spectra.lookup": ["Find library spectra", "search", "Pulls from a library the entries with a given name, accession or precursor m/z."],
     "table.match": ["Match table rows to library", "search", "Compares the fragment spectrum of every table row with a library of known compounds."],
   };
   F.INPUT_NAMES = { raw: "Raw files", mzml: "mzML files", mzidx: "Scan index", spectra: "MS2 spectra", library: "Spectral library", structure: "Parent structure", samples: "Sample list", table: "Feature table" };
+
+  /** what a step can need that no step makes by itself, by F.needKey: in words after «Needs», the title of its card, the files to choose; `made`: the page starts it empty @type {Record<string, {words: string, title?: string, accept?: string, made?: boolean}>} */
+  F.NEEDS = {
+    library: { words: "a spectral library", title: "Spectral library", accept: ".msp,.mgf,.json,.txt" },
+    suspects: { words: "a suspect list", title: "Suspect list", accept: ".mzsus,.csv,.tsv,.txt" },
+    lists: { words: "a regulatory list", title: "Regulatory list", accept: ".mzsus" },
+    snapshots: { words: "the hazard tables", title: "Hazard tables", accept: ".csv" },
+    structure: { words: "the parent molecule", title: "Parent structure" },
+    design: { words: "a design table", title: "Design table", accept: ".csv,.tsv,.txt,.json" },
+    "spectra.insilico.suspects": { words: "candidate structures", title: "Candidate structures", accept: ".csv,.tsv,.txt,.json" },
+    "structure.moiety.candidates": { words: "a list of structures", title: "List of structures", accept: ".csv,.tsv,.txt,.json" },
+    "rt.predict.standards": { words: "the retention times of known compounds", title: "Known retention times", accept: ".csv" },
+    "features.pair.pos": { words: "a table of the positive mode", accept: ".mzfeat" }, "features.pair.neg": { words: "a table of the negative mode", accept: ".mzfeat" },
+    "quant.calibrate.curves": { words: "calibration curves", title: "Calibration curves", accept: ".csv" },
+    "quant.curve.responses": { words: "the peak areas", title: "Peak areas", accept: ".csv" }, "quant.curve.standards": { words: "a table of standards", title: "Standards", accept: ".csv,.json" },
+    "quant.kinetics.areas": { words: "the areas of the targets", title: "Peak areas", accept: ".csv" }, "quant.targets.targets": { words: "a target list", title: "Target list", accept: ".csv,.json" },
+    "quant.semi_estimate.standards": { words: "standards with their concentration", title: "Standards", accept: ".csv" }, "report.methods.run": { words: "the record of a run", title: "Run record", accept: ".json" },
+    "tp.review.decisions": { words: "your decisions", title: "Decisions", made: true },
+  };
 
   /** the base: always present, configurable, never removable. The first entry is also the node that holds the raw files */
   F.BASE = [

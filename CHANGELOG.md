@@ -7,6 +7,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them. The unit-resolution Dig keeps its former areas for now.
+- Flow reports: the blank report no longer stops on a series of 100 files and 1,000 signals. Its memory estimate was about five times too high. A report that cannot run now says why in words. Occurrence and Mixtures have their own tables, with the reason of each sample that does not count, and an injection opens its trace.
 - Waters `.raw` folders exported by UNIFI (Vion) now have their polarity: it is read from the function list when the method text does not give it.
 - Files with small intensity values (weak counts, intensities scaled to 1, values in volts) give the same peaks, areas and features as the same file with large values. Before, traces and areas were rounded to one decimal, the noise was never under one count and the feature table of a unit-resolution file was empty.
 - Agilent 6560 ion-mobility runs reduced with the PNNL PreProcessor now open. They were refused as cut short.
@@ -30,11 +32,15 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - mzML files written by mzLab: a flow in µL/min, a temperature, a percentage and an absorbance in AU now have their unit on the values, so other programs read it. Before, all of them said "number of detector counts". A Waters pump pressure in psi is written in pascal, like the pressures of the other makers. The units shown on the page do not change.
 - Shimadzu `.qgd` files that do not hold the name of their instrument now say what is known, a single or a triple quadrupole GC-MS. Before, a newer single quadrupole could be called GCMS-QP2010, which is the name of its firmware, and a triple quadrupole only "Shimadzu".
 - **Agilent Q-TOF and TOF runs stored as profile** no longer fill the disk. mzLab kept every point of zero intensity, often nine in ten, so a run of 200 MB needed more than 8 GB. It now keeps the signal and the zero on each side of it, as msconvert does. Peaks, areas and ion currents do not change.
+- MCP server: a folder argument that holds a link to a place outside `--root` is refused, and the answer names the link. Before, `file convert`, `llm inspect` and `flow batch` on that folder read the linked files.
+- A text of thousands of letters or open parentheses in the formula and m/z reader (site, app, `ion read`) gets an answer. It stopped the program, and with it the MCP server.
+- CLI: Tab completes the options of every command in bash, zsh and fish, and the zsh script works from the first Tab. Links between folders that go round no longer make `file convert` and `quant targets` read the same files many times. `--` ends the options. `file pack` with nothing to pack, `file list` on a folder it cannot read and an output on a full disk are errors with their own exit code.
 
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
 
 ### Added
+- **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.
 - **Shimadzu LCMS-IT-TOF** `.lcd` files open on the site, in the app and in the CLI: MS and MS2 profiles of both polarities, with precursors, and the UV spectra when the file has them. The m/z come from the tuning stored in the file. MS3 has not been tried on a real file.
 - `table attrib --order evidence` (and `"order"` in the request of the site and of the app): the rows detected in two or more files come first, then the others, the highest first in both. The default order does not change.
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
