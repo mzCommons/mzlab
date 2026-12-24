@@ -14,6 +14,7 @@
   },
   "ECOTOX-REMOVE-1": {
     "branch": "claude/project-thread-iynuc0",
+    "checkout": "92aa442a027347eeba37de007f349181",
     "created": 1798097739,
     "expires": 1798126539,
     "lease": 28800,
