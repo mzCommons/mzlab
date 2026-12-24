@@ -134,6 +134,7 @@
   },
   "TP-TMAX-OVER-HALFLIFE": {
     "branch": "claude/tp-tmax-7763",
+    "checkout": "aea969947a694224ad3153d66af2ca69",
     "created": 1798074927,
     "expires": 1798085727,
     "lease": 10800,
