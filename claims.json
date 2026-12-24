@@ -1,4 +1,17 @@
 {
+  "FLOW-SCHED-LOST2": {
+    "branch": "claude/flow-sched-lost",
+    "created": 1798081521,
+    "expires": 1798088721,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-live.md",
+      "flow/lazy/flow-live.js",
+      "tests_e2e/e2e_flow_lr_template.py"
+    ],
+    "seen": 1798081521
+  },
   "FLOW-WAIT-PROGRESS": {
     "branch": "claude/flow-wait-drawing",
     "created": 1798079847,
