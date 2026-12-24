@@ -127,6 +127,18 @@
     ],
     "seen": 1798103330
   },
+  "REF-TREE-SAMPLE-7908": {
+    "branch": "claude/ref-tree-sample-identity-7908",
+    "created": 1798106618,
+    "expires": 1798121018,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_reference_tree.py",
+      "tools/reference_tree.py"
+    ],
+    "seen": 1798106618
+  },
   "TP-SHAPE": {
     "branch": "claude/flow-tp-shape",
     "checkout": "1f2bd88dcec24043a591097891d28a9a",
