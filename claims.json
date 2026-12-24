@@ -1,1 +1,13 @@
-{}
+{
+  "FLOW-WHILE-OPENING": {
+    "branch": "claude/flow-button-split",
+    "created": 1798090714,
+    "expires": 1798105114,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button.js"
+    ],
+    "seen": 1798090714
+  }
+}
