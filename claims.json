@@ -1,4 +1,19 @@
 {
+  "TP-FUKUI-DOCS": {
+    "branch": "claude/tp-fukui-sites-7765",
+    "created": 1798084827,
+    "expires": 1798099227,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/manual/cli/ref-mol.md",
+      "docs/manual/cli/reference.md"
+    ],
+    "seen": 1798084827
+  },
   "TP-TMAX-OVER-HALFLIFE": {
     "branch": "claude/tp-tmax-7763",
     "checkout": "aea969947a694224ad3153d66af2ca69",
