@@ -12,22 +12,5 @@
       "docs/agenti/mzfeat-tp.md"
     ],
     "seen": 1798113150
-  },
-  "TP-SCHEME-AUTO": {
-    "branch": "claude/tp-scheme-auto-1798109590",
-    "checkout": "f299b744ad7c46f6ae10359b10517b99",
-    "created": 1798112713,
-    "expires": 1798123513,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs",
-      "flow/lazy/flow-button-export.js",
-      "flow/lazy/flow-web-prov.js",
-      "mzlab/web/lang/en/flow-export.js",
-      "tests_e2e/e2e_flow_export.py"
-    ],
-    "seen": 1798112713
   }
 }
