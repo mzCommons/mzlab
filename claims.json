@@ -1,6 +1,7 @@
 {
   "TP-TABLE-LOGP": {
     "branch": "claude/tp-table-logp",
+    "checkout": "3a7e5dbbfd6b466999461336fa352e2c",
     "created": 1798101604,
     "expires": 1798116004,
     "lease": 14400,
