@@ -113,12 +113,14 @@ const expected = async (/** @type {URL} */ u) => {
   if (NEVER.has(p) || p.startsWith("static/librerie/") || p.startsWith("static/vendor/") || u.pathname.includes("/api/")) return undefined;
   return ((await manifestoSw()) || {})[p];
 };
+/** `fetch`, never a 304: on a reload WebKit asks the worker with its own If-None-Match, and the bare 304 has no body to give back. Asked again by address, without that header. */
+const pedir = async (/** @type {Request} */ req, /** @type {RequestInit} */ o) => { const r = await fetch(req, o); return r.status === 304 ? fetch(req.url, { ...o, cache: "reload" }) : r; };
 /** Fetches `req`; `ok` is true when the body is the one the manifest promises (HTTP cache first, then a revalidation). */
 const traer = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, fresh = false, /** @type {AbortSignal | undefined} */ signal = undefined) => {
-  if (!want) return { res: await fetch(req, { ...NC, signal }), ok: false };
-  let res = await fetch(req, fresh ? { ...NC, signal } : { signal });
+  if (!want) return { res: await pedir(req, { ...NC, signal }), ok: false };
+  let res = await pedir(req, fresh ? { ...NC, signal } : { signal });
   if (res.status === 200 && await shaDe(res) === want) return { res, ok: true };
-  res = await fetch(req, { ...NC, signal });
+  res = await pedir(req, { ...NC, signal });
   return { res, ok: res.status === 200 && await shaDe(res) === want };
 };
 /** The modules on their way from the network, by path: two workers of the page ask for the reader of the file at the same moment, and without this each took its own copy. */
