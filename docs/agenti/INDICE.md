@@ -60,6 +60,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | Drawing right-click menu (`#ctx`, `disegno-menu.js`, `menuAdd` registry, touch copy/cut/paste `disegno-appunti.js`, "Information…", outside searches, `selection/1`, `link/1`; CDXML/CDX files: routes, `open/1`, RDKit fixtures) | `docs/agenti/drawing-menu.md` |
 | Disegno: unsaved changes (`disegno-pulito.js`, `confirmDiscard`, `beforeunload`, the «not saved» dialog, Tauri window close) | `docs/agenti/drawing-unsaved.md` |
 | Drawing (Ketcher) | `docs/agenti/drawing.md` |
+| Flow step `annot.hazard` (aquatic hazard record per identity from the campaign snapshots; `flow_hazard.rs`) | `docs/agenti/ecosar.md` |
 | the Italian still left in the repository (counts per area, families to rename in order, what is kept on purpose; `tools/check_english.py`) | `docs/agenti/english-remaining.md` |
 | parameters measured on the data (`mzlab-cli estimate`, `estimate/1`, `estimates.rs`: median over files, `--set` lines with evidence, skipped, left out, choices; `lr_estimate`, `estimate_set`; AU-6 slice 1) | `docs/agenti/estimate.md` |
 | export of all user data: browser storage inventory, ZIP writer (`zip.rs`); chunked exports in OPFS (`dl()`, `export-pezzi.js`, `export-worker.js`, provenance, `export/` cleanup) | `docs/agenti/export-data.md` |
