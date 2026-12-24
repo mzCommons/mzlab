@@ -44,19 +44,6 @@
     ],
     "seen": 1798074476
   },
-  "FLOW-TP-SCORE-FIX": {
-    "branch": "claude/flow-tp-score-1798070000",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798074576,
-    "expires": 1798088976,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "docs/schemi/steps-tabui-1.json"
-    ],
-    "seen": 1798074576
-  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
