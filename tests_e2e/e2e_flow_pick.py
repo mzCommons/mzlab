@@ -95,6 +95,26 @@ try:
             assert pg.evaluate("FLOW.current.problems") == [] and pg.evaluate("FLOW.current.plan.inputs.filter(f => f.type === 'structure').length") == 1
         step("the molecule is set in its card, then the steps that need it can be ticked", molecule)
 
+        def gnps():
+            menu("export"); pick_row(pg, "Export for GNPS (FBMN)").locator("[data-pick]").check(); button().click(); wait_for_js(pg, "FLOW.current.plan.steps.some(s => s.step.startsWith('export.fbmn_bundle@'))")
+            steps_, ids = pg.evaluate("FLOW.current.plan.steps"), pg.evaluate(IDS); at = {s["step"].split("@")[0]: s for s in steps_}
+            csv = at["export.table_csv"]; assert at["spectra.ms2"]["in"]["features"] == csv["id"] + ".report" and csv["in"]["table"] == at["export.fbmn_bundle"]["in"]["table"], steps_
+            assert ids.count("export.table_csv") == 1 and ids.index("export.table_csv") < ids.index("spectra.ms2") < ids.index("export.fbmn_bundle") and pg.evaluate("FLOW.current.problems") == [], ids
+        step("the GNPS export reads spectra that know their row: the MS2 step takes the CSV of the same table", gnps)
+
+        def saved():
+            """A finished step of this browser (an invented one, no engine runs) hands out its files and the note of the engine in its panel, also with Auto-run."""
+            pg.click('.fln:has-text("Export for GNPS")'); assert pg.locator(".fl-made button").count() == 0
+            pg.evaluate("""() => { const id = FLOW.current.plan.steps.find(s => s.step.startsWith('export.fbmn_bundle@')).id, was = FLOW.live.state;
+              window.stateWas = was; FLOW.live.state = () => ({ files: new Map([[id, { id, name: id + '.fbmn.quant.csv', text: 'row ID\\n1\\n' }], ['x', { id: 'x', name: 'other.csv', text: '1' }]]), notes: new Map() });
+              FLOW.liveView.ingest([{ format: 'flowlive/1', kind: 'node', rev: 1e6, instance: id, state: 'done', ms: 5, note: 'An invented note' }]); }""")
+            made = pg.locator(".fl-made"); assert made.locator("button").count() == 1 and "An invented note" in made.inner_text(), made.inner_text()
+            with pg.expect_download() as d: made.locator("button").click()
+            assert d.value.suggested_filename.endswith(".fbmn.quant.csv") and Path(d.value.path()).read_text() == "row ID\n1\n"
+            assert "GNPS (CSV)" in pg.inner_text(".fl-results"), "names of formats and programs keep their capitals"
+            pg.evaluate("() => { FLOW.live.state = window.stateWas; FLOW.liveView.clear(); FLOW.current.undo(); }")
+        step("the panel of a finished step saves the files it wrote and shows its note", saved)
+
         def outside():
             menu("align"); pg.mouse.click(1270, 790); assert pg.locator(".flx-pick").count() == 0
             menu("export"); pg.keyboard.press("ArrowDown"); assert pg.evaluate("document.activeElement.dataset.pick") and pg.evaluate("document.activeElement.closest('.flx-pick').getAttribute('aria-label')") == "Add steps: Export"

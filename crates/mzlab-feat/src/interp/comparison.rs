@@ -25,6 +25,20 @@ pub struct VsParent {
     pub formula_shifted: Vec<f64>,
 }
 
+impl VsParent {
+    /// Every fragment that moved with the change of the molecule. A common neutral loss is one of them: the peak sits at the m/z of the parent's plus the change.
+    pub fn moved(&self) -> Vec<f64> {
+        moved(self.shifted.clone(), &self.losses)
+    }
+}
+
+/// The shifted fragments and the ones of a common neutral loss, m/z ascending.
+pub fn moved(mut shifted: Vec<f64>, losses: &[f64]) -> Vec<f64> {
+    shifted.extend_from_slice(losses);
+    shifted.sort_by(f64::total_cmp);
+    shifted
+}
+
 /// Components of the comparison, then the fragments in common, the shifted ones and the neutral losses.
 pub type Against = (Components, Vec<f64>, Vec<f64>, Vec<f64>);
 

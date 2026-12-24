@@ -74,6 +74,16 @@
     plan.steps.splice(plan.steps.indexOf(inst), 0, made);
     return made.id + ".spectra";
   };
+  /** the GNPS files need spectra that know their row (FEATURE_ID): `spectra.ms2` of the plan reads the CSV of the same table, added when the plan has none; what the user wired stays @param {any} plan @param {any} reg @param {any} inst */
+  const rowsOfMs2 = (plan, reg, inst) => {
+    const at = (/** @type {string} */ port) => String(F.refs(inst, port)[0] || ""), ms2 = F.instanceOf(plan, at("spectra").split(".")[0]), table = at("table");
+    if (!ms2 || baseOf(ms2) !== "spectra.ms2" || F.refs(ms2, "features").length || !table) return;
+    const csv = plan.steps.find((/** @type {any} */ s) => baseOf(s) === "export.table_csv" && F.refs(s, "table")[0] === table) || F.addStep(plan, reg, "export.table_csv");
+    csv.in.table = table;
+    ms2.in.features = csv.id + ".report";
+    // a step stands after the ones it reads
+    if (plan.steps.indexOf(csv) > plan.steps.indexOf(ms2)) { plan.steps.splice(plan.steps.indexOf(csv), 1); plan.steps.splice(plan.steps.indexOf(ms2), 0, csv); }
+  };
   /** the candidate to wire: the step F.SOURCES names first, else the latest @param {any} plan @param {string} key @param {any[]} list */
   const preferred = (plan, key, list) => {
     const from = (/** @type {any} */ c) => { const i = F.instanceOf(plan, c.ref.split(".")[0]); return i ? baseOf(i) : ""; };
@@ -122,6 +132,7 @@
     plan.steps.push(inst);
     F.autoWire(plan, reg, inst, reader, given);
     feedLevel(plan, reg); joinLevel(plan, reg, inst);
+    if (stepId === "export.fbmn_bundle") rowsOfMs2(plan, reg, inst);
     // a node made after the files are open starts with what they say (preset; the polarity and the unit resolution come through F.defaults); the form shows it and changes it
     if (F.inheritPreset) F.inheritPreset(inst, step);
     return inst;
