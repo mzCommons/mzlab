@@ -79,6 +79,20 @@
     ],
     "seen": 1798078354
   },
+  "SW-REVALIDATE-304": {
+    "branch": "claude/sw-304-1798078500",
+    "created": 1798078540,
+    "expires": 1798092940,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/service-worker.md",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_sw_cache_node.py"
+    ],
+    "seen": 1798078540
+  },
   "TP-BASELINE": {
     "branch": "claude/tp-baseline-hazard-7766",
     "checkout": "e084689f87384178972c700c0806f7ac",
