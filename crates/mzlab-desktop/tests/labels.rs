@@ -64,7 +64,7 @@ fn cut_route_equals_the_function() {
 
 #[test]
 fn fragments_route_gives_the_bytes_of_the_fixture() {
-    // the same fixture is checked against the `.wasm` `grafo` in tests/test_feat_grafo_wasm.py: a radical side says `odd`
+    // the same fixture is checked against the `.wasm` `molkit` in tests/test_feat_grafo_wasm.py: a radical side says `odd`
     let fx: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/dati/frag_radicale.json")).unwrap();
     let st = State::new();
@@ -144,7 +144,7 @@ fn analysis_route_equals_the_function() {
 
 #[test]
 fn check_route_gives_the_bytes_of_the_fixture() {
-    // the same fixture is checked against the `.wasm` `grafo` and `mzlab-cli mol check` in tests/test_feat_grafo_wasm.py
+    // the same fixture is checked against the `.wasm` `molkit` and `mzlab-cli mol check` in tests/test_feat_grafo_wasm.py
     let fx: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/dati/check_disegno.json")).unwrap();
     let st = State::new();
@@ -275,7 +275,7 @@ fn descriptors_route_gives_the_bytes_of_the_fixture() {
 
 #[test]
 fn parent_route_gives_the_bytes_of_the_fixture() {
-    // the same fixture is checked against the parentcard `.wasm` and `mzlab-cli mol parent` in tests/test_parent_wasm.py
+    // the same fixture is checked against the molkit `.wasm` and `mzlab-cli mol parent` in tests/test_parent_wasm.py
     let fx: serde_json::Value =
         serde_json::from_str(include_str!("../../../tests/dati/parent_card.json")).unwrap();
     let st = State::new();

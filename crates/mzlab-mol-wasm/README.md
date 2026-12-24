@@ -1,4 +1,6 @@
 # mzlab-mol-wasm
 
-wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record of `mzlab-mol` (linked once): `check` gives `check/1` (`mzlab_feat::chem::check`).
-A `.wasm` of its own (`wasm-feat/molkit/`), loaded by `mzlab/web/disegno-verifica.js` only when the user asks for the check; `mzlab-cli mol check` and the app give the same bytes.
+wasm-bindgen bridge of the functions on a structure (`mzlab_feat::chem`): checks, CIP, descriptors, substructures, export and drawings on the `mol/1` record of
+`mzlab-mol`; labels, analysis, cuts, cleavages and positions of `chem::graph` (`src/graph.rs`); the parent card `parent/1` of the Flow.
+One `.wasm` (`wasm-feat/molkit/`), loaded at the first of them by `mzlab/web/draw-kit.js`, the Flow and mzFinder; `mzlab-cli mol ...` and the app (`feat/grafo`) give the same bytes.
+Area files: `docs/agenti/drawing.md`, `docs/agenti/mzfeat-wasm.md`, `docs/agenti/parent-card.md`.

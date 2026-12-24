@@ -1,13 +1,9 @@
-//! wasm-bindgen bridge of `mzlab_feat::msnfigure`: the figure of a fragmentation graph `msn-graph/1` as SVG or stand-alone HTML, the bytes `flow run` writes for
-//! `msn.figure@1`, and the page of one feature (`feature-card/1`, `mzlab_feat::card`). A `.wasm` of its own, loaded by the pool of the Flow on the first
-//! `msn.figure` job and by the Card button of the Slots tab; errors are JSON `{"error_key", "params"}` strings.
-use mzlab_core::error::Error;
+//! The figure of a fragmentation graph `msn-graph/1` as SVG or stand-alone HTML (`mzlab_feat::msnfigure`), the bytes `flow run` writes for `msn.figure@1`, and
+//! the page of one feature (`feature-card/1`, `mzlab_feat::card`). Loaded by the pool of the Flow on the first `msn.figure` job and by the Card button of the Slots tab.
 use mzlab_core::json::{parse, Value};
 use wasm_bindgen::prelude::*;
 
-fn js_err(e: Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
+use crate::js_err;
 
 /// `msn.figure` in the browser: the figure of `graph` under the step's parameters (a JSON object, defaults merged: `format` svg|html, `view` tree|radial).
 #[wasm_bindgen]
