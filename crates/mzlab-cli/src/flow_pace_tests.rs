@@ -221,3 +221,25 @@ fn mzml_index_and_run_agree_on_the_cause_of_missing_spectra() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn an_mzml_that_grows_while_it_is_indexed_is_said_to_be_still_written() {
+    let dir = folder("pace_grow");
+    let xml = String::from_utf8(crate::tests::mzml(1.0)).unwrap();
+    let at = |k: usize| xml.match_indices("<spectrum ").nth(k).unwrap().0;
+    let (path, idx) = (dir.join("live.mzML"), dir.join("live.mzidx"));
+    let budget = mzlab_core::mzidx::DEFAULT_BUDGET;
+    let build = |step: &mut dyn FnMut(usize, usize)| {
+        crate::flow_pace::build_index_with(&path, "", &idx, budget, step, &None)
+    };
+    std::fs::write(&path, &xml[..at(40)]).unwrap();
+    // the writer adds spectra after the scan table was made: more spectra than counted
+    let error = build(&mut |_, _| std::fs::write(&path, &xml[..at(80)]).unwrap()).unwrap_err();
+    assert_eq!(error.key, "err.file.wiffGrowing", "{error}");
+    let said = error.to_string();
+    assert!(said.contains("live.mzML"), "{said}");
+    assert!(said.contains(&at(80).to_string()), "{said}");
+    // nobody writes it any more: the cut file opens with what it holds
+    assert_eq!(build(&mut |_, _| {}).unwrap().read, 80);
+    let _ = std::fs::remove_dir_all(&dir);
+}

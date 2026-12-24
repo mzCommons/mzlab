@@ -26,6 +26,7 @@ global.window = { ST, CAPACITA, showDirectoryPicker: async () => { throw new Err
 global.I18N = { t: k => k };
 global.CartCarica = { setDir: f => f, note() {} };
 global.sz = n => String(n);
+global.plainName = require(%r).plainName;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileH = (n, ms = 0, log = null) => ({ kind: "file", name: n, getFile: async () => { if (log) log.live++, log.max = Math.max(log.max, log.live); if (ms) await sleep(ms); if (log) log.live--; return { name: n, size: n.length, lastModified: 1 }; } });
 const dirH = (n, kids, gate = null) => ({ kind: "directory", name: n, queryPermission: async () => "granted", async *entries() { if (gate) await gate; for (const k of kids) yield [k.name, k]; } });
@@ -36,7 +37,7 @@ const S = c.state;
 
 def run(code, tmp_path):
     f = tmp_path / "t.cjs"
-    f.write_text(PRELUDE % str(WEB / "cartella-puntata.js") + "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r));process.exit(0)})()")
+    f.write_text(PRELUDE % (str(WEB / "conversione.js"), str(WEB / "cartella-puntata.js")) + "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r));process.exit(0)})()")
     return json.loads(subprocess.run(["node", str(f)], check=True, capture_output=True, encoding="utf-8").stdout)
 
 

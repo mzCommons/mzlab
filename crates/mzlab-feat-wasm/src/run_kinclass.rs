@@ -1,5 +1,4 @@
-//! `table.kinetic_class` in the browser (`.wasm` `flowkinclass`): the `kinetic-class/1` text of `mzlab_feat::flow_kinetic_class`, the function `flow run` calls.
-//! A module of its own: the shape fits and the bootstrap took `flowcompare` +21 % (225,237 to 273,535 B), over the growth rule; loaded only when the step runs.
+//! `table.kinetic_class` in the browser (`.wasm` `flowtab`): the `kinetic-class/1` text of `mzlab_feat::flow_kinetic_class`, the function `flow run` calls.
 
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;

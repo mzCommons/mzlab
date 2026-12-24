@@ -31,7 +31,7 @@ Each row is a file, with its color in the plots. The list has one group per acqu
 
 ## Panels
 
-The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". With high-resolution files the second one is "+ Mass spectrum". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
+The row above the plots opens new panels below the others: "+ Chromatogram", "+ Spectrum", "+ RT-m/z map" and, with MRM files, "+ MRM transitions". High-resolution files also have "Cell" and, with MS2 scans, "MSn tree". "XIC" in the panel bar extracts an ion. "Method" at the right shows the acquisition method. Each panel closes with ×.
 
 - Drag the handle at the left of a panel title onto another panel to put the two side by side. A click on the handle opens a menu, and Alt + arrows move the panel.
 - The panel bar holds smoothing, background correction, integration, Download (image, figure, or data as Excel or CSV) and full screen.
@@ -50,7 +50,7 @@ Flow finds the signals in several files, matches them between the files and, wit
 7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
 8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
 
-"Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. "Main steps" and "All steps" set how much of the chain it shows. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
+"Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. It has a column for each step of the page. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
 
 The [Flow guide](https://github.com/mzCommons/mzlab/blob/main/docs/users/flow-button.md) explains every step, the search for transformation products and its limits.
 

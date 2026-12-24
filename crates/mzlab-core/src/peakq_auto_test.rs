@@ -197,7 +197,7 @@ fn background_offset_by_selection_is_the_sorted_upper_median() {
         });
         let y: Vec<f64> = y.iter().map(|v| v + noise * lcg(&mut s)).collect();
         let nl = crate::peaks::noise_level(&y).max(1e-9);
-        let (b, yc) = crate::peakq_auto::background(&y, nl, f64::INFINITY);
+        let (b, yc) = crate::peakq_auto::background(&y, nl, f64::INFINITY, usize::MAX);
         // the former body: a full `total_cmp` sort of the residuals under 3 noise, then the element at half the length
         let base = crate::signal::asls_baseline(&y, 1e7, 0.01, 10, 160);
         let mut bg: Vec<f64> = y

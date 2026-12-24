@@ -1,8 +1,0 @@
-uscita = "wasm-feat/flowkin"
-pacchetto = "mzlab-flowkin-wasm"
-chiavi = { flowkin = 42 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 163840
-misura = 162254
-nota = "quant.kinetics of the Flow (first-order k per ion and series from the areas of fixed RT windows, with the UV injection check); a module of its own because inside `flowcal` it grew that module +24 % (over the per-PR rule); 155,106 B after wasm-opt by the CI size step (NEW module so no base), cap = the largest 4 KiB step within the measurement + 5 %; formation-decay fit of a product (`products`, `fit_consecutive`) raised it from 155,106 to 162,254 B (+4.61 %), cap 163,840 = the smallest 4 KiB step above the CI measurement"

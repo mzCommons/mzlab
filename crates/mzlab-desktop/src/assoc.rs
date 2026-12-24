@@ -262,7 +262,7 @@ fn write_if_changed(p: &Path, text: &str) -> std::io::Result<()> {
 
 /// Runs a tool of the desktop that refreshes its caches; absent or failing is not an error (the cache is rebuilt at the next login).
 fn refresh(tool: &str, arg: &Path) {
-    let _ = std::process::Command::new(tool).arg(arg).output();
+    let _ = crate::sys_command::system(tool).arg(arg).output();
 }
 
 /// The `.desktop` written for an AppImage, in the folder of the user.

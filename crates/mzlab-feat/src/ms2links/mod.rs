@@ -15,6 +15,7 @@ use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Value};
 
 use crate::ms2own::{row_of_scan, time_of_flight, Near, TOF_PICK};
+use crate::sortc;
 
 /// Q1 isolation at unit resolution: the m/z window of a unit-resolution file when `tol_da` is not set (logged as an automatic choice).
 pub const UNIT_TOL: f64 = 0.5;
@@ -258,12 +259,21 @@ pub(crate) fn same_polarity(table: Option<i8>, scan: i8) -> bool {
     }
 }
 
-/// The row of a scan (`row_of_scan`) among those with m/z within the file window and RT inside the peak or within `rt_window` of its apex.
-fn best_row(rows: &[Row], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
+/// The rows with an m/z, by m/z: a scan looks only at those within its window, so the pass does not grow with scans x rows.
+fn by_mz(rows: &[Row]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..rows.len()).filter(|&k| !rows[k].mz.is_nan()).collect();
+    sortc::by(&mut order, |&a, &b| rows[a].mz.total_cmp(&rows[b].mz));
+    order
+}
+
+/// The row of a scan (`row_of_scan`) among those with m/z within the file window and RT inside the peak or within `rt_window` of its apex; `order` is `by_mz`.
+fn best_row(rows: &[Row], order: &[usize], f: &File, s: &Ms2, rt_window: f64) -> Option<usize> {
     let w = f.window(s.prec);
-    let near: Vec<Near> = (0..rows.len())
-        .filter(|&k| (s.prec - rows[k].mz).abs() <= w)
-        .map(|k| (k, f.row(rows, k)))
+    let from = order.partition_point(|&k| s.prec - rows[k].mz > w);
+    let near: Vec<Near> = order[from..]
+        .iter()
+        .take_while(|&&k| (s.prec - rows[k].mz).abs() <= w)
+        .map(|&k| (k, f.row(rows, k)))
         .filter(|(_, r)| r.reaches(s.rt, rt_window))
         .map(|(row, r)| Near {
             row,
@@ -282,27 +292,38 @@ pub(crate) fn ce_key(ce: Option<f64>) -> Option<i64> {
 
 /// The automatic links: every MS2 scan of the polarity of the table to its best row, grouped by (row, file, CE) in the order of first appearance.
 fn auto_links(rows: &[Row], files: &[File], rt_window: f64, pol: Option<i8>) -> Vec<Link> {
+    let order = by_mz(rows);
     let mut links: Vec<Link> = Vec::new();
+    // the last link of every row and, for every link, the one of its row before it: the links of a scan's row are found without reading them all
+    let (mut last, mut before) = (vec![None; rows.len()], Vec::new());
     for (fi, f) in files.iter().enumerate() {
         for (si, s) in f.scans.iter().enumerate() {
             if !same_polarity(pol, s.polarity) {
                 continue;
             }
-            let Some(row) = best_row(rows, f, s, rt_window) else {
+            let Some(row) = best_row(rows, &order, f, s, rt_window) else {
                 continue;
             };
-            match links
-                .iter_mut()
-                .find(|l| l.row == row && l.file == fi && ce_key(l.ce) == ce_key(s.ce))
-            {
-                Some(l) => l.scans.push(si),
-                None => links.push(Link {
-                    row,
-                    file: fi,
-                    ce: s.ce,
-                    scans: vec![si],
-                    user: false,
-                }),
+            let mut at: Option<usize> = last[row];
+            while let Some(l) = at.filter(|&l| links[l].file == fi) {
+                if ce_key(links[l].ce) == ce_key(s.ce) {
+                    break;
+                }
+                at = before[l];
+            }
+            match at.filter(|&l| links[l].file == fi) {
+                Some(l) => links[l].scans.push(si),
+                None => {
+                    before.push(last[row]);
+                    last[row] = Some(links.len());
+                    links.push(Link {
+                        row,
+                        file: fi,
+                        ce: s.ce,
+                        scans: vec![si],
+                        user: false,
+                    });
+                }
             }
         }
     }
@@ -367,3 +388,7 @@ pub fn link_text(
     };
     Ok(json::text(&run))
 }
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;

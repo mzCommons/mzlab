@@ -1,6 +1,5 @@
-//! The Flow table steps that do not fit the `table` module, in the browser (`.wasm` `flowtab`): `table.drift` (`mzlab_feat::flow_drift::drift_text`), `qc.run_order` (`mzlab_feat::runorder::runorder_text`),
+//! The Flow table steps in the browser (`.wasm` `flowtab`): `table.drift` (`mzlab_feat::flow_drift::drift_text`), `qc.run_order` (`mzlab_feat::runorder::runorder_text`),
 //! `report.methods` (`mzlab_feat::methods::methods_text`), `export.annotations` (`mzlab_feat::flow_export_annot`), `export.fbmn_bundle` (`mzlab_feat::flow_fbmn`), `quant.semi_estimate` (`mzlab_feat::flow_semi`), `chrom.transitions` (`mzlab_feat::transitions`), `features.group` (`mzlab_feat::ionnet`), `features.companions` (`mzlab_feat::companions`), `features.union` (`mzlab_feat::union::series_csv`, the join is in `rotte`) and `table.plausible` (`mzlab_feat::plausible::plausible_text`), the functions `flow run` calls.
-//! Loaded by the page only when one of these steps runs.
 
 use mzlab_feat::flow_ms2::{json_params, manifest_of, Data, Source};
 use wasm_bindgen::prelude::*;

@@ -17,7 +17,7 @@ use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::budget::{Hashing, WriteAt};
 use mzlab_core::error::{Error, Result};
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_tab"))]
 use mzlab_core::idxread::Index;
 use mzlab_core::idxread::ReadAt;
 #[cfg(feature = "proofs")]
@@ -25,7 +25,7 @@ use mzlab_feat::{store::Slice, tp::TpRoles};
 use mzlab_core::json::Out;
 use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 mod blocks_js;
 #[cfg(feature = "finder")]
 pub mod finder;
@@ -65,30 +65,22 @@ mod run_meta_js;
 pub mod spill_js; pub mod series_js;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula"))]
 pub mod run_ms2;
-#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab", feature = "flow_stat"))]
+#[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab"))]
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
-#[cfg(feature = "flow_tab")]
-pub mod run_tab;
-#[cfg(feature = "flow_reports")]
-pub mod run_reports;
-#[cfg(feature = "flow_stat")]
-pub mod run_mrm;
-#[cfg(feature = "flow_stat")]
-pub mod run_stat;
-#[cfg(feature = "flow_compare")]
-pub mod run_compare;
-#[cfg(feature = "flow_kinclass")]
-pub mod run_kinclass;
-#[cfg(feature = "flow_pillars")] pub mod run_pillars;
-#[cfg(feature = "flow_scheme")] pub mod run_scheme;
-#[cfg(feature = "flow_trend")]
-pub mod run_trend;
-#[cfg(feature = "flow_package")] pub mod run_package;
-#[cfg(feature = "flow_methods")] pub mod run_methods;
-#[cfg(feature = "quant_targets")]
-pub mod run_quant;
+#[cfg(feature = "flow_tab")] pub mod run_tab;
+#[cfg(feature = "flow_tab")] pub mod run_reports;
+#[cfg(feature = "flow_tab")] pub mod run_mrm;
+#[cfg(feature = "flow_tab")] pub mod run_stat;
+#[cfg(feature = "flow_tab")] pub mod run_compare;
+#[cfg(feature = "flow_tab")] pub mod run_kinclass;
+#[cfg(feature = "flow_tab")] pub mod run_pillars;
+#[cfg(feature = "flow_tab")] pub mod run_trend;
+#[cfg(feature = "flow_tab")] pub mod run_scheme;
+#[cfg(feature = "flow_tab")] pub mod run_methods;
+#[cfg(feature = "flow_tab")] pub mod run_package;
+#[cfg(feature = "flow_tab")] pub mod run_quant;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-wasm/1";
@@ -148,13 +140,13 @@ impl ReadAt for JsReader {
     }
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// Index `k` of `together` open at the same time (their blocks share one budget, `blocks_js::shape`).
 fn open_in(read: &Function, k: usize, size: f64, together: usize) -> Result<Index<Box<dyn ReadAt>>> {
     Index::open(blocks_of(read, k, size, together), size as u64)
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// The reader of index `k` that `open_in` opens: boxed, the one reader type of every index of this module (`lrscreen::Centroids` is boxed too).
 fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn ReadAt> {
     let r = JsReader {
@@ -164,7 +156,7 @@ fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn R
     Box::new(blocks_js::Blocks::over(r, size as u64, together))
 }
 
-#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "quant_targets"))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 fn open_one(read: &Function, k: usize, size: f64) -> Result<Index<Box<dyn ReadAt>>> {
     open_in(read, k, size, 1)
 }

@@ -1,6 +1,5 @@
-//! `quant.targets` in the browser (`.wasm` `quanttargets`): `mzlab_feat::quant_targets::run` over the `.mzidx` files of OPFS, the function
+//! `quant.targets` in the browser (`.wasm` `flowtab`): `mzlab_feat::quant_targets::run` over the `.mzidx` files of OPFS, the function
 //! `flow run` and `mzlab-cli quant targets` call (one pass per file, in file order), so the table and the log are the same bytes.
-//! A module of its own so that no other module grows: it is loaded only when the step runs (`flow-web-quanttargets.js`).
 
 use js_sys::Function;
 use mzlab_core::error::Error;

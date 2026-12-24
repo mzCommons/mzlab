@@ -3977,6 +3977,7 @@
                   "adduct",
                   "max_steps",
                   "max_per_generation",
+                  "rule_network",
                   "generation_log",
                   "min_mz",
                   "max_suspects",
@@ -4009,6 +4010,11 @@
                     "minimum":0,
                     "default":0,
                     "description":"Most net formulas one generation keeps, the best prediction level first; 0 means no cap"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"A step may use the functional groups an earlier step of the same path made, not only those of the parent: an aldehyde made by one reaction is oxidised by the next. Needs the structure of the parent"
                   },
                   {
                     "type":"boolean",
