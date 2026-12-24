@@ -54,7 +54,6 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | a whole TP study (A direct, class, suspect, union with origin, kinetics) as one plan | `flow recipe tp-study` (`recipes.md`); also the "TP study" template of the Flow tab |
 | hypotheses of the products, up to 3 generations, your own rule file | Flow step `tp.generate` (as a table: `tp.suspects`; `--set g.max_steps=3`, `rules` port, `max_per_generation`, `generation_log`; `mzfeat-tp.md`) |
 | BioTransformer: input file of the parent, its output as hypotheses with provenance | `mol biot SPEC`, `mol biot OUT.csv`, then `tp.generate` `imported` input (`biotransformer.md`) |
-| ECOSAR: input list of the structures, its results as `_pred` table columns | `mol ecosar T.csv`, `mol ecosar --read R.csv --table T.csv` (`ecosar.md`) |
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |

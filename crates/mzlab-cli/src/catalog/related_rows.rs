@@ -117,8 +117,6 @@ pub(crate) static RELATED: &[Rel] = &[
     r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
-    r("mol ecosar", "ecosar ecotoxicity toxicity aquatic fish daphnid algae lc50 ec50 chv predicted prediction qsar column table input list result file csv import export hazard", &["mol parent", "table row", "mol biot"])
-        .ex("mzlab-cli mol ecosar features.csv --out ecosar_in.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
     r("flow verify", "provenance check fingerprints reproducible digest identical runs replay a run again same outputs", &["flow record", "flow command"]),
     r("flow bp4nta", "bp4nta study reporting tool srt nta reporting sheet checklist journal methods paper supporting information pfas confidence level charbonnet schymanski scale", &["flow record", "table pfas"]),

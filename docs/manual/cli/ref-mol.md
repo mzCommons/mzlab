@@ -258,31 +258,6 @@ Output: JSON, schema `selection/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
-## `mol ecosar`
-
-ECOSAR input, results.
-
-```
-mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
-```
-
-| Argument | Kind | Required |
-|---|---|---|
-| `STRUCTURES.csv` | path | yes |
-
-| Flag | Type | Meaning |
-|---|---|---|
-| `--read` | string | result file |
-| `--table` | string | feature table |
-| `--out` | path | output file |
-| `--id` | string | step or channel id |
-
-Output: Text. With `--json`: JSON.
-
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
-
-See also: [`mol parent`](#mol-parent), `table row`, [`mol biot`](#mol-biot).
-
 ## `mol link`
 
 Database URLs.
