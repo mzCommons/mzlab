@@ -1,6 +1,7 @@
 {
   "FLOW-INDEX-LIST-VANISHED": {
     "branch": "claude/flow-list-index-vanished",
+    "checkout": "7c21ae50d70c46c083a205d8ead71551",
     "created": 1798109377,
     "expires": 1798116577,
     "lease": 7200,
