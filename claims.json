@@ -1,4 +1,16 @@
 {
+  "APP-UPDATE-BUILDS": {
+    "branch": "claude/app-selfupdate-watchdog",
+    "created": 1798075862,
+    "expires": 1798104662,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_selfupdate.py",
+      "crates/mzlab-desktop/tests/selfupdate_places.py"
+    ],
+    "seen": 1798075862
+  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
