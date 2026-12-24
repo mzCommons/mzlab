@@ -41,6 +41,22 @@ fn read(data: &mut dyn ReadAt, da: u64, n: u64) -> Result<Vec<u8>> {
     Ok(b)
 }
 
+/// The first `<` or NUL of `b`, eight bytes at a time: almost all the file is base64, which has neither.
+fn mark(b: &[u8]) -> Option<usize> {
+    const ONES: u64 = u64::MAX / 255;
+    let nul = |x: u64| x.wrapping_sub(ONES) & !x & (ONES << 7);
+    let mut i = 0;
+    for c in b.chunks_exact(8) {
+        let x = <[u8; 8]>::try_from(c).map_or(0, u64::from_ne_bytes);
+        if nul(x) | nul(x ^ (ONES * u64::from(b'<'))) != 0 {
+            break;
+        }
+        i += 8;
+    }
+    let p = b[i..].iter().position(|&c| c == b'<' || c == 0)?;
+    Some(i + p)
+}
+
 /// The tag that starts at `b[0]` (`b[0] == b'<'`): 1 a `<scan `, 2 a `</scan>`, 3 a `</msRun>`, 4 a `</peaks>`, 0 anything else.
 fn tag(b: &[u8]) -> u8 {
     let blank = |c: Option<&u8>| matches!(c, Some(b' ' | b'\t' | b'\r' | b'\n' | b'>' | b'/'));
@@ -111,7 +127,7 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
                 };
                 (until, i) = (None, i + p + 3);
             }
-            let Some(p) = buf[i..].iter().position(|&c| c == b'<' || c == 0) else {
+            let Some(p) = mark(&buf[i..]) else {
                 break;
             };
             let at = i + p;
@@ -170,4 +186,19 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
         rows: righe,
         indexed: indicizzate,
     })
+}
+
+#[test]
+fn a_mark_is_the_first_tag_or_nul_wherever_it_lies() {
+    // `;` and `=` differ from `<` by one, 0x01 and 0x80 are the bytes a borrow could confuse
+    let mut b: Vec<u8> = b";=\x01\x80\xbcA/+".repeat(5);
+    assert_eq!(mark(&b), None);
+    for k in 0..b.len() {
+        for c in [b'<', 0] {
+            let was = std::mem::replace(&mut b[k], c);
+            assert_eq!(mark(&b), Some(k));
+            assert_eq!(mark(&b[..k]), None);
+            b[k] = was;
+        }
+    }
 }
