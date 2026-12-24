@@ -138,16 +138,30 @@
     return fits;
   }
 
+  /** The box of the forms of a panel. An edit counts at its `change`, not at every key: until then the field is marked and `forms` leaves it alone.
+   * @param {any} view */
+  function formBox(view) {
+    const box = node("div");
+    box.className = "flow-forms";
+    box.addEventListener("input", (/** @type {any} */ e) => { e.stopPropagation(); e.target.dataset.typed = "1"; });
+    box.addEventListener("change", (/** @type {any} */ e) => { delete e.target.dataset.typed; view.late = null; });      // the edit asks for new forms
+    box.addEventListener("focusout", (/** @type {any} */ e) => { delete e.target.dataset.typed; const draw = view.late; view.late = null; if (draw) setTimeout(draw); });
+    return box;
+  }
+
   /** The forms of the plan in their panels. The first group that has a step shows it; an edit goes to every group.
    * @param {any} F @param {any[]} steps the registry @param {any} view @param {any[]} plans @param {Map<string, string>} sets @param {() => void} changed */
   function forms(F, steps, view, plans, sets, changed) {
+    // a field taken away with text in it gives no `change` in Firefox and Safari, and the text is lost: the new forms wait until the field is left
+    view.late = null;
+    if (view.box.contains(document.activeElement) && document.activeElement?.matches("[data-typed]")) { view.late = () => forms(F, steps, view, plans, sets, changed); return; }
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
     const open = new Set(["find", "align", "identify"].filter(id => view.panel(id).querySelector(".flow-rest[open]")));
     const hosts = Object.fromEntries(["find", "align", "identify"].map(id => {
       let host = view.panel(id).querySelector(".flow-forms");
-      if (!host) { host = node("div"); host.className = "flow-forms"; view.panel(id).append(host); }
+      if (!host) { host = formBox(view); view.panel(id).append(host); }
       host.replaceChildren();
       if (plans.length > 1) host.append(node("p", I18N.t("flow.step.groups", { n: plans.length })));
       return [id, host];

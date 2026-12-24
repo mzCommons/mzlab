@@ -49,7 +49,8 @@
       const s = document.createElement("script");
       s.onload = () => { s.remove(); res(); };
       s.onerror = () => { s.remove(); if (!again) runScript(name, 1).then(res, rej); else rej(new Error("script " + name)); };
-      s.src = DIR + name; document.head.appendChild(s);
+      // WebKit answers every later request of an address whose preload failed with that failure, until the page is reloaded: the second try has its own address
+      s.src = DIR + name + (again ? "?again" : ""); document.head.appendChild(s);
     });
   }
   /** runs the names one after the other (each tag goes in when the previous one has run; their downloads are already started), a given promise in place of a name already running

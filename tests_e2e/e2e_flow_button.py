@@ -287,6 +287,22 @@ def check_steps(pg, modal, width):
     modal.get_by_text("Reset", exact=True).click()
     expect(tab(modal, "Find signals")).to_contain_text("Automatic")
     assert pg.evaluate("window.asked.sets") == []
+    # A new plan that comes between two keys leaves the field and its text alone, and a value counts when it is whole.
+    field.fill("")
+    field.press_sequentially("1")
+    pg.evaluate("window.asked = null")
+    modal.locator("textarea").dispatch_event("input")
+    pg.wait_for_function("window.asked")
+    expect(modal.get_by_role("button", name="Start")).to_be_enabled()
+    assert pg.evaluate("window.asked.sets") == []
+    expect(field).to_be_focused()
+    pg.keyboard.type("2")
+    expect(field).to_have_value("12")
+    field.press("Tab")
+    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    assert pg.evaluate("window.asked.sets") == ["det.floor=12"]
+    modal.get_by_text("Reset", exact=True).click()
+    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
     tab(modal, "Files").click()
 
 
@@ -329,14 +345,13 @@ def check_full_disk(pg, modal, start, desktop):
 
 
 def check_run(pg, page, modal, start, desktop):
-    tab(modal, "Find signals").click()
-    modal.get_by_label("Noise floor").fill("7")
-    modal.get_by_label("Noise floor").press("Tab")
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
     modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
-    start.click()
+    tab(modal, "Find signals").click()
+    modal.get_by_label("Noise floor").fill("7")
+    start.click()                     # the value just typed is in the run, and one press is enough
     running = pg.locator("#flow-running")
     expect(running).to_contain_text("features.detect")
     # One bar, in the page: Cancel has the focus and no code of the engine shows.
