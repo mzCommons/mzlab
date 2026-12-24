@@ -43,9 +43,9 @@ pub fn decoders_for(threads: usize) -> usize {
 }
 
 /// True for the formats whose reader gives the same scan whatever it decoded before (no state a scan changes but the damaged ones, which
-/// `losses` shows): the Thermo `.raw`. Others (a `.wiff` watches its scans) keep the serial build.
+/// `losses` shows): the Thermo `.raw` and the Agilent `.d`. Others (a `.wiff` watches its scans) keep the serial build.
 pub fn decodes_alone(f: Format) -> bool {
-    matches!(f, Format::ThermoRaw)
+    matches!(f, Format::ThermoRaw | Format::AgilentD)
 }
 
 /// Per-worker centroid estimation can retain many full profile spectra beyond
