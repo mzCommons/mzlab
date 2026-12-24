@@ -38,6 +38,7 @@ from pathlib import Path
 
 import librerie_ei as ei
 import librerie_extra as extra
+import librerie_gnps as deposited
 import librerie_recupero as recovery
 import librerie_trasporto as wire
 import library_smiles_keys as smiles_keys
@@ -56,7 +57,7 @@ RECORD_URL = "https://massbank.eu/MassBank/RecordDisplay?id="
 KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA", DLDE)
 PIECE = 4 * 1024 * 1024
 PACKAGE_IDS = ("mzlab-pos", "mzlab-neg")
-OPTIONAL_IDS = ("mzlab-ei", "mzlab-mona")                         # GC-EI: built only when the sources hold free records
+OPTIONAL_IDS = ("mzlab-ei", "mzlab-mona", *deposited.IDS)          # built only when their sources hold free records; never in a default pick
 GNPS_TOP_PEAKS = 30                                  # GNPS spectra carry many noise peaks (median 26 against 9 in MassBank): the 30 highest keep the best match and the top-1
 CATALOG_FORMAT = "libraries/2"
 CATALOG_SOURCES = ROOT / "tools" / "librerie_catalogo.json"
@@ -284,21 +285,22 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
     attribution = " ".join(p["attribution"] for p in parts)
     sources = ", ".join(f"{p['source']} ({p['kept']})" for p in parts)
     only_msn = lib_id.startswith("msnlib-")
-    terms = "CC-BY-4.0" if only_msn else "CC-BY-SA-4.0"
-    note = " Each record retains its accession and licence. " if only_msn else " The package as a whole is used under CC BY-SA 4.0. Records retain their accessions (MassBank: MSBNK-…, GNPS: CCMSLIB…) and licences. "
+    only_gnps = lib_id in deposited.IDS
+    terms = "CC-BY-4.0" if only_msn else "CC0-1.0" if only_gnps else "CC-BY-SA-4.0"
+    note = " Each record retains its accession and licence. " if only_msn or only_gnps else " The package as a whole is used under CC BY-SA 4.0. Records retain their accessions (MassBank: MSBNK-…, GNPS: CCMSLIB…) and licences. "
     if profile:
         note += "Replicates retained without a peak cap."
     else:
         note += "repeats of one compound and spectrum were left out" + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else ".")
     extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, terms, h["spectra"], attribution + note)
     return {"id": lib_id, "name": name, "version": version, "source": ", ".join(p["source"] for p in parts), "source_url": "https://github.com/mzCommons/mzlab",
-            "license": terms if only_msn else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
+            "license": terms if only_msn or only_gnps else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
             "repeats_left_out": rep["merged"], "replicates": "kept" if profile else "merged",
             # a GC-EI spectrum has no collision energy; `energies` is absent in the report of another builder
             **({"energies": rep["energies"]} if "energies" in rep and lib_id != "mzlab-ei" else {}),
-            **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            **({"optional": True} if profile or lib_id in OPTIONAL_IDS else {}), **({"caution": "wrong_names"} if only_gnps else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -481,6 +483,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
             for f in (slim, full):
                 f.unlink()
+        deposited.build(extra_cache, None if extra_sources is None else extra_sources.get("gnps_deposited", []), make_key, builder, completer, work, version, out_dir, transport, libs)
         sources = load_sources()
         wire.expanded_sources(sources, libs)
         bad = check_sources(sources)

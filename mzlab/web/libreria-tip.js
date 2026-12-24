@@ -23,6 +23,12 @@ export function contentText(/** @type {any} */ p) {
   return out.join(", ");
 }
 
+/** The badge of a package with which more of the best candidates are wrong (`caution` of the catalogue): before the download and as long as it is installed. */
+export function cautionBadge(/** @type {any} */ p) {
+  const I = /** @type {any} */ (globalThis).I18N;
+  return p?.caution === "wrong_names" ? ` <span class="sbadge st-warn" title="${I.t("lib.caution.tip")}">${I.t("lib.caution")}</span>` : "";
+}
+
 const bound = new WeakSet();
 /** Listens once on the dialog: its rows are drawn again at every refresh. */
 export function bindTips(/** @type {HTMLElement} */ d) {
