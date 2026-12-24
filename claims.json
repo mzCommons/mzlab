@@ -1,34 +1,4 @@
 {
-  "OPEN-FORMATS-FAST": {
-    "branch": "claude/open-formats-1798082311",
-    "checkout": "be28fc2a7d574f8d9b4feab08d4dd1d2",
-    "created": 1798087778,
-    "expires": 1798098578,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/lccal.rs",
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/lcms_tests.rs",
-      "crates/mzlab-core/src/agilent/lcprofile.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent/reader_index.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/mzidx_par.rs",
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-core/src/signal_runs.rs",
-      "crates/mzlab-core/tests/mzidx_par.rs",
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori/src/bruker/tdf.rs",
-      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
-      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/tests/known_sha1.rs",
-      "docs/agenti/measurements-speed.md"
-    ],
-    "seen": 1798087778
-  },
   "PAGE-ONE-VERSION": {
     "branch": "claude/page-one-version",
     "checkout": "b39db794205e405e8d021b4a8b43b2aa",
