@@ -1,6 +1,7 @@
 {
   "AREA-MANY-PEAKS-FREEZE": {
     "branch": "claude/many-peaks-page-1798095718",
+    "checkout": "8d24111d7f7d452cb72a375bcc6a40d8",
     "created": 1798095816,
     "expires": 1798113816,
     "lease": 18000,
