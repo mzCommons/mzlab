@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "methods-sheets/1",
+  "title": "methods-sheets/1: the methods of a finished run as tables",
+  "description": "The answer of `mzlab-cli flow report RUNDIR --tables`, of `flow_methods_tables` of the `flowmethods` .wasm and of the app route `flow/methods?op=tables`: the seven sheets of the workbook of `--sheet`, cell by cell. Code: crates/mzlab-feat/src/methods/sheets.rs, docs/agenti/methods-sheet.md.",
+  "type": "object",
+  "required": ["schema", "sheets"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "methods-sheets/1"},
+    "sheets": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["name", "rows"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"enum": ["Parameters", "Files", "Libraries", "Versions", "Steps", "Levels", "References"]},
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "description": "the first row is the header",
+            "items": {"type": "array", "items": {"type": ["string", "number", "null"]}}
+          }
+        }
+      }
+    }
+  }
+}

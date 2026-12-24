@@ -86,6 +86,12 @@ fn a_name_of_the_catalogue_gets_the_hr_chain_that_passes_the_check() {
     assert_eq!((t.status, t.adduct.as_str()), ("planned", "[M+H]+"));
     // C2H6O = 46.041865; plus a proton
     assert!((t.expected_mz.unwrap() - 47.049141).abs() < 1e-5);
+    // the areas of the products come from a high-resolution window, not from the half dalton of a unit one
+    for id in ["tpu", "tpq"] {
+        let s = g.plan.steps.iter().find(|s| s.id == id).unwrap();
+        let da = s.params.iter().find(|(k, _)| k == "da").map(|(_, v)| v);
+        assert_eq!(da.and_then(|v| v.f64()), Some(0.01), "{id}");
+    }
     let text = plan_json(&g.plan);
     assert!(
         text.contains("\"max_per_generation\":100") && text.contains("\"generation_log\":true")

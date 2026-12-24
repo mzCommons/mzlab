@@ -51,6 +51,7 @@ pub fn tp_dig_inputs(
             smiles: &file.smiles,
             structure,
             rt: file.rt,
+            profile: &file.profile,
         };
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;
         let mut recipe = match indexes.first_mut() {

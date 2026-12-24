@@ -55,6 +55,7 @@ pub fn tp_generate(
             rules,
             &formula,
             structure,
+            Some(p.profile.as_str()).filter(|x| !x.is_empty()),
             &hypo_params(&|n| set.get(n).cloned()),
             &list,
             &isotopes.iter().map(|s| s.as_bytes()).collect::<Vec<_>>(),
@@ -154,6 +155,7 @@ pub fn tp_link_evidence(
             smiles: &file.smiles,
             structure,
             rt: file.rt,
+            profile: &file.profile,
         };
         let roles = TpRoles::for_table(samples, table)?;
         let mut indexes = crate::open_all(&index_read, &index_sizes)?;

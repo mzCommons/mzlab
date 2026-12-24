@@ -176,3 +176,32 @@ fn a_record_of_another_kind_is_refused() {
     let err = methods_sheets(b"{\"schema\":\"prov/1\"}", None, None).unwrap_err();
     assert_eq!(err.key, "err.run_report.prov");
 }
+
+#[test]
+fn the_json_has_the_cells_of_the_workbook() {
+    let text = methods_tables(
+        RUN.as_bytes(),
+        Some(SAMPLES.as_bytes()),
+        Some(REGISTRY.as_bytes()),
+    )
+    .unwrap();
+    let doc = parse(text.as_bytes()).unwrap();
+    assert_eq!(field(&doc, "schema"), "methods-sheets/1");
+    let got = doc.get("sheets").unwrap().arr();
+    let want = sheets();
+    assert_eq!(got.len(), want.len());
+    for (g, w) in got.iter().zip(&want) {
+        assert_eq!(field(g, "name"), w.name);
+        let rows = g.get("rows").unwrap().arr();
+        assert_eq!(rows.len(), w.rows.len());
+        for (a, b) in rows.iter().zip(&w.rows) {
+            let cells: Vec<String> = a.arr().iter().map(|v| as_text(&cell(Some(v)))).collect();
+            assert_eq!(cells, b.iter().map(as_text).collect::<Vec<_>>());
+        }
+    }
+    assert!(
+        text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#),
+        "{text}"
+    );
+    assert!(methods_tables(b"{}", None, None).is_err());
+}

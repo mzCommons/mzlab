@@ -1,0 +1,9 @@
+{"schema":"sites/1","parent":"CCc1ccc(O)cc1","rows":[
+{"id":1,"recomputed":false,"site":{"transform":"+O","confidence":"region","classes":[
+{"id":0,"kind":"aromatic_oh","status":"supported","atoms":[0,1],"group":"ring A","n_support":4,"n_against":0,"support":0.82},
+{"id":1,"kind":"aliphatic_oh","status":"undistinguished","atoms":[4,5],"group":"chain A","n_support":1,"n_against":0,"support":0.18}]}},
+{"id":2,"recomputed":false,"site":{"transform":"+Cl-H","confidence":"uncertain","classes":[
+{"id":0,"kind":"aromatic_cl","status":"supported","atoms":[2,3],"group":"ring A","n_support":2,"n_against":0,"support":1.0}]}},
+{"id":3,"recomputed":false,"site":{"transform":"-CH2","confidence":"region","classes":[
+{"id":0,"kind":"dealkylation","status":"supported","atoms":[4],"group":"chain A","n_support":2,"n_against":0,"support":1.0}]}},
+{"id":4,"recomputed":false,"site":null}]}

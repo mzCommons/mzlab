@@ -1,5 +1,6 @@
 //! The parent file of a Flow plan (`tp.link`, `tp.position`, `tp.dig_lr`, `structure.render`, `structure.reactivity`): a JSON or one line with a formula
-//! or a SMILES, read into the neutral formula, the SMILES, its structure graph, the retention time and the adduct. Shared by the CLI and the `.wasm` modules.
+//! or a SMILES, read into the neutral formula, the SMILES, its structure graph, the retention time, the adduct and the set of reactions to use.
+//! Shared by the CLI and the `.wasm` modules.
 
 use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
@@ -16,6 +17,8 @@ pub struct Parent {
     pub rt: Option<f64>,
     /// The adduct of the parent ion when the file says it (`[M-H]-`): its sign is the polarity of the products; `[M+H]+` otherwise.
     pub adduct: String,
+    /// The set of reactions of the rule file the plan asks for (`metabolism_I_II`), empty for the one the rules call their own.
+    pub profile: String,
 }
 
 /// What the parent file writes, before any structure graph: the JSON when it is one, the formula, the SMILES and the retention time. The file is a JSON
@@ -87,11 +90,18 @@ pub fn parent_of(bytes: &[u8]) -> Result<Parent> {
         .filter(|a| elements::ion_mz(0.0, a).is_some())
         .unwrap_or_else(|| "[M+H]+".into());
     let adduct = crate::parent_formula::adduct_of_smiles(&smiles, &adduct).to_string();
+    let profile = json
+        .as_ref()
+        .and_then(|v| v.get("profile").and_then(Value::str))
+        .unwrap_or("")
+        .trim()
+        .to_string();
     Ok(Parent {
         formula,
         smiles,
         structure,
         rt,
         adduct,
+        profile,
     })
 }

@@ -67,7 +67,9 @@ try:
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
-            q.evaluate("() => { document.querySelector('#flow-start').click(); document.querySelector('#flow-advanced').click(); }")      # the page has no plan yet
+            q.evaluate("() => { UPBUSY++; document.querySelector('#flow-start').click(); document.querySelector('#flow-advanced').click(); }")      # a file is still opening: the page has no plan yet
+            q.wait_for_function("!!window.FLOW?.current?.refresh"); assert q.locator("#flow-review").count() == 0, "the settings did not wait for the files"
+            q.evaluate("UPBUSY--")      # no event tells that a loading ended: the page goes on by itself under Advanced
             q.wait_for_function("ids => FLOW.current && JSON.stringify(FLOW.current.plan.steps.map(s => s.id)) === JSON.stringify(ids)", arg=page_plan)
             expect(q.locator("#flow-review")).to_contain_text("The settings of early.json are in the steps below.")      # opened before its files
             # a DDA file is open as two parts, and it is one sample

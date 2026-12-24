@@ -14,6 +14,7 @@ fn parent() -> LinkParent<'static> {
         smiles: "",
         structure: "",
         rt: None,
+        profile: "",
     }
 }
 
@@ -21,7 +22,7 @@ fn registry(tune: &dyn Fn(&mut HypoParams)) -> String {
     let mut hp = base_params(&Recipe::default());
     tune(&mut hp);
     let list = biot::read_csv(CSV).unwrap();
-    generate_text(RULES, PARENT, "", &hp, &[list], &[]).unwrap()
+    generate_text(RULES, PARENT, "", None, &hp, &[list], &[]).unwrap()
 }
 
 #[test]
@@ -56,7 +57,7 @@ fn a_registry_with_the_imported_list_is_read_back_with_its_compounds() {
 fn a_registry_without_a_list_keeps_no_imported_compound() {
     let mut hp = base_params(&Recipe::default());
     hp.max_steps = 2;
-    let text = generate_text(RULES, PARENT, "", &hp, &[], &[]).unwrap();
+    let text = generate_text(RULES, PARENT, "", None, &hp, &[], &[]).unwrap();
     let (_, imported) = registry_params(RULES, &parent(), &text, &Recipe::default()).unwrap();
     assert!(imported.is_empty());
 }
@@ -93,7 +94,7 @@ fn the_imported_block_is_taken_as_written() {
     assert!(block.ends_with("]}"), "{block}");
     assert_eq!(
         imported_block(
-            &generate_text(RULES, PARENT, "", &HypoParams::default(), &[], &[]).unwrap()
+            &generate_text(RULES, PARENT, "", None, &HypoParams::default(), &[], &[]).unwrap()
         ),
         None
     );
@@ -105,7 +106,7 @@ fn the_link_reads_the_adduct_from_the_registry_and_looks_for_the_parent_as_that_
         adduct: known_adduct("[M+Na]+"),
         ..base_params(&Recipe::default())
     };
-    let text = generate_text(RULES, PARENT, "", &hp, &[], &[]).unwrap();
+    let text = generate_text(RULES, PARENT, "", None, &hp, &[], &[]).unwrap();
     assert!(text.contains("\"adduct\":\"[M+Na]+\"") && !text.contains("[M+H]+"));
     let (read, _) = registry_params(RULES, &parent(), &text, &Recipe::default()).unwrap();
     assert_eq!(read.adduct, Some("[M+Na]+"));
@@ -117,7 +118,7 @@ fn the_link_reads_the_adduct_from_the_registry_and_looks_for_the_parent_as_that_
 fn an_adduct_left_on_auto_gives_the_registry_of_the_polarity() {
     let of = |name: Option<&str>| {
         let hp = hypo_params(&|n| (n == "adduct").then(|| name.map(|a| Value::Str(a.into())))?);
-        generate_text(RULES, PARENT, "", &hp, &[], &[]).unwrap()
+        generate_text(RULES, PARENT, "", None, &hp, &[], &[]).unwrap()
     };
     assert_eq!(of(Some("auto")), of(None));
     assert_eq!(of(Some("[M+H]+")), of(None));
