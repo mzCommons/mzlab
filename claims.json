@@ -1,18 +1,4 @@
 {
-  "APP-LINUX-DOWNLOADS": {
-    "branch": "claude/app-linux-downloads",
-    "checkout": "38b2776e4edc4fb38dc7e3d24ac51d54",
-    "created": 1798118107,
-    "expires": 1798146907,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/export_saved.rs",
-      "crates/mzlab-desktop/src/export_saved_app.rs",
-      "crates/mzlab-desktop/src/export_saved_tests.rs"
-    ],
-    "seen": 1798118107
-  },
   "APP-WIN-CONSOLE-FLASH": {
     "branch": "claude/app-win-console",
     "checkout": "de3aca9484d44f4ab0dd3303ba679394",
