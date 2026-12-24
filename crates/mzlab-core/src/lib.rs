@@ -306,6 +306,7 @@ pub mod cmdfuzzy;
 pub mod search_box;
 pub mod textread;
 pub mod jsonround;
+pub mod smallint;
 pub mod channels;
 pub mod channels_uv;
 pub mod routes;
