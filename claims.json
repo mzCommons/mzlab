@@ -85,5 +85,21 @@
       "tools/moduli/lettori-shimadzu.toml"
     ],
     "seen": 1798155814
+  },
+  "TP-FORMULA-GROUP": {
+    "branch": "claude/flow-tp-group",
+    "created": 1798156209,
+    "expires": 1798170609,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp/table_groups.rs",
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tptab-1.json"
+    ],
+    "seen": 1798156209
   }
 }
