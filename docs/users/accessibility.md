@@ -1,6 +1,6 @@
 # Accessibility
 
-mzLab aims at WCAG 2.2 level AA for Data and Drawing. Not everything is guaranteed: the chemical editor (Ketcher) is a third-party component with its own limits.
+mzLab aims at WCAG 2.2 level AA for Data and Drawing. The inside of the chemical editor (Ketcher, a third-party component) has not been checked yet.
 
 ## What is provided
 - Keyboard: the controls can be reached by keyboard; buttons have names for screen readers (`aria-label`). In charts, zoom and pan also work without dragging (buttons and shortcuts; Backspace returns to the full view).
@@ -16,4 +16,4 @@ Automated checks (axe) on the charts, the high-resolution bench, Drawing and the
 Known gaps: there is no automated check yet inside the Ketcher editor or in the desktop app (the same web page in a native shell).
 
 ## If you find a barrier
-Report it with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose): describe the browser, the device and the assistive tool you use. Best-effort support, no guaranteed response time. If you cannot use part of the program during a lesson, ask your teacher for an alternative.
+Report it with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose): describe the browser, the device and the assistive tool you use. If you cannot use part of the program during a lesson, ask your teacher for an alternative.

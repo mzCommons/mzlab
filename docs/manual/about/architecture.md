@@ -1,8 +1,8 @@
 # How mzLab is built
 
-mzLab is one engine with three faces.
+mzLab is one engine used by three programs.
 
-| Face | What it is | Where the engine runs |
+| Program | What it is | Where the engine runs |
 |---|---|---|
 | Site | plain HTML and JavaScript, no server | in your browser, as WebAssembly in background workers |
 | Desktop app | the same page in a window | natively, with memory-mapped files and threads |
@@ -10,7 +10,7 @@ mzLab is one engine with three faces.
 
 ## One engine, same results
 
-All calculation is written in Rust: file readers, chromatograms, peak detection, isotope patterns, feature tables, mzML writing. The page only draws and asks. Because the three faces run the same code, a number computed in the site and the same number computed by `mzlab-cli` agree. The project tests this: every function has a test that compares the output of the browser build and of the native build byte for byte, and a function that exists in only one face is considered unfinished.
+All calculation is written in Rust: file readers, chromatograms, peak detection, isotope patterns, feature tables, mzML writing. The page only draws and asks. Because the three programs run the same code, a number computed in the site and the same number computed by `mzlab-cli` agree. The project tests this: every function has a test that compares the output of the browser build and of the native build byte for byte, and a function that exists in only one of them counts as unfinished.
 
 The page holds no calculation of its own, so a result never depends on how it was drawn.
 

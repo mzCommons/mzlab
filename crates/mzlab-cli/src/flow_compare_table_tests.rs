@@ -137,6 +137,7 @@ fn run_dir_job(dir: &std::path::Path, da: std::path::PathBuf, db: std::path::Pat
         label: None,
         ins: Vec::new(),
         params: Vec::new(),
+        user: Vec::new(),
     };
     let art = |label: &str| Artifact {
         label: Some(label.into()),
@@ -156,6 +157,7 @@ fn run_dir_job(dir: &std::path::Path, da: std::path::PathBuf, db: std::path::Pat
             ],
             noresult: Vec::new(),
             written: None,
+            origin: Vec::new(),
         },
         item: None,
         item_name: None,

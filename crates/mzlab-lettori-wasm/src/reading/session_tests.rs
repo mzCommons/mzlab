@@ -272,6 +272,9 @@ fn the_json_texts_equal_serde_json() {
     });
     assert_eq!(parse(s.file_header(h, 0).unwrap()), json(old));
     assert_eq!(s.file_header(h, 1).unwrap(), "null");
+    // a reader with no lighter header gives the builder the whole one
+    assert_eq!(s.table_header(h, 0).unwrap(), s.file_header(h, 0).unwrap());
+    assert_eq!(s.table_header(h, 1).unwrap(), "null");
 }
 
 /// Speed of `chromatogram` on a trace of 1M points (run with `cargo test -p mzlab-lettori-wasm --release -- --ignored --nocapture`).

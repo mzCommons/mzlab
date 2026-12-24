@@ -156,17 +156,18 @@ export async function replaceFile(/** @type {FileSystemDirectoryHandle} */ d, /*
 }
 // Writes kind/name with fill(handle) -> the size it must have, under the lock of the name. A file already there is not touched until the new one is whole: that one grows beside it
 // (`.new.part`, which the cleaning removes if a closed tab leaves it) and then takes its place. What a failed write leaves is removed.
-/** @param {(ah: FileSystemSyncAccessHandle) => Promise<number>} fill */
-const staged = (/** @type {string} */ kind, /** @type {string} */ name, fill) => locked(kind, name, async () => {
+// `copy`: the user still has the file these bytes come from, so nobody waits for the disk (a flush of 1.5 GB takes about a second on a fast disk, far more on a slow one): the system writes it in its own time.
+/** @param {(ah: FileSystemSyncAccessHandle) => Promise<number>} fill @param {boolean} [copy] */
+const staged = (/** @type {string} */ kind, /** @type {string} */ name, fill, copy = false) => locked(kind, name, async () => {
   await dropLease(kind, name);
   const { d, old, at, ah } = await inDir(kind, async d => {
     const old = await isThere(d, name), at = old ? name + ".new.part" : name;
     return { d, old, at, ah: await (await d.getFileHandle(at, { create: true })).createSyncAccessHandle() };
   });
   try {
-    ah.truncate(0);
+    if (ah.getSize() > 0) ah.truncate(0);      // never on an empty file: ext4 then writes the whole file to the disk at close(), as a flush does
     const size = await fill(ah);
-    ah.flush();
+    if (!copy) ah.flush();
     // the browser took the writes but the file is shorter (quota reached)
     if (ah.getSize() < size) throw await quotaError(size, ah.getSize());
     ah.close();
@@ -184,8 +185,8 @@ const staged = (/** @type {string} */ kind, /** @type {string} */ name, fill) =>
 // write `size` bytes produced by chunk(offset, length) -> Uint8Array into kind/name (replacing it)
 /** @typedef {(offset: number, length: number) => Uint8Array | Promise<Uint8Array>} Chunker */
 /** @typedef {(piece: Uint8Array, offset: number) => unknown} AfterPiece */
-/** @param {AfterPiece} [after] */
-const write = (/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ size, /** @type {Chunker} */ chunk, after) => staged(kind, name, async ah => {
+/** @param {AfterPiece} [after] @param {boolean} [copy] */
+const write = (/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ size, /** @type {Chunker} */ chunk, after, copy) => staged(kind, name, async ah => {
   // block N+1 is read while block N is written and hashed (`after` still sees the pieces in file order); a failed read is surfaced when its turn comes
   const read = (/** @type {number} */ off) => { const p = Promise.resolve(chunk(off, Math.min(STEP, size - off))); p.catch(() => {}); return p; };
   let next = size > 0 ? read(0) : null;
@@ -195,12 +196,12 @@ const write = (/** @type {string} */ kind, /** @type {string} */ name, /** @type
     await writeAll(ah, b, off, size); if (after) await after(b, off);
   }
   return size;
-});
+}, copy);
 
 // `size` bytes produced by chunk(offset, length) -> Promise<Uint8Array> -> File in OPFS (the desktop copies the index built by the native side)
-// `after(piece, offset)`, when given, is awaited once the piece is written (the page takes the fingerprints of the file there: impronta.js); the piece is its to keep
-/** @type {(kind: string, name: string, size: number, chunk: Chunker, after?: AfterPiece) => Promise<File>} */
-export const putChunks = (kind, name, size, chunk, after) => write(kind, name, size, chunk, after);
+// `after(piece, offset)`, when given, is awaited once the piece is written (the page takes the fingerprints of the file there: impronta.js); the piece is its to keep; `copy` as in `staged`
+/** @type {(kind: string, name: string, size: number, chunk: Chunker, after?: AfterPiece, copy?: boolean) => Promise<File>} */
+export const putChunks = (kind, name, size, chunk, after, copy) => write(kind, name, size, chunk, after, copy);
 
 // the ranges of a partial copy: whole numbers, ascending, not overlapping and inside the file
 /** @type {(ranges: number[][], size: number) => boolean} */

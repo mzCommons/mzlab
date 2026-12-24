@@ -15,7 +15,7 @@ import { makeSpill } from "./idx-spill.js";
 
 const { build_mzidx, build_mzidx_streamed, build_mzidx_native, native_early_tic, native_early_scan, native_external, NativeXic, NativeScans, prepare_upload } = wasm;
 // a Thermo .raw is read through the `thermo` module, loaded here on the first one (lettore-esterno.js)
-const ext = createEsterno(native_external);
+const ext = createEsterno(native_external, true);
 
 // The pool sends one message first, { op: "module", module }: the .wasm compiled once for all the workers, or null (this worker compiles it itself).
 let ready = null, startInit = null, wasmModule = null, memory = /** @type {WebAssembly.Memory | null} */ (null);

@@ -310,7 +310,7 @@ pub fn svg(graph: &str, view: View) -> Result<String> {
         ("tree", "Fragmentation graph, tree view")
     };
     let title = format!("{name}: {} ions, {narcs} losses", vis.len());
-    let desc = "Boxes are ions (m/z, relative intensity, MS levels, candidate formulas as proposals, not identifications); arrows are neutral losses. Solid blue arrows are the best path from the precursor, dashed grey arrows the other observed losses. A double border marks an ion reached from several precursors.";
+    let desc = "Boxes are ions (m/z, relative intensity, MS levels, candidate formulas); arrows are neutral losses. Solid blue arrows are the best path from the precursor, dashed grey arrows the other observed losses. A double border marks an ion reached from several precursors.";
     let mut o = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-labelledby=\"t d\" data-mode=\"{mode}\"><title id=\"t\">{}</title><desc id=\"d\">{}</desc>{}",
         esc(&title),

@@ -1,6 +1,6 @@
 # What is validated
 
-This page says which functions of mzLab have an independent check and which do not. It lists facts only. A row says "checked" only when the evidence file shows a comparison with a second tool or a known answer. Numbers live in the generated tables, so this page does not copy them.
+This page says which functions of mzLab have an independent check and which do not. A row says "checked" only when the evidence file shows a comparison with a second tool or a known answer. Numbers live in the generated tables, so this page does not copy them.
 
 Until a row is "checked", confirm the numbers that go into a thesis or a paper with your instrument software.
 

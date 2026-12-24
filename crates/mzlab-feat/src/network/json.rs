@@ -5,6 +5,7 @@ use mzlab_core::json::{round, Out};
 
 use super::{Arc, Ms2Share, Network, Node};
 use crate::hypo::Counts;
+use crate::product_names::{modification, net_change, product_names, Named};
 
 pub const SCHEMA: &str = "rete/1";
 
@@ -37,7 +38,25 @@ fn signed(v: f64) -> String {
     format!("{}{t}", if v < 0.0 { '\u{2212}' } else { '+' })
 }
 
+/// The names of the products (`TP 333`), the ones of the unit-resolution search; the first node is the parent.
+fn names(nodes: &[Node]) -> Vec<String> {
+    let products: Vec<Named> = nodes
+        .iter()
+        .skip(1)
+        .map(|n| Named {
+            mz: n.row.mz,
+            formula: &n.row.neutral_formula,
+            rt: Some(n.row.rt),
+            id: i64::from(n.row.id),
+        })
+        .collect();
+    let mut out = vec!["Parent".to_string()];
+    out.extend(product_names(&products));
+    out
+}
+
 fn write_nodes(o: &mut Out, nodes: &[Node]) {
+    let (names, parent) = (names(nodes), nodes.first());
     for (i, n) in nodes.iter().enumerate() {
         o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
             .int(i64::from(n.row.id));
@@ -48,6 +67,10 @@ fn write_nodes(o: &mut Out, nodes: &[Node]) {
             .num(round(n.row.rt, 2));
         o.raw(",\"neutral_formula\":").str(&n.row.neutral_formula);
         o.raw(",\"ion_formula\":").str(&n.row.ion_formula);
+        o.raw(",\"tp_name\":").str(&names[i]);
+        let from = parent.map_or("", |p| p.row.neutral_formula.as_str());
+        o.raw(",\"net_change\":")
+            .str(&net_change(&n.row.neutral_formula, from));
         o.raw(",\"kinship\":").int(i64::from(n.kinship));
         o.raw(",\"step\":")
             .int(i64::from(n.step))
@@ -65,6 +88,8 @@ fn write_arcs(o: &mut Out, arcs: &[Arc]) {
             .int(i64::from(a.to))
             .raw(",\"rule\":")
             .str(&a.rule)
+            .raw(",\"modification\":")
+            .str(&modification(&a.rule, false))
             .raw(",\"scope\":")
             .str(a.scope);
         o.raw(",\"delta\":")
