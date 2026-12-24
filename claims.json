@@ -92,5 +92,18 @@
       "tools/tipi/worker.json"
     ],
     "seen": 1798118801
+  },
+  "STAT-NEW-TABLE": {
+    "branch": "claude/stat-new-table",
+    "created": 1798119025,
+    "expires": 1798147825,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/bianco.js",
+      "mzlab/web/pca.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798119025
   }
 }
