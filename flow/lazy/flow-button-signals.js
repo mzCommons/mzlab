@@ -8,7 +8,7 @@
   /** Dots drawn in all, points kept of a chromatogram, ms of a change, and the files that still have a row of their own. */
   const DOTS = 2400, POINTS = 900, SWEEP = 700, MERGE = 900, ROWS = 16;
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches || document.documentElement.hasAttribute("data-a11y-reduce");
-  const part = (/** @type {number} */ from, /** @type {number} */ ms, /** @type {number} */ now) => !from ? 0 : calm() ? 1 : Math.min(1, (now - from) / ms);
+  const part = (/** @type {number} */ from, /** @type {number} */ ms, /** @type {number} */ now) => !from ? 0 : calm() ? 1 : Math.max(0, Math.min(1, (now - from) / ms));
   const color = (/** @type {string} */ name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
   /** A chromatogram with the highest point of each of `POINTS` pieces: the peaks keep their height. @param {{ rt: ArrayLike<number>, y: ArrayLike<number> }} c */
@@ -79,7 +79,7 @@
       g.fillText(f.label, 12, base - v.row + v.size + 4);
     }
     g.globalAlpha = 1;
-    return seen > 0 && seen < 1;
+    return !!f.found && seen < 1;      // also at 0: a frame can bear a time before the one of the answer, and the next must follow
   }
 
   /** The drawing at a moment. @param {HTMLCanvasElement} canvas @param {any[]} files @param {number} merge when the lines begin to go one over the other (0: not yet) @param {number} now */
