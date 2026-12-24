@@ -1,15 +1,1 @@
-{
-  "REF-TREE-SAMPLE-7908": {
-    "branch": "claude/ref-tree-sample-identity-7908",
-    "checkout": "aa99cb03a2dd41da9b85ebc5916ae175",
-    "created": 1798106618,
-    "expires": 1798121018,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_reference_tree.py",
-      "tools/reference_tree.py"
-    ],
-    "seen": 1798106618
-  }
-}
+{}
