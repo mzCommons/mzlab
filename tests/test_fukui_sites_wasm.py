@@ -1,5 +1,5 @@
 """The changed sites against the reactivity of the parent in the browser: `fukui_sites` of the interp .wasm (through Node) gives the bytes of
-`mzlab-cli mol fukui-sites --json` and of tests/dati/fukui_sites.json (which the app route `feat/interp/fukui_sites` reads too,
+`mzlab-cli mol sites --json` and of tests/dati/fukui_sites.json (which the app route `feat/interp/fukui_sites` reads too,
 crates/mzlab-desktop/tests/fukui_sites.rs), as the object and as the table; a sites/1 that is not one is a keyed error.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
 import json
@@ -31,13 +31,13 @@ def site(pkg, *extra):
 def test_the_object_through_wasm_equals_the_cli_and_the_fixture(pkg):
     got = site(pkg)
     assert got == FX["json"]
-    assert cli("mol", "fukui-sites", SITES, "--reactivity", REATT, "--json").stdout.rstrip("\n") == got
+    assert cli("mol", "sites", SITES, "--reactivity", REATT, "--json").stdout.rstrip("\n") == got
 
 
 def test_the_table_through_wasm_equals_the_cli_and_the_fixture(pkg):
     got = site(pkg, "csv")
     assert got == FX["table"]
-    assert cli("mol", "fukui-sites", SITES, "--reactivity", REATT).stdout == got
+    assert cli("mol", "sites", SITES, "--reactivity", REATT).stdout == got
 
 
 def test_a_file_that_is_not_a_sites_1_is_a_keyed_error(pkg):

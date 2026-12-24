@@ -1,4 +1,4 @@
-//! `mol fukui-sites`: the bytes of `tests/dati/fukui_sites.json` (the app route and the interp `.wasm` check the same file), the table form and the exit codes.
+//! `mol sites`: the bytes of `tests/dati/fukui_sites.json` (the app route and the interp `.wasm` check the same file), the table form and the exit codes.
 
 use crate::{execute, Outcome};
 
@@ -21,7 +21,7 @@ fn fixture() -> serde_json::Value {
 fn args(flag: bool) -> Vec<String> {
     let mut a = vec![
         "mol".into(),
-        "fukui-sites".into(),
+        "sites".into(),
         path("fukui_sites_input.json"),
         "--reactivity".into(),
         path("fukui_sites_reatt.json"),
@@ -63,16 +63,16 @@ fn a_change_that_is_not_an_electrophilic_attack_is_not_in_the_table() {
 
 #[test]
 fn the_options_and_the_bad_files_give_the_documented_codes() {
-    assert_eq!(run(&["mol", "fukui-sites", "--help"]).code, 0);
+    assert_eq!(run(&["mol", "sites", "--help"]).code, 0);
     assert_eq!(
-        run(&["mol", "fukui-sites", &path("fukui_sites_input.json")]).code,
+        run(&["mol", "sites", &path("fukui_sites_input.json")]).code,
         2,
         "the reactivity is needed"
     );
     assert_eq!(
         run(&[
             "mol",
-            "fukui-sites",
+            "sites",
             &path("fukui_sites_input.json"),
             "--reactivity",
             &path("fukui_sites_input.json")
@@ -83,7 +83,7 @@ fn the_options_and_the_bad_files_give_the_documented_codes() {
     );
     let o = run(&[
         "mol",
-        "fukui-sites",
+        "sites",
         "/nonexistent/s.json",
         "--reactivity",
         &path("fukui_sites_reatt.json"),

@@ -104,12 +104,12 @@ Output: JSON, schema `fukui-fixed/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
-## `mol fukui-sites`
+## `mol sites`
 
 Changed sites vs reactivity.
 
 ```
-mzlab-cli mol fukui-sites SITES.json --reactivity REATT.json [--json]
+mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
 ```
 
 | Argument | Kind | Required |

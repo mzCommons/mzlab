@@ -3,7 +3,7 @@
 A transformation-product paper asks whether the positions the products changed are the reactive ones. mzLab held the two halves apart: `tp.position` says which classes of sites of the parent the MS2 of a product is compatible with (`sites/1`), and the Reactivity tab of Drawing gives the condensed Fukui functions of a structure (`reatt/1`, `docs/agenti/reactivity.md`). `fukui-sites/1` joins them into one table. Code: `crates/mzlab-feat/src/interp/fukui_sites.rs`, command `crates/mzlab-cli/src/mol_fukui_sites_cmd.rs`.
 
 ## What it is
-`mzlab-cli mol fukui-sites SITES.json --reactivity REATT.json [--out PATH] [--json]`. The default output is the table, one line per class of a row:
+`mzlab-cli mol sites SITES.json --reactivity REATT.json [--out PATH] [--json]`. The default output is the table, one line per class of a row:
 
 `row_id,transform,confidence,class_kind,status,atoms,f_minus_mean_pred,rank_pred,ranks,caveat,method`
 

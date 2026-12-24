@@ -31,7 +31,7 @@ use crate::Outcome;
 /// Commands that read `--json` themselves (a JSON form beside their text or CSV).
 const JSON_FLAG: &[&str] = &[
     "mcp",
-    "mol fukui-sites",
+    "mol sites",
     "serve",
     "licenses",
     "report",

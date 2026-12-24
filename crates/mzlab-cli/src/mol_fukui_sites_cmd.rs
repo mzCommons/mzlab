@@ -1,4 +1,4 @@
-//! `mzlab-cli mol fukui-sites SITES.json --reactivity REATT.json [--out PATH] [--json]`: the classes of sites a run left for every product
+//! `mzlab-cli mol sites SITES.json --reactivity REATT.json [--out PATH] [--json]`: the classes of sites a run left for every product
 //! (`sites/1` of `tp.position`) beside the condensed Fukui f(-) of the parent (`reatt/1` of `structure.reactivity`), as one table. The bytes of
 //! `mzlab_feat::interp::fukui_sites`, which the `interp` `.wasm` (`fukui_sites`) and the app (`feat/interp/fukui_sites`) call too.
 
@@ -9,9 +9,9 @@ use mzlab_feat::interp::fukui_sites::{fukui_sites_csv, fukui_sites_json};
 
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli mol fukui-sites: the changed sites of a run beside the reactivity of its parent (a prediction, never a level and never a filter).
+pub const HELP: &str = "mzlab-cli mol sites: the changed sites of a run beside the reactivity of its parent (a prediction, never a level and never a filter).
 
-usage: mzlab-cli mol fukui-sites SITES.json --reactivity REATT.json [--out PATH] [--json]
+usage: mzlab-cli mol sites SITES.json --reactivity REATT.json [--out PATH] [--json]
 
   SITES.json       the sites/1 of the run (the output of the step tp.position)
   --reactivity F   the reatt/1 of the same parent (the output of the step structure.reactivity, or `mzlab-cli flow run` on a plan that has it)
@@ -68,9 +68,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             (Err(o), _) | (_, Err(o)) => return o,
         },
         _ => {
-            return Outcome::fail(
-                "mol fukui-sites needs one SITES.json and --reactivity REATT.json",
-            );
+            return Outcome::fail("mol sites needs one SITES.json and --reactivity REATT.json");
         }
     };
     let text = if a.json {
