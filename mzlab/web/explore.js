@@ -277,9 +277,11 @@ async function nbLoad() {
   const stored = JSON.stringify(j), again = nbUnread ? null : NBP.take(j, nbClean); if (again) j = again; Object.assign(NB, j);
   // Migrate slots before recording the baseline. Persist them on the next real edit.
   await NBP.legacySlots(NB);
-  const snap = JSON.stringify(NB); nbBase = JSON.parse(again ? stored : snap); nbRemote = j; nbLast = snap;
+  // a field the page set while the notebook was still being read (a file opened at once) is in no store yet: it is not part of the baseline, and it is saved now
+  const own = Object.keys(NB).filter(k => NB[k] != null && !(k in j)), snap = JSON.stringify(NB); nbBase = JSON.parse(again ? stored : snap); for (const k of own) delete nbBase[k];
+  nbRemote = j; nbLast = own.length ? "" : snap;
   nbEverLoaded = true; nbNamed = new Set([...(NB.session || []), ...((NB.ui && NB.ui.files) || [])].map((/** @type {Bag} */ f) => String(f.file).split("#")[0]));
-  if (again) { nbLast = ""; nbSave(true); }
+  if (again) { nbLast = ""; nbSave(true); } else if (own.length) nbSave();
   document.dispatchEvent(new Event("nbloaded"));
 }
 // back in the tab (after another tab or the browser was closed) the fields it did not change are refreshed from the stored notebook: the next save never undoes the other tab
