@@ -12,20 +12,6 @@
     ],
     "seen": 1798118121
   },
-  "ENGINE-MS2LINK-FAST": {
-    "branch": "claude/engine-ms2link-fast",
-    "checkout": "25032c5886ae43cdb1ca5804de383f5c",
-    "created": 1798118696,
-    "expires": 1798147496,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/ms2links/mod.rs",
-      "crates/mzlab-feat/src/ms2links/tests.rs",
-      "docs/agenti/measurements-rust.md"
-    ],
-    "seen": 1798118696
-  },
   "FILE-NAME-SIGNS": {
     "branch": "claude/file-name-signs",
     "checkout": "dc950c17d7fd4ace98d9c911e8d421b3",
