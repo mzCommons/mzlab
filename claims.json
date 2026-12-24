@@ -38,6 +38,19 @@
     ],
     "seen": 1798119437
   },
+  "RAW-BESIDE-WIFF": {
+    "branch": "claude/raw-beside-wiff",
+    "created": 1798119480,
+    "expires": 1798148280,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/readers-module.md",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1798119480
+  },
   "STAT-NEW-TABLE": {
     "branch": "claude/stat-new-table",
     "checkout": "b30e9e4d4ea54d22b1983abb9b4e0136",
