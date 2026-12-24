@@ -40,6 +40,9 @@ fn noise(y: &[f64]) -> f64 {
 /// A side where the signal rises again by more than this share of the height of the peak (and `RISE_NOISE` times the noise) is a valley before a neighbour.
 const RISE: f64 = 0.05;
 const RISE_NOISE: f64 = 3.0;
+/// A side still this share of the height of the peak above the lowest signal around it is a cut between two peaks, not a foot, even when the noise hides the
+/// rise: with the test of the rise alone the noise decided whether two fused peaks kept their area or lost half of it.
+const CUT: f64 = 0.4;
 
 /// Lowest running mean of the trace `near` the peak: the background of a peak with a neighbour on both sides, where few scans are free.
 fn lowest(near: &[f64]) -> f64 {
@@ -53,15 +56,21 @@ fn lowest(near: &[f64]) -> f64 {
 /// of both, for a line from the valley would take half of their area away.
 fn beside(y: &[f64], (a, z): (usize, usize), apex: f64, noise: f64, near: &[f64]) -> (f64, f64) {
     let (la, rz) = (mean_around(y, a), mean_around(y, z));
+    let floor = lowest(near);
+    let cut = floor + CUT * (apex - floor);
     let of = |r: core::ops::Range<usize>, level: f64| {
         let top = r.clone().map(|i| mean_around(y, i)).fold(level, f64::max);
         let valley = top - level > (RISE * (apex - level)).max(RISE_NOISE * noise);
-        (r.len() >= FEWEST && !valley).then(|| median(&mut y[r].to_vec()))
+        if r.len() < FEWEST || valley {
+            return None;
+        }
+        let m = median(&mut y[r].to_vec());
+        (m.min(level) <= cut).then_some(m)
     };
     let l = of(a.saturating_sub(BESIDE)..a, la);
     let r = of(z + 1..(z + 1 + BESIDE).min(y.len()), rz);
     let (l, r) = match (l, r) {
-        (None, None) => (lowest(near), lowest(near)),
+        (None, None) => (floor, floor),
         _ => (l.or(r).unwrap_or(la), r.or(l).unwrap_or(rz)),
     };
     (l.min(la), r.min(rz))

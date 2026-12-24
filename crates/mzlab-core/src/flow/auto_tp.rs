@@ -250,6 +250,10 @@ fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str,
     params
 }
 
+/// Da on each side of an m/z for the targets made of a high-resolution table and for their areas: the 0.5 Da the steps start from belongs to unit
+/// resolution, and here it would join neighbouring ions and sum the background of a whole mass into the area.
+const HR_DA: f64 = 0.01;
+
 fn hr_steps(
     o: &mut Out,
     req: &TpRequest,
@@ -299,14 +303,14 @@ fn hr_steps(
         "tpu",
         "features.union@1",
         &[("table", "tps.table,gap.table")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
     step(
         o,
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[],
+        &[("da", HR_DA.to_string())],
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)

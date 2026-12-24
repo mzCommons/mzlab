@@ -122,6 +122,28 @@ fn fused_peaks_are_cut_at_the_valley_down_to_their_common_background() {
     }
 }
 
+/// Counting noise that grows with the signal must not decide between a cut and a foot: whatever its draw, each of three close peaks keeps its area.
+/// With the test of the rise alone the middle one fell to a tenth of it, and one of two halved in some of the draws.
+#[test]
+fn the_noise_does_not_decide_the_base_of_fused_peaks() {
+    let n = 160;
+    let (a, b, c) = (
+        bell(n, 60.0, 4.0, 1e5),
+        bell(n, 71.0, 4.0, 1e5),
+        bell(n, 82.0, 4.0, 1e5),
+    );
+    let two = plus(&a, |i| b[i]);
+    let three = plus(&two, |i| c[i]);
+    let e = hiss(40 * n, 0.15);
+    for draw in 0..40 {
+        let noisy = |y: &[f64]| plus(y, |i| y[i] * e[draw * n + i] + 2e3);
+        let got = area(&times(n), &noisy(&two), (45, 65), 0.6);
+        near(got, truth(4.0, 1e5), 0.2);
+        let got = area(&times(n), &noisy(&three), (65, 77), 0.6);
+        near(got, truth(4.0, 1e5), 0.25);
+    }
+}
+
 #[test]
 fn uneven_scans_keep_the_area_and_the_background_out() {
     let mut rt = vec![0.0];
