@@ -226,7 +226,7 @@
 
     let shown = false, overlay = false, opened = false;
     const at = (/** @type {string} */ event, /** @type {(ev: any) => void} */ run) => document.addEventListener(event, run);
-    const { refresh, load } = flowGuide(host, none, () => shown && !overlay, () => { overlay = false; openView("flow"); }, { open, last }, said, titles(head, bar));
+    const { refresh, load } = flowGuide(host, none, over => shown && (over || !overlay), () => { overlay = false; openView("flow"); }, { open, last }, said, titles(head, bar));
     at("flowpkg", ev => load(ev.detail));   // dropped on the window (drop-unico.js)
     const layout = () => {
       sec.hidden = !shown;
@@ -274,11 +274,11 @@
   /** The ready files and the ones on their way in. @param {string[]} ready */
   const allNames = ready => new Set([...ready, ...(typeof OPENNOW === "undefined" ? [] : /** @type {string[]} */ (OPENNOW.incoming()))]);
   /** What the page of Flow holds: the settings of the files checked in Data, then the run and its results. Returns the refresh.
-   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {() => boolean} visible @param {() => void} show
+   * @param {HTMLElement} host @param {HTMLElement} none the text for no file @param {(over?: boolean) => boolean} visible `over`: also under Advanced @param {() => void} show
    * @param {{ open: HTMLElement, last: HTMLElement }} buttons they open a result that exists: a saved file, the last batch @param {HTMLElement} said the line of `none` that gives the reason
    * @param {(dialog: Element | null) => void} headed */
   function flowGuide(host, none, visible, show, buttons, said, headed) {
-    let waits = 0, now = false;      // now: the user goes on with the files that are ready
+    let waits = 0, now = false, wait = false;      // now: the user goes on with the files that are ready; wait: the first settings wait for files that are opening
     const use = document.createElement("button");
     use.type = "button";
     use.onclick = () => { now = true; refresh(); };
@@ -322,12 +322,12 @@
     /** While files are opening the open settings stay as they are, and the first ones wait for all the files: a list that grows would start them again at each file. */
     function refresh(/** @type {any} */ again = 0) {
       clearTimeout(waits);
-      if (!visible()) return;
+      if (!visible(wait)) return;      // Advanced opened during the wait takes the plan of these settings, so the wait goes on under it
       if (again !== true) look();
       const selected = readyNames(), key = selected.join("\n"), busy = opening(), mine = asked.split("\n");
       if (busy && !held()) waits = window.setTimeout(refresh, 500, true);      // no event tells that a loading ended
       now &&= busy;
-      const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)), wait = busy && !now && !next && phase !== "settings";
+      const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)); wait = busy && !now && !next && phase !== "settings";
       none.hidden = !!selected.length && !wait || held();
       if (!none.hidden) reason(busy, selected);
       guide.more?.(stay ? allNames(selected).size - mine.length : 0);
