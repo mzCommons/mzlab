@@ -72,6 +72,16 @@ Tried with it and dropped: in the weak pass, no quality measure for the rows tha
 
 The CWT is the default method (edge and area parity with Python in `golden.rs`); the prominence mode costs a tenth and separates double peaks where the CWT merges them (synthetic tests in `peakq.rs`: partly resolved double, shoulder, tail, noise only).
 
+## Median by selection (SELECT-ROBUST, `sortc::nth`)
+Pivot from scattered places for a slice of 64 elements or more, and a partition with no branch on the data; before = `main` 5d3a8f0, one core, invented values, same results.
+
+| data | before | after |
+|---|---|---|
+| 30 random values, native / Node 22 | 435 / 468 ns | 175 / 208 ns |
+| 300 random values, native / Node 22 | 3.9 / 4.1 µs | 1.3 / 1.5 µs |
+| bell of 20,000 points, native | 36 ms | 0.07 ms |
+| `features` on 4 dense HR DDA mzML, `cli`, 4 vCPU cloud, 6 alternated runs, median (CPU), on top of PEAK-BASE-ONCE | 5.4 s (17.1) | 5.0 s (15.6) |
+
 ## HR spectrum and DDA table (`cargo test -p mzlab-core --test hr_parity --release -- --nocapture`, same machine, one round)
 Two synthetic Orbitrap DDA files (`tools/hr_reference.py`, ~15.000 MS1 peaks per scan); native `Routes::handle`/`spectrum_exact` from the index. Parity ≤1e-9 relative on all values against the reference. Times in ms per request:
 

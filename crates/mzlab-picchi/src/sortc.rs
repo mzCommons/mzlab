@@ -109,33 +109,61 @@ pub fn select_median(v: &mut [f64]) -> Option<f64> {
     }
 }
 
+/// Moves the elements that `keep` wants to the front and gives their number. No branch depends on the data: on noise a branch is guessed wrong half of the
+/// time, and that was most of the time of a selection.
+fn split<T: Copy>(v: &mut [T], keep: impl Fn(T) -> bool) -> usize {
+    let mut n = 0;
+    for i in 0..v.len() {
+        let x = v[i];
+        v[i] = v[n];
+        v[n] = x;
+        n += usize::from(keep(x));
+    }
+    n
+}
+
+/// Below this many elements the first, the middle and the last give the pivot: a bad one costs little there.
+const SMALL: usize = 64;
+
 /// The value a sort puts at `k` (`k < v.len()`), by selection: `v` ends partitioned around `k`. `<` must be a total order on the data
-/// (no NaN in floats; integers and `total_key`s always).
+/// (no NaN in floats; integers and `total_key`s always). The pivot of a long slice comes from scattered places (the same at every run): the middle
+/// element of a peak is its top, and a smooth signal took a time that grew with the square of its length.
 pub fn nth<T: Copy + PartialOrd>(v: &mut [T], k: usize) -> T {
-    let (mut l, mut r) = (0isize, v.len() as isize - 1);
-    // Hoare partition: equal elements stop both scans, so runs of equal values (zeros) stay linear
-    while l < r {
-        let pivot = v[((l + r) / 2) as usize];
-        let (mut i, mut j) = (l, r);
-        while i <= j {
-            while v[i as usize] < pivot {
-                i += 1;
-            }
-            while v[j as usize] > pivot {
-                j -= 1;
-            }
-            if i <= j {
-                v.swap(i as usize, j as usize);
-                i += 1;
-                j -= 1;
-            }
-        }
-        if (k as isize) <= j {
-            r = j;
-        } else if (k as isize) >= i {
-            l = i;
+    let (mut l, mut r) = (0, v.len());
+    let mut seed = 0x9E37_79B9u32;
+    while r - l > 1 {
+        let n = r - l;
+        let mut any = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            l + seed as usize % n
+        };
+        let (a, b, c) = if n < SMALL {
+            (l, l + n / 2, r - 1)
         } else {
-            break;
+            (any(), any(), any())
+        };
+        let (a, b, c) = (v[a], v[b], v[c]);
+        let (a, b) = if b < a { (b, a) } else { (a, b) };
+        let pivot = if c < a {
+            a
+        } else if c < b {
+            c
+        } else {
+            b
+        };
+        let less = split(&mut v[l..r], |x| x < pivot);
+        if k < l + less {
+            r = l + less;
+        } else if less > 0 {
+            l += less;
+        } else {
+            // the pivot is the lowest value: its equals go together, so runs of equal values (zeros) stay linear
+            l += split(&mut v[l..r], |x| x <= pivot);
+            if k < l {
+                break;
+            }
         }
     }
     v[k]
