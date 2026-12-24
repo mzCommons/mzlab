@@ -13,6 +13,7 @@
   },
   "TP-PACKAGE-SHEETS": {
     "branch": "claude/tp-package-sheets-7768",
+    "checkout": "e084689f87384178972c700c0806f7ac",
     "created": 1798091261,
     "expires": 1798105661,
     "lease": 14400,
