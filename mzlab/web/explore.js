@@ -779,13 +779,13 @@ function renderFileList() {
     el.onclick = (/** @type {PointerEvent} */ e) => { if (!(/** @type {HTMLElement} */ (e.target)).closest("input")) flip(); };
     const cv = el.querySelector(".chv"); if (cv) cv.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   });
-  Q("#flst").querySelectorAll(".gall").forEach((/** @type {CampoDati} */ x) => x.onchange = () => {
+  Q("#flst").querySelectorAll(".gall").forEach((/** @type {CampoDati} */ x) => groupBox(x) ?? (x.onchange = () => {
     fileViewDo(() => side.filter((/** @type {FileAperto} */ f) => x.dataset.g === "__all" || grpOf(f) === x.dataset.g).forEach((/** @type {FileAperto} */ f) => f.vis = x.checked));
     if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
     renderFileList.now(); renderNav();
     redrawAll();
     uiSave();
-  });
+  }));
   Q("#flst").querySelectorAll("input[data-k]").forEach((/** @type {CampoDati} */ x) => x.onchange = () => toggleFileBox(x));
   Q("#flst").querySelectorAll(".fl").forEach((/** @type {ElementoDati} */ el) => { const nm = el.querySelector(".nm"); if (nm) el.oncontextmenu = (/** @type {MouseEvent} */ e) => fileCtx(e, E.files[+nm.dataset.k]); });
   bindFileRows();

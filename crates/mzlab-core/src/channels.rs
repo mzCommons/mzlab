@@ -196,6 +196,18 @@ fn link_parents(v: &mut [Channel], base: usize, rank: &[u32], finali: &[Group], 
     }
 }
 
+/// The masses of a transition in the group shared by the files, to one decimal. Two compounds of one method can differ by less than that (230.101 and
+/// 230.102 tell them apart): each of them is then told by its own masses, or one row would hold both and neither could be chosen.
+fn ions_of(c: &Chrom, chroms: &[Chrom]) -> String {
+    let said = |x: &Chrom| (x.q1.unwrap_or(0.0), x.q3.unwrap_or(0.0));
+    let round = |x: &Chrom| format!("{:.1}>{:.1}", said(x).0, said(x).1);
+    let twin = |o: &Chrom| o.kind == "srm" && o.ce == c.ce && said(o) != said(c);
+    if chroms.iter().any(|o| twin(o) && round(o) == round(c)) {
+        return format!("{}>{}", fmt_g(said(c).0), fmt_g(said(c).1));
+    }
+    round(c)
+}
+
 /// The MRM transitions of the file, one channel each.
 fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Option<u32>) {
     for (i, c) in chroms.iter().filter(|c| c.kind == "srm").enumerate() {
@@ -248,9 +260,10 @@ fn srm_channels(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts, root: Opt
         if !c.name.is_empty() {
             etichetta += &format!(" «{}»", c.name);
         }
-        let ions = match unsaid {
-            true => c.id.clone(),
-            false => format!("{q1:.1}>{q3:.1}"),
+        let ions = if unsaid {
+            c.id.clone()
+        } else {
+            ions_of(c, chroms)
         };
         let group = format!(
             "srm|2|{ions}||{}||{place}",

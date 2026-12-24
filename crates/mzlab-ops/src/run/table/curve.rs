@@ -81,8 +81,8 @@ impl<'a> Run<'a> {
             }
         }
         for (a, is) in &set.istd {
-            if !analytes.contains(&is.as_str()) || !(a.is_empty() || analytes.contains(&a.as_str()))
-            {
+            let known = is.is_empty() || analytes.contains(&is.as_str());
+            if !known || !(a.is_empty() || analytes.contains(&a.as_str())) {
                 return Err(bad_param("istd", &format!("{a}|{is}")));
             }
         }

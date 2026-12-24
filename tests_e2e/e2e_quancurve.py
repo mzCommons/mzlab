@@ -223,6 +223,32 @@ try:
             assert pg.evaluate("document.activeElement?.dataset.use === 's' && !document.activeElement.checked")
             assert pg.evaluate("document.querySelector('#qcal-dlg .qcal-fit').getBBox().y >= 0")
         step("a quadratic peak stays inside the plot and exclusions keep focus", vertex)
+        def own_standard():
+            """Isotope dilution: two analytes, each over its own labelled standard, recomputed by hand; the choice survives a reopening of the dialog."""
+            rows = ["sample,label,area,height,snr,start_min,end_min,origin"]
+            for name, x in (("-cal_a", 3), ("cal_b", 2), ("cal_c", 1), ("unknown_1", 1.5)):
+                rows += [f"{name},{a},{y},1,50,1,2,manual" for a, y in (("A", 100 * x), ("IS-A", 50), ("B", 90 * x), ("IS-B", 30 * x if name == "unknown_1" else 30))]
+            pg.evaluate("csv => { window.__own = csv; document.querySelector('#qcal-dlg').close(); NB.qcal = null; return QUANCURVE.open([csv]); }", "\n".join(rows))
+            pg.wait_for_selector("#qcal-dlg[open] [data-is]", timeout=60000)
+            def ask(sel, value):
+                pg.evaluate("window.__body = document.querySelector('.qcal-body')")
+                pg.select_option(sel, value); pg.wait_for_function("document.querySelector('.qcal-body') !== window.__body", timeout=60000)
+            for k, v in (("model", "linear"), ("signal", "area"), ("weight", "1"), ("istd", "IS-A")): ask(f"#qcal-dlg [data-k={k}]", v)
+            pg.focus("#qcal-dlg [data-is=B]"); ask("#qcal-dlg [data-is=B]", "IS-B")
+            assert pg.evaluate("document.activeElement.dataset.is") == "B", "the focus stays on the choice"
+            # a standard left out whose file is closed now: its choice waits, the lines are still computed
+            pg.evaluate("S => { document.querySelector('#qcal-dlg').close(); NB.qcal.exclude = [{ a: 'A', s: 'closed', why: 'bad vial' }]; return QUANCURVE.open([window.__own]); }")
+            pg.wait_for_selector("#qcal-dlg[open] [data-is=B]", timeout=60000)
+            def amounts():
+                return pg.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#qcal-dlg .qcal-one')].map(s => [s.querySelector('h4').textContent,
+                    [s.querySelector('[data-is]').value, parseFloat([...s.querySelectorAll('tbody tr')].find(r => r.textContent.includes('unknown_1')).querySelectorAll('td')[4].textContent)]]))""")
+            # A: 150/50 over a slope of 2; B: 135/45 over a slope of 3; both times the dilution of 4 typed above. The standard of each is not an analyte any more
+            want = {"A": ["IS-A", 6], "B": ["IS-B", 4]}
+            assert amounts() == want, amounts()
+            pg.evaluate("() => { document.querySelector('#qcal-dlg').close(); return QUANCURVE.open([window.__own]); }")
+            pg.wait_for_selector("#qcal-dlg[open] [data-is=B]", timeout=60000)
+            assert amounts() == want, amounts()
+        step("each analyte can have its own internal standard", own_standard)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

@@ -61,6 +61,66 @@ fn a_sample_without_a_peak_or_without_a_row_has_its_own_state() {
     assert_eq!(note_of(line(&csv, "A,u4,")), "no_response");
 }
 
+/// The table of the integrations has no `peak` column: a window carried to a sample without a peak there has `origin` `no_peak`, and the area of the
+/// noise in it is neither an amount nor an internal standard.
+#[test]
+fn a_window_without_a_peak_gives_no_amount_and_no_internal_standard() {
+    let table = "sample,channel,area,height,snr,start_min,end_min,origin\n\
+        s1,A,100,10,50,1,2,manual\ns1,IS,1000,100,90,1,2,manual\n\
+        s2,A,200,20,60,1,2,applied\ns2,IS,1000,100,90,1,2,shifted\n\
+        s3,A,400,40,70,1,2,applied\ns3,IS,1000,100,90,1,2,applied\n\
+        empty,A,30,3,0.6,1,2,no_peak\nempty,IS,2,1,0.4,1,2,no_peak\n\
+        noIs,A,30,3,40,1,2,applied\nnoIs,IS,2,1,0.4,1,2,no_peak\n";
+    let stds = "sample;concentration;unit;role\ns1;1;mg/L;std\ns2;2;mg/L;std\ns3;4;mg/L;std\n";
+    let (_, csv, _) = run(&[], table, stds);
+    let empty = line(&csv, "A,empty,");
+    assert_eq!(
+        (note_of(empty), state_sn(empty)),
+        ("no_response", ("absent", "0.6"))
+    );
+    let (_, csv, _) = run(&[("istd", "IS")], table, stds);
+    assert_eq!(note_of(line(&csv, "A,noIs,")), "no_istd");
+    assert_eq!(state_sn(line(&csv, "A,empty,")).0, "absent");
+    assert_eq!(note_of(line(&csv, "A,s2,")), "ok");
+}
+
+/// Isotope dilution: every analyte over its own labelled standard, an analyte without one over none, whatever the standard of the others is.
+#[test]
+fn each_analyte_is_divided_by_its_own_internal_standard() {
+    let mut table = String::from("sample,channel,area,height,snr,start_min,end_min,origin\n");
+    for (s, x) in [("s1", 1.0), ("s2", 2.0), ("s3", 4.0), ("u", 3.0)] {
+        for (a, y) in [
+            ("A", 100.0 * x),
+            ("DA", 50.0),
+            ("B", 300.0 * x),
+            ("DB", 100.0),
+            ("C", 7.0 * x),
+        ] {
+            table += &format!("{s},{a},{y},1,50,1,2,manual\n");
+        }
+    }
+    let stds = "sample;concentration;unit;role\ns1;1;mg/L;std\ns2;2;mg/L;std\ns3;4;mg/L;std\n";
+    let own = mzlab_core::json::parse(br#"[["","DA"],["B","DB"],["C",""]]"#).unwrap();
+    let own = [("istd".to_string(), own)];
+    let (json, _, _) = curve_text(&own, table.as_bytes(), stds.as_bytes()).unwrap();
+    let doc = mzlab_core::json::parse(json.as_bytes()).unwrap();
+    let lines: Vec<_> = (doc.get("curves").unwrap().arr().iter())
+        .map(|c| {
+            let text = |k: &str| c.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
+            (
+                text("analyte"),
+                text("istd"),
+                c.get("b").and_then(|v| v.f64()).unwrap().round(),
+            )
+        })
+        .collect();
+    let want = [("A", "DA", 2.0), ("B", "DB", 3.0), ("C", "", 7.0)];
+    assert_eq!(
+        lines,
+        want.map(|(a, s, b)| (a.to_string(), s.to_string(), b))
+    );
+}
+
 #[test]
 fn an_excluded_unknown_or_qc_is_marked_and_logged_not_silently_kept() {
     let (r, s) = exact();
