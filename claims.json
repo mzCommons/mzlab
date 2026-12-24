@@ -19,6 +19,7 @@
   },
   "FEATURES-TWIN-COLUMNS": {
     "branch": "claude/features-twin-columns",
+    "checkout": "5dfa57323e064edf981d46b6ea7b6c49",
     "created": 1798118008,
     "expires": 1798146808,
     "lease": 28800,
