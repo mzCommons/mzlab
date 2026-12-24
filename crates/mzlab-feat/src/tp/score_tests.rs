@@ -108,7 +108,7 @@ impl Case {
     }
 
     fn scores(&self) -> Vec<f64> {
-        let mut b = block(&vec![ST_UNEXPLAINED; self.table.len()]);
+        let mut b = block(&[ST_UNEXPLAINED].repeat(self.table.len()));
         self.rank(&mut b, 0.0);
         (0..self.table.len())
             .map(|r| b.score_of(r).unwrap())
@@ -183,7 +183,7 @@ fn the_isotope_ratio_is_recorded_and_changes_nothing_today() {
     assert!(s[0] == s[1] && s[1] == s[2], "{s:?}");
     let seen: Vec<Option<f64>> = (0..3)
         .map(|r| {
-            let mut b = block(&vec![ST_UNEXPLAINED; 3]);
+            let mut b = block(&[ST_UNEXPLAINED; 3]);
             c.rank(&mut b, 0.0);
             b.fit_of(r)[0].ranked.as_ref().unwrap().m1
         })
