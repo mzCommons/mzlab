@@ -1,6 +1,7 @@
 {
   "TP-CUT-WIDER": {
     "branch": "claude/flow-tp-cut-wider",
+    "checkout": "e9baa0ad091c4d1abe5706418ccf3cdb",
     "created": 1798113150,
     "expires": 1798123950,
     "lease": 10800,
