@@ -66,7 +66,11 @@ fn the_experiments_of_the_real_series_are_found_and_matched_as_the_truth_says() 
     );
     let n = full.len();
     let rest: Vec<&Vec<u8>> = idxs[n..].iter().collect();
-    let d = linked(dig_for(&files, &parent, &idxs[..n]), &idxs[..n], &rest);
+    let d = linked(
+        dig_with(&files, &parent, ALL, &idxs[..n]),
+        &idxs[..n],
+        &rest,
+    );
     let l = d.links.as_ref().unwrap();
     let exps = truth["experiments"].as_array().unwrap();
     assert_eq!(l.exps.len(), exps.len());

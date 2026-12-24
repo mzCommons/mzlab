@@ -18,8 +18,11 @@ pub const LR_MIN_HEIGHT: f64 = 7e3;
 /// peak is sharp, so it is a choice of the user (`min_width` of `features.detect`).
 pub const LR_MIN_WIDTH: f64 = 0.0;
 pub const LR_MIN_SNR: f64 = 3.0;
-/// Lowest evidence of a row where the levels are the measured ones (`evidence`), sigmas. The Dig and the product screening, which keep the constants, do not use it.
+/// Lowest evidence of a row where the levels are the measured ones (`evidence`), sigmas.
 pub const LR_MIN_SIGMA: f64 = 5.0;
+/// The same with the constants (the Dig and the product screening), which look for weak products: the usual limit of detection. On the demo series it drops six rows
+/// in seven and one weak peak of a known product (396 at 12.34 min); 2 keeps that peak and lets the noise of one more random parent through.
+pub const LR_DIG_MIN_SIGMA: f64 = 3.0;
 /// The `nominal` preset of `features.detect`: low-mass products of a triple quadrupole sit at a few thousand counts per second, under the `lr` height, and the centroid of
 /// an ion scatters by 0.1-0.2 Da, past the default reach of the grid merge. Floor and height are a third and 0.36 of the `lr` ones; a lower floor lets noise rows in.
 pub const NOMINAL_FLOOR: f64 = 1e3;
@@ -117,9 +120,7 @@ impl Recipe {
         r.detect.polarity = polarity;
         r.detect.min_width = LR_MIN_WIDTH;
         r.detect.min_snr = LR_MIN_SNR;
-        // the criteria of the Dig were set on areas down to zero: without the background its noise rows seem to grow too, and match by chance
-        r.steps.quality.area_foot = false;
-        r.fill.foot = false;
+        r.detect.min_sigma = LR_DIG_MIN_SIGMA;
         Ok(r)
     }
 
@@ -142,8 +143,6 @@ impl Recipe {
             return Ok(());
         }
         self.detect.min_sigma = LR_MIN_SIGMA;
-        self.steps.quality.area_foot = true;
-        self.fill.foot = true;
         let Some(si) = index.survey_of(self.detect.polarity) else {
             return Ok(());
         };
