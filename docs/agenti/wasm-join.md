@@ -83,6 +83,42 @@ One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysi
   | 4 Mbps, 100 ms | 400 | 269 | 1,269 | 381 |
 - Levels of `mzlab-core`: `3` 318,422 B with one codegen unit and 302,345 B with two; `s` 279,088 and `z` 249,116 B with one. `3` with two units is kept, as in `search`.
 
+### The loaded methods out of the engine (WASM-ENGINE-CAP, #7783, 24 Dec 2026)
+- The engine on main was 2,309,038 B, over its tolerance (2,305,800). No single change did it: it grew in small steps.
+- What moved: the readers of `.dam` (OLE2, Analyst streams), Waters `.EXP` and Shimadzu `.lcm`, the check of a method against a run, the gradients. Only a session with a loaded method needs them. They are now in `filemethod` (`Labs`, `gradient_make`).
+- Engine 2,309,038 -> 2,122,101 B (gzip 1,014,356 -> 937,986), 74 kB under its cap. `filemethod` 302,345 -> 477,244 B (gzip 136,110 -> 209,299).
+- `Engine.item_method` gives the whole `/api/method` answer of a session without methods, so the module is asked for these routes only when a method is loaded. The name check of the scan list (`/api/filemethod`) fetches the same module after a file opens: the total bytes of such a visit do not change (-76 kB gzip before the first file, +73 kB after).
+- Next candidates, by retained size before `wasm-opt`: `engine_origin` (107 kB), `engine_map_route` (66 kB), `engine_prepare_upload` (40 kB).
+
+## Molecules and MSn (WASM-JOIN-MOLECULE)
+Six modules on `mzlab_feat::chem` are now two: `molkit` (with `grafo` and `parentcard`) and `msngrafo` (with `msnregole` and `msnfigura`).
+- Sizes, raw / gzip -9 B: `molkit` 1,298,202 / 620,403 -> 786,489 / 363,807; `msngrafo` 1,170,039 / 532,433 -> 920,073 / 408,264. With main of 23 Dec evening they are 786,902 / 363,979 and 940,414 / 412,247.
+- Trial unions that decided the groups:
+
+  | Union | Raw | gzip -9 |
+  |---|---|---|
+  | `molkit`, `grafo`, `parentcard` | 787,076 | 364,096 |
+  | the same and `msnregole` | 846,615 | 382,796 |
+  | the same and `msnfigura` | 949,090 | 429,385 |
+  | `msngrafo`, `msnfigura` | 940,561 | 405,953 |
+  | the same and `msnregole` | 971,984 | 418,279 |
+  | all six | 1,524,334 | 664,750 |
+
+  `msnregole` costs 12 kB (gzip) with the graph and 19 kB with the molecules, and only a graph asks for it: it was a second download after `msngrafo`.
+  `msnfigura` draws the graph that `msngrafo` has just made. With the molecules every drawing would pay 65 kB more. All six in one: 665 kB instead of 364 for who only draws.
+- `mzlab-core` at `s`: -3.5 % on `msngrafo` but the graph of a real infusion takes 12 % longer, -1 % on `molkit`: not used. Two codegen units: -5 % on `msngrafo` (kept), nothing on `molkit`.
+- Same answers, old modules against the joined ones: 13,351 requests over 27 functions of `molkit` (300 structures and the fixtures), 443 over the graph, its exports, library, rules and figure (one real infusion, four synthetic runs), the refusals too. Same time for each function.
+- Download, SHA-256 and compile, median of 9, ms:
+
+  | Network | Draw: `grafo` + `molkit` | joined | graph with rules: `msngrafo`, then `msnregole` | joined | parent card alone | joined |
+  |---|---|---|---|---|---|---|
+  | 100 Mbps | 64 | 62 | 87 | 67 | 45 | 62 |
+  | 20 Mbps | 216 | 194 | 246 | 214 | 128 | 194 |
+  | 4 Mbps | 944 | 834 | 984 | 931 | 512 | 834 |
+
+  The Card button and `msn.figure` without a graph before them download 408 kB instead of 147 (0.5 s more at 4 Mbps), once.
+- A trap leaves an instance broken, and now more functions share one. In the workers the supervisor already starts a new one; on the page `draw-kit.js` does (`tests/test_draw_kit.py`).
+
 ## Flow steps on tables (WASM-JOIN-FLOW)
 Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serde code, one step or report each. Now `flowtab` holds them all: `flowtab`, `flowstat`, `flowcompare`, `flowkinclass`, `flowpillars`, `flowtrend`, `flowpkg`, `flowreports`, `flowemerging`, `quanttargets` and `quantions`. The ion scale of the quant targets is no longer a build feature (`ions` is gone, and with it the error `err.quant.targets.noIonBuild`). `flowkin` moved into `flowcal`.
 - Size: 3,088,021 -> 1,489,196 B, gzip 1,465,224 -> 656,966 B. `flowcal` + `flowkin`: 379 kB -> 281,097 B, gzip 132,192 B. Tried: two codegen units 1,479,689 B (same gzip), `mzlab-core` at `s` (bigger), `@estesi` 1,468,157 B (bigger gzip). One unit and `@motore` stay.

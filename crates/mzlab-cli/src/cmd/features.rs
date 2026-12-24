@@ -20,6 +20,8 @@ mod table_long_cmd;
 mod table_mobility_cmd;
 #[path = "../table_polpair_cmd.rs"]
 mod table_polpair_cmd;
+#[path = "../table_products_cmd.rs"]
+mod table_products_cmd;
 #[path = "../table_row_cmd.rs"]
 mod table_row_cmd;
 pub(crate) use table_row_cmd::samples_of;
@@ -177,7 +179,7 @@ fn notes_target(a: &Args) -> Option<PathBuf> {
 
 /// The notes of the series (`features-notes/1`, kept in `tmp` next to the first index) are copied to `--notes` or beside `--out`; with neither they
 /// stay on stderr.
-fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String> {
+fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), Outcome> {
     let Some(to) = notes_target(a) else {
         return Ok(());
     };
@@ -185,7 +187,7 @@ fn keep_notes(a: &Args, tmp: &std::path::Path) -> std::result::Result<(), String
     match std::fs::read(tmp.join("0.notes.json")).and_then(|b| crate::emit::write_whole(&to, &b)) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("{}: {e}", to.display())),
+        Err(e) => Err(out_failure(&to, &e)),
     }
 }
 
@@ -241,8 +243,8 @@ fn run(args: Vec<String>) -> Outcome {
         plan.stderr += &said;
         return plan;
     }
-    if let Err(e) = notes {
-        return Outcome::fail(&e);
+    if let Err(o) = notes {
+        return o;
     }
     // the CSV first, then the report: a report that cannot be written (exit 6) leaves the CSV where `--out` or the standard output put it
     if csv.lines().nth(1).is_none() {
@@ -323,7 +325,7 @@ table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
 table_mobility_cmd::ENTRY,
 table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
-table_long_cmd::ENTRY,
+table_long_cmd::ENTRY, table_products_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",

@@ -101,6 +101,7 @@ FOLDERS = {
 # Not run here, with the reason; they write through the same `emit` as the others.
 ELSEWHERE = {
     "quant ion-ratio": "needs a set of MRM files",
+    "table products": "needs a table with the block of tp.link (table_products_cmd_tests.rs writes one)",
     "raw log": "needs a vendor file",
     "method check": "needs a vendor method",
     "db normative build": "downloads its sources",

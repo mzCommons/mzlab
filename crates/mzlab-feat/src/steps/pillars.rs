@@ -33,7 +33,7 @@ pub(super) fn pillars() -> Step {
         errors: vec!["error.tpNoBlock", "error.rete.noInterp", "err.compare.param", "err.compare.duplicate"],
         ..Step::core(
             "tp.pillars",
-            "Three pillars of the link",
+            "Pillars of the link",
             "For every row that tp.link interpreted, three pieces of evidence of its link to the parent side by side: the MS2 against the parent's (cosine, shared peaks, neutral losses), the side of the parent its RT falls on against the rule that explains it, and whether it rises while the parent decays (tmax against the parent t1/2). Each is supports, against or no_data with its numbers; nothing is combined into a score and every row is kept.",
         )
     }

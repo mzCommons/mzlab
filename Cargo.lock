@@ -2597,15 +2597,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-feat-grafo-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-feat-import-wasm"
 version = "1.2.0"
 dependencies = [
@@ -2813,28 +2804,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-msnfigura-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "mzlab-msngrafo-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
- "mzlab-core",
- "mzlab-feat",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-msnregole-wasm"
-version = "1.2.0"
-dependencies = [
  "mzlab-core",
  "mzlab-feat",
  "wasm-bindgen",
@@ -2863,15 +2836,6 @@ version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "mzlab-parent-wasm"
-version = "1.2.0"
-dependencies = [
- "mzlab-core",
- "mzlab-feat",
  "wasm-bindgen",
 ]
 

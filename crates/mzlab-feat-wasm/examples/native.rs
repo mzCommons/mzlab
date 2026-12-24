@@ -69,16 +69,11 @@ fn sink(out: &str, name: &str) -> Hashing<FileSink> {
 fn series_recipe(recipe: &str, files: &[String]) -> mzlab_feat::recipe::Recipe {
     let mut r = run::recipe_for(recipe, &mut open(&files[0])).expect("recipe");
     if r.detect.axis.is_da() || r.floor_basis.is_some() {
-        let floors = files
+        let own = files
             .iter()
-            .map(|p| {
-                run::recipe_for(recipe, &mut open(p))
-                    .expect("recipe")
-                    .fill
-                    .floor
-            })
+            .map(|p| run::recipe_for(recipe, &mut open(p)).expect("recipe"))
             .collect();
-        r.screen.set_file_floors(floors);
+        r.screen.set_file_levels(own);
     }
     r
 }

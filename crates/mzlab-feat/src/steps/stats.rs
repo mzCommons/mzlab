@@ -139,7 +139,7 @@ pub(super) fn kmd() -> Step {
         ..Step::core(
             "table.kmd",
             "Kendrick mass defect",
-            "KM and KMD of every ion and the series of ions that share the KMD, with their members, steps and retention trend. A series is a candidate with its evidence, never an identification.",
+            "KM and KMD of every ion and the series of ions that share the KMD, with their members, steps and retention trend.",
         )
     }
 }
@@ -285,7 +285,7 @@ pub(super) fn plausible() -> Step {
         ..Step::core(
             "table.plausible",
             "Value plausibility",
-            "Seven checks of the numbers the table shows: finite values, m/z and RT inside a real run, no negative area or height, a width and an apex for every detected peak, rows with no peak in any file and the ppm error of the identity columns. Numbers only: a flagged row is a value to look at, never a verdict.",
+            "Seven checks of the numbers the table shows: finite values, m/z and RT inside a real run, no negative area or height, a width and an apex for every detected peak, rows with no peak in any file and the ppm error of the identity columns. Look at the values of a flagged row.",
         )
     }
 }

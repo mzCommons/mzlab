@@ -97,7 +97,7 @@
     if (!json) throw Error(I18N.t("flow.package.no.last"));
     const doc = JSON.parse(json), groups = [], plans = [];
     for (const g of doc.groups) {
-      const dir = g.group + "/", [plan, prov, report, samples] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json"].map(n => text(dir + n)));
+      const dir = g.group + "/", [plan, prov, report, samples, parent] = await Promise.all(["run/plan.json", "run/prov.json", "run/report.json", "samples.json", "parent.json"].map(n => text(dir + n)));
       const files = [];
       for (const name of prov ? written(prov) : []) {
         if (!/\.(json|csv|tsv|txt|msp|mgf)$/i.test(name)) continue;
@@ -105,7 +105,7 @@
         if (body != null) files.push({ name, text: body });
       }
       groups.push({ group: g.group, samples, files, record: plan && prov ? { plan, prov, run_report: report } : null });
-      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples });
+      if (plan) plans.push({ id: g.group, plan: JSON.parse(plan), samples, parent });
     }
     return { result: { doc, json, groups }, plans, note: "" };
   }
@@ -132,7 +132,16 @@
     };
     const doc = { groups: [{ group: id, state: info.problem ? "partial" : "complete", problem: info.problem, table: {}, files: attrib.files.map((/** @type {any} */ f) => ({ file: f.file, role: kinds.get(f.file), state: "done" })) }] };
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
-    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
+    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "", away: origin ? [] : away };
+  }
+  /** The line that names the raw files still closed: it follows the ones that are opened, and goes with the last. @param {any} F @param {string[]} names @param {HTMLElement} line */
+  function follow(F, names, line) {
+    U.programs.whenOpened(line, async () => {
+      const { away } = await U.programs.indexes(F, names);
+      if (!away.length) return line.remove();
+      line.textContent = I18N.t("flow.package.no.traces", { files: away.join(", ") });
+      follow(F, away, line);
+    });
   }
   /** The members of a package by their path, and what the engine says of it. @param {Uint8Array} bytes */
   async function members(bytes) {
@@ -142,5 +151,5 @@
   /** One question on a saved run and its library (`needs`, `revise`): the text of the engine. @param {string} op @param {[string, Uint8Array][]} files @returns {Promise<string>} */
   const library = async (op, files) => (await ask({ op, body: pack(files) })).text;
 
-  U.package = { save, open, last, put, members, pack, ask, library };
+  U.package = { save, open, follow, last, put, members, pack, ask, library };
 })();

@@ -4,13 +4,13 @@ mzLab has no account and no server for your data. What it needs to remember stay
 
 **How to remove it**
 
-- "New session", then **Full reset**: removes everything on this page.
+- "New session", then **Delete everything**: removes everything on this page.
 - "New session", then **Files**: removes the loaded samples and their indexes. Your drawings, lists, libraries and settings stay.
-- The site data in your browser settings: same effect as Full reset.
+- The site data in your browser settings: same effect as Delete everything.
 
-"Until reset" below means until you use Full reset or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full, so this is not a backup. Files you exported, your originals and your browser history are outside mzLab and are not removed.
+"Until reset" below means until you use Delete everything or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full, so this is not a backup. Files you exported, your originals and your browser history are outside mzLab and are not removed.
 
-On a shared computer, use Full reset when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
+On a shared computer, use Delete everything when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
 
 ## Samples and results
 
@@ -65,7 +65,7 @@ All in localStorage, until reset. Without them the same notice would come back a
 
 | Item | What it holds |
 |---|---|
-| `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice` | Guided tour, start page and browser notice already seen |
+| `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice`, `mzlab.newfile.asked` | Guided tour, start page and browser notice already seen, file versions already asked about |
 | `mzlab.build.last`, `mzlab.build.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad` | Date of the last update check and the versions already announced |
 | `mzlab.logo.gold` | A color of the logo |
 

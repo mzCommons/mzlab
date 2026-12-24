@@ -1,5 +1,5 @@
 //! `mzlab-cli table card`: one HTML page for one feature (`feature-card/1`): its slots with their facts and SVG charts, what fills an empty slot, and a provenance
-//! footer with the files and SHA-256, the recipe and the citation. The bytes are those of the browser (`table_card_docs` of `slots`, `card_page` of `msnfigura`) and of the app (`feat/table` `card`):
+//! footer with the files and SHA-256, the recipe and the citation. The bytes are those of the browser (`table_card_docs` of `slots`, `card_page` of `msngrafo`) and of the app (`feat/table` `card`):
 //! one engine, `mzlab_ops::run::table::core::card_html`.
 
 use mzlab_core::error::Result;

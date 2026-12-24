@@ -71,7 +71,7 @@ const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:ro
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)
-    gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
+    gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,kept:o&&o.kept,tc:o&&o.tc,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
   if(typeof CONV!=="undefined")CONV.forget(Object.keys(old).filter(n=>!ST.files.some((/** @type {FileRiga} */ f)=>f.name===n)));
   if(list.some(f=>!old[f.name]))hrMixPreselect();
   // roles and times proposed from the names by the engine (samples/1)
@@ -140,7 +140,7 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
   el.querySelectorAll("[data-k]").forEach((/** @type {CampoDati} */ x)=>{
     x.onchange=()=>{const f=F[+x.dataset.i],k=x.dataset.k,keep=document.activeElement===x?{name:f.name,k}:null;let v=x.value;
       if(k==="time"||k==="conc"){const dk=k==="time"&&RUOLI.roleOf(f)==="dark";v=parseDecimal(x.value,dk);if(Number.isNaN(v)){x.setAttribute("aria-invalid","true");x.title=I18N.t("load.table.num.bad");x.classList.add("bad");return}x.removeAttribute("aria-invalid");if(k==="time")v=dk?darkTime(timeStored(v,tunitGet())):timeStored(v,tunitGet())}
-      if(k==="type"){f.ed=1;f.gR=false;RUOLI.setRole(f,x.value)}else f[k]=k==="use"?x.checked:v;if(k==="time")f.gT=false;
+      if(k==="type"){f.ed=1;f.gR=false;RUOLI.setRole(f,x.value)}else f[k]=k==="use"?x.checked:v;if(k==="time"){f.gT=false;f.tc=1}
       if(k==="conc")f.gC=false;
       if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.gC=f.conc!=null}if(!isCal(f)){f.conc=null;f.gC=false}}
       // the table is sorted again when a value is committed (change/blur/Enter), never while typing. A change caused by leaving the field (click on another field, Tab) is applied
@@ -332,8 +332,7 @@ function reportLoad(/** @type {CaricaRep} */ rep){
   if(rep.quota&&rep.quota.left.length)L.push(QUOTALOTTO.nota(rep,esc));
   for(const [msg,names] of Object.entries(rep.errs)){const d=(rep.diag||{})[msg],why=d&&d.causa!=="unknown"&&d.codice!=="error.memoryBudget"?` ${I18N.t(`diag.cause.${d.causa}`)}`:"";if(d)DG.push(d);
     L.push(`<div class="fail"><p>${names.length===1?(msg.includes(names[0])?esc(msg):T("unopen.err.one",{name:esc(names[0]),message:esc(msg)})):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}
-  if(rep.moved.dam.length)L.push(`<p>${T("load.note.movedToDam",{name:namesCut(rep.moved.dam,3)})}</p>`);
-  if(rep.moved.data.length)L.push(`<p>${T("load.note.movedToData",{name:namesCut(rep.moved.data,3)})}</p>`);
+  if(rep.methods.length)L.push(`<p>${T("load.note.method",{name:namesCut(rep.methods,3)})}</p>`);
   for(const n of rep.notes||[])L.push(`<p>${esc(n)}</p>`);
   if(rep.logs&&rep.logs.length)L.push(`<p class="muted">${T(rep.logs.length===1?"load.note.logs.one":"load.note.logs",{n:rep.logs.length,names:namesCut(rep.logs,3)})}</p>`);   // msconvert logs (*.wiff.log): known by-products, not data
   if(!L.length)return;
@@ -394,16 +393,16 @@ function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ r
   return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}
 async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | undefined} */ into,/** @type {unknown} */ box,/** @type {AbortSignal} */ signal){
-  const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},moved:{dam:[],data:[]},notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
+  const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},methods:[],notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
   files=await zipToFiles(files,rep);
   files=hashRename(clashRename(files,rep),rep);
+  if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
   if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
-    if(into&&isDam!==(into==="dam"))rep.moved[isDam?"dam":"data"].push(f.name);
     // a converted file: its index is the last phase of the bar of the conversion
     const pn=panel&&CONV.has(f.name)?panel:null,mono=()=>Math.floor(100*PROGRESSO.file(f.name));
     // the bar of the row (rowPc, progresso.js): a maker's file load 0-40, read 40-85, index 85-100; an mzML its stages weighed by their cost (mzmlFrac); the same fraction of the model always gives the same percent
@@ -418,13 +417,14 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       put(d.frac,d.phase,d.total?{done:d.done,total:d.total}:null)};
     IDXTELL.set(f.name,onIdx);
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
-      if(j.error)throw I18N.err(j);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(j.files,true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam&&typeof methodWarn==="function")methodWarn();if(!isDam)OPENNOW.add(f.name);
+      if(j.error)throw I18N.err(j);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(j.files,true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);
       // nothing in it can be drawn, so it does not open: said like a file that failed, never left out in silence (an empty sample of a .wiff has its own words, WHY)
       if(x?.kind==="empty"&&!WHY.has(f.name)){const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name)}
       LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
     catch(e_){const e=/** @type {Lanciato} */(e_);LOADFAIL.add(f.name);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
       // no room in the browser: no error of its own, it counts in the one message of the batch
       if(e.key==="error.quota"||e.key==="error.quotaWrite"){CONVROWS.drop(f.name);await loadScript("m:quota-lotto.js");QUOTALOTTO.refused(rep,f,into,e.key,e.message);return}
+      if(e.key==="err.file.rawVersion")window.NEWFILE?.refused(e.params,NATIVO.size(f));      // a version nobody read: new-file-watch.js asks for it
       const d=DIAG.da(e,{name:f.name,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f));
       // a sample of a maker's file: the error stays on its row, with «Details» and the trace of the loading
       if(CONVROWS.find(f.name)&&f.mzlabNat){CONVROWS.finish(f.name,"fail",{msg:e.message,diag:d});return}

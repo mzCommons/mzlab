@@ -1,7 +1,7 @@
 // @ts-check
 // Mechanism notation of the Drawing: curved arrows (full head = an electron pair, half head = one electron), lone-pair dots and the «•+» radical cation.
 // Arrows and lone pairs are data S-groups of Ketcher (fieldName MZLAB_MECH / MZLAB_LP), so they travel in the .ket; they are drawn over the canvas and
-// in the exported image here. The Rust engine (`mech` of the grafo .wasm, `mechanism/1`) says whether each arrow is well formed, never which mechanism is right.
+// in the exported image here. The Rust engine (`mech` of the molkit .wasm, `mechanism/1`) says whether each arrow is well formed, never which mechanism is right.
 import { loadWasm } from "./disegno-frammenti.js";
 import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
 import { atomAt } from "./disegno-radicale.js";

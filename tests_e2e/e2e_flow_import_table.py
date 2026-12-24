@@ -82,8 +82,8 @@ try:
             attrib = json.loads(next(v for n, v in members.items() if n.startswith("attrib/")))
             # the table puts the best rows first, so its first row is found in the document by its key
             first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter")
-            expect(review.locator("td[colspan]")).to_contain_text("ID in mzMine: " + ids[next(r["id"] for r in attrib["rows"] if r["row_uid"] == before[0][0])])
-            first.get_by_role("button").press("Enter"); expect(pg.locator("#flow-panel-identify")).not_to_contain_text("SIRIUS")
+            expect(review.locator(".flow-facts > div").filter(has_text="mzMine ID").locator("dd")).to_have_text(ids[next(r["id"] for r in attrib["rows"] if r["row_uid"] == before[0][0])])
+            pg.keyboard.press("Escape"); expect(first.get_by_role("button")).to_be_focused(); expect(pg.locator("#flow-panel-identify")).not_to_contain_text("SIRIUS")
             to, ours = saved(); same(ours, members)
             review.get_by_role("button", name="New run").click(); pick(to); assert table() == before; expect(review).to_contain_text("Table from mzMine")
         step("the rows are the ones of `flow import`, with the ID of the other program; the saved file opens again", opened)

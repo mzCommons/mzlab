@@ -1,7 +1,7 @@
 """Disegno, «Bond cuts»: a cut line drawn across the aryl-N bond of 4'-fluoroacetanilide breaks it homolytically (default), moves the two pieces apart,
 puts a radical mark on each cut atom and labels each piece with formula (radical dot) and exact mass, like the fragmentation tool of a drawing program;
 a charge put on a piece afterwards changes its label and gives an m/z; heterolytic asks which piece takes the +; one line across two bonds of a ring gives two pieces; undo brings the molecule back.
-Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+Needs site/static/wasm-feat/molkit (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-taglio.js, mzlab/web/disegno-barra.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -49,9 +49,11 @@ try:
             tool.press("Space"); active(True)
             slash(bond_pt("C", "O"))
             wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 1")
-            pg.click("#cut-line"); active(False)
+            tool.press("Space"); active(False)
             pg.evaluate("TPDraw.undo()")
             wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 2")
+            assert not pg.is_visible("#cut-line"), "the options are in the menu of the tool, not in the panel"
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))")   # the whole card, for the steps below
         step("the Bond cuts toolbar button and Cut line share one tool, including keyboard, Escape and undo", toolbar)
         def homolytic():
             load("CC(=O)Nc1ccc(F)cc1", 11)

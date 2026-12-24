@@ -1,6 +1,6 @@
 //! The TP option of `flow auto`: one molecule chosen by the user becomes the parent card (name, formula, structure), the rules of one generation and the
 //! chain that searches its transformation products in each group. HR groups get `tp.generate`, `tp.link`, `tp.filter` and, for the products the table
-//! misses, `tp.suspects`, `features.union`, `quant.targets`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
+//! misses, `tp.suspects`, `features.union`, `quant.targets`, then `tp.network` and, with a structure, `tp.position`; unit-resolution groups get the weak `tp.dig_lr` apart; MRM groups get no chain (the transitions
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
@@ -156,6 +156,8 @@ pub struct GroupTp {
     pub expected_mz: Option<f64>,
     pub kinetics: &'static str,
     pub steps: Vec<String>,
+    /// The role no file of the group has and `tp.link` needs: `control` (a time zero, a blank or a dark control), `treated` or empty.
+    pub missing: &'static str,
 }
 
 /// The extra inputs and steps of a group (JSON fragments to append) and its summary.
@@ -208,25 +210,25 @@ pub fn chain_of(
         .collect();
     let mut c = chain(req, parent, f, pol, &sha, times.len() > 1);
     if c.info.status == "planned" {
-        c.notes.extend(roles_note(list));
+        c.info.missing = crate::samples::missing_role(list);
+        c.notes.extend(roles_note(list, c.info.missing));
     }
     c
 }
 
 /// What the roles of the group mean for `tp.link`, said before the run: the one that is missing, or treated files without a time.
-fn roles_note(list: &[crate::samples::Sample]) -> Option<String> {
-    let r = crate::samples::per_tp(list);
-    let missing = if r.treated.is_empty() && r.untimed.is_empty() {
-        "a treated file (role sample)"
-    } else if r.t0.is_empty() && r.blank.is_empty() && r.dark.is_empty() {
-        "a file to compare with (role t0, blank or dark)"
-    } else {
-        return r.treated.is_empty().then(|| {
-            "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
-        });
+fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> {
+    let needs = match missing {
+        "treated" => "a treated file (role sample)",
+        "control" => "a file to compare with (role t0, blank or dark)",
+        _ => {
+            return crate::samples::per_tp(list).treated.is_empty().then(|| {
+                "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
+            });
+        }
     };
     Some(format!(
-        "tp.link needs {missing} and the group has none: set it in the sample list"
+        "tp.link needs {needs} and the group has none: set it in the sample list"
     ))
 }
 
@@ -254,7 +256,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    time_known: bool,
+    (time_known, structure): (bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(polarity, adduct, cap);
@@ -319,7 +321,21 @@ fn hr_steps(
         );
         ids.push("tpk".into());
     }
+    evidence(o, structure, &mut ids);
     ids
+}
+
+/// What the MS2 and the masses say about the products `tp.link` found: which rule joins one to another, and, with a structure, which zone of the parent changed.
+fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
+    let tp = "tpl.tp";
+    let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
+    step(o, "tpn", "tp.network@1", &ins, &[]);
+    ids.push("tpn".into());
+    if structure {
+        let ins = [("tp", tp), ("parent", "file:parent.json")];
+        step(o, "tpp", "tp.position@1", &ins, &[]);
+        ids.push("tpp".into());
+    }
 }
 
 fn notes_of(
@@ -411,7 +427,8 @@ pub fn chain(
     let mut o = Out::default();
     let ids = if hr {
         let polarity = if pol < 0 { "-1" } else { "1" };
-        hr_steps(&mut o, req, polarity, &adduct, cap, time_known)
+        let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
+        hr_steps(&mut o, req, polarity, &adduct, cap, (time_known, structure))
     } else {
         lr_steps(&mut o)
     };
@@ -438,6 +455,7 @@ pub fn chain(
             expected_mz: Some(mass + delta),
             kinetics,
             steps: ids,
+            missing: "",
         },
         notes,
     }

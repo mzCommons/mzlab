@@ -49,7 +49,7 @@ pub fn lookup_step() -> Step {
         errors: vec!["err.flow.lookup.value", "err.flow.match.library"],
         ..Step::core(
             "spectra.lookup",
-            "Find spectra in a library",
+            "Find library spectra",
             "Writes the entries of the library you declare that have a given name, formula, InChIKey, accession or precursor m/z, with their peaks untouched, so that the next steps can use them as queries. The library is always the one you supply: nothing is built in and nothing is searched online.",
         )
     }

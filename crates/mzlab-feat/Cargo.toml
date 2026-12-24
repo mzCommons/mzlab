@@ -20,7 +20,7 @@ sub = ["chem", "dep:mzlab-mol"]
 check = ["chem", "dep:mzlab-mol"]
 # `crippen`: `LogPValues::from_smiles`, the Crippen logP and descriptors of a SMILES from our own tables (`mzlab-mol`), for the RT-logP check of the Banco 2b. Off by default; the `.wasm` `attributio` carries it through its feature `rev`.
 crippen = ["dep:mzlab-mol"]
-# `sel`: `chem::sel::sel_json` (`selection/1`), the Info of a selection or of the whole drawing read with `mzlab-mol` (molfile, aromaticity, average weight). The `.wasm` `grafo`, the CLI and the desktop app carry it.
+# `sel`: `chem::sel::sel_json` (`selection/1`), the Info of a selection or of the whole drawing read with `mzlab-mol` (molfile, aromaticity, average weight). The `.wasm` `molkit`, the CLI and the desktop app carry it.
 sel = ["chem", "dep:mzlab-mol"]
 # `attributio`: reading of the campaign folders of Attributio (campaign.toml, mzMine/SIRIUS/GNPS2 tables, decisions), its review matching on top of `mzlab-lib` and its level cascade and table (`docs/agenti/attributio.md`). Off by default; the `.wasm` `attributio` (`crates/mzlab-attributio-wasm`) and the desktop app carry it.
 attributio = ["dep:mzlab-lib", "chem"]
@@ -35,7 +35,7 @@ untargeted = []
 legacy = []
 # `interp`: the interpretation of each row of the feature table of the products (`interp/1`, `filtri/1`; `docs/agenti/interp.md`). Off by default; the `.wasm` `interp` carries it.
 interp = ["chem"]
-# `figura`: the static figure (SVG) and the stand-alone HTML of a fragmentation graph `msn-graph/1` (`msnfigura`; the molecule of the root read by `mzlab-mol`). Off by default; the CLI and the `.wasm` `msnfigura` carry it.
+# `figura`: the static figure (SVG) and the stand-alone HTML of a fragmentation graph `msn-graph/1` (`msnfigura`; the molecule of the root read by `mzlab-mol`). Off by default; the CLI and the `.wasm` `msngrafo` carry it.
 figura = ["dep:mzlab-mol"]
 
 [dependencies]

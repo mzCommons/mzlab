@@ -1,4 +1,4 @@
-//! The roles of the files of a group and its `samples/1` list: the role the user gave (`Facts::role`), else the one the name gives.
+//! The roles of the files of a group and its `samples/1` list: the role and the time the user gave (`Facts`), else the one the name gives.
 
 use super::auto::{split, Facts, Role};
 use crate::readers::label::{labels, Member};
@@ -42,11 +42,14 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     let given: Vec<&str> = files.iter().map(|f| f.role.as_str()).collect();
     let mut list = Vec::new();
     let mut roles = Vec::new();
-    for (f, p) in files
+    for (f, mut p) in files
         .iter()
         .zip(samples::propose_with_roles(&named, &given))
     {
-        let chosen = !f.role.is_empty();
+        if let Some(t) = f.time_min {
+            samples::give_time(&mut p.sample, t);
+        }
+        let chosen = !f.role.is_empty() || f.time_min.is_some();
         let decided = chosen
             || p.positions
                 .iter()

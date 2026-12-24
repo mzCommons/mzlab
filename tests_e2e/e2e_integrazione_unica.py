@@ -1,4 +1,4 @@
-"""One integration table: the toolbar button of the former «Peak integrations» dialog is gone, and the Manual integrations card carries everything the dialog had
+"""One integration table: the toolbar button of the former «Peak integrations» dialog is gone, and the Integrations card carries everything the dialog had
 (S/N, w1/2, plates, tailing, quality switches; noise-zone pick; CSV and Excel export)."""
 # covers: mzlab/web/integrazioni-manuali.js, mzlab/web/pannelli.js, mzlab/web/picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-"""The Reactivity tab of Draw (mzlab/web/disegno-fukui.js) in the built site, with the real modules `grafo`, `molkit` and `chem`: a drawn molecule gives its picture, the scale and the
+"""The Reactivity tab of Draw (mzlab/web/disegno-fukui.js) in the built site, with the real modules `molkit` and `chem`: a drawn molecule gives its picture, the scale and the
 highest atoms; index and view change without a new run; PNG, SVG, CSV and copy hold what the page shows; water, the user's 3D file, a flat file, cancel, an ion, a large molecule
 and an empty canvas; the tab fits the side panel at desktop and tablet widths. Run from the repo root: python3 tests_e2e/e2e_disegno_fukui.py"""
 # covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js, mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-riquadri.js

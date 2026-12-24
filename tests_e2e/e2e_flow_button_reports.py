@@ -91,7 +91,7 @@ def check_open(dialog, page):
 
 def serve_reports(page, requests, unexpected, evidence):
     nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
-    html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css">
+    html = f"""<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app-phone.css"><link rel="stylesheet" href="/app-flow-results.css">
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
     window.I18N={{add:(_,d)=>window.labels=Object.assign(window.labels||{{}},d),{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};</script>

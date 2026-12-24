@@ -14,7 +14,6 @@ SKIP = {"elements.js"}
 
 ALLOWED = {
     "rust-worker.js": "the site engine worker; the app replaces it with desktop-worker.js (prepare.py)",
-    "rust-worker-lab.js": "imported only by rust-worker.js",
     "una-passata.js": "imported only by rust-worker.js",
     "idx-worker.js": "index builder of the site engine; the app builds indexes natively",
     "idx-aiuto.js": "helper of idx-worker.js",
@@ -25,6 +24,7 @@ ALLOWED = {
     "esporta-dati-worker.js": "esporta-dati.js sends zip/unzip to the native routes in the app; the worker keeps only op opfs there",
     "normative-importa.js": "libreria-normative.js uses the normative/* routes of the app",
     "feat-manifesto.js": "helper; every caller branches on MZLAB_DESKTOP",
+    "draw-kit.js": "helper; disegno-verifica.js and disegno-frammenti.js branch on MZLAB_DESKTOP",
     "carica-modulo.js": "readers modules (LETTORI_MOD); the app opens vendor files with its native readers",
     "sw.js": "the service worker of the site (decoder of the offline packs); the app has no service worker and its files are local",
 }

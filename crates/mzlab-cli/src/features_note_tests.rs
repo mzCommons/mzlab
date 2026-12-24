@@ -410,6 +410,19 @@ fn the_command_writes_the_notes_at_notes_or_beside_out_and_nothing_without_eithe
 }
 
 #[test]
+fn notes_that_cannot_be_written_are_an_output_error() {
+    let (dir, files) = series();
+    // a folder stands where the notes should go
+    std::fs::create_dir_all(dir.join("n.json/x")).unwrap();
+    let mut args = vec!["features".to_string()];
+    args.extend(files.iter().map(|f| f.display().to_string()));
+    args.extend(["--notes".into(), dir.join("n.json").display().to_string()]);
+    let o = crate::execute(&args);
+    assert_eq!(o.code, 6, "{}", o.stderr);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_notes_of_a_file_and_the_flow_estimate_carry_the_same_notices() {
     let c = Case::new(40);
     let f = c.dir.join("q1.mzML");

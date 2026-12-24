@@ -13,7 +13,8 @@ if [ "${MZLAB_WASM_CDYLIB:-}" = 1 ] && [ "${1:-}" = build ]; then shift; set -- 
 # WASM-CGU-2-PER-MODULE). The others (hr, table, finder-lr, attributio-all, librerie, chem, most readers, ...) grow or gain too little and stay at one unit. A module of the readers
 # or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted and flow_formula of the finder.
 case " $* " in
-  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-msngrafo-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-mobility-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-msnregole-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-mobility-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-msngrafo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac

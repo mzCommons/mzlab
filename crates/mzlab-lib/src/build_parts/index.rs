@@ -103,6 +103,48 @@ pub(super) fn write_index_sections<T: Scratch, K: Sink>(
     Ok(cursor)
 }
 
+/// Sorts the entries of one bucket like `(m/z, spectrum, intensity)` tuples. The streams are written in the order of the spectra, so a stable
+/// radix sort on the m/z leaves only the peaks one spectrum has at the same m/z to put in order: a fifth of the time of a comparison sort in wasm.
+fn sort_entries(es: &mut Vec<(u32, u32, u16)>) -> Result<()> {
+    const BITS: u32 = 11;
+    const MASK: u32 = (1 << BITS) - 1;
+    if es.is_sorted() {
+        return Ok(());
+    }
+    if !es.is_sorted_by_key(|e| e.1) {
+        sortc::by(es, |a, b| a.cmp(b));
+        return Ok(());
+    }
+    let low = es.iter().map(|e| e.0).min().unwrap_or(0);
+    let span = es.iter().map(|e| e.0).max().unwrap_or(0) - low;
+    let mut other = crate::util::vec_with_capacity(es.len())?;
+    other.resize(es.len(), (0, 0, 0));
+    let mut shift = 0;
+    while shift < 32 && span >> shift != 0 {
+        let mut at = [0usize; 1 << BITS];
+        for e in es.iter() {
+            at[((e.0 - low) >> shift & MASK) as usize] += 1;
+        }
+        let mut sum = 0;
+        for n in at.iter_mut() {
+            (*n, sum) = (sum, sum + *n);
+        }
+        for e in es.iter() {
+            let k = &mut at[((e.0 - low) >> shift & MASK) as usize];
+            other[*k] = *e;
+            *k += 1;
+        }
+        std::mem::swap(es, &mut other);
+        shift += BITS;
+    }
+    for same in es.chunk_by_mut(|a, b| (a.0, a.1) == (b.0, b.1)) {
+        if same.len() > 1 {
+            sortc::by_key(same, |e| e.2);
+        }
+    }
+    Ok(())
+}
+
 /// Page: `count` entries as three arrays (m/z `u32`, spectrum `u32`, intensity `u16`), zero padded to 65536 bytes.
 pub(super) fn write_index<T: Scratch, K: Sink>(
     st: &ExtentStore<T>,
@@ -128,10 +170,14 @@ pub(super) fn write_index<T: Scratch, K: Sink>(
         }
         let c = page.len();
         let mut b = vec![0u8; c * ENTRY_BYTES];
+        let (m, rest) = b.split_at_mut(c * 4);
+        let (s, i) = rest.split_at_mut(c * 4);
+        let (mz, spec) = (m.as_chunks_mut::<4>().0, s.as_chunks_mut::<4>().0);
+        let int = i.as_chunks_mut::<2>().0;
         for (j, e) in page.iter().enumerate() {
-            b[j * 4..j * 4 + 4].copy_from_slice(&e.0.to_le_bytes());
-            b[c * 4 + j * 4..c * 4 + j * 4 + 4].copy_from_slice(&e.1.to_le_bytes());
-            b[c * 8 + j * 2..c * 8 + j * 2 + 2].copy_from_slice(&e.2.to_le_bytes());
+            mz[j] = e.0.to_le_bytes();
+            spec[j] = e.1.to_le_bytes();
+            int[j] = e.2.to_le_bytes();
         }
         let at = data_off + dir.len() as u64 * PAGE_BYTES as u64;
         out.write_at(at, &b)?;
@@ -151,7 +197,7 @@ pub(super) fn write_index<T: Scratch, K: Sink>(
             es.push((le_u32(c, 0), le_u32(c, 4), le_u16(c, 8)));
         }
         drop(raw);
-        sortc::by(&mut es, |a, b| a.cmp(b));
+        sort_entries(&mut es)?;
         for e in es {
             page.push(e);
             written += 1;
@@ -192,4 +238,38 @@ pub(crate) fn read_meta_record(raw: &[u8], pos: &mut usize) -> Result<Meta> {
         *pos = end;
     }
     Ok(Meta::from_fields(f))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sort_entries;
+
+    /// The radix sort gives the order of the tuples: narrow and wide m/z ranges, repeated peaks of a spectrum, streams out of order, one entry, none.
+    #[test]
+    fn entries_are_sorted_like_tuples() {
+        let mut x = 7u32;
+        let mut next = move || {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            x >> 8
+        };
+        for (n, span, ordered) in [
+            (0, 1, true),
+            (1, 1, true),
+            (5000, 3, true),
+            (5000, 900_000, true),
+            (5000, u32::MAX, true),
+            (5000, 900_000, false),
+        ] {
+            let mut es: Vec<(u32, u32, u16)> = (0..n)
+                .map(|i| {
+                    let mz = (next() << 8) % span;
+                    (mz, if ordered { i / 9 } else { next() % 50 }, next() as u16)
+                })
+                .collect();
+            let mut want = es.clone();
+            want.sort();
+            sort_entries(&mut es).unwrap();
+            assert_eq!(es, want, "{n} {span} {ordered}");
+        }
+    }
 }

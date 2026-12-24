@@ -17,16 +17,16 @@ LANES = {
         # mzlab-feat with the chemistry
         "chem flowcal querychk slots table normative",
         # mzlab-feat without it; ms2annot is a variant of its own
-        "flowtab import llm msnfigura ms2annot flowplan",
+        "flowtab import llm ms2annot flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
         "figure filemethod isofit rotte search "
         "specdeconv ticfondo mobility raw dad",
-        "formula msngrafo msnregole flowtp cascadefig",
+        "formula msngrafo flowtp cascadefig",
     ),
     "b": (
         "hr interp",
         "attributio-all finder-lr",
-        "grafo molkit parentcard",
+        "molkit",
         "untargeted pack zip",
     ),
     "lettori": (
