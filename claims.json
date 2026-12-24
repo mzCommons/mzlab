@@ -1,22 +1,4 @@
 {
-  "FLOW-TP-CONJUGATE": {
-    "branch": "claude/flow-tp-conjugate",
-    "checkout": "3aac0a6851734a188a2f81f00d609755",
-    "created": 1798076902,
-    "expires": 1798098502,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_groups.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/tp-2.json"
-    ],
-    "seen": 1798076902
-  },
   "FLOW-WEAK-FILE-ORDER": {
     "branch": "claude/flow-weak-file-order",
     "checkout": "57187a0bd4a24ac5af4f45523afe454b",
