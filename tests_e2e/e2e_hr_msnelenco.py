@@ -1,7 +1,7 @@
 """MSn tree window of a DDA file, «Experiments» view (msn-elenco.js): the list of every MSn scan grouped by precursor, sort and filters, a row opens
 its MS2 in the DDA panels, a precursor opens its TIC (MS2 tab, ppm window) and its XIC, the tree is one tab away, 50 000 scans stay virtualised, axe, no errors."""
-# covers: mzlab/web/composizione.js, mzlab/web/msn-elenco.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/composizione.js, mzlab/web/msn-elenco.js, mzlab/web/banco.js, mzlab/web/barra.js
+import shutil, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import lib
 from lib_hr import synth, load
@@ -161,6 +161,27 @@ try:
               host.remove(); return {blank:out, maxRows}})()"""); print(v)
             assert not v["blank"] and v["maxRows"] < 120, v
         step("fast scroll on 4 000 scans: a wheel notch or a third of the list shows rows already drawn, no blank band", fast_scroll)
+        def second_file():
+            """two DDA files: the MSn tree and a new RT-m/z map are about the file on screen, not about the first of the list"""
+            pg.evaluate("document.querySelector('#bigdlg').close()")
+            two = D / "HR_DDA-Exploris-t60.mzML"; shutil.copy2(D / "HR_DDA-Exploris-t30.mzML", two)
+            pg.set_input_files("#pick", [str(two)]); wait_for_js(pg, "E.files.filter(f => !f.gone).length >= 4", 90000); ready(pg)
+            for name in ("t60", "t30"):
+                pg.evaluate("n => { soloFile(E.files.find(f => f.file.includes(n))); }", name); ready(pg)
+                open_list(); assert name in pg.inner_text("#bigtt"), (name, pg.inner_text("#bigtt"))
+                pg.evaluate("document.querySelector('#bigdlg').close()")
+                pg.click("#hrbar [data-hb=map]"); wait_for_js(pg, "E.panels.some(q => q.type === 'map')"); ready(pg)
+                assert name in pg.evaluate("E.files[E.panels.findLast(q => q.type === 'map').k].file"), name
+                pg.evaluate("closePanel(E.panels.findLast(q => q.type === 'map'))"); ready(pg)
+        step("with two files the MSn tree and a new map open on the file on screen", second_file)
+        def reload_in_flow():
+            """a reload on the Flow page: the side panel is the list of the files, and the tool of Data comes back with Data"""
+            pg.evaluate("BARRA.show('idn')"); wait_for_js(pg, "BARRA.curTab === 'idn'")
+            pg.click("#flow-start"); wait_for_js(pg, "S.view === 'flow' && BARRA.curTab === 'file'")
+            pg.reload(); wait_for_js(pg, "typeof E !== 'undefined' && E.files.length >= 4 && S.view === 'flow'", 90000); ready(pg)
+            side = pg.inner_text("#sb-panels"); assert pg.evaluate("BARRA.curTab") == "file" and "Exploris-t60" in side, side[:200]
+            pg.click('#nav button[data-v="data"]'); wait_for_js(pg, "S.view === 'data' && BARRA.curTab === 'idn'")
+        step("a reload on the Flow page keeps the file list at its side and the tool of Data for Data", reload_in_flow)
         print("MISS", pg.evaluate("window.MZLAB_LR_MISS || []"))
         step("no request is left unserved and the page has no error", lambda: (_ for _ in ()).throw(AssertionError([e for e in r.errs if e[0] != "console.warning"][:3])) if ([e for e in r.errs if e[0] != "console.warning"] or pg.evaluate("(window.MZLAB_LR_MISS || []).length")) else None)
     r.close()

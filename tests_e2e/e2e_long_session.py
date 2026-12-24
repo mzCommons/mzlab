@@ -2,7 +2,7 @@
 A spectrum opened from a chromatogram and closed, and the settings opened and closed, give back their DOM (Chromium: nodes counted after a garbage collection).
 The free of an earlier removal (6 s, history.js) does not touch a file that came back and was removed again, and a file added while its old copy is being freed is loaded again.
 The list of the contaminants loads its rows as the user reaches them, not all of them one block after another."""
-# covers: mzlab/web/pannelli.js, mzlab/web/settings.js, mzlab/web/lista-file.js, mzlab/web/open-now.js, mzlab/web/shell.js, mzlab/web/empty-hint.js, mzlab/web/liste.js
+# covers: mzlab/web/pannelli.js, mzlab/web/settings.js, mzlab/web/lista-file.js, mzlab/web/open-now.js, mzlab/web/shell.js, mzlab/web/empty-hint.js, mzlab/web/liste.js, flow/lazy/flow-button-libraries.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -90,6 +90,16 @@ try:
             pg.evaluate("document.querySelector('#sb-panel-lists #lst-more').scrollIntoView()"); wait_for_js(pg, f"{rows} > {n}")
             hold(pg, 600); m = pg.evaluate(rows); assert m <= n + 200, f"{m} rows after one scroll to the end"
             pg.evaluate("BARRA.setTab('file')"); ready(pg)
+        def flow_pages():
+            """each visit of the settings of Flow makes a box of the installed libraries: the closed ones are freed (a window listener of each kept the whole page and its results)"""
+            pg.click("#flow-start"); wait_for_js(pg, "typeof QTOOLS.guided?.libraries === 'function' && !!document.querySelector('#flow-guided fieldset')", 60000)
+            pg.evaluate("window.__gone = Array.from({length: 5}, () => { const b = QTOOLS.guided.libraries(() => {}).box; document.body.append(b); b.remove(); return new WeakRef(b); })")
+            for _ in range(20):
+                pg.request_gc(); hold(pg, 100); left = pg.evaluate("__gone.filter(w => w.deref()).length")
+                if left <= 1: break
+            assert left <= 1, f"{left} of 5 closed boxes still in memory"
+            pg.click('#nav button[data-v="data"]'); wait_for_js(pg, "S.view === 'data'"); ready(pg)
+        step("the closed pages of Flow are freed", flow_pages)
         step("a hint shown and hidden again and again leaves no listener on its panel", hint)
         step("a closed panel leads to no other panel", chain)
         step("the list of the contaminants loads its rows only when they are reached", contaminants)
