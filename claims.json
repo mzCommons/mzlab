@@ -39,6 +39,7 @@
   },
   "MOVE-NORMATIVE": {
     "branch": "claude/move-normative-6086",
+    "checkout": "1330ed61125141c899bd87df774bf4c5",
     "created": 1798156266,
     "expires": 1798185066,
     "lease": 28800,
