@@ -224,6 +224,25 @@ fn a_quadrupole_tof_says_its_analyzer() {
         .is_empty());
 }
 
+/// A run with no title and no telling model (an LCT, a UNIFI export) says it by the type of its functions; an LCT has no quadrupole.
+#[test]
+fn a_time_of_flight_without_a_name_says_its_analyzer() {
+    for (model, want) in [
+        ("LCT Premier", &["MS:1000084"][..]),
+        ("", &["MS:1000081", "MS:1000084"]),
+    ] {
+        let mut files = folder();
+        files.retain(|(n, _)| n != "_extern.inf");
+        let text = files.iter_mut().find(|(n, _)| n == "_HEADER.TXT").unwrap();
+        text.1 = String::from_utf8_lossy(&text.1)
+            .replace("XEVO-G2QTOF#SYN0002", model)
+            .into();
+        let h = open(files).mzml_header(0).unwrap().unwrap();
+        let got: Vec<&str> = h.components.iter().map(|c| c.1.as_str()).collect();
+        assert_eq!(got, want, "{model}");
+    }
+}
+
 /// The energy of the high-energy function is in the scan table, the same from the folder (app, CLI) and from the mzML it writes (site), and in no
 /// scan of the low one or of the lock mass; the scan has no precursor and no window, because none was isolated.
 #[test]

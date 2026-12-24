@@ -798,8 +798,8 @@ class Item:
     # ------------------------------------------------------------------ DDA and single scans as they are in the file
     @staticmethod
     def _no(s) -> int:
-        """Scan number as the instrument software shows it: the 'scan=N' of the id (Thermo), otherwise the position in the file + 1."""
-        m = re.search(r"scan=(\d+)", s.native or "")
+        """Scan number: the 'scan=N' of the id (Thermo); without one, or with one counted anew in every frame (`frame=`), the position in the file + 1."""
+        m = None if (s.native or "").startswith("frame=") else re.search(r"scan=(\d+)", s.native or "")
         return int(m.group(1)) if m else s.index + 1
 
     def dda(self, hr: bool = True) -> dict:

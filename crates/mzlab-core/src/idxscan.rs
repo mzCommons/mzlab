@@ -99,9 +99,13 @@ pub(crate) fn faims_cv(f: &str) -> Option<&str> {
     (!v.is_empty() && v.parse::<f64>().is_ok()).then_some(v)
 }
 
-/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`).
+/// Scan number of a native id at `index`: the `scan=N` of the id, otherwise the position + 1 (the rule of `Scan::number`). In the ids of a mobility run
+/// (`frame=12 scan=1 frameType=1`, UIMF and Bruker TDF) the scan is counted anew in every frame, so it names no spectrum.
 pub fn scan_number(native: &str, index: usize) -> i64 {
-    if let Some(p) = native.find("scan=") {
+    if let Some(p) = native
+        .find("scan=")
+        .filter(|_| !native.starts_with("frame="))
+    {
         let d: String = native[p + 5..]
             .chars()
             .take_while(|c| c.is_ascii_digit())

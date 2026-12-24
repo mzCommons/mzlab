@@ -69,11 +69,13 @@ fn counts_above_sixteen_bits_are_read() {
     let (scans, lost) = read(folder(5));
     assert_eq!((scans.len(), lost.lost()), (5, 0));
     for (k, s) in scans.iter().enumerate() {
-        let want: Points = continuum(k as u32)
-            .into_iter()
-            .map(|(mz, i)| (mz, i as f32))
-            .collect();
-        assert_eq!(*s, want);
+        let want = continuum(k as u32);
+        assert_eq!(s.len(), want.len());
+        for (got, (mz, i)) in s.iter().zip(want) {
+            // the `Cal Function` line of `folder`
+            assert!((got.0 - (0.01 + 1.0007 * mz)).abs() < 1e-9, "{got:?}");
+            assert_eq!(got.1, i as f32);
+        }
     }
 }
 

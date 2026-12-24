@@ -56,6 +56,9 @@ fn a_frame_is_one_spectrum_with_the_counts_of_all_its_scans() {
         assert_eq!(of(1), (2, 0.75, 11.0, "TOF MS2"));
         assert_eq!(of(2), (1, 1.0, 1000.0, "TOF MS calibration"));
         assert_eq!(ix[0].id, "frame=1 scan=10 frameType=1");
+        // the scans are counted anew in every frame: the spectra are numbered by their place, each once
+        let no = |k: usize| mzlab_core::idxread::scan_number(&ix[k].id, k);
+        assert_eq!([no(0), no(1), no(2)], [1, 2, 3]);
 
         let s = l.scan(0, 0).unwrap();
         let (b, c) = (bin(10), bin(20));
