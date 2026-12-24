@@ -3,6 +3,7 @@
 //! byte; with others it is made again from the consensus MS2 of the row (the tree is not in the file, so a row voted by the tree keeps its site).
 
 use mzlab_core::elements::parse_formula;
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
 use mzlab_feat::chem::graph::Mol;
 use mzlab_feat::chem::positions::{expected_fragments, sites, Peak, Pol};
@@ -163,4 +164,30 @@ fn a_row_voted_by_the_tree_keeps_its_site() {
     .unwrap();
     assert!(!got[0].recomputed);
     assert_eq!(got[0].site, tree);
+}
+
+/// A file in memory that counts how many times its header is read.
+struct Counted<'a>(Slice<'a>, usize);
+
+impl ReadAt for Counted<'_> {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> mzlab_core::error::Result<()> {
+        self.1 += usize::from(off == 0);
+        self.0.read_at(off, buf)
+    }
+}
+
+/// The header grows with the rows: read again at every row, the time grows with their square.
+#[test]
+fn the_header_is_read_once_whatever_the_number_of_rows() {
+    let a = peaks(1);
+    let site = site_of(&a, &SiteParams::default());
+    let bytes = file(&[row(1, &a, &site), row(2, &a, &site)]);
+    let size = bytes.len() as u64;
+    let mut r = Counted(Slice(&bytes), 0);
+    let parent = (PHENOL, &parse_formula("C8H10O").unwrap());
+    let out = reposition(&mut r, size, parent, Pol::Pos, &SiteParams::default()).unwrap();
+    assert_eq!((out.len(), r.1), (2, 1));
+    let mut r = Counted(Slice(&bytes), 0);
+    let out = mzlab_feat::interp_read::changes(&mut r, size, &[1, 2, 9]).unwrap();
+    assert_eq!((out.len(), r.1), (2, 1));
 }
