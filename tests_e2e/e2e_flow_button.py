@@ -173,7 +173,7 @@ def check_results(modal):
     expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
     detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
-    expect(detail).to_contain_text("Unit-resolution clue, no confidence level")
+    expect(detail).to_contain_text("Unit-resolution match, no confidence level")
     expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
     detail.get_by_role("button", name="Results").click()
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):

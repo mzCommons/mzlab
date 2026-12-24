@@ -60,7 +60,7 @@ class Deb(Linux):
 class Portable(Windows):
     """The zip unpacked in a folder, as on a stick: data, copy and new program stay beside the program."""
     platforms = ["windows-x86_64-portable"]
-    cases = ["good", "broken", "alone"]
+    cases = ["good", "broken", "alone", "builds"]
     installs = False
 
     def __init__(self, package: Path, tmp: Path):

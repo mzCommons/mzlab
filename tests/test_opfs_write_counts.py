@@ -74,11 +74,11 @@ const dir = {
         } }) };
   },
 };
-const { writeFile, exportTo, describe } = new Function("dirOf", sources + "\nreturn { writeFile, exportTo, describe };")(async () => dir);
+const { writeFile, exportTo, describe } = new Function("dirOf", sources + "\nreturn { writeFile, exportTo, describe };")(async () => { if (mode === "quota folder") throw Object.assign(new Error("full"), { name: "QuotaExceededError" }); return dir; });
 (async () => {
   // the sinks of the .wasm give back an error of their callback without its key
   const wasm = write => { try { write(0, Uint8Array.of(1, 2)); write(2, Uint8Array.of(3)); return "done"; } catch (e) { throw JSON.stringify({ error_key: "error.io", params: {} }); } };
-  for (const m of ["ok", "ok nomove", "zero", "large", "short", "fraction", "size", "quota", "quota nomove"]) for (const what of ["file", "export"]) {
+  for (const m of ["ok", "ok nomove", "zero", "large", "short", "fraction", "size", "quota", "quota nomove", "quota folder"]) for (const what of ["file", "export"]) {
     if (what === "export" && m.endsWith("nomove")) continue;
     disk = new Map(); mode = m; closed = 0;
     let key = "", words = "", out;
@@ -87,7 +87,7 @@ const { writeFile, exportTo, describe } = new Function("dirOf", sources + "\nret
     assert.equal(key, m.startsWith("ok") ? "" : "flow.start.no.space", label);
     assert.equal(/no space left/.test(words), !m.startsWith("ok"), label);   // the words of the Pipeline panel
     assert.deepEqual([...disk], m.startsWith("ok") ? [["t.mzfeat", 3]] : [], label);
-    assert(closed, label);
+    assert(closed || m === "quota folder", label);
     if (what === "export" && m === "ok") assert.deepEqual(out, { file: { size: 3 }, summary: "done" });
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });
@@ -102,7 +102,7 @@ def test_pool_worker_write_counts():
     def cut(start, end):
         return js[js.index(start):js.index(end, js.index(start))]
 
-    sources = (root / "TP_Mine/files/feat-write.js").read_text(encoding="utf-8").replace("export async", "async") + cut("async function writeFile(", "const hex = buf") + cut("async function exportTo(", "function memSink(") + cut("function describe(e)", "// the Banco 2b")
+    sources = (root / "TP_Mine/files/feat-write.js").read_text(encoding="utf-8").replace("export ", "") + cut("async function writeFile(", "const hex = buf") + cut("async function exportTo(", "function memSink(") + cut("function describe(e)", "// the Banco 2b")
     subprocess.run(["node", "-e", POOL, json.dumps(sources)], check=True)
     for page in ("flow/lazy/flow-ui.js", "mzlab/web/lang/en/flow-button.js"):
         assert '"flow.start.no.space": "' in (root / page).read_text(encoding="utf-8"), page

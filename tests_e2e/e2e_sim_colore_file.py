@@ -1,5 +1,5 @@
 """MRM colours on the built site: with one sample open, the first ion takes the colour of the file and no other ion repeats it; with two samples
-every ion keeps its own palette colour. Synthetic SIM files (tools/wiff_sim.py), no laboratory data.
+drawn every ion takes the colour of its sample and the line width tells the ions apart (owner, 23 Dec). Synthetic SIM files (tools/wiff_sim.py), no laboratory data.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_sim_colore_file.py"""
 # covers: mzlab/web/sim-ui.js, tools/wiff_sim.py
 import subprocess, sys, os, tempfile
@@ -16,7 +16,7 @@ D = Path(tempfile.mkdtemp(prefix="sim_colore_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D / "plain")], check=True, capture_output=True)
 FILES = [D / "plain" / f"sim3{x}" for x in (".wiff", ".wiff.scan")]
 r = Run(port=8885, wd="/tmp/wd_sim_colore_file")
-COLS = "(() => { const fs = E.files.filter(f => f.sim > 0 && !f.gone); return { file: fs[0].color, cols: [0, 1, 2, 3].map(i => SIMUI.style(fs[0], i, 4, 0).color), n: fs.length, pal: PAL.slice(0, 4) }; })()"
+COLS = "(() => { const fs = E.files.filter(f => f.sim > 0 && !f.gone); return { file: fs[0].color, cols: [0, 1, 2, 3].map(i => SIMUI.style(fs[0], i, 4, 0, fs.length).color), widths: [0, 1, 2, 3].map(i => SIMUI.style(fs[0], i, 4, 0, fs.length).w), n: fs.length }; })()"
 
 def one_sample(pg):
     pg.evaluate("(() => { const fs = E.files.filter(f => f.sim > 0); fs.forEach((f, i) => { f.gone = i > 0; }); fs[0].color = '#7b229b'; })()")
@@ -29,7 +29,8 @@ def one_sample(pg):
 def two_samples(pg):
     pg.evaluate("(() => { const fs = E.files.filter(f => f.sim > 0); fs[1].gone = false; })()")
     d = pg.evaluate(COLS)
-    assert d["n"] == 2 and d["cols"] == d["pal"], "with two samples every ion keeps its palette colour: %s" % d
+    assert d["n"] == 2 and d["cols"] == [d["file"]] * 4, "with two samples every ion takes the colour of its sample: %s" % d
+    assert len(set(d["widths"])) == 4, "four ions, four line widths: %s" % d
 
 try:
     with sync_playwright() as p:
@@ -38,7 +39,7 @@ try:
         wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=90000); pg.click("text=Load data"); ready(pg)
         wait_for_js(pg, "E.files.length >= 1 && E.files.every(f => f.sim > 0)", timeout=120000)
         step("one sample: the first ion has the file colour, the others differ", lambda: one_sample(pg))
-        step("two samples: every ion keeps its palette colour", lambda: two_samples(pg))
+        step("two samples: colour = the sample, line width = the ion", lambda: two_samples(pg))
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
     r.close()
 except Exception as e:

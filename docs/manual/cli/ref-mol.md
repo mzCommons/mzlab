@@ -226,7 +226,7 @@ mzlab-cli mol biot SPEC|OUT.csv
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SPEC|OUT.csv` | path | yes |
+| `SPEC\|OUT.csv` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
