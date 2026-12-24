@@ -47,6 +47,34 @@ const PILED: f64 = 0.02;
 /// The largest share of steps that are not between two zeros: with fewer zeros the MAD of every step is the noise already.
 const MOST_LIVE: f64 = 0.9;
 
+/// The noise of a trace the instrument has already smoothed; `None` for any other. Its close points move together, so the first differences see a part of
+/// the scatter only and slow waves of the background pass for peaks: the scatter is read between points further apart, up to `FAR`, where it stops
+/// growing. The steps tell: two in a row go the same way in a third of the cases on white noise, in most on a smoothed trace. A short trace says
+/// nothing, since its peaks are most of it.
+pub(super) fn smoothed_noise(y: &[f64]) -> Option<f64> {
+    let steps: Vec<f64> = (y.windows(2).map(|w| w[1] - w[0]))
+        .filter(|d| *d != 0.0)
+        .collect();
+    let along = steps.windows(2).filter(|w| w[0] * w[1] > 0.0).count();
+    if steps.len() < LONG || (along as f64) < ALONG * (steps.len() as f64 - 1.0) {
+        return None;
+    }
+    // each point against the middle of its two neighbours: a sloped background has no part in it
+    let mad = |lag: usize| {
+        let mut d: Vec<f64> = (y.windows(2 * lag + 1))
+            .map(|w| (w[0] - 2.0 * w[lag] + w[2 * lag]).abs())
+            .collect();
+        let k = d.len() / 2;
+        1.4826 * *d.select_nth_unstable_by(k, f64::total_cmp).1 / 6.0f64.sqrt()
+    };
+    Some((1..=FAR).map(mad).fold(0.0, f64::max))
+}
+
+/// The least number of steps, the least share of them that go on the same way, and the largest distance (points) of `smoothed_noise`.
+const LONG: usize = 150;
+const ALONG: f64 = 0.6;
+const FAR: usize = 6;
+
 /// The noise of a trace, twice. First the MAD noise of the first differences; when more than half the steps are equal (a flat or regular trace) their
 /// RMS instead, so the noise is never zero. Then the same noise without the peaks: where most steps are 0 (a trace that is zero between its peaks)
 /// only the steps outside the peaks count (`outside_peaks`), and at least the smallest step (one ion of a counting trace): a tall peak is not the
@@ -54,7 +82,7 @@ const MOST_LIVE: f64 = 0.9;
 fn noises(y: &[f64]) -> (f64, f64) {
     let (mad, cut) = (noise_level(y), threshold_noise(y));
     if mad > 0.0 {
-        let noise = cut.unwrap_or(mad);
+        let noise = cut.or_else(|| smoothed_noise(y)).unwrap_or(mad);
         return (noise, noise);
     }
     let d: Vec<f64> = y.windows(2).map(|w| w[1] - w[0]).collect();

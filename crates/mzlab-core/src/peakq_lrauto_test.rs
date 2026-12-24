@@ -358,3 +358,37 @@ fn a_baseline_cut_at_zero_or_a_few_zeros_keep_the_noise_of_every_step() {
     let (_, y, _) = thresholded(950.0, 1);
     assert!(noise::threshold_noise(&y).is_some());
 }
+
+/// Some instruments write the trace already smoothed: the steps between close points are then a part of the noise, and its slow waves are no peaks.
+#[test]
+fn the_waves_of_a_trace_smoothed_by_the_instrument_are_no_peaks() {
+    for seed in 1..=10 {
+        let mut s = seed;
+        let white: Vec<f64> = (0..320).map(|_| 5000.0 + 1000.0 * gauss(&mut s)).collect();
+        let smooth = |y: &[f64]| -> Vec<f64> {
+            (y.windows(5).map(|w| w.iter().sum::<f64>() / 5.0)).collect()
+        };
+        let waves = smooth(&smooth(&white));
+        let rt: Vec<f64> = (0..waves.len()).map(|i| i as f64 * 0.01).collect();
+        let one: Vec<f64> = (rt.iter().zip(&waves))
+            .map(|(t, y)| y + 40000.0 * (-0.5 * ((t - 1.5) / 0.05).powi(2)).exp())
+            .collect();
+        let found = |y: &[f64]| {
+            run(&rt, y)
+                .peaks
+                .iter()
+                .map(|k| rt[k.apex])
+                .collect::<Vec<_>>()
+        };
+        assert!(found(&waves).is_empty(), "{seed}: {:?}", found(&waves));
+        let peaks = found(&one);
+        assert!(
+            peaks.len() == 1 && (peaks[0] - 1.5).abs() < 0.03,
+            "{seed}: {peaks:?}"
+        );
+        assert!(noise::smoothed_noise(&white).is_none(), "{seed}");
+        // a slope is no noise
+        let slope: Vec<f64> = (0..320).map(|i| 1e4 + 50.0 * i as f64).collect();
+        assert!(noise::smoothed_noise(&slope).unwrap() < 1e-6);
+    }
+}
