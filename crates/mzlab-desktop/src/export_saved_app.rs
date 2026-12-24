@@ -12,7 +12,8 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                if let Ok(dir) = webview.app_handle().path().download_dir() {
+                let dirs = webview.app_handle().path();
+                if let Some(dir) = ex::folder(dirs.download_dir().ok(), dirs.home_dir().ok()) {
                     *destination = ex::destination(&dir, &suggested);
                 }
                 ex::begin(url.as_str(), destination);
