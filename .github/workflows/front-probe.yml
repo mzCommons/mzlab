@@ -1,0 +1,31 @@
+# Scratch, never merged: the self-update cases that need the window in front, many times
+name: front-probe
+on:
+  push:
+    branches: [claude/app-front-probe]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      UPDATER_MODE: owner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: gh run download 51474069912 -n probe-macOS -D bundle -R mzCommons/mzlab
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          python -m pip install --require-hashes -r tools/requirements-ci.txt
+          python tools/ci_tool.py tauri-cli --version 2.12.3
+          python tools/build_site.py --no-pyodide
+      - run: |
+          t="python crates/mzlab-desktop/tests/e2e_selfupdate.py --package $(ls bundle/macos/*.app.tar.gz)"
+          $t --case builds --case builds --case builds --case release --case builds --case builds --case alone --case builds --case release --case builds --case builds
