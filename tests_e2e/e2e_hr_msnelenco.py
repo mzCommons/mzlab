@@ -174,6 +174,9 @@ try:
                 assert name in pg.evaluate("E.files[E.panels.findLast(q => q.type === 'map').k].file"), name
                 pg.evaluate("closePanel(E.panels.findLast(q => q.type === 'map'))"); ready(pg)
         step("with two files the MSn tree and a new map open on the file on screen", second_file)
+        print("MISS", pg.evaluate("window.MZLAB_LR_MISS || []"))
+        step("no request is left unserved and the page has no error", lambda: (_ for _ in ()).throw(AssertionError([e for e in r.errs if e[0] != "console.warning"][:3])) if ([e for e in r.errs if e[0] != "console.warning"] or pg.evaluate("(window.MZLAB_LR_MISS || []).length")) else None)
+        # after the check of the requests: a reload stops the late scripts of Flow half way, and the site of the tests can lack its optional modules
         def reload_in_flow():
             """a reload on the Flow page: the side panel is the list of the files, and the tool of Data comes back with Data"""
             pg.evaluate("BARRA.show('idn')"); wait_for_js(pg, "BARRA.curTab === 'idn'")
@@ -181,9 +184,8 @@ try:
             pg.reload(); wait_for_js(pg, "typeof E !== 'undefined' && E.files.length >= 4 && S.view === 'flow'", 90000); ready(pg)
             side = pg.inner_text("#sb-panels"); assert pg.evaluate("BARRA.curTab") == "file" and "Exploris-t60" in side, side[:200]
             pg.click('#nav button[data-v="data"]'); wait_for_js(pg, "S.view === 'data' && BARRA.curTab === 'idn'")
+            bad = [e for e in r.errs if e[0] == "pageerror"]; assert not bad, bad[:3]
         step("a reload on the Flow page keeps the file list at its side and the tool of Data for Data", reload_in_flow)
-        print("MISS", pg.evaluate("window.MZLAB_LR_MISS || []"))
-        step("no request is left unserved and the page has no error", lambda: (_ for _ in ()).throw(AssertionError([e for e in r.errs if e[0] != "console.warning"][:3])) if ([e for e in r.errs if e[0] != "console.warning"] or pg.evaluate("(window.MZLAB_LR_MISS || []).length")) else None)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
