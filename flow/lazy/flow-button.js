@@ -124,23 +124,17 @@
     if (d.open) await closed;
   };
 
-  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
-  async function run(guide, d, title, body, again, F, choice) {
-    guide.phase("run");
-    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
-    let done = "flow.page.failed.run";
-    try {
-      const result = await F.batch.start(choice.request, { onEvent: wait.event });
-      title.textContent = I18N.t("flow.start.flow.results");
-      body.replaceChildren();
-      body.before(again);
-      d.open = true;
-      guide.phase("results");
-      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);
-      done = "flow.page.done";
-    } finally {
-      wait.end(title, I18N.t(done));
-    }
+  /** The settings on the page until Start (the choice) or the end of the visit (null).
+   * @param {any} guide @param {HTMLElement} title @param {HTMLElement} body @param {Promise<any>} closed @param {any} F @param {any} q @param {Promise<any>} chosen */
+  function settings(guide, title, body, closed, F, q, chosen) {
+    const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+    document.addEventListener("samples", named);
+    closed.then(() => document.removeEventListener("samples", named));
+    const more = node("span");
+    more.setAttribute("role", "status");
+    title.after(more);      // the free place of the title row: Start does not move
+    guide.more = (/** @type {number} */ n) => { const text = n > 0 ? I18N.t(n === 1 ? "flow.files.more.one" : "flow.files.more", { n }) : ""; if (more.textContent !== text) more.textContent = text; };
+    return Promise.race([chosen, closed.then(() => null)]);
   }
 
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
@@ -157,14 +151,7 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
-      const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
-      document.addEventListener("samples", named);
-      closed.then(() => document.removeEventListener("samples", named));
-      const chosen = T.guided.configure(d, body, F, lists, q), more = node("span");
-      more.setAttribute("role", "status");
-      title.after(more);      // the free place of the title row: Start does not move
-      guide.more = (/** @type {number} */ n) => { const text = n > 0 ? I18N.t(n === 1 ? "flow.files.more.one" : "flow.files.more", { n }) : ""; if (more.textContent !== text) more.textContent = text; };
-      const choice = await Promise.race([chosen, closed.then(() => null)]);
+      const choice = await settings(guide, title, body, closed, F, q, T.guided.configure(d, body, F, lists, q));
       if (!choice) return;
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.
@@ -185,4 +172,23 @@
     }
     if (d.open) await new Promise(resolve => d.onclose = resolve);
   };
+
+  /** @param {any} guide @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {HTMLElement} again @param {any} F @param {any} choice */
+  async function run(guide, d, title, body, again, F, choice) {
+    guide.phase("run");
+    const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
+    let done = "flow.page.failed.run";
+    try {
+      const result = await F.batch.start(choice.request, { onEvent: wait.event });
+      title.textContent = I18N.t("flow.start.flow.results");
+      body.replaceChildren();
+      body.before(again);
+      d.open = true;
+      guide.phase("results");
+      await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => l.kind !== "suspects") }, F, choice.plans);
+      done = "flow.page.done";
+    } finally {
+      wait.end(title, I18N.t(done));
+    }
+  }
 })();
