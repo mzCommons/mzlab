@@ -40,5 +40,16 @@
       "tests_e2e/e2e_lettori_modulo.py"
     ],
     "seen": 1798119480
+  },
+  "XSD-FETCH-RETRY": {
+    "branch": "claude/xsd-fetch-retry",
+    "created": 1798119999,
+    "expires": 1798127199,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs"
+    ],
+    "seen": 1798119999
   }
 }
