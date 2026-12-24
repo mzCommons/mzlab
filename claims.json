@@ -11,5 +11,19 @@
       "tests_e2e/e2e_mrm_two_panels.py"
     ],
     "seen": 1798117134
+  },
+  "MZML-GROWING-CLI": {
+    "branch": "claude/mzml-growing-cli",
+    "created": 1798117295,
+    "expires": 1798146095,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-cli/src/flow_pace_tests.rs",
+      "crates/mzlab-cli/src/flow_source_guard.rs",
+      "docs/agenti/cli-agenti.md"
+    ],
+    "seen": 1798117295
   }
 }
