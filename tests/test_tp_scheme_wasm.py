@@ -36,7 +36,7 @@ def plan(params=None):
                       {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
                       {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
                       {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json"}},
-                      {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}},
+                      {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}, "params": {"min_score": -3}},
                       {"id": "net", "step": "tp.network@1", "in": {"tp": "lnk.tp", "table": "lnk.tp", "samples": "file:samples.json"}},
                       {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network"}, **({"params": params} if params else {})}]}
 
