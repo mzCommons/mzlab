@@ -1,6 +1,7 @@
 {
   "CSS-PHONE-CAP": {
     "branch": "claude/css-flow-phone",
+    "checkout": "b8e3c727c9d54f3bb7053320e1885daf",
     "created": 1798080146,
     "expires": 1798094546,
     "lease": 14400,
