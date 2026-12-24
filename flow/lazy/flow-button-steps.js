@@ -261,7 +261,7 @@
       const id = stage(inst.step), line = node("p");
       if (id === "export") continue;
       const values = Object.entries(inst.params || {}).map(([k, v]) => k + " " + (word(v) ?? "…"));
-      line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(" · ")));
+      line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(", ")));
       view.panel(id).append(line);
     }
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));

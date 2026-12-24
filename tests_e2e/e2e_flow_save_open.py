@@ -171,7 +171,7 @@ try:
             def back(pg):
                 pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S · SIRIUS · predicted structure · Score 0.71"); pg.keyboard.press("Escape")
+                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

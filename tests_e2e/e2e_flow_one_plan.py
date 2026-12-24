@@ -128,7 +128,7 @@ try:
             other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
             pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
             expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
-            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution · HRMS-0min.mzML +1", "dda at hr resolution · HRMS-neg.mzML"])
+            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution, HRMS-0min.mzML +1", "dda at hr resolution, HRMS-neg.mzML"])
             edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
             pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
             back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")

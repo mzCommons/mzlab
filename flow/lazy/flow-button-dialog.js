@@ -75,7 +75,7 @@
     sign.show(preview.doc);
     status.replaceChildren();
     plansBox.replaceChildren();
-    for (const lib of libraries) status.append(node("p", lib.name + " · " + U.megabytes(lib.bytes)));
+    for (const lib of libraries) status.append(node("p", lib.name + ", " + U.megabytes(lib.bytes)));
     for (const g of preview.doc.groups) {
       const plan = plans.find(p => p.id === g.group);
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);

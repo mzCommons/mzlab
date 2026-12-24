@@ -206,7 +206,7 @@
   }
   /** The cells with the numbers of a row; the full value is the title. @param {any} r @param {number} digits @param {{area: number, file: string} | null} top */
   function values(r, digits, top) {
-    const all = [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + " · " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]];
+    const all = [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + ", " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]];
     return all.map(([v, text]) => {
       const cell = number("td", text ?? "—");
       if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
@@ -312,7 +312,7 @@
   /** why a group has no table, or lacks a step: the name of the step and the text of the engine error @param {any} F @param {any} g @param {any} plan */
   function problem(F, g, plan) {
     const { instance, error_key: key, params } = g.problem, inst = plan?.plan.steps.find((/** @type {any} */ s) => s.id === instance);
-    return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(" · ");
+    return [inst ? F.nameOf(inst.step.split("@")[0])[0] : instance, U.reason(key, params)].filter(Boolean).join(": ");
   }
   /** The package of a group: the one it was opened from, or a new one. @param {any} F @param {any} g @param {any} group @returns {Promise<Uint8Array>} */
   async function packed(F, g, group) {
@@ -406,7 +406,7 @@
       for (const f of g.files) {
         list.append(node("li", [f.file, U.words.role(f.role), f.state === "done" ? "" : U.words.state(f.state)].filter(Boolean).join(", ")));
         if (f.state !== "error") continue;
-        const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
+        const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(", "));
         why.className = "flow-problem flow-omitted";
         host.append(why);
       }

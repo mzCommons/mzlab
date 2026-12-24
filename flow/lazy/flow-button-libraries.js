@@ -38,7 +38,7 @@
     label.className = "flow-check";
     input.type = "checkbox";
     input.oninput = () => choose(input.checked);
-    text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(" · ")));
+    text.append(node("small", [l.version, U.megabytes(l.bytes)].filter(Boolean).join(", ")));
     label.append(input, text);
     return label;
   }
