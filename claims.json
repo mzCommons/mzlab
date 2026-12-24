@@ -56,6 +56,7 @@
   },
   "FLOW-PLAN-PARALLEL": {
     "branch": "claude/flow-plan-parallel",
+    "checkout": "f49f43f352e3484194ee3b54f34ea607",
     "created": 1798119302,
     "expires": 1798148102,
     "lease": 28800,
