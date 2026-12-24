@@ -10,7 +10,7 @@ use std::io::{Cursor, Seek, SeekFrom, Write};
 
 use crate::error::{Error, Result};
 use crate::mzidx_order::sort_buckets;
-use crate::mzidx_spill::{align, read_parts, Parts, Spill};
+use crate::mzidx_spill::{align, read_parts, Parts, Run, Spill};
 use crate::mzml::Spectrum;
 mod crc;
 mod late;
@@ -202,9 +202,9 @@ trait Sect {
     /// The round is filled from the scratch file: its partitions come one after the other, so a peak whose bucket changed by the 32-bit rounding can
     /// come before the peaks of earlier scans; equal m/z are then ordered by scan, as a round filled in scan order has them.
     fn per_scan(&mut self);
-    fn fill(&mut self, sp: &Spectrum, pos: u32) -> Result<()>;
-    /// The same for one peak (a peak read back from the scratch file).
-    fn fill_pk(&mut self, mz: f64, it: f64, pos: u32) -> Result<()>;
+    fn fill(&mut self, sp: &Spectrum, pos: u32);
+    /// The same for a run of its peaks read back from the scratch file.
+    fn fill_run(&mut self, run: &Run, pos: u32);
     /// Sorts what the section holds (the round `[lo, hi)`) and writes it.
     fn flush(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
     fn finish(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
@@ -362,31 +362,13 @@ impl<T: Num> Sect for Sec<T> {
         self.per_scansione = true;
     }
 
-    fn fill(&mut self, sp: &Spectrum, pos: u32) -> Result<()> {
-        for (j, &mz) in sp.mz.iter().enumerate() {
-            self.fill_pk(mz, sp.intensity_f64(j), pos)?;
-        }
-        Ok(())
+    #[allow(clippy::indexing_slicing)] // `place` asks for the peaks below the length it is given
+    fn fill(&mut self, sp: &Spectrum, pos: u32) {
+        self.place(sp.mz.len(), pos, &|j| (sp.mz[j], sp.intensity_f64(j)));
     }
 
-    #[inline]
-    fn fill_pk(&mut self, mz: f64, it: f64, pos: u32) -> Result<()> {
-        let p = Peak {
-            mz: T::from64(mz),
-            it: T::from64(it),
-            pos,
-        };
-        let b = bucket(p.mz.to64());
-        if b >= self.lo
-            && b < self.hi
-            && let Some(c) = self.cursor.get_mut(b)
-        {
-            if let Some(slot) = self.round.get_mut(*c) {
-                *slot = p;
-            }
-            *c += 1;
-        }
-        Ok(())
+    fn fill_run(&mut self, run: &Run, pos: u32) {
+        self.place(run.len(), pos, &|j| run.peak(j));
     }
 
     fn flush(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()> {
@@ -482,34 +464,6 @@ impl Group {
             .map(|p| (p.mz.to64(), p.it.to64(), p.pos))
     }
 
-    /// One peak: counted, then kept (`keep`) or sent to the scratch file (`scorta`, when there is one).
-    #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // `bucket` is below `NB`; `f32` peaks are what the section writes
-    fn put(
-        &mut self,
-        keep: bool,
-        Peak { mz, it, pos }: Peak<f64>,
-        scorta: Option<(&mut Parts, &mut dyn Spill)>,
-    ) -> Result<()> {
-        self.counts[bucket(mz)] += 1;
-        if self.level == 1 {
-            self.counts32[bucket(f64::from(mz as f32))] += 1;
-        }
-        if self.f32 {
-            // the values the section writes (`Num::from64`); the scratch file splits them by the bucket of the rounded m/z
-            let (mz, it) = (mz as f32, it as f32);
-            if keep {
-                self.kept32.push(Peak { mz, it, pos });
-            } else if let Some((parti, spill)) = scorta {
-                parti.push32(spill, mz, it, pos)?;
-            }
-        } else if keep {
-            self.kept.push(Peak { mz, it, pos });
-        } else if let Some((parti, spill)) = scorta {
-            parti.push(spill, mz, it, pos, self.level == 1)?;
-        }
-        Ok(())
-    }
-
     fn held(&self) -> usize {
         // capacity, not length: a vector that doubles holds up to twice what it uses
         self.kept.capacity() * std::mem::size_of::<Peak<f64>>()
@@ -579,12 +533,8 @@ impl<'a> First<'a> {
                 reserve(&mut g.kept, n)?;
             }
         }
-        for j in 0..n {
-            let spill = self.spill.as_deref_mut().map(|s| s as &mut dyn Spill);
-            let scorta = self.parts.as_mut().zip(spill);
-            let (mz, it) = (sp.mz[j], sp.intensity_f64(j));
-            g.put(self.keep, Peak { mz, it, pos }, scorta)?;
-        }
+        let spill = self.spill.as_deref_mut().map(|s| s as &mut dyn Spill);
+        g.put(self.keep, (sp, pos), self.parts.as_mut().zip(spill))?;
         g.n += n as u64;
         self.visti += 1;
         self.too_dense()?;
@@ -602,6 +552,7 @@ impl<'a> First<'a> {
     }
 }
 
+mod runs;
 mod start;
 use start::start;
 #[cfg(test)]
@@ -875,33 +826,25 @@ pub(crate) fn build_after(
                     sec.begin_round(lo, hi)?;
                 }
                 let mut seen = 0usize;
-                let mut failure: Option<Error> = None;
                 if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
                     // the peaks are in the scratch file: no decoding
                     secs.iter_mut().for_each(|s| s.per_scan());
-                    read_parts(p, sp, lo, hi, &mut |mz, it, pos| {
-                        member[pos as usize]
-                            .iter()
-                            .try_for_each(|&(si, q)| secs[si].fill_pk(mz, it, q))
+                    read_parts(p, sp, lo, hi, &mut |run| {
+                        let of = &member[run.pos as usize];
+                        of.iter().for_each(|&(si, q)| secs[si].fill_run(run, q));
                     })?;
                 } else {
                     let mut on = |sp: Spectrum| {
-                        if failure.is_some() || seen >= n_scans {
+                        if seen >= n_scans {
                             return;
                         }
                         for &(si, pos) in &member[seen] {
-                            if let Err(e) = secs[si].fill(&sp, pos) {
-                                failure = Some(e);
-                                return;
-                            }
+                            secs[si].fill(&sp, pos);
                         }
                         seen += 1;
                     };
                     pass(&mut on)?;
                     passes += 1;
-                }
-                if let Some(e) = failure {
-                    return Err(e);
                 }
                 for (s, sec) in infos.iter().zip(secs.iter_mut()) {
                     sec.flush(out, &s.off)?;
