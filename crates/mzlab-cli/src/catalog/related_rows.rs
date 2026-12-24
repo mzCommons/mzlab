@@ -128,6 +128,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow run", "stop after a time limit max runtime MZLAB_MAX_RUNTIME maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
+    r("flow why-missing", "why is an expected compound missing not found not in the results absent ion no signal noise floor minimum height filtered blank qc not a product explain", &["flow tables", "table row", "flow run"]),
     r("flow signals", "signals peaks found in one file while the run goes on detected features strongest largest area mzfeatf signals/1", &["flow tables", "flow run"])
         .ex("mzlab-cli flow signals det-a.mzfeatf --top 50"),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),

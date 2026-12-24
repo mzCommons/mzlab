@@ -1,0 +1,156 @@
+//! `mzlab-cli flow why-missing RUNDIR`: why an ion the user expects is not in the results of a run (`why-missing/1`, `mzlab_feat::why`). It reads the
+//! table, the index and the detection of each file, the estimates, `flt.json` and `tpg.json` the run kept, and runs nothing again. The bytes are those of the
+//! browser (`table_why` of `table`) and of the app (`feat/table` `why`): one engine, `mzlab_ops::run::table::core::why_json`.
+
+use std::path::{Path, PathBuf};
+
+use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::Index;
+use mzlab_core::json::Out;
+use mzlab_feat::why::Files;
+use mzlab_ops::run::table::core;
+
+use crate::cmd::features::samples_of;
+use crate::extract::{self, Parsed};
+use crate::Outcome;
+
+pub const HELP: &str = "mzlab-cli flow why-missing: why an ion is not in the results of a run (why-missing/1).
+
+usage: mzlab-cli flow why-missing RUNDIR (--mz M | --formula F [--adduct A]) [--ppm P] [--rt MIN] [--table NAME] [--samples FILE.json] [--parent FILE] [--json] [--out PATH]
+
+It reads what the run kept (the table, the index and detection of each file, est-*.json, flt.json, tpg.json) and runs nothing again. The answer names the first step where the signal stops, with the number that decided it and its limit: no signal, under the noise floor or the minimum height, not taken for a peak, a peak the table has no row for, an ion of another group, a row a filter hides, a row that is not a candidate product. A file the run did not keep is said (`missing`), never guessed.
+
+  RUNDIR      the folder of a flow run
+  --mz M      the ion; or --formula F with --adduct A (default [M+H]+)
+  --ppm P     the window (default 5)
+  --rt MIN    only a signal within 0.1 min of this time
+  --table N   the table in RUNDIR (default gap.mzfeat, else the only .mzfeat)
+  --samples F a samples/1 document (default: proposed from the file names)
+  --parent F  the parent.json of the plan (default: the one in RUNDIR, if any); its ion counts as searched
+  --json      the why-missing/1 document (default: its sentence)
+Exit codes: 0 answered; 2 usage; 4 RUNDIR, table or samples not readable; 6 other errors.";
+
+fn table_of(dir: &Path, given: Option<&str>) -> Result<PathBuf> {
+    if let Some(n) = given {
+        return Ok(dir.join(n));
+    }
+    let gap = dir.join("gap.mzfeat");
+    if gap.exists() {
+        return Ok(gap);
+    }
+    let mut all: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| crate::error_text::file_error(dir.display(), &e))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "mzfeat"))
+        .collect();
+    match all.len() {
+        1 => Ok(all.remove(0)),
+        _ => Err(Error::new("err.cli.file").with("path", dir.join("gap.mzfeat").display().to_string())),
+    }
+}
+
+fn read(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| crate::error_text::file_error(path.display(), &e))
+}
+
+/// The names of the files of the series, in the order of the table: those it records, else those of the samples.
+fn series_names(table: &[u8], samples: &str) -> Result<Vec<String>> {
+    let names = mzlab_feat::store::table_names(&mut table.to_vec(), table.len() as u64)?;
+    if !names.is_empty() {
+        return Ok(names);
+    }
+    Ok(mzlab_feat::samples::from_json(samples.as_bytes())?.into_iter().map(|s| s.file).collect())
+}
+
+fn stem(name: &str) -> String {
+    let base = Path::new(name).file_name().map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
+    base.rsplit_once('.').map_or(base.clone(), |(s, _)| s.to_string())
+}
+
+/// The first of `names` that is a file in `dir`.
+fn first(dir: &Path, names: &[String]) -> Option<PathBuf> {
+    names.iter().map(|n| dir.join(n)).find(|p| p.is_file())
+}
+
+fn text_of(path: Option<PathBuf>) -> Option<String> {
+    String::from_utf8(std::fs::read(path?).ok()?).ok()
+}
+
+/// The request of the engine: the ion, and the small documents of the run (`estimates` in the order of the files).
+fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<String, String> {
+    let mut o = Out::default();
+    o.raw("{");
+    match (p.num("--mz")?, p.get("--formula")) {
+        (Some(mz), _) => o.raw("\"mz\":").num(mz),
+        (None, Some(f)) => o.raw("\"formula\":").str(f).raw(",\"adduct\":").str(p.get("--adduct").unwrap_or("[M+H]+")),
+        _ => return Err("flow why-missing needs --mz, or --formula".into()),
+    };
+    o.raw(",\"ppm\":").opt(p.num("--ppm")?).raw(",\"rt\":").opt(p.num("--rt")?);
+    o.raw(",\"estimates\":[");
+    for (k, n) in names.iter().enumerate() {
+        let s = stem(n);
+        let text = text_of(first(dir, &[format!("est-{s}.json"), format!("{s}.est.json")]));
+        o.raw(if k > 0 { "," } else { "" });
+        match text { Some(t) => o.str(&t), None => o.raw("null") };
+    }
+    o.raw("]");
+    let parent = p.get("--parent").map(PathBuf::from).or_else(|| first(dir, &["parent.json".to_string()]));
+    for (key, path) in [("filter", first(dir, &["flt.json".into()])), ("hypotheses", first(dir, &["tpg.json".into()])), ("parent", parent)] {
+        o.raw(",\"").raw(key).raw("\":");
+        match text_of(path) { Some(t) => o.str(&t), None => o.raw("null") };
+    }
+    o.raw("}");
+    Ok(o.0)
+}
+
+fn answer(p: &Parsed) -> Result<String> {
+    let [dir] = p.pos.as_slice() else {
+        return Err(Error::new("err.cli.usage").with("detail", "flow why-missing takes one run folder"));
+    };
+    let dir = Path::new(dir);
+    let table = read(&table_of(dir, p.get("--table"))?)?;
+    let given = p.get("--samples").map(PathBuf::from);
+    let (samples, _) = samples_of(given.as_deref(), &table)?;
+    let names = series_names(&table, &samples)?;
+    let req = request(p, dir, &names).map_err(|d| Error::new("err.cli.usage").with("detail", d))?;
+    let index = |k: usize| -> Result<Option<Index<std::fs::File>>> {
+        let s = stem(names.get(k).map_or("", String::as_str));
+        let Some(path) = first(dir, &[format!("idx-{s}.mzidx"), format!("{s}.mzidx")]) else {
+            return Ok(None);
+        };
+        let f = std::fs::File::open(&path).map_err(|e| crate::error_text::file_error(path.display(), &e))?;
+        let n = f.metadata().map_or(0, |m| m.len());
+        Index::open(f, n).map(Some)
+    };
+    let det = |k: usize| -> Result<Option<(Vec<u8>, u64)>> {
+        let s = stem(names.get(k).map_or("", String::as_str));
+        let Some(path) = first(dir, &[format!("det-{s}.mzfeatf"), format!("{s}.mzfeatf")]) else {
+            return Ok(None);
+        };
+        let bytes = read(&path)?;
+        let n = bytes.len() as u64;
+        Ok(Some((bytes, n)))
+    };
+    let mut kept = Files::new(index, det);
+    core::why_json(&mut table.clone(), table.len() as u64, &samples, &req, &mut kept)
+}
+
+pub fn run(args: Vec<String>) -> Outcome {
+    let names = ["--mz", "--formula", "--adduct", "--ppm", "--rt", "--table", "--samples", "--parent", "--out"];
+    let json = args.iter().any(|a| a == "--json");
+    let p = match extract::parse(args, &names, &[]) {
+        Ok(Some(p)) => p,
+        Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+        Err(e) => return Outcome::fail(&e),
+    };
+    match answer(&p) {
+        Err(e) if e.key == "err.cli.usage" => Outcome::fail(&format!("flow why-missing: {}", e.params.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>().join(" "))),
+        Err(e) => Outcome::fail_error(&e),
+        Ok(text) if json => crate::emit(text + "\n", &p.out()),
+        Ok(text) => {
+            let v = mzlab_core::json::parse(text.as_bytes()).ok();
+            let line = v.as_ref().and_then(|v| v.get("message")).and_then(|m| m.str()).unwrap_or("").to_string();
+            crate::emit(line + "\n", &p.out())
+        }
+    }
+}

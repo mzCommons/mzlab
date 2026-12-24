@@ -235,6 +235,7 @@ pub mod value_state;
 pub mod view;
 pub mod view_table;
 pub mod weakfile;
+pub mod why;
 
 /// Version of the feature table and of the rules that produce it (changes when the output of `detect` changes).
 pub const FEAT_VERSION: u32 = 3;
