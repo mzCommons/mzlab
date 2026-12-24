@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { interp = 10 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 630784
-misura = 623200
-nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion"
+tetto = 693800
+misura = 666625
+nota = "+10 % over the 566463 measured with tp.review, rounded up to 100 B; interp/1 with the MSn tree of the infusion; the logP of the structure of a product (Crippen, +57139 B local) raised it by 10 % of the old cap, rounded down to 100 B"
