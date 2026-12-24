@@ -1,23 +1,4 @@
 {
-  "APP-SOURCE-CHANGED": {
-    "branch": "claude/app-source-changed",
-    "checkout": "074e790b7a34476192873a3a680ebc7a",
-    "created": 1798121723,
-    "expires": 1798150523,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/src/rpc_source.rs",
-      "crates/mzlab-desktop/tests/rpc.rs",
-      "docs/agenti/rust-desktop.md",
-      "mzlab/web/rust-bridge-info.js",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/rust-scans.js"
-    ],
-    "seen": 1798121723
-  },
   "NIGHT-1235-REDS": {
     "branch": "claude/night-1335-reds",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
