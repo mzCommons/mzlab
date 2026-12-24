@@ -47,8 +47,10 @@ fn package(version: &str, fill: u8) -> (Package, Vec<Vec<u8>>) {
 
 fn run(folder: &Folder, port: u16, pkg: &Package) -> Result<usize, DlError> {
     let src = Http::with_base(&format!("http://127.0.0.1:{port}/"));
-    let mut events = 0;
-    download_package(folder, &src, pkg, &no_cancel(), &mut |_| events += 1).map(|_| events)
+    let mut seen = Vec::new();
+    download_package(folder, &src, pkg, &no_cancel(), &mut |p| seen.push(p.piece))?;
+    seen.dedup();
+    Ok(seen.len())
 }
 
 #[test]
@@ -60,8 +62,8 @@ fn a_package_is_downloaded_checked_and_installed() {
     let folder = Folder::new(t.path().join("L"));
     assert_eq!(
         run(&folder, srv.port, &pkg).unwrap(),
-        3,
-        "one progress event per piece"
+        4,
+        "the pieces done, from none to all"
     );
     assert_eq!(
         std::fs::read(t.path().join("L/massbank-pos.mzlib")).unwrap(),

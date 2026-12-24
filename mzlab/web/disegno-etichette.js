@@ -1,5 +1,5 @@
 // @ts-check
-// Formula, mass and arrow change of the structures of the drawing, from the Rust engine (`labels` of the grafo .wasm, `label/1`; the app asks `feat/grafo`):
+// Formula, mass and arrow change of the structures of the drawing, from the Rust engine (`labels` of the molkit .wasm, `label/1`; the app asks `feat/grafo`):
 // isotopes ([13C], D), every element, charge, radical marks (unpaired electrons, odd electron count). The page sends the atoms as Ketcher holds them and which structures each arrow joins; the answers are kept by
 // request, so the labels are drawn at once from a known answer and redrawn when a new one arrives (nothing is shown until then).
 import { loadWasm } from "./disegno-frammenti.js";

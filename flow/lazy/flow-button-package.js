@@ -37,6 +37,10 @@
     if (job.op === "needs" || job.op === "revise") {
       return { text: dec.decode(await call("flow/library-" + (job.op === "needs" ? "needs" : "revision"), job.body)) };
     }
+    if (job.op === "sheet" || job.op === "tables") {
+      const bytes = await call("flow/methods?op=" + job.op, job.body);
+      return job.op === "sheet" ? { bytes } : { text: dec.decode(bytes) };
+    }
     if (job.op === "open") {
       const params = encodeURIComponent(JSON.stringify({ have: job.have || [] }));
       return { info: dec.decode(await call("flow/package?op=info&params=" + params, job.body)), bytes: await call("flow/package?op=read", job.body) };
@@ -132,7 +136,16 @@
     };
     const doc = { groups: [{ group: id, state: info.problem ? "partial" : "complete", problem: info.problem, table: {}, files: attrib.files.map((/** @type {any} */ f) => ({ file: f.file, role: kinds.get(f.file), state: "done" })) }] };
     const away = info.inputs.filter((/** @type {any} */ i) => i.scan && !i.linked).map((/** @type {any} */ i) => i.name);
-    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "" };
+    return { result: { doc, groups: [group] }, plans: [{ id, plan, samples }], note: origin ? I18N.t("flow.import.no.raw", { program: origin.program }) : away.length ? I18N.t("flow.package.no.traces", { files: away.join(", ") }) : "", away: origin ? [] : away };
+  }
+  /** The line that names the raw files still closed: it follows the ones that are opened, and goes with the last. @param {any} F @param {string[]} names @param {HTMLElement} line */
+  function follow(F, names, line) {
+    U.programs.whenOpened(line, async () => {
+      const { away } = await U.programs.indexes(F, names);
+      if (!away.length) return line.remove();
+      line.textContent = I18N.t("flow.package.no.traces", { files: away.join(", ") });
+      follow(F, away, line);
+    });
   }
   /** The members of a package by their path, and what the engine says of it. @param {Uint8Array} bytes */
   async function members(bytes) {
@@ -142,5 +155,5 @@
   /** One question on a saved run and its library (`needs`, `revise`): the text of the engine. @param {string} op @param {[string, Uint8Array][]} files @returns {Promise<string>} */
   const library = async (op, files) => (await ask({ op, body: pack(files) })).text;
 
-  U.package = { save, open, last, put, members, pack, ask, library };
+  U.package = { save, open, follow, last, put, members, pack, ask, library };
 })();

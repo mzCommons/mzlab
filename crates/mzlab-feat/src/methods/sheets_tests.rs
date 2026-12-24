@@ -10,9 +10,9 @@ const RUN: &str = r#"{"schema":"run-report/2",
            {"name":"t30.mzML","bytes":130,"sha256":"22","type":"mzml"}],
  "lists":[{"name":"massbank.mzlib","bytes":900,"sha256":"33","type":"library"}],
  "steps":[{"instance":"det","step":"features.detect@2","algorithm":"centwave@1","status":"ok","ms":900,
-           "params":[{"name":"min_height","value":1000,"state":"fixed"},
+           "params":[{"name":"min_height","value":1000,"state":"fixed","origin":"user"},
                      {"name":"mz_tol","value":7.5,"state":"estimated","proof":"sigma 1.9 ppm on 4120 centroids"},
-                     {"name":"snr","value":3,"state":"fixed"}],
+                     {"name":"snr","value":3,"state":"fixed","origin":"default"}],
            "warnings":["warn.features.levelsHigh"],"params_sha256":"cc"}],
  "levels":{"files":2,"rows":40,"auto":{"4":30,"5":10},"other":{}}}"#;
 
@@ -32,6 +32,7 @@ fn sheets() -> Vec<Sheet> {
         RUN.as_bytes(),
         Some(SAMPLES.as_bytes()),
         Some(REGISTRY.as_bytes()),
+        None,
     )
     .unwrap()
 }
@@ -100,6 +101,20 @@ fn every_parameter_says_where_its_value_comes_from() {
 }
 
 #[test]
+fn only_a_value_a_person_gave_is_changed_by_you() {
+    let source = |origin: &str| {
+        let run = RUN.replace(",\"origin\":\"user\"", origin);
+        let all = methods_sheets(run.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
+        let of = |r: &&Vec<Cell>| as_text(&r[5]) == "min_height";
+        as_text(&all[0].rows.iter().find(of).unwrap()[10])
+    };
+    assert_eq!(source(",\"origin\":\"user\""), USER);
+    assert_eq!(source(",\"origin\":\"plan\""), PLAN);
+    // a record of a version that did not keep it accuses nobody
+    assert_eq!(source(""), UNKNOWN);
+}
+
+#[test]
 fn a_file_takes_the_role_and_the_time_of_the_sample_list() {
     let all = sheets();
     let f = &all[1];
@@ -112,7 +127,7 @@ fn a_file_takes_the_role_and_the_time_of_the_sample_list() {
 
 #[test]
 fn without_a_sample_list_the_role_columns_stay_empty() {
-    let all = methods_sheets(RUN.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+    let all = methods_sheets(RUN.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
     let f = &all[1];
     assert_eq!(find(f, "t30.mzML", 2), "130");
     assert_eq!(find(f, "t30.mzML", 4), "");
@@ -139,7 +154,7 @@ fn the_versions_steps_levels_and_references_hold_the_run() {
 
 #[test]
 fn the_workbook_is_a_zip_with_one_part_per_sheet() {
-    let book = methods_workbook(RUN.as_bytes(), None, Some(REGISTRY.as_bytes())).unwrap();
+    let book = methods_workbook(RUN.as_bytes(), None, Some(REGISTRY.as_bytes()), None).unwrap();
     let parts = mzlab_core::zip::unzip_stored(&book).unwrap();
     let names: Vec<&str> = parts.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names.len(), 12);
@@ -159,6 +174,36 @@ fn the_workbook_is_a_zip_with_one_part_per_sheet() {
 
 #[test]
 fn a_record_of_another_kind_is_refused() {
-    let err = methods_sheets(b"{\"schema\":\"prov/1\"}", None, None).unwrap_err();
+    let err = methods_sheets(b"{\"schema\":\"prov/1\"}", None, None, None).unwrap_err();
     assert_eq!(err.key, "err.run_report.prov");
+}
+
+#[test]
+fn the_json_has_the_cells_of_the_workbook() {
+    let text = methods_tables(
+        RUN.as_bytes(),
+        Some(SAMPLES.as_bytes()),
+        Some(REGISTRY.as_bytes()),
+        None,
+    )
+    .unwrap();
+    let doc = parse(text.as_bytes()).unwrap();
+    assert_eq!(field(&doc, "schema"), "methods-sheets/1");
+    let got = doc.get("sheets").unwrap().arr();
+    let want = sheets();
+    assert_eq!(got.len(), want.len());
+    for (g, w) in got.iter().zip(&want) {
+        assert_eq!(field(g, "name"), w.name);
+        let rows = g.get("rows").unwrap().arr();
+        assert_eq!(rows.len(), w.rows.len());
+        for (a, b) in rows.iter().zip(&w.rows) {
+            let cells: Vec<String> = a.arr().iter().map(|v| as_text(&cell(Some(v)))).collect();
+            assert_eq!(cells, b.iter().map(as_text).collect::<Vec<_>>());
+        }
+    }
+    assert!(
+        text.contains(r#""min_height","",1000,"counts",500,"changed by you",null"#),
+        "{text}"
+    );
+    assert!(methods_tables(b"{}", None, None, None).is_err());
 }

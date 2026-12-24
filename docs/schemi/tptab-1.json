@@ -1,0 +1,282 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tptab/1",
+ "title": "tptab/1: the table of the transformation products",
+ "description": "The products of a feature table with the block of `tp.link` (CLI `mzlab-cli table products`, app `finder/tp_table`, browser `.wasm` `table` `tp_table`): one row per product, per row formed and not explained, and for the parent. Codes: status 0 product, 1 control, 2 in-source fragment, 3 formed and not explained, 4 parent; kinship 0 none to 4 certain; via (bits) 1 rule, 2 cleavage, 4 imported, 8 MS2, 16 network; notes (bits) 1 in time 0, 2 in-source fragment coelutes, 4 in-source fragment of a product, 8 mixed MS2, 16 blank, 32 time 0, 64 dark, 128 no time 0. Times are minutes. Code: crates/mzlab-feat/src/tp/table.rs, tmax.rs.",
+ "type": "object",
+ "required": [
+  "schema",
+  "parent",
+  "times",
+  "controls",
+  "rows"
+ ],
+ "properties": {
+  "schema": {
+   "const": "tptab/1"
+  },
+  "parent": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "description": "id of the row of the parent"
+  },
+  "times": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "description": "the time of each treated file, the axis of `series`"
+  },
+  "controls": {
+   "type": "object",
+   "required": [
+    "t0",
+    "blank"
+   ],
+   "properties": {
+    "t0": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blank": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "description": "number of files"
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "row",
+     "id",
+     "mz",
+     "rt",
+     "status",
+     "kinship",
+     "via",
+     "notes",
+     "n_det",
+     "max_area",
+     "max_height",
+     "tmax",
+     "in_t0",
+     "in_blank",
+     "t0_ratio",
+     "blank_ratio",
+     "series"
+    ],
+    "properties": {
+     "row": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "id": {
+      "type": "integer"
+     },
+     "mz": {
+      "type": "number"
+     },
+     "rt": {
+      "type": "number"
+     },
+     "status": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "kinship": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "via": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "notes": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "n_det": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "max_area": {
+      "type": "number"
+     },
+     "max_height": {
+      "type": "number"
+     },
+     "tmax": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "time of the largest area among the treated files"
+     },
+     "tmax_over_half_life": {
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "$ref": "#/$defs/tmax_over_half_life"
+       }
+      ],
+      "description": "absent when the parent has no half-life in any series; null for the parent and for a row absent from the series"
+     },
+     "in_t0": {
+      "type": "boolean"
+     },
+     "in_blank": {
+      "type": "boolean"
+     },
+     "t0_ratio": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "blank_ratio": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "change": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "the modification of interp/1, for a table whose rows were interpreted"
+     },
+     "why": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "why a row has no modification"
+     },
+     "series": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "areas along `times`; with two or more series, those of the series where the row is strongest"
+     },
+     "fit_candidates": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "groups": {
+   "description": "groups/1, with two or more series",
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "network": {
+   "type": "object",
+   "description": "the treated times of each series and whether the network read them"
+  }
+ },
+ "$defs": {
+  "tmax_over_half_life": {
+   "type": "object",
+   "description": "Time of the maximum of the row over the half-life of the parent in the same series: the mean area of the replicates at each time, the first-order half-life of `groups/1`.",
+   "required": [
+    "series",
+    "n",
+    "n_still_rising",
+    "median",
+    "min",
+    "max",
+    "at_least"
+   ],
+   "properties": {
+    "series": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "t_max",
+       "parent_half_life",
+       "value",
+       "still_rising"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "t_max": {
+        "type": "number",
+        "minimum": 0
+       },
+       "parent_half_life": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "value": {
+        "type": "number",
+        "minimum": 0
+       },
+       "still_rising": {
+        "type": "boolean",
+        "description": "the maximum is at the last time: `value` is a lower bound"
+       }
+      }
+     }
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "n_still_rising": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "median": {
+     "type": "number",
+     "minimum": 0
+    },
+    "min": {
+     "type": "number",
+     "minimum": 0
+    },
+    "max": {
+     "type": "number",
+     "minimum": 0
+    },
+    "at_least": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "median",
+       "min",
+       "max"
+      ]
+     },
+     "description": "the statistics that are lower bounds, because of the series still rising"
+    }
+   }
+  }
+ }
+}

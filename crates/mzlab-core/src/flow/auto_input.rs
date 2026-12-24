@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::json::{self, Value};
 use crate::samples;
 
-/// The facts the page kept (`[flow_facts, ...]`); a file whose role the user chose also has `role`.
+/// The facts the page kept (`[flow_facts, ...]`); a file whose role or time the user chose also has `role` or `time_min` (null: no time).
 pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
     let doc = json::parse(facts_json.as_bytes())?;
     let one = |v: &Value| {
@@ -36,6 +36,7 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             sample: s("sample"),
             functions: s("functions"),
             role,
+            time_min: v.get("time_min").map(|t| t.f64().filter(|t| *t >= 0.0)),
         })
     };
     doc.arr().iter().map(one).collect()
@@ -90,7 +91,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
     if text(&doc, "query").trim().is_empty() {
         return Err(Error::new("err.cli.usage").with(
             "message",
-            "the TP option needs the molecule: name, synonym or formula",
+            "the TP option needs the molecule: name, synonym, formula or SMILES",
         ));
     }
     let max = doc.get("max").and_then(Value::f64).unwrap_or(0.0);
@@ -105,7 +106,22 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         adduct: text(&doc, "adduct"),
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
+        profile: profile_of(&doc)?,
     })
+}
+
+/// The `profile` of the TP option: the name of a set of reactions, or nothing. Only the shape is checked here: the rule file says which names it has, and
+/// `tp.generate` refuses the others (`error.hypo.profile`).
+#[cfg(feature = "flow-tp")]
+fn profile_of(doc: &Value) -> Result<String> {
+    let name = doc.get("profile").and_then(Value::str).unwrap_or("");
+    if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && name.len() <= 64 {
+        return Ok(name.to_string());
+    }
+    Err(Error::new("err.cli.usage").with(
+        "message",
+        "profile is the name of a set of reactions: letters, digits and _",
+    ))
 }
 
 /// The files whose facts could not be read (`[{"file","detail"}]`).

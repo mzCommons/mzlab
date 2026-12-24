@@ -84,6 +84,10 @@ try:
             assert v.pop("rt0") > 1, v                                   # the cycle shown, not the first of the run
             assert v == {"ok": True, "ion": 135, "lo": 120, "hi": 165, "zoom": [130, 140], "same": True}, v
         step("Follow an off-centre ion selects the containing DIA window of the cycle shown", follow)
+        def table_word():
+            show_table(pg); cell = pg.inner_text("#flist tr:has(input[data-k=use])")
+            assert "DIA" in cell and "DDA" not in cell, cell
+        step("the sample table names the mode as the side list does", table_word)
         pg.close(); pg = r.page(p)
         load(pg, [d / "E_MSe-t0.mzML"], 6000, 1)
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1&&t.s1._a&&t.s1._a.data&&t.s2&&DDA.ready(t.s1.k)&&t.s1._a.markN!=null})()", 60000); ready(pg)

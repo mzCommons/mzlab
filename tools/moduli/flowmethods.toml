@@ -1,0 +1,10 @@
+uscita = "wasm-feat/flowmethods"
+pacchetto = "mzlab-feat-wasm"
+feature = "flow_methods"
+senza_default = true
+chiavi = { flowmethods = 52 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 98304
+misura = 91594
+nota = "the methods of a finished run as a workbook and as tables (methods-sheets/1), loaded only when Export of a finished run opens; a module of its own because inside `flowtab` it grew that module 583,214 -> 626,527 B (+7.4 %, over its cap) and inside `flowpkg` 118,426 -> 154,914 B (+31 %); NEW module: 91,594 B after wasm-opt (local build); cap = the measurement x 1.05 rounded up to a 4 KiB step; the two sheets of the results of a run (the products and their areas in time, `methods/results.rs`) cost +5,331 B on the same local build (104,823 -> 110,154 B, +5.08 %, `@motore` local, binaryen 133), which is about +4,660 B on the CI line: the cap is not raised"

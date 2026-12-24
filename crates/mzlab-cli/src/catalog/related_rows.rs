@@ -70,6 +70,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table row t.mzfeat --id 3 --traces --index idx/"),
     r("table kinetics", "kinetics one feature over time area height replicates mean sd condition normalised absent na kin-series/1 id", &["table slots", "quant.kinetics"])
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
+    r("table products", "transformation products table tp metabolites degradation list time of the maximum over the half life of the parent tmax ratio series median still rising kinship groups/1", &["tp.link", "tp.pillars", "quant.kinetics", "table kinetics"])
+        .ex("mzlab-cli table products t.mzfeat --samples samples.json"),
     r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
@@ -128,6 +130,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("flow run", "stop after a time limit max runtime MZLAB_MAX_RUNTIME maximum time deadline timeout long batch exit 9 resume rerun from the cache", &["flow check", "flow command", "flow steps"]),
     r("flow steps", "plan template step parameters", &["flow recipe", "flow defaults", "flow check", "flow run"]),
     r("flow recipe", "make a plan worked plan example recipe whole campaign template kinetic tp study start from", &["flow steps", "flow check", "flow run", "llm params"]),
+    r("flow signals", "signals peaks found in one file while the run goes on detected features strongest largest area mzfeatf signals/1", &["flow tables", "flow run"])
+        .ex("mzlab-cli flow signals det-a.mzfeatf --top 50"),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
     r("commands", "find search help catalog task", &["schema", "flow steps"]),
@@ -155,5 +159,5 @@ pub(crate) static RELATED: &[Rel] = &[
     r("export.table_csv", "export table csv na not measured cell state excel xlsx spreadsheet sheet semicolon qc rsd", &["export.mztab", "features"]),
     r("mol find", "compound name synonym formula mass look up built-in catalogue list pesticide herbicide fungicide insecticide pharmaceutical contaminant is this compound in the list m/z of a compound my own compounds user added lab list saved molecules origin level", &["mol search", "ion mz", "mol label"]),
     r("quant.curve", "calibration curve quantification lod loq accepted states", &["quant.calibrate", "peak table", "chrom.transitions"]),
-    r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
+    r("quant.kinetics", "rate constant k first order half life decay kinetics time series degradation photolysis injection check uv reference normalise t0 fixed rt windows formation decay product rises then falls consecutive k2 parent k1 products time of the maximum over the half life tmax ratio still rising", &["quant.targets", "chrom.uv_peaks", "quant.curve"]),
 ];

@@ -24,7 +24,7 @@ try:
             pg.wait_for_function("[...document.querySelectorAll('#flist input[data-k=time]')].filter(x => x.value).length >= 4", timeout=30000)
             assert [tval(n) for n in NAMES] == ["0", "5", "10", "15", "30"], [tval(n) for n in NAMES]
             roles = pg.eval_on_selector_all("#flist select[data-k=type]", "els => els.map(e => e.value)")
-            assert roles == ["sample"] * 5, roles                                   # the t0 is not a role
+            assert roles == ["t0"] + ["sample"] * 4, roles                          # the menu shows the sample at 0 as the time zero
             assert not pg.is_disabled(f"{row('FullScan-0min')} input[data-k=time]")
         step("the times 0/5/10/15/30 are in the rows (editable)", times_in_rows)
         def starts_at_once():

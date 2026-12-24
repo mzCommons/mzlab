@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "signals/1",
+  "title": "signals/1: the strongest signals found in one file",
+  "description": "The answer of `mzlab-cli flow signals FILE.mzfeatf`, of `flow_signals` of the site and of `flow/batch/signals` of the app: the signals of `features.detect` with the largest area, in the order of their time. `mz`, `rt` and `area` have the same length. The page of Flow draws them while the run goes on. Code: crates/mzlab-feat/src/signals.rs.",
+  "type": "object",
+  "required": ["schema", "file", "count", "mz", "rt", "area"],
+  "properties": {
+    "schema": {"const": "signals/1"},
+    "file": {"type": "string", "description": "the name of the data file, empty when the file of signals does not say it"},
+    "count": {"type": "integer", "minimum": 0, "description": "all the signals of the file, also the ones not given"},
+    "mz": {"type": "array", "items": {"type": "number"}},
+    "rt": {"type": "array", "items": {"type": "number"}, "description": "minutes, growing"},
+    "area": {"type": "array", "items": {"type": "number"}}
+  }
+}

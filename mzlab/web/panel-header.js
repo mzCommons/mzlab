@@ -45,6 +45,7 @@ function fitHd(/** @type {Pannello} */ p) {
       if (!over()) break;
       if (!n.hidden && n.offsetWidth) put(n);
     }
+    const setup = /** @type {HTMLElement | null} */ (hd.querySelector(':scope > [data-ms2-setup=""]')), whole = !!setup && !hdSp(setup);
     if (over()) hd.classList.add("hd-tight");  // last resort: title and selects shrink
     // still too wide (a long title, the ‹ i/N › of the MS2): the first control, then that group, go to «⋯» so the X is never pushed out of the panel
     // not on a header that wraps (phone, app.css): there the X has its own row and the first control must stay in reach
@@ -53,6 +54,7 @@ function fitHd(/** @type {Pannello} */ p) {
       if (wraps || !over()) break;
       if (n && !n.hidden && n.offsetWidth && !p._hm.includes(n)) put(n);
     }
+    if (!wraps && whole && setup && hd.contains(setup) && setup.offsetWidth && hdSp(setup)) put(setup);   // its word, cut by the tight header, reads better whole in «⋯» (a formula it carries stays in sight, cut)
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
   } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas (no new draw: the plot itself did not change)

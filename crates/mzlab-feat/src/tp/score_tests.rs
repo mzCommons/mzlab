@@ -1,0 +1,259 @@
+//! The score of a product on invented rows: what each part adds, the threshold, the rows it never touches.
+
+use super::*;
+use crate::hypo::{Dir, SRC_IMPORTED, SRC_RULE};
+use crate::tp::{ST_CONTROL, ST_PARENT, VIA_RULE};
+use mzlab_core::elements::{ion_mz, mass};
+
+const PARENT: &str = "C14H18N2O3S";
+/// Pieces of an invented parent: the whole, an arm lost with one cut, a core left by two.
+fn pieces() -> Vec<Vec<String>> {
+    [&["C14H18N2O3S"][..], &["C12H13N2O2S"], &["C8H8NO"]]
+        .map(|k| k.iter().map(|f| f.to_string()).collect())
+        .to_vec()
+}
+
+fn mz_of(f: &str) -> f64 {
+    ion_mz(mass(&parse_formula(f).unwrap()), "[M+H]+").unwrap()
+}
+
+/// A table of one file with a row per formula at its exact m/z.
+fn table(rows: &[&str]) -> Aligned {
+    let n = rows.len();
+    Aligned {
+        n_files: 1,
+        mz: rows.iter().map(|f| mz_of(f)).collect(),
+        rt: vec![5.0; n],
+        area: vec![1e6; n],
+        ..Aligned::default()
+    }
+}
+
+fn block(status: &[u8]) -> TpBlock {
+    TpBlock {
+        status: status.to_vec(),
+        notes: vec![0; status.len()],
+        via: vec![0; status.len()],
+        kinship: vec![0; status.len()],
+        ..TpBlock::default()
+    }
+}
+
+fn hyp(f: &str, sources: u8) -> Hypothesis {
+    Hypothesis {
+        id: 1,
+        sources,
+        label: "invented".into(),
+        formula: f.into(),
+        neutral: mass(&parse_formula(f).unwrap()),
+        mz: mz_of(f),
+        adduct: "[M+H]+",
+        polarity: 1,
+        steps: 1,
+        level: 0,
+        dir: Dir::Free,
+        rt_ref: None,
+        alternatives: Vec::new(),
+        provenance: String::new(),
+        smiles: String::new(),
+    }
+}
+
+/// The MS2 of some sub-formulas of an ion.
+fn spec(ions: &[&str]) -> Peaks {
+    let e = mzlab_core::elements::ELECTRON;
+    let mz: Vec<f64> = ions
+        .iter()
+        .map(|f| mass(&parse_formula(f).unwrap()) - e)
+        .collect();
+    Peaks {
+        it: vec![100.0; mz.len()],
+        mz,
+    }
+}
+
+struct Case {
+    table: Aligned,
+    hyps: Vec<Hypothesis>,
+    parent: Option<Peaks>,
+    spectra: Vec<Option<Peaks>>,
+    m1: Vec<Option<f64>>,
+    pieces: Vec<Vec<String>>,
+}
+
+impl Case {
+    fn new(rows: &[&str]) -> Case {
+        Case {
+            table: table(rows),
+            hyps: Vec::new(),
+            parent: None,
+            spectra: vec![None; rows.len()],
+            m1: vec![None; rows.len()],
+            pieces: pieces(),
+        }
+    }
+
+    fn rank(&self, b: &mut TpBlock, min_score: f64) {
+        b.rank(&Rank {
+            aligned: &self.table,
+            hyps: &self.hyps,
+            formula: PARENT,
+            mz: mz_of(PARENT),
+            spec: self.parent.as_ref(),
+            polarity: 1,
+            pieces: &self.pieces,
+            spectra: &|r| self.spectra[r].as_ref(),
+            m1: &self.m1,
+            min_score,
+        });
+    }
+
+    fn scores(&self) -> Vec<f64> {
+        let mut b = block(&[ST_UNEXPLAINED].repeat(self.table.len()));
+        self.rank(&mut b, 0.0);
+        (0..self.table.len())
+            .map(|r| b.score_of(r).unwrap())
+            .collect()
+    }
+}
+
+#[test]
+fn a_formula_near_the_parent_scores_above_one_that_needs_cuts() {
+    // the whole skeleton with an oxygen, one arm lost, the core of two cuts, heavy atoms no piece has
+    let s = Case::new(&["C14H18N2O4S", "C12H14N2O2S", "C8H9NO", "C9H8N2O2"]).scores();
+    assert!(s.windows(2).all(|w| w[0] > w[1]), "{s:?}");
+}
+
+#[test]
+fn a_row_no_rule_explains_becomes_a_product_and_says_why() {
+    let c = Case::new(&["C14H18N2O5S", "C9H8N2O2"]);
+    let mut b = block(&[ST_UNEXPLAINED, ST_UNEXPLAINED]);
+    c.rank(&mut b, -2.0);
+    assert_eq!(b.status, [ST_TP, ST_UNEXPLAINED]);
+    assert_eq!(b.via, [VIA_FORMULA, 0]);
+    let best = &b.fit_of(0)[0];
+    assert_eq!(best.neutral_formula, "C14H18N2O5S");
+    let k = best.ranked.as_ref().unwrap();
+    assert_eq!((k.cuts, k.d_o, k.d_h), (Some(0), 2, 0));
+    // the row below the threshold keeps its formulas, with their score
+    assert!(b.score_of(1).unwrap() < -2.0);
+}
+
+#[test]
+fn a_rule_alone_is_not_enough_and_an_imported_compound_always_is() {
+    let far = "C9H8N2O2";
+    let mut c = Case::new(&[far, far]);
+    c.hyps = vec![hyp(far, SRC_RULE | SRC_IMPORTED)];
+    let mut b = block(&[ST_TP, ST_TP]);
+    b.via = vec![VIA_RULE, VIA_IMPORTED];
+    c.rank(&mut b, -2.0);
+    assert_eq!(b.status, [ST_UNEXPLAINED, ST_TP]);
+}
+
+#[test]
+fn a_conjugate_is_found_without_a_rule_and_says_which_group_it_took() {
+    // the parent plus C6H8O6: more carbons than the parent has, so no formula within its elements fits
+    let gluc = "C20H26N2O9S";
+    let mut c = Case::new(&[gluc]);
+    let mut b = block(&[ST_UNEXPLAINED]);
+    c.rank(&mut b, -2.0);
+    let best = &b.fit_of(0)[0];
+    assert_eq!(best.neutral_formula, gluc);
+    let k = best.ranked.as_ref().unwrap();
+    assert_eq!(k.group.as_deref(), Some("glucuronide"));
+    // the group itself counts as one change of the parent
+    assert_eq!((k.cuts, k.d_o, k.d_h), (Some(1), 0, 0));
+    assert_eq!(b.status, [ST_TP]);
+}
+
+#[test]
+fn a_rule_on_a_conjugate_agrees_with_the_formula_found() {
+    let gluc = "C20H26N2O9S";
+    let mut c = Case::new(&[gluc]);
+    c.hyps = vec![hyp(gluc, SRC_RULE)];
+    let mut b = block(&[ST_UNEXPLAINED]);
+    c.rank(&mut b, -2.0);
+    assert_eq!(b.fit_of(0)[0].neutral_formula, gluc);
+    assert_eq!(b.status, [ST_TP]);
+}
+
+#[test]
+fn the_best_rows_of_a_long_run_are_shown_even_below_the_threshold() {
+    // sixty rows no formula of the parent fits well: none reaches the threshold, and the run would show nothing
+    let mut fs: Vec<String> = (8..=14)
+        .flat_map(|c| [6, 8, 10, 12, 14, 16, 18].map(move |h| format!("C{c}H{h}N2O3")))
+        .collect();
+    fs.truncate(49);
+    fs.push("C14H18N2O5S".into());
+    let list: Vec<&str> = fs.iter().map(String::as_str).collect();
+    let c = Case::new(&list);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(list.len()));
+    c.rank(&mut b, 5.0);
+    let shown = b.status.iter().filter(|&&s| s == ST_TP).count();
+    assert!(shown > 0 && shown <= 20, "{shown} rows shown");
+    // the one nearest the parent is among them
+    assert_eq!(b.status[list.len() - 1], ST_TP);
+    // with few rows there is no distribution to stand out from, so nothing is shown
+    let few = Case::new(&list[..40]);
+    let mut b = block(&[ST_UNEXPLAINED].repeat(40));
+    few.rank(&mut b, 5.0);
+    assert!(b.status.iter().all(|&s| s == ST_UNEXPLAINED));
+}
+
+#[test]
+fn fragments_in_common_with_the_parent_raise_the_score() {
+    let mut c = Case::new(&["C14H18N2O4S", "C14H18N2O4S"]);
+    c.parent = Some(spec(&["C8H10NO", "C6H8N"]));
+    c.spectra = vec![
+        Some(spec(&["C8H10NO", "C6H8N"])),
+        Some(spec(&["C5H7O2", "C4H6NO"])),
+    ];
+    let s = c.scores();
+    assert!(s[0] > s[1] + 1.0, "{s:?}");
+}
+
+#[test]
+fn the_isotope_ratio_is_recorded_and_changes_nothing_today() {
+    let mut c = Case::new(&["C14H18N2O4S", "C14H18N2O4S", "C14H18N2O4S"]);
+    c.m1 = vec![Some(0.30), None, Some(0.04)];
+    let s = c.scores();
+    assert!(s[0] == s[1] && s[1] == s[2], "{s:?}");
+    let seen: Vec<Option<f64>> = (0..3)
+        .map(|r| {
+            let mut b = block(&[ST_UNEXPLAINED; 3]);
+            c.rank(&mut b, 0.0);
+            b.fit_of(r)[0].ranked.as_ref().unwrap().m1
+        })
+        .collect();
+    assert!(
+        seen[0].is_some_and(|v| v > 1.0) && seen[1].is_none() && seen[2].is_some_and(|v| v < 1.0),
+        "{seen:?}"
+    );
+}
+
+#[test]
+fn controls_and_the_parent_are_left_alone_and_a_parent_without_oxygen_can_gain_one() {
+    let c = Case::new(&["C14H18N2O4S", PARENT]);
+    let mut b = block(&[ST_CONTROL, ST_PARENT]);
+    c.rank(&mut b, -9.0);
+    assert_eq!(b.status, [ST_CONTROL, ST_PARENT]);
+    assert!(b.fit_candidates.is_empty());
+    let limits = limits_of(&parse_formula("C13H13N3").unwrap());
+    assert!(at(&limits, "O") > 0);
+}
+
+#[test]
+fn the_parts_survive_the_file() {
+    let mut c = Case::new(&["C12H14N2O2S"]);
+    c.m1 = vec![Some(0.14)];
+    let mut b = block(&[ST_UNEXPLAINED]);
+    c.rank(&mut b, -2.0);
+    let v = mzlab_core::json::parse(b.meta_json().as_bytes()).unwrap();
+    let back = TpBlock::from_meta(&v).fit_candidates;
+    let (a, z) = (
+        b.fit_of(0)[0].ranked.clone().unwrap(),
+        back[0].1[0].ranked.clone().unwrap(),
+    );
+    assert_eq!((a.cuts, a.d_o, a.d_h), (z.cuts, z.d_o, z.d_h));
+    assert!((a.score - z.score).abs() < 0.01 && z.shared.is_none());
+}

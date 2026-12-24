@@ -162,7 +162,13 @@ impl Batch {
         let done = rows.iter().filter(|f| f.state == "done").count();
         o.raw("{\"file\":").str(&t);
         o.raw(",\"files\":").int(done as i64).raw(",\"csv\":");
-        match there(&["export.table_csv"], "csv") {
+        // the last one that was written: the table of the products, or the plain one when `tp.link` could not run
+        let g = &self.auto.groups[k];
+        let exports = g.plan.steps.iter().rev();
+        let mut csv = exports
+            .filter(|s| s.step == "export.table_csv")
+            .map(|s| format!("{}/run/{}.csv", g.id, s.id));
+        match csv.find(|p| exists(p)) {
             Some(c) => o.str(&c),
             None => o.raw("null"),
         };
@@ -194,7 +200,13 @@ impl Batch {
             return;
         };
         let algorithm = r.algorithm.map(|(id, v)| format!("{id}@{v}"));
-        let from = r.params.iter().find(|(n, _)| n == "area_from");
+        let value = |name: &str| r.params.iter().find(|(n, _)| n == name)?.1.str();
+        let base = value("area_base");
+        // an area from the foot of the peak is always the trapezoid on the real times
+        let from = match base {
+            Some("foot") => Some("xic"),
+            _ => value("area_from"),
+        };
         o.raw("{\"unit\":\"counts x s\",\"algorithm\":")
             .str(&algorithm.unwrap_or_else(|| inst.step_ref()));
         let (area, bounds) = if is_mrm(inst) {
@@ -208,8 +220,10 @@ impl Batch {
                 "left and right of each peak, in minutes (the .mzfeatf of each file)",
             )
         };
-        o.raw(",\"area_from\":")
-            .str(from.and_then(|(_, v)| v.str()).unwrap_or(area));
+        o.raw(",\"area_from\":").str(from.unwrap_or(area));
+        if let Some(base) = base {
+            o.raw(",\"area_base\":").str(base);
+        }
         o.raw(",\"bounds\":").str(bounds);
         o.raw(",\"states\":[\"detected\",\"filled\",\"absent\",\"not acquired\",\"error\",\"not processed\"]}");
     }

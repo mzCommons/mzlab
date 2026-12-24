@@ -1,7 +1,7 @@
 """Drawing: the «Brackets» button of the left toolbar. It is visible without a right click and opens a menu of three kinds (square, round, curly); with nothing
 selected it says what to do, with a part of a molecule selected it asks for the group (OH), puts brackets of the chosen kind on that part only (the kind is kept in
 the S-group text and the drawing is the same after a reload of the .ket) and the label under the structure counts the group in formula and nominal mass.
-Needs site/static/wasm-feat/grafo (tools/build_feat_wasm.sh); SKIP without it."""
+Needs site/static/wasm-feat/molkit (tools/build_feat_wasm.sh); SKIP without it."""
 # covers: mzlab/web/disegno-barra.js, mzlab/web/disegno-parziali.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

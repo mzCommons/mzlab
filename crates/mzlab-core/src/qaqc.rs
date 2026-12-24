@@ -215,7 +215,7 @@ impl Plan {
         let Some(si) = r.idx.trace_cycles(self.level, r.pol) else { return Ok(Some(None)) };
         let (rt, y) = r.xic_raw(self.mz, tol, self.level)?;
         // the digits of the trace the page draws and `trace xic` writes: the same points give the same limits and the same area
-        let (rt, y): (Vec<f64>, Vec<f64>) = rt.iter().zip(&y).map(|(&t, &v)| (round(t, 4), round(v, 1))).unzip();
+        let (rt, y): (Vec<f64>, Vec<f64>) = (rt.iter().map(|&t| round(t, 4)).collect(), crate::smallint::rounded(&y));
         let Some(pk) = peak_near(&rt, &y, self.rt, self.win, self.unit != "da") else { return Ok(Some(None)) };
         let (a, b) = (r.idx.search(si, self.mz - tol, false)?, r.idx.search(si, self.mz + tol, true)?);
         let (mut weighted, mut weights) = (Vec::new(), Vec::new());

@@ -151,34 +151,33 @@ fn mean_sd(v: &[f64]) -> (f64, Option<f64>) {
     (m, sd)
 }
 
-/// Mean area of the detected replicates; when none is detected, of the filled ones (to show how absent "absent" is); else 0.
-pub(crate) fn group_stat(tb: &GroupTable, r: usize, g: &Group) -> GStat {
-    let cell = |f: usize| r * tb.n_files + f;
-    let det: Vec<f64> = g
-        .files
-        .iter()
-        .filter(|&&f| detected(tb.state[cell(f)]))
-        .map(|&f| tb.area[cell(f)])
-        .collect();
-    let fill: Vec<f64> = if det.is_empty() {
-        g.files
-            .iter()
-            .filter(|&&f| tb.state[cell(f)] == crate::table::CELL_FILLED)
-            .map(|&f| tb.area[cell(f)])
-            .collect()
-    } else {
-        Vec::new()
+/// The areas of one row that stand for the replicates `files`: the detected ones (and how many they are), else the filled ones (to show how absent "absent" is).
+pub(crate) fn areas(area: &[f64], state: &[u8], files: &[usize]) -> (usize, Vec<f64>) {
+    let pick = |keep: &dyn Fn(u8) -> bool| -> Vec<f64> {
+        let kept = files.iter().filter(|&&f| keep(state[f]));
+        kept.map(|&f| area[f]).collect()
     };
-    let used = if det.is_empty() { &fill } else { &det };
+    let det = pick(&detected);
+    if det.is_empty() {
+        (0, pick(&|s| s == crate::table::CELL_FILLED))
+    } else {
+        (det.len(), det)
+    }
+}
+
+/// Mean area of the replicates as `areas` picks them; 0 without any.
+pub(crate) fn group_stat(tb: &GroupTable, r: usize, g: &Group) -> GStat {
+    let row = r * tb.n_files..(r + 1) * tb.n_files;
+    let (n_det, used) = areas(&tb.area[row.clone()], &tb.state[row], &g.files);
     let (mean, sd) = if used.is_empty() {
         (0.0, None)
     } else {
-        mean_sd(used)
+        mean_sd(&used)
     };
     GStat {
         t: g.t,
         n: g.files.len(),
-        n_det: det.len(),
+        n_det,
         n_used: used.len(),
         mean,
         sd,

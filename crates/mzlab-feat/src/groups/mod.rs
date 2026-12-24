@@ -17,6 +17,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::samples::Sample;
 use presence::{CondModel, GStat};
 
+pub(crate) use presence::areas;
 pub use presence::Controls;
 
 /// Cell states of `GroupTable::state` are the ones of `crate::table` (`CELL_DETECTED`, `CELL_FILLED`, `CELL_ABSENT`); a targeted cell counts as detected.

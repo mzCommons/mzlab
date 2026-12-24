@@ -371,10 +371,18 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const all = [...ids, ...xids]; st.innerHTML = "";
     const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t(auto ? "lib.auto.job" : "lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
     let cur = "";
-    const show = (/** @type {Bag} */ m) => { const k = Math.max(1, all.indexOf(m.id) + 1); if (m.id !== cur) { cur = m.id; A.item(k, name(m.id)); } A.set(m.total ? (k - 1 + m.bytes / m.total) / all.length : null, m.phase === "index" ? I18N.t("lib.avail.index", { name: name(m.id) }) : I18N.t("lib.avail.progress", { name: name(m.id), piece: m.piece || 0, pieces: m.pieces || 0, mb: mb(m.bytes), total: mb(m.total) })); };
+    // the bar counts each package by its size; a package that is prepared after its download (unpacked, indexed) keeps the last fifth of its share for that
+    const part = all.map(id => { const p = avail.cat.libraries.find((/** @type {Bag} */ x) => x.id === id); return { size: Number(p ? (p.transport || p).size : 0) || 1e6, prep: p && p.index === "rebuild" ? 0.2 : 0 }; }), sum = part.reduce((a, p) => a + p.size, 0);
+    const show = (/** @type {Bag} */ m) => {
+      const k = Math.max(0, all.indexOf(m.id)), p = part[k], got = (m.bytes / m.total) * (1 - p.prep) + (m.frac || 0) * p.prep;
+      if (m.id !== cur) { cur = m.id; A.item(k + 1, name(m.id)); }
+      A.set(m.total ? (part.slice(0, k).reduce((a, x) => a + x.size, 0) + got * p.size) / sum : null,
+        m.phase ? I18N.t(m.phase === "unpack" ? "lib.avail.unpack" : "lib.avail.index") : I18N.t(m.waiting ? "lib.avail.wait" : "lib.avail.progress", { mb: mb(m.bytes), total: mb(m.total) }));
+    };
     let off = null; const fails = []; let done = 0;
     try {
-      if (T() && T().event) off = await T().event.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
+      const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
+      if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
         if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail })}`)); }
         else { const r = await call("download", { ids }, show); done += r.done.length; r.failed.forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.key, f.params)}`)); }

@@ -340,3 +340,24 @@ fn a_label_does_not_climb_a_taller_neighbour() {
     assert_eq!(l.len(), 2, "{l:?}");
     assert!((l[1].rt - 6.2).abs() < 0.01, "{}", l[1].rt);
 }
+
+/// A long run of short cycles: thousands of peaks of nearly the same height, one every 61 scans.
+fn cycles(scans: usize) -> (Vec<f64>, Vec<f64>) {
+    let y = (0..scans)
+        .map(|i| {
+            let h = 1e6 * (1.0 + 0.1 * noise(i / 61));
+            500.0 + gauss((i % 61) as f64, 30.0, 6.0, h)
+        })
+        .collect();
+    ((0..scans).map(|i| i as f64 * 1e-4).collect(), y)
+}
+
+#[test]
+fn thousands_of_equal_peaks_are_labelled_in_a_moment() {
+    let (rt, y) = cycles(400_000);
+    let t = std::time::Instant::now();
+    let l = select(&rt, &y, 12, 0.05, 5.0, true);
+    assert_eq!(l.len(), 12);
+    // with every peak compared with every other one this never ended; the bound is wide for a slow debug build
+    assert!(t.elapsed().as_secs() < 60, "{:?}", t.elapsed());
+}

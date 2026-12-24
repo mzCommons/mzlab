@@ -73,13 +73,24 @@ fn set_of(root: &Path, name: &str) -> FileSet {
 
 /// Writes the synthetic run with the script of `tools/`; false when python3 cannot (a failure in CI).
 fn write(root: &Path, name: &str, kind: &str) -> bool {
-    let code = "import sys; sys.path.insert(0, 'tools'); import agilent_sintetico as a; from pathlib import Path; r = Path(sys.argv[1]); a.write_lcmsd_uv(r, sys.argv[2]) if sys.argv[3] == 'uv' else a.write_lcms(r, sys.argv[2], sys.argv[3])";
+    let code = "import sys; sys.path.insert(0, 'tools'); import agilent_sintetico as a; from pathlib import Path; r = Path(sys.argv[1]); a.write_lcmsd_uv(r, sys.argv[2]) if sys.argv[3] == 'uv' else a.write(r, sys.argv[2]) if sys.argv[3] == 'sim' else a.write_lcms(r, sys.argv[2], sys.argv[3])";
     let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     Command::new("python3")
         .current_dir(top)
         .args(["-c", code, &root.to_string_lossy(), name, kind])
         .status()
         .is_ok_and(|s| s.success())
+        && (kind != "sim" || as_sim(&root.join(name).join("AcqData/MSScan.bin"), 120))
+}
+
+/// Turns the `n` full scans of a synthetic GC/MS run into SIM scans (`ScanType` 2, agilent.md).
+fn as_sim(path: &Path, n: usize) -> bool {
+    let mut b = std::fs::read(path).unwrap();
+    let size = (b.len() - 160) / n;
+    for r in b[160..].chunks_exact_mut(size) {
+        r[24] = 2;
+    }
+    std::fs::write(path, b).is_ok()
 }
 
 fn mzml(l: &mut dyn Reader) -> String {
@@ -159,6 +170,14 @@ fn an_mrm_run_is_the_same_through_the_session() {
     if let Some((t, m)) = both("mrm") {
         assert!(t.contains("SRM"), "the transitions are traces: {t}");
         assert!(m.contains("<indexedmzML") || m.contains("<mzML"), "an mzML");
+    }
+}
+
+/// The rows name the ions of each SIM scan, from which the channels of the run are made.
+#[test]
+fn a_gcms_sim_run_names_its_ions_through_the_session() {
+    if let Some((_, m)) = both("sim") {
+        assert!(m.contains("value=\"EI SIM 5"), "the ions in the filter");
     }
 }
 

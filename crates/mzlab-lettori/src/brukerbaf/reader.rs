@@ -189,7 +189,7 @@ impl BafReader {
             missing,
             not_recalibrated,
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
-            sha1: None,
+            sha1: baf.sha1.map(Some),
         })
     }
 

@@ -63,6 +63,18 @@ try:
             pg.wait_for_function("!!window.__UP", timeout=10000)
             up = pg.evaluate("window.__UP"); assert up[0] == ["menu.mzML"] and up[1] == "data" and "id=9" in up[2][0], up
         step("an entry chosen in File > Open Recent reaches the page like a drop", from_menu)
+        def moved():                                       # an opening since the list was drawn moved every entry down by one: the click still opens the entry it names
+            pg.evaluate("() => { window.__KEEP = window.__RECENT; window.__RECENT = [{ i: 0, name: 'newer.mzML', n: 1, parent: 'data', kind: 'file', opened: 1766000000, missing: false }, ...window.__RECENT.map(r => ({ ...r, i: r.i + 1 }))]; window.__UP = null; }")
+            assert "newer.mzML" not in pg.inner_text("#recent"), "the list was drawn again too early for this check"
+            pg.click("#recent li:nth-child(2) .recent-open")
+            pg.wait_for_function("!!window.__UP", timeout=10000)
+            assert pg.evaluate("window.__RECENT_I") == 2, pg.evaluate("window.__RECENT_I")
+            pg.wait_for_function("document.querySelector('#recent li').innerText.includes('newer.mzML')", timeout=10000)      # and the list follows
+        step("an entry opens its own files after the list of the app changed", moved)
+        def told():                                        # the engine says that the list changed (a drop, a dialog): New session finds it up to date
+            pg.evaluate("() => { window.__RECENT = window.__KEEP; window.__LISTEN['recent-changed']({}); }")
+            pg.wait_for_function("!document.querySelector('#recent').innerText.includes('newer.mzML')", timeout=10000)
+        step("the list is drawn again when the app notes an opening", told)
         def removed():
             pg.click("#recent li:nth-child(3) .recent-x")
             pg.wait_for_function("document.querySelectorAll('#recent li').length === 3", timeout=10000)

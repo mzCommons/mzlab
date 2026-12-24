@@ -11,7 +11,7 @@ document.addEventListener("toggle", e => {
   samplesWordsOpen = d.open;
   if (d.open) (window.SWORDS ? Promise.resolve() : loadScript("m:samples-words.js")).then(() => { const b = d.querySelector("#cmp-w-body"); if (b && !b.firstChild) b.innerHTML = SWORDS.html(); });
 }, true);
-const { files, apply, selVal, kindOf, shownRep, importTsv, gradientLegend, toTsv, rows } = SAMPLES;
+const { files, apply, kindOf, shownRep, importTsv, gradientLegend, toTsv, rows } = SAMPLES;
 const t = (k, p) => I18N.t(k, p);
 const eh = s => EH(s == null ? "" : s);
 const T_UNITS = ["min", "h", "d"];
@@ -25,9 +25,9 @@ function paint(box) {
   const none = `<p class="sm">${t("meta.none")}</p>`;
   if (!fs.length) { box.innerHTML = none; return; }
   const body = fs.map((f, k) => {
-    const r = selVal(f), id = `data-f="${eh(f.file)}"`, lab = t("meta.of", { f: f.label || f.file });
+    const r = RUOLI.shown(f), id = `data-f="${eh(f.file)}"`, lab = t("meta.of", { f: f.label || f.file });
     return `<tr><td><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}${f.ugrp ? ` <span class="ftag">${eh(f.ugrp)}</span>` : ""}</td>
-<td><select ${id} data-m="type" aria-label="${eh(lab)} · ${eh(t("qaqc.col.type"))}">${RUOLI.OPTS.map(x => `<option value="${x}"${x === r ? " selected" : ""}>${eh(RUOLI.label(x))}</option>`).join("")}</select></td>
+<td><select ${id} data-m="type" aria-label="${eh(lab)} · ${eh(t("qaqc.col.type"))}">${RUOLI.MENU.map(x => `<option value="${x}"${x === r ? " selected" : ""}>${eh(RUOLI.label(x))}</option>`).join("")}</select></td>
 <td class="num"><input ${id} data-m="time" inputmode="decimal" size="5" value="${eh(timeShown(f.time, u) ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.time"))}"></td>
 <td class="num"><input ${id} data-m="conc" inputmode="decimal" size="6" value="${eh(f.conc ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.conc"))}"><select ${id} data-m="cunit" aria-label="${eh(lab)} · ${eh(t("meta.cunit"))}">${C_UNITS.map(x => `<option${x === (f.cunit || "mg/L") ? " selected" : ""}>${x}</option>`).join("")}</select></td>
 <td><input ${id} data-m="rep" size="8" value="${eh(f.rep || "")}" placeholder="${eh(shownRep(f))}" aria-label="${eh(lab)} · ${eh(t("meta.rep"))}"></td></tr>`;
@@ -61,7 +61,10 @@ function mount(box) {
     }
     if (!f) return;
     const m = el.dataset.m, ent = { file: f };
-    if (m === "type") ent.role = el.value;
+    if (m === "type") {
+      ent.role = el.value;
+      if (el.value === "sample" && files().some(x => x.file === f && x.time === 0)) ent.time = null;      // no longer the time zero
+    }
     else if (m === "rep") ent.rep = el.value.trim();
     else if (m === "cunit") ent.cunit = el.value;
     else {

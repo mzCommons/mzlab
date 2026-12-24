@@ -62,6 +62,13 @@ impl Sessions {
         Ok(encode_scan(&self.reader(h)?.scan_data(c, k)?))
     }
 
+    /// The profile points scan `k` of sample `c` keeps apart from its peaks (`Reader::scan_profile`), as `scan` writes a scan; `None` when it has none.
+    #[cfg(feature = "thermo")]
+    pub fn scan_profile(&mut self, h: u32, c: usize, k: usize) -> Result<Option<Vec<u8>>> {
+        let s = self.reader(h)?.scan_profile(c, k)?;
+        Ok(s.map(|s| encode_scan(&s)))
+    }
+
     /// Scan `k` of sample `c` kept here until the next one: `scan_parts` hands over views of its columns instead of a block.
     pub fn scan_parts(&mut self, h: u32, c: usize, k: usize) -> Result<&Spectrum> {
         self.last = None;
@@ -137,15 +144,11 @@ impl Sessions {
         Ok(self.reader(h)?.losses(c)?.cause.to_string())
     }
 
-    /// The `read-report/1` of sample `c`: the same document `file info` gives as `read_report` (`readers::report::build` over `Reader::losses`, no notes).
+    /// The `read-report/1` of sample `c`: the same document `file info` gives as `read_report` (`readers::report::of_reader`).
     pub fn read_report(&mut self, h: u32, c: usize) -> Result<String> {
-        let losses = self.reader(h)?.losses(c)?;
-        let mut o = mzlab_core::json::Out::default();
-        mzlab_core::json::write_value(
-            &mut o,
-            &mzlab_core::readers::report::build(&losses, &[], None),
-        );
-        Ok(o.0)
+        let l = self.reader(h)?;
+        let losses = l.losses(c)?;
+        Ok(mzlab_core::readers::report::of_reader(&mut **l, c, &losses))
     }
 
     /// The header of the mzML of sample `c` (`Lettore::mzml_header`), `null` when the reader has none: `{run, sources, instrument:[acc,name]|null, components:[[kind,acc,name]],

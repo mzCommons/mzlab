@@ -40,7 +40,7 @@
     "tp.filter": ["Filter products", "search", "Keeps the products that show up in your data."],
     "tp.link": ["Link product spectra", "search", "Attaches the fragment spectra to each product."],
     "tp.network": ["Product network", "search", "Links the products that come from each other, with the evidence for each link."],
-    "tp.pillars": ["Three pillars of the link", "search", "Puts the MS2, the RT shift and the kinetics of each product against the parent, side by side."],
+    "tp.pillars": ["Pillars of the link", "search", "Puts the MS2, the RT shift and the kinetics of each product against the parent, side by side."],
     "tp.position": ["Where it changed", "search", "Proposes which part of the molecule was modified."],
     "structure.render": ["Draw the change", "output", "Draws the parent with the modified position marked."],
     "structure.draw": ["Draw a structure", "input", "Lets you draw the parent compound."],
@@ -84,7 +84,7 @@
     "tp.review": ["Decide the levels", "search", "Keeps your decision for each row: a level, a note, or not a product."],
     "msn.figure": ["Save graph as figure", "output", "Draws the fragmentation graph as an SVG, an HTML page or a PNG."],
     "meta.compare": ["Compare algorithms", "process", "Runs a step once per variant on the same data and measures how the outputs differ."],
-    "spectra.lookup": ["Find spectra in a library", "search", "Pulls from a library the entries with a given name, accession or precursor m/z."],
+    "spectra.lookup": ["Find library spectra", "search", "Pulls from a library the entries with a given name, accession or precursor m/z."],
     "table.match": ["Match table rows to library", "search", "Compares the fragment spectrum of every table row with a library of known compounds."],
   };
   F.INPUT_NAMES = { raw: "Raw files", mzml: "mzML files", mzidx: "Scan index", spectra: "MS2 spectra", library: "Spectral library", structure: "Parent structure", samples: "Sample list", table: "Feature table" };

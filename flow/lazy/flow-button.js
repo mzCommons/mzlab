@@ -46,6 +46,7 @@
     const raw = String(error?.message || error);
     if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
     const key = error?.key || raw;
+    if (!error?.key && error instanceof Error && /^(Type|Reference|Range|Syntax|Runtime)Error$/.test(error.name) && !/fetch|network|load failed/i.test(raw)) { console.error(error); return I18N.t("flow.page.broken"); }      // a fault of the program: its text says nothing to the user
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
     return I18N.t(key, error?.params || params || {}).replace(/ \(\{\w+\}\)/g, "").replace(/\{\w+\}/g, "…");      // the record of a run leaves out values of this computer (a path): no empty «(…)»
   }
@@ -67,7 +68,12 @@
     d.append(title, body);
     guide.host.replaceChildren(d);
     const closed = new Promise(resolve => d.onclose = resolve);
-    guide.cancel = () => d.close();
+    guide.cancel = () => {
+      const at = /** @type {HTMLElement | null} */ (document.activeElement);
+      if (d.querySelector(".flow-goal")?.contains(at)) { at?.blur(); T.guided.first = "molecule"; }      // the next settings start where the user was typing
+      T.guided.leave?.();      // now: the next settings can start before a listener of "close" runs
+      d.close();
+    };
     d.open = true; // Not show(): the page must not take the focus from the menu.
     guide.headed(d);
     return { d, title, body, again, closed };
@@ -100,12 +106,16 @@
         body.before(again);
         source = made;
       }
-      const { result, plans, note } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
+      const { result, plans, note, away } = source === "last" ? await T.guided.package.last(F) : await T.guided.package.open(F, source);
       if (!d.open) return;
       if (source !== "last") title.append(": " + (table ? source.name.replace(/\.flowpkg$/, "") : source.name));
       body.replaceChildren();
       await T.guided.results(body, result, F, plans);
-      if (note) body.prepend(node("p", note));
+      if (note) {
+        const line = node("p", note);
+        body.prepend(line);
+        if (away?.length) T.guided.package.follow(F, away, line);
+      }
       if (guide.visible()) title.focus();
     } catch (error) {
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
@@ -113,6 +123,19 @@
     }
     if (d.open) await closed;
   };
+
+  /** The settings on the page until Start (the choice) or the end of the visit (null).
+   * @param {any} guide @param {HTMLElement} title @param {HTMLElement} body @param {Promise<any>} closed @param {any} F @param {any} q @param {Promise<any>} chosen */
+  function settings(guide, title, body, closed, F, q, chosen) {
+    const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+    document.addEventListener("samples", named);
+    closed.then(() => document.removeEventListener("samples", named));
+    const more = node("span");
+    more.setAttribute("role", "status");
+    title.after(more);      // the free place of the title row: Start does not move
+    guide.more = (/** @type {number} */ n) => { const text = n > 0 ? I18N.t(n === 1 ? "flow.files.more.one" : "flow.files.more", { n }) : ""; if (more.textContent !== text) more.textContent = text; };
+    return Promise.race([chosen, closed.then(() => null)]);
+  }
 
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
    * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
@@ -128,10 +151,7 @@
       await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
       const q = await F.batch.fromData(names);
       if (!d.open) return;
-      const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
-      document.addEventListener("samples", named);
-      closed.then(() => document.removeEventListener("samples", named));
-      const choice = await Promise.race([T.guided.configure(d, body, F, lists, q), closed.then(() => null)]);
+      const choice = await settings(guide, title, body, closed, F, q, T.guided.configure(d, body, F, lists, q));
       if (!choice) return;
       d.close();
       await closed; // Drain this close event before reusing the dialog for a cached result.

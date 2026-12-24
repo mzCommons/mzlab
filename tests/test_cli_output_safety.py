@@ -86,6 +86,7 @@ CASES = {
     "flow import": f"{ROOT}/tests/data/untargeted/msdial/allineamento.txt --polarity positive",
     "flow save": "RUN --force",
     "flow archive": "RUN --force",
+    "flow signals": "RUN/../signals.mzfeatf",
 }
 # Commands whose --out is a folder: a file already in it stays, and no other file has a final name.
 FOLDERS = {
@@ -101,6 +102,7 @@ FOLDERS = {
 # Not run here, with the reason; they write through the same `emit` as the others.
 ELSEWHERE = {
     "quant ion-ratio": "needs a set of MRM files",
+    "table products": "needs a table with the block of tp.link (table_products_cmd_tests.rs writes one)",
     "raw log": "needs a vendor file",
     "method check": "needs a vendor method",
     "db normative build": "downloads its sources",
@@ -127,6 +129,7 @@ def flow_run(binary, tmp_path_factory):
         return subprocess.run([binary, *args], cwd=base, env=env, check=True, capture_output=True).stdout
     cli("flow", "batch", "msn.mzML", "--out", "batch")
     group = base / "batch/g1"
+    shutil.copy(next((group / "run").glob("*.mzfeatf")), group / "signals.mzfeatf")
     cli("flow", "save", str(group / "run"), "--out", str(group / "saved.mzflow"))
     cli("file", "pack", "msn.mzML", "--name", "p", "--out", str(group / "pack"))
     (group / "record.json").write_bytes(cli("flow", "record", str(group / "run"), "--roles", str(group / "samples.json")))

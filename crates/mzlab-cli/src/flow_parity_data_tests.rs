@@ -86,7 +86,7 @@ fn native_runs(dir: &Path, names: &[String]) -> Vec<(String, Vec<u8>)> {
     let plan = format!(
         r#"{{"format":"mzflow/2","inputs":[{}],"steps":[
 {{"id":"idx","step":"index.mzidx@1","in":{{"source":[{r}]}}}},
-{{"id":"det","step":"features.detect@1","in":{{"index":["idx.index"]}}}},
+{{"id":"det","step":"features.detect@3","in":{{"index":["idx.index"]}}}},
 {{"id":"ali","step":"features.align@1","in":{{"peaks":["det.peaks"]}}}},
 {{"id":"gap","step":"features.gapfill@1","in":{{"table":"ali.table","index":["idx.index"]}}}}]}}"#,
         inputs.join(","),

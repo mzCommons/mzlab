@@ -44,6 +44,8 @@ pub struct Facts {
     pub functions: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
     pub role: String,
+    /// The sampling time the user gave a sample, in minutes (`Some(None)`: it has none); None: the file name decides.
+    pub time_min: Option<Option<f64>>,
 }
 
 impl Facts {
@@ -135,6 +137,8 @@ pub struct Auto {
     pub skipped: Vec<Skipped>,
     /// How the molecule of the TP option was read (None: the option is off).
     pub tp: Option<super::auto_tp::Parent>,
+    /// The set of reactions the user chose for the TP option (empty: the default one); `parent.json` carries it.
+    pub tp_profile: String,
 }
 
 /// One preset of the file.
@@ -391,6 +395,24 @@ fn as_full_scan(members: &[&Facts]) -> Vec<Facts> {
         .collect()
 }
 
+/// The files in the order given, without the ones that repeat the name or the bytes of an earlier one; those are `skipped` with their reason.
+fn without_copies<'a>(sorted: Vec<&'a Facts>, skipped: &mut Vec<Skipped>) -> Vec<&'a Facts> {
+    let mut seen: Vec<&Facts> = Vec::new();
+    for f in sorted {
+        if let Some(o) = seen.iter().find(|o| o.name == f.name || same_bytes(o, f)) {
+            let reason = if o.name == f.name {
+                "duplicate_name"
+            } else {
+                "duplicate"
+            };
+            skipped.push(skip(&f.name, reason, &o.name));
+            continue;
+        }
+        seen.push(f);
+    }
+    seen
+}
+
 pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let defs = presets()?;
     let want = if opts.preset.is_empty() {
@@ -405,19 +427,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
     let mut sorted: Vec<&Facts> = files.iter().collect();
     in_order(&mut sorted);
     let (mut skipped, mut keyed) = (Vec::new(), BTreeMap::<String, Vec<&Facts>>::new());
-    let mut seen: Vec<&Facts> = Vec::new();
-    for f in sorted {
-        if let Some(o) = seen.iter().find(|o| o.name == f.name || same_bytes(o, f)) {
-            let reason = if o.name == f.name {
-                "duplicate_name"
-            } else {
-                "duplicate"
-            };
-            skipped.push(skip(&f.name, reason, &o.name));
-            continue;
-        }
-        seen.push(f);
-    }
+    let seen = without_copies(sorted, &mut skipped);
     let planned: Vec<Facts> = seen.iter().flat_map(|f| by_polarity(f)).collect();
     for f in &planned {
         match plannable(f) {
@@ -473,5 +483,9 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         groups,
         skipped,
         tp,
+        tp_profile: opts
+            .tp
+            .as_ref()
+            .map_or_else(String::new, |t| t.profile.clone()),
     })
 }

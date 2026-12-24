@@ -13,7 +13,9 @@ Current state of the list of what the app opened last (`crates/mzlab-desktop`). 
 - **Commands**: `recent_list` (names only), `recent_open {i}` (registers the paths like the dialog and returns the stubs; a path that is gone
   is an error), `recent_remove {i}`, `recent_clear`.
 - **Page**: `mzlab/web/recent-list.js` (loaded by `desktop-shim.js`) draws «Recent» under the drop area of the start page, nothing when empty; a
-  missing entry is greyed with «not found» and a × to remove it; «Clear recent» empties it; redrawn when the window gets focus. Texts: `lang/en/recent.js`.
+  missing entry is greyed with «not found» and a × to remove it; «Clear recent» empties it; redrawn when the window gets focus
+  and at the event `recent-changed`, which `note` sends after a drop or a dialog. `i` is a place in the list of the app: a click asks the list again and takes the place
+  of the entry it shows (`place`), since every opening moves the entries. Texts: `lang/en/recent.js`.
 - **Tests**: `crates/mzlab-desktop/tests/e2e_shim_recent.py` (fake Tauri: drawn, opens, removes, clears; in `desktop.yml`).
 - **macOS menu**: File > Open Recent (`menu.rs`: `fill_recent`, `refresh_recent`, ids `recent.open.N` and `recent.clear`), redrawn whenever the list changes;
   a missing file is greyed, «Clear Menu» empties it. A choice registers the files (`recent_cmd::open_from_menu`) and sends them to the page as the

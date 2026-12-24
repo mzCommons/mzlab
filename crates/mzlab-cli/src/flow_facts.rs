@@ -161,6 +161,46 @@ pub(crate) fn role_word(word: &str) -> Result<(String, String), String> {
     Ok((name.to_string(), role.to_string()))
 }
 
+/// The `NAME=MINUTES` of `--file-time`; `none` takes away the time of the name.
+pub(crate) fn time_word(word: &str) -> Result<(String, Option<f64>), String> {
+    let bad = || format!("--file-time {word}: FILE=MINUTES, or FILE=none");
+    let (name, time) = word
+        .rsplit_once('=')
+        .filter(|(n, _)| !n.is_empty())
+        .ok_or_else(bad)?;
+    if time == "none" {
+        return Ok((name.to_string(), None));
+    }
+    let minutes = time
+        .parse()
+        .ok()
+        .filter(|t: &f64| t.is_finite() && *t >= 0.0);
+    Ok((name.to_string(), Some(minutes.ok_or_else(bad)?)))
+}
+
+/// Gives the times of `--file-time` to their files, as `give_roles` does with the roles.
+pub(crate) fn give_times(
+    facts: &mut [(PathBuf, Facts)],
+    times: &[(String, Option<f64>)],
+) -> Result<(), Outcome> {
+    for (name, time) in times {
+        let mut found = false;
+        for (path, f) in facts.iter_mut() {
+            if f.name == *name || name_of(path) == *name {
+                f.time_min = Some(*time);
+                found = true;
+            }
+        }
+        if !found {
+            let m = format!("--file-time {name}: no such file among the inputs");
+            return Err(Outcome::fail_error(
+                &Error::new("err.cli.usage").with("message", m),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Gives the roles of `--file-role` to their files: `NAME`, or `NAME@ID` for one sample of a container (`NAME` alone is all of them). The last one of a file wins;
 /// a name that is not among the files is a mistake of the command.
 pub(crate) fn give_roles(

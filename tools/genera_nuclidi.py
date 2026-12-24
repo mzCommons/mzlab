@@ -1,7 +1,7 @@
 """Write the nuclide table of the engine (crates/mzlab-core/src/nuclides.rs): for every element from H the exact mass of the isotopes OpenChemLib knows,
 and the mass number of its monoisotopic isotope (the most abundant natural one; the longest-lived for the elements without a stable isotope;
 Rf to Mt, whose longest-lived isotope OpenChemLib does not list, are left out). Only the isotopes within WINDOW mass numbers of the natural ones (of the monoisotopic
-one for the elements without a stable isotope) are kept: the labels people draw (2H, 3H, 11C, 14C, 18F, 32P, 123I to 131I, 137Cs, 99Tc) and a grafo .wasm that stays small.
+one for the elements without a stable isotope) are kept: the labels people draw (2H, 3H, 11C, 14C, 18F, 32P, 123I to 131I, 137Cs, 99Tc) and a molkit .wasm that stays small.
 
 Sources, already in the program: exact masses from the isotope table inside OpenChemLib (tools/generate_elements.py `ocl_masses`); natural abundances from
 `AB` there; the mass numbers of the elements outside `AB` are typed below (IUPAC/CIAAW most abundant isotope, or the conventional longest-lived one).

@@ -33,15 +33,24 @@ fn caveat_of(sites: &[Site]) -> Option<Option<&'static str>> {
     }
 }
 
-/// f(−) per heavy atom (index = `heavy_index`) and the method, from a `reatt/1`; `n` heavy atoms are expected.
-fn read_reatt(text: &str, n: usize) -> Result<(Vec<f64>, String)> {
+/// f(−) per heavy atom (index = `heavy_index`) and the method, from a `reatt/1`. With `n` every heavy atom of the parent must carry a value; with
+/// `None` the vector is as long as the record and a gap stays `NaN`, for a caller that only reads the atoms it needs.
+pub fn reatt_values(text: &str, n: Option<usize>) -> Result<(Vec<f64>, String)> {
     let bad = |why: &str| Error::new("error.posiz.prior").with("reason", why);
     let v = json::parse(text.as_bytes()).map_err(|_| bad("json"))?;
     if v.get("format").and_then(Value::str) != Some("reatt") {
         return Err(bad("format"));
     }
+    let atoms = v.get("atoms").map(Value::arr).unwrap_or(&[]);
+    let strict = n.is_some();
+    let n = n.unwrap_or_else(|| {
+        atoms
+            .iter()
+            .filter_map(|a| a.get("heavy_index").and_then(Value::f64))
+            .fold(0usize, |m, h| m.max(h as usize + 1))
+    });
     let mut f = vec![f64::NAN; n];
-    for a in v.get("atoms").map(Value::arr).unwrap_or(&[]) {
+    for a in atoms {
         let Some(h) = a.get("heavy_index").and_then(Value::f64) else {
             continue;
         };
@@ -52,7 +61,7 @@ fn read_reatt(text: &str, n: usize) -> Result<(Vec<f64>, String)> {
             _ => return Err(bad("atoms")),
         }
     }
-    if f.iter().any(|x| x.is_nan()) {
+    if strict && f.iter().any(|x| x.is_nan()) {
         return Err(bad("atoms"));
     }
     let m = v.get("method").and_then(Value::str).unwrap_or("?");
@@ -96,7 +105,7 @@ fn class_ranks(sites: &[Site], f: &[f64]) -> Vec<(u32, u32)> {
 /// The `prior` of the sites of a change from the `reatt/1` of the parent (`n` heavy atoms); empty when the change has none.
 /// Errors: `error.posiz.prior` with `reason` (`json`, `format`, `atoms`: a heavy atom without f(−) or an index outside the parent).
 pub fn prior_of(sites: &[Site], n: usize, reatt: &str) -> Result<Vec<Prior>> {
-    let (f, method) = read_reatt(reatt, n)?;
+    let (f, method) = reatt_values(reatt, Some(n))?;
     let Some(caveat) = caveat_of(sites) else {
         return Ok(Vec::new());
     };

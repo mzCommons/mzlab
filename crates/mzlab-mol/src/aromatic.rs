@@ -81,7 +81,7 @@ impl<'a> Graph<'a> {
         g
     }
 
-    /// The shortest ring through every ring bond, each ring once (sorted by atoms). Plain vectors, no set or deque: the `.wasm` `grafo` carries this.
+    /// The shortest ring through every ring bond, each ring once (sorted by atoms). Plain vectors, no set or deque: the `.wasm` `molkit` carries this.
     fn find_rings(&self) -> Vec<Ring> {
         let mut out: Vec<Ring> = Vec::new();
         for (k, b) in self.m.bonds.iter().enumerate() {

@@ -11,6 +11,9 @@ use mzlab_core::xlsx::{text, word, Cell, Sheet};
 /// Where the value of a parameter comes from.
 const ESTIMATED: &str = "estimated from the data";
 const USER: &str = "changed by you";
+const PLAN: &str = "set by the plan";
+/// Not the default, in a record of a version that did not keep who gave the value.
+const UNKNOWN: &str = "not the default";
 const DEFAULT: &str = "default";
 const NO_DEFAULT: &str = "no default";
 
@@ -108,10 +111,13 @@ fn param_row(s: &Value, step: Option<&Value>, p: &Value, file: &str) -> Vec<Cell
         ESTIMATED
     } else if same(value, fallback) {
         DEFAULT
-    } else if fallback.is_none() {
-        NO_DEFAULT
     } else {
-        USER
+        match field(p, "origin").as_str() {
+            "user" => USER,
+            "plan" => PLAN,
+            _ if fallback.is_none() => NO_DEFAULT,
+            _ => UNKNOWN,
+        }
     };
     vec![
         text(bare(&full)),
@@ -401,6 +407,7 @@ pub fn methods_sheets(
     run: &[u8],
     samples: Option<&[u8]>,
     registry: Option<&[u8]>,
+    products: Option<&[u8]>,
 ) -> Result<Vec<Sheet>> {
     let doc = parse(run)?;
     if doc.get("schema").and_then(Value::str) != Some("run-report/2") {
@@ -408,7 +415,9 @@ pub fn methods_sheets(
     }
     let samples = array(samples, Some("samples"))?;
     let registry = array(registry, None)?;
-    Ok(vec![
+    // the results first: whoever opens the workbook wants the products, and the methods are behind them
+    let mut sheets = super::results::result_sheets(products)?;
+    sheets.extend([
         parameters(&doc, &registry),
         files(&doc, &samples),
         libraries(&doc),
@@ -416,7 +425,8 @@ pub fn methods_sheets(
         step_rows(&doc),
         levels(&doc),
         references(&doc, &registry),
-    ])
+    ]);
+    Ok(sheets)
 }
 
 /// The workbook of `methods_sheets`.
@@ -424,10 +434,41 @@ pub fn methods_workbook(
     run: &[u8],
     samples: Option<&[u8]>,
     registry: Option<&[u8]>,
+    products: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     Ok(mzlab_core::xlsx::workbook(&methods_sheets(
-        run, samples, registry,
+        run, samples, registry, products,
     )?))
+}
+
+/// The same sheets as JSON (`methods-sheets/1`), for the page and for agents: a number stays a number, an empty cell is `null`.
+pub fn methods_tables(
+    run: &[u8],
+    samples: Option<&[u8]>,
+    registry: Option<&[u8]>,
+    products: Option<&[u8]>,
+) -> Result<String> {
+    let value = |c: Cell| match c {
+        Cell::Empty => Value::Null,
+        Cell::Num(x) => Value::Num(x),
+        Cell::Word(s) | Cell::Text(s) => Value::Str(s),
+    };
+    let sheets = methods_sheets(run, samples, registry, products)?
+        .into_iter()
+        .map(|s| {
+            let rows = s
+                .rows
+                .into_iter()
+                .map(|r| Value::Arr(r.into_iter().map(value).collect()));
+            Value::Obj(vec![
+                ("name".into(), Value::Str(s.name)),
+                ("rows".into(), Value::Arr(rows.collect())),
+            ])
+        });
+    Ok(write(&Value::Obj(vec![
+        ("schema".into(), Value::Str("methods-sheets/1".into())),
+        ("sheets".into(), Value::Arr(sheets.collect())),
+    ])))
 }
 
 #[cfg(test)]
