@@ -16,7 +16,7 @@ fn text(v: &Value) -> String {
     super::value_text(v)
 }
 
-/// The inputs of the plan: the files, the sample list and the libraries, as `mzflow/2` writes them.
+/// The inputs of the plan: the files, the sample list, the libraries and the suspect lists, as `mzflow/2` writes them.
 fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra: &str) -> String {
     let mut o = Out::default();
     o.raw("[");
@@ -47,7 +47,7 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra:
     o.raw(",{\"name\":\"samples.json\",\"type\":\"samples\",\"sha256\":")
         .str(samples_sha)
         .raw("}");
-    for l in &opts.libraries {
+    for l in opts.libraries.iter().chain(&opts.suspects) {
         o.raw(",{\"name\":").str(&l.name);
         if !l.sha256.is_empty() {
             o.raw(",\"sha256\":").str(&l.sha256);
@@ -87,20 +87,19 @@ fn plan_text(
     o.raw("{\"format\":\"mzflow/2\",\"inputs\":")
         .raw(&inputs(members, samples_sha, opts, pol, &tp.input))
         .raw(",\"steps\":[");
-    let mut first = true;
+    let mut made: Vec<&str> = Vec::new();
     for s in &def.steps {
         let when = s.get("when").and_then(|v| v.str());
-        let set = auto_rows::asked(&opts.sets);
-        if !wanted(when, acq, !opts.libraries.is_empty(), set) {
+        let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
+        if !wanted(when, acq, opts, auto_rows::asked(&opts.sets, g("id"))) {
             continue;
         }
-        let g = |k: &str| s.get(k).and_then(|v| v.str()).unwrap_or("");
-        o.raw(if first { "" } else { "," })
+        o.raw(if made.is_empty() { "" } else { "," })
             .raw("{\"id\":")
             .str(g("id"))
             .raw(",\"step\":")
             .str(g("step"));
-        first = false;
+        made.push(g("id"));
         if !g("preset").is_empty() {
             o.raw(",\"preset\":").str(g("preset"));
         }
@@ -109,8 +108,11 @@ fn plan_text(
             Some(Value::Obj(m)) => m.as_slice(),
             _ => &[],
         };
-        for (k, (port, r)) in ins.iter().enumerate() {
-            let list = refs(r.str().unwrap_or(""), members, opts);
+        let given = ins.iter().filter_map(|(port, r)| {
+            let r = auto_rows::given(r.str().unwrap_or(""), &made)?;
+            Some((port, refs(r, members, opts)))
+        });
+        for (k, (port, list)) in given.enumerate() {
             o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
             for (i, x) in list.iter().enumerate() {
                 o.raw(if i > 0 { "," } else { "" }).str(x);
@@ -373,18 +375,18 @@ pub(super) fn group(
     }
     let mine = sets_of_plan(&plan, &opts.sets);
     apply_sets(&mut plan, reg, &mine)?;
-    let row_notes = auto_rows::settle(&mut plan, &list);
+    let mut notes = auto_rows::settle(&mut plan, &list);
     let problems = check(&plan, reg, Platform::Native)
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
-    let mut notes = row_notes;
     notes.extend(library_note(
         &plan,
         def,
         &super::auto::lead(members).acquisition,
         opts,
     ));
+    notes.extend(suspects_note(&plan, def, opts));
     if roles_list.iter().any(|r| r.doubtful) {
         notes.push(
             "some roles are doubtful: no word of the name decided them, those files are samples"
@@ -460,7 +462,7 @@ fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Opti
     let when = |s: &Value| s.get("when").and_then(|v| v.str()) == Some("ms2+library");
     let has_step = def.steps.iter().any(when);
     if opts.libraries.is_empty() {
-        let left_out = has_step && wanted(Some("ms2"), acq, false, false);
+        let left_out = has_step && wanted(Some("ms2"), acq, opts, false);
         return left_out
             .then(|| "no library given: the match of the spectra is left out".to_string());
     }
@@ -473,6 +475,17 @@ fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Opti
             "the library is not used: preset {} has no library search",
             def.id
         ),
+    })
+}
+
+/// Why no step of the plan reads the suspect lists the user gave.
+fn suspects_note(plan: &Plan, def: &PresetDef, opts: &Options) -> Option<String> {
+    let searched = plan.steps.iter().any(|s| s.step == "screen.suspects");
+    (!opts.suspects.is_empty() && !searched).then(|| {
+        format!(
+            "the suspect list is not used: preset {} has no suspect search",
+            def.id
+        )
     })
 }
 

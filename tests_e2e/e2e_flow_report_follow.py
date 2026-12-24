@@ -107,7 +107,7 @@ def run(browser, width, height, theme, contrast, app=False):
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], unexpected, "")
     area = mount(page, app)
-    expect(area.get_by_role("heading", name="Follow-up · Partial evidence")).to_be_visible()
+    expect(area.get_by_role("heading", name="Follow-up: Partial evidence")).to_be_visible()
     check_plan(area)
     check_list(page, area)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

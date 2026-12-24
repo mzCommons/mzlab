@@ -147,7 +147,7 @@
           group.append(node("summary", name), body);
           group.ontoggle = () => { if (group.open && !body.childNodes.length) fields(body, v); };
           more.before(group);
-        } else more.before(node("div", name + " · " + (v ?? "—")));
+        } else more.before(node("div", name + ": " + (v ?? "—")));
       }
       offset += 25;
       more.hidden = offset >= keys.length;
@@ -168,7 +168,7 @@
       const known = ["complete", "partial", "missing"].includes(level);
       // a new library is a file of the user, not a report input
       const revision = report.id === "libraries" && data.saved;
-      block.append(node("h4", revision ? t(report.id) : t(report.id) + " · " + t(known ? "evidence." + level : report.status)));
+      block.append(node("h4", revision ? t(report.id) : t(report.id) + ": " + t(known ? "evidence." + level : report.status)));
       if (known && !revision && Array.isArray(summary.guidance)) {
         for (const note of summary.guidance) {
           if (!note || typeof note.action !== "string") continue;
@@ -261,7 +261,7 @@
       next.disabled = offset + size >= shown.length;
       for (let i = offset; i < Math.min(offset + size, shown.length); i++) {
         const r = shown[reversed ? shown.length - 1 - i : i], detail = node("div");
-        const pick = button([r.name, r.row_uid].filter(Boolean).join(" · "), () => {
+        const pick = button([r.name, r.row_uid].filter(Boolean).join(", "), () => {
           selected = selected === r.row_uid ? "" : r.row_uid;
           draw();
           list.querySelectorAll("button[data-row]")[i - offset].focus();

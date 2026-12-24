@@ -42,7 +42,7 @@ I18N.add("en", {
   "flow.report.noNetwork": "This part could not load. Check the network, then try again.",
   "flow.report.retry": "Try again",
   "flow.report.manifest": "Run manifest",
-  "flow.report.missing": "Supply input · ",
+  "flow.report.missing": "Supply input: ",
   "flow.report.empty": "No usable measurements",
   "flow.report.method": "Results and methods",
   "flow.report.previous": "Previous page",

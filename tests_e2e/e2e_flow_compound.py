@@ -39,8 +39,10 @@ try:
         one, table = pg.locator("#flow-review .flow-one"), pg.locator("#flow-review .flow-table")
         copied = lambda: pg.evaluate("navigator.clipboard.read().then(async all => { const out = {}; for (const i of all) for (const t of i.types) { const b = await i.getType(t); out[t] = t.startsWith('text') ? await b.text() : b.size; } return out; })")
         def press(name):
-            said = one.get_by_text("Copied", exact=True); expect(said).to_have_count(0)   # the word of the copy before
-            one.get_by_role("button", name=name, exact=True).first.click(); expect(said).to_be_visible(); return copied()
+            b = one.get_by_role("button", name=name, exact=True).first      # the word stays 1.8 s: heard when it is written, so a busy machine cannot miss it
+            b.evaluate("""b => { const s = b.parentElement.querySelector('[role=status]'); window.__said = new Promise(done => {
+                new MutationObserver((_, o) => { if (s.textContent) { o.disconnect(); done(s.textContent); } }).observe(s, {childList: true}); }); }""")
+            b.click(); assert pg.evaluate("window.__said") == "Copied"; return copied()
         def read():
             expect(one.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
 
