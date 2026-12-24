@@ -125,6 +125,24 @@ for kind in ("hr", "lr"):
                     assert pg.evaluate("window.__ai") == {"smooth": 7, "snr": 9}, pg.evaluate("window.__ai")   # the two settings of the dialog, nothing else
                     pg.evaluate("Object.assign(PK, PK_DEF)")
                 step("the HR settings of the dialog reach the engine", params)
+                def many():
+                    # sixty windows on one trace: the cost of a drawing that grows with the square of their number froze the page on long runs
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic'),s=p._a.sr[0];p.ints=[];p.isel=null;for(let i=0;i<60;i++)addInt(p,s,1+i*0.3,1.25+i*0.3,false);p.isel=null;draw(p)})()")
+                    wait_for_js(pg, "(()=>{const p=E.panels.find(q=>q.type==='xic');return (p._bh||[]).length===120&&(p._ep||[]).length===120&&p.ints.every(i=>Number.isFinite(i.area))&&document.querySelectorAll('#manint-x tbody tr').length===60})()")
+                    v = pg.evaluate("""(()=>{const p=E.panels.find(q=>q.type==='xic'),L=p._a.lbls.filter(l=>l.int),out={};
+                      const d=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'offsetLeft');let n=0;
+                      Object.defineProperty(p.cv,'offsetLeft',{configurable:true,get(){n++;return d.get.call(this)}});
+                      const at=()=>[...p._bh,...p._ep].map(b=>b.style.left+b.style.top+b.hidden).join(), was=at();
+                      BARRE.sync(p); out.reads=n; delete p.cv.offsetLeft; out.same=at()===was;
+                      const rows=MANINT.rows;let c=0;MANINT.rows=(...a)=>{c++;return rows(...a)};
+                      const tbl=document.querySelector('#manint-x').outerHTML;out.table=MANTR.html().length>0&&tbl.length>0;out.parses=c;MANINT.rows=rows;
+                      out.labels=L.length;out.inside=L.every(l=>l.y>=M.t-1&&l.y+l.h<=p._a.H-M.b+1);
+                      out.apart=L.every((a,i)=>L.every((b,j)=>i>=j||a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y));return out})()""")
+                    assert v["reads"] <= 4 and v["same"], v          # the canvas position is read once per kind of handle, not once per handle
+                    assert v["parses"] <= 1 and v["table"], v
+                    assert 0 < v["labels"] <= 60 and v["inside"] and v["apart"], v
+                    pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic');p.ints=[];draw(p)})()")
+                step("sixty areas: one read of the layout, one read of the table, labels inside the plot", many)
             else:
                 xic(pg, "364")
                 def lr_one():
