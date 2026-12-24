@@ -47,7 +47,7 @@
     if (raw.startsWith('{"error_key"')) try { const e = JSON.parse(raw); return reason({ key: e.error_key, params: e.params }); } catch { /* not the text of a module */ }
     const key = error?.key || raw;
     if (/quota|no space/i.test(error?.name + " " + raw) && !/^err(or)?\./.test(key)) return I18N.t("flow.start.no.space") + (/** @type {any} */ (window).MZLAB_DESKTOP ? "" : " " + I18N.t("warn.flow.handoff.app"));
-    return I18N.t(key, error?.params || params || {}).replace(/\{\w+\}/g, "…");
+    return I18N.t(key, error?.params || params || {}).replace(/ \(\{\w+\}\)/g, "").replace(/\{\w+\}/g, "…");      // the record of a run leaves out values of this computer (a path): no empty «(…)»
   }
   T.guided = { node, chem, button, save, reason };
 

@@ -281,8 +281,8 @@ pub fn open(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<u32, 
     open_members(Members::new(names, sizes, read)?.fileset())
 }
 /// `open` with the SHA-1 of each member when the page took it while copying the file (empty text: unknown): the header of the mzML uses it instead of
-/// reading the file again. Only the `thermo` module has it (the other readers take their SHA-1 themselves).
-#[cfg(feature = "thermo")]
+/// reading the file again.
+#[cfg(any(feature = "thermo", feature = "aperti"))]
 #[wasm_bindgen]
 pub fn open_with_sha1(
     names: js_sys::Array,
@@ -347,12 +347,7 @@ pub fn scan_parts(h: u32, c: u32, k: u32) -> Result<js_sys::Array, JsValue> {
 #[rustfmt::skip] #[wasm_bindgen] pub fn scan_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.scan_extra(h, c as usize, k as usize)) } // `transport::encode_extra`: the engine writes the header this reader would write
 #[rustfmt::skip] #[wasm_bindgen] pub fn row_extra(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> { with_sessions(|s| s.row_extra(h, c as usize, k as usize)) } // `scan_extra` less what no row of the `.mzidx` reads
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
-#[cfg(any(
-    feature = "aperti",
-    feature = "bruker",
-    feature = "agilent",
-    feature = "uimf"
-))]
+#[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))
@@ -393,4 +388,5 @@ pub fn read_report(h: u32, c: u32) -> Result<String, JsValue> {
 pub fn file_header(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.file_header(h, c as usize))
 }
+#[rustfmt::skip] #[wasm_bindgen] pub fn table_header(h: u32, c: u32) -> Result<String, JsValue> { with_sessions(|s| s.table_header(h, c as usize)) } // what the scan table reads of it, for the index builder
 #[rustfmt::skip] #[wasm_bindgen] pub fn close(h: u32) { SESSIONS.with(|s| s.borrow_mut().close(h)); }

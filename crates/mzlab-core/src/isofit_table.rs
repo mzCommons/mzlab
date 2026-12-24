@@ -1,36 +1,11 @@
 //! The tables of `isofit` as cells, written once for both table formats: the CSV text (`"format":"csv"`) and the `.xlsx` workbook
 //! (`"format":"xlsx"`, `isofit_xlsx`). A table is its rows (one per stick, or one per spectrum and formula of a batch) and its facts
 //! (`name,value` rows); the CSV puts the facts after a blank line, the workbook on a second sheet. Numbers keep the rounding of `iso-fit/1`.
+//! The cells themselves live in `xlsx`, which every table of the program shares.
 
-use crate::json::{round, Out};
+pub use crate::xlsx::{num, text, word, Cell};
 
-/// One cell. `Word` is a fixed text written as it is (a stick name, `yes`); `Text` comes from the caller (formula, adduct, label) and is
-/// always quoted in the CSV (it may hold a comma or a quote; one rule is less code than a test).
-#[derive(Clone)]
-pub enum Cell {
-    Empty,
-    Num(f64),
-    Word(String),
-    Text(String),
-}
-
-/// A number rounded to `dec` decimals, empty when there is none. Out of line: one copy in the `.wasm`.
-#[inline(never)]
-pub fn num(v: Option<f64>, dec: usize) -> Cell {
-    match v {
-        Some(x) if dec == usize::MAX => Cell::Num(x),
-        Some(x) => Cell::Num(round(x, dec)),
-        None => Cell::Empty,
-    }
-}
-
-pub fn word(s: &str) -> Cell {
-    Cell::Word(s.to_string())
-}
-
-pub fn text(s: &str) -> Cell {
-    Cell::Text(s.to_string())
-}
+use crate::json::Out;
 
 /// The rows (the first is the header) and the facts of one table.
 pub struct Table {
