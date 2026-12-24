@@ -1,6 +1,6 @@
 // @ts-strict
 // A Thermo `.meth` picked in «Load method» (`api/upload?as=method`; one dropped on the page is data, opened by the thermo reader): a method of this session. The thermo module reads
-// its method/1 (rust-worker-lab.js `lr_meth_put`), the engine compares with it like with a .dam. `null` from both routes = not a .meth: the caller goes on with its own route.
+// its method/1 (rust-worker-lab.js `lr_meth_put`), compared with the open files like a .dam. `null` from both routes = not a .meth: the caller goes on with its own route.
 export function createMeth({ rpc, json, list, refresh }) {
   return {
     uploadMeth: async (name, blob, reply) => {

@@ -18,7 +18,7 @@ I18N.add("en", {
   "xblank.h.area": "Area",
   "xblank.h.blank": "Blank area",
   "xblank.h.ratio": "Ratio",
-  "xblank.h.ratio.tip": "Sample area / blank area, same bounds and baseline. A measure, not proof of identity",
+  "xblank.h.ratio.tip": "Sample area / blank area, same bounds and baseline",
   "xblank.why.blankEmpty": "blank has no data",
   "xblank.why.blankInvalid": "blank not readable",
   "xblank.why.zero": "blank area is zero",
