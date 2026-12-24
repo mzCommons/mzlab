@@ -3,7 +3,7 @@
 assistant element and nothing of llm/ loads. With the administrator mode («research») nothing of llm/; with the switch off nothing loads either; turning it on asks the consent
 (dialog: focus inside, Esc closes), then the preview «What will be sent», the transport document and the recording served from 'self'. No request leaves the site
 (any other host fails the test) and axe finds no serious violation in the section.
-With a fake proxy (tests_e2e/finto_proxy.mjs: the real proxy/ code on adapters/memoria.js, routed from https://localhost:<port>, the host written into
+With a fake proxy (tests_e2e/finto_proxy.mjs: the real mzlab/proxy/ code on adapters/memoria.js, routed from https://localhost:<port>, the host written into
 llm/proxy-host.js and into the CSP of the transport as tools/build_site.py does): the consent of the demo lasts one visit (sessionStorage), shows the
 exact JSON; a closed proxy (403) shows the owner passphrase field and the passphrase lets the request through with the spend counter; a proxy switched
 off (503) says «Assistant not available» once and leaves only the parts without a model; no host but the site and the fake proxy."""
@@ -144,7 +144,7 @@ try:
                 wait_for_js(q, "!document.getElementById('flx-llm-stop') || document.getElementById('flx-llm-stop').hidden")
                 assert "closed" in q.inner_text("#flx-llm-log").lower(), q.inner_text("#flx-llm-log")[-300:]
                 fr = q.frame_locator("#llm-owner-box iframe")
-                fr.locator("#key").fill("a phrase only the owner knows")          # OWNER of proxy/test/helpers.mjs
+                fr.locator("#key").fill("a phrase only the owner knows")          # OWNER of mzlab/proxy/test/helpers.mjs
                 fr.locator("#b-use").click(); fr.locator("#state").filter(has_text="Passphrase ready").wait_for(timeout=10000)
                 assert q.evaluate("JSON.stringify(localStorage).includes('a phrase') || JSON.stringify(sessionStorage).includes('a phrase')") is False, "the passphrase is in the main page"
                 q.fill("#flx-llm-input", "Explain these files"); q.click("#flx-llm button:has-text('Send')")

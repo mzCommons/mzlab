@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../build-allowlist.mjs";
 
-const DIR = join(ROOT, "proxy");
+const DIR = join(ROOT, "mzlab/proxy");
 const modules = () =>
   [...readdirSync(DIR), ...readdirSync(join(DIR, "adapters")).map((f) => `adapters/${f}`)].filter((f) => /\.(m?js)$/.test(f));
 

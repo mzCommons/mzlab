@@ -1,13 +1,13 @@
-# Anonymous public assistant proxy (`proxy/`)
+# Anonymous public assistant proxy (`mzlab/proxy/`)
 Cloudflare Worker that forwards the site assistant's requests to the provider without a user key, with a spending cap per session, per IP, per day and per month. Phases, deploy steps and cost: sections «Phases and choices», «Owner steps», «Cost» at the bottom.
 
 ## Pieces
 - `crates/mzlab-llm/src/spend/ledger.rs`: `Ledger` (spend ledger in micro-dollars, JSON state `ledger/1` written with `mzlab_core::json`, no serde): `rollover(day)`, `ip_hash(ip, entropy)`, `admit(prices, model, byte, max_tokens, &Keys, &Caps) -> Hold`, `settle(prices, &Hold, Option<&Usage>)`; `usage_of_stream` derives usage from the `message_start` and `message_delta` events (`provider::anthropic::start_usage`). Errors: `err.llm.limit.spend` (parameters `limit`, `cap`, `spent`), `err.llm.ledger` for an invalid state or key.
 - `crates/mzlab-llm-wasm/src/ledger.rs`: wasm exports `ledger_rollover`, `ledger_ip_hash`, `ledger_admit`, `ledger_settle`, `max_cost`, `assist_schemas` (the closed schemas of `subcheck::closed_schemas`: `router/1`, `reading/1`, `param-choices/1`); the proxy uses the same `.wasm` `llm` as the site.
-- `proxy/rust.js` binds the module (`{value}` or `{error}`); `proxy/ledger-core.js` (`ledgerOps`) always does `rollover` to the current UTC day before every operation; `proxy/assist-proxy.js` (`makeProxy(deps).handle(request, ip)`, `checkBody`, `usageSniffer`) holds the gates; `proxy/adapters/cloudflare.js` (Durable Object `Ledger` with RPC and an alarm at UTC midnight, jurisdiction `eu`, binding `RATE`) and `proxy/adapters/memoria.js` (serialized queue and sliding window, for tests) are the adapters.
-- `proxy/build-allowlist.mjs` generates `allowlist.json` (`proxy-allow/1`): SHA-256 of every system prompt in `crates/mzlab-llm/data/assist/` (full text and without trailing whitespace) with the role, models and `max_tokens` of the demo (`demo_max_tokens` of `assist-roles-1.json`, read by `demoMaxTokens`: router 200, readers 2000, charts 800, orchestrator 1500, plan 3000).
+- `mzlab/proxy/rust.js` binds the module (`{value}` or `{error}`); `mzlab/proxy/ledger-core.js` (`ledgerOps`) always does `rollover` to the current UTC day before every operation; `mzlab/proxy/assist-proxy.js` (`makeProxy(deps).handle(request, ip)`, `checkBody`, `usageSniffer`) holds the gates; `mzlab/proxy/adapters/cloudflare.js` (Durable Object `Ledger` with RPC and an alarm at UTC midnight, jurisdiction `eu`, binding `RATE`) and `mzlab/proxy/adapters/memoria.js` (serialized queue and sliding window, for tests) are the adapters.
+- `mzlab/proxy/build-allowlist.mjs` generates `allowlist.json` (`proxy-allow/1`): SHA-256 of every system prompt in `crates/mzlab-llm/data/assist/` (full text and without trailing whitespace) with the role, models and `max_tokens` of the demo (`demo_max_tokens` of `assist-roles-1.json`, read by `demoMaxTokens`: router 200, readers 2000, charts 800, orchestrator 1500, plan 3000).
 - The list also carries the `06_piano` phase prompt, the closed schemas (`JSON.stringify` of the JSON read) and the tool catalog as `Llm.request` writes it from `docs/schemi/tools-demo-1.json` (`CATALOGS`: the 12 tools of the demo; the full catalog is rejected).
-- `proxy/build.sh` (`[build]` command of `wrangler.toml`): compiles `mzlab-llm-wasm`, `wasm-bindgen` 0.2.129 into `proxy/wasm/`, `wasm_opt.sh` with the ceiling of `tools/moduli.py --cap llm`, then `allowlist.json`; needs cargo, the wasm32 target, wasm-bindgen and node. `proxy/wasm/` and `proxy/allowlist.json` are not versioned.
+- `mzlab/proxy/build.sh` (`[build]` command of `wrangler.toml`): compiles `mzlab-llm-wasm`, `wasm-bindgen` 0.2.129 into `mzlab/proxy/wasm/`, `wasm_opt.sh` with the ceiling of `tools/moduli.py --cap llm`, then `allowlist.json`; needs cargo, the wasm32 target, wasm-bindgen and node. `mzlab/proxy/wasm/` and `proxy/allowlist.json` are not versioned.
 
 ## Gates, in order
 - Path other than `POST`/`OPTIONS /v1/messages` → 404 `err.llm.proxy.body` (`field: path`); origin outside `https://mzcommons.github.io` and `https://freeesta.github.io`, `mzlab://localhost`, `http://mzlab.localhost` → 403 `err.llm.proxy.origin`; `OPTIONS` → 204 preflight.
@@ -27,7 +27,7 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 
 ## Measurements and tests
 - CPU per request (node 22, warm, fake provider removed): about 2.5 ms for a 1 KB response, about 5 ms for a 462 KB stream with 4000 deltas; first request about 3 ms.
-- `cargo test -p mzlab-llm --test spend` (caps never exceeded, two admissions in parallel, truncated stream, day and month change, HMAC pinned to the Python reference); `node --test proxy/test/` (`body`, `spend`, `secret`, `nolog`, `cpu`; the Rust from `MZLAB_LLM_WASM_DIR` or compiled in a temporary folder); `tests/test_proxy.py` launches them and checks that `proxy/` contains no `sk-ant`.
+- `cargo test -p mzlab-llm --test spend` (caps never exceeded, two admissions in parallel, truncated stream, day and month change, HMAC pinned to the Python reference); `node --test mzlab/proxy/test/` (`body`, `spend`, `secret`, `nolog`, `cpu`; the Rust from `MZLAB_LLM_WASM_DIR` or compiled in a temporary folder); `tests/test_proxy.py` launches them and checks that `mzlab/proxy/` contains no `sk-ant`.
 
 ## Phases and choices
 - Phase 0 (`PHASE = "0"` in `wrangler.toml`): only the owner passes, with the secret phrase (`x-mzlab-owner`); the phrase is typed once in the panel, lives only in the IndexedDB of the transport iframe (never in the main page) and is erased with «Forget». It is not an account, it is a switch.
@@ -45,7 +45,7 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 1) Anthropic Console: workspace «mzlab-demo», monthly limit $180, one key for that workspace only.
 2) For the literal calibration inputs, deploy the proxy with both demo catalog digests before publishing the site. Check both versions against the fake provider. Remove the older digest and its test expectation once older clients have drained.
 
-3) Cloudflare (free plan): from the `proxy/` folder `npx wrangler secret put ANTHROPIC_KEY`, `npx wrangler secret put OWNER_SHA256` (SHA-256 of the secret phrase, computed locally), then `npx wrangler deploy`.
+3) Cloudflare (free plan): from the `mzlab/proxy/` folder `npx wrangler secret put ANTHROPIC_KEY`, `npx wrangler secret put OWNER_SHA256` (SHA-256 of the secret phrase, computed locally), then `npx wrangler deploy`.
 4) Only the proxy's public address goes to the Coordinator (for the transport CSP), never key or phrase.
 5) Phase 1: `PHASE = "1"` in `wrangler.toml` or in the dashboard. In the same PR that adds the proxy host to a CSP, publish the kept assistant section of `docs/users/privacy.md` (an HTML comment until then) and name the host there: `tests/test_privacy_csp.py` fails otherwise. To turn off: `ASSIST_OFF = 1` or key revocation.
 
