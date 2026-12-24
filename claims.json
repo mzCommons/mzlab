@@ -40,6 +40,33 @@
     ],
     "seen": 1798118601
   },
+  "FILE-NAME-SIGNS": {
+    "branch": "claude/file-name-signs",
+    "created": 1798118643,
+    "expires": 1798147443,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-loading.md",
+      "mzlab/web/agilent-d.js",
+      "mzlab/web/cartella-puntata.js",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "mzlab/web/waters-raw.js",
+      "tests/test_agilent_d.py",
+      "tests/test_avvio_progressivo.py",
+      "tests/test_bruker_d.py",
+      "tests/test_cartella_puntata.py",
+      "tests/test_clash_rename.py",
+      "tests/test_conversione.py",
+      "tests/test_waters_raw.py",
+      "tests_e2e/e2e_nome_cancelletto.py"
+    ],
+    "seen": 1798118643
+  },
   "LONG-TRACE-AREA": {
     "branch": "claude/project-thread-mfu1xr",
     "checkout": "229394acce8f4d69bbe22add065a065b",
