@@ -1,6 +1,7 @@
 {
   "APP-MAC-WEB-ONCE": {
     "branch": "claude/app-mac-web-once",
+    "checkout": "7c0401ea016040888d1ee2f56e02cc1c",
     "created": 1798119107,
     "expires": 1798133507,
     "lease": 14400,
