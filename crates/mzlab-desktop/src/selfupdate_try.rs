@@ -41,10 +41,11 @@ pub fn start(app: &AppHandle, win: &WebviewWindow) {
                 break;
             }
             let _ = win.eval(app_update::ASK_READY);
-            if builds {
-                let _ =
-                    win.eval("try { localStorage.setItem('mzlab.build.on', '1'); } catch (_) {}");
-            }
+            // off too: on Windows the cases share the storage of the page, and a switch left on by `builds` changes the version offered to the next one
+            let _ = win.eval(format!(
+                "try {{ localStorage.setItem('mzlab.build.on', '{}'); }} catch (_) {{}}",
+                u8::from(builds)
+            ));
             std::thread::sleep(Duration::from_secs(1));
         }
         let say = |line: &str| {
