@@ -176,8 +176,18 @@ pub fn pick(data: &str, labs: &[Lab], file: &str) -> Result<Option<usize>> {
     Ok(pick_index(labs, &statuses(&v, labs), v.get("kind").and_then(Value::str).unwrap_or(""), file))
 }
 
-/// `/api/method`: the JSON of `Item.method()` (`data`) with the loaded methods, each with its check, and the one preselected for this file.
+/// What `method_json` adds to an item when no method is loaded.
+const NO_LABS: &str = ",\"lab\":[],\"lab_pick\":null}";
+
+/// `/api/method` with no method loaded (the same bytes as `method_json` with an empty list): the engine of the site answers it without the readers of the methods.
+pub fn without_labs(data: &str) -> String {
+    [data.strip_suffix('}').unwrap_or(data), NO_LABS].concat()
+}
+
+/// `/api/method`: the JSON of `Item.method()` (`data`, also as `without_labs` gives it) with the loaded methods, each with its check, and the one preselected for this file.
 pub fn method_json(data: &str, labs: &[Lab], file: &str) -> Result<String> {
+    let whole = data.strip_suffix(NO_LABS).map(|d| [d, "}"].concat());
+    let data = whole.as_deref().unwrap_or(data);
     let v = json::parse(data.as_bytes())?;
     let mut o = Out::default();
     o.raw(data.strip_suffix('}').unwrap_or(data)).raw(",\"lab\":[");

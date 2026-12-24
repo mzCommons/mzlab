@@ -50,7 +50,7 @@ try:
             g, n = float(cells[0]), float(cells[2])
             assert -1 <= g <= 1 and g > 0.8, cells         # a real chromatographic peak is bell shaped
             assert 0 <= n <= 1, cells
-        step("Manual integrations card: quality columns with values", columns)
+        step("Integrations card: quality columns with values", columns)
         def excel():
             rows = pg.locator("#manint-x tbody tr").count(); assert rows == 1
         step("one integration listed", excel)

@@ -27,11 +27,15 @@ pub(crate) fn lost_text(e: &Error) -> Option<String> {
         .then(|| format!("error: the standard output could not be written ({e})\n"))
 }
 
-/// `o` after a command wrote its lines on the standard output while it ran: a loss is told and makes a good run exit 2, as in `write_stdout`.
+/// `o` after a command wrote its lines on the standard output while it ran: a loss is told and makes a good run exit 6, as in `write_stdout`.
 pub(crate) fn after_lines(mut o: Outcome, lost: Option<Error>) -> Outcome {
     if let Some(t) = lost.as_ref().and_then(lost_text) {
         o.stderr = t + &o.stderr;
-        o.code = if o.code == 0 { 2 } else { o.code };
+        o.code = if o.code == 0 {
+            crate::exit::OUTPUT
+        } else {
+            o.code
+        };
     }
     o
 }

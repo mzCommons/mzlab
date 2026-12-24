@@ -20,12 +20,26 @@ fn wanted(p: &Path, known: &[&str]) -> bool {
 }
 
 /// The datasets in the folder `dir` in name order (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
+/// A link to a folder is followed; each real folder is looked into once, so links that go round end.
 pub(crate) fn scan(
     dir: &Path,
     skip: &Path,
     known: &[&str],
-    (out, left): (&mut Vec<PathBuf>, &mut Vec<PathBuf>),
+    found: (&mut Vec<PathBuf>, &mut Vec<PathBuf>),
 ) -> Result<(), String> {
+    walk(dir, skip, known, found, &mut Default::default())
+}
+
+fn walk(
+    dir: &Path,
+    skip: &Path,
+    known: &[&str],
+    (out, left): (&mut Vec<PathBuf>, &mut Vec<PathBuf>),
+    seen: &mut std::collections::BTreeSet<PathBuf>,
+) -> Result<(), String> {
+    if dir.canonicalize().is_ok_and(|real| !seen.insert(real)) {
+        return Ok(());
+    }
     let list = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut entries: Vec<PathBuf> = list.flatten().map(|e| e.path()).collect();
     entries.sort();
@@ -40,7 +54,7 @@ pub(crate) fn scan(
         } else if is_set_folder(&p) || (p.is_file() && wanted(&p, known)) {
             out.push(p);
         } else if p.is_dir() {
-            scan(&p, skip, known, (out, left))?;
+            walk(&p, skip, known, (out, left), seen)?;
         }
     }
     Ok(())

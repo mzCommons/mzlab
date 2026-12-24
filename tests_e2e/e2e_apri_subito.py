@@ -2,7 +2,7 @@
 read the landing stays until the first file is read (no card, the drop area does not move); that file opens by itself (OPENNOW.showFirst: only it is shown, with its starting layout) and
 the others wait in the list; at the end nothing of the loading is left («Loading finished», spinner, card); «Sample table» of the side panel shows the table and a click on a file goes back to the panels; a proposal of roles and times
 that lands after the files opened still reaches the open files; a high-resolution file dropped on a low-resolution session is set aside with «Switch»; a folder of more than
-50 data files asks «Open all / Choose» and «Choose» leaves them unticked; from the drop on there is no full-page veil and no «Full reset», also when the first
+50 data files asks «Open all / Choose» and «Choose» leaves them unticked; from the drop on there is no full-page veil and no «Delete everything», also when the first
 file is of another tab (MRM, MS2); a blank opened alone is shown. Synthetic files."""
 # covers: mzlab/web/open-now.js, mzlab/web/upload-rows.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +30,7 @@ HOLD = """(() => { const f = window.fetch; window.fetch = function (u, o) { if (
   const initial = tops();
   document.querySelector('#pick').addEventListener('change', () => { window.__pick = performance.now(); }, true);
   // while the files are read and before the first one opens: the drop area never moves; no card shows
-  // from the drop on: no full-page veil and no «Full reset» (a stuck start) either, also when the first file opens
+  // from the drop on: no full-page veil and no «Delete everything» (a stuck start) either, also when the first file opens
   const look = () => { const vis = (q) => [...document.querySelectorAll(q)].some(e => e.getClientRects().length);
     if (window.__pick != null) { if (vis('#loading')) window.__early.push('veil'); if (vis('#ldreset, #avvio-fase-reset')) window.__early.push('reset'); }
     if (!(UPBUSY > 0 || OPENNOW.busy() > 0) || document.querySelector('#dpanels .pnl')) return;
@@ -121,7 +121,7 @@ try:
             assert q.evaluate("E.tab") != "full", "the first file is of another tab"
             assert q.evaluate("window.__early") == [], f"shown while opening: {q.evaluate('[...new Set(window.__early)]')}"
             q.close()
-        step("a first file of another tab opens with no full-page veil and no «Full reset»", other_kind)
+        step("a first file of another tab opens with no full-page veil and no «Delete everything»", other_kind)
         def only_blanks():
             # a blank alone is drawn as any first file; dropped before a sample it leaves it the place
             blank = tmp / "Blank_01.mzML"; shutil.copy(LR[0], blank)

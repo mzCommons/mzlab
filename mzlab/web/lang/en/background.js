@@ -3,7 +3,7 @@ I18N.add("en", {
 "bg.lvl.possible": "possible",
 "bg.lvl.likely": "likely",
 "bg.lvl.spectrum": "spectrum matches",
-"bg.lvl.none": "no verdict",
+"bg.lvl.none": "m/z match only",
 "bg.chip": "Known background ions",
 "bg.chip.title": "Hide likely background and spectrum matches; possible ones stay",
 "bg.busy": "Checking the rows against the lists…",

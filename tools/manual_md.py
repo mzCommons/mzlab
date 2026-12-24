@@ -58,7 +58,8 @@ def inline(text: str, links: list[str]) -> str:
 
 def table(rows: list[str], links: list[str]) -> str:
     """A pipe table: the first row is the header, the second (dashes) is skipped."""
-    cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
+    # `\\|` is a bar inside a cell, not the end of it
+    cells = [[c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", re.sub(r"(?<!\\)\|$", "", r.strip().removeprefix("|")))] for r in rows]
     head = "".join(f"<th>{inline(c, links)}</th>" for c in cells[0])
     body = "".join("<tr>" + "".join(f"<td>{inline(c, links)}</td>" for c in r) + "</tr>" for r in cells[2:])
     return f'<div class="tw"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'

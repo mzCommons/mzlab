@@ -12,11 +12,12 @@ use std::time::Duration;
 
 use mzlab_desktop::selfupdate::{self, Trial};
 use mzlab_desktop::selfupdate_admin as admin;
+use mzlab_desktop::selfupdate_channel as channel;
 use mzlab_desktop::selfupdate_pending as pending;
 use mzlab_desktop::selfupdate_place::{self as place, Place, Way};
 use mzlab_desktop::State;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
-use tauri_plugin_updater::{Error, UpdaterExt};
+use tauri_plugin_updater::{Error, Update, UpdaterBuilder, UpdaterExt};
 
 use super::selfupdate_here::{here, running, unquarantine};
 use super::selfupdate_procs::{arm_guard, start_watcher, stop_watcher};
@@ -79,7 +80,7 @@ fn off(why: &str) -> String {
 }
 
 /// The updater, asking for the package of this installation.
-fn updater_for(app: &AppHandle, at: &Place) -> tauri_plugin_updater::UpdaterBuilder {
+fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
     let b = app.updater_builder();
     match at.target(std::env::consts::ARCH) {
         Some(t) => b.target(t),
@@ -87,10 +88,28 @@ fn updater_for(app: &AppHandle, at: &Place) -> tauri_plugin_updater::UpdaterBuil
     }
 }
 
+/// The newer version to offer: of the releases and, with «Test builds» on, of the builds of main.
+async fn newest(
+    d: Option<&Path>,
+    make: impl Fn() -> UpdaterBuilder,
+) -> Result<Option<Update>, Error> {
+    let release = make().build()?.check().await;
+    if !d.is_some_and(channel::on) {
+        return release;
+    }
+    let test = std::env::var(TEST_ENDPOINT).ok();
+    let build = async {
+        let list = channel::source(test.as_deref()).parse()?;
+        make().endpoints(vec![list])?.build()?.check().await
+    };
+    channel::choose(release, build.await, |u| u.version.clone())
+}
+
 /// Is a newer version installable? `{status: "newer", version, hint}` (`hint`: `Place::hint`), `none`, `skipped` (silent check of a version that already failed to
 /// start here), `off` with `why` (the page says it in one line) or `error` with `detail`; `rolled` once after a return to the previous version.
+/// `builds`: the switch «Test builds»; where the app can install them the answer repeats it.
 #[tauri::command]
-pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
+pub async fn selfupdate_check(app: AppHandle, silent: bool, builds: Option<bool>) -> String {
     if mzlab_desktop::msstore::store_install() {
         return r#"{"status":"none"}"#.to_string();
     }
@@ -99,24 +118,27 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
         Err(why) => return off(why),
     };
     let d = dir(&app);
+    if let (Some(d), Some(on)) = (d.as_deref(), builds)
+        && let Err(e) = channel::set(d, on)
+    {
+        selfupdate::log(d, &format!("the switch of the test builds: {e}"));
+    }
     let rolled = d.as_deref().and_then(selfupdate::rolled);
-    let mut out = match updater_for(&app, &at).build().map_err(|e| e.to_string()) {
-        Ok(u) => match u.check().await {
-            Ok(Some(u)) if silent && rolled.as_ref().is_some_and(|r| r.version == u.version) => {
-                serde_json::json!({"status": "skipped", "version": u.version})
-            }
-            Ok(Some(u)) => {
-                serde_json::json!({"status": "newer", "version": u.version, "hint": at.hint()})
-            }
-            Ok(None) => serde_json::json!({"status": "none"}),
-            // that release has no package for this installation
-            Err(Error::TargetNotFound(_) | Error::TargetsNotFound(_)) => {
-                serde_json::json!({"status": "off", "why": "package"})
-            }
-            Err(e) => serde_json::json!({"status": "error", "detail": e.to_string()}),
-        },
-        Err(e) => serde_json::json!({"status": "error", "detail": e}),
+    let mut out = match newest(d.as_deref(), || updater_for(&app, &at)).await {
+        Ok(Some(u)) if silent && rolled.as_ref().is_some_and(|r| r.version == u.version) => {
+            serde_json::json!({"status": "skipped", "version": u.version})
+        }
+        Ok(Some(u)) => {
+            serde_json::json!({"status": "newer", "version": u.version, "hint": at.hint()})
+        }
+        Ok(None) => serde_json::json!({"status": "none"}),
+        // that release has no package for this installation
+        Err(Error::TargetNotFound(_) | Error::TargetsNotFound(_)) => {
+            serde_json::json!({"status": "off", "why": "package"})
+        }
+        Err(e) => serde_json::json!({"status": "error", "detail": e.to_string()}),
     };
+    out["builds"] = d.as_deref().is_some_and(channel::on).into();
     if let (Some(r), Some(d)) = (rolled.filter(|r| !r.told), d.as_deref()) {
         out["rolled"] = serde_json::json!({"version": r.version, "back_to": r.back_to});
         selfupdate::mark_told(d);
@@ -125,10 +147,7 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
 }
 
 /// Downloads and checks an update (the updater checks the signature), reporting `selfupdate-progress {bytes,total}`.
-async fn fetch(
-    app: &AppHandle,
-    u: &tauri_plugin_updater::Update,
-) -> tauri_plugin_updater::Result<Vec<u8>> {
+async fn fetch(app: &AppHandle, u: &Update) -> tauri_plugin_updater::Result<Vec<u8>> {
     let (h, mut got) = (app.clone(), 0u64);
     u.download(
         |n, total| {
@@ -175,10 +194,7 @@ pub async fn selfupdate_prefetch(app: AppHandle) -> String {
 }
 
 async fn prefetch(app: &AppHandle, d: &Path, at: &Place) -> Result<Option<String>, String> {
-    let u = match updater_for(app, at)
-        .build()
-        .map_err(|e| e.to_string())?
-        .check()
+    let u = match newest(Some(d), || updater_for(app, at))
         .await
         .map_err(|e| e.to_string())?
     {
@@ -190,7 +206,7 @@ async fn prefetch(app: &AppHandle, d: &Path, at: &Place) -> Result<Option<String
         return Ok(Some(u.version));
     }
     let bytes = fetch(app, &u).await.map_err(|e| e.to_string())?;
-    pending::store(d, &u.version, &bytes).map_err(|e| e.to_string())?;
+    pending::store(d, &u.version, &bytes, &u.raw_json).map_err(|e| e.to_string())?;
     selfupdate::log(
         d,
         &format!(
@@ -240,15 +256,25 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
         return Err("this installation cannot update itself".into());
     };
     let state = app.state::<Arc<State>>().inner().clone();
-    let mut updater = updater_for(app, &at);
-    if quit {
-        updater = updater.timeout(Duration::from_secs(10)); // the window is still there: a slow network must not hold it
-    }
-    let updater = updater
-        .on_before_exit(move || state.cleanup())
-        .build()
-        .map_err(|e| e.to_string())?;
-    let Some(u) = updater.check().await.map_err(|e| e.to_string())? else {
+    let make = || {
+        let state = state.clone();
+        let b = updater_for(app, &at).on_before_exit(move || state.cleanup());
+        if quit {
+            b.timeout(Duration::from_secs(10)) // the window is still there: a slow network must not hold it
+        } else {
+            b
+        }
+    };
+    let kept = pending::build(&d).filter(|_| mode != Mode::Click && channel::on(&d));
+    let found = match kept {
+        Some(list) => make().build().and_then(|b| b.restore_update(list)),
+        None if mode == Mode::Click => newest(Some(&d), make).await,
+        None => match make().build() {
+            Ok(b) => b.check().await, // what waits is a release
+            Err(e) => Err(e),
+        },
+    };
+    let Some(u) = found.map_err(|e| e.to_string())? else {
         pending::prune(&d, ""); // a kept download that is no longer newer: gone, or every close would ask the network about it
         return Err("no newer version".into());
     };
@@ -304,12 +330,7 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
 }
 
 /// Puts the new version in its place, each way with its own tool.
-fn put(
-    d: &Path,
-    at: &Place,
-    u: &tauri_plugin_updater::Update,
-    bytes: Vec<u8>,
-) -> Result<(), String> {
+fn put(d: &Path, at: &Place, u: &Update, bytes: Vec<u8>) -> Result<(), String> {
     let text = |e: io::Error| e.to_string();
     match at.way {
         Way::Zip => Ok(()), // already beside the program: the watcher renames it once this process has ended

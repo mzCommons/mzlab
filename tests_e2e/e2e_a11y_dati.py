@@ -116,7 +116,7 @@ try:
             wait_for_js(pg, "document.querySelectorAll('#manint-x tr').length > 1", timeout=60000)      # the card must list the peak
             pg.evaluate("document.querySelectorAll('#manint input[data-opt]').forEach(i => { if (!i.checked) i.click(); })"); wait_for_js(pg, "document.querySelector('#manint-x').innerText.includes('Gaussian')", timeout=60000)
             axe_ok(pg, "#manint")
-        step("axe: Manual integrations card", integration)
+        step("axe: Integrations card", integration)
         def esc_closes():
             pg.evaluate("E.panels.find(p=>p.type==='chrom').cv.focus()"); pg.keyboard.press("t"); pg.wait_for_selector("#tdati[open]")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300); assert not pg.evaluate("!!document.querySelector('#tdati[open]')"), "Esc must close the data table"
