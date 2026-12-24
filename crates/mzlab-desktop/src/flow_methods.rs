@@ -16,8 +16,10 @@ pub(crate) fn sheets(op: &str, body: &[u8]) -> Result<Vec<u8>> {
         of("samples.json"),
         Some(registry.as_bytes()),
     );
+    // the products of the run (`tptab/1`) when the page holds them: they add the sheets of the products and of their areas in time
+    let products = of("products.json");
     match op {
-        "sheet" => methods_workbook(run, samples, registry),
-        _ => methods_tables(run, samples, registry).map(String::into_bytes),
+        "sheet" => methods_workbook(run, samples, registry, products),
+        _ => methods_tables(run, samples, registry, products).map(String::into_bytes),
     }
 }
