@@ -12,7 +12,7 @@ from xml.sax.saxutils import unescape
 import numpy as np
 
 from .bigfiles import hr_profile
-from .differenza import subtract_spectrum, whole_ions
+from .differenza import subtract_mean, whole_ions
 from .i18n import UserError
 from .peaks import join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
@@ -930,10 +930,9 @@ class Item:
         """
         u, smz, sy, n = whole_ions(self, level, hr, self._binned(rt0, rt1, level, precursor, prec_tol, bin_da, hr, raw1=bg is None, filt=filt), bg is not None)
         if bg is not None and len(u):
-            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr))
+            bu, bmz, by, bn = whole_ions(bg["item"], level, hr, bg["item"]._binned(bg["rt0"], bg["rt1"], level, precursor, prec_tol, bin_da, hr), least=0.0)
             if bn and len(bu):
-                smz, sy = subtract_spectrum(smz, sy, bmz, by, float(bg.get("factor", 1.0)), unit=not self.hr_on(level, hr),
-                                            tol=float(bg.get("tol", 5.0)), clip=bool(bg.get("clip", True)))
+                smz, sy = subtract_mean(self, level, hr, (smz, sy), (bmz, by), bg)
         if min_rel > 0 and len(sy):
             keep = sy >= min_rel * sy.max()
             smz, sy = smz[keep], sy[keep]
@@ -1141,7 +1140,8 @@ class Session:
             hr = hr or bool(it.profile(level)["hr"])
         if not rts or not mzs:
             return {"rt0": 0.0, "rt1": 1.0, "nrt": 1, "mz0": 0.0, "dmz": dmz, "nmz": 1}
-        rt0, rt1 = float(np.floor(min(rts))), float(np.ceil(max(rts)))
+        rt0 = float(np.floor(min(rts)))
+        rt1 = max(float(np.ceil(max(rts))), rt0 + 1.0)                 # scans of one whole minute (a single scan at 0): an axis still needs a width
         nrt = int(min(600, max(50, round((rt1 - rt0) / rt_bin))))
         mz0 = float(np.floor(min(mzs))) - (0.0 if hr else 0.2)         # low resolution: bin n = [n - 0.2; n + 0.8], the nominal mass
         return {"rt0": rt0, "rt1": rt1, "nrt": nrt, "mz0": mz0, "dmz": dmz, "nmz": int(max(1, np.ceil((max(mzs) - mz0) / dmz + 1e-9)))}
