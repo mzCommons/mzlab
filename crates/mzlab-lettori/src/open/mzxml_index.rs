@@ -102,6 +102,16 @@ fn section(b: &[u8]) -> Option<(&'static [u8], usize)> {
     }
 }
 
+/// Keeps the NUL at `at`: one per scan is enough to leave the scan out.
+fn note_nul(nul: &mut Vec<u64>, starts: &[u64], at: u64) {
+    if nul
+        .last()
+        .is_none_or(|&u| starts.last().is_some_and(|&s| u < s))
+    {
+        nul.push(at);
+    }
+}
+
 /// One pass over the file in blocks of 1 MB: the starts of the scans, the nesting depth against the limit, the end of the run, and what is damaged.
 fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
     let (mut starts, mut fine_run): (Vec<u64>, Option<u64>) = (Vec::new(), None);
@@ -132,13 +142,7 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
             };
             let at = i + p;
             if buf[at] == 0 {
-                // one NUL per scan is enough to leave it out
-                if nul
-                    .last()
-                    .is_none_or(|&u| starts.last().is_some_and(|&s| u < s))
-                {
-                    nul.push(base + at as u64);
-                }
+                note_nul(&mut nul, &starts, base + at as u64);
                 i = at + 1;
                 continue;
             }
