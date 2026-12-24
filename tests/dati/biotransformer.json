@@ -15,13 +15,13 @@
  },
  "read": {
   "file": "tests/dati/biotransformer_output.csv",
-  "list": "{\"format\":\"imported/1\",\"source\":\"biotransformer\",\"rows\":6,\"skipped\":[{\"line\":2,\"reason\":\"query\"},{\"line\":6,\"reason\":\"no_formula_or_mass\"},{\"line\":7,\"reason\":\"formula\"}],\"compounds\":[{\"name\":\"MET0001\",\"formula\":\"C12H17ClN2O4S\",\"mass\":320.0597,\"provenance\":\"BioTransformer; reaction=Hydroxylation; enzyme=CYP3A4; biosystem=Human; precursor=query\"},{\"name\":\"MET0002\",\"formula\":\"C12H15ClN2O3S\",\"mass\":302.0492,\"provenance\":\"BioTransformer; reaction=Dehydrogenation; enzyme=CYP2C9; biosystem=Human; precursor=query\"},{\"name\":\"MET0003\",\"formula\":\"C12H17ClN2O4S\",\"mass\":320.0597,\"provenance\":\"BioTransformer; reaction=Hydroxylation, aromatic; enzyme=CYP2D6; biosystem=Gut microbiota; precursor=query\"}]}",
+  "list": "{\"format\":\"imported/1\",\"source\":\"biotransformer\",\"rows\":6,\"skipped\":[{\"line\":2,\"reason\":\"query\"},{\"line\":6,\"reason\":\"no_formula_or_mass\"},{\"line\":7,\"reason\":\"formula\"}],\"compounds\":[{\"name\":\"MET0001\",\"formula\":\"C12H17ClN2O4S\",\"mass\":320.0597,\"provenance\":\"BioTransformer; reaction=Hydroxylation; enzyme=CYP3A4; biosystem=Human; precursor=query\",\"smiles\":\"CCCCNS(=O)(=O)c1ccc(Cl)c(O)c1\"},{\"name\":\"MET0002\",\"formula\":\"C12H15ClN2O3S\",\"mass\":302.0492,\"provenance\":\"BioTransformer; reaction=Dehydrogenation; enzyme=CYP2C9; biosystem=Human; precursor=query\",\"smiles\":\"CC=CCNS(=O)(=O)c1ccc(Cl)cc1\"},{\"name\":\"MET0003\",\"formula\":\"C12H17ClN2O4S\",\"mass\":320.0597,\"provenance\":\"BioTransformer; reaction=Hydroxylation, aromatic; enzyme=CYP2D6; biosystem=Gut microbiota; precursor=query\",\"smiles\":\"CCCCNS(=O)(=O)c1ccc(Cl)cc1O\"}]}",
   "notes": "note: line 2 left out (query)\nnote: line 6 left out (no_formula_or_mass)\nnote: line 7 left out (formula)\n"
  },
  "registry": {
   "parent": "C12H17ClN2O3S",
   "imported": "tests/dati/biotransformer_output.csv",
-  "bytes": 42077,
-  "sha256": "311dd4d12645451f48f1e55f5589b98b697692e7a0b3901c5130f8f283cc1b09"
+  "bytes": 42157,
+  "sha256": "538de35c627af71e277c690fe22fa14ff535ed66ef03888fd4c9718a76f448a5"
  }
 }
