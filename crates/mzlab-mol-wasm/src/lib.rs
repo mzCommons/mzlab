@@ -37,6 +37,12 @@ pub fn ecosar(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::hypo::ecosar_io::ecosar_text(request).map_err(js_err)
 }
 
+/// The floor of aquatic toxicity of each structure: `{"structures": TABLE, "table"?, "id"?}` gives `baseline/1`; the same bytes as `mzlab-cli mol baseline --json`.
+#[wasm_bindgen]
+pub fn baseline(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::hypo::baseline::baseline_text(request).map_err(js_err)
+}
+
 /// `substructure/1` of a request `{"query", "targets"}`, or `substructure_db/1` of `{"query", "db"}`: the same bytes as `mzlab-cli mol search --sub`.
 #[wasm_bindgen]
 pub fn substructure(request: &str) -> std::result::Result<String, JsValue> {

@@ -54,6 +54,10 @@ mzlab-lib = { path = "../mzlab-lib" }
 sha2 = { version = "0.11", default-features = false }
 
 [[test]]
+name = "baseline"
+required-features = ["sub"]
+
+[[test]]
 name = "check"
 required-features = ["check"]
 

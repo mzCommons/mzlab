@@ -16,6 +16,7 @@ embed!(
     "analysis-1.json",
     "archive-1.json",
     "annotations-1.json",
+    "baseline-1.json",
     "biot-input-1.json",
     "bp4nta-1.json",
     "ccs-1.json",

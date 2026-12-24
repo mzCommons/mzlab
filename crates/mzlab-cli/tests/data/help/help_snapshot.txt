@@ -169,6 +169,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
+       mzlab-cli mol baseline STRUCTURES.csv [--table T.csv]   floor of aquatic toxicity
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -372,6 +373,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
+       mzlab-cli mol baseline STRUCTURES.csv [--table T.csv]   floor of aquatic toxicity
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file
@@ -575,6 +577,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results
+       mzlab-cli mol baseline STRUCTURES.csv [--table T.csv]   floor of aquatic toxicity
        mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf file

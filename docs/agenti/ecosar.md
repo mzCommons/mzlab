@@ -20,6 +20,7 @@ The untargeted feature tables window (`TP_Mine/js/31_untarget_ecosar.js`, button
 Site: `ecosar` of molkit; app: `feat/grafo` kind `ecosar`. Proof: `tests_e2e/e2e_untarget_ecosar.py` (synthetic `ecosar_output.csv` with the table's keys).
 
 ## Limits
+A structure that no record names, and that the user has not run through ECOSAR, gets the floor of its aquatic toxicity from `mol baseline` instead (`baseline.md`): one published equation on its logP, no model of anyone else.
 The predictions are not added as columns of the on-screen table: they are listed under the bar and saved in the joined file. The `annot.hazard` T4 route keeps reading `ecosar_endpoints.csv` of the Attributio snapshot; imported predictions do not feed it.
 
 ## Flow step `annot.hazard`

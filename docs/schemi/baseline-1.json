@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "baseline/1",
+  "title": "baseline/1: the floor of aquatic toxicity of a structure",
+  "description": "The answer of `mzlab-cli mol baseline STRUCTURES.csv`, for a product that no record names. Per structure the Crippen logP, the molecular weight and the fish 96-h LC50 the published non-polar narcosis equation gives for that logP (`model`), in mg/L; `kind` is prediction, never a measurement. `domain` says why there is no value (no_structure, logp_above_5, mw_above_1000) or `in`. `alerts` are the groups found in the structure that say the floor is the wrong number for it. With --table, `table` is the table (comma separated) with baseline_fish_lc50_mg_l_pred, baseline_logp_pred and baseline_provenance added, and `unmatched` the structure IDs with no row in it. Code: crates/mzlab-feat/src/hypo/baseline.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "model",
+    "kind",
+    "rows",
+    "skipped",
+    "structures"
+  ],
+  "properties": {
+    "format": {
+      "const": "baseline/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "The equation, its reference and where the logP comes from."
+    },
+    "kind": {
+      "const": "prediction"
+    },
+    "rows": {
+      "type": "integer",
+      "description": "Rows read from the structures table."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "line",
+          "reason"
+        ],
+        "properties": {
+          "line": {
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "no_smiles",
+              "bad_smiles",
+              "duplicate_id"
+            ]
+          }
+        }
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "smiles",
+          "logp",
+          "mw",
+          "fish_96h_lc50_mg_l",
+          "domain",
+          "alerts",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "logp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Crippen logP of the heaviest component, 2 decimals."
+          },
+          "mw": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fish_96h_lc50_mg_l": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The floor: a compound that reacts with its target, or acts on one, is more toxic than this."
+          },
+          "domain": {
+            "enum": [
+              "in",
+              "no_structure",
+              "logp_above_5",
+              "mw_above_1000"
+            ]
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "group",
+                "means"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "means": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "table": {
+      "type": "string",
+      "description": "Only with --table: the table with the three columns added."
+    },
+    "unmatched": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Only with --table."
+    }
+  }
+}

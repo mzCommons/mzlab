@@ -37,6 +37,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol biot", "mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list", crate::plain::mol_biot_cmd::run).exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol sel", "mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings", crate::plain::mol_sel_cmd::run).schema("selection/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol ecosar", "mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input, results", crate::plain::mol_ecosar_cmd::run).exits(&[0, 2, 4, 6]),
+    Entry::new("mol baseline", "mzlab-cli mol baseline STRUCTURES.csv [--table T.csv]   floor of aquatic toxicity", crate::plain::mol_baseline_cmd::run).schema("baseline/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol link", "mzlab-cli mol link REQUEST.json|-   database URLs", crate::plain::mol_link_cmd::run).schema("link/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol draw", "mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats", crate::plain::mol_draw_cmd::run).exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol export", "mzlab-cli mol export MOLFILE|-   .mol or .sdf file", crate::plain::mol_export_cmd::run).exits(&[0, 1, 2, 4, 6]),

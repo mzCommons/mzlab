@@ -38,7 +38,7 @@ fn quote(s: &str) -> String {
     }
 }
 
-fn skipped_json(o: &mut Out, skipped: &[(usize, String)]) {
+pub(super) fn skipped_json(o: &mut Out, skipped: &[(usize, String)]) {
     o.raw("\"skipped\":[");
     for (i, (line, why)) in skipped.iter().enumerate() {
         if i > 0 {
@@ -53,18 +53,22 @@ fn skipped_json(o: &mut Out, skipped: &[(usize, String)]) {
     o.raw("]");
 }
 
-/// The input list for a table with a SMILES column (and an optional ID column): `ID,SMILES`, one line per structure. A row with no SMILES, a SMILES that a CSV
-/// cannot carry (comma, quote, line break) or an ID already used is left out with its line and reason; a row with no ID is `s<line>`.
-pub fn export_json(table: &str) -> Result<String> {
+/// The structures of a table, the rows left out and how many rows were read (`structures_of`).
+pub(super) type Structures = (Vec<(String, String)>, Vec<(usize, String)>, usize);
+
+/// The structures of a table with a SMILES column (and an optional ID column), in order, and the rows left out with their line and reason (`no_smiles`,
+/// `bad_smiles` = a comma, quote or line break in the SMILES, `duplicate_id`); a row with no ID is `s<line>`. `errs` are the caller's keys for an empty table, a
+/// table with no SMILES column and a table with no usable row. The ECOSAR list and the baseline estimate read a table the same way.
+pub(super) fn structures_of(table: &str, errs: [&'static str; 3]) -> Result<Structures> {
     let recs = records(table);
     let Some((_, head)) = recs.first() else {
-        return Err(Error::new("error.ecosar.empty"));
+        return Err(Error::new(errs[0]));
     };
     let Some(sc) = col(head, SMILES) else {
-        return Err(Error::new("error.ecosar.columns"));
+        return Err(Error::new(errs[1]));
     };
     let ic = col(head, ID_NAMES);
-    let (mut kept, mut skipped, mut seen) = (String::new(), Vec::new(), Vec::new());
+    let (mut kept, mut skipped) = (Vec::new(), Vec::new());
     for (line, f) in &recs[1..] {
         let smiles = f.get(sc).map_or("", |s| s.trim());
         let id = ic
@@ -76,32 +80,49 @@ pub fn export_json(table: &str) -> Result<String> {
             "no_smiles"
         } else if smiles.contains(['"', '\n', '\r', ',']) {
             "bad_smiles"
-        } else if seen.contains(&id) {
+        } else if kept.iter().any(|(k, _): &(String, String)| *k == id) {
             "duplicate_id"
         } else {
             ""
         };
         if why.is_empty() {
-            kept += &format!("{},{smiles}\n", quote(&id));
-            seen.push(id);
+            kept.push((id, smiles.to_string()));
         } else {
             skipped.push((*line, why.to_string()));
         }
     }
-    if seen.is_empty() {
-        return Err(Error::new("error.ecosar.none"));
+    if kept.is_empty() {
+        return Err(Error::new(errs[2]));
     }
+    Ok((kept, skipped, recs.len() - 1))
+}
+
+/// The input list for a table with a SMILES column (and an optional ID column): `ID,SMILES`, one line per structure. A row with no SMILES, a SMILES that a CSV
+/// cannot carry (comma, quote, line break) or an ID already used is left out with its line and reason; a row with no ID is `s<line>`.
+pub fn export_json(table: &str) -> Result<String> {
+    let (kept, skipped, rows) = structures_of(
+        table,
+        [
+            "error.ecosar.empty",
+            "error.ecosar.columns",
+            "error.ecosar.none",
+        ],
+    )?;
+    let list: String = kept
+        .iter()
+        .map(|(id, smiles)| format!("{},{smiles}\n", quote(id)))
+        .collect();
     let mut o = Out::default();
     o.raw("{\"format\":")
         .str(INPUT_FORMAT)
         .raw(",\"rows\":")
-        .int((recs.len() - 1) as i64)
+        .int(rows as i64)
         .raw(",\"kept\":")
-        .int(seen.len() as i64)
+        .int(kept.len() as i64)
         .raw(",");
     skipped_json(&mut o, &skipped);
     o.raw(",\"input\":")
-        .str(&format!("ID,SMILES\n{kept}"))
+        .str(&format!("ID,SMILES\n{list}"))
         .raw("}");
     Ok(o.0)
 }

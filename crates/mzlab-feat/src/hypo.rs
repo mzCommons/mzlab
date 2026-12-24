@@ -4,6 +4,8 @@
 //! One pass, no loop to convergence: the order is fixed (mass, then label), so two runs give the same `Registry` byte for byte.
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
+#[cfg(feature = "sub")]
+pub mod baseline;
 pub mod biot;
 pub mod ecosar_io;
 mod ecosar_read;

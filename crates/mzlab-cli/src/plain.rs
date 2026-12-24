@@ -22,6 +22,8 @@ pub(crate) mod ion_read_cmd;
 pub(crate) mod match_mz_cmd;
 #[path = "mobility_cmd.rs"]
 pub(crate) mod mobility_cmd;
+#[path = "mol_baseline_cmd.rs"]
+pub(crate) mod mol_baseline_cmd;
 #[path = "mol_biot_cmd.rs"]
 pub(crate) mod mol_biot_cmd;
 #[path = "mol_check_cmd.rs"]

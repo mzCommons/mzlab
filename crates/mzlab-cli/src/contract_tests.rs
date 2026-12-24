@@ -300,6 +300,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "parent", "/nonexistent/p.mol"],
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
+    &["mol", "baseline", "/nonexistent/s.csv"],
     &["mol", "ecosar", "/nonexistent/s.csv"],
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
     &["mol", "fukui", "/nonexistent/r.json"],

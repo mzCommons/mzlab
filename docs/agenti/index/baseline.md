@@ -1,0 +1,1 @@
+| the floor of aquatic toxicity of a structure (`mol baseline`: a published narcosis equation on its logP, the domain, the groups that say the floor is the wrong number, `hypo/baseline.rs`) | `docs/agenti/baseline.md` |

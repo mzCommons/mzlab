@@ -77,6 +77,7 @@ const JSON_FLAG: &[&str] = &[
     "mol parent",
     "mol parent-ms2",
     "mol biot",
+    "mol baseline",
     "mol ecosar",
     "peak table",
     "msn lib export",
