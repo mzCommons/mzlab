@@ -44,6 +44,8 @@ pub struct Facts {
     pub functions: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
     pub role: String,
+    /// The sampling time the user gave a sample, in minutes (`Some(None)`: it has none); None: the file name decides.
+    pub time_min: Option<Option<f64>>,
 }
 
 impl Facts {

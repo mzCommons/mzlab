@@ -31,6 +31,41 @@ fn the_xic_fill_integrates_on_the_real_times() {
     assert!(format!("{:?}", FillParams { xic: true, ..p }).contains("xic: true"));
 }
 
+/// The same peak on the same background has one area, whether its row was detected or its cell is filled, and the background is not in it.
+#[test]
+fn a_filled_cell_and_a_detected_row_have_the_same_area_from_the_foot() {
+    let n = 200;
+    let rt: Vec<f64> = (0..n).map(|i| i as f64 * 0.01).collect();
+    let bell = |i: usize| 1e6 * libm::exp(-((i as f64 - 100.0) / 4.0).powi(2) / 2.0);
+    let on = |level: f64| -> Vec<f64> { (0..n).map(|i| level + bell(i)).collect() };
+    let p = FillParams {
+        foot: true,
+        ..FillParams::default()
+    };
+    let filled = |y: &[f64]| {
+        trace_area_in(y, (0, &rt), &cell(1.0, n), &[], 0.6, &p, &mut Vec::new())
+            .unwrap()
+            .0
+    };
+    let truth = 1e6 * 4.0 * (2.0 * std::f64::consts::PI).sqrt() * 0.6;
+    // above the floor of 2e4 the background fills the cell to the ends of its trace
+    for level in [0.0, 5e4, 3e5] {
+        let y = on(level);
+        let detected = crate::peak_base::area(&rt, &y, (80, 120), 0.6);
+        assert!(
+            (filled(&y) / truth - 1.0).abs() < 0.03,
+            "{level}: {}",
+            filled(&y)
+        );
+        assert!(
+            (filled(&y) / detected - 1.0).abs() < 0.02,
+            "{level}: {detected}"
+        );
+    }
+    assert!(!format!("{:?}", FillParams::default()).contains("foot"));
+    assert!(format!("{p:?}").contains("foot: true"));
+}
+
 /// A blank cell filled at a height just under the detection floor carries that height: with `quantity=height` and fold 3 a sample at twice
 /// that height is dropped (with height 0 the filled blank read as clean and the row was kept).
 #[test]

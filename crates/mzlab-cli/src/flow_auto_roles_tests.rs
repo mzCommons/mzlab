@@ -5,7 +5,7 @@ use mzlab_core::flow::auto_input::facts_list;
 use mzlab_core::flow::auto_json;
 use mzlab_core::samples::{from_json, Sample};
 
-use super::facts::{give_roles, role_word};
+use super::facts::{give_roles, give_times, role_word, time_word};
 use super::tests::{f, run};
 
 fn with(role: &str, x: Facts) -> Facts {
@@ -119,5 +119,47 @@ fn a_container_gives_its_role_to_every_sample_and_an_unknown_file_is_a_usage_err
         ("sample", "blank")
     );
     let o = give_roles(&mut facts, &roles(&[("other.wiff", "qc")]));
+    assert_eq!(o.err().map(|o| o.code), Some(2));
+}
+
+#[test]
+fn a_time_of_the_user_wins_over_the_name_and_zero_is_the_time_zero() {
+    let at = |n: &str, time_min: Option<Option<f64>>| Facts {
+        time_min,
+        ..f(n, "full", "lr", 1)
+    };
+    let g = one(&[
+        at("mix_a.mzML", Some(Some(0.0))),
+        at("mix_b.mzML", Some(Some(7.5))),
+        at("mix_0min.mzML", Some(None)),
+        at("blank_1.mzML", Some(Some(5.0))),
+        at("mix_30min.mzML", None),
+    ]);
+    let of = |n: &str| (sample(&g, n).role().to_string(), sample(&g, n).time_min);
+    assert_eq!(of("mix_a.mzML"), ("t0".into(), Some(0.0)));
+    assert_eq!(of("mix_b.mzML"), ("sample".into(), Some(7.5)));
+    assert_eq!(of("mix_0min.mzML"), ("sample".into(), None));
+    assert_eq!(of("blank_1.mzML"), ("blank".into(), None));
+    assert_eq!(of("mix_30min.mzML"), ("sample".into(), Some(30.0)));
+    let read = |t: &str| facts_list(&format!("[{{\"name\":\"a.mzML\"{t}}}]")).unwrap()[0].time_min;
+    assert_eq!(read(""), None);
+    assert_eq!(read(",\"time_min\":null"), Some(None));
+    assert_eq!(read(",\"time_min\":5"), Some(Some(5.0)));
+}
+
+#[test]
+fn the_option_of_the_time_reads_minutes_or_none() {
+    assert_eq!(
+        time_word("a=b.mzML=5").unwrap(),
+        ("a=b.mzML".into(), Some(5.0))
+    );
+    assert_eq!(time_word("a.mzML=none").unwrap(), ("a.mzML".into(), None));
+    for bad in ["a.mzML", "=5", "a.mzML=-1", "a.mzML=2h", "a.mzML=NaN"] {
+        assert!(time_word(bad).is_err(), "{bad}");
+    }
+    let mut facts = vec![("in/a.mzML".into(), f("a.mzML", "full", "lr", 1))];
+    assert!(give_times(&mut facts, &[("a.mzML".into(), Some(0.0))]).is_ok());
+    assert_eq!(facts[0].1.time_min, Some(Some(0.0)));
+    let o = give_times(&mut facts, &[("b.mzML".into(), None)]);
     assert_eq!(o.err().map(|o| o.code), Some(2));
 }

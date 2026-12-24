@@ -55,7 +55,7 @@ fn mzml_defect(seed: u64, defect: f64) -> Vec<u8> {
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"d10.mzML","type":"raw"},{"name":"d40.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:d10.mzML","file:d40.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}}]}"#;
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}}]}"#;
 
 /// The folder of `flow run` over `files` (`name`, bytes) with `plan`, and the `det` activity of its `prov.json`.
 fn run(tag: &str, plan: &str, files: &[(&str, Vec<u8>)]) -> (PathBuf, Value) {
@@ -160,7 +160,7 @@ fn files_that_agree_keep_the_step_level_value() {
 fn a_profile_file_records_the_floor_its_detection_used() {
     let plan = r#"{"format":"mzflow/2","inputs":[{"name":"p0.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:p0.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}}]}"#;
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}}]}"#;
     let files = [(
         "p0.mzML",
         crate::flow_nominal_tests::recipe::profile_mzml(10, 1500.0, 1.0),
@@ -224,7 +224,7 @@ fn the_page_writes_the_prov_of_flow_run_for_files_of_different_defect() {
 fn detection_proofs_name_their_file_and_the_series_steps_the_first_file() {
     let plan = r#"{"format":"mzflow/2","inputs":[{"name":"d10.mzML","type":"raw"},{"name":"d40.mzML","type":"raw"}],"steps":[
 {"id":"idx","step":"index.mzidx@1","in":{"source":["file:d10.mzML","file:d40.mzML"]}},
-{"id":"det","step":"features.detect@2","in":{"index":["idx.index"]}},
+{"id":"det","step":"features.detect@3","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
     let files = [

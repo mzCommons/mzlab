@@ -78,10 +78,12 @@ impl Default for Recipe {
     /// trapezoid on the real retention times and stitches touching pieces of neighbouring channels at any height (`area_from` = `xic`, `stitch` = `wide`):
     /// on ions whose m/z wanders across a channel border the channel area and the strict stitch lose area and split rows (`mzfeat-tests.md`, MISURA
     /// bordo_canale), and the sum of `window` is about 2 times low on MS1 scans spaced unevenly by MS2 events (`study-science.md` B1); `area_from` =
-    /// `window` keeps the former default.
+    /// `window` keeps the former default. The area counts from the base of the peak (`area_base` = `foot`, `peak_base`): down to zero the background under a
+    /// weak peak is most of its area, and more so in a filled cell.
     fn default() -> Self {
         let mut steps = Steps::default();
         steps.quality.area_xic = true;
+        steps.quality.area_foot = true;
         Recipe {
             detect: Params {
                 stitch_wide: true,
@@ -100,6 +102,7 @@ impl Default for Recipe {
             rt: RtParams::default(),
             fill: FillParams {
                 xic: true,
+                foot: true,
                 ..FillParams::default()
             },
             fill_gaps: true,
@@ -210,6 +213,23 @@ impl Recipe {
             + &self.screen.rt_ref.map_or(String::new(), |s| {
                 format!("\nrt_ref={}", crate::rtref_align::text(&s))
             })
+    }
+
+    /// The recipe of file `k` of the series: this one, detecting as the file's own levels say (`Screen::file_detect`).
+    pub fn of_file(&self, k: usize) -> Recipe {
+        let mut own = self.clone();
+        if let Some(d) = self.screen.file_detect.get(k) {
+            own.detect = d.clone();
+        }
+        own
+    }
+
+    /// The parameters of the RT map of the series: its anchors are as high as the files ask (`Screen::anchor_height`), not as the first one does.
+    pub fn series_rt(&self) -> RtParams {
+        RtParams {
+            min_height: self.screen.anchor_height.unwrap_or(self.rt.min_height),
+            ..self.rt
+        }
     }
 
     /// Fingerprint (16 hex digits) of `file_text`: the name of the per-file cache.

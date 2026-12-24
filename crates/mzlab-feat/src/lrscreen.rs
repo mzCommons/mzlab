@@ -67,6 +67,11 @@ pub struct Screen {
     /// The gap-filling floor each file estimated on its own profile (`Recipe::fill.floor` of that file), set only when the files differ (`set_file_floors`);
     /// empty: every file fills at `Recipe::fill.floor`. Never part of the text: the files it comes from are the key of every cache that holds the bytes.
     pub file_floors: Vec<f64>,
+    /// The detection each file of the series ran with, its own levels included: the weak tier of a file starts where its strong peaks end (`detect_of`).
+    /// Empty: every file as `Recipe::detect`. Never part of the text, as `file_floors`.
+    pub file_detect: Vec<crate::trace::Params>,
+    /// The median of the heights the files ask of a peak that anchors the RT map (`RtParams::min_height`). Not part of the text, as `file_floors`.
+    pub anchor_height: Option<f64>,
     pub evidence: Option<Evidence>,
 }
 
@@ -75,6 +80,14 @@ impl Screen {
     pub fn set_file_floors(&mut self, floors: Vec<f64>) {
         let same = floors.windows(2).all(|w| w[0] == w[1]);
         self.file_floors = if same { Vec::new() } else { floors };
+    }
+
+    /// The gap-filling floor and the detection of each file from its own recipe, in the order of the series.
+    pub fn set_file_levels(&mut self, own: Vec<crate::recipe::Recipe>) {
+        self.set_file_floors(own.iter().map(|r| r.fill.floor).collect());
+        self.anchor_height = Some(crate::rtmap::nanmedian(own.iter().map(|r| r.rt.min_height)))
+            .filter(|h| h.is_finite());
+        self.file_detect = own.into_iter().map(|r| r.detect).collect();
     }
 
     /// The gap-filling floor of file `k`: its own estimate, or `base` when the series has one.

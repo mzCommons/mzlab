@@ -22,6 +22,7 @@ pub use ident_spectra::table_match;
 pub use moiety::moiety;
 mod qcreport;
 mod recipe_algo;
+mod recipe_area;
 mod recipe_iso;
 pub mod recipe_map;
 pub mod records;

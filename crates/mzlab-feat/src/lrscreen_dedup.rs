@@ -15,8 +15,12 @@ pub const MAX_DMZ_DA: f64 = 0.6;
 pub const MIN_R: f64 = 0.9;
 /// Files in which both rows must have an area.
 pub const MIN_COMMON: usize = 3;
-/// Areas that move against each other (r at or below this) show two ions: the `overlap` rule never merges them.
+/// Areas that move against each other (r at or below this) show two ions: the `overlap` rule does not merge them ...
 pub const APART_R: f64 = -0.5;
+/// ... unless one row gains what the other loses: their sum varies at most this much of the steadier of the two, and the taller row by less than
+/// `STEADY` of its mean (a parent turning into its product varies more). That is one peak shared out between two rows, a little differently in each file.
+pub const SHARED_SUM: f64 = 0.5;
+pub const STEADY: f64 = 0.3;
 /// Default of `dedup_overlap`: share of the narrower peak the two rows cover together in a file where both were detected.
 pub const DEFAULT_OVERLAP: f64 = 0.5;
 /// Files where both rows were detected that the `overlap` rule needs (one file only when the series has one): a single file is a coincidence.
@@ -34,14 +38,33 @@ struct Cover {
     files: usize,
 }
 
-/// Pearson r of the cells of two rows over the files where both have a positive area; `None` below `MIN_COMMON` files or without variance.
-fn correlation(t: &Aligned, a: usize, b: usize) -> Option<f64> {
+/// The areas of two rows in the files where both have a positive one.
+fn areas(t: &Aligned, a: usize, b: usize) -> Vec<(f64, f64)> {
     let nf = t.n_files;
     let ok = |x: f64| x.is_finite() && x > 0.0;
-    let pairs: Vec<(f64, f64)> = (0..nf)
+    (0..nf)
         .map(|k| (t.area[a * nf + k], t.area[b * nf + k]))
         .filter(|&(x, y)| ok(x) && ok(y))
-        .collect();
+        .collect()
+}
+
+/// One peak shared out between two rows (`SHARED_SUM`, `STEADY`).
+fn shared_out(t: &Aligned, a: usize, b: usize) -> bool {
+    let pairs = areas(t, a, b);
+    let spread = |of: fn(&(f64, f64)) -> f64| {
+        let n = pairs.len() as f64;
+        let mean = pairs.iter().map(of).sum::<f64>() / n;
+        let var = pairs.iter().map(|p| (of(p) - mean).powi(2)).sum::<f64>() / n;
+        (mean, var.sqrt())
+    };
+    let (one, two, sum) = (spread(|p| p.0), spread(|p| p.1), spread(|p| p.0 + p.1));
+    let tall = if one.0 >= two.0 { one } else { two };
+    pairs.len() >= MIN_COMMON && sum.1 <= SHARED_SUM * one.1.min(two.1) && tall.1 < STEADY * tall.0
+}
+
+/// Pearson r of the cells of two rows over the files where both have a positive area; `None` below `MIN_COMMON` files or without variance.
+fn correlation(t: &Aligned, a: usize, b: usize) -> Option<f64> {
+    let pairs = areas(t, a, b);
     if pairs.len() < MIN_COMMON {
         return None;
     }
@@ -128,7 +151,7 @@ fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>,
             let ov = overlap(t, a, b);
             let by_r = r.is_some_and(|c| c >= MIN_R);
             let by_overlap = min_overlap > 0.0
-                && r.is_none_or(|c| c > APART_R)
+                && (r.is_none_or(|c| c > APART_R) || shared_out(t, a, b))
                 && ov.is_some_and(|c| {
                     c.files >= MIN_SHARED.min(t.n_files)
                         && c.narrow >= min_overlap
@@ -186,11 +209,7 @@ fn same_ions(t: &Aligned, tol: f64, min_overlap: f64) -> (Vec<bool>, Vec<Merge>,
 
 /// Files where both rows have a positive area (what the `correlation` rule counts).
 fn common_areas(t: &Aligned, a: usize, b: usize) -> usize {
-    let nf = t.n_files;
-    let ok = |x: f64| x.is_finite() && x > 0.0;
-    (0..nf)
-        .filter(|&k| ok(t.area[a * nf + k]) && ok(t.area[b * nf + k]))
-        .count()
+    areas(t, a, b).len()
 }
 
 /// Whether the rows of the series can be of one polarity only: the recipe names one, or the MS1 scans of every file state the same single sign or none (the `auto`
@@ -256,7 +275,7 @@ pub(crate) fn merge(t: &mut Aligned, r: &Recipe, one_pol: bool) {
         "dedup",
         if log.is_empty() { "off" } else { "on" },
         format!(
-            "{} rows merged into taller rows (rules: correlation r >= {MIN_R}, or overlap >= {min_overlap} of the narrower and {} of the wider peak in at least {MIN_SHARED} files, unless r <= {APART_R}); {} pairs still within {MAX_DMZ_DA} Da and the RT tolerance",
+            "{} rows merged into taller rows (rules: correlation r >= {MIN_R}, or overlap >= {min_overlap} of the narrower and {} of the wider peak in at least {MIN_SHARED} files, unless r <= {APART_R} and their sum moves too); {} pairs still within {MAX_DMZ_DA} Da and the RT tolerance",
             log.len(),
             min_overlap * WIDE_FRACTION,
             near.len()
