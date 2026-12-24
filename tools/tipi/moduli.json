@@ -129,6 +129,7 @@
     "../../mzlab/web/libreria-struttura.js",
     "../../mzlab/web/libreria-review.js",
     "../../mzlab/web/libreria-revisione.js",
+    "../../mzlab/web/libreria-zoom.js",
     "../../mzlab/web/libreria-registro.js",
     "../../mzlab/web/target-review.js",
     "../../mzlab/web/libreria-msn.js",

@@ -21,7 +21,7 @@
     const dec = r.prec > 0 && q.hr ? 4 : 2;
     const side = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => {
       const top = it.reduce((a, b) => (b > a ? b : a), 0), rank = (/** @type {number} */ i) => (it[i] === top ? 0 : set.has(i) && it[i] >= 0.3 ? 1 : set.has(i) ? 2 : 3), kept = /** @type {number[][]} */ ([]), shown = new Set();
-      mz.map((_, i) => i).filter(i => it[i] > 0.08).sort((a, b) => rank(a) - rank(b) || it[b] - it[a]).forEach(i => {
+      mz.map((_, i) => i).filter(i => it[i] > (e.zoom ? 0.01 : 0.08)).sort((a, b) => rank(a) - rank(b) || it[b] - it[a]).forEach(i => {   // zoomed in there is room for the small peaks too
         const w = g.measureText(mz[i].toFixed(dec)).width + 6, x = e.X(mz[i]);
         if (x - w / 2 < e.ml - 28 || x + w / 2 > e.W - e.mr + 4 || kept.some(k => x - w / 2 < k[1] && x + w / 2 > k[0])) return;
         kept.push([x - w / 2, x + w / 2]); shown.add(i);
