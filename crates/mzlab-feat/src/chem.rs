@@ -79,6 +79,7 @@ mod inchi;
 mod inchi_layers;
 pub mod labels;
 pub mod link;
+pub mod logp_pred;
 pub mod mech;
 #[cfg(feature = "sub")]
 pub mod moiety;
@@ -86,6 +87,7 @@ mod molfile_read;
 #[cfg(feature = "check")]
 pub mod parent_card;
 pub mod peak_atoms;
+mod pieces;
 pub mod positions;
 #[cfg(feature = "check")]
 pub mod proposal;

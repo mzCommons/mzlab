@@ -68,6 +68,30 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
         step("a file still opening is not a file that cannot be read", opening)
 
+        def many_opening():
+            """Ten files dropped, Flow opened at once: the page counts them, and the settings neither start again at each file nor lose what was typed (#7774)."""
+            pg = page(); say = "document.dispatchEvent(new CustomEvent('filelist'))"; none = pg.locator("#flow-page .fp-none"); review = pg.locator("#flow-review")
+            pg.evaluate("UPBUSY++; window.was = OPENNOW.incoming; OPENNOW.incoming = () => [...window.was(), 'later.mzML']")          # a large file that is still read
+            pg.set_input_files("#pick", [str(RAW[0])]); expect(none).to_contain_text("1 of 2 files are ready"); expect(review).to_have_count(0)
+            none.get_by_role("button", name="Go on with the ready file").click()
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); expect(review).to_contain_text("Start leaves out 1 file still opening")
+            review.get_by_text("Transformation products of one molecule").click(); preset = review.get_by_label("Preset").first; preset.select_option("hrms")
+            box = review.locator(".flow-molecule [role=combobox]"); box.fill("C6H"); pg.evaluate("window.box = document.querySelector('#flow-review')")
+            pg.set_input_files("#pick", [str(RAW[1])]); pg.wait_for_function("E.files.length >= 2"); expect(review).to_contain_text("leaves out 2 files")
+            assert pg.evaluate("window.box === document.querySelector('#flow-review')"), "the settings started again at a new file"
+            expect(box).to_have_value("C6H"); expect(box).to_be_focused()
+            pg.evaluate("OPENNOW.incoming = window.was; UPBUSY--; " + say)          # all open: one new page of settings, with the same answers
+            expect(review.locator(".flow-files summary")).to_have_text("All 2 open files"); expect(start).to_be_enabled(); expect(review).not_to_contain_text("still opening")
+            expect(box).to_have_value("C6H"); expect(box).to_be_focused(); expect(preset).to_have_value("hrms"); pg.context.close()
+        step("many files opening: one wait with a count, one page of settings, nothing typed is lost", many_opening)
+
+        def fault():
+            """A fault of the program reaches the user in words, its own text only the console."""
+            pg = page(); logs = []; pg.on("console", lambda m: logs.append(m.text) if m.type == "error" else None)
+            pg.evaluate("Object.defineProperty(window.QTOOLS, 'guidedFlow', { get: () => () => window.gone.away(), set() {} })"); pg.set_input_files("#pick", [str(RAW[0])])
+            expect(pg.locator("#flow-guided")).to_contain_text("Reload the page"); expect(pg.locator("#flow-page")).not_to_contain_text("undefined"); assert any("away" in t for t in logs), logs; pg.context.close()
+        step("a fault of the program is said in words", fault)
+
         def roles():
             """A role set in the sample table reaches the run, also with the page open; without one the name says it."""
             pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5)]); review = pg.locator("#flow-review"); card = review.get_by_role("tab", name=re.compile("^Files"))
@@ -150,7 +174,7 @@ try:
             tab("Files").click(); expect(review.get_by_role("tabpanel")).to_contain_text(re.compile(r"High resolution, MS1 and DDA\s*HRMS-")); expect(review.get_by_role("tabpanel")).not_to_contain_text("g1")
             tab("Export").click(); steps_of = review.locator("details", has_text="Files of the single steps"); assert not steps_of.evaluate("d => d.open")
             with pg.expect_download() as d: review.get_by_role("button", name="Save the table (CSV)").click()
-            assert d.value.suggested_filename == "csv.csv"
+            assert d.value.suggested_filename == "tpc.csv"      # the example files have a molecule: the table with its products (#7858)
             steps_of.locator("summary").press("Enter")
             with pg.expect_download() as d: steps_of.get_by_role("button", name="Save grp.json").click()
             assert d.value.suggested_filename == "grp.json"; assert review.evaluate("d => d.scrollWidth <= d.clientWidth")

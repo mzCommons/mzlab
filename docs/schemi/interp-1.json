@@ -24,6 +24,8 @@
     "ppm": {"type": "number"},
     "source": {"enum": ["rule", "cleavage", "network", "imported", "formula"]},
     "provenance": {"type": "string", "description": "where an imported hypothesis came from (BioTransformer: tool, reaction, enzyme, biosystem, precursor), as `hypotheses/3` gives it; written only for an imported hypothesis"},
+    "smiles": {"type": "string", "description": "structure of the product, as the imported list gave it (`hypotheses/3`); written only when the hypothesis carries one."},
+    "logp_pred": {"type": "number", "description": "predicted logP of `smiles` (Wildman-Crippen, mzlab-mol, two decimals, as Drawing); written only with `smiles`"},
     "from": {"type": "integer", "description": "id of the row the network ties this one to, written only when no hypothesis fits the row: the formula is that of the row `from` changed by `rule`, weaker evidence than a hypothesis on the ion (`source` = `network`)"},
     "rule": {"type": "string", "description": "id of the rule of that arc"},
     "on": {"type": "object", "required": ["mz", "role"], "additionalProperties": false, "description": "the ion of the row the change was read on, written only when it is not the reference ion: `ppm` is of this ion, and `ms1`, `site` and `drawing` are null", "properties": {"mz": {"type": "number"}, "role": {"enum": ["M", "adduct", "isf", "dimer", "undetermined", ""]}}},

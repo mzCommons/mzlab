@@ -81,6 +81,7 @@
           "tp.pillars",
           "tp.position",
           "tp.review",
+          "tp.scheme",
           "tp.suspects"
         ]
       }
@@ -166,6 +167,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           }
@@ -285,6 +287,7 @@
               "tp.pillars@1",
               "tp.position@1",
               "tp.review@1",
+              "tp.scheme@1",
               "tp.suspects@1"
             ]
           },
@@ -4176,6 +4179,7 @@
                   "purity_ppm",
                   "purity_min",
                   "match_ppm",
+                  "min_score",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4208,6 +4212,10 @@
                     "minimum":0,
                     "default":5,
                     "description":"Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent"
+                  },
+                  {
+                    "type":"number",
+                    "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
                   },
                   {
                     "type":"number",
@@ -4351,6 +4359,18 @@
           },
           {
             "properties":{"step":{"const":"tp.review@1"},"name":{"enum":["algorithm"]},"value":{"enum":["level_rules"]}},
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"tp.scheme@1"},
+              "name":{"enum":["arcs"]},
+              "value":{
+                "enum":["main","all"],
+                "default":"main",
+                "description":"main: the best supported arrow into each product; all: the others too, thin and with no words"
+              }
+            },
             "required":["step","name","value"]
           },
           {
@@ -4536,6 +4556,7 @@
                 "tp.pillars@1",
                 "tp.position@1",
                 "tp.review@1",
+                "tp.scheme@1",
                 "tp.suspects@1"
               ]
             },

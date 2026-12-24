@@ -12,7 +12,7 @@
 use mzlab_core::elements::{mass_of, parse_formula};
 use mzlab_core::json::{round, Out, Value};
 
-use super::{FitCandidate, TpBlock, ST_UNEXPLAINED};
+use super::{FitCandidate, Ranked, TpBlock, ST_UNEXPLAINED};
 use crate::evid::producers::neutral_of;
 
 /// Mass window (ppm) of the formulas of a row, most formulas searched per row, most kept per row.
@@ -40,7 +40,7 @@ pub fn element_fit(parent: &[(String, u64)], cand: &[(String, u64)]) -> f64 {
 }
 
 /// Sorted m/z of the ion of every sub-formula of `ion` (a formula without charge, ion charge `z`); None past the combination cap or on a bad formula.
-fn sub_masses(ion: &str, z: i32) -> Option<Vec<f64>> {
+pub(super) fn sub_masses(ion: &str, z: i32) -> Option<Vec<f64>> {
     mzlab_core::subformulas::submasses_opt(ion, z, 0.0)
 }
 
@@ -62,7 +62,7 @@ fn ms2_share(ion: &str, z: i32, spec: &(Vec<f64>, Vec<f64>), mz0: f64) -> Option
 }
 
 /// Hill order: C, H, then the other elements alphabetically; a count of 1 is not written.
-fn formula_text(counts: &[(String, i64)]) -> String {
+pub(super) fn formula_text(counts: &[(String, i64)]) -> String {
     let mut v: Vec<&(String, i64)> = counts.iter().filter(|x| x.1 > 0).collect();
     mzlab_core::sortc::slice_by_key(&mut v, |x| {
         (x.0 != "C", x.0 != "H" || x.0 == "C", x.0.clone())
@@ -87,7 +87,7 @@ fn rdbe2(counts: &[(String, i64)]) -> i64 {
 
 /// The neutral formulas within `PPM` of the neutral mass `neutral` whose counts stay in `limits` (0 to the parent's, oxygens and hydrogens a few
 /// more; no element the parent lacks), with a whole ring-and-double-bond count of 0 or more. Sorted by |error|, at most `SEARCHED`.
-fn formulas_near(
+pub(super) fn formulas_near(
     neutral: f64,
     limits: &[(String, i64)],
     ion_mz: f64,
@@ -133,6 +133,18 @@ fn formulas_near(
     out
 }
 
+/// The most of each element a candidate may have: the parent's, with a few more oxygens (also for a parent that has none) and hydrogens.
+pub(super) fn limits_of(parent: &[(String, u64)]) -> Vec<(String, i64)> {
+    let mut out: Vec<(String, i64)> = parent.iter().map(|(e, n)| (e.clone(), *n as i64)).collect();
+    for (el, more) in [("O", EXTRA_O), ("H", EXTRA_H)] {
+        match out.iter_mut().find(|(e, _)| e == el) {
+            Some(x) => x.1 += more,
+            None => out.push((el.to_string(), more)),
+        }
+    }
+    out
+}
+
 /// A formula found for a row with its scores.
 fn scored(
     counts: &[(String, i64)],
@@ -175,6 +187,7 @@ fn scored(
         ms2_explained: ms2,
         isotope_fit: iso_fit,
         total: fit + ms2.unwrap_or(0.0) + iso_fit.unwrap_or(0.0),
+        ranked: None,
     }
 }
 
@@ -190,18 +203,7 @@ pub fn candidates(
     let Ok(pf) = parse_formula(parent) else {
         return Vec::new();
     };
-    let limits: Vec<(String, i64)> = pf
-        .iter()
-        .map(|(e, n)| {
-            let n = *n as i64;
-            let hi = match e.as_str() {
-                "O" => n + EXTRA_O,
-                "H" => n + EXTRA_H,
-                _ => n,
-            };
-            (e.clone(), hi)
-        })
-        .collect();
+    let limits = limits_of(&pf);
     let spec = spec.map(|(m, i)| (m.to_vec(), i.to_vec()));
     let z = if polarity < 0 { -1 } else { 1 };
     let mut out: Vec<FitCandidate> = formulas_near(neutral_of(mz, polarity), &limits, mz)
@@ -275,10 +277,30 @@ pub fn candidates_json(o: &mut Out, c: &[FitCandidate]) {
             .raw(",\"isotope_fit\":")
             .opt(x.isotope_fit.map(|v| round(v, 4)))
             .raw(",\"total\":")
-            .num(round(x.total, 4))
-            .raw("}");
+            .num(round(x.total, 4));
+        if let Some(k) = &x.ranked {
+            ranked_json(o, k);
+        }
+        o.raw("}");
     }
     o.raw("]");
+}
+
+/// The keys a ranked candidate adds: `score`, `cuts` (null = no piece), `d_o`, `d_h`, `shared`, `losses`, `explained`, `m1`, and `group` when the formula
+/// takes a conjugation group.
+fn ranked_json(o: &mut Out, k: &Ranked) {
+    let part = |v: Option<f64>| v.map(|v| round(v, 3));
+    o.raw(",\"score\":").num(round(k.score, 2));
+    o.raw(",\"cuts\":").opt(k.cuts.map(f64::from));
+    o.raw(",\"d_o\":").int(i64::from(k.d_o));
+    o.raw(",\"d_h\":").int(i64::from(k.d_h));
+    o.raw(",\"shared\":").opt(part(k.shared));
+    o.raw(",\"losses\":").opt(part(k.losses));
+    o.raw(",\"explained\":").opt(part(k.explained));
+    o.raw(",\"m1\":").opt(part(k.m1));
+    if let Some(g) = &k.group {
+        o.raw(",\"group\":").str(g);
+    }
 }
 
 /// Candidates back from the array written by `candidates_json`.
@@ -294,6 +316,17 @@ pub fn candidates_from(a: &[Value]) -> Vec<FitCandidate> {
             ms2_explained: f(x, "ms2_explained"),
             isotope_fit: f(x, "isotope_fit"),
             total: f(x, "total").unwrap_or(0.0),
+            ranked: x.get("score").and_then(Value::f64).map(|score| Ranked {
+                score,
+                cuts: f(x, "cuts").map(|v| v as u8),
+                d_o: f(x, "d_o").unwrap_or(0.0) as i32,
+                d_h: f(x, "d_h").unwrap_or(0.0) as i32,
+                shared: f(x, "shared"),
+                losses: f(x, "losses"),
+                explained: f(x, "explained"),
+                m1: f(x, "m1"),
+                group: x.get("group").and_then(Value::str).map(str::to_string),
+            }),
         })
         .collect()
 }

@@ -6,7 +6,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Value;
 use mzlab_feat::evid::parent_at::t0_files;
-use mzlab_feat::evid::producers::{FeatIndex, Peaks};
+use mzlab_feat::evid::producers::{m1_ratio, FeatIndex, Peaks};
 use mzlab_feat::evid::rowfacts::{parent_near, row_facts};
 use mzlab_feat::evid::rowproofs::{row_signs, signs_of, Signs};
 use mzlab_feat::evid::{
@@ -21,7 +21,9 @@ use mzlab_feat::store::origin_from_meta;
 use mzlab_feat::store::{read_file, read_table_from, write_table_tp, Origin, Slice};
 use mzlab_feat::table::{Aligned, FileFeatures, FLAG_GOOD};
 use mzlab_feat::target::join::JoinParams;
-use mzlab_feat::tp::{build as build_tp, build_by_role, TpBlock, TpInputs, TpParams, TpRoles};
+use mzlab_feat::tp::{
+    build as build_tp, build_by_role, Rank, TpBlock, TpInputs, TpParams, TpRoles,
+};
 
 use super::run::{is_unit, points_and_identity, HypoRun, IDENTITY_BYTES};
 use mzlab_feat::sortc::SortC;
@@ -56,18 +58,28 @@ pub fn evidence_roles_to<R: ReadAt, W: WriteAt>(
 /// What the proofs read from the files to measure the rows: the stored `.mzfeatf` of the series (isotope patterns) and a way to open the `.mzidx` of file `k`
 /// (the MS2 of each row, from the file that holds its best one).
 pub struct RowSources<'a, O: ReadAt> {
+    /// How the products are ranked; `None` keeps the formulas of the rows without a score.
+    pub ranking: Option<&'a Ranking>,
     pub stored: &'a mut dyn Stored,
     pub open: &'a mut dyn FnMut(usize) -> Result<Index<O>>,
 }
 
-/// What `measured_facts` gives: the facts of every row, the fragments of the MS2 of the parent, the MS2 chosen for each row and the MS1 ions of the
-/// infusion of the parent (sorted, empty without one).
-type RowMeasures = (
-    Vec<Facts>,
-    Option<Vec<f64>>,
-    Vec<Option<(Peaks, f32)>>,
-    Vec<f64>,
-);
+/// What `measured_facts` gives: the facts of every row, the MS2 of the parent, the MS2 chosen for each row, the MS1 ions of the infusion of the parent
+/// (sorted, empty without one) and the observed M+1/M of the rows.
+#[derive(Default)]
+struct RowMeasures {
+    facts: Vec<Facts>,
+    parent: Option<Peaks>,
+    spectra: Vec<Option<(Peaks, f32)>>,
+    infusion: Vec<f64>,
+    m1: Vec<Option<f64>>,
+}
+
+/// How the products are ranked (`tp::score`): the pieces of the structure of the parent and the lowest score of a product.
+pub struct Ranking {
+    pub pieces: Vec<Vec<String>>,
+    pub min_score: f64,
+}
 
 /// The facts of every row measured in the files, and the fragments of the MS2 of the parent. The `.mzfeatf` read take their bytes from `budget` while the
 /// facts are made (`error.memoryBudget` past it).
@@ -80,7 +92,9 @@ fn measured_facts<O: ReadAt>(
     src: RowSources<O>,
     budget: &MemBudget,
 ) -> Result<RowMeasures> {
-    let RowSources { stored, mut open } = src;
+    let RowSources {
+        stored, mut open, ..
+    } = src;
     let mut feats = Vec::new();
     let mut held = 0;
     for k in 0..stored.count() {
@@ -124,7 +138,16 @@ fn measured_facts<O: ReadAt>(
     let ions = spec.1.map_or_else(Vec::new, |ro| {
         infusion_ions(&feats, &ro.infusion, spec.0.detect.min_height, unit)
     });
-    Ok((facts, parent_spec.map(|p| p.mz), spectra, ions))
+    let m1 = (0..aligned.len())
+        .map(|r| m1_ratio(&idx, aligned.mz[r], aligned.rt[r]))
+        .collect();
+    Ok(RowMeasures {
+        facts,
+        parent: parent_spec,
+        spectra,
+        infusion: ions,
+        m1,
+    })
 }
 
 /// `measured_facts` when the files are given, else nothing measured.
@@ -182,6 +205,65 @@ fn add_candidates(
     });
 }
 
+/// The products by score (`tp::score`): the rows that formed, with the MS2 and the M+1/M measured on each.
+fn rank(
+    tp: &mut TpBlock,
+    hypo: &HypoRun,
+    (mz, k): (f64, &Ranking),
+    aligned: &Aligned,
+    seen: &RowMeasures,
+) {
+    tp.rank(&Rank {
+        aligned,
+        hyps: &hypo.registry.hyps,
+        formula: &hypo.parent,
+        mz,
+        spec: seen.parent.as_ref(),
+        polarity: hypo.registry.polarity,
+        pieces: &k.pieces,
+        spectra: &|r| seen.spectra.get(r)?.as_ref().map(|s| &s.0),
+        m1: &seen.m1,
+        min_score: k.min_score,
+    });
+}
+
+/// The view of the products: the roles of the rows (`tp_block`) and then their formulas, with a score when the products are ranked. A unit-resolution table
+/// is never ranked: a formula needs the exact mass.
+fn products_of(
+    (inp, hypo, meta): (&Inputs, &HypoRun, &Value),
+    (minutes, roles, parent): (&[f64], Option<&TpRoles>, Option<(f64, f64)>),
+    seen: &RowMeasures,
+    (aligned, signs, ranking): (&Aligned, &[Signs], Option<&Ranking>),
+) -> Result<TpBlock> {
+    let unit = is_unit(meta);
+    let rules = hypo.rules()?;
+    let mut tp = time("proofs: tp view", || {
+        tp_block(
+            inp,
+            minutes,
+            roles,
+            &hypo.registry.hyps,
+            parent,
+            (
+                seen.parent.as_ref().map(|p| &p.mz[..]),
+                Some(&seen.infusion[..]).filter(|i| !i.is_empty()),
+            ),
+            rules.as_ref(),
+            unit,
+            signs,
+        )
+    });
+    match (ranking, parent) {
+        (Some(k), Some((mz, _))) if !unit => {
+            time("proofs: ranking", || {
+                rank(&mut tp, hypo, (mz, k), aligned, seen)
+            });
+        }
+        _ => add_candidates(&mut tp, hypo, unit, aligned, &seen.spectra),
+    }
+    Ok(tp)
+}
+
 /// The areas of the parent along the treated files (ones when the parent is not in the table).
 fn parent_series(
     aligned: &mzlab_feat::table::Aligned,
@@ -230,7 +312,8 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
         parent: parent_kinetics(&forms, &times, &y, None),
         pseudo: mzlab_feat::trace::FLOOR * 3.0,
     };
-    let (facts, fragments, spectra, infusion) = measured_or_none(
+    let ranking = src.as_ref().and_then(|s| s.ranking);
+    let seen = measured_or_none(
         &aligned,
         hypo,
         (parent, &t0),
@@ -242,7 +325,7 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     let inp = Inputs {
         table: &points,
         aligned: &aligned,
-        facts: &facts,
+        facts: &seen.facts,
         arcs: &[],
         registry: &hypo.registry,
         libs: &[],
@@ -254,25 +337,13 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
         }),
         parent,
     };
-    let rules = hypo.rules()?;
     let (mut ids, signs) = identities_and_signs(&inp, budget, parent.is_some());
-    let mut tp = time("proofs: tp view", || {
-        tp_block(
-            &inp,
-            minutes,
-            roles,
-            &hypo.registry.hyps,
-            parent,
-            (
-                fragments.as_deref(),
-                Some(&infusion[..]).filter(|i| !i.is_empty()),
-            ),
-            rules.as_ref(),
-            is_unit(&meta),
-            &signs,
-        )
-    });
-    add_candidates(&mut tp, hypo, is_unit(&meta), &aligned, &spectra);
+    let tp = products_of(
+        (&inp, hypo, &meta),
+        (minutes, roles, parent),
+        &seen,
+        (&aligned, &signs, ranking),
+    )?;
     let held = aligned.heap_bytes() + tp.heap_bytes();
     if !budget.in_memory(held + aligned.len() * IDENTITY_BYTES) {
         ids = None;

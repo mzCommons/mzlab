@@ -234,7 +234,7 @@ fn level_part(level: Option<&str>) -> f64 {
 }
 
 /// `id -> level` of an `annot/1` text.
-fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
+pub(crate) fn levels_of(b: &[u8]) -> Result<Vec<(String, String)>> {
     let bad = |d: &str| Error::new("err.compare.input").with("detail", format!("levels: {d}"));
     let v = parse(b).map_err(|e| bad(&e.to_string()))?;
     if v.get("format").and_then(Value::str) != Some("annot/1") {

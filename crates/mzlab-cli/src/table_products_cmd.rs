@@ -43,7 +43,10 @@ fn proposed_of(table: &[u8]) -> Result<String> {
     Ok(to_json(&propose(&files)))
 }
 
-fn answer(table: &std::path::Path, samples: Option<&std::path::Path>) -> Result<(String, bool)> {
+pub(crate) fn answer(
+    table: &std::path::Path,
+    samples: Option<&std::path::Path>,
+) -> Result<(String, bool)> {
     let table = read(table)?;
     let (samples, proposed) = match samples {
         Some(_) => samples_of(samples, &table)?,

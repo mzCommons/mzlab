@@ -175,6 +175,7 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));
     }
+    head.extend((!c.table.tp.is_empty()).then(|| "tp_status".to_string()));
     if let Some(m) = mobility(c) {
         head.extend(m.head());
     }
@@ -291,6 +292,11 @@ fn csv_rows(
                     write_sig8(&mut out, v);
                 }
             }
+        }
+        // the table of `tp.link`: what the row is; a table without products keeps its old bytes
+        if let Some(&s) = t.tp.status.get(r) {
+            out.push(',');
+            out.push_str(crate::tp_block::status_word(s));
         }
         write_last(&mut out, c, t.id(r));
         out.push('\n');

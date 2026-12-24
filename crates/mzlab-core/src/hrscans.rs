@@ -56,7 +56,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw("{\"n\":").int(p.n as i64).raw(",\"scans\":[");
         for (k, r) in p.rows.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" }).raw("{\"i\":").int(r.j as i64).raw(",\"sid\":").int(r.sid);
-            o.raw(",\"rt\":").num(round(r.rt, 4)).raw(",\"mode\":\"centroid\",\"mz\":").rounded(&r.mz, p.nd).raw(",\"y\":").rounded(&r.y, 1).raw("}");
+            o.raw(",\"rt\":").num(round(r.rt, 4)).raw(",\"mode\":\"centroid\",\"mz\":").rounded(&r.mz, p.nd).raw(",\"y\":").levels(&r.y).raw("}");
         }
         o.raw("]}");
         Ok(Some(o.0))
@@ -151,12 +151,12 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64);
         match &picked {
             Some(p) => o.raw(",").raw(p),
-            None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1),
+            None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").levels(&y),
         };
         // `profile=1`: the points the reader keeps apart from the peaks above (the profile of a Thermo scan whose peaks are the maker's centroids)
         let apart = if q.get("profile") == Some("1") && !s.profile { mzml.profile_points(s)? } else { None };
         if let Some((pm, py)) = apart {
-            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").rounded(&py, 1);
+            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").levels(&py);
         }
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
@@ -364,7 +364,7 @@ fn write_mobility(o: &mut Out, m: &crate::mzml::Mobility, peaks: usize, d: usize
     if let Some(v) = m.values.as_ref().filter(|v| v.len() == n && (asked || m.apart.is_none())) {
         o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
         if let Some((mz, y)) = points {
-            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").rounded(y, 1);
+            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").levels(y);
         }
     }
     if let Some((v, u)) = m.scan {

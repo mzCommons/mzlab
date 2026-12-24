@@ -177,7 +177,8 @@ fn unknown_names_are_selector_errors_and_sizes_stay_small() {
     let n = out(&["commands", "--json"]).len();
     assert!(n < 40_000, "commands --json is {n} bytes");
     let n = out(&["flow", "steps", "--compact"]).len();
-    assert!(n < 20_500, "flow steps --compact is {n} bytes");
+    // 20_600 since the parameter `min_score` of `tp.link@2`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
+    assert!(n < 20_600, "flow steps --compact is {n} bytes");
     let steps = json(&out(&["flow", "steps", "--compact"]));
     assert_eq!(steps["schema"], "steps-compact/1");
     assert_eq!(

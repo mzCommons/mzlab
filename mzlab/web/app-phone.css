@@ -122,7 +122,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review>h2{flex:1 0 auto;max-width:100%;margin:0}
 /* a title takes the focus for screen readers; it is not a control */
 #flow-review h2[tabindex="-1"]{outline:0}
-#flow-review>:is(.fp-bar,.flow-actions,button){flex:0 0 auto;max-width:100%}
+#flow-review>:is(.fp-bar,.flow-actions,button,span){flex:0 0 auto;max-width:100%}
 #flow-review>:is(.fp-bar,.flow-actions,button),#flow-review>:is(.fp-bar,.flow-actions) button{margin:0}
 #flow-review>.flow-actions{display:flex;gap:.5rem}
 #flow-review .fl-form{display:grid;grid-template-columns:minmax(8rem,max-content) minmax(0,1fr);gap:.3rem .75rem;align-items:center}
@@ -154,7 +154,10 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-molecule p{margin:.4rem 0}
 #flow-review .flow-molecule label:not(.flow-check){padding:0;font-size:.875rem;font-weight:600}
 #flow-review .flow-molecule select{display:block;margin-top:10px;min-height:34px;font-weight:400}
-@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check{min-height:44px}}
+#flow-review .flow-profile{border:0;margin:.6rem 0 0;padding:0}
+#flow-review .flow-profile legend{padding:0;font-size:.875rem;font-weight:600}
+#flow-review .flow-profile>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
+@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check,#flow-review .flow-profile>.flow-check{min-height:44px}}
 #flow-review .flow-mass{display:flex;flex-wrap:wrap;align-items:end;gap:0 .75rem}
 #flow-review .flow-mass input{display:block;width:9rem}
 #flow-review .flow-mass button{margin:0 0 .75rem}

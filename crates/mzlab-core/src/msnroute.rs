@@ -89,7 +89,7 @@ impl<R: ReadAt> Routes<R> {
         o.raw(",\"rt0\":").opt(t0.is_finite().then(|| round(t0, 4))).raw(",\"rt1\":").opt(t1.is_finite().then(|| round(t1, 4)));
         // mean total ion current per scan of a group of scans
         let mean_tic = |ix: &[usize]| if ix.is_empty() { 0.0 } else { ix.iter().map(|&i| scans[i].tic).sum::<f64>() / ix.len() as f64 };
-        o.raw(",\"tic\":").num(round(mean_tic(&a.ms1), 1));
+        o.raw(",\"tic\":").num(crate::smallint::rounded_one(mean_tic(&a.ms1)));
         let mut levels: Vec<u8> = a.nodes.iter().map(|n| n.level).collect();
         crate::sortc::slice_ord(&mut levels);
         levels.dedup();
@@ -105,7 +105,7 @@ impl<R: ReadAt> Routes<R> {
             o.raw(",\"precursor\":").num(m).raw(",\"activation\":").str(&act).raw(",\"ce\":").opt((!ce.is_nan()).then_some(ce));
             let (t0, t1) = span(&mut n.scans.iter().copied());
             o.raw(",\"n\":").int(n.scans.len() as i64).raw(",\"rt0\":").num(round(t0, 4)).raw(",\"rt1\":").num(round(t1, 4));
-            o.raw(",\"tic\":").num(round(mean_tic(&n.scans), 1));
+            o.raw(",\"tic\":").num(crate::smallint::rounded_one(mean_tic(&n.scans)));
             o.raw(",\"blocks\":[");
             for (j, (b0, b1)) in bl.iter().enumerate() {
                 o.raw(if j > 0 { ",[" } else { "[" }).num(round(scans[*b0].rt, 4)).raw(",").num(round(scans[*b1].rt, 4)).raw("]");

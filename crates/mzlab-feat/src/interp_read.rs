@@ -74,3 +74,24 @@ fn change_of(row: &Value) -> String {
     }
     o.0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The structure of a product and its predicted logP reach the products table as they are in the row; a product without a structure has neither.
+    #[test]
+    fn the_structure_and_its_logp_go_to_the_table_with_the_change() {
+        let row = |text: &str| change_of(&parse(text.as_bytes()).unwrap());
+        assert_eq!(
+            row(
+                r#"{"change":{"delta":"+O","smiles":"c1ccccc1O","logp_pred":1.39,"alternatives":[]}}"#
+            ),
+            r#","change":{"delta":"+O","smiles":"c1ccccc1O","logp_pred":1.39}"#
+        );
+        assert_eq!(
+            row(r#"{"change":{"delta":"+O","source":"rule"}}"#),
+            r#","change":{"delta":"+O","source":"rule"}"#
+        );
+    }
+}

@@ -357,6 +357,7 @@
     // The best rows are shown first. The document keeps the order of the table: the proposals and the reports count on it.
     const best = group?.attrib && !group.table ? {} : JSON.parse(await (await engine(F, await bytes(), samples)).attrib({ order: "evidence", ...(annot ? { annot } : {}) }));
     const doc = group?.attrib || inTable(best);
+    const products = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");      // what the table itself says: `proposals` writes on the rows too
     U.rows.proposals(doc, group?.files || []);
     name(doc, plan?.parent);
     let hits = group?.hits || (path ? await F.batch.read(beside).then((/** @type {Uint8Array} */ b) => new TextDecoder().decode(b), () => null) : null);
@@ -364,7 +365,7 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
@@ -396,7 +397,9 @@
   /** The outputs of a group: a button for each table, and the files that only record a step together. @param {any[]} all @param {string} prefix @param {any} F @param {any[]} steps of the plan */
   function outcomes(all, prefix, F, steps) {
     const one = (/** @type {any} */ f, /** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
-    const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
+    // the CSV of the table on the page is the last one: with the products of a molecule the plain table is a file of a step
+    const csvs = steps.filter(s => s.step.startsWith("export.table_csv@")).map(s => s.id + ".csv").filter(n => all.some(f => f.name === n)), plain = csvs.slice(0, -1);
+    const tables = all.filter(f => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name)), rest = all.filter(f => !tables.includes(f)), more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map(f => one(f, I18N.t("flow.start.save") + f.name)));
     /** the main table by its kind, another one by the step that wrote it @param {any} f */
     const title = f => {
@@ -410,7 +413,7 @@
   async function results(host, result, F, plans) {
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-programs.js");
+    await G.TPLAZY.load("flow-button-programs.js", "flow-button-methods.js");
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
     if (result.json) out.append(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)));
@@ -445,12 +448,16 @@
       outputs += (group?.files || []).length + (group?.record ? 1 : 0);
       out.append(saver(F, g, group, prefix));
       out.append(...outcomes(group?.files || [], prefix, F, plans.find(p => p.id === g.group)?.plan.steps || []));
+      // a table of another program had no run here
+      const saves = node("div");
+      out.append(saves);
+      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + "flow-" + g.group + "-methods.xlsx" }));
       if (!g.table) continue;
       try {
         const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
-        if (!group?.origin) U.programs.mztab(out, F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
+        if (!group?.origin) U.programs.mztab(saves, F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) });
         U.reportPicker(host, { doc, group, samples, prefix, batch: result.json, F, digits: group?.unit || UNIT.includes(g.preset) ? 1 : 4, saved: () => packed(F, g, group) });
       } catch (error) { host.append(node("p", I18N.t("flow.start.cannot.read.attribution") + String(error))); }
     }

@@ -82,6 +82,10 @@ pub mod flow_pfas;
 mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
+pub mod flow_scheme;
+mod flow_scheme_react;
+mod flow_scheme_svg;
+mod flow_scheme_tree;
 #[cfg(feature = "attributio")]
 pub mod flow_hazard;
 #[cfg(feature = "attributio")]
@@ -134,8 +138,7 @@ pub mod nature;
 pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
-#[cfg(any(feature = "legacy", feature = "interp"))]
-mod product_names;
+pub mod product_names;
 pub mod nominal_hint;
 pub mod nearest;
 pub mod norm;
@@ -186,6 +189,7 @@ pub mod series;
 pub mod series_parent;
 mod slab_cuts;
 mod slab_route;
+pub mod signals;
 pub mod slabs;
 pub mod kin_series;
 pub mod slots;

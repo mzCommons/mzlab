@@ -175,7 +175,7 @@ fn answer(mz: f64, tol: &TolUsed, t: &Trace, ms2: &Ms2) -> ScanOut {
         .raw(",\"apex_rt\":")
         .opt(apex.map(|a| round(a.0, 4)))
         .raw(",\"apex_intensity\":")
-        .opt(apex.map(|a| round(a.1, 1)))
+        .opt(apex.map(|a| crate::smallint::rounded_one(a.1)))
         .raw(",\"n_scans_above\":")
         .int(above as i64)
         .raw(",\"n_ms1_scans\":")

@@ -218,3 +218,7 @@ required-features = ["interp"]
 [[test]]
 name = "pillars"
 required-features = ["interp"]
+
+[[test]]
+name = "scheme"
+required-features = ["interp"]

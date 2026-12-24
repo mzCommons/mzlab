@@ -96,11 +96,12 @@ function renderMethods(){const el=$("#mlist");
 // why a sample of a pair has nothing (or little) to show: name -> "empty" | "inferred" (its text is the tooltip of the experiment cell)
 const WHY=/** @type {Map<string, string>} */ (new Map()),whyText=(/** @type {string} */ n)=>{const w=WHY.get(n);return w?I18N.t(w==="empty"?"warn.wiff.emptySample":"warn.wiff.inferredSample"):""};
 const EXPN=/** @type {Record<string, string>} */ ({full:"Full Scan",ms2:"MS2 (Product Ion)",mrm:"MRM",infusion:I18N.t("inf.name")}),expn=(/** @type {string} */ k,/** @type {FileRiga | undefined} */ f)=>window.SIMUI&&SIMUI.cell(f,k)||(k==="empty"?I18N.t("load.exp.empty"):EXPN[k]||k),expWhy=(/** @type {FileRiga} */ f,/** @type {string} */ h)=>{const w=whyText(f.name);return w?h.replace(/^<(\w+)/,`<$1 title="${esc(w)}"`)+(WHY.get(f.name)==="empty"?`<div class="muted sm">${esc(w)}</div>`:""):h};
-// Full Scan + MS2 = DDA; polarities and precursor counts are not shown
-const mixedText=(/** @type {{ name: string }[]} */ m)=>{const ns=/** @type {string[]} */ ([]);for(const p of m){const n=p.name==="MS2"&&ns.includes("Full Scan")?"DDA":p.name;if(!ns.includes(n))ns.push(n)}return ns.join(" + ")};
+// Full Scan + MS2 = DDA, or the mode of the engine (DIA, PRM) once the file was open, as in the side list; polarities and precursor counts are not shown
+const MS2_MODE=/** @type {Map<string, string>} */ (new Map()),ms2Word=(/** @type {string} */ n)=>{const g=E.files.find((/** @type {any} */ x)=>!x.gone&&fileBase(x.file)===n&&["dia","prm","dda"].includes(modeOf(x)));if(g)MS2_MODE.set(n,modeOf(g));return I18N.t(`files.mode.${MS2_MODE.get(n)||"dda"}`)};
+const mixedText=(/** @type {{ name: string }[]} */ m,file="")=>{const ns=/** @type {string[]} */ ([]);for(const p of m){const n=p.name==="MS2"&&ns.includes("Full Scan")?ms2Word(file):p.name;if(!ns.includes(n))ns.push(n)}return ns.join(" + ")};
 // the experiment type is a plain menu of the types with the current one selected (the detected one unless the user picked another, remembered per file); the detection reason is the tooltip
 const expSel=(/** @type {FileRiga} */ f,/** @type {string} */ attr,/** @type {string | null | undefined} */ cur,/** @type {string} */ auto,/** @type {string} */ tip)=>`<select ${attr} data-auto="${esc(auto)}" class="sm" aria-label="${I18N.t("load.table.experiment")} ${esc(f.name)}" title="${esc(tip)}">${TIPOF.KINDS.map((/** @type {string} */ k)=>`<option value="${k}" ${k===(cur||auto)?"selected":""}>${expn(k,f)}</option>`).join("")}</select>`;
-const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed))}</b>`:f.kind in GORD?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
+const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed,f.name))}</b>`:f.kind in GORD?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
 const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the types of the files change in place (table, viewer, XIC button) and the table is sorted again
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth
@@ -383,7 +384,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
   const box=$("#up");fail();await filesFreed();
   if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files);if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
-  if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
+  OPENNOW.given(demo||files.map(f=>f.name));if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
   try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
@@ -392,15 +393,18 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
 function hashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];
   return files.map(f=>{const n=f instanceof File&&!f.mzlabNat&&!f.mzlabModulo?hashFree(f.name,taken):null;if(!n)return f;taken.push(n);if(!/\.scan$/i.test(n))rep.notes.push(I18N.t("load.note.hashRenamed",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}
+// A maker's file in the batch: a folder or a pair already grouped into one native sample keeps its mzML name, so its members say what it is
+function makerFile(/** @type {FileCarica} */ f){const lot=/** @type {any} */ (f).mzlabNat||/** @type {any} */ (f).mzlabModulo;
+  return (lot?lot.members.map((/** @type {{ name: string }} */ m)=>m.name):[f.name]).some((/** @type {string} */ n)=>!/\.(mzml|dam|exp|lcm)$/i.test(n))}
 async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | undefined} */ into,/** @type {unknown} */ box,/** @type {AbortSignal} */ signal){
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},methods:[],notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
   files=await zipToFiles(files,rep);
   files=hashRename(clashRename(files,rep),rep);
-  if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
+  if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
-  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
+  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
     // a converted file: its index is the last phase of the bar of the conversion
@@ -440,13 +444,13 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const dedupeNotice=()=>{if(rep.unopen.length){const h=groupHash(/** @type {FileCarica[]} */ (rep.unopen.map(x=>rejected.find(f=>f.name===x.name))));if(groupSeen(h)){rep.unopen=[];rep.other=[]}else groupMark(h)}};
   // a batch of up to 50 files is pipelined: each file is read as soon as it is ready (the first sample opens while the next ones convert); a bigger batch asks first (below) and goes as a whole
   const piped=files.filter(f=>!isMethodFile(f.name)).length<=50,runs=/** @type {Promise<void>[]} */ ([]);let chain=/** @type {Promise<void>} */ (Promise.resolve());
-  if(piped&&files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(piped&&files.some(makerFile))await loadScript("m:formati-noti.js");
   const early=piped?(/** @type {FileCarica} */ f,/** @type {any} */ g)=>{if(g)panel=g;if(!keep(f))return;PROGRESSO.begin(f.name,NATIVO.size(f));CONVROWS.add(f.name,"wait",f.mzlabNat?memDesc(f.mzlabNat.members.map(m=>({name:m.name,size:m.blob.size}))):"");CONVROWS.base(f.name,0);
     // browser: the engine's pool of workers queues the reads; desktop: one at a time
     if(window.MZLAB_BROWSER)runs.push(one(f));else chain=chain.then(()=>one(f))}:undefined;
   files=await moduloToMzml(files,box,rep,early,signal);panel=/** @type {FileCarica[] & { panel?: typeof panel }} */ (files).panel||panel;
   if(piped){dedupeNotice();await Promise.all(runs);await chain;FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep);return}
-  if(files.some(f=>!/\.(mzml|dam|exp|lcm)$/i.test(f.name)))await loadScript("m:formati-noti.js");
+  if(files.some(makerFile))await loadScript("m:formati-noti.js");
   files=files.filter(keep);
   dedupeNotice();
   // a folder of more than 50 data files asks once: «Choose» brings them in unticked

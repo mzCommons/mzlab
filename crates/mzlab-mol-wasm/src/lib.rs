@@ -1,7 +1,7 @@
 //! wasm-bindgen bridge of the molecule kit of Draw on the mol/1 record (`mzlab-mol` linked once): `check` gives `check/1`, what is wrong in the
 //! drawing; `substructure` gives `substructure/1` (`substructure_db/1` over a structure list), where a drawn moiety occurs; `cip` gives `cip/1`, its R/S and E/Z; `descriptors` gives `descriptors/1`, its logP, TPSA and formula analysis;
 //! `card_decisions` the `feature-decisions/1` of a feature card with its structure drawn; `sdf` gives the `sdf/1` file (molfile or SDF with data items); `draw` the 2D layout of a spec (`draw/1` scene, molfile or SVG; `draw_png` the PNG file); `structure_task` and `structure_proposals` give the assistant's structure task of one feature card and its checked answer; `open_file` gives `open/1`, the text the editor reads for a structure file (charset, empty CDXML attributes, binary CDX as base64). `parent` gives `parent/1`, the parent card of the Flow; `graph.rs` the labels, the cuts and the groups of a structure. One `.wasm` (`molkit`) for every function on a structure (`docs/agenti/wasm-join.md`);
-//! the CLI (`mol check`, `mol search`, `mol cip`, `mol measure`, `mol export`, `mol draw`, `mol open`, `mol ecosar`) and the app (`feat/grafo`, kinds `check`, `sub`, `cip`, `descriptors`, `sdf`, `draw`, `open`) run the same
+//! the CLI (`mol check`, `mol search`, `mol cip`, `mol measure`, `mol export`, `mol draw`, `mol open`) and the app (`feat/grafo`, kinds `check`, `sub`, `cip`, `descriptors`, `sdf`, `draw`, `open`) run the same
 //! `mzlab_feat::chem` functions. `flow_moiety` is the Flow step `structure.moiety` (`moiety::moiety_text`, the function `flow run` calls).
 //! Errors are JSON `{"error_key", "params"}` strings.
 use mzlab_core::error::Error;
@@ -39,12 +39,6 @@ pub fn check(request: &str) -> std::result::Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn fukui_gate(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::chem::fukui_3d::gate_json(request).map_err(js_err)
-}
-
-/// ECOSAR by file exchange: `{"structures": TABLE}` gives the input list (`ecosar-input/1`), `{"read": CSV, "table"?, "id"?}` the `ecosar/1` predictions; the same bytes as `mzlab-cli mol ecosar --json`.
-#[wasm_bindgen]
-pub fn ecosar(request: &str) -> std::result::Result<String, JsValue> {
-    mzlab_feat::hypo::ecosar_io::ecosar_text(request).map_err(js_err)
 }
 
 /// `substructure/1` of a request `{"query", "targets"}`, or `substructure_db/1` of `{"query", "db"}`: the same bytes as `mzlab-cli mol search --sub`.

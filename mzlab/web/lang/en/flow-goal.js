@@ -2,7 +2,7 @@ I18N.add("en", {
   "flow.goal.title": "What to look for",
   "flow.goal.all": "All signals",
   "flow.goal.one": "Transformation products of one molecule",
-  "flow.goal.placeholder": "Name, formula or m/z",
+  "flow.goal.placeholder": "Name, formula, SMILES or m/z",
   "flow.goal.empty": "Without a molecule, Flow looks for all signals.",
   "flow.goal.mass": "Products are predicted from a formula, and an m/z has none. Choose a molecule from the list, or start: the results open on this m/z.",
   "flow.goal.card": "Proposed products: {n}",

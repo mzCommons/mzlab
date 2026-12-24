@@ -88,6 +88,7 @@
     } finally { running = false; }
   };
 
+  const signals = async (/** @type {string} */ group, /** @type {string[]} */ files, /** @type {number} */ most) => (await call("signals", { group, files, most })).value;
   const cancel = () => { cancelled = true; if (running) call("cancel").catch(() => { /* nothing runs any more */ }); };
   const retry = async (/** @type {any} */ o) => { if (!last) throw oops("err.flow.input.missing", { input: "" }); return start(last, o); };
   const keep = async (/** @type {string} */ path, /** @type {string | null} */ text) => { await call("keep", { path, text }); };
@@ -118,5 +119,5 @@
     return r.text();
   };
 
-  F.batch = { ...web, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
+  F.batch = { ...web, signals, libraryRows, preflight, start, retry, cancel, running: () => running, read, keep, tables };
 })();

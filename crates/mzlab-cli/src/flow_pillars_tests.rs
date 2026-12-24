@@ -28,7 +28,7 @@ const ROWS: [(f64, f64, [f64; 5]); 2] = [
     (333.1591, 4.5, [1e3, 0.0, 3e5, 7e5, 9e5]),
 ];
 
-fn tp_file(with_interp: bool) -> Vec<u8> {
+pub(crate) fn tp_file(with_interp: bool) -> Vec<u8> {
     let mut t = Aligned::with_capacity(NAMES.len(), ROWS.len());
     for (mz, rt, a) in ROWS {
         t.mz.push(mz);
@@ -65,7 +65,7 @@ fn tp_file(with_interp: bool) -> Vec<u8> {
     if !with_interp {
         return bytes;
     }
-    let row = "{\"id\":2,\"change\":{\"delta\":\"+O\",\"neutral_formula\":\"x\",\"ion_formula\":\"C13H25N4O4S\",\"ppm\":0.3,\"source\":\"rule\",\"alternatives\":[]},\"ms2\":{\"scans\":[{}]},\"vs_parent\":{\"ref\":\"dda\",\"cos_mod\":0.62,\"entropy\":0.5,\"equal\":[100.1],\"shifted\":[132.2],\"losses\":[18.0]},\"hidden\":null}";
+    let row = "{\"id\":2,\"change\":{\"delta\":\"+O\",\"neutral_formula\":\"C13H24N4O4S\",\"ion_formula\":\"C13H25N4O4S\",\"ppm\":0.3,\"source\":\"rule\",\"alternatives\":[]},\"ms2\":{\"scans\":[{}]},\"vs_parent\":{\"ref\":\"dda\",\"cos_mod\":0.62,\"entropy\":0.5,\"equal\":[100.1],\"shifted\":[132.2],\"losses\":[18.0]},\"hidden\":null}";
     let meta = "{\"version\":1,\"parent\":{\"ion_formula\":\"C13H25N4O3S\",\"mz\":317.1642}}";
     let mut out = Vec::new();
     append(

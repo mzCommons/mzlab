@@ -234,10 +234,6 @@ fn a_value_that_names_a_file_out_of_the_root_is_refused_whatever_the_flag() {
     );
     for (tool, args) in [
         (
-            "mol_ecosar",
-            format!(r#"{{"args":["in.csv"],"flags":{{"read":"{file}"}}}}"#),
-        ),
-        (
             "table_compare",
             format!(r#"{{"args":["in.csv"],"flags":{{"index":"a,{file}"}}}}"#),
         ),

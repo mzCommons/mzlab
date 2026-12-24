@@ -52,7 +52,7 @@ impl Drop for Ends {
 impl State {
     /// `room {}` answers `{mb, workers}`; `start {files, preset, sets, libraries: [{name, sha256, text}], plans: [{group, plan, texts}], tp?, unreadable}` runs the
     /// batch and answers `flowbatch/1` (`files`: the facts the page keeps; a `text` can be `installed:ID`); `events {since}` the `flowlive/1` events after the first `since`, each `{group, event}`; `cancel {}` starts no other
-    /// job; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8; `keep {path, text}` writes what another program said of
+    /// job; `signals {group, files, most}` the `signals/1` of each file the group has read; `read {path, at}` the bytes of an output from `at`, `PIECE` at most, its size in the first 8; `keep {path, text}` writes what another program said of
     /// a table beside it (`TABLE.hits.json`), or takes it away without a text.
     pub(crate) fn flow_batch(&self, op: &str, p: &Value) -> Result<Answer> {
         match op {
@@ -79,6 +79,7 @@ impl State {
                 }
                 text("{}")
             }
+            "signals" => signals(&self.batch_root(), p),
             "read" => read(&self.batch_root(), p),
             "keep" => keep(&self.batch_root(), p),
             _ => Err(Error::new("err.route.unavailable")),
@@ -326,6 +327,43 @@ fn keep(root: &Path, p: &Value) -> Result<Answer> {
     }
     .map_err(|e| io_error(&e))?;
     text("{}")
+}
+
+/// The strongest signals of `files` in the run of `group`, in that order: what the detection of each wrote, `null` for a file it has not read yet.
+fn signals(root: &Path, p: &Value) -> Result<Answer> {
+    let run = inside(root, &json!({ "path": p["group"] }))?.join("run");
+    let most = p["most"].as_u64().unwrap_or(0) as usize;
+    let mut held = Vec::new();
+    for at in std::fs::read_dir(run).into_iter().flatten().flatten() {
+        let at = at.path();
+        if at.extension().is_none_or(|e| e != "mzfeatf") {
+            continue;
+        }
+        let mut f = std::fs::File::open(&at).map_err(|e| io_error(&e))?;
+        let size = f.metadata().map_err(|e| io_error(&e))?.len();
+        // a file still being written is one not read yet
+        let Ok((meta, _)) = mzlab_feat::store::read_meta_rows_from(&mut f, size) else {
+            continue;
+        };
+        let source = mzlab_feat::store::origin_from_meta(&meta).inputs;
+        held.push((source.into_iter().next().unwrap_or_default().0, f, size));
+    }
+    let mut out = Vec::new();
+    for name in p["files"].as_array().into_iter().flatten() {
+        // the engine can read a maker's file as the mzML made of it: the name of the page, but for the extension (`named`)
+        let name = name.as_str().unwrap_or("");
+        let stem = |n: &str| Path::new(n).file_stem().map(|s| s.to_os_string());
+        let k = held.iter().position(|h| h.0 == name);
+        let k = k.or_else(|| held.iter().position(|h| stem(&h.0) == stem(name)));
+        out.push(match k {
+            Some(k) => {
+                let (_, f, size) = &mut held[k];
+                mzlab_feat::signals::signals_json(f, *size, most)?
+            }
+            None => "null".into(),
+        });
+    }
+    text(format!("[{}]", out.join(",")))
 }
 
 /// A piece of the output `path` of the last batch: the size of the file (8 bytes, little endian) and the bytes from `at`.

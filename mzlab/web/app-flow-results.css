@@ -1,3 +1,11 @@
+/* the parameters of a run: long, so it scrolls in its box under its header; each step is a line of its own */
+#flow-review .flow-methods{max-height:28rem;overflow:auto;margin-top:.25rem}
+#flow-review .flow-methods th{white-space:nowrap}
+#flow-review .flow-methods thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+#flow-review .flow-methods tbody th{padding-top:.9rem}
+#flow-review .flow-methods td{padding-block:.15rem;vertical-align:top;overflow-wrap:break-word}
+#flow-review .flow-methods td:first-child{min-width:7rem}
+#flow-review .flow-methods td>small{display:block;margin-inline-start:0}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:var(--warn-ink,#b45309);container-type:inline-size}
@@ -90,6 +98,10 @@
 .flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
 /* no count from the step: only its strip moves */
 .flow-wait .uncounted b{width:30%;animation:flowstrip 1.6s ease-in-out infinite}
+.flow-signals{position:relative;margin:1rem 0;padding:.5rem 0 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:calc(13px*var(--tz,1))}
+.flow-signals figcaption{padding:0 .75rem .25rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.flow-signals canvas{display:block;width:100%;touch-action:pan-y}
+.flow-signals output{position:absolute;pointer-events:none;padding:.25rem .5rem;background:var(--ink);color:var(--panel);border-radius:6px;font-variant-numeric:tabular-nums;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 @keyframes flowstrip{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 @media(prefers-reduced-motion:no-preference){#flow-running progress::-webkit-progress-value{transition:inline-size .3s linear}.flow-wait .flow-steps b{transition:transform .3s linear}}
 @media(prefers-reduced-motion:reduce){.flow-wait .uncounted b{animation:none;width:100%;opacity:.4}}

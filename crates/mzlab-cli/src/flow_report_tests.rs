@@ -177,10 +177,20 @@ fn the_sheet_of_a_run_folder_is_the_workbook_of_the_engine() {
     assert!(o.stdout.is_empty());
     let registry = mzlab_core::step::json::registry_json(&crate::flow::steps());
     let reg = Some(registry.as_bytes());
-    let want = mzlab_feat::methods::sheets::methods_workbook(text.as_bytes(), None, reg).unwrap();
+    let want =
+        mzlab_feat::methods::sheets::methods_workbook(text.as_bytes(), None, reg, None).unwrap();
     assert_eq!(std::fs::read(&book).unwrap(), want);
+    // the same sheets as JSON, on stdout
+    let o = run(&["flow", "report", w, "--tables"]);
+    let want =
+        mzlab_feat::methods::sheets::methods_tables(text.as_bytes(), None, reg, None).unwrap();
+    assert_eq!(
+        (o.code, String::from_utf8(o.stdout).unwrap()),
+        (0, want + "\n")
+    );
     // the record of a real run names steps of this registry, so every parameter row knows where its value comes from
-    let sheets = mzlab_feat::methods::sheets::methods_sheets(text.as_bytes(), None, reg).unwrap();
+    let sheets =
+        mzlab_feat::methods::sheets::methods_sheets(text.as_bytes(), None, reg, None).unwrap();
     let sources: Vec<String> = sheets[0]
         .rows
         .iter()
@@ -205,8 +215,25 @@ fn the_sheet_of_a_run_folder_is_the_workbook_of_the_engine() {
         &["flow", "report", w, "--sheet", b, "--out", b],
         &["flow", "report", w, "--samples", b],
         &["flow", "report", w, "--sheet"],
+        &["flow", "report", w, "--sheet", b, "--tables"],
+        &["flow", "report", w, "--tables", "--inputs"],
     ] {
         assert_eq!(run(a).code, 2, "{a:?}");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The table that carries the products is the one of the step `tp.link`: the workbook finds it by the instance of that step, and a run without
+/// it has no product sheet at all.
+#[test]
+fn the_products_of_the_workbook_come_from_the_table_of_the_link_step() {
+    let with = r#"{"schema":"run-report/2","steps":[
+      {"instance":"det","step":"features.detect@3"},{"instance":"lnk","step":"tp.link@2"},{"instance":"pil","step":"tp.pillars@1"}]}"#;
+    assert_eq!(crate::flow_report::linked(with).as_deref(), Some("lnk"));
+    let without =
+        r#"{"schema":"run-report/2","steps":[{"instance":"det","step":"features.detect@3"}]}"#;
+    assert_eq!(crate::flow_report::linked(without), None);
+    // a record that is not a run report at all, and one whose steps are not an array: no table, no sheet, no error
+    assert_eq!(crate::flow_report::linked("{}"), None);
+    assert_eq!(crate::flow_report::linked("not json"), None);
 }

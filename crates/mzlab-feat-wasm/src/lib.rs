@@ -86,6 +86,10 @@ pub mod run_pillars;
 #[cfg(feature = "flow_tab")]
 pub mod run_trend;
 #[cfg(feature = "flow_tab")]
+pub mod run_scheme;
+#[cfg(feature = "flow_tab")]
+pub mod run_methods;
+#[cfg(feature = "flow_tab")]
 pub mod run_package;
 #[cfg(feature = "flow_tab")]
 pub mod run_quant;
@@ -454,10 +458,7 @@ pub fn build_evidence_to(
             open_one(mzidx_read.as_ref().expect("read"), k, size)
         };
         let src = match (files.as_mut(), mzidx_read.is_some() && !sizes.is_empty()) {
-            (Some(stored), true) => Some(run::RowSources {
-                stored,
-                open: &mut open,
-            }),
+            (Some(stored), true) => Some(run::RowSources { stored, open: &mut open, ranking: None }),
             _ => None,
         };
         run::evidence_sources_to(

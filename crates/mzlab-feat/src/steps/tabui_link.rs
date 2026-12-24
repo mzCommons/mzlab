@@ -59,14 +59,24 @@ pub(super) fn link() -> Step {
                 .unit("ppm")
                 .doc("Tolerance of the modification (neutral formula change) and of the comparison of the fragments with the parent")
                 .advanced(),
+            Param::number("min_score", "Lowest score of a product")
+                .doc("Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine")
+                .tip("Rows from this score up are products; empty uses the value of the engine."),
         ],
         algorithms: vec![pooled_ms2(), isomer_traces()],
         default_algorithm: Some("pooled_ms2"),
-        references: vec![Reference {
-            doi: "10.1186/s13321-020-00477-w",
-            citation_key: "helmus2021patroon",
-            note: "components linking a parent and its products by MS2 similarity",
-        }],
+        references: vec![
+            Reference {
+                doi: "10.1186/s13321-020-00477-w",
+                citation_key: "helmus2021patroon",
+                note: "components linking a parent and its products by MS2 similarity",
+            },
+            Reference {
+                doi: "10.1021/ci990307l",
+                citation_key: "wildman1999prediction",
+                note: "Crippen logP of the structure of an imported product (logp_pred)",
+            },
+        ],
         ..tabui_step(
             "tp.link",
             "Link MS2 of products",

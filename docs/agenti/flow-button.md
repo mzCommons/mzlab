@@ -24,11 +24,16 @@ panel below. A card says what its step will do and, after the run, what it found
 An edit becomes a `--set` line (`INSTANCE.NAME=VALUE`), so the engine makes and checks the plan again; a value that a line cannot hold needs the canvas.
 Before the run the plan has only automatic values and these lines: Reset drops the lines.
 **One plan with the canvas** (`flow-button-canvas.js`, `U.canvas.link`, #6798). Advanced puts the plan of the group on the canvas (`F.current`: plan, `samplesJson`, `parents`; Undo there gives back the earlier plan); `#flow-group` in the header picks the group when there are more.
+The plan of the page can come after Advanced is open (large files, a slow computer): it goes on a canvas nobody used yet; one edited or run there (`S.ran`) stays. A plan file opened while the files are read waits in `QTOOLS.guidedPlan` again when the settings close before taking it.
 Back to Flow compares it with what was put there. Changed values that lines can hold become `--set` lines. Anything else (steps, wiring, inputs, sample list) makes `{ plan, texts }` for that group, sent as `plans` of the batch request: the engine runs it as it is (`flow batch --plan`, [batch](flow-batch.md)) and the page never builds it again.
 The page finds the group of a custom plan by its raw files, not by its id, because the ids follow the files checked. Two groups have the same files when these hold both polarities: then the polarity the plan writes tells them apart (`sameSide` of `flow-web-batch.js`). `flowbatch/1` marks the group with `own_plan`. Its forms are hidden, its cards say Custom plan, and Use the automatic plan or Reset drops it.
-Start keeps the choices of the visit in memory (`keep` and `recall` of `flow-button-dialog.js`): the next visit with the same file names starts from them. A page reload forgets them.
+The end of the settings, by Start or by a change of files, keeps their choices in memory (`keep` and `recall` of `flow-button-dialog.js`): the next settings that share a file start from them. A page reload forgets them.
+While files are opening (`refresh()` of `flowGuide`) the first settings wait for all of them, with a count and a button to go on with the ready ones. Open settings are not touched; the title row says how many files Start leaves out (`guide.more`). When all are open the settings are made once more.
 
 The two rules of Align (`flow-button-rows.js`, `U.rows`) are the lines `flt.blank_ratio` and `flt.qc_cv_max` of `sets` (`flow/auto_rows.rs`): off with the reason when no group has the files, and the note of the engine beside them when one group cannot use a rule. The table of the results comes from `gap` or `tp.link`, which keep every row: the page hides the ones that `flt.json` does not list. Test: `e2e_flow_align_rows.py`.
+
+With a molecule (#7801) `tp.link` adds rows and numbers all of them again, so nothing made on `gap` fits its table. The CSV of the page is `tpc`, made on `tpl.tp`, with the column `tp_status`; with a rule of Align it reads `tpv`, the same rule on that table, and the page hides the rows by `tpv.json`.
+`csv` stays for a run whose `tp.link` stops. `batch.json` names the last CSV that was written.
 
 **A saved plan** (`#flow-open` with a `.json`): `tpmine-loader.js` puts the file in `QTOOLS.guidedPlan` and sends `flowplan`; `planFile` of the link takes it, also when it was opened before its files. A group that reads one of its files gets the difference as `--set` lines, or runs it as its own plan. For other files `borrow` takes only the parameters of the steps with the same id and version, never the polarity, and the page names the steps left out.
 
@@ -37,7 +42,7 @@ All are on by default. In the request an installed library has the text `install
 
 **What to look for** (`flow-button-tp.js`, `U.molecule`) is the first question of the settings: all signals, or the transformation products of one molecule. The box takes a name, a formula or the m/z of an ion.
 An m/z has no formula, so it predicts nothing: the list offers the molecules whose ion fits it (0.5 Da at unit resolution, else 10 ppm), and without a pick the results open on the search of that m/z.
-The example files propose their own molecule (`EXAMPLES`). The answer of the user stays when files are added or removed (`answered`), until Reset or a reload.
+The example files propose their own molecule (`EXAMPLES`). The set of reactions (Reactions: photocatalysis, the default, or metabolism) is `profile` of the `tp` option; the default is not sent. The page lists the sets of `regole_tp_3.json` that are not frozen (`PROFILES`; `tests/test_flow_tp_profiles.py` keeps the list equal to the file). The answer of the user stays when files are added or removed (`answered`), until Reset or a reload.
 
 The molecule is the `tp` of the batch request. The page sends the text and the records of the archive that have exactly this name, as
 `flow batch --tp` does. The engine says how it read them (`tp.state`) and what each group does (`tp.status`). The text waits for Enter, Tab or a pick. A change of molecule drops the `--set` lines of the TP steps.
@@ -47,6 +52,8 @@ A run on a molecule opens on its products, the parent first; the other signals a
 
 A result can also come from a file or from the last batch (`T.guidedOpen`, [package](flow-package.md)): the head of the page has the two buttons, and `load` of `flowGuide` ends the open visit first. During a run they are off.
 The results of SIRIUS and GNPS2 come in through Identify (`flow-button-programs.js`, [package](flow-package.md)).
+
+Export shows the parameters of the finished run as a table and saves its methods as a workbook (`flow-button-methods.js`, [methods](methods-sheet.md)). `whenOpen(id, job)` of the row of steps runs a job the first time a panel opens.
 
 An edit invalidates the previous preview. Only a successful current preflight enables Start.
 

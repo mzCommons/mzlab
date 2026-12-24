@@ -19,7 +19,7 @@ use mzlab_core::json::Out;
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
-use crate::tp_block::{ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED};
+use crate::tp_block::status_word;
 use crate::view::Order;
 use decide::Decisions;
 
@@ -64,17 +64,6 @@ pub(crate) struct Rival {
     pub(crate) score: Option<f64>,
     pub(crate) failed: Vec<String>,
     pub(crate) why: String,
-}
-
-fn tp_word(code: u8) -> &'static str {
-    match code {
-        ST_TP => "tp",
-        ST_CONTROL => "control",
-        ST_ISF => "in-source fragment",
-        ST_UNEXPLAINED => "unexplained",
-        ST_PARENT => "parent",
-        _ => "none",
-    }
 }
 
 fn mean_area(t: &Aligned, r: usize, files: &[usize]) -> Option<f64> {
@@ -241,7 +230,7 @@ impl Views<'_> {
                 .raw(",\"ms2\":");
             ms2_of(t, r, o);
             o.raw(",\"tp\":")
-                .str(t.tp.status.get(r).map_or("none", |&c| tp_word(c)))
+                .str(t.tp.status.get(r).map_or("none", |&c| status_word(c)))
                 .raw(",\"evidence\":")
                 .str(&self.evid[r])
                 .raw("}");

@@ -6,6 +6,8 @@ use super::*;
 pub(super) struct Second {
     pub member: u16,
     pub len: u64,
+    /// Its SHA-1 when the caller has it (`Member::sha1`).
+    pub sha1: Option<String>,
     pub data: Box<dyn ReadAt>,
 }
 
@@ -16,6 +18,7 @@ impl Second {
         Some(Second {
             member: i as u16,
             len: fs.members[i].dim,
+            sha1: fs.members[i].sha1.take(),
             data: std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())),
         })
     }
@@ -80,7 +83,7 @@ pub(super) fn build_index(
                 polarita: d.polarity_of(r),
                 tic: r.tic,
                 base_peak: Some(r.base_mz).filter(|m| *m > 0.0),
-                // a SIM scan says its ions only in its spectrum
+                // a SIM scan says its ions only in its spectrum (`readers::filter_with_ions`)
                 filtro: d.filter_of(r.scan_type, &[]).trim_end().to_string(),
                 precursore: d.target_of(r),
                 position: d.inline.is_none().then_some(Position {
