@@ -76,7 +76,7 @@ try:
             box = pg.locator("#flow-review")
             box.wait_for(timeout=60000)          # with or without the engine: this site can have no .wasm
             box.evaluate("d => { d.dataset.same = '1'; }")
-            pg.click("#flow-page h1"); pg.keyboard.press("Escape")
+            pg.locator("#flow-page").click(position={"x": 3, "y": 3}); pg.keyboard.press("Escape")
             pg.click('#nav button[data-v="data"]'); pg.click("#flow-start")
             assert box.is_visible() and box.get_attribute("data-same") == "1", "a click outside, Escape or a visit to Data must not close it"
             assert box.locator(".cl-x, .dlgx").count() == 0
