@@ -455,19 +455,19 @@ fn the_alignment_reads_the_weak_candidates_the_detection_stored() {
             .unwrap()
             .is_none()
     );
-    let align = |src: &mut Files| {
+    let align = |recipe: &mzlab_feat::recipe::Recipe, src: &mut Files| {
         let mut bytes = Vec::new();
         run::align_to(
             src,
             &MemBudget::mb(1024.0),
-            &recipe,
+            recipe,
             |k| open(&out.join(format!("idx-{}.mzidx", names[k]))),
             &mut bytes,
         )
         .unwrap();
         bytes
     };
-    let plain = align(&mut Files(peaks.clone()));
+    let plain = align(&recipe, &mut Files(peaks.clone()));
 
     // a candidate that the strong peaks do not hold reaches the table; the same bytes under another key are not read
     candidates.mz.push(777.7);
@@ -480,20 +480,41 @@ fn the_alignment_reads_the_weak_candidates_the_detection_stored() {
     let planted = weakfile::to_bytes(&candidates, &key);
     let foreign = weakfile::to_bytes(&candidates, "0123456789abcdef0123456789abcdef");
     std::fs::write(format!("{}.weak", peaks[1].display()), &planted).unwrap();
-    let with = align(&mut Files(peaks.clone()));
+    let with = align(&recipe, &mut Files(peaks.clone()));
     assert_ne!(with, plain, "the stored candidates are read");
     std::fs::write(format!("{}.weak", peaks[1].display()), foreign).unwrap();
     assert_eq!(
-        align(&mut Files(peaks.clone())),
+        align(&recipe, &mut Files(peaks.clone())),
         plain,
         "another key is detected again"
     );
     std::fs::remove_file(format!("{}.weak", peaks[1].display())).unwrap();
     assert_eq!(
-        align(&mut Files(peaks.clone())),
+        align(&recipe, &mut Files(peaks.clone())),
         plain,
         "no stored candidates is detected again"
     );
+
+    // a file whose own levels are not those of the first one: its candidates are stored under its own recipe, and the alignment reads them
+    let mut own = recipe.clone();
+    own.detect.min_height *= 2.0;
+    let mut levels = recipe.clone();
+    levels
+        .screen
+        .set_file_levels(vec![recipe.clone(), own.clone(), recipe.clone()]);
+    let of_the_file = weakfile::to_bytes(&candidates, &own.weak_hash());
+    std::fs::write(format!("{}.weak", peaks[1].display()), of_the_file).unwrap();
+    assert_eq!(
+        align(&recipe, &mut Files(peaks.clone())),
+        plain,
+        "the levels of the first file refuse them"
+    );
+    assert_eq!(
+        align(&levels, &mut Files(peaks.clone())).len(),
+        with.len(),
+        "the levels of the file accept them"
+    );
+    std::fs::remove_file(format!("{}.weak", peaks[1].display())).unwrap();
     assert!(Files(peaks).weak(1).unwrap().is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }

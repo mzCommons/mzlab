@@ -47,3 +47,22 @@ fn rows_already_held_are_not_appended() {
     assert_eq!(strong.mz, vec![100.0, 200.0]);
     assert_eq!(strong.state.len(), 12);
 }
+
+#[test]
+fn the_levels_of_a_series_do_not_depend_on_which_file_is_first() {
+    use mzlab_feat::recipe::Recipe;
+    let of = |h: f64| {
+        let mut r = Recipe::default();
+        (r.detect.min_height, r.rt.min_height) = (h, h);
+        r
+    };
+    for order in [[100.0, 300.0, 900.0], [900.0, 100.0, 300.0]] {
+        let own = order.map(of);
+        let mut r = own[0].clone();
+        r.screen.set_file_levels(own.to_vec());
+        assert_eq!(r.series_rt().min_height, 300.0);
+        for (k, o) in own.iter().enumerate() {
+            assert_eq!(r.of_file(k).weak_hash(), o.weak_hash());
+        }
+    }
+}
