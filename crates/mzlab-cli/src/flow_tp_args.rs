@@ -68,7 +68,7 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     if t.query.is_empty() {
         return Err(Outcome::fail_error(&Error::new("err.cli.usage").with(
             "message",
-            "--tp needs the molecule: name, synonym or formula",
+            "--tp needs the molecule: name, synonym, formula or SMILES",
         )));
     }
     t.candidates = candidates_of(&t.query)?;

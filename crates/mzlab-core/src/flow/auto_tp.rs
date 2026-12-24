@@ -20,7 +20,7 @@ pub struct Candidate {
 /// What the user asks for with the TP option.
 #[derive(Debug, Clone, Default)]
 pub struct TpRequest {
-    /// The name, synonym or formula typed (or the name of the chosen record).
+    /// The name, synonym, formula or SMILES typed (or the name of the chosen record).
     pub query: String,
     /// The catalogue records found for it, in any order.
     pub candidates: Vec<Candidate>,
@@ -35,7 +35,7 @@ pub struct TpRequest {
 /// How the typed molecule was read.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Parent {
-    /// One record: name, formula and structure are known.
+    /// One record: name, formula and structure are known. A typed SMILES is a record without a name.
     Found(Candidate),
     /// A formula only: no structure, so the rules with groups are not used.
     Formula(String),
@@ -72,7 +72,34 @@ fn formula_of(q: &str) -> Option<std::result::Result<String, String>> {
     }
 }
 
-/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a formula.
+/// A typed SMILES as a record without a name: the rules with groups need the structure. A text that is also a formula (`C6Cl6`) is a SMILES only with
+/// something no formula has: a bond, an aromatic atom, or no hydrogen and one element written three times or more. An acronym (`PFOS`, `NNN`) is a name.
+fn drawn(q: &str) -> Option<Candidate> {
+    let t = q.trim();
+    // `.` parts a salt or a mixture: which part is the molecule is not guessed
+    if t.contains('.') || !t.contains(|c: char| c.is_ascii_digit() || "(=#".contains(c)) {
+        return None;
+    }
+    let formula = crate::search_box::smiles::formula_of(t)?;
+    let c: Vec<char> = t.chars().collect();
+    let symbol = |i: usize| {
+        i > 0
+            && c[i - 1].is_ascii_uppercase()
+            && !c.get(i + 1).is_some_and(char::is_ascii_lowercase)
+    };
+    let aromatic = (0..c.len()).any(|i| "bcnops".contains(c[i]) && !symbol(i));
+    let often = |el: char| c.iter().filter(|x| **x == el).count() > 2;
+    let own = t.contains(['=', '#', '@', '/', '\\', '%'])
+        || aromatic
+        || !t.contains('H') && ['C', 'N', 'O', 'F'].into_iter().any(often);
+    (own || formula_of(t).is_none()).then(|| Candidate {
+        formula,
+        smiles: t.to_string(),
+        ..Candidate::default()
+    })
+}
+
+/// Reads the typed text: a record of the catalogue by exact name or synonym first, then a SMILES, then a formula.
 pub fn resolve(req: &TpRequest) -> Parent {
     let q = norm(&req.query);
     let mut hit: Vec<&Candidate> = req
@@ -88,6 +115,9 @@ pub fn resolve(req: &TpRequest) -> Parent {
         [one] => return Parent::Found((*one).clone()),
         [] => {}
         many => return Parent::Ambiguous(many.iter().map(|c| (*c).clone()).collect()),
+    }
+    if let Some(c) = drawn(&req.query) {
+        return Parent::Found(c);
     }
     match formula_of(&req.query) {
         Some(Ok(f)) => Parent::Formula(f),
@@ -489,3 +519,7 @@ pub fn parent_json(p: &Parent, adduct: &str) -> Option<String> {
     o.raw("}\n");
     Some(o.0)
 }
+
+#[cfg(test)]
+#[path = "auto_tp_tests.rs"]
+mod tests;
