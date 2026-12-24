@@ -1,17 +1,4 @@
 {
-  "NEW-FILE-FOLDER": {
-    "branch": "claude/new-file-folder",
-    "checkout": "3672655988cd4e1fbda0d9d15aaf1057",
-    "created": 1798093379,
-    "expires": 1798104179,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_bruker_native.py"
-    ],
-    "seen": 1798093379
-  },
   "TP-FUKUI-SITES": {
     "branch": "claude/tp-fukui-sites-7765",
     "checkout": "e084689f87384178972c700c0806f7ac",
