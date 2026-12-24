@@ -5,7 +5,7 @@
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
   /** The notes of the engine that the box of the molecule already tells, in the words of the page. */
-  const SAID = /^(TP search|unit resolution: tp|no kinetics)/;
+  const SAID = /^(TP search|unit resolution: tp|no kinetics|tp\.link needs a (treated file|file to compare))/;
   /** @param {File} file */
   async function library(file) {
     const bytes = await file.arrayBuffer();
@@ -166,8 +166,8 @@
       const rules = U.rows.switches(sets, () => update()); view.panel("align").append(rules.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
-      const notice = node("div");
-      view.box.prepend(molecule.box, notice);
+      const notice = node("div"), need = U.need();
+      view.box.prepend(molecule.box, need.box, notice);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true });
@@ -195,14 +195,14 @@
             for (let i = 0; i < batch.groups(); i++) plans.push(JSON.parse(batch.group(i)));
           } finally { batch.free(); }
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules]) part.show(preview.doc);
+          for (const part of [list, rules]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
           U.steps.plan(view, preview, plans, sets, libraries.length, molecule.show(preview.doc), mine);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); };
+          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
         } catch (error) {
           if (turn === revision) status.textContent = U.reason(error);
         }

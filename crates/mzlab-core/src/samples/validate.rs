@@ -185,6 +185,18 @@ pub fn per_tp(cs: &[Sample]) -> PerTp {
     p
 }
 
+/// The role no file has and `tp.link` needs (`TpRoles::check` of mzlab-feat): `treated`, `control` (a time zero, a blank or a dark control), or empty.
+pub fn missing_role(list: &[Sample]) -> &'static str {
+    let r = per_tp(list);
+    if r.treated.is_empty() && r.untimed.is_empty() {
+        "treated"
+    } else if r.t0.is_empty() && r.blank.is_empty() && r.dark.is_empty() {
+        "control"
+    } else {
+        ""
+    }
+}
+
 fn ints(j: &mut Out, key: &str, v: &[usize]) {
     j.raw(",\"").raw(key).raw("\":[");
     for (i, x) in v.iter().enumerate() {
