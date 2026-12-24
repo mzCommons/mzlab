@@ -103,7 +103,7 @@ def test_a_bar_inside_a_table_cell_does_not_open_a_column():
 def test_site_links_to_the_documentation():
     url = "https://mzcommons.github.io/mzlab/docs/"
     assert url in (ROOT / "mzlab" / "web" / "help-about.js").read_text(encoding="utf-8")
-    assert url in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
+    assert url not in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8"), "the link is in the (i) popup alone"
     assert "tools/build_manual.py --out site/docs" in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
 
 

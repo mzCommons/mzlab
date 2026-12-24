@@ -398,7 +398,7 @@ impl Outcome {
 
 /// `mzlab-cli <args>`: `args` without the program name.
 pub fn execute(args: &[String]) -> Outcome {
-    let (command, o) = executed(&idx_cache::hoist(args));
+    let (command, o) = executed(&idx_cache::hoist(&argv::after_dashes(args)));
     error_text::with_help(args, contract::finish(args, command, o))
 }
 

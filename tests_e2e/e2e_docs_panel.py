@@ -13,6 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import build_manual
 
 
+def open_docs(page):
+    page.locator("button[data-help=header]").click()
+    page.locator("#helppop a[data-docs]").click()
+
+
 def check(page, home, width, height):
     page.set_viewport_size(dict(width=width, height=height))
     page.goto(home)
@@ -64,11 +69,10 @@ if __name__ == "__main__":
             home = f"http://127.0.0.1:{server.port}/"
             page.route(home + "docs/**", lambda route: route.fulfill(path=Path(dest) / route.request.url.split("/docs/")[1]))
             page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
-            expect(page.locator("#docslink")).to_be_visible()
             expect(page.locator("#docs-panel")).to_have_count(0)
             held = []
             page.route("**/search-data.js*", lambda r: held.append(r))   # no answer yet: the short header does not wait for the search index
-            page.locator("#docslink").click()
+            open_docs(page)
             expect(page.frame_locator("#docs-panel iframe").locator("h1").first).to_be_visible()
             assert page.frame_locator("#docs-panel iframe").locator("html").evaluate("e => e.className") == "framed"
             assert held
@@ -78,11 +82,11 @@ if __name__ == "__main__":
             for size in [(1280, 800), (1440, 900), (820, 1180), (1180, 820)]:
                 check(page, home, *size)
             page.emulate_media(color_scheme="dark")
-            page.locator("#docslink").click()
+            open_docs(page)
             expect(page.frame_locator("#docs-panel iframe").locator("body")).to_have_css("background-color", "rgb(242, 245, 249)")   # a dark computer, a light program
             page.keyboard.press("Escape")
             page.evaluate("document.documentElement.dataset.theme = 'dark'")
-            page.locator("#docslink").click()
+            open_docs(page)
             expect(page.frame_locator("#docs-panel iframe").locator("body")).to_have_css("background-color", "rgb(20, 23, 27)")
             page.keyboard.press("Escape")
             page.evaluate("window.MZLAB_DESKTOP = true")

@@ -158,7 +158,14 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
         if hidden(&name) {
             continue;
         }
-        let Ok(meta) = e.metadata() else { continue };
+        let Ok(mut meta) = e.metadata() else { continue };
+        if meta.is_symlink() {
+            // a linked file or acquisition has the size of what it leads to; a link to another folder is not followed (it may go round)
+            match fs::metadata(e.path()) {
+                Ok(real) if real.is_file() || bundle_of(&name, &e.path()).is_some() => meta = real,
+                _ => continue,
+            }
+        }
         if meta.is_dir() {
             if let Some(b) = bundle_of(&name, &e.path()) {
                 let mut acc = (0, 0, mtime_ms(&meta));
@@ -262,6 +269,10 @@ pub fn run(args: Vec<String>) -> Outcome {
             mzlab_core::error::Error::new("err.session.fileNotFound").with("name", name)
         };
         return Outcome::fail_error(&e).with_hint("pass the folder to list");
+    }
+    // a folder that cannot be read is not an empty one
+    if let Err(e) = fs::read_dir(&dir) {
+        return Outcome::fail_error(&crate::error_text::file_error(dir.display(), &e));
     }
     crate::emit(to_json(&dir, &list(&dir)), &out)
 }
