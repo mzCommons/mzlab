@@ -34,6 +34,25 @@
     ],
     "seen": 1798073800
   },
+  "METHOD-NOTE-ROLE-TIME": {
+    "branch": "claude/method-e2e-dam",
+    "created": 1798076057,
+    "expires": 1798083257,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/ruoli-carica.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e10.py",
+      "tests_e2e/e2e15.py",
+      "tests_e2e/e2e9.py",
+      "tests_e2e/e2e_apri_subito.py",
+      "tools/tipi/manuale.d.ts"
+    ],
+    "seen": 1798076057
+  },
   "RAW-OPEN-WAITS": {
     "branch": "claude/raw-open-waits-1798075632",
     "checkout": "b667b20f157744e29a7fd9f4b9314a94",
