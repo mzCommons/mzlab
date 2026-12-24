@@ -1,5 +1,5 @@
 """Garbage in the typed numbers of the tools (campi.js gate, lib_campi.sweep): the peak parameters dialog, the lab contaminant rows, the ± tolerance of the
-reference lists, the target screening view, the «What is it?» window (precursor, tolerances, thresholds) and the fragmentation graph of an infusion; each field
+reference lists, the «What is it?» window (precursor, tolerances, thresholds) and the fragmentation graph of an infusion; each field
 refuses letters, 1e999, empty, out-of-bound numbers and decimals where a whole number is due with one note and the old value; Enter in a refused field runs
 nothing and a comma decimal is taken."""
 # covers: mzlab/web/msn-elenco.js, mzlab/web/mappa3d.js, mzlab/web/campi.js, mzlab/web/picchi.js, mzlab/web/libreria-corpo.js
@@ -42,12 +42,6 @@ try:
             sweep(pg, "#sb-panel-lists .liste-bar")
             typed(pg, "#lst-tol", "2,5"); assert pg.get_attribute("#lst-tol", "aria-invalid") is None and pg.input_value("#lst-tol") == "2,5"
         step("reference lists: the ± tolerance refuses garbage; «2,5» is taken", lists)
-        def target():
-            # the dormant tab: behind its flag (features.js)
-            pg.evaluate("localStorage.setItem(NOMI.KEY('dev.targetscreening'), '1'); document.querySelectorAll('dialog[open]').forEach(d=>d.close()); BARRA.close(false); LISTE.openTargetScreening({})"); pg.wait_for_selector("#ts-start", timeout=20000)
-            wait_for_js(pg, "document.querySelectorAll('#lst-target-box input[data-num]').length >= 2", 10000)
-            assert sweep(pg, "#lst-target-box") == 2
-        step("target screening: ppm and S/N refuse garbage", target)
         def what_is():
             info = pg.evaluate("""(async()=>{const k=E.files.find(f=>f.kind==='ms2').k, d=await J('api/dda?k='+k), cnt={};d.tgt.forEach(t=>{if(t)cnt[t]=(cnt[t]||0)+1});
               const t=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], i=d.tgt.indexOf(t), s=await J('api/scan?k='+k+'&sid='+d.sid[i]);

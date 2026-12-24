@@ -25,7 +25,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         def open_review():
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(src)); pg.wait_for_selector(rows, timeout=20000)
         step("the CSV opens in the review window", open_review)
         def checked():
@@ -53,7 +53,7 @@ try:
         step("fast navigation draws only the row it stops on", stale)
         def saved():
             pg.click("dialog[open] [data-close]"); pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(src)); pg.wait_for_selector(rows, timeout=20000)
             d = [c[6] for c in cells(pg)]; assert d == ["–", "Uncertain", "Rejected", "–"], d
         step("decisions are saved on this device and come back", saved)
@@ -62,14 +62,14 @@ try:
             out = wd / "export.csv"; dl.value.save_as(str(out)); t = out.read_text()
             assert t.startswith("# mzlab target-review/1") and "T2,Beta" in t and ",uncertain," in t, t
             pg.evaluate("Object.keys(localStorage).filter(k => k.includes('target.review')).forEach(k => localStorage.removeItem(k))"); pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(out)); pg.wait_for_selector(rows, timeout=20000)
             d = [c[6] for c in cells(pg)]; assert d == ["–", "Uncertain", "Rejected", "–"], d
             assert [c[0] for c in cells(pg)] == ["T1", "T2", "T4", "T6"], cells(pg)
         step("the exported table loads back with ids and decisions", roundtrip)
         def fits():
             pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(src)); pg.wait_for_selector(rows, timeout=20000)
             for w, h in ((1280, 800), (1440, 900), (1024, 768), (768, 1024)):     # desktop, tablet landscape and portrait
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg)
@@ -88,7 +88,7 @@ try:
             pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=180000)
             pg.evaluate("E.files.forEach(f => { if (f.label.startsWith('Blank')) f.role = 'blank'; f.vis = true; }); syncBrowse()")
             (wd / "one.csv").write_text("id,name,mz,rt_min\nX1,One,364.4,14.3\nX2,Two,365.4,14.3\n")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(wd / "one.csv")); pg.wait_for_selector(rows, timeout=20000)
             pg.wait_for_function("E.panels.some(p => p.type === 'xic' && p.traces.length === 1)", timeout=30000)
             BL = "(() => { const p = E.panels.find(q => q.type === 'xic'); return p ? JSON.stringify(E.files.filter(f => f.role === 'blank' && !(p.hid || {})['x|' + f.k + '|' + p.traces[0].mz]).map(f => f.label)) : ''; })()"
@@ -109,7 +109,7 @@ try:
             pg.wait_for_function("E.files.some(f => f.label.startsWith('Prod-ms2')) && E.pending.length === 0", timeout=180000)
             pg.evaluate("E.files.forEach(f => { f.vis = true; }); syncBrowse()")
             (wd / "m.csv").write_text("id,name,mz,rt_min\nM1,Prod,229.1,7.07\n")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(wd / "m.csv")); pg.wait_for_selector(rows, timeout=20000)
             pg.wait_for_function("(() => { const p = E.panels.find(q => q.type === 'spec' && q.level === 2); const d = p && p._a && p._a.data && p._a.data[0] && p._a.data[0].d; return !!(d && d.mz && d.mz.length); })()", timeout=60000)
             assert "MS2:" in pg.inner_text("dialog[open] [data-ctx]"), pg.inner_text("dialog[open] [data-ctx]")

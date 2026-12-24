@@ -1,7 +1,7 @@
-"""One filter rule for the lists and tables of the page (rowfilter/1 through mzlab/web/row-filter.js): the points table under the map, the target screening hits and
+"""One filter rule for the lists and tables of the page (rowfilter/1 through mzlab/web/row-filter.js): the points table under the map and
 the neutral losses window take words in any order and conditions on their numeric columns. The instrument log, the MSn list and the reference lists are in
-e2e_registro.py, e2e_hr_msnelenco.py and e2e28.py. Synthetic Orbitrap file and invented hits."""
-# covers: mzlab/web/row-filter.js, mzlab/web/mappa-tabella.js, mzlab/web/liste-target.js, mzlab/web/tables.js
+e2e_registro.py, e2e_hr_msnelenco.py and e2e28.py. Synthetic Orbitrap file."""
+# covers: mzlab/web/row-filter.js, mzlab/web/mappa-tabella.js, mzlab/web/tables.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *
@@ -50,6 +50,13 @@ try:
             wait_for_js(pg, "!window.__th.isConnected"); assert pg.evaluate("document.activeElement === window.__q && window.__q.isConnected && window.__q.selectionStart === 2"), "a redraw took the field away from who is typing"
             pg.fill(Q, ""); wait_for_js(pg, shown + ".split(',').length === 3")
         step("map points table: a condition hides rows and empty groups, stays through a redraw, an empty field shows all", map_table)
+        def failed():
+            pg.evaluate("window.__f0 = window.fetch; window.__asked = 0; window.fetch = (u, o) => String(u).includes('api/read') ? ++window.__asked && Promise.resolve(new Response('{}', { status: 500 })) : window.__f0(u, o); 0")
+            pg.fill(Q, "mz > 400"); wait_for_js(pg, "window.__asked > 0"); frames(pg, 10)
+            assert pg.evaluate(shown + ".split(',').length") == 3, "a failed filter hid the rows"
+            pg.evaluate("window.fetch = window.__f0; 0"); pg.fill(Q, ""); frames(pg, 5)
+            r.errs[:] = [e for e in r.errs if "row filter" not in str(e)]
+        step("a filter that cannot be answered keeps every row", failed)
         def sizes():
             for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg, 20)
@@ -67,25 +74,6 @@ try:
             pg.fill("#refbody #nl-q", "18.0106"); wait_for_js(pg, f"{n} === {every} && document.querySelectorAll('#refbody #nl-list .nlr.hit').length > 0")        # a number lights up, it does not filter
             pg.evaluate("document.querySelector('#refdlg').close(); window.BARRA = window.__bar; 0")
         step("neutral losses window: words and ranges filter, a plain number still lights its losses up", losses)
-        def targets():
-            pg.evaluate("localStorage.setItem(NOMI.KEY('dev.targetscreening'), '1')")
-            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#ts-start", timeout=20000)
-            pg.evaluate("""(async () => { LISTE.ensure(); await LISTE.ready(); const mz0 = LISTE.ensure().pos[0].mz, sp = [];
-              for (let i = 0; i < 60; i++) { const rt = 1 + i * 0.05, g = Math.exp(-Math.pow((rt - 2.5) / 0.15, 2) / 2); sp.push({ level: 1, rt, mz: [mz0, mz0 + 1.003355], intensity: [1e6 * g + 50, 2e5 * g + 40] }); }
-              window.MZLAB_SPECTRA_CACHE = sp; })()""")
-            pg.select_option("#ts-list-sel", "keller"); pg.click("#ts-start")
-            wait_for_js(pg, "document.querySelector('#ts-status').textContent.includes('finished')", 60000)
-            n = "document.querySelectorAll('#ts-tbody tr[data-m-idx]').length"; wait_for_js(pg, n + " > 0"); every = pg.evaluate(n)
-            pg.fill("#ts-filter-txt", "rt > 5"); wait_for_js(pg, n + " === 0")
-            pg.fill("#ts-filter-txt", "rt 2-3"); wait_for_js(pg, n + f" === {every}"); shot(pg, "rowfilter-targets")
-        step("target screening: the hits are filtered by retention time", targets)
-        def failed():
-            pg.evaluate("window.__f0 = window.fetch; window.__asked = 0; window.fetch = (u, o) => String(u).includes('api/read') ? ++window.__asked && Promise.resolve(new Response('{}', { status: 500 })) : window.__f0(u, o); 0")
-            pg.fill("#ts-filter-txt", "rt > 5"); wait_for_js(pg, "window.__asked > 0"); frames(pg, 10)
-            assert pg.locator("#ts-tbody tr[data-m-idx]").count() > 0, "a failed filter hid the rows"
-            pg.evaluate("window.fetch = window.__f0; 0")
-            r.errs[:] = [e for e in r.errs if "row filter" not in str(e)]
-        step("a filter that cannot be answered keeps every row", failed)
 finally:
     r.close()
 for s in steps: print("  ", s)

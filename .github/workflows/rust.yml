@@ -444,9 +444,9 @@ jobs:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
           # one build, then the test binaries four at a time (tools/ci_binari_test.py), one log group per binary
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-target -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow
           # the example with a test of its own: same crates and features, so the same build
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-target -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow --example thermo_scandump
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core -p mzlab-lettori -p mzlab-lib -p mzlab-mol -p mzlab-rawsynth --features mzlab-core/ms2annot,mzlab-core/wiffwrite,mzlab-lib/flow --example thermo_scandump
           # the readers module `aperti` of the page, without its zstd decoder
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-lettori --no-default-features --features aperti --test open_zstd_module
           # every #[test] of the crates of this job is in one of the programs above
@@ -583,7 +583,7 @@ jobs:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
           # every other crate of the workspace (a new crate lands here unless it is added to a list above or to rust-misc-a)
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-target --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
       # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves

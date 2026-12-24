@@ -69,7 +69,7 @@ fn file(truth: &str, mz: f64) -> FileFeatures {
     f
 }
 
-/// The options of the HR target screening (`mzlab-target`).
+/// The options of an HR screening.
 fn opts() -> IsoOpts<'static> {
     IsoOpts {
         r200: 20000.0,

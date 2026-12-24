@@ -81,7 +81,6 @@ def test_web_table_upload_sites_decode_utf16_bom():
         "flow/lazy/flow-import.js",
         "flow/lazy/flow-meta-grid.js",
         "flow/lazy/flow-liste.js",
-        "mzlab/web/liste-target.js",
         "mzlab/web/tabella.js",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")

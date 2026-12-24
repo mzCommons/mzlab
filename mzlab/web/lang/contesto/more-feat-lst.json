@@ -37,7 +37,6 @@
   "fondo.flat.none": "Notice when the trace is too short to look for the window.",
   "ibk.yes": "Description of the background of a segment (legend, Excel, images); {ranges} = time intervals, {stat} = mean/median/line, {clip} = \", negatives set to 0\" or empty.",
   "ibk.and": "Two time intervals of the straight-line background: \"0-1 min and 5-6 min\".",
-  "lst.tgt.row.tip": "{rt} is the retention time of the peak, in minutes.",
   "ibk.chip.title": "The name \"automatic baseline\" is corr.snip.",
   "ibk.chip": "Label next to the chart; {ranges} = intervals, {levels} = level(s) in cps, {stat} = mean/median/line.",
   "ibk.first": "The quoted name is the right-click menu entry (ctx.ibk.line).",
