@@ -64,13 +64,40 @@ fn reports(bytes: &[u8], request: bool) -> Result<String> {
     String::from_utf8(bytes.to_vec()).map_err(|_| Error::new("err.flow.followUp.missing"))
 }
 
-/// What writes the sheets: `methods_workbook` or `methods_tables`, from the run, the sample list and the registry.
-type Sheets<T> = fn(&[u8], Option<&[u8]>, Option<&[u8]>) -> Result<T>;
+/// What writes the sheets: `methods_workbook` or `methods_tables`, from the run, the sample list, the registry and the products of the run.
+type Sheets<T> = fn(&[u8], Option<&[u8]>, Option<&[u8]>, Option<&[u8]>) -> Result<T>;
+
+/// The instance of the first step `tp.link` of the run: the table it left carries the block of the products.
+pub(crate) fn linked(run: &str) -> Option<String> {
+    let doc = parse(run.as_bytes()).ok()?;
+    doc.get("steps")?
+        .arr()
+        .iter()
+        .find_map(|s| {
+            let step = s.get("step").and_then(Value::str)?;
+            let bare = step.split('@').next().unwrap_or(step);
+            (bare == "tp.link").then(|| s.get("instance").and_then(Value::str))?
+        })
+        .map(str::to_string)
+}
+
+/// The products of the run, the same bytes `table products` writes (`tptab/1`), when a step `tp.link` left its table in the folder. A run with
+/// no such step, a table the folder no longer holds or a table whose block is unreadable adds no sheet: the workbook is the methods alone.
+fn products(dir: &Path, run: &str, samples: Option<&Path>) -> Option<Vec<u8>> {
+    let table = dir.join(format!("{}.mzfeat", linked(run)?));
+    match table.is_file() {
+        true => crate::cmd::features::products_answer(&table, samples)
+            .ok()
+            .map(|(text, _)| text.into_bytes()),
+        false => None,
+    }
+}
 
 /// The methods sheets of a run folder: the `run-report/2` of the folder as the sheets of `mzlab_feat::methods::sheets`, with the roles and
 /// times of `samples` when the caller names that file and the defaults of the step registry of this build.
 fn sheet<T>(dir: &Path, samples: Option<&Path>, make: Sheets<T>) -> Result<T> {
     let run = report(dir)?;
+    let products = products(dir, &run, samples);
     let samples = match samples {
         Some(p) => Some(std::fs::read(p).map_err(io(p))?),
         None => None,
@@ -80,6 +107,7 @@ fn sheet<T>(dir: &Path, samples: Option<&Path>, make: Sheets<T>) -> Result<T> {
         run.as_bytes(),
         samples.as_deref(),
         Some(registry.as_bytes()),
+        products.as_deref(),
     )
 }
 

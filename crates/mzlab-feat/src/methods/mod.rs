@@ -2,6 +2,7 @@
 //! its parameters) with the version of the step, and the text starts with the version of mzLab. It states only what was set, never a result. Bytes in, text out: `flow run` (`mzlab-cli`) and
 //! the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same Markdown bytes.
 
+pub mod results;
 pub mod sheets;
 mod templates;
 

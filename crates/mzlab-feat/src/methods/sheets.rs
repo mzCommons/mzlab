@@ -407,6 +407,7 @@ pub fn methods_sheets(
     run: &[u8],
     samples: Option<&[u8]>,
     registry: Option<&[u8]>,
+    products: Option<&[u8]>,
 ) -> Result<Vec<Sheet>> {
     let doc = parse(run)?;
     if doc.get("schema").and_then(Value::str) != Some("run-report/2") {
@@ -414,7 +415,9 @@ pub fn methods_sheets(
     }
     let samples = array(samples, Some("samples"))?;
     let registry = array(registry, None)?;
-    Ok(vec![
+    // the results first: whoever opens the workbook wants the products, and the methods are behind them
+    let mut sheets = super::results::result_sheets(products)?;
+    sheets.extend([
         parameters(&doc, &registry),
         files(&doc, &samples),
         libraries(&doc),
@@ -422,7 +425,8 @@ pub fn methods_sheets(
         step_rows(&doc),
         levels(&doc),
         references(&doc, &registry),
-    ])
+    ]);
+    Ok(sheets)
 }
 
 /// The workbook of `methods_sheets`.
@@ -430,9 +434,10 @@ pub fn methods_workbook(
     run: &[u8],
     samples: Option<&[u8]>,
     registry: Option<&[u8]>,
+    products: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     Ok(mzlab_core::xlsx::workbook(&methods_sheets(
-        run, samples, registry,
+        run, samples, registry, products,
     )?))
 }
 
@@ -441,13 +446,14 @@ pub fn methods_tables(
     run: &[u8],
     samples: Option<&[u8]>,
     registry: Option<&[u8]>,
+    products: Option<&[u8]>,
 ) -> Result<String> {
     let value = |c: Cell| match c {
         Cell::Empty => Value::Null,
         Cell::Num(x) => Value::Num(x),
         Cell::Word(s) | Cell::Text(s) => Value::Str(s),
     };
-    let sheets = methods_sheets(run, samples, registry)?
+    let sheets = methods_sheets(run, samples, registry, products)?
         .into_iter()
         .map(|s| {
             let rows = s

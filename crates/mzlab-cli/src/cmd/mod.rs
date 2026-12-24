@@ -5,7 +5,7 @@ mod campaign;
 mod completions;
 mod db;
 mod docs;
-mod features;
+pub(crate) mod features;
 pub(crate) use features::card_docs_of;
 mod figure;
 mod file;

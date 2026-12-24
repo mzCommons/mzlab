@@ -1,6 +1,6 @@
 //! The score of a product (`tp.link`, parameter `min_score`): how much the best formula of a row that formed looks like a product of the parent. Every row that
-//! passed gates 1 and 2 is read, explained by a rule or not: its formulas are those within the elements of the parent (`candidates::formulas_near`) and those of
-//! the hypotheses on its ion. A row whose best score reaches the threshold is a product (`VIA_FORMULA`), a row below it goes with the unexplained ones, and its
+//! passed gates 1 and 2 is read, explained by a rule or not: its formulas are those within the elements of the parent (`candidates::formulas_near`), those of
+//! the hypotheses on its ion, and those of a product that took a conjugation group (`GROUPS`), which brings elements the parent has not. A row whose best score reaches the threshold is a product (`VIA_FORMULA`), a row below it goes with the unexplained ones, and its
 //! formulas stay on it with every part of the score. A row found by an imported list is the choice of the user: it is scored and never taken out.
 //!
 //! The score is a sum of parts (the logarithm of the odds of a logistic regression, `Scale`): the bonds of the parent to cut to get the heavy atoms of the
@@ -108,7 +108,20 @@ pub struct Rank<'a> {
     pub min_score: f64,
 }
 
+#[path = "score_groups.rs"]
+mod groups;
+
+use groups::{mass_of_counts, minus, plus, GROUPS, REST_DA, REST_SHARE};
+
 type Counts = Vec<(String, i64)>;
+
+/// Where a formula of a row comes from: the elements of the parent, a hypothesis alone, or the elements of the parent plus the group `GROUPS[i]`.
+#[derive(Clone, Copy, PartialEq)]
+enum Via {
+    Envelope,
+    Hypothesis,
+    Group(usize),
+}
 /// Heavy atoms without oxygen, sorted.
 type Skeleton = Vec<(String, i64)>;
 
@@ -229,6 +242,8 @@ struct Ranker<'r, 'a> {
     pieces: Option<Pieces>,
     /// Fragments of the parent, sorted.
     fragments: Vec<f64>,
+    /// `GROUPS` read once: name, what it adds, its mass.
+    groups: Vec<(&'static str, Counts, f64)>,
     scale: Scale,
 }
 
@@ -243,6 +258,14 @@ impl<'r, 'a> Ranker<'r, 'a> {
             limits: limits_of(&parent),
             pieces: (!inp.pieces.is_empty()).then(|| Pieces::of(inp.pieces)),
             scale: scale(!inp.pieces.is_empty(), !fragments.is_empty()),
+            groups: GROUPS
+                .iter()
+                .filter_map(|(name, f)| {
+                    let c = counts_of(&parse_formula(f).ok()?);
+                    let m = mass_of_counts(&c)?;
+                    Some((*name, c, m))
+                })
+                .collect(),
             parent,
             fragments,
             inp,
@@ -266,33 +289,68 @@ impl<'r, 'a> Ranker<'r, 'a> {
         }
     }
 
-    /// The formulas of the row: in the elements of the parent, then those of the hypotheses it does not reach (a conjugate brings its own elements).
-    fn formulas(&self, mz: f64) -> Vec<(Counts, f64, bool)> {
-        let mut out: Vec<(Counts, f64, bool)> =
-            formulas_near(neutral_of(mz, self.inp.polarity), &self.limits, mz)
-                .into_iter()
-                .map(|(c, ppm)| (c, ppm, false))
-                .collect();
-        let known: Vec<String> = out.iter().map(|x| formula_text(&x.0)).collect();
+    /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
+    fn formulas(&self, mz: f64) -> Vec<(Counts, f64, Via)> {
+        let neutral = neutral_of(mz, self.inp.polarity);
+        let mut out: Vec<(Counts, f64, Via)> = formulas_near(neutral, &self.limits, mz)
+            .into_iter()
+            .map(|(c, ppm)| (c, ppm, Via::Envelope))
+            .collect();
+        let mut known: Vec<String> = out.iter().map(|x| formula_text(&x.0)).collect();
         for h in self.inp.hyps {
             let ppm = (mz - h.mz) / h.mz * 1e6;
             let Some(c) = parse_formula(&h.formula).ok().map(|f| counts_of(&f)) else {
                 continue;
             };
             if ppm.abs() <= HYP_PPM && !c.is_empty() && !known.contains(&formula_text(&c)) {
-                out.push((c, ppm, true));
+                known.push(formula_text(&c));
+                out.push((c, ppm, Via::Hypothesis));
             }
         }
+        self.conjugates(neutral, mz, &mut known, &mut out);
         out
     }
 
-    /// The parts of a formula on a row, the share it explains left out. A formula only a hypothesis gives counts as one change of the whole parent.
-    fn parts(&self, c: &Counts, row: &Row, foreign: bool) -> Ranked {
-        let piece = match &self.pieces {
-            _ if foreign => Some((1, 0, 0)),
-            Some(p) => p.nearest(c),
-            None => (skeleton(c) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+    /// The formulas a product that took one group of `GROUPS` can have: the rest of the formula within the elements of the parent, the group put back.
+    fn conjugates(
+        &self,
+        neutral: f64,
+        mz: f64,
+        known: &mut Vec<String>,
+        out: &mut Vec<(Counts, f64, Via)>,
+    ) {
+        let least =
+            REST_DA.max(REST_SHARE * mass_of_counts(&counts_of(&self.parent)).unwrap_or(0.0));
+        for (i, (_, gc, gm)) in self.groups.iter().enumerate() {
+            if neutral - gm < least {
+                continue;
+            }
+            for (c, ppm) in formulas_near(neutral - gm, &self.limits, mz) {
+                let full = plus(&c, gc);
+                let text = formula_text(&full);
+                if !known.contains(&text) {
+                    known.push(text);
+                    out.push((full, ppm, Via::Group(i)));
+                }
+            }
+        }
+    }
+
+    /// The parts of a formula on a row, the share it explains left out. A formula only a hypothesis gives counts as one change of the whole parent; a
+    /// conjugate is compared without its group, and the conjugation itself counts as one more change.
+    fn parts(&self, c: &Counts, row: &Row, via: Via) -> Ranked {
+        let group = match via {
+            Via::Group(i) => self.groups.get(i),
+            _ => None,
         };
+        let rest = group.map(|(_, gc, _)| minus(c, gc));
+        let near = rest.as_ref().unwrap_or(c);
+        let piece = match &self.pieces {
+            _ if via == Via::Hypothesis => Some((1, 0, 0)),
+            Some(p) => p.nearest(near),
+            None => (skeleton(near) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+        }
+        .map(|p| (p.0 + u8::from(group.is_some()), p.1, p.2));
         let expected = isotope_ratios(c).0;
         Ranked {
             score: 0.0,
@@ -303,6 +361,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             losses: row.losses,
             explained: None,
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
+            group: group.map(|(name, _, _)| (*name).to_string()),
         }
     }
 
@@ -321,8 +380,8 @@ impl<'r, 'a> Ranker<'r, 'a> {
         let mut all: Vec<(f64, Counts, f64, Ranked)> = self
             .formulas(row.mz)
             .into_iter()
-            .map(|(c, ppm, foreign)| {
-                let k = self.parts(&c, &row, foreign);
+            .map(|(c, ppm, via)| {
+                let k = self.parts(&c, &row, via);
                 (self.scale.before(&k, ppm), c, ppm, k)
             })
             .collect();
