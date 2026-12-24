@@ -63,7 +63,8 @@ try:
 
         def early():
             page_plan = pg.evaluate("FLOW.current.plan.steps.map(s => s.id)"); assert len(page_plan) > 5, page_plan
-            q = pg.context.new_page(); q.goto(URL); q.wait_for_selector("#drop", state="attached")
+            q = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); q.set_default_timeout(120000); q.goto(URL)   # a browser of its own: a second tab opens the files of the first again
+            q.wait_for_selector("#drop", state="attached")
             q.locator("#flow-start").click(); q.locator("#flow-open-file").set_input_files({"name": "early.json", "mimeType": "application/json", "buffer": pg.evaluate("FLOW.exportText(FLOW.current.plan)").encode()})
             expect(q.locator("#flow-page")).to_contain_text("Open the files for early.json in Data."); q.evaluate("setView('data')"); q.set_input_files("#pick", [str(f) for f in RAW])
             q.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
@@ -157,7 +158,7 @@ try:
             other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
             pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
             expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
-            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution · HRMS-0min.mzML +1", "dda at hr resolution · HRMS-neg.mzML"])
+            pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution, HRMS-0min.mzML +1", "dda at hr resolution, HRMS-neg.mzML"])
             edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
             pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
             back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")

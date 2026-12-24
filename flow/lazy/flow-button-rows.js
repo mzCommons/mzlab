@@ -1,26 +1,32 @@
 // @ts-check
-// The two switches of the Align step: leave out what the blank also shows, keep what repeats in the QC files. Each one is a `--set` line of the row filter
-// (`flt`, flow/auto_rows.rs): the engine applies the rule or says why a group cannot use it. After the run its view (flt.json) names the rows it kept, and
-// the files of the search for products say what each row is.
+// The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: the formulas that fit
+// each signal, the known contaminants, the isotopes of chlorine and bromine with the series. Each one is a `--set` line of the step (`flt`, `frm`, `bkg`, `hal`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
+// filter kept (flt.json), the formulas of a row (frm.json), and what the search for products says of it.
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node } = U;
-  /** the file role a rule needs, how many files, and the value it starts with */
-  const RULES = [
-    { key: "flt.blank_ratio", role: "blank", need: 1, start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none" },
-    { key: "flt.qc_cv_max", role: "qc", need: 3, start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none" },
+  /** The most files with this role that one group has. @param {any} doc @param {string} role */
+  const most = (doc, role) => Math.max(0, ...doc.groups.map((/** @type {any} */ g) => g.files.filter((/** @type {any} */ f) => f.role === role).length));
+  /** A group of accurate-mass files. @param {any} g */
+  const accurate = g => g.preset === "hrms" || g.preset === "dia";
+  /** the line a switch writes, the value it starts with and the files it needs; `step`: off takes every setting of the step away */
+  const ALIGN = [
+    { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
+    { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
+  const IDENTIFY = [["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
+    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) }));
   /** The note of the engine on a rule it left out of a group. @param {string} note */
   const skipped = note => /^the (blank|QC) rule is left out/.test(note);
 
-  /** @param {Map<string, string>} sets @param {() => void} changed */
-  function switches(sets, changed) {
+  /** @param {string} title @param {any[]} rules @param {Map<string, string>} sets @param {() => void} changed */
+  function switches(title, rules, sets, changed) {
     const box = node("fieldset"), said = node("div");
     box.className = "flow-rows";
     said.setAttribute("role", "status");
-    box.append(node("legend", I18N.t("flow.rows.title")));
-    const rows = RULES.map(rule => {
+    box.append(node("legend", I18N.t(title)));
+    const rows = rules.map(rule => {
       const line = node("div"), label = node("label"), tick = document.createElement("input"), value = document.createElement("input"), unit = node("span", I18N.t(rule.unit));
       tick.type = "checkbox";
       value.type = "number";
@@ -36,7 +42,7 @@
       box.append(line);
       const edit = () => {
         value.disabled = !tick.checked;
-        if (!tick.checked) sets.delete(rule.key);
+        if (!tick.checked) for (const k of [...sets.keys()]) { if (rule.step ? k.startsWith(rule.step) : k === rule.key) sets.delete(k); }
         else if (value.valueAsNumber > 0) sets.set(rule.key, String(value.valueAsNumber));
         else return;                      // half written: the last value stays
         changed();
@@ -44,25 +50,48 @@
       tick.onchange = value.onchange = edit;
       return { rule, line, tick, value };
     });
+    // one press for them all; pressed again, none
+    const all = U.button(I18N.t("flow.rows.all"), () => {
+      const on = rows.some(r => !r.tick.disabled && !r.tick.checked);
+      for (const { rule, tick, value } of rows) {
+        if (tick.disabled || tick.checked === on) continue;
+        tick.checked = on;
+        for (const k of [...sets.keys()]) if (k.startsWith(rule.step || rule.key)) sets.delete(k);
+        if (on) sets.set(rule.key, value.value || String(rule.start));
+      }
+      changed();
+    });
+    if (rules.length > 2) box.append(all);
     box.append(said);
     box.oninput = e => e.stopPropagation();      // `edit` asks for the plan, once the value is whole
     return {
       box,
       /** The values of the plan, and which rules these files can have. @param {any} doc flowbatch/1 */
       show(doc) {
-        const most = (/** @type {string} */ role) => Math.max(0, ...doc.groups.map((/** @type {any} */ g) => g.files.filter((/** @type {any} */ f) => f.role === role).length));
         for (const { rule, line, tick, value } of rows) {
-          const set = sets.get(rule.key), able = most(rule.role) >= rule.need;
+          const set = sets.get(rule.key), able = rule.able(doc);
           tick.checked = set != null;
           tick.disabled = !able && set == null;
           value.disabled = set == null;
           if (set != null && document.activeElement !== value) value.value = set;
           line.title = tick.title = able ? "" : I18N.t(rule.why);
         }
+        all.disabled = rows.every(r => r.tick.disabled);
+        all.title = all.disabled ? I18N.t(rules[0].why) : "";
+        all.textContent = I18N.t(!all.disabled && rows.every(r => r.tick.disabled || r.tick.checked) ? "flow.rows.none" : "flow.rows.all");
         said.replaceChildren(...doc.groups.flatMap((/** @type {any} */ g) => (g.notes || []).filter(skipped).map((/** @type {string} */ n) => node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + n))));
       },
     };
   }
+
+  /** The possible formulas of a row, as formula.ms1 wrote them. The search for products numbers the rows again: the m/z and the RT say which is which.
+   * @param {any[]} files of the group @returns {(row: any) => any[]} */
+  function formulas(files) {
+    const list = files.find(f => f.name === "frm.json"), all = list ? JSON.parse(list.text).features : [];
+    return row => all.find((/** @type {any} */ f) => same(f, row))?.result?.candidates || [];
+  }
+  /** The same signal in two files of the run. @param {any} a @param {any} b */
+  const same = (a, b) => Math.abs(a.mz - b.mz) < 2e-5 && Math.abs(a.rt - b.rt) < 2e-3;
 
   /** The rows the filter of a run kept, by ID; null when the run had no filter. The table of the products (tp.link) numbers its rows again: it has a view of its own, and the one of the plain
    * table does not fit it. @param {any[]} files of the group @param {boolean} products the rows are those of the products */
@@ -107,5 +136,9 @@
     doc.parentMissing = dig.parent_ok === false;
     return true;
   }
-  U.rows = { switches, skipped, kept, hidden, proposals };
+  U.rows = {
+    align: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.rows.title", ALIGN, sets, changed),
+    identify: (/** @type {Map<string, string>} */ sets, /** @type {() => void} */ changed) => switches("flow.identify.legend", IDENTIFY, sets, changed),
+    skipped, kept, hidden, same, formulas, proposals, accurate,
+  };
 })();

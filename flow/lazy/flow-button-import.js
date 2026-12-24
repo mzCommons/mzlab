@@ -36,7 +36,7 @@
   function report(host, doc) {
     const lost = (/** @type {boolean} */ kept) => doc.loss.filter((/** @type {any} */ l) => l.kept === kept && l.code !== "polarity").map((/** @type {any} */ l) => ({ line: l.count + " " + l.text, names: l.names }));
     host.replaceChildren(node("p", t("found", { program: PROGRAMS[doc.program] || doc.program, n: doc.features, samples: doc.samples.length })));
-    host.append(list(t("files"), doc.files.map((/** @type {any} */ f) => ({ line: f.name + (f.used ? "" : " · " + t("unused")) }))));
+    host.append(list(t("files"), doc.files.map((/** @type {any} */ f) => ({ line: f.name + (f.used ? "" : ", " + t("unused")) }))));
     for (const [key, items] of [["lost", lost(false)], ["kept", lost(true)]]) if (items.length) host.append(list(t(/** @type {string} */ (key)), /** @type {any[]} */ (items)));
   }
 

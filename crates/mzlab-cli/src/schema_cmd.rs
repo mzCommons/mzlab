@@ -130,6 +130,7 @@ embed!(
     "kinetic-class-1.json",
     "trend-1.json",
     "pillars-1.json",
+    "tp-scheme-1.json",
     "label-1.json",
     "lib-default-1.json",
     "lib-find-1.json",

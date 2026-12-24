@@ -27,7 +27,7 @@
       const mine = row.hits.filter(h => h.program === id), best = mine.find(h => h.source !== "insilico") || mine[0];
       return best && title + ": " + nameOf(best);
     }).filter(Boolean);
-    return said.length ? node("small", said.join(" · ")) : null;
+    return said.length ? node("small", said.join(", ")) : null;
   }
   /** @param {HTMLElement} cell @param {{ hits: any[], classes: any[] }} row */
   function detail(cell, row) {
@@ -36,7 +36,7 @@
     for (const h of row.hits) {
       const item = node("li"), kind = KINDS[h.algorithm] && I18N.t(KINDS[h.algorithm], { d: Number(h.precursor_delta).toFixed(4) });
       const facts = [PROGRAMS[h.program], kind, I18N.t("flow.start.score") + (h.score ?? "—"), h.shared != null && t("shared", { n: h.shared }), h.name && h.formula];
-      item.append(node("strong", nameOf(h)), document.createTextNode(" · " + facts.filter(Boolean).join(" · ")));
+      item.append(node("strong", nameOf(h)), document.createTextNode(": " + facts.filter(Boolean).join(", ")));
       list.append(item);
     }
     if (row.classes.length) list.append(node("li", t("classes") + row.classes.map(c => c.name + (c.probability == null ? "" : " (" + c.probability.toFixed(2) + ")")).join(" › ")));

@@ -82,7 +82,7 @@ try:
         step("a saved result opened again, without its raw files, gives the same table and workbook", reopened)
         def off():
             pg.evaluate("""() => { const box = document.createElement("div"); box.id = "no-record"; document.querySelector("#flow-review").append(box);
-              QTOOLS.guided.methods.mount(box, FLOW, { record: {} }, { label: "", name: "x.xlsx" })(); }""")
+              QTOOLS.guided.methods.mount(box, box, FLOW, { record: {} }, { label: "", name: "x.xlsx" })(); }""")
             save = pg.locator("#no-record button"); expect(save).to_be_disabled(); expect(save).to_have_attribute("title", "This result has no record of its run.")
         step("without the record of the run the button is off and says why", off)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)

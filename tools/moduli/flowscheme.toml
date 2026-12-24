@@ -1,0 +1,10 @@
+uscita = "wasm-feat/flowscheme"
+pacchetto = "mzlab-feat-wasm"
+feature = "flow_scheme"
+senza_default = true
+chiavi = { flowscheme = 53 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 225280
+misura = 214880
+nota = "tp.scheme of the Flow (the transformation scheme of a run as a table and a figure), loaded only by its executor; a module of its own because `table` and `flowpillars`, which share its readers, are near their caps; NEW module: 214,880 B after wasm-opt (local build with tools/build_misura_ci.sh); cap = the measurement x 1.05 (225,624) rounded down to a 4 KiB step (as flowpillars)"

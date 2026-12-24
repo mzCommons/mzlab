@@ -1,0 +1,27 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tp-scheme/1",
+ "title": "tp-scheme/1: the CSV of tp.scheme@1, one line per arc of the transformation scheme",
+ "description": "A CSV (text/csv, comma, no header comment). One line per arc by generation of the product, the main arc of a product first; then one line per product no arc leads to, with only its name, its row and its level. The figure of the same step (SVG) draws the main arcs, or all of them with the parameter arcs = all. Native flow run and the browser (flowscheme .wasm) write the same bytes.",
+ "type": "object",
+ "x-format": "csv",
+ "x-columns": [
+  {"name": "from", "type": "string", "description": "name of the source: `Parent`, or `TP` and the integer m/z, with a letter per isomer in the order of RT; empty for a product no arc leads to"},
+  {"name": "to", "type": "string", "description": "name of the product"},
+  {"name": "from_row", "type": "integer", "description": "row of the source in the feature table"},
+  {"name": "to_row", "type": "integer", "description": "row of the product in the feature table"},
+  {"name": "reaction", "type": "string", "description": "the reactions that give this change of formula, the likeliest first, separated by ` | `; `a + b` is two reactions in a row; empty when no rule gives it"},
+  {"name": "delta_formula", "type": "string", "description": "change of the neutral formula, gains first, with the true minus (U+2212); a text that starts with + has a leading apostrophe, as in every CSV of mzLab"},
+  {"name": "delta_mass", "type": "number", "description": "mass of that change, Da, 5 decimals"},
+  {"name": "delta_mass_observed", "type": "number", "description": "difference of the m/z of the two rows, 5 decimals"},
+  {"name": "delta_rt_min", "type": "number", "description": "RT of the product minus RT of the source, 3 decimals"},
+  {"name": "source", "type": "string", "description": "where the arc comes from: `rule`, `cleavage`, `imported` or `formula` (the change tp.link gave the row), `network` (tp.network), or both, as `rule+network`"},
+  {"name": "rule_origin", "type": "string", "description": "`literature`, `class` or `generic`, of the first reaction; empty when no rule gives the change"},
+  {"name": "generation", "type": "integer", "description": "reactions from the parent to the product along the main arcs"},
+  {"name": "kinetics", "type": "string", "description": "`consistent`, `against` or `n/a`: whether the source peaks no later than the product, from tp.network; empty without it"},
+  {"name": "ms2_equal", "type": "integer", "description": "fragments the product shares with the parent, from tp.network; empty when not compared"},
+  {"name": "ms2_shifted", "type": "integer", "description": "fragments shifted by the change"},
+  {"name": "level", "type": "string", "description": "identification level of the product (annot/1); empty without it"},
+  {"name": "main", "type": "string", "description": "`yes` for the one arc that places the product in the figure, else `no`; empty for a product no arc leads to"}
+ ]
+}
