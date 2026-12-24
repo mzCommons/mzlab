@@ -1,20 +1,4 @@
 {
-  "FLOW-WEAK-FILE-ORDER": {
-    "branch": "claude/flow-weak-file-order",
-    "checkout": "57187a0bd4a24ac5af4f45523afe454b",
-    "created": 1798073652,
-    "expires": 1798088052,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/aligned_ops.rs",
-      "crates/mzlab-feat/src/series.rs",
-      "crates/mzlab-feat/src/steps/table.rs",
-      "crates/mzlab-feat/src/weakfile.rs",
-      "crates/mzlab-feat/tests/weak.rs"
-    ],
-    "seen": 1798073652
-  },
   "TP-TMAX-OVER-HALFLIFE": {
     "branch": "claude/tp-tmax-7763",
     "checkout": "aea969947a694224ad3153d66af2ca69",
