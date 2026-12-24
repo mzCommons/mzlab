@@ -144,3 +144,13 @@ def test_a_table_saved_by_a_spreadsheet_and_our_guarded_names_match_the_files():
     p = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(csv)})))")
     assert [r["filename"] for r in p["rows"]] == ['a, "b" 1.mzML', "-20C.mzML", "'plain'.mzML"]
     assert [(r["type"], r["time"]) for r in p["rows"]] == [("qc", 5), ("sample", 1), ("sample", 2)] and p["warnings"] == []
+
+
+@needs_node
+def test_a_saved_entry_written_twice_is_not_a_lost_role():
+    """A work saved while a file came back holds its entry twice: the notice «saved role not used» is for another content under the name, not for the copy."""
+    one = '{file: "a.mzML", kind: "std", sha256: "aa"}'
+    got = js('const open = [{file: "a.mzML", sha256: "aa"}, {file: "b.mzML", sha256: "bb"}];'
+             f'const m = ctx.matchSavedSamples(open, [{one}, {one}, {{file: "b.mzML", kind: "qc", sha256: "cc"}}]);'
+             'console.log(JSON.stringify([m.pairs.size, m.refused.map(e => e.file)]))')
+    assert got == [1, ["b.mzML"]]

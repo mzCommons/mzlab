@@ -267,7 +267,7 @@ fn align_plain(files: &[&FileFeatures], r: &Recipe) -> Result<Aligned> {
         return join_table(files, r, j);
     }
     match r.mode {
-        Mode::Ion => align_ions(files, &r.align, &r.rt),
+        Mode::Ion => align_ions(files, &r.align, &r.series_rt()),
         Mode::Family => align_families(files, &r.align),
     }
 }
@@ -420,16 +420,16 @@ pub(crate) fn finish<R: ReadAt>(
 ) -> Result<(Aligned, usize)> {
     if r.weak_files > 0 {
         let mut weak = Weak::new(spill);
-        let key = r.weak_hash();
         for k in 0..n {
             let s = strong(k)?;
+            let own = r.of_file(k);
             let stored = match &s.weak {
-                Some(b) => weakfile::from_bytes(b, &key)?,
+                Some(b) => weakfile::from_bytes(b, &own.weak_hash())?,
                 None => None,
             };
             let mut candidates = match stored {
                 Some(c) => c,
-                None => weak_candidates(&mut open(k)?, r)?,
+                None => weak_candidates(&mut open(k)?, &own)?,
             };
             // raw m/z against the corrected m/z of the strong table
             crate::lrscreen_offset::correct(&mut candidates.mz, r.screen.offsets.get(k));
@@ -439,7 +439,7 @@ pub(crate) fn finish<R: ReadAt>(
         let ions = weak.recurring(r, budget)?;
         table.append_unheld(&ions, r.align.ion.ppm, r.fill.rt_tol);
     }
-    let map: RtMap = build(&table, &r.rt);
+    let map: RtMap = build(&table, &r.series_rt());
     let (state, why) = map.evidence();
     crate::lrscreen::choose(r, "rt_map", state, why);
     let map = map.ok().then_some(&map);

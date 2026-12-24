@@ -6,6 +6,7 @@
 mod allions;
 mod audit;
 mod datams;
+mod detector;
 mod doc;
 mod ims;
 pub mod info;
@@ -154,6 +155,10 @@ pub struct AgilentD {
     pub(crate) notes: Vec<String>,
     /// The traces of the LC modules (`module_traces`): pressure, flow, temperatures, wavelengths.
     pub(crate) traces: Vec<crate::mzml::Chromatogram>,
+    /// The UV spectra of a ChemStation run.
+    pub(crate) uv: Option<detector::Uv>,
+    /// The detector files of a ChemStation run that do not read whole.
+    pub(crate) detectors_lost: usize,
     /// What the records are seen to state about their points (`learn`).
     pub(crate) rules: Vec<points_check::Rule>,
 }
@@ -252,6 +257,8 @@ impl AgilentD {
             all_ions: None,
             notes,
             traces: Vec::new(),
+            uv: None,
+            detectors_lost: 0,
             rules: Vec::new(),
         }
     }

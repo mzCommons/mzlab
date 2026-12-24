@@ -70,6 +70,7 @@ fn plan_of(step: &Step, id: &str) -> Plan {
         label: None,
         ins,
         params: defaults(step),
+        user: Vec::new(),
     });
     plan
 }

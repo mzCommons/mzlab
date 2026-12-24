@@ -142,7 +142,7 @@ fn page_table(files: &[(String, Vec<u8>)], own: bool) -> Vec<u8> {
     let mut r = recipe_of(0);
     if own {
         r.screen
-            .set_file_floors((0..files.len()).map(|k| recipe_of(k).fill.floor).collect());
+            .set_file_levels((0..files.len()).map(recipe_of).collect());
         assert!(
             !r.screen.file_floors.is_empty(),
             "the files estimate other floors"

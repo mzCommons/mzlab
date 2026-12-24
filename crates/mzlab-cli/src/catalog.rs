@@ -140,6 +140,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--ppm", "ppm"),
     ("--rt-tol", "window, min"),
     ("--inclusion", "MS2 action"),
+    ("--sheet", "methods workbook"),
     ("--inspection", "inspection/1, or -"),
     ("--answers", "answers"),
     ("--da", "Da"),

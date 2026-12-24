@@ -2,6 +2,7 @@
 // One controller per review surface. The host owns the layout and navigation.
 // Only pass reported properties already linked to this specific reference.
 import { ocl, smilesSvg } from "./mol-svg.js";
+import { logSImpossible } from "./solubility-check.js";
 
 let serial = 0;
 /** @typedef {{key: string, value: string|number, unit?: string, source?: string, conditions?: string}} Property */
@@ -35,7 +36,7 @@ function descriptors(engine, smiles) {
     const finite = (/** @type {number} */ value) => Number.isFinite(value) ? value : null;
     return {
       calculated: { ...calculated, tpsaA2: finite(p.polarSurfaceArea) },
-      estimates: { logP: finite(p.logP), logSMolPerL: finite(p.logS) }
+      estimates: { logP: finite(p.logP), logSMolPerL: finite(p.logS), logSImpossible: logSImpossible(p.logS, p.logP) }
     };
   } catch {
     return { calculated, estimates: null };

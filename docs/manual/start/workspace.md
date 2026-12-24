@@ -39,7 +39,7 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 
 ## Flow
 
-Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. Its results are still being validated, so check them against your own.
+Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. [What is validated](https://github.com/mzCommons/mzlab/blob/main/docs/users/validation.md) says how its feature tables were tested.
 
 1. Open the files in Data and keep the tick on the ones to use.
 2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
