@@ -1,6 +1,7 @@
 {
   "APP-APPIMAGE-ENV": {
     "branch": "claude/app-appimage-env",
+    "checkout": "e84aa306ffc245b1bec9b64f622245ca",
     "created": 1798117318,
     "expires": 1798146118,
     "lease": 28800,
