@@ -304,3 +304,20 @@ fn the_formula_guard_of_our_csv_is_taken_off() {
     assert_eq!(cell(0, "note"), Some("-H2O"));
     assert_eq!(cell(1, "name"), Some("'quoted'"));
 }
+
+/// A note written on two lines in a spreadsheet (Alt+Enter) stays one row, and the lines after it keep their numbers.
+#[test]
+fn a_cell_with_a_line_break_is_one_row() {
+    let v = run("mz,name,note\n100.5,A,\"first\nsecond\"\nx,B,\n");
+    let it = v.get("items").unwrap().arr();
+    assert_eq!(it.len(), 1);
+    assert_eq!(
+        it[0].get("note").and_then(Value::str),
+        Some("first\nsecond")
+    );
+    let e = v.get("errors").unwrap().arr();
+    assert_eq!(
+        (e.len(), e[0].get("line").and_then(Value::f64)),
+        (1, Some(4.0))
+    );
+}

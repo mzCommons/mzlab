@@ -26,8 +26,8 @@ def check(pw, width, height):
             tools = page.frame_locator("#kframe").locator("#tp-bar [data-palette]")
             assert tools.count() == 4
             tools.first.press("Enter")
-            page.locator("#cut-grp").wait_for(state="visible", timeout=5000)
-            assert page.locator("#cut-line").get_attribute("aria-pressed") == "true"
+            wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'", 5000)
+            assert page.locator("#cut-grp").is_hidden(), "nothing to say yet: the panel keeps the molecule"
             page.click("#draw-reactivity")
             wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'false'")
             page.click("#draw-structure")

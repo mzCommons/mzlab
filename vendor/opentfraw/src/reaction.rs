@@ -147,9 +147,9 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 multiple,
                 ..info(rx)
             };
-            // precursors isolated together share the event's one isolation setting
+            // precursors isolated together: each has its own window. The trailer's one width can be the span from the first to the last (Exploris)
             if multiple {
-                out.isolation_width = fin.isolation_width;
+                out.isolation_width = own_width(rx, fin).or(fin.isolation_width);
             } else if valid > 1 {
                 out.isolation_width = own_width(rx, fin);
             }
@@ -433,6 +433,10 @@ mod tests {
 
     #[test]
     fn simultaneous_precursors_are_marked_multiple_and_a_chain_is_not() {
+        let new = FinalReaction {
+            width_in_reaction: true,
+            ..fin(30.0, true)
+        };
         let msx = chain(
             &event(
                 2,
@@ -440,12 +444,14 @@ mod tests {
                 1,
                 vec![rx(400.0, 0.0, 11), rx(410.0, 0.0, 11), rx(420.0, 0.0, 11)],
             ),
-            &fin(30.0, true),
+            &new,
         );
         assert_eq!(msx.len(), 3);
         assert!(msx.iter().all(|r| r.multiple));
-        // one isolation setting for the whole event: every window has its width
-        assert!(msx.iter().all(|r| r.isolation_width == Some(1.2)));
+        // each window has the width of its own reaction, the trailer's only where the file keeps none there
+        assert!(msx.iter().all(|r| r.isolation_width == Some(2.0)));
+        let pair = event(2, 4, 1, vec![rx(400.0, 0.0, 11), rx(410.0, 0.0, 11)]);
+        assert!((chain(&pair, &fin(30.0, true)).iter()).all(|r| r.isolation_width == Some(1.2)));
         let ms3 = chain(
             &event(3, 4, 4, vec![rx(500.0, 35.0, 1), rx(300.0, 0.0, 11)]),
             &fin(40.0, true),

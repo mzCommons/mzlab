@@ -200,7 +200,7 @@ impl Wiff {
 /// Every accession and name is a term of the PSI-MS CV v4.2.6 kept in `data/psims-cv.json`. Longer keys come first (`contains` takes the first hit).
 /// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as the text of the generic term (`instrument_term`), never as a made-up accession.
 fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
-    const MODELS: [(&str, &str, &str); 25] = [
+    const MODELS: [(&str, &str, &str); 27] = [
         ("qtrap6500+", "MS:1002582", "QTRAP 6500+"),
         ("qtrap6500", "MS:1002581", "QTRAP 6500"),
         ("qtrap5500", "MS:1000931", "QTRAP 5500"),
@@ -222,6 +222,8 @@ fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
         ("triplequad6500", "MS:1002594", "Triple Quad 6500"),
         ("triplequad7500", "MS:1003144", "Triple Quad 7500"),
         ("sciex7500+", "MS:1003445", "SCIEX 7500+"),
+        ("qstarelite", "MS:1000655", "QSTAR Elite"),
+        ("qstarxl", "MS:1000657", "QSTAR XL"),
         ("qstarpulsar", "MS:1000656", "QSTAR Pulsar"),
         ("tripletof4600", "MS:1002583", "TripleTOF 4600"),
         ("tripletof5600+", "MS:1002584", "TripleTOF 5600+"),
@@ -288,6 +290,8 @@ mod tests {
             ("Triple Quad 5500", "MS:1002593", "Triple Quad 5500"),
             ("Triple Quad 6500+", "MS:1002595", "Triple Quad 6500+"),
             ("API 5000", "MS:1000654", "API 5000"),
+            ("QSTAR Elite", "MS:1000655", "QSTAR Elite"),
+            ("QSTAR XL", "MS:1000657", "QSTAR XL"),
             ("API 3200", "MS:1000653", "API 3200"),
             // as SCIEX OS writes them
             ("SCIEX QTRAP 5500", "MS:1000931", "QTRAP 5500"),

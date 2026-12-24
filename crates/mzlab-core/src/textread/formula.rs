@@ -12,6 +12,8 @@ use crate::jsonb::{int, opt, text, Obj};
 
 /// Readings of one lower-case text kept at most (`co`, `no`, `ch3oh`...).
 const MAX_ALTS: usize = 4;
+/// Letters of a lower-case text whose splits are tried: `lower_alts` calls itself once a letter, and a pasted page would fill the stack.
+const MAX_LOWER: usize = 200;
 
 /// The adduct written in a text (bracket form `[M+Na]+`, `[M+Na]`, or the short tail `+Na`, `-H`, `+H-H2O`): the text without it and its catalogue name.
 pub(crate) fn adduct_in(t: &str) -> (String, Option<&'static str>) {
@@ -73,6 +75,9 @@ fn lower_alts(body: &str) -> Vec<String> {
                 cur.truncate(at);
             }
         }
+    }
+    if body.chars().count() > MAX_LOWER {
+        return vec![body.to_ascii_uppercase()];
     }
     let mut out = Vec::new();
     go(

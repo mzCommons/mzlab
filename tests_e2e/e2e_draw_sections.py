@@ -56,7 +56,7 @@ def exercise(page, touch):
     tool.click()
     wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'true'")
     selected(page, "structure")
-    assert page.is_visible("#cut-line")
+    assert not page.is_visible("#cut-line"), "the options are in the menu of the tool, not in the panel"
     page.frame_locator("#kframe").locator("#tp-bar [data-palette]").nth(1).press("Enter")
     assert not page.is_visible("#cut-layer")
     assert page.is_visible("#mech-layer")

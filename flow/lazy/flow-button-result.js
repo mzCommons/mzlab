@@ -124,13 +124,15 @@
       draw(cells = []) {
         const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
         if (!(top > 0)) return document.createTextNode("—");
-        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { viewBox: "0 0 96 24", width: 96, height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
+        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
         const title = mark("title", {});
         title.textContent = said;
-        svg.append(title);
-        if (curve) svg.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
-        for (const [n, p] of points.entries()) svg.append(curve ? mark("circle", { cx: p.x, cy: y(areas[n]), r: 2 })
-          : mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
+        // the lines take the width of the cell, the points stay round
+        const plot = mark("svg", { viewBox: "0 0 96 24", width: "100%", height: 24, preserveAspectRatio: "none" });
+        svg.append(title, plot);
+        if (curve) plot.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
+        for (const [n, p] of points.entries()) if (curve) svg.append(mark("circle", { cx: (p.x / .96).toFixed(1) + "%", cy: y(areas[n]), r: 2 }));
+          else plot.append(mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
         return svg;
       },
     };
@@ -218,7 +220,7 @@
   /** The cells of the head of the table. @param {boolean} levels a row has a level @param {string} [trend] */
   function heads(levels, trend) {
     const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
-    return [words("flow.start.signal"), ...(levels ? [words("flow.start.level")] : []), ...numbers.map(text => number("th", text)), ...(trend ? [node("th", trend)] : [])];
+    return [words("flow.start.signal"), ...(levels ? [words("flow.start.level")] : []), ...numbers.map(text => number("th", text)), ...(trend ? [Object.assign(node("th", trend), { className: "flow-curve" })] : [])];
   }
   /** The cells with the numbers of a row; the full value is the title. @param {any} r @param {number} digits @param {{area: number, file: string} | null} top */
   function values(r, digits, top) {
@@ -399,7 +401,9 @@
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
     const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
-    const order = inTime(doc.files, samples);
+    const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || []);
+    doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
+    let all = !doc.leftOut;
     /** @param {HTMLElement} cell @param {any} r @param {any[]} rivals @param {any[]} cells */
     async function evidence(cell, r, rivals, cells) {
       if (group?.origin) {
@@ -416,7 +420,8 @@
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
       box.replaceChildren(...(doc.parentMissing ? [node("p", I18N.t("flow.dig.parentMissing"))] : []));
-      table(box, best.order ? { ...doc, rows: best.order.map((/** @type {number} */ at) => doc.rows[at]) } : doc, annot, unit ? 1 : 4, other, find, evidence, samples);
+      const rows = best.order ? best.order.map((/** @type {number} */ at) => doc.rows[at]) : doc.rows;
+      table(box, { ...doc, rows: all ? rows : rows.filter((/** @type {any} */ r) => kept.has(r.id)) }, annot, unit ? 1 : 4, other, find, evidence, samples);
     };
     /** @param {string | null} text */
     async function keep(text) {
@@ -426,6 +431,7 @@
       draw();
       changed();
     }
+    if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
     host.append(box);
     draw();
     // SIRIUS and GNPS2 need accurate masses and the raw files: an imported table has no block, a unit-resolution group has the block only to show what a saved result holds.
@@ -449,7 +455,7 @@
   /** `group.attrib` is the table of a saved result: it is shown as it is.
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {
-    const view = U.steps.row(), files = view.panel("files"), out = view.panel("export"), tables = [];
+    const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
     await G.TPLAZY.load("flow-button-programs.js");
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
@@ -464,7 +470,7 @@
     if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => newRun("identify")));
     let outputs = result.json ? 1 : 0;
     for (const g of result.doc.groups) {
-      const heading = [U.words.group(g, result.doc.groups), U.words.state(g.state)].filter(Boolean).join(" · ");
+      const heading = [U.words.group(g, result.doc.groups), g.state === "complete" ? "" : U.words.state(g.state)].filter(Boolean).join(", ");
       files.append(node("p", heading));
       if (result.doc.groups.length > 1) host.append(node("h3", heading));
       if (g.problem) {
@@ -472,11 +478,10 @@
         why.className = "flow-problem";
         host.append(why);
       }
-      const list = node("details");
-      list.append(node("summary", I18N.t("flow.files.run")));
+      const list = node("ul");
       files.append(list);
       for (const f of g.files) {
-        list.append(node("p", [f.file, U.words.role(f.role), U.words.state(f.state)].filter(Boolean).join(" · ")));
+        list.append(node("li", [f.file, U.words.role(f.role), f.state === "done" ? "" : U.words.state(f.state)].filter(Boolean).join(", ")));
         if (f.state !== "error") continue;
         const why = node("p", [I18N.t("flow.page.omitted"), f.file, f.step, U.reason(f.error_key)].filter(Boolean).join(" · "));
         why.className = "flow-problem flow-omitted";

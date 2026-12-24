@@ -18,7 +18,8 @@ mod base;
 mod closes;
 mod opens;
 
-/// The pass stops after this many findings: a file that is wrong everywhere says so in the first thousand lines.
+/// The pass stops after this many errors: a file that is wrong everywhere says so in the first thousand lines. Warnings never stop it, or a fault
+/// after them would go unread and the file would pass as valid: past this number they are only counted.
 const MAX_PROBLEMS: usize = 1000;
 
 /// Children each element must have (the schema's `minOccurs="1"` ones that a writer can forget).
@@ -64,6 +65,11 @@ struct Cur {
 
 struct Walk<'a> {
     probs: Vec<Problem>,
+    /// Findings already counted by `limit`, the errors and the warnings among them, and the warnings left out.
+    counted: usize,
+    errors: usize,
+    warnings: usize,
+    unlisted: usize,
     stack: Vec<Frame>,
     cvs: HashSet<String>,
     ids: HashSet<String>,
@@ -125,13 +131,13 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
             _ => {}
         }
         buf.clear();
-        if w.probs.len() >= MAX_PROBLEMS {
+        if w.limit() {
             push(
                 &mut w.probs,
                 Severity::Warning,
                 "",
                 "limit",
-                format!("stopped after {MAX_PROBLEMS} findings"),
+                format!("stopped after {MAX_PROBLEMS} errors"),
             );
             stopped = true;
             break;

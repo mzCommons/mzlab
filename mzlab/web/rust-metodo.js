@@ -5,9 +5,9 @@
 import { loadModulo } from "./carica-modulo.js";
 import { load } from "./rust-msngrafo.js";
 
-/** An Agilent method folder `*.m`: the .wasm `agilentm` (crates/mzlab-agilentm-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
+/** An Agilent method folder `*.m`: the .wasm `filemethod` (crates/mzlab-filemethod-wasm), fetched at the first folder. A module that cannot be fetched fails this request only, not the engine. */
 async function agilentM() {
-  try { return await load("agilentm"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
+  try { return await load("filemethod"); } catch { throw JSON.stringify({ error_key: "errori.load", params: {} }); }
 }
 
 export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
@@ -45,6 +45,10 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
   return async function metodoOp(m) {
     switch (m.op) {
       case "lr_metodo_wiff": return register(m);
+      case "lr_metodo_wiff_whole": {
+        const f = m.blob, rd = readerFor(f), reader = await loadModulo("sciex");
+        return { info: String(reader.wiff_whole(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n))) };
+      }
       // a *.m method folder: its files come in one buffer
       case "lr_metodo_m": return { info: (await agilentM()).agilent_m_metodo(m.name, m.names, m.lens, m.data) };
       // the rows of that folder against the method/1 of the open run (names and ions: agilent/quant_check.rs)

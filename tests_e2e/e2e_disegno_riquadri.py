@@ -57,8 +57,8 @@ try:
                 d = pg.get_attribute(f"#{cid} .rq-tg", "aria-describedby").split()[0]
                 assert pg.evaluate(f"document.getElementById('{d}').textContent") == txt and pg.evaluate(f"getComputedStyle(document.getElementById('{d}')).clip") != "auto", cid
             assert "not the answer" in pg.get_attribute("#cut-card .rq-h", "title") and "does not say whether the mechanism" in pg.get_attribute("#mech-card .rq-h", "title")
-            for section, cid in (("fragments", "cut-card"), ("scheme", "mech-card")):
-                pg.evaluate("label => document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:label}))", "draw.cut.heading" if section == "fragments" else "draw.mech.heading")
+            for cid in ("cut-card", "mech-card"):
+                pg.evaluate("id => document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.getElementById(id)}))", cid)
                 assert pg.is_visible(f"#{cid}-b") and exp(pg, cid) == "true"
                 assert not pg.locator(f"#{cid}-b p:visible").count()
                 toggle = pg.locator(f"#{cid} .rq-tg")
@@ -68,7 +68,7 @@ try:
                 assert exp(pg, cid) == "false" and not pg.is_visible(f"#{cid}-b")
         step("the explanations are header tooltips and hidden descriptions, never visible paragraphs", no_prose)
         def click():
-            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:'draw.cut.heading'}))")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#cut-card')}))")
             pg.click("#cut-card .rq-tg")
             assert exp(pg, "cut-card") == "false"
             pg.click("#cut-card .rq-tg")
@@ -79,7 +79,7 @@ try:
             assert pg.locator("#anal-card > summary").is_hidden()
         step("a click opens and folds a card; inline analysis has no fold", click)
         def keyboard():
-            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:'draw.mech.heading'}))")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#mech-card')}))")
             pg.focus("#mech-card .rq-tg"); pg.keyboard.press("Enter")
             assert exp(pg, "mech-card") == "false" and not pg.is_visible("#mech-arrow")
             pg.keyboard.press("Enter")
@@ -96,7 +96,7 @@ try:
             assert pg.locator("#anal-card > summary").is_hidden()
             assert pg.get_attribute("#prop-card .rq-tg", "aria-label").startswith("Expand")
             pg.click("#prop-card .rq-tg")
-            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-draw-tool', {detail:'draw.mech.heading'}))")
+            pg.evaluate("document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.querySelector('#mech-card')}))")
             assert pg.is_visible("#mech-arrow")
             pg.click("#mech-card .rq-tg")
             pg.click("#draw-structure")
