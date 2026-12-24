@@ -1,1 +1,29 @@
-{}
+{
+  "FLOW-TP-NETWORK": {
+    "branch": "claude/flow-tp-network",
+    "created": 1798111459,
+    "expires": 1798125859,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "TP_Mine/data/regole_tp_3.json",
+      "crates/mzlab-cli/src/flow_generate_tests.rs",
+      "crates/mzlab-feat/src/chem/rules.rs",
+      "crates/mzlab-feat/src/hypo.rs",
+      "crates/mzlab-feat/src/hypo/rules.rs",
+      "crates/mzlab-feat/src/hypo/sources.rs",
+      "crates/mzlab-feat/src/hypo/sources/network.rs",
+      "crates/mzlab-feat/src/steps/tabui.rs",
+      "crates/mzlab-feat/tests/hypo_network.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/hypotheses-3.json",
+      "docs/schemi/regole_tp-3.json",
+      "docs/schemi/steps-tabui-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "tests/data/assist/reg/fuori_tema.jsonl"
+    ],
+    "seen": 1798111459
+  }
+}
