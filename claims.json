@@ -1,20 +1,4 @@
 {
-  "FLOW-WAIT-PROGRESS": {
-    "branch": "claude/flow-wait-drawing",
-    "checkout": "8e4515f6325c417db728686aae6edee9",
-    "created": 1798079847,
-    "expires": 1798108647,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_signals_cmd.rs",
-      "crates/mzlab-desktop/src/flow_batch.rs",
-      "crates/mzlab-feat/src/signals.rs",
-      "flow/lazy/flow-button-signals.js",
-      "flow/lazy/flow-button-wait.js"
-    ],
-    "seen": 1798079847
-  },
   "TP-FUKUI-SITES": {
     "branch": "claude/tp-fukui-sites-7765",
     "checkout": "e084689f87384178972c700c0806f7ac",
