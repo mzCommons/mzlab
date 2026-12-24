@@ -372,7 +372,8 @@ fn list_run(args: Vec<String>) -> Outcome {
                 }
             }
             Err((c, e)) if c == crate::exit::DATA => {
-                // a file the reader refuses is part of the answer: its error/1 takes its place among the listings
+                // a file the reader refuses is part of the answer: its error/1, with the file, takes its place among the listings
+                let e = crate::error_text::of_file(e, f.display());
                 err += &format!("error: {}\n", crate::error_text::human_error(&e));
                 let hint = if e.key == "err.file.alreadyMzml" {
                     "an mzML has one sample and no container to list; `mzlab-cli file info` describes it"
