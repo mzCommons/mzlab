@@ -13,28 +13,6 @@
     ],
     "seen": 1798122364
   },
-  "FOLDER-GIVEN-TWICE": {
-    "branch": "claude/same-file",
-    "checkout": "0c74615358744e77a8ab402d993d320e",
-    "created": 1798122592,
-    "expires": 1798151392,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/tests/rpc.rs",
-      "docs/agenti/data-loading.md",
-      "mzlab/web/cartella-carica.js",
-      "mzlab/web/rust-lease-plan.js",
-      "mzlab/web/rust-worker.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-helpers.js",
-      "tests/test_cartella_carica.py",
-      "tests/test_clash_rename.py",
-      "tests_e2e/e2e_cartella.py"
-    ],
-    "seen": 1798122592
-  },
   "NIGHT-1235-REDS": {
     "branch": "claude/night-1335-reds",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
