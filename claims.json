@@ -1,1 +1,15 @@
-{}
+{
+  "RAW-ROW-EXTRA": {
+    "branch": "claude/raw-row-extra",
+    "created": 1798165348,
+    "expires": 1798179748,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs"
+    ],
+    "seen": 1798165348
+  }
+}
