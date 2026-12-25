@@ -23,6 +23,7 @@ I18N.add("en", {
   "win.restore": "Restore",
   "win.close": "Close",
   "quit.area.draw": "Draw",
+  "quit.area.flow": "Flow plan",
   "quit.areas.title": "Unsaved work",
   "quit.areas.text": "These areas hold work that is not saved: {areas}. Save it before you quit?",
   "quit.areas.save": "Save all",

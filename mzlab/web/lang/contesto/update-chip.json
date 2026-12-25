@@ -23,6 +23,7 @@
   "win.restore": "Name of the maximise button while the window is already maximised: it restores the previous size.",
   "win.close": "Name of the button that closes the app window.",
   "quit.area.draw": "Name of the Draw (structure editor) area in the list of unsaved areas shown when the app is quit.",
+  "quit.area.flow": "Name of the plan of the Flow page, changed by hand and not saved, in the list of unsaved areas shown when the app is quit.",
   "quit.areas.title": "Title of the question when the user quits the app while two or more areas hold unsaved work.",
   "quit.areas.text": "Text of that question. {areas} = the names of the areas, such as 'Draw, Bench'.",
   "quit.areas.save": "Button: save the work of every listed area, then quit.",

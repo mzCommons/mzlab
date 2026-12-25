@@ -32,6 +32,24 @@
     catch (e) { const x = /** @type {any} */ (e); return [{ instance: "", port: "", key: x.key || "err.flow.json", params: x.params || {} }]; }
   };
 
+  /** A plan changed by hand and not saved lives only in the page: the registry of unsaved work (dirty-registry.js) asks before a reload or a quit loses it.
+   * `S.saved` is the plan as the page or a file gave it, `S.kept` says that the settings of the page hold changes made here. */
+  /** @type {Promise<any> | null} */ let guard = null;
+  F.unsaved = async (/** @type {any} */ S) => {
+    const lost = () => !!S.kept || (S.snap !== S.saved && S.plan.steps.length > 0);
+    if (!guard && !lost()) return;
+    try {
+      guard ||= import(new URL("dirty-registry.js", /** @type {any} */ (window).QTOOLS.ctx.base).href).then(R => {
+        R.register({ id: "flow", label: I18N.t("quit.area.flow"), refresh: async () => lost(), save: async () => { S.download(); return true; } });
+        R.mountQuit(/** @type {any} */ (window).__TAURI__);
+        return R;
+      });
+      (await guard).setDirty("flow", lost());
+    } catch (_) { /* the page without the registry: no question */ }
+  };
+  /** the plan of the canvas is safe as it is now @param {any} S */
+  F.planSafe = S => { S.saved = S.snap; F.unsaved(S); };
+
   /** the page in `sec`; `lists` are the three parsed descriptor files @param {HTMLElement} sec @param {any[][]} lists */
   F.mount = (sec, lists, start) => {
     const { el, btn } = F, reg = F.registry(lists);
@@ -47,13 +65,14 @@
     const download = () => {
       const a = el("a", { href: URL.createObjectURL(new Blob([F.exportText(F.runPlanFromData ? F.runPlanFromData(S).plan : S.plan)], { type: "application/json" })), download: "flow.mzflow.json" });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      S.kept = false; F.planSafe(S);
     };
     const fileInput = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fl-file", onchange: async (/** @type {any} */ e) => {
       const f = e.target.files[0]; e.target.value = "";
       if (!f) return;
       let r = await F.migrated(F.importText(await f.text()), S.reg);
       if (r.error) { S.note = F.message({ key: r.error.key, params: r.error.params }); refresh(); return; }
-      S.plan = r.plan; S.note = `Opened ${f.name}.`; refresh();
+      S.plan = r.plan; S.note = `Opened ${f.name}.`; refresh(); F.planSafe(S);
     } });
     const doUndo = () => { const prev = S.history.pop(); if (prev) { S.future.push(S.snap); S.plan = JSON.parse(prev); S.snap = prev; refresh(null, true); } };
     const doRedo = () => { const next = S.future.pop(); if (next) { S.history.push(S.snap); S.plan = JSON.parse(next); S.snap = next; refresh(null, true); } };
@@ -133,10 +152,11 @@
       if (key) { const t = root.querySelector(`[data-fk="${CSS.escape(key)}"], #${CSS.escape(key)}`); if (t instanceof HTMLElement) t.focus({ preventScroll: !key.startsWith("fl-card-") }); }
       back();
       sec.dispatchEvent(new CustomEvent("flow:changed", { bubbles: true }));
-      F.learnFacets(() => refresh(null, true));
+      F.unsaved(S);
+      F.learnFacets(() => { const safe = S.saved === S.snap; refresh(null, true); if (safe) F.planSafe(S); });
     }
     S.refresh = refresh; S.undo = doUndo; S.redo = doRedo; S.download = download; S.open = () => fileInput.click();
     /** @type {any} */ (sec).__flow = S;
-    refresh(null);
+    refresh(null); F.planSafe(S);
   };
 })();
