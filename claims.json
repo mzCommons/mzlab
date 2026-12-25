@@ -102,5 +102,18 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798170039
+  },
+  "TICBG-SAVED": {
+    "branch": "claude/ticbg-saved",
+    "created": 1798170495,
+    "expires": 1798199295,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "tests_e2e/e2e_tic_background_saved.py"
+    ],
+    "seen": 1798170495
   }
 }
