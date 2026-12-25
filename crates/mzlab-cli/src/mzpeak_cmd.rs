@@ -295,6 +295,24 @@ fn document(a: &Args, items: &[(Job, Done)]) -> String {
     o.0
 }
 
+/// The cause of a failure that belongs to the folder of the output (no room, no permission), not to the input: exit 6, as in `file convert`.
+fn unwritten(d: &Done) -> Option<&str> {
+    const KEYS: [&str; 4] = [
+        "err.cli.out",
+        "err.run.output",
+        "err.file.mzmlWrite",
+        "err.file.mzpeakWrite",
+    ];
+    match d {
+        Done::Failed(cause) => cause
+            .split_whitespace()
+            .next()
+            .is_some_and(|k| KEYS.contains(&k))
+            .then_some(cause),
+        _ => None,
+    }
+}
+
 /// The answer: the archives on stdout, the failures on stderr, the exit code.
 fn answer(a: &Args, items: &[(Job, Done)], code: u8, mut said: String) -> Outcome {
     let mut lines = String::new();
@@ -323,6 +341,13 @@ fn answer(a: &Args, items: &[(Job, Done)], code: u8, mut said: String) -> Outcom
             message,
             hint,
         ));
+        if let Some(cause) = items.iter().find_map(|(_, d)| unwritten(d)) {
+            let e = Error::new("err.cli.out")
+                .with("path", a.out.display())
+                .with("detail", crate::error_text::human(cause));
+            let whole = Outcome::fail_error(&e);
+            (o.code, o.error) = (whole.code, whole.error);
+        }
     } else if code == crate::exit::INTEGRITY {
         o.code = code;
     }
