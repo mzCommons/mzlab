@@ -88,19 +88,6 @@ impl Losses {
             ..self
         }
     }
-    /// The same read with `n` more damaged chromatograms, left out or cut: the spectra stay as counted, and the cause is `SPECTRUM_DAMAGED` when nothing
-    /// else is missing.
-    pub fn with_traces(self, n: usize) -> Losses {
-        Losses {
-            traces: self.traces + n,
-            cause: if n > 0 && self.cause.is_empty() {
-                super::SPECTRUM_DAMAGED
-            } else {
-                self.cause
-            },
-            ..self
-        }
-    }
     /// The same read with `n` scans whose header lost values no instrument writes: the points are right, so `read` stays, but the read is partial
     /// (the header is data the user trusts) and, when no item is missing, its cause is `HEADER_DAMAGED`.
     pub fn with_headers(self, n: usize) -> Losses {
@@ -160,31 +147,6 @@ impl Losses {
                 self.cause
             },
             ..self
-        }
-    }
-    /// Only chromatograms were damaged: every spectrum is read.
-    fn only_traces(&self) -> bool {
-        self.cause == super::SPECTRUM_DAMAGED && self.lost() == 0 && self.traces > 0
-    }
-    /// The cause as the page shows it beside `shown`: `cause`, or `TRACES_ONLY` when the count is of chromatograms.
-    pub fn shown_cause(&self) -> &'static str {
-        if self.only_traces() {
-            TRACES_ONLY
-        } else {
-            self.cause
-        }
-    }
-    /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when
-    /// only they are.
-    pub fn shown(&self) -> usize {
-        if self.cause == DETECTOR_LOST {
-            self.detectors
-        } else if self.cause == WIFF_NO_MASSES {
-            self.headers
-        } else if self.only_traces() {
-            self.traces
-        } else {
-            self.lost()
         }
     }
     /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
@@ -400,9 +362,6 @@ pub(super) const NO_TIMES_TEXT: &str = "the file states no retention time";
 
 /// Cause of the scans an index lists beyond the end of its data file (`Reader::missing`).
 pub const TRUNCATED: &str = "warn.file.truncated";
-
-/// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
-pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
 
 /// Cause of the scan blocks of a `.wiff.scan` whose head disagrees with the index row (`wiff::Record::damaged`): left out, never read as other scans.
 pub const DAMAGED: &str = "warn.wiff.damaged";

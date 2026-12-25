@@ -237,7 +237,8 @@ pub use outcome::{
     RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
-pub use outcome::{TRACES_ONLY, WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use shown::TRACES_ONLY;
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
@@ -428,6 +429,7 @@ pub mod plausible;
 pub mod ranges;
 pub mod report;
 pub mod selection;
+mod shown;
 pub(crate) mod sim;
 mod skips;
 
