@@ -200,7 +200,13 @@ fn a_profile_whose_records_round_the_total_keeps_its_slack() {
 #[test]
 fn a_profile_whose_records_are_a_few_counts_off_in_some_scans_is_read_in_full() {
     for off in [2, 3] {
-        let tic = |k: usize, sum: f64| sum + if k / 2 % off == 0 { 9.0 } else { 0.0 };
+        let tic = |k: usize, sum: f64| {
+            sum + if (k / 2).is_multiple_of(off) {
+                9.0
+            } else {
+                0.0
+            }
+        };
         assert!(qqq_profiles(tic, |_| ()).is_empty(), "{off}");
         assert_eq!(qqq_profiles(tic, |y| y[1000] = 90_000), [HIT], "{off}");
     }
