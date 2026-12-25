@@ -101,6 +101,7 @@ fn edited_sample() -> Sample {
         conc: Some(3.0),
         cunit: Some("ppm".into()),
         rep: Some("A".into()),
+        sha256: None,
     }
 }
 
