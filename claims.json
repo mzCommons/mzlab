@@ -1,4 +1,35 @@
 {
+  "RUN-NAME-EXT": {
+    "branch": "claude/run-name-extensions-179821657931480",
+    "created": 1798217854,
+    "expires": 1798232254,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/samples_import.rs",
+      "crates/mzlab-cli/src/samples_import_tests.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/project.rs",
+      "crates/mzlab-core/src/runname.rs",
+      "crates/mzlab-core/src/samples/order.rs",
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_read.rs",
+      "docs/agenti/samples.md",
+      "mzlab/project.py",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/mappa-feat.js",
+      "mzlab/web/ordine.js",
+      "mzlab/web/quancurve.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/sequence-window.js",
+      "mzlab/web/tabella.js",
+      "mzlab/web/upload-rows.js",
+      "tests/test_ordine.py",
+      "tests/test_righe_carico.py",
+      "tools/project_reference.py"
+    ],
+    "seen": 1798217854
+  },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
     "checkout": "e933595fbaff432fa3893527436708b2",
