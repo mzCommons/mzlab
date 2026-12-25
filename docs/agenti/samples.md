@@ -42,7 +42,7 @@ A document with other key names is refused (`error.badSamples`).
 ## Binding
 - One function per engine: `samples(op, json)` in `mzlab-rotte-wasm/src/lib.rs` (Data view) and in `mzlab-feat-table-wasm` (mzFinder), with `op` ∈ `propose` (`{"files":[{"name","sha256","kind"}]}`: a `samples/1` with matrix and group), `validate`, `per_tp`, `canonical` and `digest` (canonical JSON and SHA-256). JSON errors `{error_key, params}` (`error.badSamples`).
 - mzFinder links only `route_finder`: `propose`, `validate`, `per_tp`, `canonical`, `digest`; `propose_explained`, `relink` are served by the site from `rotte` and by the app from `finder/samples` with `route` (same bytes: `route_finder_same_bytes_as_route`; guard `test_finder_ops_are_in_route_finder`).
-- `mzlab-core/src/project.rs` remains for parity with the Python of the main program.
+- `project.rs` = `mzlab/project.py`; `series_conc`: `Cal1_10ppb` in a series = 10 ppb.
 
 ## mzFinder Pipeline panel (`TP_Mine/files/finder-ruoli.js`, `TP_Mine/js/34_pipeline_run.js`)
 - The functions of `finder-ruoli.js` that call Rust (`build`, `check`, `forTp`, `canonical`) are async: the `call` is the table's `.wasm` binding on the site and the native route `finder/samples` (`pool.samples`) in the app; `stemOf` also strips double extensions (`x.mzML.mzidx` of the app).
