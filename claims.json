@@ -445,5 +445,19 @@
       "tests_e2e/e2e_zoom_y_denso.py"
     ],
     "seen": 1798242048
+  },
+  "PIPE-RESET-ICON": {
+    "branch": "claude/tp-window-names",
+    "created": 1798242098,
+    "expires": 1798249298,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/32_pipeline_form.js",
+      "TP_Mine/js/42_tp_table.js",
+      "tests/test_page_script_names.py",
+      "tests_e2e/e2e_pipeline.py"
+    ],
+    "seen": 1798242098
   }
 }
