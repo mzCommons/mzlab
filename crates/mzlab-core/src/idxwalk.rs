@@ -1,12 +1,10 @@
 //! Windows of the peak table of an index: the peaks `a..b` handed to a closure, and the per-scan sums and maxima of an XIC. Used by every extraction of the engine.
 
-use crate::error::{Error, Result};
-use crate::idxread::{Index, ReadAt, BLOCK};
-use crate::idxsample::OUT;
-use crate::idxshared::Shared;
+use std::borrow::Cow;
 
-/// Takes a run of peaks: position, m/z and intensity of each.
-type Runs<'a> = &'a mut dyn FnMut(&[(usize, f64, f64)]);
+use crate::error::{Error, Result};
+use crate::idxread::{Index, ReadAt};
+use crate::idxsample::OUT;
 
 impl<R: ReadAt> Index<R> {
     /// `pos`, m/z and `inten` of the peaks `a..b`, handed to `f` in pieces of at most 64 K peaks, in table order.
@@ -51,19 +49,8 @@ impl<R: ReadAt> Index<R> {
         mut f: impl FnMut(usize, f64, f64),
     ) -> Result<()> {
         const STEP: u64 = 1 << 14;
-        // the table of a view, by the scans of the file
-        let view = self.sections.get(si).and_then(|s| s.view.clone());
-        let through = view.map(|v| -> Vec<u32> {
-            let at = |k: &u32| lut.get(*k as usize).copied().unwrap_or(u32::MAX);
-            v.iter().map(at).collect()
-        });
-        let lut = through.as_deref().unwrap_or(lut);
-        if lut.len() < self.sections[si].stored() {
-            return Err(Error::new("error.badIndex"));
-        }
-        // a section that shares its peaks: its table, with the scans of the section alone
-        let own = self.shares(si).map(|x| (x.table, x.lut(lut)));
-        let (si, lut) = own.as_ref().map_or((si, lut), |(t, own)| (*t, own));
+        let (si, lut) = self.stored_in(si, lut)?;
+        let lut = &*lut;
         let (off, f4, n_scans, b) = {
             let s = &self.sections[si];
             (s.off, s.f4, s.stored() as u64, s.n_peaks)
@@ -103,6 +90,22 @@ impl<R: ReadAt> Index<R> {
         Ok(())
     }
 
+    /// The section whose table holds the peaks of `si`, and `lut` for the scans of that table: those of a view are by the scans of the file, a shared section reads the table it takes its peaks from.
+    fn stored_in<'a>(&self, si: usize, lut: &'a [u32]) -> Result<(usize, Cow<'a, [u32]>)> {
+        let view = self.sections.get(si).and_then(|s| s.view.clone());
+        let lut = view.map_or(Cow::Borrowed(lut), |v| {
+            let at = |k: &u32| lut.get(*k as usize).copied().unwrap_or(OUT);
+            v.iter().map(at).collect()
+        });
+        if lut.len() < self.sections[si].stored() {
+            return Err(Error::new("error.badIndex"));
+        }
+        Ok(match self.shares(si) {
+            Some(x) => (x.table, x.lut(&lut).into()),
+            None => (si, lut),
+        })
+    }
+
     /// `walk` with the peaks of the scans of a view alone, at their place in it.
     fn seen<const MZ: bool, const INTEN: bool>(
         &mut self,
@@ -113,65 +116,13 @@ impl<R: ReadAt> Index<R> {
     ) -> Result<()> {
         let view = self.sections.get(si).and_then(|s| s.view.clone());
         let Some(view) = view else {
-            return self.of_section::<MZ, INTEN>(si, a, b, f);
+            return self.walk::<MZ, INTEN>(si, a, b, f);
         };
-        self.of_section::<MZ, INTEN>(si, a, b, |p, mz, y| {
+        self.walk::<MZ, INTEN>(si, a, b, |p, mz, y| {
             if let Some(&k) = view.get(p).filter(|k| **k != OUT) {
                 f(k as usize, mz, y);
             }
         })
-    }
-
-    /// `walk` of a section that can share its peaks: a long stretch is read from the table, without making the arrays of the section first.
-    fn of_section<const MZ: bool, const INTEN: bool>(
-        &mut self,
-        si: usize,
-        a: u64,
-        b: u64,
-        mut f: impl FnMut(usize, f64, f64),
-    ) -> Result<()> {
-        let b = b.min(self.sections[si].n_peaks);
-        let long = b.saturating_sub(a) >= 4 * BLOCK;
-        let Some(own) = self.shares(si).filter(|_| long) else {
-            return self.walk::<MZ, INTEN>(si, a, b, f);
-        };
-        self.walk_table::<MZ, INTEN>(&own, a, b, &mut |some| {
-            some.iter().for_each(|&(k, mz, y)| f(k, mz, y));
-        })
-    }
-
-    /// The peaks `a..b` of a section that shares them, from its table, given in runs: one compiled copy whatever reads them, with no call for each peak.
-    fn walk_table<const MZ: bool, const INTEN: bool>(
-        &mut self,
-        own: &Shared,
-        a: u64,
-        b: u64,
-        give: Runs<'_>,
-    ) -> Result<()> {
-        const RUN: usize = 1 << 10;
-        let (from, to, mut skip) = own.stretch(a, b);
-        let mut left = b - a;
-        let mut run = Vec::with_capacity(RUN);
-        self.walk::<MZ, INTEN>(own.table, from, to, |p, mz, y| {
-            let Some(&k) = own.place.get(p).filter(|k| **k != OUT) else {
-                return;
-            };
-            if skip > 0 {
-                skip -= 1;
-            } else if left > 0 {
-                left -= 1;
-                if run.len() == RUN {
-                    give(&run);
-                    run.clear();
-                }
-                run.push((k as usize, mz, y));
-            }
-        })?;
-        give(&run);
-        if left > 0 {
-            return Err(Error::new("error.badIndex")); // the table holds fewer of them than its counts say
-        }
-        Ok(())
     }
 
     /// The reading behind `each_peak` / `each_inten` / `each_mz`; unused arrays are left alone and `f` gets 0 for them. A `pos` outside the section's scans is a damaged index.
