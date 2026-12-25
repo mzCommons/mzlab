@@ -26,7 +26,7 @@ def nomi(version: str) -> dict[str, str]:
         # what the app's self-update installs on macOS (tools/updater_manifest.py), the program of one processor; the others install the .exe and the AppImage above
         "mac_update_arm": p + "Mac-aarch64.app.tar.gz",
         "mac_update_intel": p + "Mac-x86_64.app.tar.gz",
-        # both processors: what the releases up to 1.3 had, still attached for the check that starts from the last release (e2e_selfupdate.py)
+        # both processors: what the releases up to 1.2 had, still attached for the check that starts from the last release (e2e_selfupdate.py)
         "mac_update": p + "Mac.app.tar.gz",
         "appimage": p + "Linux.AppImage",
         "deb": p + "Linux.deb",
