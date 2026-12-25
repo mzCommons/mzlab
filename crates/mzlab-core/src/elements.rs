@@ -385,8 +385,12 @@ pub fn split_offset(text: &str) -> Result<(String, Option<f64>)> {
     ))
 }
 
-/// Lowest m/z a shifted text may give: below it no ion exists (H+ is 1.007), so the text was not a shift.
+/// Lowest m/z a shifted text may give: below it no ion exists (H+ is 1.007), so the text was not a shift, and a lone hydrogen has no `[M-H]-`.
 const MZ_MIN: f64 = 1.0;
+fn real_ion(z: f64) -> Result<f64> {
+    let low = || Error::new("err.formula.mzLow").with("mz", round(z, 4));
+    (z >= MZ_MIN).then_some(z).ok_or_else(low)
+}
 
 /// The answer for a bare m/z with a shift (`288.2+16`): nothing to resolve, so no formula. Two numbers whose second is the larger
 /// (`250.8-251.5`) are a range of m/z, lower edge first: as a shift they would give a negative m/z, so the answer is the range itself.
@@ -395,7 +399,6 @@ fn shifted_mz(text: &str, d: f64) -> Result<String> {
         .replace(',', ".")
         .parse()
         .map_err(|_| Error::new("err.formula.unreadable").with("formula", text))?;
-    let z = base + d;
     if d < 0.0 && -d > base && base >= MZ_MIN {
         let mut o = Out::default();
         o.raw("{\"schema\":\"ion_mz/1\",\"formula\":\"\",\"range\":[")
@@ -405,9 +408,7 @@ fn shifted_mz(text: &str, d: f64) -> Result<String> {
             .raw("]}");
         return Ok(o.0);
     }
-    if z < MZ_MIN {
-        return Err(Error::new("err.formula.mzLow").with("mz", round(z, 4)));
-    }
+    let z = real_ion(base + d)?;
     let mut o = Out::default();
     o.raw("{\"schema\":\"ion_mz/1\",\"formula\":\"\",\"offset_da\":")
         .num(d)
@@ -460,9 +461,7 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
     })?;
     let m = mass(&f);
     let nom = nominal_mass(&f);
-    if let Some(d) = offset.filter(|d| m + d < MZ_MIN) {
-        return Err(Error::new("err.formula.mzLow").with("mz", round(m + d, 4)));
-    }
+    offset.map(|d| real_ion(m + d)).transpose()?;
     let mut o = Out::default();
     o.raw("{\"schema\":\"ion_mz/1\",\"formula\":")
         .str(&fmt(&f))
@@ -474,10 +473,6 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
         .int(round_half_up(m, 0) as i64)
         .raw(",\"adducts\":{");
     // `nominal` of an ion = the nominal mass plus the same shift as the exact one; `mz0` = the exact m/z rounded to an integer (the old `nominal`)
-    let is_ion = |z: f64| match z < MZ_MIN {
-        true => Err(Error::new("err.formula.mzLow").with("mz", round(z, 4))),
-        false => Ok(z),
-    };
     let row = |o: &mut Out, z: f64, shift: f64| {
         o.raw("\"mz\":")
             .num(round(z, 4))
@@ -490,7 +485,6 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
             .raw(",\"mz0\":")
             .int(round_half_up(z, 0) as i64);
     };
-    // an ion lighter than a proton does not exist: a lone hydrogen has no [M-H]-
     let real = adducts().into_iter().filter(|(_, s)| m + s >= MZ_MIN);
     for (i, (a, s)) in real.enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(a).raw(":{");
@@ -500,12 +494,12 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
     o.raw("}");
     if adduct == Some(NO_ADDUCT) {
         o.raw(",\"adduct\":").str(inner.unwrap_or("")).raw(",");
-        let z = is_ion(inner.and_then(|a| ion_mz(m, a)).unwrap_or(m) + offset.unwrap_or(0.0))?;
+        let z = real_ion(inner.and_then(|a| ion_mz(m, a)).unwrap_or(m) + offset.unwrap_or(0.0))?;
         row(&mut o, z, z - m);
     } else if let Some(a) = adduct {
         let z = ion_mz(m, a).ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", a))?;
         o.raw(",\"adduct\":").str(a).raw(",");
-        let z = is_ion(z + offset.unwrap_or(0.0))?;
+        let z = real_ion(z + offset.unwrap_or(0.0))?;
         row(&mut o, z, z - m);
     }
     if let Some(d) = offset {
