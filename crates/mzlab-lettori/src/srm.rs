@@ -1,6 +1,7 @@
 //! SRM/MRM stored as scans: a level-2 scan with an SRM (or CRM) filter whose points are the products of one precursor becomes, per transition, a chromatogram
 //! with the id `SRM SIC Q1=<q1> Q3=<q3>` (`mzmlhead::srm_id` reads it), followed by ` ce=<eV>` when the collision energy is known and ` polarity=positive`
-//! or ` polarity=negative` when the polarity is known, then ` name=<compound>` when the method names it. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same), the collision energy comes from the
+//! or ` polarity=negative` when the polarity is known, then ` name=<compound>` when the method names it. The Q3 of a point is its m/z (the centre of the product window; ProteoWizard writes the same),
+//! or the centre of its window where that is wide (`WIDE`). The collision energy comes from the
 //! `@cid25.0` of the filter or, when the filter has none (the TSQ filters never have), from the transition table of `method/1` (`ms…transitions`), which also
 //! gives the polarity of the transition (a TSQ scan carries a fixed polarity) and the name of its compound.
 use mzlab_core::error::Result;
@@ -16,6 +17,8 @@ pub const Q3_TOLERANCE: f64 = 0.005;
 pub const Q1_TOLERANCE: f64 = 0.005;
 /// Rows of the method table this close (m/z) to the nearest one are the same transition listed again.
 const SAME_ROW: f64 = 2e-4;
+/// A product window wider than this (m/z) was scanned: the m/z of its point moves from scan to scan, so the window names the transition.
+const WIDE: f64 = 0.01;
 const UNITS: &str = "number of detector counts";
 
 pub(crate) fn srm_filter(f: &str) -> bool {
@@ -194,11 +197,17 @@ fn transitions_from_the_scans(
             Err(e) => return Err(e),
         };
         let ce = ce_of_the_filter(&r.filtro);
-        if s.mz.len() < ranges_of_the_filter(&r.filtro).count() {
-            short.push((r, q1, ce, s.mz.clone()));
-        }
-        for (i, &q3) in s.mz.iter().enumerate() {
-            let y = s.intensity_f64(i);
+        let points = match counts_of_the_windows(&r.filtro, &s) {
+            Some(p) => p,
+            None => {
+                if s.mz.len() < ranges_of_the_filter(&r.filtro).count() {
+                    short.push((r, q1, ce, s.mz.clone()));
+                }
+                let y = (0..s.mz.len()).map(|i| s.intensity_f64(i));
+                s.mz.iter().copied().zip(y).collect()
+            }
+        };
+        for (q3, y) in points {
             // one trace per label as it is written (3 decimals): two transitions 0.001 apart stay two, as in the method
             let j = match tr.iter().position(|t| {
                 milli(t.q1) == milli(q1)
@@ -243,6 +252,23 @@ fn transitions_from_the_scans(
         }
     }
     Ok(tr)
+}
+
+/// (centre, counts) of each product window of a scan that has a wide one: its points added up, zero with none. `None` when no window is wide. Only a filter of
+/// Thermo states windows (a `.raw`, or an open format made from one): the module of another maker leaves the code out.
+fn counts_of_the_windows(filter: &str, s: &Spectrum) -> Option<Vec<(f64, f64)>> {
+    let stated = cfg!(any(feature = "thermo", feature = "aperti"));
+    if !stated || !ranges_of_the_filter(filter).any(|(lo, hi)| hi - lo > WIDE) {
+        return None;
+    }
+    let counts = |(lo, hi): (f64, f64)| {
+        let inside = |(_, v): &(usize, &f64)| (lo - 1e-3..=hi + 1e-3).contains(*v);
+        let points = s.mz.iter().enumerate().filter(inside);
+        // the sum of nothing is -0.0
+        let sum = points.fold(0.0, |y, (i, _)| y + s.intensity_f64(i));
+        (f64::midpoint(lo, hi), sum)
+    };
+    Some(ranges_of_the_filter(filter).map(counts).collect())
 }
 
 /// The product ranges of a filter: `[76.039-76.041, 115.229-115.231]`. A scan with no signal in one holds no point for it: the detector counted zero.

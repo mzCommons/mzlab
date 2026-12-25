@@ -16,6 +16,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 
 ### Fixed
+- Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
 
 ### Fixed
