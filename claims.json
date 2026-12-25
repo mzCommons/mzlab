@@ -11,23 +11,5 @@
       "tests_e2e/e2e_hide_group.py"
     ],
     "seen": 1798168016
-  },
-  "MZML-WIDE-RULE": {
-    "branch": "claude/one-wide-rule",
-    "checkout": "cd04ecf8ed20485480fb56dcfdeb3349",
-    "created": 1798167407,
-    "expires": 1798181807,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzml.rs",
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-core/src/transport.rs",
-      "crates/mzlab-lettori/tests/common_sqlite/pasef.rs",
-      "crates/mzlab-lettori/tests/external_parity_open.rs",
-      "crates/mzlab-lettori/tests/open_zstd.rs",
-      "docs/agenti/cli-convert.md"
-    ],
-    "seen": 1798167407
   }
 }
