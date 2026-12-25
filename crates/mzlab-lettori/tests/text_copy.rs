@@ -1,6 +1,9 @@
 #![cfg(feature = "tutte")]
-//! A binary file copied in text mode (a CR in front of every LF) reads as its original and says so; an open format with the name of a vendor file opens as what it is.
+//! A binary file copied in text mode (a CR in front of every LF) reads as its original and says so; an open format with the name of a vendor file, or a Bruker data file alone,
+//! opens as what it is.
 mod common;
+mod common_baf;
+mod common_yep;
 
 use common::{andi, mzxml, shimadzu};
 use mzlab_core::readers::{Limits, Reader};
@@ -105,5 +108,27 @@ fn a_file_of_no_open_format_keeps_its_refusal() {
         let e = read(name, b).err().unwrap();
         assert_eq!(e.key, key, "{name}");
         assert!(e.params.iter().any(|p| p.1 == name), "{:?}", e.params);
+    }
+}
+
+#[test]
+fn the_data_file_of_a_bruker_run_opens_alone_with_the_name_of_its_sample() {
+    let yep = common_yep::file(&common_yep::run());
+    let baf = common_baf::every_kind().bytes();
+    for (own, given, b) in [
+        ("S1.d/analysis.yep", "S1.yep", yep),
+        ("S1.d/analysis.baf", "S1.BAF", baf),
+    ] {
+        let mut a = read(own, b.clone()).unwrap();
+        let mut l = read(given, b.clone()).unwrap_or_else(|e| panic!("{given}: {e:?}"));
+        assert!(all(&mut *a).len() > 1);
+        assert_eq!(all(&mut *l), all(&mut *a), "{given}");
+        assert!(
+            common::written_mzml(&mut l) == common::written_mzml(&mut a),
+            "{given}"
+        );
+        // the extension alone is not enough: the bytes of another file keep the refusal
+        let e = read(given, vec![0; b.len()]).err().unwrap();
+        assert_eq!(e.key, "err.file.notAccepted", "{given}");
     }
 }
