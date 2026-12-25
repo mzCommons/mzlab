@@ -4,7 +4,7 @@
 
 use mzlab_core::peakq::candidates::{candidates, CandParams};
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::trace;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak candidates: the peaks of a trace that a real elution supports, and why the others are not, as JSON (trace-candidates/1).

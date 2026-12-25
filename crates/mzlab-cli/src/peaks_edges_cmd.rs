@@ -1,10 +1,14 @@
 //! `mzlab-cli peak edges TRACE.csv --at T`: the limits of the low-resolution peak under a click, from `mzlab_core::peakq_lr::lr_edges`, the same
-//! function the page asks through `QUALITA.edges`. The trace is two columns (RT in min, intensity), comma, tab or space separated, header optional.
+//! function the page asks through `QUALITA.edges`. The trace is read by `trace_table`.
 
 use mzlab_core::peakq_click::{lr_click, ClickGuard};
 use mzlab_core::peakq_lr::{lr_edges, LrParams, NoiseMode};
 
 use crate::Outcome;
+
+#[path = "trace_table.rs"]
+pub(crate) mod trace_table;
+use trace_table::{finite, trace};
 
 pub const HELP: &str = "mzlab-cli peak edges: the limits of the peak at a time on a low-resolution trace, as JSON.
 
@@ -27,38 +31,8 @@ struct Click {
     guard: ClickGuard,
 }
 
-pub(crate) fn trace(src: &str) -> Result<(Vec<f64>, Vec<f64>), String> {
-    let text = crate::emit::text_in(src)?;
-    let (mut x, mut y) = (Vec::new(), Vec::new());
-    for (i, line) in text.lines().enumerate() {
-        let mut f = line.split([',', '\t', ' ', ';']).filter(|s| !s.is_empty());
-        if let (Some(Ok(a)), Some(Ok(b))) = (
-            f.next().map(str::parse::<f64>),
-            f.next().map(str::parse::<f64>),
-        ) {
-            // "nan" and "inf" parse as numbers: a damaged trace, as for the readers, never a NaN printed into the JSON
-            if !a.is_finite() || !b.is_finite() {
-                return Err(format!("{src}: line {} is not finite ({a}, {b})", i + 1));
-            }
-            x.push(a);
-            y.push(b);
-        }
-    }
-    if x.is_empty() {
-        return Err(format!("{src}: no numeric rows"));
-    }
-    // the integrals and the search of a boundary need times in order: a table exported in another order is sorted, and the user is told
-    if x.windows(2).any(|w| w[1] < w[0]) {
-        let mut k: Vec<usize> = (0..x.len()).collect();
-        k.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
-        (x, y) = k.iter().map(|&i| (x[i], y[i])).unzip();
-        eprintln!("auto: {src}: the times are not in order, rows sorted by time");
-    }
-    Ok((x, y))
-}
-
 fn set(p: &mut LrParams, g: &mut Click, name: &str, v: &str) -> Result<(), String> {
-    let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
+    let n = finite(v).ok_or_else(|| format!("{name} needs a number"))?;
     match name {
         "click" => g.on = n != 0.0,
         "force" => g.guard.force = n != 0.0,
@@ -124,14 +98,14 @@ pub fn run(args: Vec<String>) -> Outcome {
                 "--at" => {
                     at = Some(
                         it.next()
-                            .and_then(|v| v.parse::<f64>().ok())
+                            .and_then(|v| finite(&v))
                             .ok_or("--at needs a number")?,
                     )
                 }
                 "--ref" => {
                     reference = it
                         .next()
-                        .and_then(|v| v.parse::<f64>().ok())
+                        .and_then(|v| finite(&v))
                         .ok_or("--ref needs a number")?
                 }
                 "--mrm" => mrm = true,

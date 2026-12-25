@@ -317,3 +317,14 @@ fn raw_xic_counts_the_scans_of_a_dynamic_fill_the_same_way_with_and_without_ions
     assert!(plain.contains("\"fill_ref_ms\":"), "{plain}");
     assert_eq!(plain, quantum(&["--ions"]));
 }
+
+/// The command of a hint can be pasted in a shell: a path with a space is quoted.
+#[test]
+fn the_hint_quotes_a_path_with_a_space() {
+    let line = super::hint_line("my run/a.wiff", " --sample ID");
+    assert!(
+        line.contains("mzlab-cli file method 'my run/a.wiff' --sample ID"),
+        "{line}"
+    );
+    assert!(super::hint_line("a.wiff", "").ends_with("file method a.wiff\n"));
+}

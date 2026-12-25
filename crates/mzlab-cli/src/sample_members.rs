@@ -196,7 +196,7 @@ fn hint_of(f: &Path, command: &str, key: &'static str) -> String {
             key,
             params: vec![
                 ("command", command.to_string()),
-                ("file", f.display().to_string()),
+                ("file", crate::cmd::mcp::quote(&f.display().to_string())),
                 ("count", count.to_string()),
             ],
         })

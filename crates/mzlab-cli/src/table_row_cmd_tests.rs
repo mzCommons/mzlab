@@ -406,3 +406,19 @@ fn the_header_keys_are_those_of_the_schema() {
     );
     let _ = std::fs::remove_dir_all(&c.dir);
 }
+
+/// The folder of a `flow run` names its indexes `idx-STEM.mzidx`: `--index` takes it as it is.
+#[test]
+fn the_folder_of_a_flow_run_is_an_index_folder() {
+    let c = case("flowidx");
+    let (t, idx, id) = (p(&c, "t.mzfeat"), p(&c, "idx"), first_id(&c).to_string());
+    let args = a(&[&t, "--id", &id, "--traces", "--index", &idx]);
+    let want = run(&args);
+    assert_eq!(want.0, 0, "{}", want.2);
+    for n in ["s_t0", "s_t10"] {
+        let at = |pre: &str| c.dir.join("idx").join(format!("{pre}{n}.mzidx"));
+        std::fs::rename(at(""), at("idx-")).unwrap();
+    }
+    assert_eq!(run(&args), want);
+    let _ = std::fs::remove_dir_all(&c.dir);
+}
