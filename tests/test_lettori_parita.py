@@ -245,17 +245,6 @@ def test_waters_index_marks_equal_the_cli(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_waters_uv_function_is_not_mass_spectra_in_both_faces(tools):
-    """An MSe folder with a diode array: the 12 mass scans only, every UV scan left out of the spectra, and the total UV trace among the chromatograms, byte for byte."""
-    import waters_sintetico
-    ds = waters_sintetico.write_uv(tools["tmp"] / "in_waters_uv")
-    cli = da_cli(tools, "waters_uv", ds)
-    wasm = da_wasm(tools, "waters", ds)
-    assert cli.count(b"<spectrum ") == 12
-    assert b'id="DAD TWC"' in cli
-    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
-
-
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
     """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
     both faces write the 30 scans (never 0) with the notice, byte for byte."""

@@ -2,13 +2,17 @@
 // The Method window (acquisition method of the open file, read from the mzML or the raw file). Read at the first use by `showMethod` of eventi.js, with metodo-m.js, metodo-incl.js and
 // metodo-doc.js, or when the pointer or the focus reaches the button «Method». ES module.
 
+let turn = 0;       // the last time the window was asked for
 async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   const f = E.files[E.cur], held = METODO_M.any();      // the Agilent *.m method folders loaded outside any run (metodo-m.js) show here too
   if (!f) return held ? showHeldMethods("") : info(I18N.t("method.none"));
   // the window opens at once with a placeholder; the contents (several reads of the file) replace it when ready
   const dlg = Q("#bigdlg");
   if (!dlg.open) big(I18N.t("method.dialog.title"), `<div class="muted sm" role="status" data-mfile="loading">${EH(I18N.t("method.loading"))}</div>`);
-  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
+  // late = the window was closed, asked for another file or taken by another dialog (they share #bigdlg) while this file was read: its answer is dropped
+  const mine = ++turn, title = Q("#bigtt").textContent, late = () => mine !== turn || !dlg.open || Q("#bigtt").textContent !== title;
+  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (late()) return; dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
+  if (late()) return;
   const row = (a, b) => b == null || b === "" ? "" : `<tr><td class="muted">${EH(a)}</td><td>${EH(String(b))}</td></tr>`;   // values come from the file: always escaped here
   const pol = ["positive", "negative", "mixed", "unknown"].includes(m.polarity) ? I18N.t(`method.pol.${m.polarity}`) : m.polarity;
   const labs = m.lab || [], li = labs.length ? Math.min(Math.max(sel ?? m.lab_pick ?? 0, 0), labs.length - 1) : -1, lab = labs[li];
@@ -21,7 +25,8 @@ async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   const expTbl = `<table>${row(I18N.t("method.row.polarity"), pol)}${scanLike ? row(I18N.t("method.row.massRange"), m.scan_window ? `m/z ${N(m.scan_window[0])}-${N(m.scan_window[1])}` : "") : ""}${row(I18N.t("method.row.duration"), m.rt_max > 0 ? `${N(m.rt_min)}-${N(m.rt_max)} min` : "")}${scanLike ? row(I18N.t("method.row.scans"), m.scans || "") + row(I18N.t("method.row.cycle"), m.cycle_s ? N(m.cycle_s) + " s" : "") : ""}${m.kind === ESP.ms2 ? row(I18N.t("method.row.precursors"), m.precursors.map(N).join(", ")) + row(I18N.t("method.row.ce"), m.ce.length ? m.ce.map(N).join(", ") + " eV" : "") : ""}</table>`;
   const labName = x => x.sample ? I18N.t("method.name", { n: x.sample }) : x.name;       // «Metodo 1»: the .dam holds several methods, one per sample
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
-  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`} <button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div><div class="mgrid">`;
+  const who = [m.instrument, m.serial && `(${m.serial})`].filter(Boolean).join(" ");       // a file may name neither
+  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> ${who ? `<span class="muted">· ${EH(who)}</span>` : ""}${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`} <button type="button" id="m-load-m">${I18N.t("method.load.dir")}</button></div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
   if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
     const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
@@ -51,7 +56,7 @@ async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   if (held) h += await METODO_M.html(await J("api/metodo?k=" + f.k).then(r => (r || {}).method, () => null));       // the run's own method/1: the folders are checked against it
   h += await METODO_DOC.html(f, fm.seg);       // what the file itself says (method/1)
   h = h.replace(/m\/z/g, "<i>m/z</i>");   // m/z is always in italics
-  if (!dlg.open) return;                             // closed meanwhile (Esc): the result is dropped
+  if (late()) return;
   Q("#bigtt").textContent = I18N.t("method.dialog.title"); Q("#bigbody").innerHTML = h;
   {
     const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);

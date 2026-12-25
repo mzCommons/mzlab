@@ -3,6 +3,7 @@
 use super::super::mobility::{points, TimsCal};
 use super::super::spectra::Desc;
 use super::BrukerReader;
+use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Frame, Precursore, SpectrumExtra};
 
@@ -88,5 +89,34 @@ impl BrukerReader {
         let a = law.k0(f64::from(d.scan.iter().map(|s| s.0).min()?))?;
         let b = law.k0(f64::from(d.scan.iter().map(|s| s.1).max()?) - 1.0)?;
         Some((a.min(b), a.max(b)))
+    }
+
+    /// The files of the run, the SHA-1 of the database computed once.
+    pub(super) fn file(&mut self) -> (Vec<SrcFile>, Vec<(String, Option<String>)>) {
+        if self.sha1.is_none() {
+            self.sha1 = Some(self.db.sha1());
+        }
+        let sha = self.sha1.clone().flatten();
+        let lc = self.lc.file();
+        let hash = lc.iter().map(|f| (f.name.clone(), f.sha1.clone()));
+        let hashes = vec![
+            (self.name.clone(), sha.clone()),
+            (self.bin_name.clone(), None),
+        ];
+        let hashes = hashes.into_iter().chain(hash).collect();
+        let mut files = vec![
+            SrcFile {
+                name: self.name.clone(),
+                sha1: sha,
+                bytes: self.dim_db,
+            },
+            SrcFile {
+                name: self.bin_name.clone(),
+                sha1: None,
+                bytes: self.dim_bin,
+            },
+        ];
+        files.extend(lc);
+        (files, hashes)
     }
 }

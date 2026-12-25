@@ -1,7 +1,7 @@
-// mixesResolutions (lr-sessione.js): the entry of a plain file answers for its resolution, only a mixed file asks the engine for its items; argv[2] = folder with the copied module.
+// mixesResolutions and endRemovals (lr-sessione.js): the entry of a plain file answers for its resolution, only a mixed file asks the engine for its items; argv[2] = folder with the copied module.
 import assert from "assert";
 import { pathToFileURL } from "url";
-const { mixesResolutions } = await import(pathToFileURL(process.argv[2]).href + "/lr-sessione.js");
+const { endRemovals, mixesResolutions } = await import(pathToFileURL(process.argv[2]).href + "/lr-sessione.js");
 
 const mk = (entries, items = {}) => {
   const calls = [];
@@ -41,5 +41,24 @@ const ok = () => true;
   const t = mk({ "a.mzML": { hr: true, mixed: [] } });
   assert.equal(await mixesResolutions(t.rpc, ["a.mzML", "x.txt"], n => n.endsWith(".mzML"), t.entry), false);
   assert.equal(t.calls.length, 0);
+}
+// a removal that the page never ended (reload inside the 6 s of the undo) is ended at the next start: only files marked removed, with no part still in the session
+{
+  const freed = [], free = async n => { if (n === "stuck.mzML") throw Error("in use"); freed.push(n); };
+  const nb = { session: [{ file: "a.mzML" }, { file: "m.mzML#MS1" }],
+    ui: { files: [{ file: "a.mzML" }, { file: "b.mzML", gone: true }, { file: "m.mzML#MS2", gone: true }, { file: "stuck.mzML", gone: true }, { file: "old.mzML", gone: true }, null] } };
+  const locks = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });      // no Web Locks
+    assert.deepEqual(await endRemovals(nb, ["a.mzML", "b.mzML", "m.mzML", "stuck.mzML", "new.mzML"], free), ["b.mzML"]);
+    assert.deepEqual(freed, ["b.mzML"]);
+    // another tab still offers the undo of b: its copy stays
+    const asked = [], held = { request: async (name, opt, fn) => { asked.push([name, opt.ifAvailable]); return fn(null); } };
+    Object.defineProperty(globalThis, "navigator", { value: { locks: held }, configurable: true });
+    assert.deepEqual(await endRemovals(nb, ["a.mzML", "b.mzML"], free), []);
+    assert.deepEqual(asked, [["mzlab-undo:b.mzML", true]]);
+    // a notebook with no list of files
+    for (const none of [{}, { ui: null, session: null }, { ui: { files: "x" } }]) assert.deepEqual(await endRemovals(none, ["a.mzML"], free), []);
+  } finally { if (locks) Object.defineProperty(globalThis, "navigator", locks); else delete globalThis.navigator; }
 }
 console.log("ok");

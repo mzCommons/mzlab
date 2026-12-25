@@ -192,6 +192,7 @@ impl Reader for WatersReader {
                 id: h.id.clone(),
                 tipo: h.kind,
                 unita: h.unit.clone(),
+                terms: Default::default(),
             })
             .collect())
     }

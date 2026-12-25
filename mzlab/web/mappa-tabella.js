@@ -71,9 +71,8 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
   const { COLS, COLK, excel, copyRows, grpShape } = f;
   const openDm = (/** @type {number} */ dm, /** @type {boolean} */ hr, /** @type {string} */ pol) => dmOpen(dm, hr, pol);      // the same recognition and destination as the ruler of the spectrum (spettro.js)
   const xicAB = (/** @type {Pannello} */ p, /** @type {number} */ mz) => xicDirect(mz, p);                // XIC of A and B overlaid: a new XIC panel with the m/z
-  let tT = 0;
   function table(/** @type {Pannello} */ p) {
-    clearTimeout(tT); tT = setTimeout(() => tableNow(p), 30);
+    const s = st(p); clearTimeout(s.tableT); s.tableT = setTimeout(() => tableNow(p), 30);      // one wait for each map: two maps drawn together both ask
   }
   async function tableNow(/** @type {Pannello} */ p) {
     const s = st(p), a = p._a, ticket = s.tableCall = {}; if (!a || !s.grid) return;

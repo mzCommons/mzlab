@@ -193,8 +193,8 @@
         update();
       });
       const regulatory = U.lists.picker(() => update()), installed = U.libraries(() => { regulatory.forget(); update(); });
-      const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets);
-      view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
+      const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets), tolerance = U.tolerance(F, F.registry(lists).steps, sets, () => update());
+      view.panel("find").append(tolerance.box); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const need = U.need();
@@ -224,12 +224,12 @@
           if (turn !== revision || !dialog.open) return;
           const plans = await planned(F, { ...request, steps });
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules, formulas, suspects, regulatory]) part.show(preview.doc, plans);
+          for (const part of [list, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
-          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc), mine);
-          U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
+          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc), mine, tolerance);
+          U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
           checked(true);

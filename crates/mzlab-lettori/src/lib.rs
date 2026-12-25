@@ -6,7 +6,12 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
-#[cfg(any(feature = "bruker", feature = "uimf", feature = "tutte"))]
+#[cfg(any(
+    feature = "bruker",
+    feature = "brukerbaf",
+    feature = "uimf",
+    feature = "tutte"
+))]
 pub mod bruker;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 pub mod brukerbaf;
@@ -224,7 +229,8 @@ pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
 }
 
 /// Opens `fs` with the reader that recognises it, as it is (the sessions of the modules: the engine decides itself what it does with SRM scans), except
-/// a Thermo `.raw`: a TSQ keeps its SRM transitions only as scans, so its reader is wrapped to give them as chromatograms (`srm::SrmFromScans`). Every reader
+/// a Thermo `.raw` (a TSQ keeps its SRM transitions only as scans) and the formats only this crate reads: their reader gives such transitions as
+/// chromatograms (`srm::SrmFromScans`). Every reader
 /// answers through `finite::Finished`: a NaN or infinite number of the file is an error, not a value.
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, false, None)
@@ -266,7 +272,13 @@ fn open_as(
     } else {
         (v.open)(fs, limits)?
     };
-    if l.format() == readers::Format::ThermoRaw && srm::has_srm_scans(&mut *l, 0) {
+    let wrap = match l.format() {
+        readers::Format::ThermoRaw => srm::has_srm_scans(&mut *l, 0),
+        // the engine has no reader of its own for these: it never builds the traces
+        readers::Format::Altro(_) => !listing,
+        _ => false,
+    };
+    if wrap {
         l = Box::new(srm::SrmFromScans::new(l));
     }
     Ok(Box::new(finite::Finished::new(l).of_size(bytes)))

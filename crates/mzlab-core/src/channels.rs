@@ -460,7 +460,8 @@ fn experiment_of(scans: &[Scan], v: &[Channel], facts: &Facts, name: &str) -> Ex
     if ms.iter().any(|c| c.famiglia == Famiglia::Dd) {
         return t("lc-dda", "many_precursors");
     }
-    if ms.iter().any(|c| c.livello >= 2) {
+    // the lock-mass function, written as MS2 by msconvert, calibrates the instrument: it is no experiment of the sample
+    if scans.iter().any(|s| s.level >= 2 && !s.is_lock()) {
         return t("lc-ms2-targeted", "few_precursors");
     }
     t("lc-full", "ms1_only")

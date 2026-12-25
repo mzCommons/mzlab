@@ -35,6 +35,7 @@ use std::io::Read;
 use quick_xml::events::BytesStart;
 
 use crate::error::{Error, Result};
+use crate::mzmlsrm::ChromTerms;
 use crate::readers::Losses;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -136,6 +137,8 @@ pub enum Item {
     Extra(Extra),
     /// What the header of the spectrum that follows says besides its fields: only from `parse_whole`.
     Header(Box<ScanExtra>),
+    /// What the header of the chromatogram that follows says besides its fields, only when it says any: only from `parse_whole`.
+    Terms(ChromTerms),
     Chromatogram(Chromatogram),
     /// Name of a cvParam of an `<analyzer>` component (instrumentConfiguration), e.g. "quadrupole", "orbitrap".
     Analyzer(String),
@@ -192,6 +195,7 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
         Item::Mobility(_)
         | Item::Extra(_)
         | Item::Header(_)
+        | Item::Terms(_)
         | Item::Damaged { .. }
         | Item::Rewidth => {}
     })?;

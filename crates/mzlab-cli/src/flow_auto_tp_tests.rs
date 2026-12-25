@@ -217,7 +217,11 @@ fn kinetics_need_confirmed_roles_and_more_than_one_time() {
         },
     );
     assert_eq!(ok.groups[0].tp.as_ref().unwrap().kinetics, "ready");
-    assert!(steps_of(&ok).contains(&"tpk".to_string()));
+    let judged = ["tpk", "tpo", "tpe"];
+    assert!(judged.iter().all(|i| steps_of(&ok).iter().any(|s| s == i)));
+    for a in [&one, &un] {
+        assert!(!judged.iter().any(|i| steps_of(a).iter().any(|s| s == i)));
+    }
     assert!(
         ok.groups[0].problems.is_empty(),
         "{:?}",
@@ -512,3 +516,6 @@ fn a_group_without_a_file_to_compare_with_says_so_before_the_run() {
         ""
     );
 }
+
+#[path = "flow_auto_course_tests.rs"]
+mod course;

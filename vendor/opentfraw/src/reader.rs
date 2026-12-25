@@ -1665,7 +1665,10 @@ impl RawFileReader {
         )
         .0;
         let supplemental = params.and_then(|p| p.supplemental_activation_energy());
-        let mz_decimals = self.device_family.filter_decimals();
+        let mz_decimals = match self.run_header.filter_decimals {
+            n @ 1..=8 => n as usize,
+            _ => self.device_family.filter_decimals(),
+        };
         // the index row of such a run ends at the last peak: the range asked for is in the event
         let mut asked = None;
         if let ([w], true) = (&event.fraction_collectors[..], self.method_events) {
@@ -1673,20 +1676,14 @@ impl RawFileReader {
             (e.low_mz, e.high_mz) = (w.low_mz, w.high_mz);
             asked = Some(e);
         }
-        let text = crate::scan_filter::build_filter_with(
+        Some(crate::scan_filter::build_filter_with(
             event,
             asked.as_ref().unwrap_or(entry),
             precursor,
             energy,
             supplemental,
             mz_decimals,
-        );
-        Some(match event.preamble.method_place() {
-            Some((segment, number)) if self.method_events => {
-                format!("{{{segment},{number}}} {text}")
-            }
-            _ => text,
-        })
+        ))
     }
 
     /// Return all scan retention times (minutes) in scan order (1-based scan numbers).
