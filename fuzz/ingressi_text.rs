@@ -45,6 +45,7 @@ pub fn archives(data: &[u8]) {
             let _ = mzlab_core::zipread::unzip(
                 &mut src,
                 len,
+                "in.zip",
                 &mut sink,
                 mzlab_core::zipread::Limit::Usual(64 << 20),
                 false,
