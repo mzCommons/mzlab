@@ -50,6 +50,6 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
-  - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,110,016. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,069,056.
-  - `isofit`, `specdeconv`, `ms2annot` and `querychk` into the new `spectrum`: 286,720. `normative` into `attributio-all`: 1,536,000 -> 1,622,016. `flowtp` into `flowplan`: 339,968 -> 380,928.
-  - `lettori-wiffwrite` into `lettori-sciex`: 647,168 -> 716,800. `zip` into `pack`: 147,456 -> 167,936. `cascadefig` into `figure`: 114,688 -> 131,072.
+  - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,114,112. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,073,152.
+  - `isofit`, `specdeconv`, `ms2annot` and `querychk` into the new `spectrum`: 290,816. `normative` into `attributio-all`: 1,536,000 -> 1,622,016. `flowtp` into `flowplan`: 339,968 -> 380,928.
+  - `lettori-wiffwrite` into `lettori-sciex`: 647,168 -> 737,280. `zip` into `pack`: 147,456 -> 167,936. `cascadefig` into `figure`: 114,688 -> 131,072.

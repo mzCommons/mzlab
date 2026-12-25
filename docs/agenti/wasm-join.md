@@ -139,14 +139,14 @@ Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serd
 
 | Joined | Apart (gzip sum) | Joined | Most used one alone (gzip) |
 |---|---|---|---|
-| `hr` + `untargeted` + `formula` | 1,289,527 | 1,908,288 / 875,962 | 824,531 |
-| `table` + `slots` + `import` | 722,470 | 1,055,275 / 475,126 | 389,121 |
-| `raw` + `mobility` + `ticfondo` + `dad` | 642,838 | 1,015,531 / 467,875 | 354,167 |
-| `isofit` + `specdeconv` + `ms2annot` + `querychk` = `spectrum` | 283,754 | 273,010 / 133,653 | 100,479 |
-| `attributio-all` + `normative` | 768,964 | 1,541,378 / 689,077 | 666,871 |
-| `flowplan` + `flowtp` | 319,260 | 361,641 / 175,830 | 147,212 |
-| `lettori-sciex` + `lettori-wiffwrite` | 430,946 | 680,373 / 318,854 | 305,181 |
-| `pack` + `zip` | 98,551 | 158,770 / 79,708 | 62,277 |
+| `hr` + `untargeted` + `formula` | 1,289,527 | 1,908,856 / 876,289 | 824,531 |
+| `table` + `slots` + `import` | 722,470 | 1,059,225 / 477,053 | 389,121 |
+| `raw` + `mobility` + `ticfondo` + `dad` | 642,838 | 1,019,805 / 469,853 | 354,167 |
+| `isofit` + `specdeconv` + `ms2annot` + `querychk` = `spectrum` | 283,754 | 274,193 / 134,315 | 100,479 |
+| `attributio-all` + `normative` | 768,964 | 1,539,818 / 688,993 | 666,871 |
+| `flowplan` + `flowtp` | 319,260 | 361,649 / 175,843 | 147,212 |
+| `lettori-sciex` + `lettori-wiffwrite` | 430,946 | 700,039 / 328,307 | 305,181 |
+| `pack` + `zip` | 98,551 | 158,680 / 79,639 | 62,277 |
 | `figure` + `cascadefig` | 92,333 | 123,682 / 62,400 | 54,464 |
 
 - Modules of the first visit (packs, engine and the ones fetched by themselves): 7,082,044 -> 6,532,485 B. Whole first visit with the offline copy, 20 Mbit/s and 40 ms, two runs each with the same bytes: 15.0 -> 14.3 MB, complete after 12.0 -> 11.3 s. The page is ready after 1.38 -> 1.32 s (median of 5). The page fetched `flowplan` and `flowtp` at every first visit; now one file.

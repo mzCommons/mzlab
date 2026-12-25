@@ -4,8 +4,8 @@ chiavi = { pack = 31, zip = 12 }
 wasm_opt = "@motore"
 parte = "b"
 tetto = 167936
-misura = 158770
-nota = "file pack / unpack / check-pack (split archives and their manifest through OPFS callbacks); lazy, loaded on the first use; new module, cap = measurement x 1.05 rounded up to 4 KiB; WASM-JOIN-2: with `zip` (124,016 and 74,660 B apart), 158,770 B, cap 147,456 -> 167,936 (x 1.05, 4 KiB)"
+misura = 158680
+nota = "file pack / unpack / check-pack (split archives and their manifest through OPFS callbacks); lazy, loaded on the first use; new module, cap = measurement x 1.05 rounded up to 4 KiB; WASM-JOIN-2: with `zip` (124,016 and 74,660 B apart), 158,680 B, cap 147,456 -> 167,936 (x 1.05, 4 KiB)"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
 [exception]
