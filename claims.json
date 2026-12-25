@@ -1,6 +1,7 @@
 {
   "NEW-USER-REST": {
     "branch": "claude/new-user-rest",
+    "checkout": "b7a6e052afb9424599b7a922683d0565",
     "created": 1798165381,
     "expires": 1798186981,
     "lease": 21600,
