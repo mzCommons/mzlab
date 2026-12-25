@@ -135,6 +135,7 @@
   },
   "SCAN-STEP-OWN-FILE": {
     "branch": "claude/scan-step-own-file",
+    "checkout": "28ae4903319a4a509beed8d47472dbc8",
     "created": 1798171883,
     "expires": 1798200683,
     "lease": 28800,
