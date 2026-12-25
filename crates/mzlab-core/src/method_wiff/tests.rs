@@ -126,6 +126,7 @@ fn the_instrument_record_of_sciex_os_has_no_config_table() {
         Some(&joined)
     );
     assert_eq!(model_of(&joined), Some("SCIEX Triple Quad\u{2122} 7500"));
+    assert_eq!(log_records(&utf16(&joined)), [joined]);
 }
 
 #[test]

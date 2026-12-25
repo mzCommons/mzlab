@@ -34,7 +34,9 @@ pub fn counted_strings(b: &[u8]) -> Vec<String> {
 pub fn log_records(b: &[u8]) -> Vec<String> {
     let (mut runs, mut cur) = (Vec::<String>::new(), String::new());
     for c in u16s(b).chain(std::iter::once(0)) {
-        if (0x20..0x7f).contains(&c) || c == 9 || c == 10 || (0xa0..0x100).contains(&c) {
+        // 0x2122: the trade mark sign in the name of a Triple Quad 7500
+        let latin = (0x20..0x7f).contains(&c) || (0xa0..0x100).contains(&c);
+        if latin || c == 9 || c == 10 || c == 0x2122 {
             cur.push(char::from_u32(c as u32).unwrap_or(' '));
         } else {
             if cur.chars().count() >= 4 {
