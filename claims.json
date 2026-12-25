@@ -1,4 +1,18 @@
 {
+  "PROVISIONAL-TIC-MEASURED": {
+    "branch": "claude/early-tic-not-measured",
+    "created": 1798228993,
+    "expires": 1798236193,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/integrazioni-tracce.js",
+      "tests/test_manint_trace_retry.py",
+      "tests_e2e/e2e_manint_tracce.py"
+    ],
+    "seen": 1798228993
+  },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
     "checkout": "e933595fbaff432fa3893527436708b2",
