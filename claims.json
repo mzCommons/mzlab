@@ -132,22 +132,6 @@
     ],
     "seen": 1798201902
   },
-  "DDA-WIDE-WINDOWS": {
-    "branch": "claude/bruker-dda-windows-17982012809861",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798201696,
-    "expires": 1798216096,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "docs/agenti/raw-ms2.md",
-      "mzlab/explore.py",
-      "mzlab/reader/profile.py"
-    ],
-    "seen": 1798201696
-  },
   "FORMULA-TAB-SERIES": {
     "branch": "claude/formula-tab-series",
     "checkout": "9c9c98af9a054f8c856b07a4d0979426",
