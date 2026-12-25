@@ -1,21 +1,4 @@
 {
-  "FLOW-SET-IDENTITY": {
-    "branch": "claude/flow-set-identity",
-    "checkout": "74f595e993b24a639993b537ec84bb77",
-    "created": 1798229789,
-    "expires": 1798240589,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/archive_gather.rs",
-      "crates/mzlab-cli/src/flow_inputs.rs",
-      "crates/mzlab-cli/src/flow_inputs_tests.rs",
-      "crates/mzlab-cli/src/flow_live.rs",
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/raw_xic_direct.rs"
-    ],
-    "seen": 1798229789
-  },
   "PROVISIONAL-TIC-MEASURED": {
     "branch": "claude/early-tic-not-measured",
     "checkout": "4c49f7b0232e4f018db4725d047ca7d1",
