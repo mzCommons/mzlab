@@ -19,6 +19,8 @@ pub const Q1_TOLERANCE: f64 = 0.005;
 const SAME_ROW: f64 = 2e-4;
 /// A product window wider than this (m/z) was scanned: the m/z of its point moves from scan to scan, so the window names the transition.
 const WIDE: f64 = 0.01;
+/// The scans of a `.wiff` have no filter, so the module of the site that reads only those files leaves the traces from the scans out.
+const FILTERS: bool = cfg!(not(feature = "sciex")) || cfg!(feature = "tutte");
 const UNITS: &str = "number of detector counts";
 
 pub(crate) fn srm_filter(f: &str) -> bool {
@@ -151,11 +153,12 @@ impl SrmFromScans {
     }
 
     fn build(&mut self, c: usize) -> Result<Vec<Chromatogram>> {
-        if self
-            .inner
-            .chromatograms(c)?
-            .iter()
-            .any(|v| v.tipo == ChromKind::Srm)
+        if !FILTERS
+            || self
+                .inner
+                .chromatograms(c)?
+                .iter()
+                .any(|v| v.tipo == ChromKind::Srm)
         {
             return Ok(Vec::new());
         }
@@ -254,11 +257,9 @@ fn transitions_from_the_scans(
     Ok(tr)
 }
 
-/// (centre, counts) of each product window of a scan that has a wide one: its points added up, zero with none. `None` when no window is wide. Only a filter of
-/// Thermo states windows (a `.raw`, or an open format made from one): the module of another maker leaves the code out.
+/// (centre, counts) of each product window of a scan that has a wide one: its points added up, zero with none. `None` when no window is wide.
 fn counts_of_the_windows(filter: &str, s: &Spectrum) -> Option<Vec<(f64, f64)>> {
-    let stated = cfg!(any(feature = "thermo", feature = "aperti"));
-    if !stated || !ranges_of_the_filter(filter).any(|(lo, hi)| hi - lo > WIDE) {
+    if !ranges_of_the_filter(filter).any(|(lo, hi)| hi - lo > WIDE) {
         return None;
     }
     let counts = |(lo, hi): (f64, f64)| {

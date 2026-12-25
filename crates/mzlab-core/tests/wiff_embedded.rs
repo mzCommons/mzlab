@@ -100,6 +100,26 @@ fn an_old_tof_block_is_counted_from_the_pulse_with_the_tick_of_the_converter() {
     );
 }
 
+/// A damaged TOF block is left out and told, never left out in silence: the byte after its last token is not zero.
+#[test]
+fn a_damaged_tof_block_is_counted_as_lost() {
+    let dir = files("toflost");
+    let path = dir.join("tof.wiff");
+    let told = || {
+        let mut l = readers::open(set(&dir, &["tof.wiff"]), &Limits::sito()).unwrap();
+        let lost = l.losses(0).unwrap();
+        assert_eq!(l.index(0).unwrap().len(), lost.read);
+        (lost.declared, lost.read)
+    };
+    assert_eq!(told(), (2, 2));
+    let mut bytes = std::fs::read(&path).unwrap();
+    let block = [0xfc, 200, 5, 0x82, 9, 0, 0, 0];
+    let at = bytes.windows(8).position(|w| w == block).unwrap();
+    bytes[at + 7] = 7;
+    std::fs::write(&path, bytes).unwrap();
+    assert_eq!(told(), (2, 1));
+}
+
 #[test]
 fn a_wiff_of_a_pair_still_asks_for_its_partner() {
     let dir = files("lone");
