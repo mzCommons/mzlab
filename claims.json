@@ -102,20 +102,5 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798170039
-  },
-  "MAP-HEIGHT-RELOAD": {
-    "branch": "claude/map-height-reload",
-    "checkout": "355ef8a0637342a2bf7e1b1dbfe0421f",
-    "created": 1798170103,
-    "expires": 1798198903,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/panel-kind.js",
-      "tests_e2e/e2e_map_height.py"
-    ],
-    "seen": 1798170103
   }
 }
