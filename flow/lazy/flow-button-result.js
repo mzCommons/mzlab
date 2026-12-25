@@ -271,6 +271,7 @@
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
+    const course = U.course.columns(doc.rows, about.course);
     // a column that would be empty, or repeat the names, is left out
     const levels = doc.rows.some(levelOf), statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
@@ -280,7 +281,7 @@
     /** @param {any[]} rows */
     function draw(rows) {
       const grid = document.createElement("table"), head = grid.createTHead().insertRow();
-      for (const h of heads(levels, trend?.head)) {
+      for (const h of [...heads(levels, trend?.head), ...course.map(c => c.head)]) {
         h.scope = "col";
         head.append(h);
       }
@@ -303,10 +304,11 @@
           if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
           if (about.lists(r).length) name.append(U.lists.line(about.lists(r)));
           if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
-          name.append(U.traits.line(about.traits(r)) || "");
+          name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
+          tr.append(...course.map(c => c.cell(r)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -331,7 +333,7 @@
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     for (const [word, of] of [["flow.both.tab", about.others], ["flow.lists.tab", about.lists], ["flow.suspects.tab", about.suspects]]) if (doc.rows.some((/** @type {any} */ r) => of(r).length)) tab(I18N.t(word), r => of(r).length > 0);
-    for (const [word, has] of U.traits.TABS) if (doc.rows.some((/** @type {any} */ r) => has(about.traits(r)))) tab(word, r => has(about.traits(r)));
+    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -387,7 +389,7 @@
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
     const schemeId = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.scheme@"))?.id, scheme = schemeId && (group?.files || []).find((/** @type {any} */ f) => f.name === schemeId + ".svg")?.text;
-    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
