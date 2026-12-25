@@ -426,7 +426,7 @@ I18N.add("en", {
   "error.liste.twice": "Two rows of the list have the same name.",
   "warn.mzrun.roleSha": "Role of {file}: the SHA-256 {sha256} was taken from the input of the run with that name.",
   "warn.convert.fewerWorkers": "{workers} files are converted at once instead of {wanted}, so that each conversion has its share of the memory budget of this computer ({budget_mb} MB). The files written are the same; it only takes longer.",
-  "warn.centroid.widthFallback": "Fewer than 8 isolated peaks were found in the profile scans, so the peak width was not measured: the centroids use the fallback width of 0.7 Da. On high-resolution data give the width (fwhm) yourself.",
+  "warn.centroid.widthFallback": "Fewer than 8 isolated peaks were found in the profile scans, so the peak width was not measured: the centroids use the fallback width: 0.02 Da for a high-resolution file, 0.7 Da for the others. To use another width, set fwhm.",
   "warn.centroid.merged": "Some centroids are wider than one peak at their m/z (more than 1.12 times the width of the file there): two close peaks may have been read as one. Look at the profile scan to check that m/z.",
   "warn.estimate.mixed": "{left_out} file(s) differ in polarity or axis from the group most files share, so they are left out of the values (listed in left_out). Measure them in a separate call to see their own values.",
   "warn.fileResponse": "The response of {file} is {response} of the series ({state} against the band {band}): its persistent background ions are {state} in this file only, so rows may look like they fall or rise for that reason. No area or class was changed.",
