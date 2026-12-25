@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{parse, round, Out, Value};
+use mzlab_core::json::{parse, Out, Value};
+use mzlab_core::smallint::rounded_one;
 
 use crate::extract::{self, jstr, Parsed};
 use crate::raw_cmd::{
@@ -249,14 +250,11 @@ fn summary(masses: &[f64], per_file: &[(String, Vec<Value>)]) -> String {
         areas.sort_by(f64::total_cmp);
         let median = (!areas.is_empty()).then(|| {
             let n = areas.len();
-            round(
-                if n % 2 == 1 {
-                    areas[n / 2]
-                } else {
-                    (areas[n / 2 - 1] + areas[n / 2]) / 2.0
-                },
-                1,
-            )
+            rounded_one(if n % 2 == 1 {
+                areas[n / 2]
+            } else {
+                (areas[n / 2 - 1] + areas[n / 2]) / 2.0
+            })
         });
         let mut o = Out::default();
         o.raw("{\"mz\":")

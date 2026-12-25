@@ -83,3 +83,11 @@ fn a_file_without_signals_and_a_file_of_another_kind() {
     let other = b"not a file of signals";
     assert!(signals_json(&mut Slice(other), other.len() as u64, 10).is_err());
 }
+
+#[test]
+fn small_areas_are_not_rounded_to_zero() {
+    let v = doc(&stored(&[(100.0, 1.0, 0.0412345678), (150.0, 2.0, 0.5)]), 0);
+    assert!(numbers(&v, "area").is_empty());
+    let v = doc(&stored(&[(100.0, 1.0, 0.0412345678), (150.0, 2.0, 0.5)]), 9);
+    assert_eq!(numbers(&v, "area"), [0.041235, 0.5]);
+}
