@@ -5,7 +5,7 @@ ThermoRawFileParser) for the same vendor file. Datasets, tolerances and the expe
     python3 tools/external_reference.py [--only NAME] [--cli PATH] [--json FILE] [--keep DIR]
 Without the data repository it prints «SKIPPED: no data» and exits 0. Exit 1 when a check fails that is not expected to,
 or when an expected failure passes (the list only shrinks). Standard library only; a dev tool, not part of the program."""
-import argparse, json, os, re, subprocess, sys, tempfile
+import argparse, json, math, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,7 @@ from external_mzml import read_mzml  # noqa: E402
 MANIFEST = ROOT / "tools" / "external_reference.json"
 
 CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "parent_ref", "isolation", "selected_ion", "activation",
-          "collision_energy", "scan_terms", "charge", "array_length", "points", "mz", "intensity", "paired", "chrom_count", "chrom_paired",
+          "collision_energy", "scan_terms", "charge", "array_length", "points", "finite", "mz", "intensity", "paired", "chrom_count", "chrom_finite", "chrom_paired",
           "chrom_time", "chrom_length", "chrom_intensity", "chrom_q1q3", "chrom_polarity")
 
 
@@ -55,7 +55,22 @@ def _close(a, b, tol: float) -> bool:
 
 
 def _ppm_ok(a: float, b: float, ppm: float) -> bool:
-    return abs(a - b) <= abs(b) * ppm * 1e-6
+    return math.isfinite(b) and abs(a - b) <= abs(b) * ppm * 1e-6
+
+
+def _intensity_off(x: float, y: float, tol: float, top: float) -> bool:
+    """A NaN fails every comparison and an infinite reference makes the tolerance infinite: neither is agreement."""
+    return not (math.isfinite(x) and math.isfinite(y)) or abs(x - y) > tol * max(abs(y), 1e-12 * top)
+
+
+def _nonfinite(sides) -> str:
+    """The values that are no number in `sides` = (name, values), as text ("" when there are none): how many and the first of each."""
+    out = []
+    for name, values in sides:
+        bad = [(k, v) for k, v in enumerate(values or []) if not math.isfinite(v)]
+        if bad:
+            out.append(f"{name}: {len(bad)} of {len(values)}, point {bad[0][0]} is {bad[0][1]}")
+    return "; ".join(out)
 
 
 _SCAN = re.compile(r"(?:^|\s)scan=(\d+)$")
@@ -154,12 +169,17 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         res.add("points", same, f"{where}: {len(am)} m/z and {len(ai)} intensities vs {len(b['mz'])} and {len(b['intensity'])}")
         if not same:
             continue
+        # invalid data on one side is told apart from a disagreement between two measurements, and nothing is compared
+        odd = _nonfinite((("mzLab m/z", am), ("mzLab intensity", ai), ("reference m/z", b["mz"]), ("reference intensity", b["intensity"])))
+        res.add("finite", not odd, f"{where}: {odd}")
+        if odd:
+            continue
         bad_mz = next((k for k, (x, y) in enumerate(zip(am, b["mz"])) if not _ppm_ok(x, y, tol["mz_ppm"])), None)
         res.add("mz", bad_mz is None, f"{where} point {bad_mz}: {am[bad_mz] if bad_mz is not None else ''} vs "
                 f"{b['mz'][bad_mz] if bad_mz is not None else ''}")
         top = max((abs(y) for y in b["intensity"]), default=0.0) or 1.0
         bad_i = next((k for k, (x, y) in enumerate(zip(ai, b["intensity"]))
-                      if abs(x - y) > tol["intensity_rel"] * max(abs(y), 1e-12 * top)), None)
+                      if _intensity_off(x, y, tol["intensity_rel"], top)), None)
         res.add("intensity", bad_i is None, f"{where} point {bad_i}: "
                 f"{ai[bad_i] if bad_i is not None else ''} vs {b['intensity'][bad_i] if bad_i is not None else ''}")
 
@@ -199,7 +219,7 @@ def compare_points(a: dict, b: dict, tol: dict) -> tuple:
     while i < len(pa) or j < len(pb):
         x, y = pa[i] if i < len(pa) else None, pb[j] if j < len(pb) else None
         if x and y and abs(x[0] - y[0]) <= tol["rt_min"]:
-            if abs(x[1] - y[1]) > tol["intensity_rel"] * max(abs(y[1]), 1e-12 * top):
+            if _intensity_off(x[1], y[1], tol["intensity_rel"], top):
                 return f"at {y[0]} min {x[1]} vs {y[1]}", zeros
             i, j = i + 1, j + 1
             continue
@@ -223,6 +243,10 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
     ref = [c for c in ref if c["ms"] and not ((k := (c["id"], _points_key(c))) in seen or seen.add(k))]
     mine = [c for c in mine if c["ms"]]
     res.add("chrom_count", len(mine) == len(ref), f"mzLab {len(mine)} vs reference {len(ref)} (SRM and SIM traces)")
+    for side, lst in (("mzLab", mine), ("reference", ref)):
+        for c in lst:
+            odd = _nonfinite(((f"{side} time", c["time"]), (f"{side} intensity", c["intensity"])))
+            res.add("chrom_finite", not odd, f"{c['id']}: {odd}")
     pool = {}
     for c in mine:
         pool.setdefault(_data_key(c), []).append(c)
