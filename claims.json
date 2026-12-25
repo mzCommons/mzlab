@@ -97,6 +97,7 @@
   },
   "PROPOSED-SERIES": {
     "branch": "claude/table-series-kinetics",
+    "checkout": "e01fdb8b22c64b77b391ca0d345485a4",
     "created": 1798203557,
     "expires": 1798232357,
     "lease": 28800,
