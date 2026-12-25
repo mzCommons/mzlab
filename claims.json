@@ -109,6 +109,19 @@
     ],
     "seen": 1798163829
   },
+  "TRACE-LATE-ANSWER": {
+    "branch": "claude/trace-late-answer",
+    "created": 1798163849,
+    "expires": 1798192649,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/grafici.js",
+      "mzlab/web/mappa-estrai.js",
+      "tests_e2e/e2e_late_answer.py"
+    ],
+    "seen": 1798163849
+  },
   "WIFF-ER-REPEATS": {
     "branch": "claude/project-thread-i9urtb",
     "checkout": "e9be4ffbea684ff7a7f294b70d23d596",
