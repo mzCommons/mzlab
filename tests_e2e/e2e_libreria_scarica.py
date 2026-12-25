@@ -7,7 +7,7 @@ Needs the site: python tools/build_site.py and the engine in site/static/wasm-li
 import base64, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 from lib import frames
 from lib_copie import copy_site_file
 from lib_faults import FaultyServer, hold_libraries
@@ -16,7 +16,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import librerie_pacchetti as lp
 
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:500]))
 
 wasm = ROOT / "site" / "static" / "wasm-lib" / "mzlab_lib_wasm.js"
 if not (ROOT / "site" / "index.html").exists():
