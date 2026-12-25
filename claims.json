@@ -23,6 +23,25 @@
     ],
     "seen": 1798171993
   },
+  "FLOW-MRM-SMALL": {
+    "branch": "claude/mrm-small-intensity",
+    "created": 1798172016,
+    "expires": 1798200816,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/mrm.rs",
+      "crates/mzlab-feat/src/mrm/step_tests.rs",
+      "crates/mzlab-feat/src/steps/mrm.rs",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/steps-cli-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/schemi/tools-demo-1.json",
+      "tests/data/assist/reg/fs_pos.jsonl",
+      "tests/data/assist/reg/fuori_tema.jsonl"
+    ],
+    "seen": 1798172016
+  },
   "IDX-POLARITY-TWICE": {
     "branch": "claude/idx-polarity-once",
     "checkout": "53648d77e41240a09aea49bb3cd51627",
