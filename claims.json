@@ -1,6 +1,7 @@
 {
   "BAF-FT-MODE5": {
     "branch": "claude/scimax-calibration-17982269342940",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798227408,
     "expires": 1798241808,
     "lease": 14400,
