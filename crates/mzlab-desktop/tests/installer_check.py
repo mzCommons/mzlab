@@ -6,9 +6,10 @@ click does, uninstall. The other start checks run the program of the build folde
 PATH: the NSIS `.exe` (Windows, per-user, silent), the `.dmg` (macOS, copied to ~/Applications) or the `.deb` (Linux, apt, needs root or sudo).
 Without --old the last published release is downloaded (public files of github.com/mzCommons/mzlab, names of tools/note_release.py).
 Gates: both versions start and draw a file (e2e_smoke.py's report); the settings file and the window size written before the update are used after it;
-a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows a
-program that already owned `.raw` keeps it after install, update and uninstall; on a Mac the signature covers the whole app (else a downloaded copy is
-called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
+a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows the
+update stays in the folder the user chose, as the only copy, a program that already owned `.raw` keeps it after install, update and uninstall, and the
+command that Windows lists for it removes the app without questions;
+on a Mac the signature covers the whole app (else a downloaded copy is called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
 It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run."""
 import argparse
 import json
@@ -52,11 +53,11 @@ def last_release(to: Path, kind: str = "") -> Path:
     return out
 
 
-def install(pkg: Path) -> Path:
-    """Installs like a user, without questions; the installed program."""
+def install(pkg: Path, folder: str = "") -> Path:
+    """Installs like a user, without questions; the installed program. `folder` (Windows, no spaces): the one the user chooses."""
     if WIN:
-        sh(pkg, "/S", timeout=300)
-        return Path(os.environ["LOCALAPPDATA"]) / "mzLab" / "mzlab.exe"
+        sh(pkg, "/S", *([f"/D={folder}"] if folder else []), timeout=300)
+        return Path(listed("InstallLocation").strip('"')) / "mzlab.exe"
     if MAC:
         with tempfile.TemporaryDirectory() as vol:
             sh("hdiutil", "attach", pkg, "-mountpoint", vol, "-nobrowse", "-quiet")
@@ -74,10 +75,42 @@ def install(pkg: Path) -> Path:
     return Path("/usr/bin/mzlab")
 
 
+def listed(name: str) -> str:
+    """A value of mzLab in the list of installed programs of Windows, empty without one."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\mzLab") as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return ""
+
+
+def copies() -> list[str]:
+    """The keys of every mzLab in the list of installed programs, of the user and of the machine."""
+    import winreg
+    found = []
+    for hive, root in ((winreg.HKEY_CURRENT_USER, "Software"), (winreg.HKEY_LOCAL_MACHINE, "Software"), (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node")):
+        try:
+            with winreg.OpenKey(hive, root + r"\Microsoft\Windows\CurrentVersion\Uninstall") as k:
+                for name in [winreg.EnumKey(k, i) for i in range(winreg.QueryInfoKey(k)[0])]:
+                    with winreg.OpenKey(k, name) as app:
+                        try:
+                            if winreg.QueryValueEx(app, "DisplayName")[0] == "mzLab":
+                                found.append(name)
+                        except OSError:
+                            pass      # an entry without a name
+        except OSError:
+            pass
+    return found
+
+
 def uninstall(app: Path) -> None:
     if WIN:
-        # _?= keeps the uninstaller in the foreground (it would copy itself elsewhere and return at once)
-        sh(app.parent / "uninstall.exe", "/S", f"_?={app.parent}", timeout=300)
+        # the command that winget runs. The uninstaller copies itself elsewhere and returns at once: wait for the program to go
+        subprocess.run(listed("QuietUninstallString"), check=True, timeout=300)
+        end = time.monotonic() + 60
+        while (app.exists() or listed("DisplayName")) and time.monotonic() < end:
+            time.sleep(1)
     elif MAC:
         shutil.rmtree(app.parents[2])
     else:
@@ -166,7 +199,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     if WIN and raw_owner(FOREIGN) != FOREIGN:
         fails.append("the invented owner of .raw could not be registered")
     if old:
-        app = install(old)
+        app = before = install(old, str(Path(os.environ["LOCALAPPDATA"]) / "Chosen" / "mzLab") if WIN else "")
         if WIN:
             print(f"after the old installer .raw belongs to {raw_owner()!r}", file=sys.stderr)
         # a published version can end by itself at the start on a Mac (APP-MAC-ABORT, fixed since): it gets more than one start, the new one never
@@ -185,6 +218,10 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     app = install(new)
     if not app.is_file():
         return fails + [f"the installer left no {app}"]
+    if WIN and (keys := copies()) != ["mzLab"]:
+        fails.append(f"one mzLab is installed and Windows lists {keys}")
+    if WIN and old and app != before:
+        fails.append(f"the update went to {app}, the user had chosen {before.parent}")
     if MAC and (why := unsealed(app.parents[2])):
         fails.append(f"macOS would call a downloaded copy damaged: {why}")
     owner("after the install")
@@ -197,9 +234,15 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
             fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
     fails += double_click(lr, home, report, timeout)
     fails += check_recent(data_dir(home), [lr])
+    if WIN and (quiet := listed("QuietUninstallString")).lower() != (want := f'"{app.parent}\\uninstall.exe" /S').lower():
+        return fails + [f"the command that removes the app without questions is {quiet!r}, not {want!r}"]
+    if WIN and listed("Publisher") != "mzCommons":
+        fails.append(f"Windows lists the app with the publisher {listed('Publisher')!r}")
     uninstall(app)
     if app.exists():
         fails.append(f"the uninstall left {app}")
+    if WIN and listed("DisplayName"):
+        fails.append("the uninstall left mzLab in the list of installed programs")
     if not data_dir(home).is_dir():
         fails.append("the uninstall removed the user's folder without asking")
     owner("after the uninstall")

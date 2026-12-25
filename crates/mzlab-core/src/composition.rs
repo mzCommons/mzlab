@@ -712,7 +712,8 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
                 Some(format_formula(&neutral))
             },
             mz_calc: round(calc, 5),
-            delta_mda: round(d_da * 1000.0, 3),
+            // + 0.0: an error that rounds to minus zero is written `0`
+            delta_mda: round(d_da * 1000.0, 3) + 0.0,
             delta_ppm,
             rdb: c.r_db,
             bad,

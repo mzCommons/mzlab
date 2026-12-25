@@ -245,9 +245,9 @@ fn cell_state_is_opt_in_and_appends_the_words() {
 #[test]
 fn the_import_reads_the_file_back() {
     let (t, mut s) = (table(), samples());
-    s[0].group = "control".into();
-    s[1].group = "dose".into();
-    s[2].group = "dose".into();
+    s[0].condition = "control".into();
+    s[1].condition = "dose".into();
+    s[2].condition = "dose".into();
     let c = Ctx {
         table: &t,
         samples: &s,
@@ -259,7 +259,7 @@ fn the_import_reads_the_file_back() {
     assert_eq!(back.pol, -1);
     assert_eq!(back.samples, ["blank 1", "t10", "t20"]);
     let class: Vec<&str> = back.about.iter().map(|a| a.1.class.as_str()).collect();
-    assert_eq!(class, ["control", "dose", "dose"]);
+    assert_eq!(class, ["blank, control", "dose, 10 min", "dose, 20 min"]);
     assert_eq!(back.left.unit, None, "an area");
     for (r, f) in back.features.iter().enumerate() {
         assert!((f.mz - t.mz[r]).abs() < 1e-5 && (f.rt - t.rt[r]).abs() < 1e-3);
@@ -273,4 +273,71 @@ fn the_import_reads_the_file_back() {
     }
     let seen = back.features[0].detected.clone().unwrap();
     assert_eq!(seen, ["blank 1", "t20"], "t10 was filled");
+}
+
+/// Two times and two levels are different study variables, replicates of one are together and a file with nothing is in `all`.
+#[test]
+fn a_study_variable_is_one_condition() {
+    let t = table();
+    let names = |set: &dyn Fn(usize, &mut Sample)| {
+        let mut s = samples();
+        for (k, x) in s.iter_mut().enumerate() {
+            x.kind = "sample".into();
+            (x.group, x.time_min) = (String::new(), None);
+            set(k, x);
+        }
+        let c = Ctx {
+            table: &t,
+            samples: &s,
+            view: None,
+            table_sha256: "abcdef0123456789ff",
+            polarity: 1,
+        };
+        let r = read(&mztab(&c));
+        (1..=3)
+            .map_while(|n| {
+                let k = format!("study_variable[{n}]");
+                let refs = r.mtd.get(&format!("{k}-assay_refs"))?;
+                Some(format!("{} = {refs}", r.mtd[&k]))
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&|_, _| ()), ["all = assay[1]|assay[2]|assay[3]"]);
+    let two_times = names(&|k, x| {
+        x.condition = "UV".into();
+        x.time_min = Some(if k < 2 { 15.0 } else { 30.0 });
+    });
+    assert_eq!(
+        two_times,
+        ["UV, 15 min = assay[1]|assay[2]", "UV, 30 min = assay[3]"]
+    );
+    let levels = names(&|k, x| {
+        x.kind = "calibration".into();
+        x.conc = Some([0.5, 5.0, 50.0][k]);
+        x.unit = Some("mg/L".into());
+    });
+    assert_eq!(
+        levels,
+        [
+            "calibration, 0.5 mg/L = assay[1]",
+            "calibration, 5 mg/L = assay[2]",
+            "calibration, 50 mg/L = assay[3]"
+        ]
+    );
+    // the condition of a file read back from an mzTab-M: nothing is written twice, and 5 min is not taken for the end of 15 min
+    let back = names(&|k, x| {
+        (x.kind, x.condition, x.time_min) = match k {
+            0 => ("t0".into(), "t0, UV".into(), Some(0.0)),
+            1 => ("sample".into(), "UV, 15 min".into(), Some(15.0)),
+            _ => ("sample".into(), "UV, 15 min".into(), Some(5.0)),
+        };
+    });
+    assert_eq!(
+        back,
+        [
+            "t0, UV = assay[1]",
+            "UV, 15 min = assay[2]",
+            "UV, 15 min, 5 min = assay[3]"
+        ]
+    );
 }

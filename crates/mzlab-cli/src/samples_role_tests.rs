@@ -21,6 +21,24 @@ fn names_file(tag: &str, names: &[&str]) -> std::path::PathBuf {
 }
 
 #[test]
+fn a_unit_that_is_not_converted_is_a_warning_and_no_number() {
+    let p = names_file("u", &["std_5pg_mL", "std_10nM", "cal_1_10nM", "std_5"]);
+    let (code, out, err) = run(&["sample", "table"], Some(&p));
+    assert_eq!(code, 0, "{err}");
+    let doc = parse(out.as_bytes()).unwrap();
+    let rows: Vec<_> = doc.get("samples").unwrap().arr().iter().collect();
+    let conc = |i: usize| rows[i].get("concentration").and_then(|c| c.f64());
+    let unit = |i: usize| rows[i].get("concentration_unit").and_then(|c| c.str());
+    assert_eq!((conc(0), unit(0)), (Some(5.0), Some("pgml")));
+    assert_eq!((conc(1), conc(2), conc(3)), (None, None, Some(5.0)));
+    let warned: Vec<&str> = err.lines().filter(|l| l.starts_with("warning: ")).collect();
+    assert!(
+        warned.len() == 2 && warned[0].contains("std_10nM: ") && warned[1].contains("cal_1_10nM: "),
+        "{err}"
+    );
+}
+
+#[test]
 fn the_table_takes_the_words_and_logs_them_as_role_word() {
     let p = names_file("t", &["Smp_dc_t30min", "Smp_t30min", "Smp_REF"]);
     let (code, out, err) = run(

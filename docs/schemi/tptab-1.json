@@ -173,7 +173,7 @@
       "items": {
        "type": "number"
       },
-      "description": "areas along `times`; with two or more series, those of the series where the row is strongest"
+      "description": "areas along `times`, one per treated file of any series; 0 = no peak in the file"
      },
      "fit_candidates": {
       "type": "array",
@@ -183,6 +183,13 @@
      }
     }
    }
+  },
+  "time_series": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "the series of each entry of `times` (empty = none), with two or more series"
   },
   "groups": {
    "description": "groups/1, with two or more series",

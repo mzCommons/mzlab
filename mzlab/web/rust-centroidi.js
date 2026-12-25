@@ -7,7 +7,8 @@ export function makeConvertCentroids(h) {
   return async (name, size, onProgress, signal) => {
     const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
     if (signal && signal.aborted) throw cancelled();
-    try { await ensureRoom(size * 1.1); }
+    // the desktop app writes on the disk, not in the browser storage
+    if (!(/** @type {any} */ (globalThis).MZLAB_DESKTOP)) try { await ensureRoom(size * 1.1); }
     catch (q) {
       // ensureRoom throws JSON strings; anything else is passed on as it is
       let j; try { j = JSON.parse(/** @type {string} */ (q)); } catch (_) { throw q; }

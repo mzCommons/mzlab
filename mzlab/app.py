@@ -17,7 +17,7 @@ from .i18n import UserError, message
 from .peaks import Own, decimals, hr_peaks, hr_zeros, levels, means, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
 from .reader.profile import is_ei
-from .project import guess_conc, guess_sample
+from .project import guess_conc, guess_sample, unit_not_known
 
 
 UPLOAD_SUFFIXES = (".mzml", ".dam")
@@ -109,7 +109,7 @@ class App:
             if p.suffix.lower() == ".mzml" and p.is_file():
                 label, t, typ = guess_sample(p.name)
                 c = guess_conc(p.name) if typ == "standard" else None
-                out.append({"name": p.name, "size": p.stat().st_size, "sha256": self.file_sha256(p), "time": t, "type": typ, "conc": c[0] if c else None, "cunit": c[1] if c else None, **self._sniff(p)})
+                out.append({"name": p.name, "size": p.stat().st_size, "sha256": self.file_sha256(p), "time": t, "type": typ, "conc": c[0] if c else None, "cunit": c[1] if c else "?" if typ == "standard" and unit_not_known(p.name) else None, **self._sniff(p)})
         return out
 
     def _sniff(self, p: Path) -> dict:
