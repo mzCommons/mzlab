@@ -4,7 +4,7 @@ METHOD-LOAD-AGILENT-M: the window checks the folder against the run (the run rec
 another folder (another name: one «cannot be checked» row).
 Synthetic folders of tools/agilent_sintetico.py (no laboratory data). Needs the site and the .wasm like e2e_agilent."""
 # covers: mzlab/web/metodo-m.js
-import os, shutil, subprocess, sys, tempfile, time
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT, ready, Steps

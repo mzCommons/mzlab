@@ -27,7 +27,7 @@ try:
             tr = pg.evaluate(f"E.panels.find(q=>q.id=={pid}).traces[0]"); assert tr["ion"] and abs(tr["mz"] - 305.0702) < 1e-6 and "± 5 ppm" in tr["label"], tr
             s = {x["k"]: x for x in series(pid)}; print(s)
             ex = s[K]; assert abs(ex["rt"] - 9.0) < 0.15 and ex["at9"] > 1e6 and ex["at12"] < 1e4, ex           # the isobar at 12.0 min is not in the window
-            sm2, pid2 = via_dialog("305.1066")
+            _, pid2 = via_dialog("305.1066")
             s2 = {x["k"]: x for x in series(pid2)}[K]; print(s2)
             assert abs(s2["rt"] - 12.0) < 0.15 and s2["at12"] > 1e6 and s2["at9"] < 1e4, s2
         step("XIC 305.0702 gives the peak at 9.0 min only; 305.1066 the peak at 12.0 min only", isobars)

@@ -7,7 +7,7 @@
 Three checks, each a problem (exit 1) when it fails:
 - every kept record carries a licence line that the fail-closed rule of `librerie_extra.terms_ok` accepts for its package (repeated accessions are only noted: the builder merges them);
 - the record counts and the source checksums of `provenance.json` match the MGF files on disk;
-- every licence class in the catalog entries is one a package may hold (CC0, CC BY, CC BY-SA, dl-de/by-2-0).
+- every licence class in the catalog entries is one a package may hold (CC0, CC BY, CC BY-SA, dl-de/by-2-0, or the NIST open licence of DIMSpec).
 The catalog contributor counts against the rebuilt counts are only listed: dedup and a newer source version change them without a licence problem.
 The report goes to stdout and to `$GITHUB_STEP_SUMMARY`. No record is stored.
 """
@@ -22,6 +22,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+import librerie_dimspec as dimspec
 import librerie_ei as libei
 import librerie_extra as extra
 
@@ -97,7 +98,7 @@ def audit_catalog(cat: dict, kept: dict) -> tuple[list[str], list[str]]:
         for lic, n in (lib.get("licenses") or {}).items():
             c = libei.classify(lic)
             classes[c] += n
-            if c not in FREE:
+            if c not in FREE and lic != dimspec.LICENCE:
                 problems.append(f"catalog {lib.get('id')}: {n} records under «{lic}» ({c}), which no package may hold")
         contrib = ", ".join(f"{k} {v}" for k, v in (lib.get("contributors") or {}).items())
         lines.append(f"| {lib.get('id')} | {lib.get('spectra')} | {', '.join(f'{c} {n}' for c, n in classes.items())} | {contrib} |")

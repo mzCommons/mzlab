@@ -1,6 +1,6 @@
 """Flow, features.union per polarity: the button «One list per polarity» on the card adds a second features.union node that reads the same tables with the other polarity;
 the plan keeps both with the parameters of the first. No wasm is needed (the model and the card only). Run from the repo root: python3 tests_e2e/e2e_flow_union_polarity.py"""
-import hashlib, json, subprocess, sys, tempfile, socket
+import subprocess, sys, tempfile, socket
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

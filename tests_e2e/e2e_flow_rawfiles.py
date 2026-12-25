@@ -9,7 +9,6 @@ from lib_flow import template
 from lib_hr import synth
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
-import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 

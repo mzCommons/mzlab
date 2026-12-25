@@ -138,7 +138,6 @@ asked = {}
 def count(route):
     k = route.request.url.split("/static/insilico/")[1]; asked[k] = asked.get(k, 0) + 1
     return route.continue_()
-RUNNING = "ins"
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block"); pg = ctx.new_page()

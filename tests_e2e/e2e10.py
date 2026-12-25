@@ -1,5 +1,5 @@
 """Method (.dam) upload: button when missing, loading from the Method window, two methods; texts removed."""
-import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 r = Run(port=8820, wd="/tmp/wd10")

@@ -16,7 +16,7 @@ fn text(v: &Value) -> String {
     super::value_text(v)
 }
 
-/// The inputs of the plan: the files, the sample list, the libraries and the suspect lists, as `mzflow/2` writes them.
+/// The inputs of the plan: the files, the sample list, the libraries, the suspect lists and the regulatory lists, as `mzflow/2` writes them.
 fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra: &str) -> String {
     let mut o = Out::default();
     o.raw("[");
@@ -47,7 +47,8 @@ fn inputs(members: &[&Facts], samples_sha: &str, opts: &Options, pol: i8, extra:
     o.raw(",{\"name\":\"samples.json\",\"type\":\"samples\",\"sha256\":")
         .str(samples_sha)
         .raw("}");
-    for l in opts.libraries.iter().chain(&opts.suspects) {
+    let lists = opts.libraries.iter().chain(&opts.suspects);
+    for l in lists.chain(&opts.lists) {
         o.raw(",{\"name\":").str(&l.name);
         if !l.sha256.is_empty() {
             o.raw(",\"sha256\":").str(&l.sha256);
@@ -110,7 +111,8 @@ fn plan_text(
         };
         let given = ins.iter().filter_map(|(port, r)| {
             let r = auto_rows::given(r.str().unwrap_or(""), &made)?;
-            Some((port, refs(r, members, opts)))
+            let list = refs(r, members, opts);
+            (!list.is_empty()).then_some((port, list))
         });
         for (k, (port, list)) in given.enumerate() {
             o.raw(if k > 0 { "," } else { "" }).str(port).raw(":[");
@@ -380,13 +382,7 @@ pub(super) fn group(
         .into_iter()
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
-    notes.extend(library_note(
-        &plan,
-        def,
-        &super::auto::lead(members).acquisition,
-        opts,
-    ));
-    notes.extend(suspects_note(&plan, def, opts));
+    notes.extend(given_notes(&plan, def, members, opts));
     if roles_list.iter().any(|r| r.doubtful) {
         notes.push(
             "some roles are doubtful: no word of the name decided them, those files are samples"
@@ -478,6 +474,17 @@ fn library_note(plan: &Plan, def: &PresetDef, acq: &str, opts: &Options) -> Opti
     })
 }
 
+/// What the plan does not read of the libraries and the lists the user gave.
+fn given_notes(plan: &Plan, def: &PresetDef, members: &[&Facts], opts: &Options) -> Vec<String> {
+    let acquisition = &super::auto::lead(members).acquisition;
+    let notes = [
+        library_note(plan, def, acquisition, opts),
+        suspects_note(plan, def, opts),
+        lists_note(plan, opts),
+    ];
+    notes.into_iter().flatten().collect()
+}
+
 /// Why no step of the plan reads the suspect lists the user gave.
 fn suspects_note(plan: &Plan, def: &PresetDef, opts: &Options) -> Option<String> {
     let searched = plan.steps.iter().any(|s| s.step == "screen.suspects");
@@ -486,6 +493,15 @@ fn suspects_note(plan: &Plan, def: &PresetDef, opts: &Options) -> Option<String>
             "the suspect list is not used: preset {} has no suspect search",
             def.id
         )
+    })
+}
+
+/// Why no step of the plan reads the regulatory lists the user gave: they are looked up by the InChIKey of a name, and only the match with a library gives one.
+fn lists_note(plan: &Plan, opts: &Options) -> Option<String> {
+    let read = plan.steps.iter().any(|s| s.step == "annot.regulatory");
+    (!opts.lists.is_empty() && !read).then(|| {
+        "the regulatory lists are not used: no compound of this group gets a name from a library"
+            .to_string()
     })
 }
 

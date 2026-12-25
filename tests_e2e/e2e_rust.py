@@ -84,7 +84,7 @@ try:
             # the routes the .mzidx answers (no mzML is read): same JSON as the reference, on every file that has scans
             n = pg.evaluate("E.files.length"); rust_n = 0
             for k in range(n):
-                f = pg.evaluate(GET, f"api/filters?k={k}")
+                pg.evaluate(GET, f"api/filters?k={k}")
                 urls = [f"api/chrom?k={k}&kind=bpc&level=1", f"api/chrom?k={k}&kind=tic&level=1&mz0=150&mz1=400", f"api/chrom?k={k}&kind=bpc&level=1&mz0=200",
                         f"api/filters?k={k}", f"api/scanlist?k={k}&level=1", f"api/scanlist?k={k}&level=2", f"api/nearest_scan?k={k}&rt=4.2&level=1", f"api/nearest_scan?k={k}&rt=9&level=2", f"api/scaninfo?k={k}&sid=0", f"api/scaninfo?k={k}&sid=2"]
                 for url in urls:

@@ -39,7 +39,7 @@ try:
             k1 = pg.evaluate("E.files.filter(f=>f&&f.kind==='full')[1].k")
             pg.evaluate(f"STATO.file({k1},'file')"); renderok = pg.evaluate("renderNav(),true"); assert renderok
             pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
-            si = pg.evaluate(f"{SPEC}.si"); pg.keyboard.press("ArrowRight")
+            pg.keyboard.press("ArrowRight")
             wait_for_js(pg, f"{SPEC}.k==={k1}")
             assert pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._sk") == k1
         step("changing the selection at the side moves the walk to that file", other_file)

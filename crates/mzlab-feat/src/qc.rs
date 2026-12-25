@@ -19,7 +19,7 @@ pub struct FileQc {
     pub total: f64,
 }
 
-/// Agreement of the replicates of one condition (same type, time, concentration and group): the median over the rows with a peak in every replicate
+/// Agreement of the replicates of one condition (same type, time, concentration with its unit, and group): the median over the rows with a peak in every replicate
 /// of the coefficient of variation (standard deviation over mean, sample or population: `View::cv_ddof`) of their areas. A row whose mean is not above 0
 /// (all taken off by the blank) or that has no factor in a file has no CV and is not counted.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,7 +64,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 /// Conditions with at least two replicates, in the order of their first file. Areas are the ones of the view (normalised) when there is one.
 pub fn groups(t: &Aligned, samples: &[Sample], view: Option<&View>) -> Vec<GroupQc> {
     let mut out: Vec<GroupQc> = Vec::new();
-    let key = |s: &Sample| (s.kind.clone(), s.group.clone(), s.time_min.map(f64::to_bits), s.conc.map(f64::to_bits));
+    let key = |s: &Sample| (s.kind.clone(), s.group.clone(), s.time_min.map(f64::to_bits), s.conc.map(f64::to_bits), s.unit.clone().filter(|_| s.conc.is_some()));
     let mut seen: Vec<_> = Vec::new();
     for s in samples {
         let id = key(s);

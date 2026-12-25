@@ -19,7 +19,6 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         pg.evaluate(f"{KJ}.addFragment('[13CH3][C@H](O)C(=O)[O-]')"); wait_for_js(pg, f"!{KJ}.editor.struct().isBlank()"); wait(1500)
-        FR = "document.querySelector('#kframe')"
         def where(ids):
             """screen centre of the atoms `ids` (page coordinates) from the editor's own geometry"""
             return pg.evaluate("""([ids]) => { const K = document.querySelector('#kframe').contentWindow.ketcher, fr = document.querySelector('#kframe').getBoundingClientRect(), rd = K.editor.render;

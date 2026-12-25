@@ -1,6 +1,6 @@
 """Narrow window (< 900 px) on the landing: the side panel starts docked at 820 px, the toggle says «Files (N)», the sample table is the file list
 (its file names open the file), the table scrolls inside its box and the page never scrolls sideways; the phone page keeps its own layout."""
-import json, os, sys, tempfile
+import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False

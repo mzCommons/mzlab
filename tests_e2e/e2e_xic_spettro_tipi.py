@@ -29,7 +29,7 @@ try:
         def second_file():
             pg.evaluate(f"newSpec(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'), 14.9, 15.1, {ks[1]})"); ready(pg)
             wait_for_js(pg, f"!!{spec_of(ks[1])}")
-            pk = extract(spec_of(ks[1]))
+            extract(spec_of(ks[1]))
             sr = pg.evaluate("E.panels.find(p=>p.type==='xic')._a.sr.map(s=>s.k)")
             assert ks[1] in sr, (sr, ks)
             assert pg.evaluate("E.panels.filter(p=>p.type==='xic').length") == 1

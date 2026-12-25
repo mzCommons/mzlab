@@ -2,7 +2,7 @@
 are named with the reason; one blank is overlaid and can be switched; the area of an integrated window and the blank's over the same bounds give the ratio (the engine's
 blank-ratio/1); no blank gives no ratio and says why. Checks at 1280, 1440 and tablet in both orientations. Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/xic-bianco, mzlab/web/azioni-barra
-import sys, os, json
+import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np

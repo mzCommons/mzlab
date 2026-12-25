@@ -30,7 +30,6 @@ try:
         step("stacked view", stack)
         def stack_int():
             # right click in the 2nd band -> integrate -> should integrate that series
-            a = pg.evaluate("(()=>{const p=E.panels[0],a=p._a;return {n:a.sr.length}})()")
             c = pt(pg, 0, 14.33, ymz=1.45); pg.mouse.click(c["px"], c["py"], button="right"); pg.wait_for_timeout(300)
             assert pg.locator("#ctx div", has_text="Integrate peak").count() == 0, "the TIC menu does not offer the integration"
             pg.keyboard.press("Escape"); pg.mouse.move(c["px"], c["py"]); pg.keyboard.press("i"); pg.wait_for_timeout(500)   # the key «I» integrates at the cursor

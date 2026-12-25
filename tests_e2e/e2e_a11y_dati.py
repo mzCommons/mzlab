@@ -124,7 +124,7 @@ try:
             pg.evaluate("""() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0);
                 // Firefox resumes Tab from the last focused element after a blur; put the starting point back at the top of the document
                 const b = document.body; b.tabIndex = -1; b.focus(); b.removeAttribute('tabindex'); }""")
-            want = pg.evaluate("(" + VISIBLE + ")().length"); seen, bad, trap = set(), [], False
+            want = pg.evaluate("(" + VISIBLE + ")().length"); seen, bad = set(), []
             for i in range(want * 3 + 40):
                 pg.keyboard.press(TAB_KEY)
                 info = pg.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null;

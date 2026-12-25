@@ -1,6 +1,6 @@
 """The hash workers read a member where it is (impronta.js `file`, impronta-worker.js `end` with a file): the path of a maker's member read in place, driven
-here without the quota override of CDP so that it runs in every browser (WebKit = Safari). Two synthetic members (one of several 8 MiB pieces, one of
-less than a piece), with two workers (four cores) and with one: [sha256, sha1, probe] must be the engine's own `Passata` over the same bytes, SHA-256 and
+here without the quota override of CDP so that it runs in every browser (WebKit = Safari). Two synthetic members (one of more 4 MiB pieces than are asked for
+ahead, one of two), with two workers (four cores) and with one: [sha256, sha1, probe] must be the engine's own `Passata` over the same bytes, SHA-256 and
 SHA-1 those of crypto.subtle, and the bytes told with `onRead` the size of the member. Needs the site with the engine .wasm (tools/prepara_sito.py)."""
 # covers: mzlab/web/impronta
 import sys, os
@@ -26,7 +26,7 @@ HASH = """async ([cores, sizes]) => {
     out.push({ size, sha1, all, ref, read: n, sub: [await hex('SHA-256', u), await hex('SHA-1', u)] });
   }
   return out; }"""
-SIZES = [(8 << 20) * 2 + 4099, 5 << 20]
+SIZES = [(4 << 20) * 6 + 4099, 5 << 20]
 r = Run(port=8906, wd="/tmp/wd_impronta_file")
 try:
     with sync_playwright() as p:

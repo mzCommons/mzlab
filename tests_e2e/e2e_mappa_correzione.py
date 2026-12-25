@@ -58,7 +58,7 @@ try:
             f = pg.evaluate("[" + M + "._a.f.k, " + M + "._a.f.lv]")
             q = f"k={f[0]}&level={f[1]}"
             hd_click(pg, ".pnl.map [data-o=corr]", keep=True); pg.click(".pnl.map .corrm [data-c=snip]"); wait_for_js(pg, M + ".corr === 'auto' && !!" + M + "._img && " + M + "._img.key.includes('bg=1')"); ready(pg)
-            a = pg.evaluate("(()=>{const a=" + M + "._a; let s=0; for (const v of a.mat ? a.mat.v : []) s+=v; return s})()")
+            pg.evaluate("(()=>{const a=" + M + "._a; let s=0; for (const v of a.mat ? a.mat.v : []) s+=v; return s})()")
             ref = pg.evaluate(API, q + "&bg=1"); raw = pg.evaluate(API, q)
             assert pg.evaluate(M + ".corr") == "auto" and abs(ref[0] - raw[0]) > 1 and ref[0] < raw[0], (ref, raw)
             assert pg.evaluate("JSON.stringify(Object.keys(" + M + ")) && " + M + "._img.key.includes('bg=1')")

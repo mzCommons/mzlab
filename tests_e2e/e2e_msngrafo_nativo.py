@@ -2,7 +2,7 @@
 worker writes the sample as mzML once, indexes it and tells the page how far it is (events «mzlab-msngrafo»: convert, index, graph, the bar rising); the answer is the one of
 `mzlab-cli msn graph` on the same folder (only the SHA-256 of the index may differ), the second request does not convert again, and a request with no news for the stall time is an
 error with «Copy diagnosis» (guarda, mostraErrore). MZLAB_LR_MISS stays empty. Needs the site (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_msngrafo_nativo.py"""
-import json, re, subprocess, sys, tempfile
+import re, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *

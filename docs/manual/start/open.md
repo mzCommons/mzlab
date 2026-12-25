@@ -34,3 +34,5 @@ The app checks for updates when it starts and from "Check for updates" in Settin
 ## The guided tour
 
 The first time you open mzLab it offers a short tour on an example file. You can replay it from the "i" button (About mzLab) with "Replay tour". High-resolution files have a tour of their own.
+
+To see a whole study on the example files, open "Try example files" and choose "Follow the story": it goes from the parent and its products in Full Scan to MS2, the MRM calibration line and high resolution. You can leave it at any step and go on later from the "i" button.

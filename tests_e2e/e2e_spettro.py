@@ -88,7 +88,6 @@ try:
             pg.keyboard.press("Escape"); pg.mouse.click(5, 300) if False else None
         step("G2: parameters: Full Scan absolute, threshold changes the labels, % axis, reset", params)
         def history():
-            c = pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();return {{x:q.left,y:q.top,w:q.width,h:q.height}}}})()")
             pg.evaluate(f"{CH}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3); pg.evaluate("setActive(%s)" % CH)
             pg.evaluate(f"zoomTo({CH}, 13, 16)"); wait_for_js(pg, f"{CH}.zoom&&Math.abs({CH}.zoom[0]-13)<1e-6"); pg.evaluate(f"pushZh({CH}); zoomTo({CH}, 14, 15)") ; wait_for_js(pg, f"Math.abs({CH}.zoom[0]-14)<1e-6")
             for _ in range(3):

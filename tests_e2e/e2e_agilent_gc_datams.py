@@ -3,10 +3,10 @@
 that lists what was received, with sizes. «Open folder» (the pointed folder) does not read .D folders yet, so it is not covered. Synthetic folders of tools/agilent_sintetico.py (no laboratory data).
 Needs the site and the .wasm, as e2e_agilent.py."""
 # covers: mzlab/web/agilent-d.js, tools/agilent_sintetico.py, mzlab/web/rust-nativo, mzlab/web/nativo
-import os, shutil, struct, subprocess, sys, tempfile, threading, urllib.request
+import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js, Steps
+from lib import ROOT, Steps
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 sys.path.insert(0, str(ROOT / "tests_e2e"))

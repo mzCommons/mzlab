@@ -4,7 +4,6 @@ are in the panel bar, never the file name); with several traces it shows the col
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from pathlib import Path
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds; import numpy as np
 step = steps = Steps()
 D = HERE / "shots" / "tooltip_un_file_tmp"; D.mkdir(parents=True, exist_ok=True)

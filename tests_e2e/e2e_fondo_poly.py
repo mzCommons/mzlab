@@ -1,7 +1,7 @@
 """Fitted backgrounds of a chromatogram, polynomial and arPLS (fondo-poly.js, engine modes 5 and 6 through qualita.js) on the built site: menu entry, chip fields (order, % below, tolerance),
 show-fit view, undo, keyboard and touch size, saved state. Needs the site and the .wasm (python tools/build_site.py; the CI builds the .wasm in site/static/wasm)."""
 # covers: mzlab/web/fondo-poly.js
-import subprocess, sys, time, os
+import subprocess, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 

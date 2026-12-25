@@ -39,7 +39,7 @@ try:
         step("TIC: no label in the first 3 min or in the last 5 min", zones)
         def cursor_behind():
             # the dashed cursor passes behind a label: its overlay is cut where the label box crosses it
-            lb = labels(pg, 1)[0]
+            labels(pg, 1)[0]
             m = pg.evaluate(f"(() => {{ const p = {CH}; p.cur = p._a.x0 + 0 * 1; const l = {LB}[0]; const rt = p._a.x0 + (l.x + l.w / 2 - p._a.X(p._a.x0)) / (p._a.X(p._a.x1) - p._a.X(p._a.x0)) * (p._a.x1 - p._a.x0); p.cur = rt; cursorLine(p); return p.cl.style.maskImage || p.cl.style.webkitMaskImage || ''; }})()")
             assert "transparent" in m, m
         step("the cursor line is cut behind a peak label", cursor_behind)

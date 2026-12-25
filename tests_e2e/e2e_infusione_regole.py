@@ -4,7 +4,7 @@ priority, the thresholds say «to be calibrated», axe. The engine answer is the
 fixtures/msngrafo_regole.json (synthetic: no real data, no real compounds)."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from lib_hr import synth, load
+from lib_hr import synth
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
 step = steps = Steps()

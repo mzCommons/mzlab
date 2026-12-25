@@ -151,7 +151,7 @@ try:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Fusion-t30.mzML"], 6000, 2); pg.wait_for_timeout(2500)
         def fusion():
-            t = pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);await DDA.selectMs2(t.s2,D.sid[3]);return D.sid[3]})()"); pg.wait_for_timeout(2000)
+            pg.evaluate("(async()=>{const t=" + TRIO + ";const D=await DDA.get(t.s1.k);await DDA.selectMs2(t.s2,D.sid[3]);return D.sid[3]})()"); pg.wait_for_timeout(2000)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {cap:t.s2.leg.textContent,mz:t.s2._a.data[0].d.mz.slice(0,6),dec:t.s2._a.dec,title:t.s2.title}})()"); print(v)
             assert "CID" in v["cap"] and "NCE 35" in v["cap"] and "isolation ±1.5" in v["cap"] and v["dec"] == 2, v
             assert all(len(str(m).split(".")[1] if "." in str(m) else "") <= 3 for m in v["mz"]) and v["title"].startswith("MS2 of ") and len(v["title"].split(".")[1]) == 2, v

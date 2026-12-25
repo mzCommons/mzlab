@@ -119,6 +119,14 @@ fn the_instrument_record_of_sciex_os_has_no_config_table() {
     assert_eq!(instrument_record(&log), Some(&os));
     assert_eq!(instrument_record(&[os, analyst.clone()]), Some(&analyst));
     assert_eq!(instrument_record(&[pump, state]), None);
+    // a Triple Quad 7500 writes the kind of device as one word
+    let joined = "MassSpectrometer: SCIEX Triple Quad\u{2122} 7500,Component Id: SCIEX Triple Quad\u{2122} 7500,Serial Number: S3".to_string();
+    assert_eq!(
+        instrument_record(std::slice::from_ref(&joined)),
+        Some(&joined)
+    );
+    assert_eq!(model_of(&joined), Some("SCIEX Triple Quad\u{2122} 7500"));
+    assert_eq!(log_records(&utf16(&joined)), [joined]);
 }
 
 #[test]

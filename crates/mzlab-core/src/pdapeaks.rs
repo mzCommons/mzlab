@@ -8,6 +8,7 @@ use crate::json::{parse, round, Out};
 use crate::mzmlhead::{Chrom, Mzml};
 use crate::routes::{Query, Routes};
 use crate::scanpick::{nearest, Pick};
+use crate::smallint::rounded_or;
 use crate::wiff::dad::DadData;
 use crate::wiff::dad_peaks::{uv_peaks_counted, PeakOpts, UvPeak};
 
@@ -239,9 +240,9 @@ fn write_peak(
         .raw(",\"rt_uv\":")
         .num(round(p.rt_min, 4))
         .raw(",\"height\":")
-        .num(round(p.height, 3));
+        .num(rounded_or(p.height, 3));
     o.raw(",\"area\":")
-        .num(round(p.area, 3))
+        .num(rounded_or(p.area, 3))
         .raw(",\"snr\":")
         .num(round(p.snr, 1));
     o.raw(",\"left\":")
@@ -251,7 +252,7 @@ fn write_peak(
     o.raw(",\"lambda_max_nm\":")
         .num(p.lambda_max_nm)
         .raw(",\"abs_max\":")
-        .num(round(p.abs_max, 3))
+        .num(rounded_or(p.abs_max, 3))
         .raw(",\"rt_ms\":")
         .num(round(ms, 4));
     o.raw(",\"scan_rt\":")

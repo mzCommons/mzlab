@@ -3,7 +3,7 @@
 and the MS2 panel; MZLAB_LR_MISS stays empty. Needs the built site (site/static/wasm and wasm-feat, as the CI step «e2e on the built site»); SKIP without them.
 Run from the repo root: python3 tests_e2e/e2e_flow_motore.py"""
 # covers: flow/
-import csv, json, subprocess, sys
+import csv, subprocess, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

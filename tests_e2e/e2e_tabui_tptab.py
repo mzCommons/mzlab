@@ -2,7 +2,7 @@
 virtual rows (1 000 rows, few <tr>), one open row at a time with tabs, the clicked row stays on the screen, keyboard (tabs, Esc), «Export view» (only the filtered rows and the visible
 columns), targets of at least 24 px and axe in the light and dark theme. The component is mounted by hand with fake rows in #tp-right of the built site (administrator mode).
 MZLAB_PIPE_SITE reuses a built site. Run from the repo root: python3 tests_e2e/e2e_tabui_tptab.py"""
-import os, shutil, subprocess, sys, tempfile, time
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

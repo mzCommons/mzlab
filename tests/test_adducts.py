@@ -1,6 +1,6 @@
 """Adduct shifts: the Python table (elements.ADDUCT_SHIFT) against values worked out by hand, and the same rounding rule used everywhere."""
 import pytest
-from mzlab.chem.elements import ADDUCT_SHIFT, MASS, ELECTRON, formula_mz, round_half_up
+from mzlab.chem.elements import ADDUCT_SHIFT, formula_mz, round_half_up
 from mzlab import ionfamily
 
 HAND = {   # exact shifts, worked out by hand from the monoisotopic masses (adduct mass minus charge x electron)

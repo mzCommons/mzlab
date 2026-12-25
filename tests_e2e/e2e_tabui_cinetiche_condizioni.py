@@ -1,7 +1,7 @@
 """Tabui, the Kinetics tab with several conditions (TPGROUPS_VIEW.kinetics in TP_Mine/lazy/groups-view.js): one curve per condition on the same time axis, overlaid or side by side, area or % of max or % of each own
 max, the dark control as a dashed curve, the comparison of conditions that share a name part (TW_PMS against MQ_PMS), the table of the data and axe. Synthetic fixture (3 conditions renamed TW_PMS, MQ_PMS, TW_H2O2 from
 TP_Mine/tests/groups_fixture_kin.json, with a dark course added). MZLAB_PIPE_SITE reuses a built site. Run from the repo root: python3 tests_e2e/e2e_tabui_cinetiche_condizioni.py"""
-import json, os, re, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

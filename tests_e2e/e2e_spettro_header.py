@@ -1,6 +1,6 @@
 """Header of the MS1 spectrum panel (HRMS DDA): at typical widths the controls never overlap (what does not fit goes into «⋯»), the file menu keeps a readable
 width, and the active panel is marked by a bar on the left, not by a frame on every side."""
-import re, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 step = steps = Steps()

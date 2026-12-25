@@ -71,7 +71,7 @@ try:
         step("lens + box zooms x and y together", box_xy)
         def line_y():
             bar(pg, ".pnl.chrom", "fit"); wait_for_js(pg, CH + ".zoom == null && " + CH + ".zoomY == null"); frames(pg, 3)
-            x0 = pg.evaluate(f"{CH}._a.x0"); ym = pg.evaluate(f"{CH}._a.ymax")
+            ym = pg.evaluate(f"{CH}._a.ymax")
             u = pt(CH, "p._a.x0", "p._a.ymax*0.8"); v = pt(CH, "p._a.x0", "p._a.ymax*0.1")
             pg.mouse.move(u["x"] - 30, u["y"]); pg.mouse.down(); pg.mouse.move(v["x"] - 30, v["y"], steps=5)
             assert pg.evaluate(f"(()=>{{const z={CH}.el.querySelector('.zl');return !z.hidden&&z.classList.contains('v')}})()"), "a vertical line while dragging"
@@ -101,7 +101,6 @@ try:
             assert pg.evaluate(f"{SPEC}.zoomY") is None and pg.evaluate(f"{SPEC}.zoom") is None
         step("spectrum: box zoom x+y, reset", spec_zoom)
         def old_notebook():
-            r0 = pg.evaluate("(()=>{const o={yz:10,zoomY:null};return o.yz})()")
             n = pg.evaluate(f"(()=>{{const p=addPanel('xic',{{yz:10,traces:[]}});return p.zoomY}})()"); assert n is None, n
         step("an old 'yz' in a notebook is ignored", old_notebook)
         def excel_tic():
@@ -114,7 +113,7 @@ try:
         step("Excel on the total chromatogram (RT + one column per file)", excel_tic)
         def xic_below():
             sp = pg.evaluate(f"(()=>{{const s={SPEC};return {{y:s.y,h:s.h,id:s.id}}}})()")
-            n0 = pg.evaluate("E.panels.length"); pg.evaluate(f"openXic(null, {{mz:364.4, obs:true, after:{SPEC}}})"); pg.wait_for_selector("#xic-go", state="visible")
+            pg.evaluate(f"openXic(null, {{mz:364.4, obs:true, after:{SPEC}}})"); pg.wait_for_selector("#xic-go", state="visible")
             pg.click("#xic-go"); ready(pg)
             xp = pg.evaluate("(()=>{const x=E.panels.find(p=>p.type==='xic'&&p.traces.length===1);return {y:x.y,full:x.full}})()")
             assert abs(xp["y"] - (sp["y"] + sp["h"] + pg.evaluate("pnlGap()"))) < 3, (xp, sp)

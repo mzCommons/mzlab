@@ -65,6 +65,8 @@ pub fn build_filter(
 
 /// Where the analyzer sits in the event preamble (the preamble of the first LCQ files ends before it).
 const ANALYZER_BYTE: usize = 40;
+/// The analyzer byte of an event that names none.
+const NO_ANALYZER: u8 = 6;
 
 /// An m/z with a fixed number of decimals as Xcalibur writes it: a value exactly half way goes up, where Rust picks the even digit.
 struct Mz(f64, usize);
@@ -102,10 +104,14 @@ pub fn build_filter_with(
     if let Some(a) = analyzer {
         out.push_str(a.as_str());
         out.push(' ');
-    } else if p.bytes.len() > ANALYZER_BYTE {
+    } else if p
+        .bytes
+        .get(ANALYZER_BYTE)
+        .is_some_and(|&b| b != NO_ANALYZER)
+    {
         out.push_str("MS ");
     }
-    // else: the event of the first LCQ files has no analyzer byte, and Xcalibur writes none
+    // else: the event of the first LCQ files has no analyzer byte, that of a GC trap or quadrupole says there is none, and Xcalibur writes none
 
     // Polarity
     if let Some(pol) = p.polarity() {
@@ -192,7 +198,12 @@ pub fn build_filter_with(
         out.push_str("msx ");
     }
     if n == 1 {
-        out.push_str("ms");
+        // a scan of one quadrupole is named by it: `Q1MS [100.000-400.000]`
+        if matches!(p.scan_type(), Some(ScanType::Q1 | ScanType::Q3)) {
+            out.pop();
+        } else {
+            out.push_str("ms");
+        }
     } else {
         let _ = write!(out, "ms{n}");
     }
@@ -495,6 +506,22 @@ mod tests {
             build_filter_with(&full, &make_index(400.0, 1400.0), None, None, None, 2),
             "FTMS + p NSI Full ms [400.00-1400.00]"
         );
+    }
+
+    /// A scan of one quadrupole is named by it, with no `ms` after.
+    #[test]
+    fn a_scan_of_one_quadrupole_has_no_ms_word() {
+        for (byte, name) in [(6u8, "Q1MS"), (7, "Q3MS")] {
+            let e = ScanEvent {
+                preamble: make_preamble(1, 0, 1, byte),
+                reactions: vec![],
+                fraction_collectors: vec![],
+                coefficients: vec![],
+                voltages: vec![],
+            };
+            let f = build_filter_with(&e, &make_index(30.0, 350.0), None, None, None, 3);
+            assert!(f.ends_with(&format!("{name} [30.000-350.000]")), "{f}");
+        }
     }
 
     #[test]

@@ -4,7 +4,6 @@
     python3 tools/doc_commands.py --check  # exit 1 if the page is not the one the table gives (tests/test_comandi.py)
 """
 import json
-import re
 import shutil
 import subprocess
 import sys

@@ -223,7 +223,7 @@ try:
             pg.wait_for_function(f"sessionStorage.getItem('mzlab.coiReload') === 't{n}' && navigator.serviceWorker.controller !== null && window.qqReady", timeout=60000)
         def reset_full():
             state["root"]["x"] = work / "n0"       # the server goes back to the first build: the newest one the user can reach is now N0
-            r = pg.evaluate("QQRESET.wipe('all').then(x => x.sw)")
+            pg.evaluate("QQRESET.wipe('all').then(x => x.sw)")
             state["hits"].clear()
             after_wipe(1)
             assert ver() == V0[0], ("Delete everything kept a file of a newer or older build than the server's", ver())

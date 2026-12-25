@@ -57,7 +57,7 @@ pub struct Tree {
     pub ms1: Vec<usize>,
     /// The nodes in the order (length of the path, path); a parent always comes before its children.
     pub nodes: Vec<Node>,
-    /// MSn scans without a usable path (none in the filter, or not as long as the level asks).
+    /// MSn scans without a usable path (none in the file, or not as long as the level asks).
     pub discarded: usize,
 }
 
@@ -258,13 +258,20 @@ pub fn consensus(
 
 /// The tree of the scans of an MSn file (`.mzidx`).
 pub fn tree(scans: &[Scan], r: &Grouping) -> Tree {
-    tree_of(scans.iter().map(|s| (s.level, s.path.as_deref())), r)
+    let paths: Vec<_> = scans.iter().map(Scan::stages).collect();
+    tree_of(
+        scans
+            .iter()
+            .zip(&paths)
+            .map(|(s, p)| (s.level, p.as_deref())),
+        r,
+    )
 }
 
-/// A scan as (level, path of the filter).
+/// A scan as (level, path of its precursors).
 pub type ScanPath<'a> = (u8, Option<&'a [(f64, String, f64)]>);
 
-/// The tree of scans given as (level, path of the filter).
+/// The tree of scans given as (level, path of its precursors).
 pub fn tree_of<'a>(scans: impl IntoIterator<Item = ScanPath<'a>>, r: &Grouping) -> Tree {
     let mut out = Tree::default();
     let mut groups: HashMap<Key, Vec<usize>> = HashMap::new();

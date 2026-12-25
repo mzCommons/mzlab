@@ -113,3 +113,15 @@ def test_csv_text_that_a_spreadsheet_runs_as_a_formula_gets_a_quote():
 process.stdout.write(x.csvBuild({{rows:[["=1+1","+x","@SUM(A1)","-cmd","(-)-epicatechin","2-chlorophenol","-0.5","+"],[-3,"\\tx","'=a",5,null,"-1e-3","-","x"]]}}))"""
     out = subprocess.run(["node", "-e", code], check=True, capture_output=True, encoding="utf-8").stdout
     assert out == "'=1+1,'+x,'@SUM(A1),'-cmd,(-)-epicatechin,2-chlorophenol,-0.5,+\n-3,'\tx,'=a,5,,-1e-3,-,x\n"
+
+
+def test_a_text_longer_than_a_cell_is_cut_and_says_so(tmp_path):
+    import openpyxl
+    out = tmp_path / "long.xlsx"
+    code = f"""const x=require({str(JS)!r});
+require("fs").writeFileSync({str(out)!r},x.xlsxBuild([{{name:"a",rows:[["b".repeat(32767),"b".repeat(32768),"\\u{{1f9ea}}".repeat(20000)]]}}]));"""
+    subprocess.run(["node", "-e", code], check=True)
+    full, cut, wide = (c.value for c in next(openpyxl.load_workbook(out).worksheets[0].iter_rows()))
+    assert full == "b" * 32767                                    # the most Excel reads in a cell
+    assert cut == "b" * 32758 + "... (cut)"
+    assert wide == "\U0001f9ea" * 16379 + "... (cut)"             # two UTF-16 units each: never half of one

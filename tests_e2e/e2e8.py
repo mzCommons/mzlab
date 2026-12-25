@@ -32,7 +32,7 @@ try:
         step("no active panel is not possible: the bar selects the first panel", files)
         def zoom():
             i = pg.evaluate("E.panels.findIndex(p=>p.type==='spec')"); pg.evaluate(f"E.panels[{i}].zoom=null"); pg.wait_for_timeout(300)
-            a = pt(pg, i, None); w = pg.evaluate(f"E.panels[{i}]._a.W")
+            a = pt(pg, i, None)
             pg.mouse.move(a["px"] - 60, a["py"]); pg.mouse.down(); pg.mouse.move(a["px"] + 40, a["py"], steps=6)
             vis = pg.evaluate(f"!E.panels[{i}].el.querySelector('.zr').hidden"); assert vis, "rectangle not shown during drag"
             pg.screenshot(path=SH + "80_zoom_drag.png")

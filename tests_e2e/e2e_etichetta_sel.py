@@ -46,7 +46,7 @@ try:
             wait_for_js(pg, f"{P}.isel === {ids[1]} && {LBLS}.length > 0 && {LBLS}.every(i => i === {ids[1]})", timeout=30000)
         step("a click on another window selects it and moves the label; the pointer alone changes nothing", click_moves)
         def key():
-            n0 = pg.evaluate(f"{P}.ints.length"); pg.evaluate(f"(() => {{ const p = {P}; p.ints.length = 0; p.isel = null; p.cur = {PK[1][0][0]}; draw(p); p.cv.focus(); }})()")
+            pg.evaluate(f"(() => {{ const p = {P}; p.ints.length = 0; p.isel = null; p.cur = {PK[1][0][0]}; draw(p); p.cv.focus(); }})()")
             wait_for_js(pg, f"{P}.ints.length === 0", timeout=30000)
             b = pg.evaluate(f"(() => {{ const r = {P}.cv.getBoundingClientRect(); return [r.x + {P}._a.X({PK[1][0][0]}), r.y + M.t + 60]; }})()"); pg.mouse.move(*b); frames(pg, 2)
             pg.keyboard.press("Shift+I")

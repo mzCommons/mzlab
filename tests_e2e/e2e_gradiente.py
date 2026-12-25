@@ -97,7 +97,6 @@ try:
             assert pg.evaluate(f"{T2}._a.press") is True
             pg.evaluate(f"(()=>{{{T2}.cur=1.0;cursorLine({T2})}})()")
             assert "bar" in pg.evaluate(f"{T2}.ch.getAttribute('aria-valuetext')")
-            labs = None
             pg.evaluate("{const c=BARRA.commands.find(c=>c.id==='pressure'); window.__v=!!c&&c.visible()}"); assert pg.evaluate("window.__v")
         step("pressure overlay on the TIC (exclusive with the gradient) and its palette command", press_overlay)
     r.close()

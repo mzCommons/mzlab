@@ -99,7 +99,6 @@ try:
             want = [pg.evaluate("k => I18N.t('canali.manint.h.' + k)", k) for k in ("channel", "sample", "time", "label", "apex", "area", "start", "end", "height", "snr", "base", "origin")]
             need(heads[:12] == want, ("columns in the order of the owner", heads))
             T = lambda k: pg.evaluate("k => I18N.t('canali.manint.org.' + k)", k)
-            ion = lambda x: x[0]
             # every peak the writer put in a sample has one row at its apex; its origin says whether another sample has the same peak (the same channel)
             need(len(rows) == sum(len(v) for s in PK for v in s), ("one row per peak", len(rows)))
             for s, name in enumerate(SAMPLES):

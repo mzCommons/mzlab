@@ -34,7 +34,9 @@ pub fn counted_strings(b: &[u8]) -> Vec<String> {
 pub fn log_records(b: &[u8]) -> Vec<String> {
     let (mut runs, mut cur) = (Vec::<String>::new(), String::new());
     for c in u16s(b).chain(std::iter::once(0)) {
-        if (0x20..0x7f).contains(&c) || c == 9 || c == 10 || (0xa0..0x100).contains(&c) {
+        // 0x2122: the trade mark sign in the name of a Triple Quad 7500
+        let latin = (0x20..0x7f).contains(&c) || (0xa0..0x100).contains(&c);
+        if latin || c == 9 || c == 10 || c == 0x2122 {
             cur.push(char::from_u32(c as u32).unwrap_or(' '));
         } else {
             if cur.chars().count() >= 4 {
@@ -413,10 +415,10 @@ fn source_type(log: &[String]) -> Option<String> {
 fn instrument_record(log: &[String]) -> Option<&String> {
     let find = |tag: &str| {
         log.iter()
-            .find(|r| r.starts_with("Mass Spectrometer:") && field(r, tag).is_some())
+            .find(|r| model::after_kind(r).is_some() && field(r, tag).is_some())
     };
     log.iter()
-        .find(|r| r.starts_with("Mass Spectrometer:") && r.contains("Config Table"))
+        .find(|r| model::after_kind(r).is_some() && r.contains("Config Table"))
         .or_else(|| find("Component ID:"))
         .or_else(|| {
             log.iter().find(|r| {

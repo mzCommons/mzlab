@@ -59,7 +59,7 @@ try:
         def mark_keeps_size():
             h = lambda: pg.evaluate(f"{M}.cv.getBoundingClientRect().height")
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
-            a = pg.evaluate(f"({M}._a.x0+{M}._a.x1)/2"); y0, y1 = pg.evaluate(f"[{M}._a.y0,{M}._a.y1]")
+            y0, y1 = pg.evaluate(f"[{M}._a.y0,{M}._a.y1]")
             def add(n): pg.evaluate(f"(async()=>{{const p={M};for(let i=0;i<{n};i++)await MAPPA.addPointAt(p,p._a.x0+(p._a.x1-p._a.x0)*(0.1+0.8*Math.random()),p._a.y0+(p._a.y1-p._a.y0)*(0.1+0.8*Math.random()),1)}})()"); ready(pg)
             add(1); pg.wait_for_selector(".pnl.map .mztab tbody tr"); ready(pg); h1 = h()
             add(14); wait_for_js(pg, "document.querySelectorAll('.pnl.map .mztab tbody tr').length >= 10"); ready(pg); h2 = h()

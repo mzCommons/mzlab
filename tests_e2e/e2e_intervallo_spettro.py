@@ -38,11 +38,11 @@ try:
             assert sel() == s, "the selection stays"
         step("double click inside the range: spectrum of that range in a new panel", inside)
         def outside():
-            n0 = pg.evaluate(NS); pg.mouse.dblclick(X(hi) + 80, Ymid()); ready(pg)
+            pg.mouse.dblclick(X(hi) + 80, Ymid()); ready(pg)
             assert sel() is None, "outside: old behaviour (spectrum here, selection cleared)"
         step("double click outside the range keeps the old behaviour", outside)
         def zoomed():
-            drag(lo, hi); s = sel()
+            drag(lo, hi); sel()
             pg.evaluate(f"zoomTo({CH}, {rts[0]}, {rts[-1] * 0.9})"); ready(pg); frames(pg, 3)
             z = pg.evaluate(f"{CH}.zoom"); assert z
             n0 = pg.evaluate(NS); pg.mouse.dblclick((X(lo) + X(hi)) / 2, Ymid()); ready(pg)

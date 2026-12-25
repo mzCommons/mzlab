@@ -410,7 +410,7 @@ try:
 
         def unknown_op():
             pg.evaluate("window.__msgs = []; const i = window.info; window.info = m => { window.__msgs.push(String(m)); }; null")
-            ok = pg.evaluate("WORKFLOW.applyWorkflow(Object.assign({}, window.__wf, { operations: window.__wf.operations.concat([{ op: 'dal_futuro' }]) }))")
+            pg.evaluate("WORKFLOW.applyWorkflow(Object.assign({}, window.__wf, { operations: window.__wf.operations.concat([{ op: 'dal_futuro' }]) }))")
             ops = pg.evaluate("NB.ops.map(o => o.op)"); assert "dal_futuro" not in ops and "feature_pipeline" in ops, ops
             assert any("dal_futuro" in m for m in pg.evaluate("window.__msgs")), pg.evaluate("window.__msgs")
         step("a .mzflow with an unknown operation opens with a warning", unknown_op)

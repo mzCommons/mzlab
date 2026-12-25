@@ -1,6 +1,6 @@
 """Scan-by-scan walk with the arrow keys: frozen axes (lock), no blank frames, last key wins, Maiusc = 5 scans, Space = play, MS2 skips empty scans."""
 # covers: mzlab/web/dda-naviga.js, mzlab/web/scroll.js, mzlab/web/azioni-esc.js, mzlab/web/eventi.js
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.link!=null)"
@@ -107,7 +107,6 @@ try:
         def ms2():
             open_kind(pg, "ms2")          # at the first load only the first file is open: a click in the list opens the MS2 file
             wait_for_js(pg, """(()=>{const p=E.panels.find(p=>p.type==='chrom'&&p.tab==='ms2');return !!p&&!!p._a})()""")
-            info = True
             c = pg.evaluate("()=>{const p=E.panels.find(p=>p.type==='chrom'&&p.tab==='ms2'),s=p._a.sr[0];let j=s.y.indexOf(Math.max(...s.y)),r=p.cv.getBoundingClientRect();return {px:r.left+p._a.X(s.x[j]),py:r.top+r.height/2,j}}")
             pg.mouse.click(c["px"], c["py"])
             wait_for_js(pg, "(()=>{const p=E.panels.find(p=>p.type==='chrom'&&p.tab==='ms2');return p.cur!=null})()"); ready(pg)

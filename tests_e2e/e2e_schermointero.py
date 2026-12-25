@@ -33,7 +33,6 @@ try:
             for k in ("ArrowRight", "ArrowRight", "ArrowLeft", "1", "2"): pg.keyboard.press(k)
             pg.wait_for_timeout(500)
             assert pg.evaluate(f"{SPEC}.el.classList.contains('max')")
-            now = pg.evaluate(f"JSON.parse({snap.__name__ and 'null'})") if False else None
             after = snap(); b, a = __import__("json").loads(before), __import__("json").loads(after)
             assert a["cur"] == b["cur"] and a["cc"] == b["cc"] and a["sr"] == b["sr"] and a["cz"] == b["cz"] and a["n"] == b["n"], (b, a)
         step("arrows and number keys do not touch the other panels or the files", keys)

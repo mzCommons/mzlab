@@ -21,7 +21,7 @@ use crate::Analyzer;
 /// Coarse instrument-family classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceFamily {
-    /// LCQ Classic/Deca/Advantage/Fleet - 3D ion trap (legacy).
+    /// LCQ Classic/Deca/Advantage/Fleet, ITQ and PolarisQ GC-MS - 3D ion trap (legacy).
     LcqIonTrap,
     /// LTQ / LTQ XL / LTQ Velos / LTQ Velos Pro - 2D linear ion trap.
     LtqIonTrap,
@@ -43,7 +43,7 @@ pub enum DeviceFamily {
     OrbitrapAstral,
     /// Triple quadrupole - TSQ Vantage / Quantum / Quantiva / Altis / Endura.
     TripleQuad,
-    /// Single quadrupole - ISQ GC-MS: it has no collision cell, so no scan of it is SRM.
+    /// Single quadrupole - ISQ and DSQ GC-MS: it has no collision cell, so no scan of it is SRM.
     SingleQuad,
     /// Stellar - linear ion trap whose filters carry 4 decimals (the LTQ family writes 2).
     Stellar,
@@ -70,10 +70,15 @@ impl DeviceFamily {
         }
     }
 
-    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families (checked on an LCQ Deca XP Plus, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar and an Orbitrap IQ-X included).
+    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families and the single quadrupoles (checked on an LCQ Deca XP Plus, ITQ 900, DSQ II, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 3 on the triple quadrupoles (Quantum XLS, TSQ 8000, TSQ 9000), 4 on the others (a Stellar and an Orbitrap IQ-X included).
     pub fn filter_decimals(self) -> usize {
         match self {
-            Self::LcqIonTrap | Self::LtqIonTrap | Self::LtqFt | Self::LtqOrbitrap => 2,
+            Self::LcqIonTrap
+            | Self::LtqIonTrap
+            | Self::LtqFt
+            | Self::LtqOrbitrap
+            | Self::SingleQuad => 2,
+            Self::TripleQuad => 3,
             _ => 4,
         }
     }
@@ -159,6 +164,12 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("LCQ Classic", DeviceFamily::LcqIonTrap),
     ("LCQ DUO", DeviceFamily::LcqIonTrap),
     ("LCQ", DeviceFamily::LcqIonTrap),
+    // --- ion traps of a GC ---
+    ("ITQ 700", DeviceFamily::LcqIonTrap),
+    ("ITQ 900", DeviceFamily::LcqIonTrap),
+    ("ITQ 1100", DeviceFamily::LcqIonTrap),
+    ("ITQ", DeviceFamily::LcqIonTrap),
+    ("PolarisQ", DeviceFamily::LcqIonTrap),
     // --- Stellar linear ion trap ---
     ("Stellar", DeviceFamily::Stellar),
     // --- TSQ triple-quadrupoles ---
@@ -187,6 +198,8 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("ISQ 7000", DeviceFamily::SingleQuad),
     ("ISQ LT", DeviceFamily::SingleQuad),
     ("ISQ", DeviceFamily::SingleQuad),
+    ("DSQ II", DeviceFamily::SingleQuad),
+    ("DSQ", DeviceFamily::SingleQuad),
 ];
 
 /// Every model name of the registry, in its order.

@@ -3,7 +3,6 @@
 crates/mzlab-desktop/tests/draw.rs). Build the release CLI first. Usage: python3 tools/draw_d3_fixture.py"""
 import json
 import sys
-from pathlib import Path
 
 from draw_fixture import ROOT, draw, molfile, picture
 

@@ -3,7 +3,7 @@
 table is the CSV of the modifications, each step reports its events and keeps its text in OPFS; without the infusion open the run says so, a refusal of the memory says to use the desktop app,
 a plan with a molecule name and no ion asks for the ion. The file is the synthetic one of TP_Mine/tests/msn_synth.py. Needs the site (python3 tools/prepara_sito.py) with the .wasm msngrafo.
 Run from the repo root: python3 tests_e2e/e2e_flow_msn.py"""
-import json, re, shutil, subprocess, sys
+import json, re, subprocess, sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
 from lib_flow import template

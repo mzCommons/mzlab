@@ -114,9 +114,9 @@ fn mz_d(u: u32) -> Result<f64> {
     Ok(f64::from(u & 0x07FF_FFFF) / f64::from(1u32 << 27) * pow2((u >> 27) as i32))
 }
 
-/// The largest power of 4 of an ion count that is read: a count of 32 bits. The runs seen reach 6; a count is written with a power only when it does not fit
-/// 15 bits.
-const POWER_MAX: u8 = 8;
+/// The largest power of 4 of an ion count that is read: with it every count is below `mrm::COUNTS_MAX`. The runs seen reach 9 (a GC-MS single quadrupole at
+/// the top of a strong peak); a count is written with a power only when it does not fit 15 bits.
+const POWER_MAX: u8 = 13;
 
 /// The power of 4 of the ion count of a 6-byte record: the low nibble of the byte whose high nibble is the exponent of the m/z.
 pub(super) fn power(r: &[u8]) -> u8 {

@@ -49,7 +49,7 @@
 
   const f2 = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : "");
   const sci = (/** @type {number} */ v) => (v > 0 ? v.toExponential(1) : "");
-  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
+  /** @typedef {{ id: number, mz: number, rt: number, lo: number | null, hi: number | null, charge: number | null, areas: number[], states: string[], tags: string, mob: (number | null)[] | null, cls?: string, grp?: number | null, ghead?: boolean, gsize?: number, gmembers?: number[], gcls?: string | null, fgrp?: number | null, fhead?: boolean, fsize?: number, fmembers?: FtRow[] | null, fdoc?: any, fshow?: boolean, qc: { area: number | null, height: number | null, norm: number | null, n: number } | null }} FtRow */
   /** a row of the sheet of the engine (`xlsx_rows`: id, mz, rt, rt_range min and max, charge, then area and state per file) @returns {FtRow} */
   function rowOf(/** @type {any[]} */ r, /** @type {number} */ n, /** @type {string[]} */ head = []) {
     const areas = [], states = [];
@@ -72,6 +72,42 @@
     return gs.length;
   }
 
+  /** the formula groups of the engine (`formula_groups` of tptab/1: the shown product rows of one formula) over the rows of the view: each member row gets the group number, whether it is the tallest peak of the group
+   * (the row that stands for it), the size, the members that are in the view and the group itself; no row is removed or changed; returns how many groups @param {FtRow[]} rows @param {any[]} groups */
+  function fgroupRows(rows, groups) {
+    const by = new Map(rows.map(x => [x.id, x])), top = (/** @type {FtRow} */ x) => Math.max(0, ...x.areas); let n = 0;
+    for (const x of rows) { x.fgrp = null; x.fhead = false; x.fsize = 0; x.fmembers = null; x.fdoc = null; }
+    for (const g of groups) {
+      const m = /** @type {FtRow[]} */ (g.rows.map((/** @type {number} */ id) => by.get(id)).filter(Boolean));
+      if (m.length < 2) continue;
+      const h = m.reduce((a, b) => (top(b) > top(a) ? b : a)); n++;
+      for (const x of m) Object.assign(x, { fgrp: g.id, fhead: x === h, fsize: m.length, fmembers: m, fdoc: g });
+    }
+    return n;
+  }
+
+  /** with the formula groups of tp_table (`o.fgroups`) the chip «One row per formula», on from the start; the rows of the view stay one per peak when it is off @param {any} o @param {HTMLElement} bar @param {Set<string>} chips */
+  function formulaChip(o, bar, chips) {
+    if (!o.fgroups || !o.fgroups.length) return;
+    chips.add("fgrp");
+    bar.insertAdjacentHTML("afterbegin", `<button type="button" class="tpt-chip" data-fc="fgrp" aria-pressed="true" title="${o.gt("flow.fgrp.chip.title")}">${o.gt("flow.fgrp.chip")}</button>`);
+  }
+  /** the rows of the view (`markers`: one per RT group and per formula group when their chips are on) and the rows with one per peak (`peaks`, what the export keeps) @param {FtRow[]} last @param {Set<string>} chips @param {Set<number> | null} only @param {((r: FtRow) => boolean) | null} hide */
+  function pickRows(last, chips, only, hide) {
+    const byFormula = chips.has("fgrp");
+    for (const x of last) x.fshow = byFormula && !!x.fhead;
+    return { markers: visibleRows(last, chips.has("grp"), only, hide, byFormula), peaks: new Set(visibleRows(last, chips.has("grp"), only, hide)) };
+  }
+  /** the formula groups over the rows just read, and the line that counts them (empty without groups) @param {any} o @param {FtRow[]} rows */
+  function formulaNote(o, rows) {
+    const n = o.fgroups ? fgroupRows(rows, o.fgroups) : 0;
+    return n ? " · " + o.gt("flow.fgrp.count", { n, m: rows.filter(x => x.fgrp != null).length }) : "";
+  }
+  /** the rows of the view with the row of a formula group replaced by all its peaks that the view holds (the export keeps one row per peak) @param {FtRow[]} list @param {Set<FtRow>} peaks */
+  function formulaPeaks(list, peaks) {
+    return list.flatMap(r => (r.fshow && r.fmembers ? r.fmembers.filter(m => peaks.has(m)).sort((a, b) => a.rt - b.rt) : [r]));
+  }
+
   /** the columns of the table and the two readers they share (identity text, level) */
   function columns(/** @type {any} */ o, /** @type {number} */ n, /** @type {(s: any) => string} */ esc) {
     const TT = G.TPTAB;
@@ -84,7 +120,7 @@
       { key: "level", label: "Lvl", help: "ft.col.level", sticky: true, width: 60, sort: (/** @type {FtRow} */ r) => String(levelOf(r) || "z"), cell: (/** @type {FtRow} */ r) => (levelOf(r) ? TT.level(levelOf(r)) : ""), text: (/** @type {FtRow} */ r) => String(levelOf(r) || "") },
       { key: "identity", label: "Identity", help: "ft.col.identity", sticky: true, width: 200, sort: identText, cell: (/** @type {FtRow} */ r) => esc(identText(r)), text: identText },
       { key: "mz", label: "<i>m/z</i>", help: "ft.col.mz", num: true, sort: (/** @type {FtRow} */ r) => r.mz, cell: (/** @type {FtRow} */ r) => r.mz.toFixed(4), text: (/** @type {FtRow} */ r) => r.mz.toFixed(4) },
-      { key: "rt", label: "RT", help: "ft.col.rt", num: true, sort: (/** @type {FtRow} */ r) => r.rt, cell: (/** @type {FtRow} */ r) => r.rt.toFixed(2), text: (/** @type {FtRow} */ r) => r.rt.toFixed(2) },
+      { key: "rt", label: "RT", help: "ft.col.rt", num: true, sort: (/** @type {FtRow} */ r) => r.rt, cell: (/** @type {FtRow} */ r) => (r.fshow && r.fmembers ? [...r.fmembers].map(x => x.rt).sort((a, b) => a - b).map(t => t.toFixed(2)).join(", ") : r.rt.toFixed(2)), text: (/** @type {FtRow} */ r) => r.rt.toFixed(2) },
       { key: "trend", label: "Trend", help: "ft.col.trend", cell: (/** @type {FtRow} */ r) => (timed.length > 1 ? TT.spark(timed.map((/** @type {any} */ x) => r.areas[x.i]), "area") : ""), text: () => "" },
       { key: "cells", label: "Cells", help: "ft.col.cells", cell: (/** @type {FtRow} */ r) => TT.cells(r.states), text: (/** @type {FtRow} */ r) => r.states.join(" ") },
       { key: "max", label: "Max area", help: "ft.col.maxarea", num: true, sort: best, cell: (/** @type {FtRow} */ r) => sci(best(r)), text: (/** @type {FtRow} */ r) => String(best(r)) },
@@ -213,12 +249,17 @@
     Promise.resolve(L.call("list")).then((/** @type {any} */ l) => { if (l && l.libs && l.libs.length) { go.hidden = false; if (st.res) paint(); } }, () => { /* no library module: no button */ });
   }
 
-  function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids, /** @type {((r: FtRow) => boolean) | null} */ hide = null) {
+  function visibleRows(/** @type {FtRow[]} */ rows, /** @type {boolean} */ grouped, /** @type {Set<number> | null} */ ids, /** @type {((r: FtRow) => boolean) | null} */ hide = null, /** @type {boolean} */ byFormula = false) {
     const kept = hide ? rows.filter(x => !hide(x)) : rows, top = (/** @type {FtRow} */ x) => Math.max(0, ...x.areas);
     // one row per group: its tallest ion, or the tallest one left when that ion is hidden (a background ion must not take the rest of its group away)
-    /** @type {Map<number, FtRow>} */ const lead = new Map();
-    if (grouped) for (const x of kept) { const l = x.grp == null ? null : lead.get(x.grp); if (x.grp != null && (!l || x.ghead || (!l.ghead && top(x) > top(l)))) lead.set(x.grp, x); }
-    const base = grouped ? kept.filter(x => x.grp == null || lead.get(x.grp) === x) : kept;
+    /** @param {"grp" | "fgrp"} key @param {"ghead" | "fhead"} head @returns {Map<number, FtRow>} */
+    const leads = (key, head) => {
+      /** @type {Map<number, FtRow>} */ const lead = new Map();
+      for (const x of kept) { const k = x[key], l = k == null ? null : lead.get(k); if (k != null && (!l || x[head] || (!l[head] && top(x) > top(l)))) lead.set(k, x); }
+      return lead;
+    };
+    const rt = grouped ? leads("grp", "ghead") : null, fm = byFormula ? leads("fgrp", "fhead") : null;
+    const base = kept.filter(x => (!rt || x.grp == null || rt.get(x.grp) === x) && (!fm || x.fgrp == null || fm.get(x.fgrp) === x));
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 
@@ -245,7 +286,7 @@
     const draw = (/** @type {FtRow} */ r, /** @type {() => void} */ again) => { loadRow(r.id).then(() => { if (T && T.openId === r.id) again(); }); };
     T = TT.mount(q("#ft-host"), {
       id: "ft-t", cols, rowId: (/** @type {FtRow} */ r) => r.id, name: (/** @type {FtRow} */ r) => identText(r), esc, label: "Feature table", columns: true, decide: decisions(o, levelOf) || undefined, exportName: "feature_table_view", virtual: 300, height: 520,
-      tabs: hook.tabs,
+      tabs: hook.tabs, exportRows: (/** @type {FtRow[]} */ list) => formulaPeaks(list, peaks),
       head: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ box) => { hook.head(r, box); draw(r, () => hook.head(r, box)); },
       onOpen: (/** @type {FtRow} */ r, /** @type {HTMLElement} */ p, /** @type {string} */ tab) => {
         if (tg) tg.openRow(r.id);
@@ -262,9 +303,9 @@
     let timer = 0, seq = 0;
     // «Compare with table» (PIPEDIFF): the rows of one class only, inside the rows of the view
     /** @type {Set<number> | null} */ let only = null;
-    let total = 0, groupNote = "";
+    let total = 0, groupNote = "", peaks = /** @type {Set<FtRow>} */ (new Set());
     const show = () => {
-      markers = visibleRows(last, chips.has("grp"), only, bg && bg.hides);
+      ({ markers, peaks } = pickRows(last, chips, only, bg && bg.hides));
       T.setRows(markers);
       window.dispatchEvent(new Event("featmap"));
       q("#ft-n").textContent = `${markers.length.toLocaleString("en")} of ${total.toLocaleString("en")} rows` + singles(markers, n) + groupNote + (bg ? bg.note(last) : "");
@@ -284,7 +325,7 @@
         if (o.kin) for (const x of last) x.cls = o.kin.cls(x.id);          // the class against time 0 (table.kinetic_class, columns on): the shape of the map marker
         const ng = o.groups ? groupRows(last, o.groups) : 0;             // the rows of one RT (features.companions): one shape on the map, one row per group on request
         total = c.rows;
-        groupNote = ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "";
+        groupNote = (ng ? " · " + o.gt("flow.grp.count", { n: ng, m: last.filter(x => x.grp != null).length }) : "") + formulaNote(o, last);
         show();
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
@@ -293,7 +334,7 @@
     box.addEventListener("input", e => { const t = /** @type {HTMLInputElement} */ (e.target); if (t.type !== "file" && !t.closest("#ft-host")) { clearTimeout(timer); timer = window.setTimeout(update, 250); } });
     box.addEventListener("change", e => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest("#ft-more") || t.id === "ft-norm" || t.closest("#ft-tagf")) { clearTimeout(timer); timer = window.setTimeout(update, 0); } });
     // with the groups of features.companions: the chip «One row per group» (nothing is removed: the other rows come back when it is off)
-    if (o.groups) q(".ft-bar").insertAdjacentHTML("afterbegin", `<button type="button" class="tpt-chip" data-fc="grp" aria-pressed="false" title="${o.gt("flow.grp.chip.title")}">${o.gt("flow.grp.chip")}</button>`);
+    if (o.groups) q(".ft-bar").insertAdjacentHTML("afterbegin", `<button type="button" class="tpt-chip" data-fc="grp" aria-pressed="false" title="${o.gt("flow.grp.chip.title")}">${o.gt("flow.grp.chip")}</button>`); formulaChip(o, q(".ft-bar"), chips);
     box.querySelectorAll("[data-fc]").forEach(b => b.addEventListener("click", () => {
       const k = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.fc), on = !chips.has(k); if (on) chips.add(k); else chips.delete(k);
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);

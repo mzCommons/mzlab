@@ -1,5 +1,5 @@
 """The methods of a finished run in Export (#7794), with the real engine, on two example files: the table of the parameters with where each value comes from, its filters from the
-keyboard, the one value the test changed as "changed by you", and the workbook, which has the bytes of `mzlab-cli flow report --sheet` for the same run; a result with no record of its run has the button off and says why.
+keyboard, the one value the test changed as "changed by you", and the workbook, which has the bytes of `mzlab-cli flow report --sheet` for the same run; a run that finds products has them and their areas in front, in the run and in its saved result; a result with no record of its run has the button off and says why.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_methods.py"""
 # covers: flow/lazy/flow-button-methods.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-button-result.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
@@ -77,6 +77,22 @@ try:
             c.value.set_files(str(tmp / "run.flowpkg")); review.get_by_role("tab", name=re.compile("^Export")).click(); expect(rows.first).to_be_visible()
             book, name = saved("Save methods (Excel)", "again.xlsx"); assert name == "flow-run-methods.xlsx" and book.read_bytes() == (tmp / "page.xlsx").read_bytes(), name
         step("a saved result opened again, without its raw files, gives the same table and workbook", reopened)
+        def found():
+            pg.reload(); pg.wait_for_selector("#drop", state="attached"); pg.set_input_files("#pick", [str(f) for f in RAW])
+            pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2"); pg.locator("#flow-start").click()      # the molecule of the example files is the default
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click(); expect(review.locator(".flow-table tbody tr").first).to_be_visible()
+            review.get_by_role("tab", name=re.compile("^Export")).click(); expect(rows.first).to_be_visible()
+            book, _ = saved("Save methods (Excel)", "products.xlsx")
+            names = re.findall(r'<sheet name="([^"]+)"', zipfile.ZipFile(book).read("xl/workbook.xml").decode()); assert names == ["Products", "Kinetics (areas)", *SHEETS], names
+            result, _ = saved("Save result", "products.flowpkg"); run = tmp / "products"
+            subprocess.run([*cli_command(), "flow", "open", str(result), "--out", str(run)], cwd=ROOT, check=True, capture_output=True)
+            subprocess.run([*cli_command(), "flow", "report", str(run), "--sheet", str(tmp / "cli2.xlsx"), "--samples", str(run / "samples.json")], cwd=ROOT, check=True, capture_output=True)
+            assert book.read_bytes() == (tmp / "cli2.xlsx").read_bytes(), "the workbook of the page is not the one of the command"
+            pg.reload(); pg.wait_for_selector("#drop", state="attached"); pg.locator("#flow-start").click()
+            with pg.expect_file_chooser() as c: pg.get_by_role("button", name="Open…", exact=True).click()
+            c.value.set_files(str(result)); review.get_by_role("tab", name=re.compile("^Export")).click(); expect(rows.first).to_be_visible()
+            assert saved("Save methods (Excel)", "again2.xlsx")[0].read_bytes() == book.read_bytes()
+        step("a run that finds products has them and their areas in front, with the bytes of the command, and so has its saved result", found)
         def off():
             pg.evaluate("""() => { const box = document.createElement("div"); box.id = "no-record"; document.querySelector("#flow-review").append(box);
               QTOOLS.guided.methods.mount(box, box, FLOW, { record: {} }, { label: "", name: "x.xlsx" })(); }""")

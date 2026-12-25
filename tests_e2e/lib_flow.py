@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 from lib import wait_for_js
 
-RESULTS = ".flx-res"       # the results block under the canvas: the table, Review, the exports and the MS2 panel of the campaign
 FOLDER_INPUT = ".fl-insp input[type=file][webkitdirectory]"
 
 

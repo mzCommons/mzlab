@@ -34,9 +34,6 @@ class Table:
             return np.flatnonzero(self.file == k)
         return np.flatnonzero(self.area[:, k] > 0)
 
-    def area_di(self, k: int, righe) -> np.ndarray:
-        return self.area[righe] if self.lungo else self.area[righe, k]
-
     def massimo(self, columns) -> np.ndarray:
         """Largest area of each row over the columns (aligned tables only)."""
         columns = list(columns)

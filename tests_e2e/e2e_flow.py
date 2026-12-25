@@ -418,7 +418,6 @@ try:
             fx = (ROOT / "TP_Mine" / "tests" / "rete_fixture.json").read_text(encoding="utf-8")
             pg.evaluate("""async (fx) => { window.__seen = []; await FLOW.openResult({ type: "transform", label: "network.json", text: async () => fx }); FLOW.onSelect((id, from) => window.__seen.push([id, from])); }""", fx)
             wait_for_js(pg, "document.querySelector('.flx-res .rv svg')")
-            first = pg.evaluate("document.querySelector('.flx-res .rv g.nd, .flx-res .rv [data-node]').getAttribute('data-node')")
             pg.click('.flx-res .rv [data-node]:not([data-node="0"])')
             wait_for_js(pg, "window.__seen.length >= 1 && window.__seen[window.__seen.length - 1][1] === 'rete'")
             pg.evaluate("() => FLOW.select(null, 'other')")

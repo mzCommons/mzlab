@@ -2,7 +2,7 @@
 PIPEV.readFeat of the file; after a reload the Results of the step offer «Open series.mzfeat» again; no request the engine cannot serve (MZLAB_LR_MISS empty); axe finds nothing serious in the view.
 Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen and numpy: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_web_tabella.py"""
 # covers: TP_Mine/js/37_feature_table.js, flow/lazy/flow-run-end.js, flow/lazy/flow-results.js, flow/lazy/flow-web-ui.js
-import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
+import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

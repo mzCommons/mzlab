@@ -90,7 +90,7 @@ try:
         step("fit, ruler, log, smoothing and zoom link are in the bar; download and expand side by side in the header", common)
         def dot():
             pg.keyboard.press("1"); wait_for_js(pg, f"E.active===({ORD})[0]")
-            k = pg.evaluate("E.active.type"); on = pg.evaluate("!!E.active.log")
+            on = pg.evaluate("!!E.active.log")
             if not on: bar(pg, ".pnl.chrom", "log")
             wait_for_js(pg, f"!!{ORD}[0].el.querySelector('.hd .pdots [data-d=log]')")
             pg.keyboard.press("2"); wait_for_js(pg, f"E.active===({ORD})[1]")

@@ -23,13 +23,6 @@ try:
             assert len(ch) <= 15 and ch == sorted(ch), ch
             assert pg.evaluate("atob(__casc.last.sampled).length === __casc.last.nrt")
             wait_for_js(pg, INK + " > 200")
-        def opens():
-            pg.locator(BTN).click(); pg.wait_for_selector("dialog.casc[open]")
-            wait_for_js(pg, "window.__casc && window.__casc.last && window.__casc.last.channels.length > 0")
-            ch = pg.evaluate("window.__casc.last.channels.map(c => c.mz)")
-            assert len(ch) <= 15 and ch == sorted(ch), ch
-            assert pg.evaluate("atob(__casc.last.sampled).length === __casc.last.nrt")
-            wait_for_js(pg, INK + " > 200")
         step("«Cascade» opens, the channels come lowest m/z first and the canvas draws", opens)
         def figure():
             with pg.expect_download() as dl:

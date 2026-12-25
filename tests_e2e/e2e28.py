@@ -3,7 +3,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from lib import *
-from mzlab.chem.elements import ADDUCT_SHIFT, MASS, ELECTRON, round_half_up
+from mzlab.chem.elements import ADDUCT_SHIFT, round_half_up
 from mzlab import ionfamily
 step = steps = Steps()
 r = Run(port=8828 + 100, wd="/tmp/wd28")

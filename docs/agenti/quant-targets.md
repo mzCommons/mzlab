@@ -16,7 +16,7 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
 - No new cache: the CLI builds each index once per run in a temporary folder (or takes it from `--cache DIR` through `idx_cache`); `.mzidx` inputs are opened as they are. Same inputs give the same bytes.
 
 ## Inputs
-- Targets: CSV (`,`, `;` or tab) or JSON (`[{...}]` or `{"targets":[...]}`): `id`, `mz`, `rt_min`, `rt_max`, optional `polarity` (`+`/`-`, empty = every scan), `role` (`target`, `standard`/`parent` = reference, `quantifier`/`qualifier` = ions of one compound) and `compound` (read only with those two roles). Duplicate ids, `rt_min >= rt_max`, an id with a control character, bad numbers: `err.quant.targets.table` (row = the CSV file line, header = 1, or the 1-based JSON item; detail); no row: `err.quant.targets.empty`.
+- Targets: CSV (`,`, `;` or tab; decimal comma with the last two) or JSON (`[{...}]` or `{"targets":[...]}`): `id`, `mz`, `rt_min`, `rt_max`, optional `polarity` (`+`/`-`, empty = every scan), `role` (`target`, `standard`/`parent` = reference, `quantifier`/`qualifier` = ions of one compound) and `compound` (read only with those two roles). Duplicate ids, `rt_min >= rt_max`, an id with a control character, bad numbers: `err.quant.targets.table` (row = the CSV file line, header = 1, or the 1-based JSON item; detail); no row: `err.quant.targets.empty`.
 - Files: mzML, maker's files and folders the readers take, folders holding them (name order, a set folder is one file, subfolders read), `.mzidx`; a `.mzidx` beside its source input is skipped (a note), two inputs of one file name are refused (`err.cli.input.twice`, the name is the row key). None: `err.quant.targets.noFiles`.
 
 ## Parameters (CLI flag = step parameter)

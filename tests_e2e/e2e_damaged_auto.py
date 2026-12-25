@@ -3,7 +3,7 @@ with a peak, one cut inside its traces, one with an empty run, one with a flat s
 --auto` for the same files, the text is refused while it is opened, and the notice of the action names the file read only in part.
 Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_damaged_auto.py"""
 # covers: mzlab/web/rust-bridge-info.js, mzlab/web/integra-tutti.js, crates/mzlab-core/src/manint_auto.rs, crates/mzlab-cli/src/manual_table_read.rs
-import base64, json, math, os, shutil, struct, subprocess, sys, tempfile
+import base64, math, os, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
