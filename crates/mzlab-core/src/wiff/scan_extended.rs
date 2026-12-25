@@ -24,9 +24,9 @@ pub struct Cols {
 /// Most transitions one experiment may have (a count read from the file).
 const WIDTH_MAX: usize = 100_000;
 
-/// The MRM block of `bytes` bytes starting at `at`. A dense block is one f32 (cps) per transition, negative noise included. A sparse block starts with `-(N + 0.01)` (`sparse_head`), N being the
+/// The MRM block of `bytes` bytes starting at `at`. A dense block is one f32 (cps) per transition, negative noise included. A sparse block starts with `-(N + 0.01)` or `-(N + 0.02)` (`sparse_head`), N being the
 /// transitions of the experiment, and goes on with the cps of consecutive transitions and `-(k + 0.01)` for a run of k transitions that measured zero, in
-/// order (`chromatograms::Experiment` puts the zeros back). A block that is neither (a negative or non-finite count, a
+/// order (`chromatograms::Experiment` puts the zeros back); after `-(N + 0.02)` a run is of transitions out of their windows, and a measured zero is a point. A block that is neither (a negative or non-finite count, a
 /// sparse block that does not add up to N, a NaN or infinite cps) is `Mrm::Damaged`: the reader leaves that cycle out and counts it, the others are read.
 pub(crate) fn mrm_cols<R: ReadAt>(
     scan: &mut R,
@@ -54,6 +54,8 @@ fn cols_of(v: Vec<f64>) -> Option<Cols> {
     if !(width >= 1.0 && count(width) <= WIDTH_MAX) {
         return None;
     }
+    // `-(N + 0.02)`: a run is a transition out of its window, a zero is measured and tells how long the window was
+    let zero_measured = (-first).fract() > 0.015;
     let (mut pos, mut points) = (0usize, Vec::new());
     for &x in v.iter().skip(1) {
         if x < 0.0 {
@@ -63,7 +65,7 @@ fn cols_of(v: Vec<f64>) -> Option<Cols> {
             }
             pos += run;
         } else {
-            if x.to_bits() != 0 {
+            if zero_measured || x.to_bits() != 0 {
                 points.push((pos, x));
             }
             pos = pos.saturating_add(1);
@@ -111,5 +113,25 @@ mod tests {
         // a dense block whose first cps is negative noise, not of the `-(N + 0.01)` shape, stays dense
         assert_eq!(cols(&[-0.5, 7.0]), Some((2, vec![(0, -0.5), (1, 7.0)])));
         assert_eq!(cols(&[-4.0, 7.0]), Some((2, vec![(0, -4.0), (1, 7.0)])));
+    }
+
+    // a Triple Quad 7500 opens the block with `-(N + 0.02)`: a measured zero is written (it is a point), only the transitions out of their windows are a run
+    #[test]
+    fn a_sparse_block_of_a_triple_quad_7500_is_read_as_one() {
+        assert_eq!(
+            cols(&[-6.02, 0.0, -2.01, 9.0, -2.01]),
+            Some((6, vec![(0, 0.0), (3, 9.0)]))
+        );
+        for n in [1u16, 37, 213, 1500, 30000] {
+            assert_eq!(
+                cols(&[-(f32::from(n) + 0.02), -(f32::from(n) + 0.01)]),
+                Some((usize::from(n), vec![]))
+            );
+        }
+        // noise near that number is not a head
+        assert_eq!(
+            cols(&[-6.021, 7.0]),
+            Some((2, vec![(0, f64::from(-6.021f32)), (1, 7.0)]))
+        );
     }
 }

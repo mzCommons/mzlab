@@ -415,13 +415,17 @@ fn truncate_milli(x: f64) -> f64 {
     }
 }
 
-/// The cps of each of `n` transitions of an MRM block starting at `at`.
-/// True when `x` is the head of a sparse (scheduled) MRM block, `-(N + 0.01)`: negative with the fraction 0.01 (within the f32 rounding of N up to
-/// 1e5), so that a dense block whose first cps is negative noise stays dense.
+/// True when `x` is the head of a sparse (scheduled) MRM block: `-(N + 0.01)` (within the f32 rounding of N up to 1e5), or `-(N + 0.02)` of the
+/// Triple Quad 7500, where only the transitions out of their window are left out and a measured zero is written. The second is taken only as the
+/// very f32 of that number: a dense block whose first cps is negative noise stays dense.
 pub fn sparse_head(x: f64) -> bool {
-    x < 0.0 && ((-x).fract() - 0.01).abs() < 0.004
+    let n = -x;
+    x < 0.0
+        && ((n.fract() - 0.01).abs() < 0.004
+            || (n.floor() >= 1.0 && n as f32 == (n.floor() + 0.02) as f32))
 }
 
+/// The cps of each of `n` transitions of an MRM block starting at `at`.
 pub fn read_mrm<R: ReadAt>(
     scan: &mut R,
     scan_len: u64,
