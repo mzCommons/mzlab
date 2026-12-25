@@ -79,10 +79,9 @@ try:
             assert {c["class"] for c in classes} & set(WORDS), "no class in the example"
             rises = review.get_by_role("button", name=re.compile(r"^Rise \((\d+)\)")); rises.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_contain_text("rises")
             for w, h in ((1280, 800), (1440, 900), (820, 1180), (1180, 820)):
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(400)      # the file panel closes on a narrow window
-                wide = pg.evaluate("() => [document.documentElement.scrollWidth, innerWidth, ...[...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).map(t => t.scrollWidth - t.parentElement.clientWidth)]")
+                pg.set_viewport_size({"width": w, "height": h})      # the file panel closes on a narrow window: then nothing is wider than its place
+                pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.scrollWidth <= t.parentElement.clientWidth + 1)", timeout=5000)
                 if SHOTS: pg.screenshot(path=f"{SHOTS}/course-{w}.png")
-                assert wide[0] <= wide[1] and all(x <= 1 for x in wide[2:]), ((w, h), wide)
             pg.set_viewport_size({"width": 1280, "height": 800}); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); expect(one).to_contain_text("rises")
             if SHOTS: pg.screenshot(path=f"{SHOTS}/course-one.png")
             pg.close()
