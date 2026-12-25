@@ -360,8 +360,8 @@ fn the_raw_commands_say_that_a_file_is_cut() {
                 let doc = parse(&o.stdout).unwrap();
                 let keys: Vec<String> = doc
                     .get("warnings")
-                    .and_then(|w| Some(w.arr().to_vec()))
                     .unwrap()
+                    .arr()
                     .iter()
                     .filter_map(|w| Some(w.get("key")?.str()?.to_string()))
                     .collect();
