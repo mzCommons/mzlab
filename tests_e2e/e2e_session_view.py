@@ -14,6 +14,9 @@ def step(name, fn):
 IN = Path("/tmp/wd_session_view_in"); shutil.rmtree(IN, ignore_errors=True); IN.mkdir(parents=True)
 HR = [IN / f"HR_{i}.mzML" for i in range(2)]
 for i, h in enumerate(HR): ds.hr_series(h, np.random.default_rng(20 + i), [(301.1234, 3.0, .06, 2e5), (415.2101, 6.0, .06, 3e5)])
+DDA = [IN / "A-t30.mzML", IN / "B-t30.mzML", IN / "C-t0.mzML"]
+for i, h in enumerate(DDA[:2]): ds.hr_dda(h, np.random.default_rng(30 + i), kind=("exploris", "fusion")[i])
+shutil.copy(HR[0], DDA[2])
 LR = [str(EX / f"FullScan-{n}min.mzML") for n in (0, 10)]
 PANELS = "E.panels.map(p => [p.type, p.tab, E.files[p.k]?.file ?? null]).sort()"
 SHOWN = "E.files.filter(f => f.vis && !f.gone).map(f => f.file)"
@@ -69,6 +72,13 @@ def order(pg):
     # panels of two types saved in the same place (a session of one type at a time) go one under the other
     pg.evaluate("(() => { for (const t of ['full', 'ms2']) { let y = 0; E.panels.filter(p => p.tab === t).forEach(p => { p.y = y; y += p.h + 4; }); } stackBlocks(); })()")
     assert pg.evaluate("Math.max(...E.panels.filter(p => p.tab === 'full').map(p => p.y + p.h)) <= Math.min(...E.panels.filter(p => p.tab === 'ms2').map(p => p.y))"), "blocks that cover each other"
+def labels(pg):
+    # the third file waits in the list, not open: its name still gives «Groups» a use. The product spectrum of a DDA file follows the Full Scan: it is not «held»
+    pg.set_input_files("#pick", [str(f) for f in DDA]); wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 3", 60000); ready(pg)
+    pg.evaluate("OPENNOW.tick(ST.files.find(f => f.name === 'C-t0.mzML'), false); renderFiles()"); ready(pg); wait_for_js(pg, "!document.querySelector('#sb-by').hidden")
+    times = "[...document.querySelectorAll('#dpanels .rtl')].map(e => e.textContent).filter(Boolean)"; was = pg.evaluate(times); assert len(was) == 2, was
+    saved_reload(pg); wait_for_js(pg, "ST.files.length === 3"); assert pg.evaluate(times) == was, (pg.evaluate(times), was)
+    assert not pg.evaluate("OPENNOW.isOpen('C-t0.mzML')"); wait_for_js(pg, "!document.querySelector('#sb-by').hidden", 5000)
 def choose(pg):
     pg.set_input_files("#pick", mlm.small_files(IN / "many", 52)); pg.wait_for_selector("#askdlg[open]", timeout=60000); pg.click("#askno")
     wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 52", 60000)
@@ -82,6 +92,7 @@ with sync_playwright() as p:
     step("low resolution: a ticked file always has a panel, one Undo gives the page back", case(ticked(LR)))
     step("high resolution: a ticked file always has a panel, one Undo gives the page back", case(ticked(HR)))
     step("panels moved among those of another type keep their order after a reload", case(order))
+    step("a reload keeps the times over the spectra and the button of the groups", case(labels))
     step("52 files, 3 ticked: a reload opens the same 3", case(choose))
     r.b.close()
 r.close(); r.report()
