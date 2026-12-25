@@ -114,11 +114,12 @@ try:
         step("the editor lists the decisions with their labels", editor)
         def detail():
             html = pg.evaluate("""() => { const h = document.createElement('div'); document.body.append(h);
-              FLOW.openTabui(JSON.stringify({ schema: 'tptab/1', times: [5, 10, 20], rows: [{ row: 1, id: 7, mz: 200.1, rt: 2, status: 0, kinship: 3, via: 1, notes: 1, n_det: 3, max_area: 90, tmax: 20, in_t0: false, in_blank: false, series: [10, 40, 90],
+              FLOW.openTabui(JSON.stringify({ schema: 'tptab/1', times: [5, 10, 20, 30], rows: [{ row: 1, id: 7, mz: 200.1, rt: 2, status: 0, kinship: 3, via: 1, notes: 1, n_det: 3, max_area: 90, tmax: 20, in_t0: null, in_blank: false, series: [10, 40, 90, null],
                 fit_candidates: [{ neutral_formula: 'C8H9NO', ppm: 1.2, total: 0.9 }] }] }), 'tp.json', h);
-              const out = { svg: !!h.querySelector('svg[aria-label]'), tables: h.querySelectorAll('table').length, text: h.textContent }; h.remove(); return out; }""")
+              const out = { svg: !!h.querySelector('svg[aria-label]'), points: h.querySelector('svg polyline').getAttribute('points').split(' ').length, tables: h.querySelectorAll('table').length, text: h.textContent }; h.remove(); return out; }""")
             assert html["svg"] and html["tables"] == 3, html
-            assert "5: 10; 10: 40; 20: 90" in html["text"] and "C8H9NO" in html["text"] and "in time 0" in html["text"], html["text"][:600]
+            assert html["points"] == 3, html      # the file that ends before the product is a gap, not a point at 0
+            assert "5: 10; 10: 40; 20: 90; 30: not measured" in html["text"] and "C8H9NO" in html["text"] and "in time 0" in html["text"], html["text"][:600]
         step("the products view adds the kinetics, notes and formula candidates with the chart and its table", detail)
         b.close()
 finally:

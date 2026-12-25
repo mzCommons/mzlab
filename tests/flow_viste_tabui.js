@@ -8,6 +8,8 @@ const F = ctx.FLOW;
 // the Tabui views: the product table words the status bytes, the conditions give a matrix per product, the reading of a row lists what it found
 const tp = F.readTptab({ rows: [{ row: 3, id: 7, mz: 200.1, rt: 4.5, status: 0, kinship: 3, via: 9, n_det: 4, max_area: 1500.4, tmax: 30, in_t0: false, in_blank: true, blank_ratio: 0.25 }] });
 eq(tp.rows[0], ["3", "7", "200.1", "4.5", "Product", "Probable", "rule, MS2", "4", "1500", "30", "no", "yes (×0.25)"]);
+// a control whose files all end before the product did not see it: neither "yes" nor "no"
+eq(F.readTptab({ rows: [{ row: 4, in_t0: null, in_blank: null, t0_ratio: null, blank_ratio: null }] }).rows[0].slice(-2), ["not measured", "not measured"]);
 const mod = rows => { const t = F.readTptab({ rows }), k = t.head.indexOf("Modification"); return k < 0 ? null : t.rows.map(r => r[k]); };
 eq(mod([{ row: 3, change: { delta: "+O", neutral_formula: "C8H9NO", on: { mz: 152.0706, role: "isf" } } }, { row: 4, change: { delta: "-H2", neutral_formula: "C8H7NO", from: 3, rule: "dehydration" } }, { row: 5, change: null, why: { by: "ms2" } }, { row: 6, change: null, why: { by: "network", from: 3, rule: "loss" } }, { row: 7, change: null }]),
   ["+O, C8H9NO, found at m/z 152.0706 (in-source fragment)", "-H2, C8H7NO, through the network from row 3 by the rule dehydration", "No formula: linked by its MS2 only", "No formula: through the network from row 3 by the rule loss", ""]);
@@ -26,5 +28,9 @@ eq(F.readReatt({ atoms: [{ i: 0, el: 6, heavy_index: 0, q: -0.1234, f_minus: 0.3
 // the detail: kinetics by time, the notes in words, the best formula candidates, the conditions where the product is present
 const dt = F.readTptabDetail({ times: [5, 10], rows: [{ row: 3, series: [10.4, 200], notes: 17, fit_candidates: [{ neutral_formula: "C8H9NO", ppm: 1.234, total: 0.912 }] }], groups: { conditions: [{ id: "O2" }, { id: "N2" }], rows: [{ row: 3, cond: [{ present: true }, { present: false }] }] } });
 eq(dt.rows[0], ["3", "5: 10; 10: 200", "in time 0, taken out by the blank", "C8H9NO (1.2 ppm, 0.91)", "O2"]);
+// a file that ends before the product (null) is a gap in the course, never a zero; 0 stays a point (the file was read there and has no peak)
+eq(F.readTptabDetail({ times: [5, 10, 20], rows: [{ row: 3, series: [0, 200, null] }] }).rows[0][1], "5: 0; 10: 200; 20: not measured");
+eq(F.measuredRuns([5, 10, 20, 30, 40], [0, 200, null, 50, null]), [[[5, 0], [10, 200]], [[30, 50]]]);
+eq([F.measuredRuns([5], [null]), F.measuredRuns([5, 10], [1, 2])], [[], [[[5, 1], [10, 2]]]]);
 eq([F.viewFor("tp", { label: "x.json" }).id, F.viewFor("tp", { label: "x.csv" }).id], ["tp", "table"]);
 console.log("ok");
