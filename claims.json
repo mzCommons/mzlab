@@ -1,4 +1,18 @@
 {
+  "CHANNELS-BUILT-ONCE": {
+    "branch": "claude/hash-read-ahead",
+    "created": 1798180002,
+    "expires": 1798194402,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels/routes.rs",
+      "crates/mzlab-core/src/channels/tests_routes.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/mzmlhead.rs"
+    ],
+    "seen": 1798180002
+  },
   "NIGHT-0518-REDS": {
     "branch": "claude/open-row-background",
     "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
