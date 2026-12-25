@@ -62,5 +62,16 @@
       "docs/schemi/steps-cli-1.json"
     ],
     "seen": 1798172566
+  },
+  "INSTALLER-FOLDER-LEFT": {
+    "branch": "claude/project-thread-o4ktfx",
+    "created": 1798172655,
+    "expires": 1798187055,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/installer_check.py"
+    ],
+    "seen": 1798172655
   }
 }
