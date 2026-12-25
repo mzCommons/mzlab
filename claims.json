@@ -1,4 +1,25 @@
 {
+  "QUANT-STEPS-ONCE": {
+    "branch": "claude/targets-same-trace",
+    "created": 1798157274,
+    "expires": 1798186074,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/ionstat.rs",
+      "crates/mzlab-core/src/ionstat_tests.rs",
+      "crates/mzlab-core/src/json.rs",
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-core/src/rawxic.rs",
+      "crates/mzlab-feat/src/quant_targets/mod.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "crates/mzlab-feat/src/quant_targets/trace.rs",
+      "crates/mzlab-feat/tests/quant_targets.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_write.rs",
+      "docs/agenti/measurements-rust.md"
+    ],
+    "seen": 1798157274
+  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
