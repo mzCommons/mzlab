@@ -34,21 +34,5 @@
       "tests_e2e/e2e_session_view.py"
     ],
     "seen": 1798230647
-  },
-  "UV-FLOW-DENSE": {
-    "branch": "claude/uv-flow-dense",
-    "checkout": "db6295f319c54cebb168c7abbba81566",
-    "created": 1798230584,
-    "expires": 1798237784,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/uv_bands.rs",
-      "crates/mzlab-feat/tests/uv_bands.rs",
-      "crates/mzlab-picchi/src/peaks.rs",
-      "crates/mzlab-picchi/src/peaks_group.rs",
-      "docs/agenti/mzfeat-broad.md"
-    ],
-    "seen": 1798230584
   }
 }
