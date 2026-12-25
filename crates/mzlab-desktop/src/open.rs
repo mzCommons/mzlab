@@ -72,6 +72,12 @@ pub async fn take_opened(app: AppHandle) -> Result<Opened, String> {
     super::blocking::blocking(move || opened(&app)).await
 }
 
+/// The page starts again (`shim/start-again.js`): the files it took at the start it did not finish wait for the next one.
+#[tauri::command]
+pub fn page_again(app: AppHandle) {
+    app.state::<Pending>().put_back();
+}
+
 /// Reads the disk (an archive is inflated here), so never on the thread of the window.
 fn opened(app: &AppHandle) -> Opened {
     let (state, pending) = (app.state::<Arc<State>>(), app.state::<Pending>());

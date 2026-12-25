@@ -11,7 +11,7 @@
 use mzlab_desktop::opening::Pending;
 use mzlab_desktop::update::{self, Http};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -23,7 +23,7 @@ const PROBE: &str = r#"(final => {
   if (!window.__smokeErrs) {
     window.__smokeErrs = [];
     const note = m => { if (window.__smokeErrs.length < 12) window.__smokeErrs.push(String(m).slice(0, 200)); };
-    addEventListener('error', e => note('error ' + e.message));
+    addEventListener('error', e => note('error ' + (e.message || 'not loaded: ' + (e.target.src || e.target.href))), true);
     addEventListener('unhandledrejection', e => note('rejection ' + (e.reason && (e.reason.message || e.reason))));
     addEventListener('securitypolicyviolation', e => note('csp ' + e.violatedDirective + ' ' + e.blockedURI));
   }
@@ -186,6 +186,27 @@ fn web_base() -> Option<String> {
     local.then(|| if b.ends_with('/') { b } else { b + "/" })
 }
 
+/// How many answers the check has held back so far (`lose`), for the report.
+static LOST: AtomicU32 = AtomicU32::new(0);
+
+/// `MZLAB_SMOKE_LOSE=<times>:<path>`, only beside MZLAB_SMOKE: the first `times` answers for that file of the page fail (`shim/start-again.js`).
+pub fn lose(path: &str) -> bool {
+    if report_file().is_none() {
+        return false;
+    }
+    let v = std::env::var("MZLAB_SMOKE_LOSE").unwrap_or_default();
+    match v.split_once(':') {
+        Some((times, file)) if file == path => {
+            let times = times.parse().unwrap_or(0);
+            LOST.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+                (n < times).then_some(n + 1)
+            })
+            .is_ok()
+        }
+        _ => false,
+    }
+}
+
 /// Before the window: applies the web part of MZLAB_SMOKE_WEB as an update; a failure is reported and the app quits with 1.
 pub fn apply_web(app: &AppHandle) {
     clock();
@@ -276,6 +297,9 @@ pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value
 }
 
 fn finish(app: &AppHandle, ok: bool, mut state: serde_json::Value) {
+    if let Some(o) = state.as_object_mut() {
+        o.insert("lost".into(), LOST.load(Ordering::SeqCst).into());
+    }
     // the files still queued on this side: more than 0 means the page never took them (`take_opened`)
     if let (Some(o), Some(p)) = (state.as_object_mut(), app.try_state::<Pending>()) {
         o.insert("queued".into(), p.len().into());
