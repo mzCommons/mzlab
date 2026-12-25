@@ -22,35 +22,6 @@
     ],
     "seen": 1798236229
   },
-  "TPTAB-NA-POINT": {
-    "branch": "claude/project-thread-4x0zju",
-    "checkout": "f496aa96d17e44b7bcab3b369c693943",
-    "created": 1798235795,
-    "expires": 1798250195,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/39_tp_report.js",
-      "crates/mzlab-cli/src/table_products_cmd.rs",
-      "crates/mzlab-feat/src/groups/prev.rs",
-      "crates/mzlab-feat/src/methods/results.rs",
-      "crates/mzlab-feat/src/methods/results_tests.rs",
-      "crates/mzlab-feat/src/tp/table.rs",
-      "crates/mzlab-feat/tests/groups_dark.rs",
-      "crates/mzlab-feat/tests/tp_table.rs",
-      "docs/agenti/groups.md",
-      "docs/schemi/groups-1.json",
-      "docs/schemi/tptab-1.json",
-      "flow/lazy/flow-groups.js",
-      "flow/lazy/flow-views-tabui.js",
-      "flow/lazy/flow-views-tptab.js",
-      "tests/flow_groups.js",
-      "tests/flow_viste_tabui.js",
-      "tests_e2e/e2e_flow_tp_review.py",
-      "tests_e2e/e2e_tabui_rapporto.py"
-    ],
-    "seen": 1798235795
-  },
   "UV-FLOW-DENSE": {
     "branch": "claude/uv-flow-dense",
     "checkout": "db6295f319c54cebb168c7abbba81566",
