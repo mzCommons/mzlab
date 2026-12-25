@@ -67,7 +67,7 @@ If macOS says that the app contains malware or will damage your computer, stop, 
 - **Linux**: install the `.deb` with your package manager, or make the AppImage executable with `chmod +x "FILE"` and run `"./FILE"`. Substitute the actual filename in both commands.
 
 ### Linux: an empty window
-Some graphics drivers, above all NVIDIA with Wayland, leave the window empty. From the release after 1.3.0 mzLab avoids the known case by itself. If the window stays empty, start mzLab from a terminal with `WEBKIT_DISABLE_DMABUF_RENDERER=1 mzlab` (for the AppImage write `"./FILE"` in place of `mzlab`). If this helps, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose) with the name of your graphics card.
+Some graphics drivers, above all NVIDIA with Wayland, leave the window empty. From the release after 1.2.0 mzLab avoids the known case by itself. If the window stays empty, start mzLab from a terminal with `WEBKIT_DISABLE_DMABUF_RENDERER=1 mzlab` (for the AppImage write `"./FILE"` in place of `mzlab`). If this helps, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose) with the name of your graphics card.
 
 ## Remove mzLab
 

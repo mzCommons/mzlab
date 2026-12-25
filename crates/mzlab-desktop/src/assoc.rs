@@ -155,7 +155,7 @@ fn exec_safe(p: &Path) -> Option<String> {
     .then(|| s.to_string())
 }
 
-/// Added after 1.3.0: the icon (written beside, `write_own`), and the class of the window that lets the dock put it under that icon.
+/// Missing in the files that older versions wrote: the icon (written beside, `write_own`), and the class of the window that lets the dock put it under that icon.
 const LOOK: &str = "Icon=io.github.freeesta.mzlab\nStartupWMClass=mzlab\n";
 
 /// The text of the `.desktop` file written for an AppImage (no package installs one).
