@@ -192,6 +192,7 @@
   },
   "WIFF-PERIODS": {
     "branch": "claude/wiff-periods",
+    "checkout": "2a67b3ec809240a09985b35296c4423d",
     "created": 1798209913,
     "expires": 1798231513,
     "lease": 21600,
