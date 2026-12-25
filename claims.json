@@ -115,6 +115,7 @@
   },
   "TP-SCHEME-GROUPS": {
     "branch": "claude/tp-scheme-groups-1798200000",
+    "checkout": "622af7e4fc084b638660c59f9e219806",
     "created": 1798166861,
     "expires": 1798177661,
     "lease": 10800,
