@@ -61,7 +61,7 @@ fn desktop_says_what_the_run_did_not_keep() {
     let data = write_table(&t, &Recipe::default(), &Origin::default());
     let p = serde_json::json!({"samples": "", "names": ["a.mzML"], "request": "{\"mz\":250.0}"});
     let got = text(&mut Slice(&data), data.len() as u64, &p, |_| {
-        Err(Error::new("err.engine.index"))
+        Err(Error::new("err.engine.index").with("name", "a.mzML"))
     });
     // without samples the table cannot be read: the error is the engine's, not a panic
     assert!(got.is_err() || got.unwrap().contains("why-missing/1"));
