@@ -26,7 +26,7 @@
         "quantity": {"enum": ["area", "height"]},
         "factor": {"type": "number", "description": "The ratio a feature must reach against T0, the blank and the dark control (default: the factor of table.compare)."},
         "pseudocount": {"type": "number"},
-        "pseudocount_origin": {"enum": ["given", "blanks", "reference", "floor"]},
+        "pseudocount_origin": {"enum": ["given", "blanks", "detected", "reference", "floor", "noise"]},
         "floor": {"type": "number"},
         "drop": {"type": "number", "description": "A course that peaks inside the series and ends at or below this fraction of its peak is a bell (default: the fall of table.compare)."},
         "response_band": {"type": "number", "description": "A file whose response is under this, or over its inverse, is named in warnings (default 0.5)."},
