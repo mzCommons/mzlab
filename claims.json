@@ -1,4 +1,16 @@
 {
+  "CHEMSTATION-DATE-ZONE": {
+    "branch": "claude/chemstation-date-zone-17982375556077",
+    "created": 1798237926,
+    "expires": 1798248726,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/info.rs",
+      "docs/agenti/agilent.md"
+    ],
+    "seen": 1798237926
+  },
   "CLEANUP-E2E-STEPS": {
     "branch": "claude/cleanup-e2e-2",
     "checkout": "242dcd39f6134edda1ee250c3965d405",
