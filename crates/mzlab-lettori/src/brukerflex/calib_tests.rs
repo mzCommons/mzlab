@@ -27,6 +27,23 @@ fn the_time_of_flight_with_and_without_its_quadratic_term() {
 }
 
 #[test]
+fn the_time_of_flight_with_a_cubic_term_and_a_shift() {
+    let mut s = Shot::ms("0_B1/1/1SRef", 1);
+    // t = 100 + 500 y - 0.05 y^2 + 0.002 y^3 and y = sqrt(m/z + 4): 20 148 ns at y = 40
+    s.delay = 20_000.0;
+    s.calibrator = "V3.0CCalibrator 12 1 0 0 -1 1 V1.0CTOF2CalibrationConstants 20000 2 100 4000000 -0.05 0.002 4 2 V1.0CTOF2CalibrationConstants 0 0 0 0 0 0 0 -1".into();
+    let c = of(&s).unwrap();
+    close(c.mz(74).unwrap(), 1596.0);
+    assert_eq!(
+        (c.name(), c.unknown_kind.as_deref()),
+        ("TOF with a cubic term", None)
+    );
+    // constants cut short: those of the file, with the warning
+    s.calibrator = "V3.0CCalibrator 12 1 0 0 -1 1 V1.0CTOF2CalibrationConstants 20000 2 100".into();
+    assert_eq!(of(&s).unwrap().unknown_kind.as_deref(), Some("12"));
+}
+
+#[test]
 fn the_high_precision_correction_fades_outside_its_range() {
     let mut s = Shot::ms("0_B1/1/1SRef", 1);
     s.calibrator = fine();
