@@ -231,6 +231,33 @@ fn the_folders_on_the_disk() {
         assert_eq!(lost_suffix(&dir), yes.then_some(end), "{n}");
     }
     assert!(!is_run(&root.join("lost")));
+    // the name of a run on a folder of runs: each run on its own, never one run mixed from their files (RAW-FOLDER-SET)
+    for (n, yes) in [
+        ("batch.raw/S1.raw/_FUNC001.DAT", true),
+        ("batch.raw/S2.raw/_FUNC005.DAT", true),
+        ("batch.D/S1.D/data.ms", true),
+        ("batch.D/S2.D/data.ms", true),
+        ("own.D/data.ms", false),
+        ("own.D/old1.D/data.ms", true),
+        ("own.D/old2.D/data.ms", true),
+        ("one.D/one.D/data.ms", true),
+        ("cdf.raw/S101.CDF", false),
+        ("cdf.raw/S102.CDF", false),
+    ] {
+        let p = root.join(n);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, b"x").unwrap();
+        assert!(!yes || is_run(p.parent().unwrap()), "{n}");
+    }
+    for (dir, yes) in [
+        ("batch.raw", false),
+        ("batch.D", false),
+        ("cdf.raw", false),
+        ("own.D", true),
+        ("one.D", true),
+    ] {
+        assert_eq!(is_run(&root.join(dir)), yes, "{dir}");
+    }
     assert!(flex_takes("mix/0_B1/1/1SRef/ACQUS") && !flex_takes("mix/0_B1/1/1SRef/pdata/1/1r"));
     std::fs::remove_dir_all(&root).unwrap();
 }
