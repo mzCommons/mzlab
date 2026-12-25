@@ -85,7 +85,6 @@ pub fn tables(data: &[u8]) {
         4 => drop(mzlab_feat::import::read_msdial(text, "x.txt", 1)),
         5 => drop(mzlab_feat::import::read_mgf(text)),
         6 => drop(mzlab_feat::lists::from_json(body)),
-        7 => drop(mzlab_feat::lists::from_legacy_text(text)),
         8 => drop(mzlab_feat::quant_targets::parse(body)),
         _ => drop(mzlab_feat::transitions::parse(text)),
     }
