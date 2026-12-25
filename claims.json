@@ -55,27 +55,6 @@
     ],
     "seen": 1798217854
   },
-  "STORE-IDENTITY": {
-    "branch": "claude/store-name",
-    "checkout": "4965f31fc434419592e633015a244a87",
-    "created": 1798218328,
-    "expires": 1798247128,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      ".github/workflows/store.yml",
-      "CHANGELOG.md",
-      "docs/agenti/microsoft-store.md",
-      "docs/release/microsoft-store-listing.md",
-      "mzlab/web/libreria-corpo.js",
-      "tests/test_store_msix.py",
-      "tests_e2e/e2e_libreria_wasm.py",
-      "tools/store_msix.py",
-      "tools/store_shots.py"
-    ],
-    "seen": 1798218328
-  },
   "TIMS-RECALIBRATION": {
     "branch": "claude/tims-recalibration-179820624323824",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
