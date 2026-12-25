@@ -4,6 +4,7 @@
 
 use crate::error::{Error, Result};
 use crate::json::{parse, round, Out, Value};
+use crate::smallint::rounded_or;
 use crate::wiff::dad::DadData;
 use crate::wiff::dad_ops::{dad_subtract, SubOpts};
 use crate::wiff::dad_peaks::{uv_peaks, PeakOpts, UvPeak};
@@ -160,7 +161,7 @@ fn write_peak(o: &mut Out, peak: Option<&UvPeak>) {
         .raw(",\"right\":")
         .num(round(p.right, 4));
     o.raw(",\"height\":")
-        .num(round(p.height, 3))
+        .num(rounded_or(p.height, 3))
         .raw(",\"snr\":")
         .num(round(p.snr, 1))
         .raw("}");

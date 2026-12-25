@@ -6,14 +6,11 @@ The mzmine package (portable zip, own JDK) is downloaded once into `~/.cache/mzl
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from datetime import date
 from pathlib import Path

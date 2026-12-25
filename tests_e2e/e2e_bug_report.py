@@ -3,7 +3,7 @@ back to the Info button; the diagnostics are a list of fields the user can untic
 «GitHub» has the expected link (form bug.yml / suggestion.yml, label, <= 6000 characters).
 Run from the repo root: python3 tests_e2e/e2e_bug_report.py"""
 # covers: mzlab/web/bug-report
-import json, os, shutil, sys
+import os, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth

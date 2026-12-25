@@ -13,7 +13,7 @@ import re
 import numpy as np
 
 from . import PPM, RT_TOL
-from .cancello_misure import _identity_of, _parameter
+from .cancello_misure import _parameter
 from .nativo import Series
 
 CODE_GENERATION = {1: 0, 2: 1, 3: 1}                 # true generation (1, 2, 3) -> code of the kinetic evidence (0 first, 1 later)

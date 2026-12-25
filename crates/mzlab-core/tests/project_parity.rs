@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mzlab_core::project::{guess_conc, guess_sample, unit_not_known};
+use mzlab_core::project::{guess_conc, guess_sample, series_conc, unit_not_known};
 use serde_json::Value;
 
 fn root() -> PathBuf {
@@ -34,6 +34,14 @@ fn names_like_python() {
     let _ = std::fs::remove_file(&out);
     let mut bad = vec![];
     for r in &rows {
+        if let Some(names) = r["names"].as_array() {
+            let names: Vec<String> = names.iter().map(|n| n.as_str().unwrap().into()).collect();
+            let got = serde_json::json!(series_conc(&names));
+            if got != r["series"] {
+                bad.push(format!("{names:?}: {got} against {}", r["series"]));
+            }
+            continue;
+        }
         let name = r["name"].as_str().unwrap();
         let (label, time, typ) = guess_sample(name);
         let c = guess_conc(name);

@@ -6,6 +6,9 @@ use super::{Info, Output, BLOCK};
 use crate::error::Result;
 use flate2::Crc;
 
+/// The spans of a section: its ten arrays and `before`.
+const EACH: usize = 11;
+
 struct Span {
     start: u64,
     end: u64,
@@ -14,10 +17,10 @@ struct Span {
     ok: bool,
 }
 
-/// `out`, plus the sums of the ten arrays of each section (`NAMES` order of idxread.rs).
+/// `out`, plus the sums of the ten arrays of each section (`NAMES` order of idxread.rs) and of the counts of one that shares its peaks (`share`).
 pub(super) struct Summed<'a> {
     out: &'a mut dyn Output,
-    spans: Vec<(usize, Span)>, // (section * 10 + array, span), by start then end
+    spans: Vec<(usize, Span)>, // (section * EACH + array, span), by start then end
 }
 
 impl<'a> Summed<'a> {
@@ -26,6 +29,11 @@ impl<'a> Summed<'a> {
         for (si, s) in infos.iter().enumerate() {
             let (n, np, w) = (s.ids.len() as u64, s.n_peaks, if s.f32 { 4 } else { 8 });
             let o = &s.off;
+            // the peaks of a section that shares them are summed with their table
+            let (own, blocks) = match s.table.and_then(|t| infos.get(t)) {
+                Some(t) => (0, t.n_peaks.div_ceil(BLOCK)),
+                None => (np, 0),
+            };
             let arrays = [
                 (o.rt, 8 * n),
                 (o.tic, 8 * n),
@@ -34,14 +42,15 @@ impl<'a> Summed<'a> {
                 (o.bp_mz, 8 * n),
                 (o.bp_inten, 8 * n),
                 (o.fence, w * np.div_ceil(BLOCK)),
-                (o.mz, w * np),
-                (o.inten, w * np),
-                (o.pos, 4 * np),
+                (o.mz, w * own),
+                (o.inten, w * own),
+                (o.pos, 4 * own),
+                (o.before, 8 * blocks),
             ];
             for (k, (start, len)) in arrays.into_iter().enumerate() {
                 let crc = Crc::new();
                 spans.push((
-                    si * 10 + k,
+                    si * EACH + k,
                     Span {
                         start,
                         end: start + len,
@@ -57,13 +66,13 @@ impl<'a> Summed<'a> {
     }
 
     /// The sums of section `si`, when each of its arrays was written whole and in order.
-    fn sums(&self, si: usize) -> Option<[u32; 10]> {
-        let mut c = [0u32; 10];
-        for (id, s) in self.spans.iter().filter(|(id, _)| id / 10 == si) {
+    fn sums(&self, si: usize) -> Option<[u32; EACH]> {
+        let mut c = [0u32; EACH];
+        for (id, s) in self.spans.iter().filter(|(id, _)| id / EACH == si) {
             if !s.ok || s.next != s.end {
                 return None;
             }
-            *c.get_mut(id % 10)? = s.crc.sum();
+            *c.get_mut(id % EACH)? = s.crc.sum();
         }
         Some(c)
     }
@@ -105,7 +114,18 @@ pub(super) fn sections_json(infos: &[Info], sums: &Summed) -> String {
             s.n_peaks.div_ceil(BLOCK),
             o.rt, o.tic, o.scan_ids, o.sumint, o.bp_mz, o.bp_inten, o.fence, o.mz, o.inten, o.pos
         ));
-        if let Some(c) = sums.sums(i) {
+        // the sums of the peaks are those of the table they are in
+        let own = sums.sums(i);
+        let whole = s.table.map_or(own, |t| sums.sums(t));
+        let c = own.zip(whole).map(|(mut c, t)| {
+            c.iter_mut()
+                .zip(t)
+                .skip(7)
+                .take(3)
+                .for_each(|(c, t)| *c = t);
+            c
+        });
+        if let Some(c) = c {
             let names = crate::idxread::NAMES
                 .iter()
                 .zip(c)
@@ -113,6 +133,13 @@ pub(super) fn sections_json(infos: &[Info], sums: &Summed) -> String {
             j.push_str(&format!(
                 ",\"crc32\":{{{}}}",
                 names.collect::<Vec<_>>().join(",")
+            ));
+        }
+        if let Some(t) = s.table {
+            let sum = c.map_or(String::new(), |c| format!(",\"crc32\":{}", c[10]));
+            j.push_str(&format!(
+                ",\"shared\":{{\"table\":{t},\"before\":{}{sum}}}",
+                o.before
             ));
         }
         j.push('}');

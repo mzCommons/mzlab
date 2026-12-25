@@ -24,7 +24,7 @@ One Rust model of the roles and times of the files of a series, for the Data vie
 - `C0`, `C2`, `C5` (`letter_times.rs`): minutes only if the set is a series (names equal but for the number, three or more, a zero, not 0, 1, 2). `propose` with `"alone":true` reads each name by itself.
 - The role words are searched in the name with the folders, like the roles of the model; the time in the name without folders or extension.
 - `series`: the prefix before the time (`X_TiO2_t005min` → `X_TiO2`); if the files with a time have a single non-empty prefix, all are `""`. A file without a time takes the longest series its name starts with, otherwise `""`.
-- Replicates numbered per series, role, minutes, concentration, polarity and matrix (`number_replicates`; `propose` leaves polarity and matrix empty); the replicate written in the name wins.
+- Replicates numbered per series, role, minutes, concentration with unit, polarity and matrix (`number_replicates`; `propose` leaves polarity and matrix empty); one written in the name wins.
 - `table_kind_of_name(name)`: the role a name gets without the infusion words, for `mzlab-feat/src/samples.rs` (the table model has no infusion role; this is not a converter of another format).
 
 ## `validate(&[Sample]) -> Vec<Warning>`
@@ -42,7 +42,7 @@ A document with other key names is refused (`error.badSamples`).
 ## Binding
 - One function per engine: `samples(op, json)` in `mzlab-rotte-wasm/src/lib.rs` (Data view) and in `mzlab-feat-table-wasm` (mzFinder), with `op` ∈ `propose` (`{"files":[{"name","sha256","kind"}]}`: a `samples/1` with matrix and group), `validate`, `per_tp`, `canonical` and `digest` (canonical JSON and SHA-256). JSON errors `{error_key, params}` (`error.badSamples`).
 - mzFinder links only `route_finder`: `propose`, `validate`, `per_tp`, `canonical`, `digest`; `propose_explained`, `relink` are served by the site from `rotte` and by the app from `finder/samples` with `route` (same bytes: `route_finder_same_bytes_as_route`; guard `test_finder_ops_are_in_route_finder`).
-- `mzlab-core/src/project.rs` remains for parity with the Python of the main program.
+- `project.rs` = `mzlab/project.py`; `series_conc`: `Cal1_10ppb` in a series = 10 ppb.
 
 ## mzFinder Pipeline panel (`TP_Mine/files/finder-ruoli.js`, `TP_Mine/js/34_pipeline_run.js`)
 - The functions of `finder-ruoli.js` that call Rust (`build`, `check`, `forTp`, `canonical`) are async: the `call` is the table's `.wasm` binding on the site and the native route `finder/samples` (`pool.samples`) in the app; `stemOf` also strips double extensions (`x.mzML.mzidx` of the app).

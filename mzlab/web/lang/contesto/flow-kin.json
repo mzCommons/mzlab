@@ -21,5 +21,14 @@
   "flow.trend.showAll": "Button under the trend table; {total} = all rows.",
   "flow.grp.count": "After the row count of the feature table view; {n} = RT groups (features.companions), {m} = rows in those groups.",
   "flow.grp.head": "Cell «Group» on the tallest ion of an RT group; {g} = group number, {n} = ions in it, {cls} = the class they share, «mixed», or empty.",
+  "flow.fgrp.col": "Column and tab title; the shown product rows of one formula (tp_table, formula_groups).",
+  "flow.fgrp.none": "Tab «Formula» of a row that has no other peak of its formula.",
+  "flow.fgrp.n": "First line of the tab «Formula»; {f} = group number, {formula} = neutral formula, {n} = peaks.",
+  "flow.fgrp.head": "Cell of the tallest peak of a formula; {g} = group number, {formula} = neutral formula, {n} = peaks.",
+  "flow.fgrp.sum": "Caption of the table of the summed area of the peaks of a formula against time.",
+  "flow.fgrp.area": "Column header: the summed area at one time.",
+  "flow.fgrp.count": "After the row count of the feature table view; {n} = formulas, {m} = peaks in them.",
+  "flow.fgrp.chip": "Button that shows one row per formula; on from the start.",
+  "flow.fgrp.chip.title": "Tooltip of that button; the exported file keeps one row per peak.",
   "flow.grp.n": "First line of the tab «Group» of an open row; {g} = group number, {n} = ions in the group."
 }

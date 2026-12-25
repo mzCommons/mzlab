@@ -155,6 +155,52 @@ fn t0_joins_every_series_and_each_fit_has_an_interval_and_its_log() {
     );
 }
 
+/// Two series that start from different amounts, each with its own time zero, and one time zero of neither.
+#[test]
+fn a_t0_of_one_series_stays_out_of_the_others() {
+    let mut names = vec![("blend_t0.mzML".to_string(), 5.0e5)];
+    for (c, start, k) in [("Fe", 1.0e6, 0.04), ("Cu", 2.0e5, 0.015)] {
+        for t in [0.0, 5.0, 10.0, 20.0, 30.0, 60.0f64] {
+            names.push((format!("{c}_t{t}.mzML"), start * (-k * t).exp()));
+        }
+    }
+    let files: Vec<(String, String, String)> = names
+        .iter()
+        .map(|n| (n.0.clone(), String::new(), String::new()))
+        .collect();
+    let samples = mzlab_core::samples::to_json(&mzlab_core::samples::propose(&files));
+    let areas = |all: bool| {
+        let rows = names.iter().filter(|n| all || n.0 != "blend_t0.mzML");
+        rows.fold("file,id,area\n".to_string(), |s, (n, a)| {
+            s + &format!("{n},parent,{a}\n")
+        })
+    };
+    let run = |all: bool| {
+        let (t, _) = kinetics_text(
+            &params("{}"),
+            areas(all).as_bytes(),
+            samples.as_bytes(),
+            b"",
+        )
+        .unwrap();
+        parse(t.as_bytes()).unwrap()
+    };
+    let doc = run(false);
+    for (c, k) in [("Fe", 0.04), ("Cu", 0.015)] {
+        let got = k_of(&doc, c);
+        assert!((got - k).abs() < 1e-6, "{c}: {got}");
+    }
+    // the time zero of no series joins both
+    let n = |f: &Value| f.get("n").unwrap().f64();
+    let fits = run(true);
+    assert!(fits
+        .get("fits")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|f| n(f) == Some(7.0)));
+}
+
 #[test]
 fn an_ion_that_is_never_a_peak_is_not_fitted_and_missing_areas_follow_the_parameter() {
     let (doc, w) = run(r#"{"ids":"parent;ghost"}"#, false, true);
@@ -234,4 +280,36 @@ fn the_same_inputs_give_the_same_bytes() {
     };
     assert_eq!(go(), go());
     assert!(go().starts_with(r#"{"format":"kinetics-series/1""#));
+}
+
+/// The table of the integrations keeps the area of the noise in a window carried to a file with no peak there (`origin` `no_peak`): not a point.
+#[test]
+fn a_window_without_a_peak_is_not_a_point_of_the_series() {
+    let (a, _) = series(false);
+    let gone = |l: &str| l.contains("_t60.mzML,parent") || l.contains("_t45.mzML,parent");
+    let table = |origin: bool| -> String {
+        let rows = a.lines().filter(|l| l.contains(",parent,"));
+        let head = if origin {
+            "file,label,area,origin\n"
+        } else {
+            "file,label,area,state\n"
+        };
+        head.to_string()
+            + &rows
+                .map(|l| {
+                    let f: Vec<&str> = l.split(',').collect();
+                    match (gone(l), origin) {
+                        (true, true) => format!("{},parent,250000,no_peak\n", f[0]),
+                        (true, false) => format!("{},parent,,absent\n", f[0]),
+                        (false, true) => format!("{},parent,{},applied\n", f[0], f[2]),
+                        (false, false) => format!("{},parent,{},detected\n", f[0], f[2]),
+                    }
+                })
+                .collect::<String>()
+    };
+    let k = |t: String| {
+        let (text, _) = kinetics_text(&params("{}"), t.as_bytes(), &samples(), b"").unwrap();
+        k_of(&parse(text.as_bytes()).unwrap(), "Fe")
+    };
+    assert_eq!(k(table(true)), k(table(false)));
 }

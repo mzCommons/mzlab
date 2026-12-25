@@ -222,3 +222,50 @@ fn nodes_carry_the_mean_tic_per_scan() {
         );
     }
 }
+
+/// The index of an mzML text.
+fn index_of(text: String) -> Index<Vec<u8>> {
+    let mut data = text.into_bytes();
+    let size = data.len() as u64;
+    let p = mzlab_core::upload::prepare(&mut data, size, "x.mzML").unwrap();
+    let (b, _) = mzlab_core::mzidx::build_mzml_to_vec(&p.table, &data, 64 << 20).unwrap();
+    let size = b.len() as u64;
+    Index::open(b, size).unwrap()
+}
+
+/// The same scans with no filter path (every maker but Thermo) and all the precursors listed: the same tree. With only the last precursor listed
+/// the MS3 scans are counted as left out, no stage is made up.
+#[test]
+fn the_precursors_listed_give_the_tree_of_the_filters() {
+    let text = std::fs::read_to_string(golden().join("msn.mzML")).unwrap();
+    let no_filter = text.replace("@cid", "#cid");
+    let first = no_filter
+        .split("<precursorList count=\"1\">")
+        .nth(1)
+        .unwrap();
+    let first = &first[..first.find("</precursorList>").unwrap()];
+    let listed: Vec<String> = no_filter
+        .split_inclusive("</spectrum>")
+        .map(|s| match s.contains("name=\"ms level\" value=\"3\"") {
+            true => s.replace(
+                "<precursorList count=\"1\">",
+                &format!("<precursorList count=\"2\">{first}"),
+            ),
+            false => s.to_string(),
+        })
+        .collect();
+    let tree =
+        |t: String| mzlab_core::msntree_build::tree(&index_of(t).scans, &Grouping::default());
+    let ids = |t: &mzlab_core::msntree_build::Tree| -> Vec<_> {
+        t.nodes
+            .iter()
+            .map(|n| (n.id.clone(), n.scans.clone()))
+            .collect()
+    };
+    let want = tree(text);
+    let got = tree(listed.concat());
+    assert_eq!(ids(&got), ids(&want));
+    assert_eq!((want.nodes.len(), want.discarded, got.discarded), (3, 0, 0));
+    let gap = tree(no_filter);
+    assert_eq!((gap.nodes.len(), gap.discarded), (1, 28), "the MS2 alone");
+}

@@ -123,7 +123,15 @@ fn csv(text: &str) -> Result<Vec<Target>> {
     ];
     let mut out = Vec::new();
     for (line, l) in lines {
-        let cells = split(l, d);
+        let mut cells = split(l, d);
+        // `;` or tab: the comma of a number is the decimal one (a spreadsheet in Italian or German)
+        if d != ',' {
+            for i in at[1..4].iter().flatten() {
+                if let Some(c) = cells.get_mut(*i) {
+                    *c = c.replace(',', ".");
+                }
+            }
+        }
         let get = |k: usize| at[k].and_then(|i| cells.get(i)).map_or("", |s| s.as_str());
         let cells = [get(0), get(1), get(2), get(3), get(4), get(5), get(6)];
         out.push(row(cells, line)?);

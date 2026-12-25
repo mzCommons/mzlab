@@ -120,7 +120,6 @@ def test_agg_max_does_not_dilute_and_mean_does(tmp_path):
 
 def test_low_resolution_grid_is_nominal_masses(tmp_path):
     """Bin n = [n - 0.2; n + 0.8]: 150.2 and 150.7 are mass 150, 150.9 is 151."""
-    from mzlab.explore import Session
     sess = _session(tmp_path, [_scan_xml(0, 1.0, [150.2, 150.7, 150.9], [10.0, 20.0, 5.0])])
     g = sess.grid(1)
     assert g["mz0"] == pytest.approx(149.8) and g["dmz"] == 1.0

@@ -82,8 +82,9 @@ pub(crate) fn members_json(
     o.0
 }
 
-fn row_json(o: &mut Out, m: i64, r: &Row) {
-    let r3 = |v: f64| round(v, 3);
+/// `d`: the decimals of the intensities.
+fn row_json(o: &mut Out, m: i64, r: &Row, d: usize) {
+    let r3 = |v: f64| round(v, d);
     o.raw("{\"mz\":")
         .int(r.bin)
         .raw(",\"delta_da\":")
@@ -121,6 +122,12 @@ fn row_json(o: &mut Out, m: i64, r: &Row) {
 
 /// The `result` of one sample: M with its verdict, the region, the range, the counts and the kept rows (companions first, then weak; by mass inside each), cut to `limit`.
 pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
+    // ions with a quantum, else intensity units
+    let d = if f.flags.contains(&"no_quantum") {
+        crate::smallint::table_decimals(f.m_net.unwrap_or(0.0))
+    } else {
+        3
+    };
     let mut o = Out::default();
     o.raw("{\"m\":{\"mz\":")
         .num(ask.mz)
@@ -131,7 +138,7 @@ pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
         .raw(",\"rule\":")
         .str(&f.m_rule)
         .raw(",\"net\":")
-        .opt(f.m_net.map(|x| round(x, 3)))
+        .opt(f.m_net.map(|x| round(x, d)))
         .raw("},\"region\":");
     match &f.region {
         Some(r) => o
@@ -175,7 +182,7 @@ pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
         .flat_map(|v| f.rows.iter().filter(move |r| r.verdict == *v));
     for (i, r) in ordered.take(cap).enumerate() {
         o.raw(if i > 0 { "," } else { "" });
-        row_json(&mut o, f.m_bin, r);
+        row_json(&mut o, f.m_bin, r, d);
     }
     o.raw("],\"n_rows\":")
         .int(f.rows.len() as i64)

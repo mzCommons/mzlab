@@ -2,7 +2,7 @@
 file, the retention time, the precursor and the peak found with its error; the group title prints the tolerance and the least share; a click opens that MS2
 spectrum with the fragment marked; an unknown fragment says so; no engine miss."""
 # covers: mzlab/web/ricerca-frammento.js, mzlab/web/ricerca.js
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 steps = []

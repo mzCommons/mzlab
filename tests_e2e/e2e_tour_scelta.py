@@ -3,7 +3,7 @@ tour overlay; «Remove it and start fresh» closes the example and all that came
 Esc, «Skip tour» and «Finish» all reach the same question; a tour on the student's own files asks nothing and never removes them; the dialog is modal
 (focus, Tab, Enter, Esc, ARIA) and its tooltips are short."""
 # covers: mzlab/web/tour.js, mzlab/web/tour-dopo.js, mzlab/web/lista-file.js
-import json, sys, os, shutil
+import sys, os, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -11,7 +11,6 @@ r = Run(port=8896, wd="/tmp/wd96")
 steps = []
 OWN = "/tmp/Mio_FullScan.mzML"
 shutil.copy(str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-15min.mzML"), OWN)
-SCELTA = "document.querySelector('#tour-scelta #tour-scelta-dlg')"
 NOTHING_LEFT = """(() => !document.querySelector('#tour-dialog, #tour-spotlight, #tour-scelta, #tour-invito, #tour-live') && !TOUR.active)()"""
 
 

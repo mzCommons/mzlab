@@ -132,6 +132,21 @@ fn qc_and_report_hold_only_numbers() {
     assert!(report::header_lines(&t, &s, Some(&v), "x").iter().all(|l| l.starts_with("# ")));
 }
 
+/// Two levels with the same number in another unit are no replicates of each other.
+#[test]
+fn replicates_share_the_unit() {
+    use mzlab_feat::qc;
+    let (t, mut s) = (table(), samples());
+    for x in &mut s[2..4] {
+        x.time_min = Some(10.0);
+        x.conc = Some(1.0);
+        x.unit = Some("ppb".into());
+    }
+    assert_eq!(qc::groups(&t, &s, None).len(), 1);
+    s[3].unit = Some("ppm".into());
+    assert!(qc::groups(&t, &s, None).is_empty());
+}
+
 /// Factors worked out apart from the Rust code with numpy (sum: mean of the totals of the files that decide over the total of each file; median and
 /// internal standard: median of the statistics of the files that decide over the statistic of each file), on the areas of `table()`.
 #[test]

@@ -1,13 +1,11 @@
 """The engine behind the page: the files the student opened, the session and the notebook. The Python reference of the Rust engine (dispatch in api.py)."""
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
 import shutil
 import threading
-import time
 from pathlib import Path
 
 import numpy as np

@@ -1,8 +1,26 @@
 //! `Scan::key` (the name of a scan type) and its two text rules: the scan range at the end of a filter and the analyzer and polarity sign at its start.
 
+use std::borrow::Cow;
+
 use crate::idxread::Scan;
 
+/// (m/z, activation, collision energy) of each stage; the energy is NaN where the file states none.
+pub type Stages = [(f64, String, f64)];
+
 impl Scan {
+    /// The path of an MSn scan, first stage first: the one of the table, or for an MS2 without a filter path its precursor alone. `None` for a scan that
+    /// selects no ion (a survey, a precursor-ion or neutral-loss scan) and for an MS3 or higher whose stages the file does not all give.
+    pub fn stages(&self) -> Option<Cow<'_, Stages>> {
+        if let Some(p) = self.path.as_deref() {
+            return Some(Cow::Borrowed(p));
+        }
+        let mz = self.precursor.filter(|m| m.is_finite() && *m > 0.0)?;
+        (self.level == 2 && self.kind_name().is_none()).then(|| {
+            let act = self.act.clone().unwrap_or_default();
+            Cow::Owned(vec![(mz, act, self.collision_energy.unwrap_or(f64::NAN))])
+        })
+    }
+
     /// Name of the TYPE of a scan (`explore.scan_key`): the filter without the precursor mass and the range for the survey and the
     /// product ions, the whole path for MSn.
     pub fn key(&self) -> String {
@@ -45,13 +63,21 @@ impl Scan {
                     "{pre}ms{} {} @{act}{}",
                     self.level,
                     ms.join(" > "),
-                    crate::json::fmt_g(p[p.len() - 1].2)
+                    energy(p[p.len() - 1].2)
                 )
             }
             _ => format!("{pre}ms{} @{act}", self.level)
                 .trim_end_matches([' ', '@'])
                 .to_string(),
         }
+    }
+}
+
+/// The collision energy of a stage as a name shows it: nothing when the file states none.
+pub(crate) fn energy(ce: f64) -> String {
+    match ce.is_nan() {
+        true => String::new(),
+        false => crate::json::fmt_g(ce),
     }
 }
 

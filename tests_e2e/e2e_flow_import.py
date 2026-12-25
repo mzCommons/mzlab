@@ -1,6 +1,6 @@
 """Flow, the «Data files» card (docs/agenti/flow-graphics.md): it says what the Data tab holds (no file / N files), shows no stray «null» and no «Ready.».
 Run from the repo root: python3 tests_e2e/e2e_flow_import.py"""
-import subprocess, sys, tempfile, socket
+import subprocess, sys, socket
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
