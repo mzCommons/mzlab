@@ -77,6 +77,7 @@
   },
   "KINETIC-REF-LEVEL": {
     "branch": "claude/kinetic-ref-level",
+    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
     "created": 1798195372,
     "expires": 1798202572,
     "lease": 7200,
