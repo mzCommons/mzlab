@@ -24,7 +24,9 @@ The `variante` method of the `Lettore` trait sits behind `feature = "sciex"` (wh
 - Codes in `ExperimentHeader` +122: 4 MRM, 5 precursor ion (PIS), 7 neutral loss (NL), 8 TOF MS, 9 TOF MS/MS, 11 product ion/EPI, 15 survey/full scan. Polarity: u32 at +86 (0 positive, 1 negative; measured on 40 files; the IS sign does not give it). Fixed mass/precursor: f64 at +42 (`Experiment.precursor` of product ion 6; for EPI the method's one remains, not verified). PIS and NL are level 2; the header mass is the product Q3 stays on for the PIS (`Experiment.precursor`) and the loss for the NL (`Experiment.fixed`; `extended::refine`).
 - Scan block: after `fe ff ff ff` a u32 version V ∈ {1,2,3}, then V ranges `[start, end, step, scale]` (f64), then u32 N and the nibble stream. m/z = start1 + bin·step1; intensity = count × scale of the last range k ≥ 1 with m/z > start_k, otherwise of range 0. The 3200 writes V = 2. Σ(count·scale) = index TIC on all real files (0 differences over 59 883 scans).
 - Scan block with no head (IDA run of a 4000 QTRAP, Analyst 1.4): `(m/z, cps)` pairs of f32, zero points left out (`scan::pairs`). It is read only when the
-  index row says scan (flag 1 at +16) and the intensities add up to its TIC; else the block is damaged.
+  index row says scan (flag 1 at +16) and the intensities add up to its TIC; else the block is damaged. The windows of an ER scan and the mass ranges of an EPI
+  scan may overlap, so the block holds the same m/z two or three times, far apart. The spectrum has one point there, as in msconvert: the mean of two values; a
+  third one is averaged with that mean, in the order of the block. The TIC of the scan stays the one of the index, which counts every value.
 - `Idx` flag (+16): 0 MRM cycle, 1 scan, 5 experiment the cycle skipped, 6 TOF. A row of size 0 with TIC 0 is a skipped experiment even where +26 holds 1
   (SCIEX OS, scheduled MRM-HR): it is never counted as damaged (`Record::damaged`). Test: `wiff_pairs.rs`.
 - ER (code 12, enhanced resolution): level 1, narrow windows around the ions the survey picked, put in order of m/z. The scan table keeps the type at level 1
@@ -71,7 +73,7 @@ The `variante` method of the `Lettore` trait sits behind `feature = "sciex"` (wh
   - precursor of a dependent EPI: equal in every scan;
   - fixed mass of a precursor-ion scan: the target of `<productList>` in both, the same m/z (#6413); an older ProteoWizard (3.0.20265) wrote it as the selected ion;
   - activation: beam-type CID in both; a neutral-loss scan has none here, because it has no `<precursor>`;
-  - isolation half-width: 0.35 here, 0.5 in msconvert, on Q1 and on Q3. A stated choice: neither is read from the file. 0.35 is half of the unit resolution (0.7 FWHM), 0.5 is a fixed value of ProteoWizard.
+  - isolation half-width at unit resolution: 0.35 here, 0.5 in msconvert, on Q1 and on Q3. A stated choice: 0.35 is half of the 0.7 FWHM. A product-ion or EPI scan with Q1 at another resolution has the window msconvert writes (`wiff-tof-check.md`, point 12).
 - `.wiff2` (SCIEX OS): never read, `LEGAL.md`. TOF (codes 8, 9) is read: `wiff-tof-check.md`.
 
 ## DAD

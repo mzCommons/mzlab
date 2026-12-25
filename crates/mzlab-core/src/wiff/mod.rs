@@ -148,6 +148,8 @@ pub struct Experiment {
     /// Collision energy spread (eV) and declustering potential (V) of the experiment, when the method gives one value for it.
     pub ces: Option<f64>,
     pub dp: Option<f64>,
+    /// Code of the Q1 resolution in the header (`experiments::half_width`).
+    pub q1: Option<u16>,
     /// Half-width (m/z) of the isolation window of a product-ion experiment.
     pub iso_half: Option<f64>,
     /// First and last m/z the experiment scans, as the method gives them.

@@ -1,5 +1,5 @@
 //! An IDA run of a 4000 QTRAP whose scans have no head and are stored as (m/z, cps) pairs (`tools/wiff_pairs.py`): every scan is read, with the
-//! enhanced resolution scans (code 12) in order of m/z and apart from the survey; a row with no bytes that says 1 point is an experiment the cycle
+//! enhanced resolution scans (code 12) in order of m/z, an m/z of two windows as one point with the mean, and apart from the survey; a row with no bytes that says 1 point is an experiment the cycle
 //! skipped, not a loss; a block whose intensities do not add up to its ion current is counted as damaged; a component that only describes the
 //! instrument leaves the model to the name in the log. Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
@@ -62,14 +62,18 @@ fn scans_stored_as_pairs_are_read_and_a_skipped_scan_is_no_loss() {
     assert_eq!(scans[0].intensity, [100.0, 900.0, 250.0]);
     // the two windows of the enhanced resolution scan overlap: one spectrum in order of m/z
     assert_eq!(scans[1].mz, [408.0, 409.5, 409.75, 410.25, 411.0]);
-    assert_eq!(scans[1].intensity, [5.0, 10.0, 12.0, 80.0, 30.0]);
+    // 410.25 was measured in both (80 and 120): one point with the mean
+    assert_eq!(scans[1].intensity, [5.0, 10.0, 12.0, 100.0, 30.0]);
+    // three values of 410.0 (60, 20, 100): the third is averaged with the mean of the first two
+    assert_eq!(scans[4].mz, [410.0, 410.5]);
+    assert_eq!(scans[4].intensity, [70.0, 70.0]);
     let losses = l.losses(0).unwrap();
     assert_eq!((losses.lost(), losses.cause), (0, ""));
     // a point for every row, a zero for the skipped scan
     let c = l.chromatograms(0).unwrap();
     assert!(c.iter().all(|c| c.tipo != ChromKind::Srm));
     let tic = l.chromatogram(0, "TIC").unwrap();
-    assert_eq!(tic.intensity, [1250.0, 137.0, 100.0, 1220.0, 130.0, 0.0]);
+    assert_eq!(tic.intensity, [1250.0, 257.0, 100.0, 1220.0, 250.0, 0.0]);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -91,5 +95,7 @@ fn the_header_names_the_instrument_and_the_scan_type() {
     let text = String::from_utf8(xml).unwrap();
     assert!(text.contains("accession=\"MS:1000139\" name=\"4000 QTRAP\""));
     assert_eq!(text.matches("accession=\"MS:1000791\"").count(), 3);
+    // the method leaves Q1 at low resolution for the product-ion scan
+    assert!(text.contains("name=\"isolation window lower offset\" value=\"1\""));
     let _ = std::fs::remove_dir_all(dir);
 }

@@ -3,7 +3,7 @@
     python3 tools/wiff_pairs.py OUT
 
 Writes OUT/pairs.wiff(.scan): a 4000 QTRAP that describes itself only as a mass spectrometer in its `Component ID`, two cycles of a survey (EMS), an
-enhanced resolution scan (ER, two windows that overlap) and a product-ion scan (EPI). A scan block has no head: an f32 m/z and an f32 cps per point. The
+enhanced resolution scan (ER, windows that overlap and measure one m/z two or three times) and a product-ion scan (EPI, Q1 at low resolution). A scan block has no head: an f32 m/z and an f32 cps per point. The
 second cycle takes no EPI: its row has no bytes, no ion current and a 1 where a point count goes, as SCIEX OS writes it. OUT/broken.wiff(.scan) is the
 same pair with one intensity of the first survey changed. The numbers are invented, no laboratory data is used.
 """
@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wiff_riferimento import Writer, header  # noqa: E402
 
 EMS = [[(300.5, 100.0), (410.25, 900.0), (520.75, 250.0)], [(300.5, 120.0), (410.25, 1100.0)]]
-ER = [[(409.5, 10.0), (410.25, 80.0), (411.0, 30.0), (408.0, 5.0), (409.75, 12.0)], [(410.0, 60.0), (410.5, 70.0)]]
+ER = [[(409.5, 10.0), (410.25, 80.0), (411.0, 30.0), (408.0, 5.0), (409.75, 12.0), (410.25, 120.0)],
+      [(410.0, 60.0), (410.5, 70.0), (410.0, 20.0), (410.0, 100.0)]]
 EPI = [[(120.25, 40.0), (250.5, 60.0)], []]
 LOG = "Mass Spectrometer:4000 Q TRAP:0:,Config Table Version: 01,Component ID: Quadrupole LC/MS/MS Mass Spectr,Serial Number: S1"
 
@@ -26,7 +27,7 @@ def main():
     rows = [("mrm", [v for p in scans[c] for v in p], 1000.0 * (3 * c + e), sum(y for _, y in scans[c]))
             for c in range(2) for e, scans in enumerate((EMS, ER, EPI))]
     w = Writer()
-    w.sample(1, rows, {f"Experiment{e}/ExperimentHeader": header(code, 30.0) for e, code in enumerate((15, 12, 11))})
+    w.sample(1, rows, {f"Experiment{e}/ExperimentHeader": header(code, 300.5, q1=q1) for e, (code, q1) in enumerate(((15, 1), (12, 3), (11, 0)))})
     w.streams["SampleSubtree/Sample1/Log"] = b"\0\0" + LOG.encode("utf-16le") + b"\0\0"
     idx = bytearray(w.streams["SampleSubtree/Sample1/Idx"])
     for k in range(6):  # the highest intensity of the scan, or 1 for the row with no bytes

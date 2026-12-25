@@ -2,7 +2,7 @@
 //! The site reads every SCIEX pair through the engine's external reader (`mzlab_wasm::external::ExternalReader`) over a session of the `sciex` module, opened
 //! for one injection at a time as the index builder asks (`open_bare_part`, `open_part` of the module); the app and the CLI link the reader. Both must write
 //! the same mzML and the same rows of the `.mzidx`, byte for byte, for every sample of every pair of `tools/wiff_riferimento.py` (3200 QTRAP and the variants:
-//! scheduled MRM, PIS, NL, EPI, MS3, other blocks). Synthetic pairs; skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
+//! scheduled MRM, PIS, NL, EPI, MS3, other blocks) and of `tools/wiff_pairs.py` (ER scans, Q1 at low resolution). Synthetic pairs; skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 #![allow(clippy::indexing_slicing)]
 
 use std::path::{Path, PathBuf};
@@ -40,14 +40,17 @@ impl Module for ViaSession {
 
 fn generate() -> Option<PathBuf> {
     let out = std::env::temp_dir().join(format!("mzlab_external_sciex_{}", std::process::id()));
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
-    let ok = Command::new("python3")
-        .arg(script)
-        .arg(&out)
-        .output()
-        .ok()
-        .filter(|o| o.status.success());
-    if ok.is_none() {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let ok = ["wiff_riferimento.py", "wiff_pairs.py"]
+        .iter()
+        .all(|script| {
+            Command::new("python3")
+                .arg(tools.join(script))
+                .arg(&out)
+                .output()
+                .is_ok_and(|o| o.status.success())
+        });
+    if !ok {
         assert!(
             std::env::var("MZLAB_GOLDEN_STRICT").is_err(),
             "python3 not available"

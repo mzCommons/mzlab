@@ -77,8 +77,10 @@ def idx_row(offset, size, time_ms, tic, n) -> bytes:
     return struct.pack("<IId", offset, size, time_ms) + b"\x01\x00" + struct.pack("<dd", tic, float(n)) + bytes(20)
 
 
-def header(code, precursor, polarity=None) -> bytes:
+def header(code, precursor, polarity=None, q1=1) -> bytes:
+    """An `ExperimentHeader`; `q1`: the resolution of Q1 (0 low, 1 unit, 2 high, 3 open), Q3 at unit."""
     d = bytearray(180)
+    d[58:62] = struct.pack("<HH", q1, 1)
     if polarity is not None:
         d[86:90] = struct.pack("<I", polarity)  # 0 positive, 1 negative
     d[42:50] = struct.pack("<d", precursor)
