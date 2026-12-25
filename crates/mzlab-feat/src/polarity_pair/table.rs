@@ -23,18 +23,16 @@ fn bad(table: &str, line: usize, detail: &str) -> Error {
 }
 
 pub fn read(name: &str, text: &str) -> Result<Vec<Row>> {
-    let text = text.trim_start_matches('\u{feff}');
-    let mut lines = mzlab_core::csv_safe::records(text)
+    let text = mzlab_core::csv_safe::sheet(text);
+    let mut lines = mzlab_core::csv_safe::records(&text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(bad(name, 1, "empty"));
     };
-    // the delimiter that cuts the header into most cells (`,` on a tie)
-    let d = *[';', '\t', ',']
+    let names: Vec<String> = split(header, ',')
         .iter()
-        .max_by_key(|d| (header.matches(**d).count(), **d == ','))
-        .unwrap_or(&',');
-    let names: Vec<String> = split(header, d).iter().map(|h| h.to_lowercase()).collect();
+        .map(|h| h.to_lowercase())
+        .collect();
     let col = |k: &[&str]| names.iter().position(|n| k.contains(&n.as_str()));
     let need = |k: &[&str]| col(k).ok_or_else(|| bad(name, hl, &format!("no_column_{}", k[0])));
     let mz_at = need(&["mz", "m/z", "row m/z"])?;
@@ -42,7 +40,7 @@ pub fn read(name: &str, text: &str) -> Result<Vec<Row>> {
     let id_at = col(&["id", "name", "row id"]);
     let mut rows = Vec::new();
     for (line, l) in lines {
-        let cells = split(l, d);
+        let cells = split(l, ',');
         let get = |i: usize| cells.get(i).map_or("", |c| c.as_str());
         let mz = number(get(mz_at))
             .filter(|v| *v > 0.0)
