@@ -14,7 +14,8 @@ _FOREIGN = r"[_\-\s]*(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))"
 _STD = r"(^|[_\-\s])(std|stds|standard|stand|cal|calib|calibr|calibrazione|taratura|curva)(?=[_\-\s\d]|$)"
 
 
-_EXTS = {".mzml", ".mzxml", ".wiff", ".scan", ".raw", ".dam", ".d", ".cdf", ".xml", ".txt", ".csv"}
+_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".gz",
+         ".scan", ".xml", ".txt", ".csv"}
 
 
 def _stem(name: str) -> str:
@@ -23,6 +24,8 @@ def _stem(name: str) -> str:
     suf = Path(base).suffix
     if suf.lower() in _EXTS:
         base = base[: -len(suf)]
+        if suf.lower() == ".gz":          # `run.mzML.gz` is `run`
+            base = _stem(base)
     return base
 
 

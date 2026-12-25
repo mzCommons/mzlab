@@ -387,7 +387,7 @@ function firstOpenK(/** @type {any[]} */ session) {
   return i < 0 ? 0 : i;
 }
 // a DDA file is named after the file only: its engine label ends with «· Full Scan»
-const noExt = (/** @type {string} */ s) => String(s).replace(/\.(mzml|mzxml|wiff2?|raw|d|dam|cdf)(?= · |$)/i, "");
+const noExt = (/** @type {string} */ s) => String(s).replace(new RegExp(`\\.(${RUN_EXT})(\\.gz)?(?= · |$)`, "i"), "");
 // labels without extension and unique: the later twins get « (2)»…
 const uniqueLabels = (/** @type {{ label: string }[]} */ fs) => { const n = /** @type {Record<string, number>} */ ({}); fs.forEach(f => { n[f.label] = (n[f.label] || 0) + 1; if (n[f.label] > 1) f.label += " (" + n[f.label] + ")"; }); };
 const noFullScan = (/** @type {string} */ label, /** @type {any} */ dda) => dda ? String(label).replace(/ · Full Scan(?=[+−-]?$)/, "") : label;

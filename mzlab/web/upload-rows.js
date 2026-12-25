@@ -40,7 +40,7 @@ const UPROWS = /** @type {any} */ ((() => {
   function one(/** @type {ConvRow} */ r, batch = batchOf) {
     const fail = r.state === "fail", lab = EH(r.name), x = T(fail ? "files.up.close" : "files.up.cancel", { name: r.name });
     const retry = fail ? `<button type="button" class="sec sm" style="min-height:24px" data-up-retry aria-label="${EH(T("files.up.retryName", { name: r.name }))}">${EH(T("files.up.retry"))}</button>` : "";
-    return `<div class="fl pend up${fail ? " err" : ""}" data-up="${lab}" title="${EH(CONVROWS.label(r))}"${fail ? "" : ' aria-busy="true"'}><i></i><div class="fi"${fail ? ' style="flex-wrap:wrap"' : ""}><b title="${EH(detail(r, batch))}">${EH(r.name.replace(/\.(mzml|mzxml|wiff|raw|d)$/i, ""))}</b><small${fail ? ' style="white-space:normal;overflow-wrap:anywhere;flex-basis:100%"' : ""} data-uptxt>${EH(txt(r))}</small>${retry}` +
+    return `<div class="fl pend up${fail ? " err" : ""}" data-up="${lab}" title="${EH(CONVROWS.label(r))}"${fail ? "" : ' aria-busy="true"'}><i></i><div class="fi"${fail ? ' style="flex-wrap:wrap"' : ""}><b title="${EH(detail(r, batch))}">${EH(r.name.replace(RUN_END, "$1"))}</b><small${fail ? ' style="white-space:normal;overflow-wrap:anywhere;flex-basis:100%"' : ""} data-uptxt>${EH(txt(r))}</small>${retry}` +
       (fail ? (r.diag && typeof DIAG !== "undefined" ? DIAG.html(r.diag, EH, T) : "") : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${r.state === "done" || r.pc != null || r.bar != null ? `aria-valuenow="${pcOf(r)}"` : ""} aria-label="${EH(r.name + ": " + CONVROWS.label(r))}"><i style="width:${pcOf(r)}%"></i></div>`) +
       `</div><button type="button" data-up-x="${lab}" aria-label="${EH(x)}" title="${EH(x)}">&times;</button></div>`;
   }

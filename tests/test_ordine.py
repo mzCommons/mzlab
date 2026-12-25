@@ -1,5 +1,6 @@
 """Order of the files and unit of the times (mzlab/web/ordine.js, run by node) and the time read from a name (mzlab/project.py)."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -121,3 +122,16 @@ const none=F.saved()??null;F.note({name:"a.mzML",d:"lab/day 1"});F.note({name:"g
 const s=F.saved();F.note({name:"a.mzML"});const again=F.saved();F.load(s);F.load(undefined);globalThis.CartPP={S:{name:"lab",items:[{name:"a.mzML",dir:""},{name:"b.mzML",dir:"sub/"}]}};console.log(JSON.stringify([none,s,again,F.saved(),[F.of({name:"a.mzML"}),F.of({name:"b.mzML"}),F.of({name:"a.mzML",d:"x"})]]))""")
     both = {"a.mzML": "lab/day 1", "b.mzML": "lab/day 2"}
     assert out == [None, both, {"b.mzML": "lab/day 2"}, both, ["lab", "", "x"]]       # the same name loaded again without a folder has none; a file no longer in the list is not saved
+
+
+@needs_node
+def test_a_run_has_one_name_whatever_its_format():
+    engine = (JS.parents[2] / "crates/mzlab-core/src/runname.rs").read_text(encoding="utf-8").split("pub const EXT")[1].split("];")[0]
+    ext = re.findall(r'"(\w+)"', engine)
+    assert run("console.log(JSON.stringify(o.RUN_EXT.split('|')))") == ext
+    names = [f"lab/S1.5.{e}" for e in ext if e != "gz"] + ["S1.5.mzML.gz", "S1.5.LCD#MS2", "S1.5", "std_0.5ppm", "T5.wiff.mzML", ".raw"]
+    assert run(f"console.log(JSON.stringify({json.dumps(names)}.map(o.runLabel)))") == ["s1.5"] * (len(ext) + 2) + ["std_0.5ppm", "t5.wiff", ".raw"]
+    # a sample table without extensions finds the runs of every maker, and `S1` never takes the place of `S1.5`
+    files = ["S1.lcd", "S1.5.qgd", "blank.mzML.gz", "std.cdf"]
+    got = run(f"console.log(JSON.stringify(o.matchTableFiles({json.dumps(files)},['S1.5','std','blank','S1'])))")
+    assert got == {"matches": [1, 3, 2, 0], "ambiguous": []}
