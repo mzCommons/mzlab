@@ -263,5 +263,21 @@
       "tools/wasm_nightly.sh"
     ],
     "seen": 1798157708
+  },
+  "TP-FORMULA-VIEW": {
+    "branch": "claude/flow-tp-group-view",
+    "created": 1798157822,
+    "expires": 1798179422,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/34_pipeline_run.js",
+      "TP_Mine/js/37_feature_table.js",
+      "docs/agenti/mzfeat-table-view.md",
+      "mzlab/web/lang/contesto/flow-kin.json",
+      "mzlab/web/lang/en/flow-kin.js",
+      "tests_e2e/e2e_flow_formula_rows.py"
+    ],
+    "seen": 1798157822
   }
 }
