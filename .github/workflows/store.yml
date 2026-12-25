@@ -1,11 +1,9 @@
 # Microsoft Store: when a release vX.Y.Z is published, packs the Windows mzlab.exe of that release (artifact mzlab-store-exe-X.Y.Z of the release.yml
 # run of the same commit) as an MSIX with the Partner Center identity (tools/store_msix.py) and submits it with the Microsoft Store CLI (msstore).
 # Microsoft certifies and signs it (1-3 days); the Store then updates every installed copy. The NSIS installer of the release is unchanged.
-# Two switches, both off until the owner has made the app in Partner Center; a step that is off only says so and the job ends green:
-#   pack    the repository variables MSSTORE_IDENTITY_NAME, MSSTORE_PUBLISHER and MSSTORE_PUBLISHER_NAME. Enough for the first submission, which is
-#           made by hand in Partner Center (the CLI can only update an app that is already in the Store) with the package of this run.
-#   submit  also the variable MSSTORE_PRODUCT_ID and the secrets AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, SELLER_ID.
-# By hand with `rehearse` it packs with a placeholder identity where the variables are missing, tests the package and never sends it.
+# The package is always made and tested. It is sent only with the secrets AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET
+# and SELLER_ID, and never with `rehearse`. Without them the job says so and ends green: the first submission is made by hand in Partner Center with the
+# package of this run, because the CLI can only update an app that is already in the Store.
 # Steps: docs/agenti/microsoft-store.md.
 name: store
 
@@ -18,7 +16,7 @@ on:
         description: "Published version to send to the Microsoft Store, X.Y.Z"
         required: true
       rehearse:
-        description: "Only pack and test the package, send nothing (works without the variables and the secrets)"
+        description: "Only pack and test the package, send nothing"
         type: boolean
         default: false
 
@@ -38,11 +36,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
-      MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
-      MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
-      MSSTORE_PUBLISHER_NAME: ${{ vars.MSSTORE_PUBLISHER_NAME }}
-      MSSTORE_DISPLAY_NAME: ${{ vars.MSSTORE_DISPLAY_NAME }}
+      PRODUCT_ID: 9N5GLLT5P24C                # the Store ID, public: apps.microsoft.com/detail/9N5GLLT5P24C
       REHEARSE: ${{ inputs.rehearse || false }}
       HAS_SECRETS: ${{ secrets.AZURE_AD_TENANT_ID != '' && secrets.AZURE_AD_APPLICATION_CLIENT_ID != '' && secrets.AZURE_AD_APPLICATION_SECRET != '' && secrets.SELLER_ID != '' }}
     steps:
@@ -50,25 +44,16 @@ jobs:
         id: gate
         shell: bash
         run: |
-          identity=""; account=""
-          for v in MSSTORE_IDENTITY_NAME MSSTORE_PUBLISHER MSSTORE_PUBLISHER_NAME; do [ -n "${!v}" ] || identity="$identity $v"; done
-          [ -n "$PRODUCT_ID" ] || account=" MSSTORE_PRODUCT_ID"
-          [ "$HAS_SECRETS" = true ] || account="$account secrets(AZURE_AD_TENANT_ID,AZURE_AD_APPLICATION_CLIENT_ID,AZURE_AD_APPLICATION_SECRET,SELLER_ID)"
-          pack=true; submit=true
-          if [ -n "$identity" ] && [ "$REHEARSE" != true ]; then pack=false; echo "::notice::No Microsoft Store package, missing:$identity (docs/agenti/microsoft-store.md)"; fi
+          submit=true
           if [ "$REHEARSE" = true ]; then submit=false; echo "::notice::Rehearsal: the package is made and tested, not sent"
-          elif [ -n "$identity$account" ]; then submit=false; echo "::notice::Nothing is sent to the Microsoft Store, missing:$identity$account (docs/agenti/microsoft-store.md)"; fi
-          echo "pack=$pack" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_SECRETS" != true ]; then submit=false; echo "::notice::Nothing is sent to the Microsoft Store, missing secrets: AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, SELLER_ID (docs/agenti/microsoft-store.md)"; fi
           echo "submit=$submit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.gate.outputs.pack == 'true'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: steps.gate.outputs.pack == 'true'
         with:
           python-version: "3.13"
       # the exe of the run that built this release: same name (version) and same commit as the tag
       - name: The release's mzlab.exe
-        if: steps.gate.outputs.pack == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,26 +71,22 @@ jobs:
           python -m zipfile -e exe.zip store-in      # the Windows runners have no unzip
           echo "VERSION=$ver" >> "$GITHUB_ENV"
       - name: Pack the MSIX with the Partner Center identity
-        if: steps.gate.outputs.pack == 'true'
         shell: bash
         run: python tools/store_msix.py --exe store-in/mzlab.exe --out store-out --version "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.gate.outputs.pack == 'true'
         with:
           name: mzlab-store-msix-${{ env.VERSION }}
           path: store-out/*.msix
           if-no-files-found: error
           retention-days: 30
       - name: Python packages of the check
-        if: steps.gate.outputs.pack == 'true'
         run: python -m pip install --require-hashes -r tools/requirements-ci.txt
       # what Microsoft asks for before a submission: the package installs, starts and passes the Windows App Certification Kit. A package that fails is not sent
       - name: The package installs, starts and passes the certification kit
-        if: steps.gate.outputs.pack == 'true'
         shell: bash
         run: python crates/mzlab-desktop/tests/store_check.py --msix store-out/*.msix --kit store-report/certification-kit.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.gate.outputs.pack == 'true' && !cancelled()
+        if: "!cancelled()"
         with:
           name: mzlab-store-report-${{ env.VERSION }}
           path: store-report/

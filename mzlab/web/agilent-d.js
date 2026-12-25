@@ -7,14 +7,14 @@
 
 // A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
-  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid" },
+  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", cal: "calibration.sqlite", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid" },
   /** the LC program of the run, in the method folder the name of which changes from run to run (`bruker::hystar`) */
   HYSTAR: /^[^/]+\.m\/hystar\.method$/i,
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the members of each kind of run: the timsTOF files, `analysis.baf` with its recalibration, both with what the LC measured, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "lc", "hystar"], baf: ["baf", "ami", "lc"], yep: ["yep"] }),
+  /** the members of each kind of run: the timsTOF files and `analysis.baf`, both with their recalibration (`cal`, `ami`) and with what the LC measured, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep"] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
   kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",
@@ -74,8 +74,9 @@ const agSizeText = /** @type {(n: number) => string} */ n => n < 1024 ? n + " B"
 const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.found.length ? r.found.slice(0, 30).join(", ") + (r.found.length > 30 ? ", ..." : "") : "-";
 // the outer x.D of x.D/x.D is no run, whatever small file lies in it
 const agOuter = /** @type {(r: { root: string, missing: string[] }, list: { root: string }[]) => boolean} */ (r, list) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
-// a folder of any name with the DATA.MS (or MSD1.MS) of a ChemStation run is a run too: { root, name: "x.D", rel } of the file `path` under one of the folders `bare`, else null
-const AG_MS = /^(data|msd1)\.ms$/i;
+// a folder of any name with the main file of a run (DATA.MS or MSD1.MS, a Bruker analysis.*, AcqData/MSScan.bin) is a run too (`runfolder::RUN_FILES`): { root, name: "x.D", rel } of the file
+// `path` under one of the folders `bare`, else null
+const agMain = /** @type {(path: string) => string | undefined} */ path => (/^(.+\/)(?:(?:data|msd1)\.ms|analysis\.(?:tdf|tsf|baf|yep)|acqdata\/msscan\.bin)$/i.exec(path) || [])[1];
 const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, name: string, rel: string } | null} */ (path, bare) => {
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
@@ -99,7 +100,7 @@ const AgilentD = (() => {
 
   // the runs among the files, and the files that are not part of any .D folder. A run: { name, root, files: { scan, peak, ... }, missing: [names of required files not found; none when there is a data.ms or MSD1.MS] }
   function group(files) {
-    const runs = new Map(), rest = [], bare = new Set(files.filter(f => AG_MS.test(f.name) && dirOf(f) && !locate(f)).map(dirOf));
+    const runs = new Map(), rest = [], bare = new Set(files.filter(f => !locate(f)).flatMap(f => agMain(dirOf(f) + f.name) || []));
     for (const f of files) {
       const loc = locate(f) || agBare(dirOf(f) + f.name, bare);
       if (!loc) { rest.push(f); continue; }

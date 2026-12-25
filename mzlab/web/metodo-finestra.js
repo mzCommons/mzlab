@@ -20,6 +20,8 @@ async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   let h = "";
   const sec = (title, body, extra = "") => `<section class="msec"><h4>${title}${extra}</h4>${body}</section>`;
 
+  /** The energies of the MS2: each one, or the ends of an energy that follows the m/z of the precursor (hundreds of values). @param {any} s */
+  const ces = s => { const v = s.ce.map(N); return v.length ? (v.length > 12 ? `${v[0]}–${v[v.length - 1]}` : v.join(", ")) + (s.nce ? "" : " eV") : ""; };
   const N = (/** @type {any} */ v) => METODO_DOC.shown(v);       // every number of this window: two decimals (the rule of crates/mzlab-core/src/methodview.rs)
   const scanLike = m.kind === ESP.full || m.kind === ESP.ms2;
   const expTbl = `<table>${row(I18N.t("method.row.polarity"), pol)}${scanLike ? row(I18N.t("method.row.massRange"), m.scan_window ? `m/z ${N(m.scan_window[0])}-${N(m.scan_window[1])}` : "") : ""}${row(I18N.t("method.row.duration"), m.rt_max > 0 ? `${N(m.rt_min)}-${N(m.rt_max)} min` : "")}${scanLike ? row(I18N.t("method.row.scans"), m.scans || "") + row(I18N.t("method.row.cycle"), m.cycle_s ? N(m.cycle_s) + " s" : "") : ""}${m.kind === ESP.ms2 ? row(I18N.t("method.row.precursors"), m.precursors.map(N).join(", ")) + row(I18N.t("method.row.ce"), m.ce.length ? m.ce.map(N).join(", ") + " eV" : "") : ""}</table>`;
@@ -35,7 +37,7 @@ async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   if (sp && !lab) {
     const n1 = sp.ms1, n2 = sp.ms2, nf = (v, d = 0) => v == null ? "" : (+v).toFixed(d), join = a => a.join(", ");
     const t1 = `<table>${row(I18N.t("method.row.analyzer"), n1.an)}${row(I18N.t("method.row.massRange"), n1.window ? `m/z ${N(n1.window[0])}-${N(n1.window[1])}` : "")}${row(I18N.t("method.row.resolution"), n1.res ? nf(n1.res) : "")}${row(I18N.t("method.row.inject"), n1.inject != null ? N(n1.inject) + " ms" : "")}${row(I18N.t("method.row.scansN"), nf(n1.n))}</table>`;
-    const t2 = n2 ? `<table>${row(I18N.t("method.row.activation"), join(n2.act))}${row(I18N.t(n2.nce ? "method.row.ceNce" : "method.row.ce"), n2.ce.length ? n2.ce.map(N).join(", ") + (n2.nce ? "" : " eV") : "")}${row(I18N.t("method.row.isolation"), n2.iso.length ? "±" + n2.iso.map(N).join(", ") + " m/z" : "")}${row(I18N.t("method.row.analyzer"), n2.an)}${row(I18N.t("method.row.resolution"), n2.res ? nf(n2.res) : "")}${row(I18N.t("method.row.inject"), n2.inject != null ? N(n2.inject) + " ms" : "")}${row("MS2", I18N.t("method.row.ms2n", { n: nf(n2.n), per: n2.per_cycle }))}</table>` : "";
+    const t2 = n2 ? `<table>${row(I18N.t("method.row.activation"), join(n2.act))}${row(I18N.t(n2.nce ? "method.row.ceNce" : "method.row.ce"), ces(n2))}${row(I18N.t("method.row.isolation"), n2.iso.length ? "±" + n2.iso.map(N).join(", ") + " m/z" : "")}${row(I18N.t("method.row.analyzer"), n2.an)}${row(I18N.t("method.row.resolution"), n2.res ? nf(n2.res) : "")}${row(I18N.t("method.row.inject"), n2.inject != null ? N(n2.inject) + " ms" : "")}${row("MS2", I18N.t("method.row.ms2n", { n: nf(n2.n), per: n2.per_cycle }))}</table>` : "";
     h += sec(I18N.t("method.sec.scanParams"), `<div class="sm hw"><b>Full Scan (MS1)</b></div>${t1}${n2 ? `<div class="sm hw" style="margin-top:8px"><b>MS2</b></div>${t2}` : ""}`);
   }
   if (lab && lab.check && lab.check.length) {

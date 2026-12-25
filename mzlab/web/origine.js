@@ -80,7 +80,7 @@ async function ogRun() {
     if (isFinite(r0) && isFinite(r1) && r1 > r0) u += `&rt0=${r0}&rt1=${r1}`;
     if (q("#og-f").value.trim()) u += `&formula=${encodeURIComponent(q("#og-f").value.trim())}`;
     const res = await J(u); if (my !== OG.busy) return;
-    OG.res = res; OG.k = +q("#og-k").value; OG.sel = new Set(); OG.traces = new Map();
+    OG.res = res; OG.f = E.files[+q("#og-k").value]; OG.sel = new Set(); OG.traces = new Map();
     ogRender();
   } catch (e_) { const e = /** @type {Lanciato} */ (e_); q("#og-out").innerHTML = ""; err.textContent = I18N.t("og.failed", { message: e.message }); err.hidden = false; }
   finally { clearInterval(tick); q("#og-go").disabled = false; }
@@ -117,7 +117,7 @@ async function ogDrawXics() {
   const half = Math.max(0.6, (R.parent_fwhm_s || 8) / 60 * 5), c = R.parent_apex_rt ?? ((R.window[0] + R.window[1]) / 2), x0 = c - half, x1 = c + half;
   const series = [];
   for (const it of items) {
-    const t = await ogXic(OG.k, it.mz); if (!t) continue;
+    const t = await ogXic(OG.f.k, it.mz); if (!t) continue;
     let mx = 0; t.rt.forEach((v, i) => { if (v >= x0 && v <= x1 && t.y[i] > mx) mx = t.y[i]; });
     series.push({ x: t.rt, y: t.y.map(v => mx > 0 ? v / mx : 0), color: it.color, w: it.w, name: it.name });
   }

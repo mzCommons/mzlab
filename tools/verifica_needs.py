@@ -161,6 +161,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_righe_subito": {"sito"},
     "e2e_ruoli_tempi": {"wasm"},
     "e2e_rust": {"sito"},
+    "e2e_saved_work": {"sito"},
     "e2e_sequence": {"sito"},  # the lazy module `sequence` is one of the ROUTES that tools/prepara_sito.py builds
     "e2e_shimadzu": {"sito"},
     "e2e_slow_no_word": {"sito"},

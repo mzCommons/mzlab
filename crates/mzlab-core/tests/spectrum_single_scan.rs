@@ -114,7 +114,8 @@ fn old_window(
     })
 }
 
-fn old_json(m: Old, nd: usize) -> String {
+/// `number`: the number the instrument gave the scan `sid`, written since then beside it.
+fn old_json(m: Old, nd: usize, number: impl Fn(usize) -> i64) -> String {
     let mut o = Out::default();
     let Old {
         mz,
@@ -144,7 +145,9 @@ fn old_json(m: Old, nd: usize) -> String {
     };
     o.raw(",\"n\":").int(sel.len() as i64);
     if in_win.len() == 1 {
-        o.raw(",\"sid\":").int(scan_ids[sel[in_win[0]]]);
+        let sid = scan_ids[sel[in_win[0]]];
+        o.raw(",\"sid\":").int(sid);
+        o.raw(",\"no\":").int(number(sid as usize));
     }
     o.raw("}");
     o.0
@@ -175,7 +178,7 @@ fn old_route(r: &mut Routes<File>, q: &Query) -> Option<String> {
     match old_window(r, level, win, precursor, filt.as_deref(), hr.ppm, sum) {
         None => Some(EMPTY.into()),
         Some(m) if m.n == 1 => None,
-        Some(m) => Some(old_json(m, hr.dec + 1)),
+        Some(m) => Some(old_json(m, hr.dec + 1, |i| r.idx.scans[i].number(i))),
     }
 }
 
@@ -198,7 +201,7 @@ fn old_spectrum_exact(r: &mut Routes<File>, q: &Query, mzml: &mut File) -> Optio
     if !m.mz.is_empty() {
         (m.mz, m.y) = mzml.spettro(sc).unwrap();
     }
-    Some(old_json(m, hr.dec + 1))
+    Some(old_json(m, hr.dec + 1, |i| r.idx.scans[i].number(i)))
 }
 
 /// The mzML written from `schede`, its index and a `Routes` on it.

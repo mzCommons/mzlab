@@ -25,7 +25,7 @@ For many of these models we have only one or two files, often with no independen
 
 These are the files we would most like to see:
 
-- **SCIEX**: `.wiff` from X500 instruments (with their `.wiff.scan`), methods with more than one period, MS3, and any SCIEX 7500 file.
+- **SCIEX**: `.wiff` from X500 instruments (with their `.wiff.scan`), methods with more than one period that record spectra, MS3, and any SCIEX 7500 file.
 - **Thermo**: Orbitrap Astral and Ascend; TSQ Quantis and Fortis; ISQ single quads; very old `.raw` files.
 - **Shimadzu**: the `.lcd` files that mzLab still refuses (some LabSolutions versions).
 - **Agilent**: 6470 and 6495 triple quads, 6546 and 6560 Q-TOF.

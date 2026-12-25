@@ -2,17 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "why-missing/1",
   "title": "why-missing/1: why an expected ion is not in the results of a run",
-  "description": "The answer of `mzlab-cli flow missing RUNDIR --mz M --json`, of the search box of the Flow results and of the app: the FIRST step where the signal of an ion stops, read only from the files the run kept (index, detections, aligned table, `flt.json`, `tpg.json`). Nothing runs again and no row changes. `message` is the one sentence the page shows. A case that the kept files cannot decide is `undecided`, with the kept files it lacked under `missing`. Code: crates/mzlab-feat/src/why/.",
+  "description": "The answer of `mzlab-cli flow missing RUNDIR --mz M --json`, of the search box of the Flow results and of the app: the FIRST step where the signal of an ion stops, read only from the files the run kept (index, detections, aligned table, `flt.json`, `tpv.json`, `tpg.json`). Nothing runs again and no row changes. `message` is the one sentence the page shows. A case that the kept files cannot decide is `undecided`, with the kept files it lacked under `missing`. Code: crates/mzlab-feat/src/why/.",
   "type": "object",
   "required": ["schema", "query", "files", "case", "message", "row", "group_row", "file", "value", "limit", "setting", "planned", "missing"],
   "properties": {
     "schema": {"const": "why-missing/1"},
     "query": {
       "type": "object",
-      "required": ["mz", "ppm", "rt"],
+      "required": ["mz", "ppm", "da", "rt"],
       "properties": {
         "mz": {"type": "number"},
         "ppm": {"type": "number", "description": "tolerance of the search"},
+        "da": {"type": ["number", "null"], "description": "tolerance in Da, at unit resolution; `ppm` is then the same width in ppm"},
         "rt": {"type": ["number", "null"], "description": "minutes, when the search was narrowed in time"}
       }
     },

@@ -5,7 +5,7 @@ use super::sqlite_min::Val;
 use crate::brukerbaf::calib::residual;
 
 /// One row of `MzCalibration`.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct MzCal {
     pub model: i64,
     /// ns per TOF index.
@@ -21,7 +21,7 @@ pub struct MzCal {
 }
 
 /// What a model 2 takes away from the m/z of its law: a polynomial, fitted between two calibrants.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Residual {
     /// m/z of the first and of the last calibrant.
     pub range: (f64, f64),

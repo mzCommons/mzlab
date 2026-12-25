@@ -62,6 +62,12 @@ fn a_single_ce_has_no_spread() {
     assert_eq!(e, vec![(30.0, None, None)]);
 }
 
+#[test]
+fn a_ce_that_follows_the_precursor_is_one_experiment() {
+    let e = exps(&[31.20471, 31.2048, 31.20466], "ramp");
+    assert_eq!(e, vec![(31.20471, None, None)]);
+}
+
 /// Every key of `info` is declared in the schema (with its unit), and `items` carries the schema tag first.
 #[test]
 fn every_item_key_is_in_the_schema() {

@@ -484,10 +484,9 @@ impl TofSampleData {
 /// never a constant); `None` when the stream is missing or holds 0. Found by fitting ProteoWizard's m/z (`docs/agenti/wiff-tof-check.md`).
 pub fn tof_bin_step(ole: &Ole, sample: u32, experiment: usize) -> Option<u32> {
     let m = super::method_no(ole, sample);
-    let path = format!(
-        "MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{experiment}/ExperimentHeaderEx"
-    );
-    u32_at(&ole.read(&path)?, 56).filter(|&v| v > 0)
+    let base = format!("MethodSubtree/Method{m}/");
+    let exp = crate::methodinfo::periods::folder(ole, &base, experiment);
+    u32_at(&ole.read(&format!("{exp}ExperimentHeaderEx"))?, 56).filter(|&v| v > 0)
 }
 
 #[cfg(test)]

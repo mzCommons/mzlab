@@ -209,21 +209,22 @@ function toggleTl(p) {
 // ---------------------------------------------------------------- the isolation window of the MS2 shown
 // One MS2 scan: a light band over its isolation window and a dashed line on its precursor, read from `/api/scan` (the engine's answer, cached by
 // file and scan). More than one scan (an average): no band, the windows may differ.
-const WIN_CACHE = /** @type {Map<string, Bag | null>} */ (new Map());
+// While the answer is on its way the map holds the set of the panels that wait for it.
+const WIN_CACHE = /** @type {Map<string, Bag | Set<Bag>>} */ (new Map());
 /** @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} d0 @param {Bag} f @param {number} H */
 function drawWindow(p, g, X, d0, f, H) {
   p._win = null; p._prec = null;
   if (!(p.level > 1) || d0.scans !== 1 || d0.sid == null || !f) return;
-  const key = f.k + "|" + d0.sid;
-  let j = d0.scan || WIN_CACHE.get(key);
-  if (j === undefined) {
-    WIN_CACHE.set(key, null);
-    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
+  const key = FILEMEM.id(f) + "|" + d0.sid, j = d0.scan || WIN_CACHE.get(key);
+  if (!j) {
+    const wait = new Set([p]); WIN_CACHE.set(key, wait);
+    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); wait.forEach(q => draw(q)); }, () => WIN_CACHE.delete(key));
     return;
   }
+  if (j instanceof Set) { j.add(p); return; }
   const product = window.TITOLI?.fixedScan(f) === "PREC";          // the file states the fixed product where a product-ion scan has its precursor
-  if (j && j.prec > 0 && !product) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
-  if (!j || j.lo == null || j.hi == null) return;
+  if (j.prec > 0 && !product) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j.lo == null || j.hi == null) return;
   p._win = j;
   if (product) return;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);
@@ -258,11 +259,17 @@ async function specOfFile(p, q, several, bg) {
 }
 
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
+/** The number of the instrument (`no`, the one the MS2 beside it calls its parent) and the place `i` among the `n` scans drawn; the place alone when the two are the same.
+ * @param {number | undefined} no @param {number} i @param {number} [n] */
+function scanPlace(no, i, n) {
+  const at = { i: i + 1, of: n ? "/" + n : "" };
+  return no != null && no !== i + 1 ? I18N.t("spec.scanLine.no", { no, ...at }) : I18N.t("spec.scanLine.one", at);
+}
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
   if (d0.scans === 0) d0 = (data.find(x => x.d.scans) || data[0]).d;          // overlaid files: the first one can have no scan at this time
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
-  parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
+  parts.push(d0.scans === 1 && i != null ? scanPlace(d0.no, i, n) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce: +(+ce).toFixed(2) })); }
   const w = p._win; if (w) parts.push(I18N.t(window.TITOLI?.fixedScan(f) === "PREC" ? "spec.scanLine.prod" : "spec.scanLine.win", { lo: w.lo, hi: w.hi }));
   return parts.join(" · ") + lossNote(p);          // the measure of the ruler, after the scan (spettro-perdita.js)

@@ -6,7 +6,7 @@ use std::marker::PhantomData;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 
-use super::{peaks_in, signal_in, Kept, Peak, Signal};
+use super::{peaks_in, signal_in, used_in, Kept, Peak, Signal, Used};
 
 pub struct Files<I, D, FI, FD> {
     pub index: FI,
@@ -48,6 +48,13 @@ where
     fn peaks(&mut self, file: usize, lo: f64, hi: f64) -> Result<Option<Vec<Peak>>> {
         match (self.det)(file)? {
             Some((mut r, size)) => peaks_in(&mut r, size, lo, hi).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    fn used(&mut self, file: usize) -> Result<Option<Used>> {
+        match (self.det)(file)? {
+            Some((mut r, size)) => used_in(&mut r, size),
             None => Ok(None),
         }
     }

@@ -2,13 +2,18 @@
 
 use super::records::{Acquisition, Segment};
 use super::{f64_at, find, u16_at, u32_at};
+use crate::bruker::calib::MzCal;
 
 /// The most terms of a residual polynomial.
 const MAX_POLY: usize = 32;
+/// The size of a kind 3 record of the first programs: it ends after the constants, a count and one temperature, with no polynomial.
+const SHORT: usize = 56;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Calibration {
     Tof(Tof),
+    /// The law of a state of `calibration.sqlite`.
+    State(MzCal),
     /// `m/z = c3 / (f + c2)`, `f = high · (1 − index / n)`.
     Ft {
         c2: f64,
@@ -57,7 +62,9 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
         q: d(36)?,
         ..Tof::default()
     };
-    if kind == 3 {
+    if kind == 3 && p.len() == SHORT {
+        // the constants are those of the spectrum, already at its temperature
+    } else if kind == 3 {
         c.range = (d(72)?, d(80)?);
         let n = usize::from(u16_at(p, 90)?);
         if n > MAX_POLY {
@@ -85,6 +92,7 @@ impl Calibration {
     pub fn mz(&self, index: f64) -> f64 {
         match self {
             Calibration::Tof(c) => c.mz(index),
+            Calibration::State(c) => c.mz(index, 1.0),
             Calibration::Ft { c2, c3, n, high } => c3 / (high - index * high / n + c2),
         }
     }
@@ -162,6 +170,10 @@ pub struct Masses {
     unchanged: bool,
     /// The calibration of each spectrum in `Calibrator.ami`, by number from 1; empty when it does not hold one for each.
     pub each: Vec<Tof>,
+    /// The law of each spectrum in the last state of `calibration.sqlite`, which comes before any other; empty without one.
+    pub states: Vec<MzCal>,
+    /// The date and the program of that state.
+    pub about: Vec<(String, String)>,
 }
 
 impl Masses {
@@ -190,6 +202,8 @@ impl Masses {
         let stored = first.map(|f| stored(ami, f)).unwrap_or_default();
         Masses {
             each: one_each(&stored, n),
+            states: Vec::new(),
+            about: Vec::new(),
             references: a.references.iter().filter_map(|p| reference(p)).collect(),
             compensated: switch("TOF_SwitchTempCompensation"),
             one_sensor: switch("TOF_UseOnlyOneTemperature").unwrap_or(false),
@@ -224,7 +238,11 @@ impl Masses {
         let Calibration::Tof(mut c) = own else {
             return own;
         };
-        if let Some(e) = (id as usize).checked_sub(1).and_then(|i| self.each.get(i)) {
+        let nth = (id as usize).checked_sub(1);
+        if let Some(s) = nth.and_then(|i| self.states.get(i)) {
+            return Calibration::State(s.clone());
+        }
+        if let Some(e) = nth.and_then(|i| self.each.get(i)) {
             return Calibration::Tof(e.clone());
         }
         let said = self.compensated.is_some();

@@ -7,5 +7,14 @@
    "run": ["_FUNC001.DAT", "_FUNC001.IDX", "_HEADER.TXT", "_extern.inf"]},
   {"folder": "tims.d", "listed": ["analysis.tdf_bin", "123.m/microTOFQImpacTemAcquisition.method", "SampleInfo.xml", "analysis.tdf"],
    "run": ["analysis.tdf", "analysis.tdf_bin"]},
-  {"folder": "baf.d", "listed": ["Calibrator.ami", "analysis.baf", "analysis.baf_idx"], "run": ["analysis.baf", "Calibrator.ami"]}
+  {"folder": "baf.d", "listed": ["Calibrator.ami", "analysis.baf", "analysis.baf_idx"], "run": ["analysis.baf", "Calibrator.ami"]},
+  {"folder": "baf_alone.d", "listed": ["analysis.baf_idx", "analysis.baf", "123.m/submethods.xml"], "run": ["analysis.baf"]},
+  {"folder": "old_gc.D", "listed": ["TST1A.CH", "DATA.MS", "ACQMETH.TXT", "PRE_POST.INI", "METHOD.M/ACQMETH.TXT"],
+   "run": ["PRE_POST.INI", "TST1A.CH", "ACQMETH.TXT", "DATA.MS"], "sent": ["TST1A.CH", "data.ms", "acqmeth.txt", "PRE_POST.INI"]},
+  {"folder": "tims_lc.d", "listed": ["chromatography-data.sqlite", "analysis.tdf", "analysis.tdf_bin", "12.m/hystar.method"],
+   "run": ["analysis.tdf", "analysis.tdf_bin"], "sent": ["analysis.tdf", "analysis.tdf_bin", "chromatography-data.sqlite", "12.m/hystar.method"]},
+  {"folder": "maldi.d", "listed": ["analysis.tsf_bin", "analysis.tsf", "SampleInfo.xml"], "run": ["analysis.tsf", "analysis.tsf_bin"]},
+  {"folder": "baf_lc.d", "listed": ["analysis.baf", "analysis.baf_idx", "chromatography-data.sqlite"],
+   "run": ["analysis.baf"], "sent": ["analysis.baf", "chromatography-data.sqlite"]},
+  {"folder": "trap.d", "listed": ["analysis.0.result_c", "analysis.yep", "SampleInfo.xml"], "run": ["analysis.yep"]}
 ]

@@ -48,6 +48,10 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - New: `flowscheme` (TP-SCHEME-FIGURE): 214,880 B, cap 225,280.
 - No cap change: `chem` 682,640 -> 575,178 B (CHEM-WASM-ROOM = #7222, 24 Dec 2026), local builds of one commit, binaryen as CI. `xtb/d4.rs` replaces the D4 code of sci-form and keeps the reference tables of the 11 accepted elements, not of Z 1-118. `embed.rs` adds up the UFF terms by itself: that call was the only one that linked `rayon` (the feature `parallel` cannot be turned off: `sci-form-qm` asks for its sisters with their defaults). Same bytes out for 28 molecules in two solvents, same time.
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
+- `lettori-agilent` (AGILENT-WASM-ROOM, 25 Dec 2026): over its tolerance on `main` after #8372 and #8382; local builds 687,067 -> 663,426 B, cap unchanged. `quick-xml` at `s` for this module: it
+  reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
+- `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
+  at every call: `#[inline(never)]` keeps one copy of each.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
   - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,114,112. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,073,152.
@@ -57,3 +61,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
+- `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.

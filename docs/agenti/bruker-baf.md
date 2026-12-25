@@ -1,6 +1,6 @@
 # Bruker BAF reader (`.d` with `analysis.baf`)
 
-`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `Calibrator.ami` and what the LC measured (`chromatography-data.sqlite`: `bruker.md`, "The LC"); nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
+`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `calibration.sqlite` or `Calibrator.ami`, and what the LC measured (`chromatography-data.sqlite`: `bruker.md`, "The LC"); nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
 
 The layout and the calibration rules follow an open description (OpenReadout, corrected in rawbridge; `LICENSE-OPENREADOUT`). Do not take code from `rtms` (GPL-3) or from readers without a license.
 
@@ -10,17 +10,18 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - The acquisition header holds the start time with its offset, the strings (instrument, software, method, sample) and the definitions of the variables (name, words, unit); each segment and each spectrum hold values by variable id.
 
 ## Points (`blocks.rs`)
-- Profile: `float32`, zlib of `float32`, or one of two packed codings of whole numbers (classes `0xEE77`, exponential Golomb `0xBCA2`). The coding is told by the block, never guessed.
+- Profile: `float32`, zlib of `float32`, or one of two packed codings of whole numbers (classes `0xEE77`, exponential Golomb `0xBCA2`). The coding is told by the block, never guessed. In `0xBCA2` seven zeros and a one come before a whole 32-bit sample, not a delta (a step over 2032 counts), and 15 zeros and a one close the block: a block that does not end there is refused.
 - A profile wins over the lines of the same spectrum, as in msconvert; lines are used when there is no profile or it holds only zeros. The lines beside a profile are listed in `not_carried.rs`.
 - Zero samples between two zeros are left out (`without_gaps`): a Q-TOF spectrum is up to a million samples, nearly all zero, and writing them made a 3 MB run a mzML of gigabytes. msconvert writes them: the number of points differs, the samples above zero do not.
 
 ## m/z (`calib.rs`)
-- Kinds 3 (residual polynomial) and 10 are times of flight, solved for √(m/z); mode 4 is FT-ICR. Any other kind is `err.file.brukerDamaged`: no mass is guessed.
+- Kinds 3 (residual polynomial; the first programs wrote a record of 56 bytes without it) and 10 are times of flight, solved for √(m/z); mode 4 is FT-ICR. Any other kind is `err.file.brukerDamaged`: no mass is guessed.
 - Temperature: `TOF_SwitchTempCompensation` says if the constants move with the two detector temperatures; the reference with the same `t0` in the header gives the drift. A file that does not say it is read without compensation and carries a warning (`meta.missing`).
-- `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
+- `calibration.sqlite` (DataAnalysis 5 and later; `bruker.md`, "Recalibration") comes first: its last state has a law for each spectrum number, temperature inside. msconvert uses it also beside a `Calibrator.ami` with other constants (tried on a copy with the two made different). A state that leaves a spectrum out, or a damaged file, is not used and is said as below.
+- Without it `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
 - A `Calibrator.ami` that is there and cannot be used (empty, cut: bytes 8-11 are the length of what follows the 12 of the header; over 64 MB; no calibration like the first spectrum's) is never silent: nothing of it is applied, the m/z are those of the acquisition and the read is partial with cause `warn.bruker.recalibration` (`Losses::with_lost_recalibration`: exit 3, `read_report`, a note on the row of the page). No file at all, or an FT-ICR, says nothing.
 - A `Calibrator.ami` that only repeats the reference calibration of the acquisition header (kind 2 or 12, same delay, step, t0, k and q as the reference of the first spectrum) is a run that nobody recalibrated: no warning, the m/z are those of the acquisition.
-- The field `m/z calibration` of the method says which was used: `acquisition`, `Calibrator.ami`, or `Calibrator.ami, one for each spectrum`.
+- The field `m/z calibration` of the method says which was used: `acquisition`, `calibration.sqlite, one for each spectrum`, `Calibrator.ami`, or `Calibrator.ami, one for each spectrum`.
 - `libm::exp`, not the one of the system: the same bits in the site and in the app.
 
 ## Spectra (`row.rs`)

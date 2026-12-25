@@ -26,7 +26,7 @@ export const ADDUCTS = { 1: ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+"], [-1]: [
 
 /** The state of the tab; it lives as long as the page. */
 export const G = {
-  k: -1,
+  f: /** @type {any} */ (null),
   /** @type {string} */ text: "",
   /** @type {Molecola | null} */ mol: null,
   adduct: "",
@@ -98,7 +98,7 @@ const viewUrl = (/** @type {number} */ k, /** @type {boolean} */ withCuts = true
 
 /** Asks for the graph of the file; keeps the answer in G.j or the error in G.error. @returns {Promise<boolean>} false when a newer request took over. */
 export async function fetchGraph(/** @type {number} */ k) {
-  let url = viewUrl(k);
+  let url = viewUrl(k); const f = E.files[k];
   G.key = url;
   try {
     /** @type {any} */ let j;
@@ -110,7 +110,7 @@ export async function fetchGraph(/** @type {number} */ k) {
     if (G.key !== url) return false;
     // msn-graph/1 names its options in English, /1 in Italian (the names of G.o)
     if (G.j == null) { const o = j.options || {}; for (const [n, en] of /** @type {const} */ ([["ppm_formula", "ppm_formula"], ["low_mz", "low_mz"], ["low_ppm", "wide_ppm"], ["min_evidence", "min_evidence"]])) { const x = typeof o[en] === "number" ? o[en] : o[n]; if (typeof x === "number") G.o[n] = x; } }
-    G.j = j; G.error = null; G.errorObj = null; G.k = k;
+    G.j = j; G.error = null; G.errorObj = null; G.f = f;
     if (G.sel && !j.nodes.some((/** @type {any} */ n) => n.id === G.sel)) G.sel = null;
   } catch (e) {
     if (G.key !== url) return false;
@@ -129,9 +129,9 @@ const cuts = new Map();
 export async function fetchStrutture(/** @type {any} */ n) {
   if (G.ro || !G.smiles || !G.j || !rootText() || n.level < 2) return null;
   if (G.j.structures_all) return G.j.structures_all.find((/** @type {any} */ s) => s.node === n.id) || null;
-  const url = graphUrl(G.k) + "&structures=" + n.id;
-  if (!cuts.has(url)) cuts.set(url, J(url).then((/** @type {any} */ j) => j.structures || null).catch(() => null));
-  return cuts.get(url);
+  const url = graphUrl(G.f.k) + "&structures=" + n.id, key = FILEMEM.id(G.f) + url;
+  if (!cuts.has(key)) cuts.set(key, J(url).then((/** @type {any} */ j) => j.structures || null).catch(() => null));
+  return cuts.get(key);
 }
 
 /** The node of the answer by id. */

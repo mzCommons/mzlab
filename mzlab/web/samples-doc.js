@@ -22,13 +22,13 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const q = window.QAQC ? QAQC.guessRole(f) : f.type === "blank" ? "blank" : f.type === "standard" ? "standard" : "sample";
     return QROLE[q] || "sample";
   }
-  /** the entry of a file; `rep` (the replicate as typed) is the only key outside the schema, the Rust ignores it */
+  /** the entry of a file; `rep` (the replicate as typed) and `oldId` (SAVEDNAMES.markOld) are outside the schema, the Rust ignores them */
   function entry(/** @type {any} */ f, /** @type {number} */ i) {
     const k = kindOf(f), x = f.cx || {};
     const t = TIMED.has(k) && f.time != null ? (k === "dark" ? darkTime(+f.time) : +f.time) : null;
     return { compound: x.compound || "", concentration: f.conc ?? null, file: f.file, istd: !!x.istd, note: x.note || "", injection_order: i + 1, replicate: 1, series: x.series || "", sha256: f.sha256 || "",
       time: t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
-      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: "min", rep: f.rep || undefined };
+      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: "min", rep: f.rep || undefined, oldId: f.oldId };
   }
   /** the replicates counted as the Rust does: among the files with the same series, role (a sample at 0 min is a t0), minutes and concentration */
   function number(/** @type {any[]} */ es) {
@@ -39,7 +39,7 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   /** the entries (NB.session) of the files */
   const session = (/** @type {any[]} */ files) => number(files.map(entry));
   /** the document sent to the Rust (the keys outside the schema are left out) */
-  const doc = (/** @type {any[]} */ files) => ({ schema: "samples/1", samples: session(files).map(({ rep, ...e }) => e) });
+  const doc = (/** @type {any[]} */ files) => ({ schema: "samples/1", samples: session(files).map(({ rep, oldId, ...e }) => e) });
   /** the fields of E.files an entry gives */
   function fields(/** @type {any} */ e) {
     // `t0` = a sample at 0 minutes; `blank_kind` is not edited here and is not read

@@ -72,7 +72,7 @@ pub fn read_percent(l: &Losses) -> f64 {
 /// The part of the scans whose header is damaged, or whose m/z are not those of the recalibration of the run.
 fn headers(l: &Losses) -> Option<Value> {
     if l.cause == super::BRUKER_RECALIBRATION {
-        let used = "acquisition calibration: Calibrator.ami cannot be used";
+        let used = "acquisition calibration: the recalibration (Calibrator.ami, calibration.sqlite) cannot be used";
         return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
     let detail = l.headers_text(" scans");

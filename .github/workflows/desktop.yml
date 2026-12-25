@@ -500,8 +500,8 @@ jobs:
             macOS) pkg=$(ls target/universal-apple-darwin/desktop/bundle/dmg/*.dmg) ;;
           esac
           python crates/mzlab-desktop/tests/installer_check.py --installer "$pkg"
-      # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
-      # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
+      # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack.
+      # store.yml packs it again when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)
         id: storepkg
         if: runner.os == 'Windows'
