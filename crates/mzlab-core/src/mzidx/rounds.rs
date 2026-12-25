@@ -23,6 +23,11 @@ fn width(f32: bool) -> usize {
     }
 }
 
+/// A number of a job; one over 32 bits makes a job that `round_job` refuses, so the builder does the round.
+fn le(v: usize) -> [u8; 4] {
+    u32::try_from(v).unwrap_or(u32::MAX).to_le_bytes()
+}
+
 /// The job of the round `lo..hi`, and the bytes of its answer.
 fn job(
     (parts, sp): (&Parts, &mut dyn Spill),
@@ -32,7 +37,7 @@ fn job(
 ) -> Result<(Vec<u8>, usize)> {
     let mut j = Vec::new();
     for v in [lo, hi, n_scans, infos.len()] {
-        j.extend_from_slice(&(v as u32).to_le_bytes());
+        j.extend_from_slice(&le(v));
     }
     let mut answer = 0;
     for (s, sec) in infos.iter().zip(secs) {
@@ -51,8 +56,8 @@ fn job(
         }
     }
     each_slot(parts, sp, lo, hi, &mut |kind, bytes| {
-        j.push(kind as u8);
-        j.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        j.push(u8::from(kind == 1));
+        j.extend_from_slice(&le(bytes.len()));
         j.extend_from_slice(bytes);
         Ok(())
     })?;
@@ -319,11 +324,13 @@ impl<T: Num> Lent for Sec<T> {
         out.write_at(off.mz + at * T::SIZE as u64, mz)?;
         out.write_at(off.inten + at * T::SIZE as u64, it)?;
         out.write_at(off.pos + at * 4, pos)?;
-        let mut g = (super::BLOCK - at % super::BLOCK) % super::BLOCK;
-        while let Some(b) = mz.get(g as usize * T::SIZE..(g as usize + 1) * T::SIZE) {
-            self.fence.push(T::of_le(b));
-            g += super::BLOCK;
-        }
+        let size = |v: u64| usize::try_from(v).unwrap_or(usize::MAX);
+        let first = size((super::BLOCK - at % super::BLOCK) % super::BLOCK);
+        let starts = mz
+            .chunks_exact(T::SIZE)
+            .skip(first)
+            .step_by(size(super::BLOCK));
+        self.fence.extend(starts.map(T::of_le));
         let cells = mz.chunks_exact(T::SIZE).zip(it.chunks_exact(T::SIZE));
         for ((m, i), q) in cells.zip(pos.chunks_exact(4)) {
             let pos = q.try_into().map_or(0, u32::from_le_bytes);

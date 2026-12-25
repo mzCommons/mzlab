@@ -868,7 +868,7 @@ pub(crate) fn build_after(
             }
             lo = hi;
         }
-        if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
+        if let (Some(p), Some(sp)) = (parts.as_ref(), spill) {
             away.finish((p, sp), &place, (&mut secs, out))?;
         }
     }
