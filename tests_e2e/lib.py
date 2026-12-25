@@ -10,8 +10,7 @@ def _wff(self, expression, arg=None, polling=None, timeout=30000):
         try:
             v = self.evaluate("(() => { return (" + expression + "); })()") if arg is None and isinstance(expression, str) and not expression.strip().startswith(("()", "function")) else self.evaluate(expression, arg)
             if v: return v
-        except Exception as e:
-            if "Execution context was destroyed" not in str(e) and "Target" not in str(e): last = e
+        except Exception: pass   # the page is moving to another address: asked again below
         if (time.time() - t0) * 1000 > timeout: raise TimeoutError("wait_for_function: " + str(expression)[:120])
         self.wait_for_timeout(100)
 from playwright.sync_api import Page as _Page
@@ -151,7 +150,7 @@ _Page.set_input_files = _sif
 def hold(pg, ms):
     """A pause that is really `ms` long (something that only time can bring, with nothing in the page to wait for)."""
     _real_wft(pg, ms)
-from playwright.sync_api import Browser as _Br, BrowserContext as _Ctx
+from playwright.sync_api import Browser as _Br
 _np, _nc = _Br.new_page, _Br.new_context
 # The public site hides the desktop-app download (sito.js); the tests run with it on, as the code still offers it.
 # MZLAB_SITO_PRODUZIONE=1 (e2e_sito_pubblico) leaves the production values.
@@ -474,7 +473,7 @@ class Run:
 # ---- .xlsx reading without libraries (zip + XML), plus openpyxl as a second opinion when it is installed
 def xlsx_rows(path, n=1):
     """Rows of worksheet n as lists of ('n', float) | ('s', text) | None, read straight from xl/worksheets/sheetN.xml."""
-    import zipfile, re
+    import zipfile
     import xml.etree.ElementTree as ET
     ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     z = zipfile.ZipFile(path); assert z.testzip() is None
@@ -490,7 +489,7 @@ def xlsx_rows(path, n=1):
         rows.append([row.get(i) for i in range(max(row) + 1)] if row else [])
     return rows
 def xlsx_sheets(path):
-    import zipfile, re
+    import zipfile
     z = zipfile.ZipFile(path); return re.findall(r'<sheet name="([^"]*)"', z.read("xl/workbook.xml").decode("utf-8"))
 def xlsx_openpyxl(path):
     try: import openpyxl

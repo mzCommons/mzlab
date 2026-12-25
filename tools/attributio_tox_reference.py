@@ -23,7 +23,6 @@ def stage_tox_snapshots(dir_: Path, frame_rows):
 
 def stage_tox_b1(dir_: Path, frame_rows, load_tox):
     """B1 of the synthetic campaign against the invented membership table: inputs (identities, structures, list entries) and every output table."""
-    import pandas as pd
     from attributio.chem import registry
     from attributio.reglists import catalog as K
     from attributio.reglists import identities as I
@@ -63,7 +62,6 @@ def stage_tox_b1(dir_: Path, frame_rows, load_tox):
 def stage_tox_schema(dir_: Path, frame_rows):
     """Schema A1 and the membership tables: read, normalise, collapse by first block, write, long and wide join tables."""
     import io
-    import pandas as pd
     from attributio.reglists import schema as S
     raw = S.read_list(dir_ / "list_a1.csv")
     norm = S.normalise(raw)
@@ -81,7 +79,6 @@ def stage_tox_schema(dir_: Path, frame_rows):
 
 def _b2_environment(dir_: Path, frame_rows):
     """Invented features for B2/B3: the calibration of RT against logP, every adduct and class, the isolated adducts, the already identified suspects."""
-    import numpy as np
     import pandas as pd
     from types import SimpleNamespace as NS
     from attributio.chem import registry
@@ -150,7 +147,6 @@ def stage_tox_b3(dir_: Path, frame_rows):
     """B3 on the B2 candidates: SIRIUS tables (B3 export for POS, the campaign's top-1 for NEG), a MetFrag summary and the chemist's decisions."""
     import tempfile
     import pandas as pd
-    from types import SimpleNamespace as NS
     from attributio.reglists import confirm as CF
     SC, C, b1, out = _b2_environment(dir_, frame_rows)
     window, lists, labels = B2_CASES[0]

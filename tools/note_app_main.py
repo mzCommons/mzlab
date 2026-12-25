@@ -21,7 +21,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "app-prebuilt"
-TITLE = "mzLab app built from main (NOT a release)"
 
 # (artifact of desktop.yml, glob inside it, name attached to the pre-release); fixed names without a version, so a link never changes
 FILES = [

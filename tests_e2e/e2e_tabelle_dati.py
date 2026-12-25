@@ -35,7 +35,6 @@ try:
             pg.evaluate(f"{CH}.cv.focus()"); pg.keyboard.press("t"); pg.wait_for_selector("#tdati[open]")
             t = tbl(); assert t["cols"][0][1] == "col" and len(t["rows"]) > 20 and t["cap"], t["cols"]
             api = pg.evaluate("(async()=>await (await fetch('api/chrom?k=0&kind=tic&level=1')).json())()")
-            first = next(r for r in t["rows"] if "TIC" in r[0] or True)
             for row in t["rows"][:40:7]:
                 rt, y = float(row[1]), float(row[2])
                 i = min(range(len(api["rt"])), key=lambda j: abs(api["rt"][j] - rt))

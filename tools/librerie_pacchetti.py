@@ -212,13 +212,6 @@ def filter_zip(zpath: Path, work: Path):
     return stats
 
 
-def build_mzlib(builder: list[str], src: Path, dest: Path) -> None:
-    r = subprocess.run([*builder, str(src), str(dest)], capture_output=True, text=True)
-    if r.returncode != 0 or not dest.is_file():
-        raise SystemExit(f"the .mzlib builder failed on {src.name}: {r.stderr[-400:]}")
-    print("  " + r.stdout.strip().splitlines()[-1] if r.stdout.strip() else f"  {dest.name} built")
-
-
 def header(p: Path) -> dict:
     """What the 36-byte header of a `.mzlib` says (docs/agenti/libraries.md): minimum reader version, spectra, peaks."""
     with open(p, "rb") as f:

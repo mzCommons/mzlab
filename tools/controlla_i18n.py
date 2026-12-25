@@ -90,9 +90,6 @@ def crate_keys(cli: bool = False) -> dict[str, str]:
     return out
 
 
-PARAM_RE = re.compile(r"\{([A-Za-z_][\w]*)")
-
-
 # ---------------------------------------------------------------- catalogs
 def load_catalog(lang: str) -> dict[str, str]:
     return lang_catalog.catalog(lang)

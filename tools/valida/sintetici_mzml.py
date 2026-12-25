@@ -158,7 +158,6 @@ FWHM_K = 2 * math.sqrt(2 * math.log(2))      # FWHM = FWHM_K * sigma of a Gaussi
 N0 = 8e3                                     # median height of the noise peaks: S/N of a compound = its apex height / N0
 WIDE_CYCLE = 0.02                          # min between two survey scans of the lot (1.2 s: 6 points on a 8 s FWHM peak)
 RT_FINE_WIDE = 30.0
-MORFOLOGIE = ("a_gauss", "a_emg", "b_doppio", "c_banda")
 _erfc = np.frompyfunc(math.erfc, 1, 1)
 _FMAX: dict = {}
 

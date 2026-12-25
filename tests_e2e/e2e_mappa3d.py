@@ -188,7 +188,7 @@ def viewer(pg, tag, hr):
         pg.screenshot(path=SH + f"m3d_{tag}_point.png")
     step(f"{tag}: pointing reads RT, m/z and intensity coherent with the 2D map", point)
     def fix():
-        n0 = pg.evaluate(f"MAPPA.pts({M}).length"); box = pg.locator(".m3d-gl").bounding_box()
+        n0 = pg.evaluate(f"MAPPA.pts({M}).length")
         c = pg.evaluate("""(()=>{const m=window.__m3d,V=m.V,g=V.g;let b=-1,bi=0;for(let i=0;i<V.raw.length;i++)if(V.raw[i]>b){b=V.raw[i];bi=i}
           const i=Math.floor(bi/g.nmz),j=bi%g.nmz,q=m.project(m.px(i),m.heightAt(i,j)*0.9*m.box().y,m.pz(j)),r=document.querySelector('.m3d-gl').getBoundingClientRect();return [r.left+q[0],r.top+q[1]]})()""")
         pg.mouse.click(c[0], c[1]); wait_for_js(pg, "window.__m3d.V.cur != null"); pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate(f"MAPPA.pts({M}).length") == n0, "a click alone only fixes the point"

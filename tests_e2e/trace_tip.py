@@ -1,6 +1,5 @@
 """Shared checks of the colour key (e2e_trace_key.py, e2e_trace_key_panels.py): the highlighted row of the chromatogram hover tooltip, and the contrast and focus of the picker checkbox.
 Everything is read as the browser computes it; the drawing is observed through the canvas stroke calls, so «no trace changes its line width under the pointer» is measured, not assumed."""
-import json
 from lib import frames, wait_for_js
 
 # the page helpers: a colour as the browser computes it (rgb, composited over a background), the WCAG contrast of two of them

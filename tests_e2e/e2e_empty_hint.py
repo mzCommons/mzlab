@@ -4,7 +4,7 @@
 The same prompt also points outside the panel: with no file ticked, a chromatogram, XIC or MRM panel points at the file list of the side bar, and an XIC panel with no trace at the «+ XIC» button.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_empty_hint.py"""
 # covers: mzlab/web/empty-hint.js, mzlab/web/azioni-esc.js, mzlab/web/canali.js, mzlab/web/grafici.js, mzlab/web/lang/en/more-lv-defaults.js
-import re, subprocess, sys, os, tempfile
+import subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

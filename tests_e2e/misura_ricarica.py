@@ -6,7 +6,7 @@ its workers and the service worker. Output: one JSON per run (--out) with per-na
 """
 from __future__ import annotations
 
-import argparse, email.utils, gzip, hashlib, json, mimetypes, os, threading, time, urllib.request
+import argparse, email.utils, gzip, json, mimetypes, os, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 

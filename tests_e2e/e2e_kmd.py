@@ -26,7 +26,7 @@ def sections(pg):
 LRD = HERE / "shots" / "kmd_lr_tmp"; LRD.mkdir(parents=True, exist_ok=True)
 ds.full_scan(LRD / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(LRD / "S_t30.mzML", 30, np.random.default_rng(2))
 HRD = HERE / "shots" / "kmd_hr_tmp"; HRD.mkdir(parents=True, exist_ok=True)
-from dati_pfas import NAMES, PF, PFCA, RT, MS2, SER, CSV, write_set        # the same data as the pictures of the manual (tools/dati_pfas.py)
+from dati_pfas import NAMES, PFCA, CSV, write_set        # the same data as the pictures of the manual (tools/dati_pfas.py)
 write_set(HRD)
 r, r2 = Run(port=8947, wd="/tmp/wdkmd"), Run(port=8948, wd="/tmp/wdkmd2")
 try:

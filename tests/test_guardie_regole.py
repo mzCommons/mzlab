@@ -16,7 +16,6 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lang_catalog  # noqa: E402
-MZLAB = ROOT / "mzlab"
 TP_MINE = ROOT / "TP_Mine"
 
 # Closed whitelist of allowed reference Python files in mzlab/ (parity reference models).
