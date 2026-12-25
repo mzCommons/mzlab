@@ -33,6 +33,7 @@
   },
   "UNION-CHECK": {
     "branch": "claude/union-blobs",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798217882,
     "expires": 1798221482,
     "lease": 3600,
