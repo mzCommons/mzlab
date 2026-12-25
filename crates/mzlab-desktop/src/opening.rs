@@ -167,7 +167,7 @@ pub fn plan_from_args(args: &[impl AsRef<OsStr>], cwd: Option<&Path>) -> Plan {
 /// Files that arrived before the page could take them (cold start, or the window still loading): the page empties it with `take_opened`.
 /// Refused `.scan` names wait the same way, each once, so the page can say why in its language.
 #[derive(Default)]
-pub struct Pending(Mutex<Vec<PathBuf>>, Mutex<Vec<String>>);
+pub struct Pending(Mutex<Vec<PathBuf>>, Mutex<Vec<String>>, Mutex<Vec<PathBuf>>);
 
 impl Pending {
     pub fn push(&self, paths: impl IntoIterator<Item = PathBuf>) {
@@ -193,7 +193,20 @@ impl Pending {
     }
 
     pub fn take(&self) -> Vec<PathBuf> {
-        std::mem::take(&mut *self.0.lock().unwrap_or_else(|e| e.into_inner()))
+        let v = std::mem::take(&mut *self.0.lock().unwrap_or_else(|e| e.into_inner()));
+        if !v.is_empty() {
+            self.2
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone_from(&v);
+        }
+        v
+    }
+
+    /// The last files taken wait again: the page that took them did not finish its start (`shim/start-again.js`).
+    pub fn put_back(&self) {
+        let v = std::mem::take(&mut *self.2.lock().unwrap_or_else(|e| e.into_inner()));
+        self.push(v);
     }
 
     /// How many files wait for the page (the start check reports it).

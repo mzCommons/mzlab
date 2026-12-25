@@ -1,7 +1,8 @@
 //! wasm-bindgen bridge of the table of `mzlab-feat`: the view (normalisation and filters), the report and the files that leave the table (CSV full,
 //! FBMN quantification table, MGF, SIRIUS `.ms`). A `.wasm` of its own, so the engine of the pipeline (`mzlab-feat-wasm`) does not carry it: the page loads
 //! it when a table is shown or exported. The `.mzfeat` is read by offsets (`read(0, offset, length) -> Uint8Array`), the `samples/1` and the parameters of the view
-//! come as JSON text, the `.mzidx` of the files (only for MGF and `.ms`) as `read(k, offset, length)`. Errors are JSON `{"error_key", "params"}` strings.
+//! come as JSON text, the `.mzidx` of the files (only for MGF and `.ms`) as `read(k, offset, length)`. The slots of a row (`slots`) and the tables of other
+//! programs (`import`, `evidence`) are here too: they read the same table with the same code. Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
 use js_sys::Function;
 use mzlab_core::error::Error;
@@ -10,8 +11,11 @@ use wasm_bindgen::prelude::*;
 
 mod diff;
 mod entry;
+mod evidence;
+mod import;
 mod iso;
 mod jsread;
+mod slots;
 pub(crate) use jsread::{index_opener, table_reader, JsReader, JsSink};
 // plain-Rust modules live in `mzlab-ops`; re-exported under their old paths
 pub use mzlab_ops::run::table::{core, filterspec, pol, rows_mgf, sink};

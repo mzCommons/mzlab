@@ -2,6 +2,7 @@
 //! coupling with the decay of the parent and generation. The evidence supports the kinship parent -> product, never the structure of the
 //! product. A coherent kinetics is a weak proof (type C): `POINTS_MAX` is the weight until measurements show how much it separates.
 
+use super::bank::known;
 use super::forms::{choice, Form, FormBank};
 use super::generation::{generation, ChainBank, Gen, Generation, MARGIN};
 use super::resample::{Resample, Stability};
@@ -59,6 +60,7 @@ pub enum Controls {
     Absent,
     Reduced,
     Present,
+    /// Nothing to compare: the product has no signal, or no control file measured it.
     NoSignal,
 }
 
@@ -126,7 +128,12 @@ fn is_saturated(times: &[f64], y: &[f64]) -> bool {
     }
 }
 
-/// Decay constant of the parent. Saturated main ion (flat apex or constant area, then collapse): the isotopologue series `y_isotope` if it is not
+/// The known points of `y`: their times and areas.
+fn points(times: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    known(y).into_iter().map(|j| (times[j], y[j])).unzip()
+}
+
+/// Decay constant of the parent (NaN in `y`: a time that was not measured). Saturated main ion (flat apex or constant area, then collapse): the isotopologue series `y_isotope` if it is not
 /// saturated, else only the times after the plateau; never the plateau.
 pub fn parent_kinetics(
     forms: &FormBank,
@@ -134,24 +141,29 @@ pub fn parent_kinetics(
     y: &[f64],
     y_isotope: Option<&[f64]>,
 ) -> ParentKinetics {
-    let all: Vec<usize> = (0..y.len()).collect();
-    if !is_saturated(times, y) {
+    let cols = known(y);
+    let (at, seen) = points(times, y);
+    if !is_saturated(&at, &seen) {
         return ParentKinetics {
-            k: decay_rate(forms, y, &all),
+            k: decay_rate(forms, y, &cols),
             saturated: false,
             source: ParentSource::Direct,
         };
     }
-    if let Some(iso) = y_isotope.filter(|iso| !is_saturated(times, iso)) {
+    let steady = |iso: &&[f64]| {
+        let (at, seen) = points(times, iso);
+        !is_saturated(&at, &seen)
+    };
+    if let Some(iso) = y_isotope.filter(steady) {
         return ParentKinetics {
-            k: decay_rate(forms, iso, &all),
+            k: decay_rate(forms, iso, &known(iso)),
             saturated: true,
             source: ParentSource::Isotope,
         };
     }
-    let after: Vec<usize> = (parent_saturation(y).plateau.1..y.len()).collect();
+    let after = &cols[parent_saturation(&seen).plateau.1..];
     let k = if after.len() >= 3 {
-        decay_rate(forms, y, &after)
+        decay_rate(forms, y, after)
     } else {
         None
     };
@@ -190,8 +202,10 @@ pub struct Setup<'a> {
 }
 
 fn controls_of(s: &Setup, y: &[f64], ctrl: &[f64]) -> (Controls, f64) {
-    let at0 = s.times.iter().position(|&t| t <= 0.0).map_or(0.0, |i| y[i]);
-    let reference = ctrl.iter().copied().fold(at0, f64::max);
+    let at0 = s.times.iter().position(|&t| t <= 0.0).map(|i| y[i]);
+    let all: Vec<f64> = at0.into_iter().chain(ctrl.iter().copied()).collect();
+    let measured = all.is_empty() || all.iter().any(|v| !v.is_nan());
+    let reference = all.into_iter().fold(0.0, f64::max);
     let treated = s
         .times
         .iter()
@@ -199,7 +213,7 @@ fn controls_of(s: &Setup, y: &[f64], ctrl: &[f64]) -> (Controls, f64) {
         .filter(|&(&t, _)| t > 0.0)
         .fold(0.0f64, |m, (_, &v)| m.max(v));
     let fc = libm::log2((treated + s.pseudo) / (reference + s.pseudo));
-    let c = if treated <= s.pseudo {
+    let c = if treated <= s.pseudo || !measured {
         Controls::NoSignal
     } else if reference <= s.pseudo {
         Controls::Absent
@@ -301,29 +315,30 @@ fn params(s: &Setup, r: &Report, n: usize, would: f64) -> Vec<(&'static str, f64
     ]
 }
 
-/// Formation so fast that the first sampled time already holds 90 % of it: the rate is not resolved.
-fn is_instant(s: &Setup, shape: Option<Form>, rate: f64) -> bool {
+/// Formation so fast that the first measured time already holds 90 % of it: the rate is not resolved.
+fn is_instant(s: &Setup, y: &[f64], shape: Option<Form>, rate: f64) -> bool {
     let first_t = s
         .times
         .iter()
-        .copied()
-        .filter(|&t| t > 0.0)
-        .fold(f64::INFINITY, f64::min);
+        .zip(y)
+        .filter(|&(&t, v)| t > 0.0 && !v.is_nan())
+        .fold(f64::INFINITY, |m, (&t, _)| m.min(t));
     shape == Some(Form::Formation) && 1.0 - libm::exp(-rate * first_t) >= 0.9
 }
 
-/// Report and evidence record of the kinetics of `y` (area at `s.times`; t0 is the point with time 0) with the controls `ctrl` (blank, dark).
+/// Report and evidence record of the kinetics of `y` (area at `s.times`; t0 is the point with time 0) with the controls `ctrl` (blank, dark). A NaN is a
+/// file that did not measure the peak: it is left out, where a 0 says that the peak was looked for and is not there.
 pub fn kinetic_report(s: &Setup, y: &[f64], ctrl: &[f64]) -> Report {
     let (controls, log2fc) = controls_of(s, y, ctrl);
-    let all: Vec<usize> = (0..y.len()).collect();
-    let fits = s.forms.fit_cols(y, &all);
+    let cols = known(y);
+    let fits = s.forms.fit_cols(y, &cols);
     let (shape, gap) = choice(&fits).map_or((None, 0.0), |(f, g)| (Some(f), g));
     let stability = s.forms.stability(y, Resample::LeaveOneOut);
     let generation = generation(s.forms, s.chain, y, MARGIN);
     let (coupling, k_form, dist) = shape.map_or((Coupling::Unknown, 0.0, 0.0), |f| {
         couple(s, f, fits[0].rates)
     });
-    let coupling = if is_instant(s, shape, fits.first().map_or(0.0, |f| f.rates[0])) {
+    let coupling = if is_instant(s, y, shape, fits.first().map_or(0.0, |f| f.rates[0])) {
         Coupling::Unresolved
     } else {
         coupling
@@ -360,7 +375,7 @@ pub fn kinetic_report(s: &Setup, y: &[f64], ctrl: &[f64]) -> Report {
         k_form,
         evidence: empty,
     };
-    r.evidence.params = params(s, &r, y.len(), would);
+    r.evidence.params = params(s, &r, cols.len(), would);
     r
 }
 

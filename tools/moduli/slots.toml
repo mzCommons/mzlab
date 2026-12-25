@@ -1,8 +1,0 @@
-uscita = "wasm-feat/slots"
-pacchetto = "mzlab-feat-slots-wasm"
-chiavi = { slots = 4 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 200704
-misura = 197034
-nota = "feature-slots/1 (`slots_json`: state, evidence, source and filling step of each slot of a feature row) for the Slots tab; lazy, loaded by 36_feature_qc.js at the first Slots tab; a module of its own because inside `table` it took that module over its cap (Coordinator decision COO16); 171,473 B after wasm-opt (CI size step, NEW module so no base), cap = measurement x 1.05 rounded up to 4 KiB; then table_kinetics (kin-series/1, FEATURE-KINETICS): 184,530 B by the CI size step (+7.6 %), cap the smallest 4 KiB step above; then the linked MS2 of `table_slots` (ms2links/1, MS2-LINK-SLOT): 188,146 B by the CI size step (+2.0 %), under the cap; then the step of each slot source read from the table recipe (SLOTS-SOURCE-STEP): 190,023 B by the CI size step (+1.0 %), cap the smallest 4 KiB step above, 188 KiB; then the link slot (SLOTS-PILLARS) and the `feature-card-docs/1` of `table_card_docs` (FEATURE-CARD-EXPORT): 197,034 B by the CI size step (+3.7 %), cap the smallest 4 KiB step above, 196 KiB"

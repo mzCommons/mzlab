@@ -10,7 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys = "0.3.106"
-# the isotopes of every element for the mzlab-core of mzlab-lib, as the app and the CLI have them (`iso_fit` moved to mzlab-isofit-wasm)
+# the isotopes of every element for the mzlab-core of mzlab-lib, as the app and the CLI have them (`iso_fit` moved to mzlab-spectrum-wasm)
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["isotopi-tutti"] }
 mzlab-lib = { path = "../mzlab-lib", features = ["flow"] }
 serde_json = "1"

@@ -353,3 +353,17 @@ fn the_points_a_second_do_not_change_the_narrow_peaks() {
         }
     }
 }
+
+/// A run cut while the signal still rises, or that starts on a falling one, has its highest point at the end: that peak has no point beyond it.
+#[test]
+fn a_peak_on_the_first_or_last_point_of_the_run_is_read() {
+    let rt: Vec<f64> = (0..600).map(|i| i as f64 / 60.0).collect();
+    let mut y: Vec<f64> = (0..600)
+        .map(|i| 1.0 + 80.0 * (-0.5 * ((i as f64 - 599.0) / 4.0).powi(2)).exp())
+        .collect();
+    let last = uv_peaks(&rt, &y, &UvParams::default()).unwrap();
+    assert!(last.iter().any(|p| p.rt_apex > rt[590]), "{last:?}");
+    y.reverse();
+    let first = uv_peaks(&rt, &y, &UvParams::default()).unwrap();
+    assert!(first.iter().any(|p| p.rt_apex < rt[9]), "{first:?}");
+}

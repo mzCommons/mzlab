@@ -38,7 +38,7 @@
     return plans.filter(p => p.plan.steps.some(detects)).flatMap(p => (p.plan.inputs || [])
       .filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml")
       .map((/** @type {any} */ i) => {
-        const k = open.findIndex(f => f && !f._pre && !f.gone && String(f.file || "").split("#")[0] === i.name);
+        const k = open.findIndex(f => f && !f._pre && !f.gone && String(f.file || "").split("#")[0] === /** @type {any} */ (globalThis).FLOW.inData(i.name));
         return { group: p.id, name: i.name, label: open[k]?.label || i.name, time: open[k]?.time ?? Infinity, k, digits: facts.find(f => f.name === i.name)?.resolution === "lr" ? 1 : 4, color: open[k]?.color || "", line: /** @type {any} */ (null), found: /** @type {any} */ (null), at: 0 };
       }).sort((/** @type {any} */ a, /** @type {any} */ b) => a.time - b.time || a.k - b.k));
   }

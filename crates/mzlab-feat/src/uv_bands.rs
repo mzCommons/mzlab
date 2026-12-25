@@ -280,12 +280,12 @@ fn fwhm(rt_s: &[f64], y: &[f64], apex: usize, lo: usize, hi: usize) -> f64 {
     let t_l = if net(l) > half {
         rt_s[l]
     } else {
-        cross(l, l + 1)
+        cross(l, (l + 1).min(rt_s.len() - 1))
     };
     let t_r = if net(r) > half {
         rt_s[r]
     } else {
-        cross(r, r - 1)
+        cross(r, r.saturating_sub(1))
     };
     (t_r - t_l).max(0.0)
 }

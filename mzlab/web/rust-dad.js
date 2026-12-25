@@ -1,6 +1,6 @@
 // @ts-strict
-// The DAD analysis in the worker of the engine (rust-worker-lab.js, ops "lr_pda_sub", "lr_pda_uv", "lr_pda_purity"): the .wasm `dad` of wasm-feat/manifest.json
-// (crates/mzlab-dad-wasm) is fetched on the first UV analysis. The engine keeps the views of the optical matrix and hands the matrix over as bytes
+// The DAD analysis in the worker of the engine (rust-worker-lab.js, ops "lr_pda_sub", "lr_pda_uv", "lr_pda_purity"): the .wasm of the key `dad` of wasm-feat/manifest.json
+// (crates/mzlab-raw-wasm) is fetched on the first UV analysis. The engine keeps the views of the optical matrix and hands the matrix over as bytes
 // (`item_pda_matrix`), so the answers are those of the app and the CLI. Most sessions never ask for one.
 
 import { load } from "./rust-msngrafo.js";

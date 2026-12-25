@@ -1,8 +1,11 @@
 #![cfg(feature = "tutte")]
-//! A binary file copied in text mode (a CR in front of every LF) reads as its original and says so; an open format with the name of a vendor file is named for what it is.
+//! A binary file copied in text mode (a CR in front of every LF) reads as its original and says so; an open format with the name of a vendor file, or a Bruker data file alone,
+//! opens as what it is.
 mod common;
+mod common_baf;
+mod common_yep;
 
-use common::shimadzu;
+use common::{andi, mzxml, shimadzu};
 use mzlab_core::readers::{Limits, Reader};
 
 fn text_mode(b: &[u8]) -> Vec<u8> {
@@ -64,30 +67,68 @@ fn a_line_feed_without_its_cr_leaves_the_file_as_it_is() {
     assert!(read("run.qgd", copy).is_err());
 }
 
+/// A plain mzML, which the page and the app read with the engine.
+fn mzml() -> Vec<u8> {
+    let mut l = read("run.mzXML", mzxml::mzxml(&mzxml::run(), mzxml::FLAT)).unwrap();
+    common::written_mzml(&mut l)
+}
+
 #[test]
-fn an_open_format_with_the_name_of_a_vendor_file_is_named() {
-    let xml =
-        |root: &str| format!("<?xml version=\"1.0\"?>\n<{root} version=\"1\">\n").into_bytes();
-    for (name, root, kind) in [
-        ("run.raw", "mzXML xmlns=\"x\"", "mzXML"),
-        ("run.raw", "indexedmzML", "mzML"),
-        ("run.lcd", "mzML", "mzML"),
+fn an_open_format_with_the_name_of_a_vendor_file_opens_as_what_it_is() {
+    let xml = mzxml::mzxml(&mzxml::run(), mzxml::FLAT);
+    let cdf = andi::andi_ms(&andi::FLAT_RUN);
+    for (right, b) in [
+        ("run.mzXML", xml),
+        ("run.CDF", cdf),
+        ("run.xml", mzml()), // the name an mzML of this crate alone goes by
     ] {
-        let e = read(name, xml(root)).err().unwrap();
-        assert_eq!(e.key, "err.file.renamed", "{name} {root}");
-        assert!(
-            e.params.contains(&("kind", kind.to_string())),
-            "{:?}",
-            e.params
-        );
+        let mut a = read(right, b.clone()).unwrap();
+        let (points, written) = (all(&mut *a), common::written_mzml(&mut a));
+        assert!(points.len() > 1);
+        for name in ["run.raw", "run.lcd", "run.d", "run"] {
+            let mut l = read(name, b.clone()).unwrap_or_else(|e| panic!("{right} {name}: {e:?}"));
+            assert_eq!(all(&mut *l), points, "{right} as {name}");
+            let m = common::written_mzml(&mut l);
+            assert!(m == written || right == "run.xml", "{right} as {name}");
+        }
     }
-    let e = read("run.raw", b"CDF\x01\0\0\0\0".to_vec()).err().unwrap();
-    assert!(
-        e.key == "err.file.renamed" && e.params.contains(&("kind", "CDF".into())),
-        "{e:?}"
-    );
-    let e = read("run.raw", b"<?xml version=\"1.0\"?><other/>".to_vec())
-        .err()
-        .unwrap();
-    assert_eq!(e.key, "err.file.notThisFormat");
+}
+
+#[test]
+fn a_file_of_no_open_format_keeps_its_refusal() {
+    for (name, b, key) in [
+        (
+            "run.raw",
+            b"<?xml version=\"1.0\"?><other/>".to_vec(),
+            "err.file.notThisFormat",
+        ),
+        ("run.raw", Vec::new(), "err.file.empty"),
+        ("run", b"\0\0\0\0".to_vec(), "err.file.notAccepted"),
+    ] {
+        let e = read(name, b).err().unwrap();
+        assert_eq!(e.key, key, "{name}");
+        assert!(e.params.iter().any(|p| p.1 == name), "{:?}", e.params);
+    }
+}
+
+#[test]
+fn the_data_file_of_a_bruker_run_opens_alone_with_the_name_of_its_sample() {
+    let yep = common_yep::file(&common_yep::run());
+    let baf = common_baf::every_kind().bytes();
+    for (own, given, b) in [
+        ("S1.d/analysis.yep", "S1.yep", yep),
+        ("S1.d/analysis.baf", "S1.BAF", baf),
+    ] {
+        let mut a = read(own, b.clone()).unwrap();
+        let mut l = read(given, b.clone()).unwrap_or_else(|e| panic!("{given}: {e:?}"));
+        assert!(all(&mut *a).len() > 1);
+        assert_eq!(all(&mut *l), all(&mut *a), "{given}");
+        assert!(
+            common::written_mzml(&mut l) == common::written_mzml(&mut a),
+            "{given}"
+        );
+        // the extension alone is not enough: the bytes of another file keep the refusal
+        let e = read(given, vec![0; b.len()]).err().unwrap();
+        assert_eq!(e.key, "err.file.notAccepted", "{given}");
+    }
 }

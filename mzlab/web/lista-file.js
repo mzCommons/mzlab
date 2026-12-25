@@ -98,8 +98,8 @@ function fileRemoval(/** @type {any} */ f) {
   };
   let panels = /** @type {ReturnType<typeof filePanelUndo> | null} */ (null), held = () => {};
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
-  const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
-    panels = batch.panels ??= filePanelUndo();
+  const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>, open?:ReturnType<typeof HIDDEN.snap>}} */ ({})) => {
+    panels = batch.panels ??= filePanelUndo(); const open = batch.open ??= HIDDEN.snap();
     held(); held = undoHeld(src(f));
     f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
@@ -108,7 +108,7 @@ function fileRemoval(/** @type {any} */ f) {
     // a panel left with no file of its tab closes (the undo opens it again)
     cleanupOrphanPanels();
     panels.removed();
-    if (!quiet) panels.refill();
+    if (!quiet) { HIDDEN.wait(open); panels.refill(); }
     if (!quiet) show();
   };
   const back = (quiet = false) => {
@@ -139,7 +139,7 @@ function reindexAfterFree() {
     if (files.length === E.files.length && files.every((/** @type {any} */ g, /** @type {number} */ k) => g.k === k)) return;
     files.forEach((/** @type {any} */ g, /** @type {number} */ k) => { g.k = k; });
     S.sess = sess; E.files = files; E.key = JSON.stringify(sess.map((/** @type {any} */ s) => s.file));
-    FILEMEM.forget(); FILEIDX.follow(oldNames, files);
+    FILEMEM.forget(); FILEIDX.follow(oldNames, files); HIDDEN.freed(new Set(oldNames.filter((/** @type {string} */ n) => !files.some((/** @type {any} */ g) => g.file === n))));
     paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();
@@ -387,7 +387,7 @@ function firstOpenK(/** @type {any[]} */ session) {
   return i < 0 ? 0 : i;
 }
 // a DDA file is named after the file only: its engine label ends with «· Full Scan»
-const noExt = (/** @type {string} */ s) => String(s).replace(/\.(mzml|mzxml|wiff2?|raw|d|dam|cdf)(?= · |$)/i, "");
+const noExt = (/** @type {string} */ s) => String(s).replace(new RegExp(`\\.(${RUN_EXT})(\\.gz)?(?= · |$)`, "i"), "");
 // labels without extension and unique: the later twins get « (2)»…
 const uniqueLabels = (/** @type {{ label: string }[]} */ fs) => { const n = /** @type {Record<string, number>} */ ({}); fs.forEach(f => { n[f.label] = (n[f.label] || 0) + 1; if (n[f.label] > 1) f.label += " (" + n[f.label] + ")"; }); };
 const noFullScan = (/** @type {string} */ label, /** @type {any} */ dda) => dda ? String(label).replace(/ · Full Scan(?=[+−-]?$)/, "") : label;

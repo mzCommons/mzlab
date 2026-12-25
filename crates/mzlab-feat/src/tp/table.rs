@@ -41,18 +41,13 @@ pub fn role_of(s: &Sample) -> Role {
     }
 }
 
-/// The area of the cell when the file has a peak there.
+/// The area of the cell when the file has a peak there, else 0.
 pub(crate) fn measured(t: &Aligned, row: usize, file: usize) -> f64 {
-    let c = t.cell(row, file);
-    if !no_peak(t.state[c]) && t.area[c].is_finite() && t.area[c] > 0.0 {
-        t.area[c]
-    } else {
-        0.0
-    }
+    t.measured(row, file).unwrap_or(0.0)
 }
 
 fn largest(t: &Aligned, row: usize, files: &[usize]) -> f64 {
-    files.iter().fold(0.0, |m, &k| m.max(measured(t, row, k)))
+    t.largest(row, files.iter().copied())
 }
 
 /// `tptab/1` of a table under the samples `s` (one per file). With `rows` (indices of the table) those rows, with the status of the block `tp/2` when the table

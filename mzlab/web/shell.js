@@ -385,7 +385,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   // a row of the wait whose file entered under another name (converted) or not at all goes with the batch, also when the saved session brought every file back meanwhile
   const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
   const box=$("#up");fail();await filesFreed();
-  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
+  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=await openFormats(files);files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
   OPENNOW.given(demo||files.map(f=>f.name));if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
@@ -402,7 +402,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},methods:[],notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
-  files=await zipToFiles(files,rep);
+  files=await openFormats(await zipToFiles(files,rep));
+  for(const f of files)if(f.mzlabFrom)rep.notes.push(I18N.t("load.note.openFormat",{from:f.mzlabFrom,to:f.name}));
   files=signRename(clashRename(files,rep),rep);
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are

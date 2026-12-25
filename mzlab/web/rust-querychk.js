@@ -1,6 +1,6 @@
 // @ts-strict
-// The checks of a library query (`querychecks/1`, route `api/querychk`) in the worker of the engine (rust-worker.js, op "lr_querychk"): the .wasm `querychk` of
-// wasm-feat/manifest.json (crates/mzlab-querychk-wasm) is fetched on the first request. Same bytes as the app (`mzlab_feat::interp::querychk_route::route`) and
+// The checks of a library query (`querychecks/1`, route `api/querychk`) in the worker of the engine (rust-worker.js, op "lr_querychk"): the .wasm of the key `querychk` of
+// wasm-feat/manifest.json (crates/mzlab-spectrum-wasm) is fetched on the first request. Same bytes as the app (`mzlab_feat::interp::querychk_route::route`) and
 // `mzlab-cli ms2 checks`. Contract: docs/agenti/query-checks.md.
 
 import { load } from "./rust-msngrafo.js";

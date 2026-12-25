@@ -34,6 +34,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         windows_ok: false,
         samples: 1,
         sample: String::new(),
+        container: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,
@@ -42,7 +43,10 @@ fn file(name: &str, acquisition: &str) -> Facts {
 }
 
 fn batch(names: &[&str]) -> Batch {
-    let facts = names.iter().map(|n| file(n, "full")).collect();
+    batch_of(names.iter().map(|n| file(n, "full")).collect())
+}
+
+fn batch_of(facts: Vec<Facts>) -> Batch {
     Batch::new(facts, Options::default(), registry(), vec![]).unwrap()
 }
 
@@ -154,6 +158,27 @@ fn a_step_the_table_does_not_need_leaves_the_group_partial_with_its_table() {
     assert!(g.get("problem").unwrap().get("params").is_none());
     for step in ["det", "gap", "csv"] {
         assert_eq!(text(&fail(step), &["state"]), "failed", "{step}");
+    }
+}
+
+/// Three samples of one file, as the CLI (its SHA-256) and the page (its name) give them, and a file of its own.
+#[test]
+fn the_size_of_a_file_with_more_samples_counts_once() {
+    for page in [false, true] {
+        let mut files: Vec<Facts> = ["x.wiff@1", "x.wiff@2", "x.wiff@3", "y.mzML"]
+            .map(|n| file(n, "mrm"))
+            .into();
+        for f in &mut files[..3] {
+            if page {
+                f.container = "x.wiff".into();
+            } else {
+                f.sha256 = "ab".repeat(32);
+            }
+        }
+        let d = doc(&batch_of(files));
+        let g = &d.get("groups").unwrap().arr()[0];
+        let mb = g.get("preflight").unwrap().get("input_mb");
+        assert_eq!(mb.and_then(Value::f64), Some(2.0), "page: {page}");
     }
 }
 

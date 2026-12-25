@@ -260,3 +260,20 @@ fn an_output_replaces_the_old_file_whole_through_a_rename() {
     assert!(written.starts_with("{\"schema\":\"samples/1\"") && written.ends_with('\n'));
     assert!(!d.join("s.json.part").exists());
 }
+
+#[test]
+fn a_folder_of_any_maker_is_matched_without_extensions() {
+    let (d, meta) = set(
+        "makers",
+        "file,role\nT5,sample\nT6,qc\nB1,blank\nB2,blank\n",
+    );
+    for n in ["run_a.mzML", "run_b.mzML", "run_c.mzML"] {
+        std::fs::remove_file(d.join(n)).unwrap();
+    }
+    for n in ["T5.lcd", "T6.qgd", "B1.mzML.gz", "B2.mzMLb", "notes.txt"] {
+        std::fs::write(d.join(n), n).unwrap();
+    }
+    let (code, out, err) = run(&["sample", "import", &meta, d.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("T6.qgd") && !out.contains("notes"), "{out}");
+}

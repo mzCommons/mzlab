@@ -29,11 +29,11 @@
   const registry = () => regP || (regP = G.QTOOLS.flowBoot(G.QTOOLS.ctx).then((/** @type {any} */ b) => F.registry(b.lists)).catch((/** @type {any} */ e) => { regP = null; throw e; }));
   /** the memory of one job and how many run at once, as `preflight` of flowbatch/1 names them */
   const room = async () => { const r = G.MZLAB_RUST; return { mb: r ? Number(r.budgetMb || (r.choice && r.choice.mb)) || 0 : 0, workers: (await kit().getPool()).limit }; };
-  /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} name */
-  const indexOf = (list, name) => list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx");
+  /** the index of a file in OPFS, by its name or its stem @param {any[]} list @param {string} called */
+  const indexOf = (list, called) => { const name = F.inData(called); return list.find(f => f.name === name + ".mzidx") || list.find(f => f.name === name.replace(/\.[^.]+$/, "") + ".mzidx"); };
 
-  /** the items of a file open in Data @param {string} name */
-  const itemsOf = name => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name);
+  /** the items of a file open in Data @param {string} called */
+  const itemsOf = called => { const name = F.inData(called); return (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(i => i && !i._pre && !i.gone && String(i.file || "").split("#")[0] === name); };
   /** the role of an item of Data, as the engine calls it; "" when it has none @param {any} i */
   const roleOf = i => !i.role ? "" : SAMPLES_DOC.kindOf(i) === "sample" && i.time === 0 ? "t0" : SAMPLES_DOC.kindOf(i);
   /** the role and the minutes the name of each file says by itself, asked once. Without the other names: the files that are left can be too few to show a series */
@@ -71,23 +71,24 @@
     const list = await kit().listIdx(), files = /** @type {any[]} */ ([]), unreadable = [], seen = new Set(), work = /** @type {Promise<void>[]} */ ([]);
     /** @param {string} name @param {any} f @param {number} at its place in the list */
     const read = async (name, f, at) => {
-      const row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
+      const disk = F.diskOf(name), row = rows.find(r => r.name === name) || {}, idx = indexOf(list, name);
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
       const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
       const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
-      files[at] = await F.planWasm.facts({ name, kind: /\.mzml$/i.test(name) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
+      files[at] = await F.planWasm.facts({ name: disk, kind: /\.mzml$/i.test(disk) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
+      files[at].container = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || "";      // the samples of one .wiff: its size counts once
     };
     for (const f of items) {
       const name = String(f && f.file || "").split("#")[0];
-      if (!name || f.gone || seen.has(name) || (names && !names.includes(name))) continue;
+      if (!name || f.gone || seen.has(name) || (names && !names.some(n => F.inData(n) === name))) continue;
       work.push(read(name, f, seen.size));
       seen.add(name);
     }
     await Promise.all(work);
     await nameThem(files.map(f => f.name));
     roles(files);
-    for (const n of names || []) if (!seen.has(n)) unreadable.push({ file: n, detail: "not open in Data" });
+    for (const n of names || []) if (!seen.has(F.inData(n))) unreadable.push({ file: n, detail: "not open in Data" });
     return { files, unreadable };
   };
 

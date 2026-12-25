@@ -161,6 +161,16 @@ impl Aligned {
         }
     }
 
+    /// The value of `row` in `file` as a point of a course: its area, 0 where the file covers the row and has no peak, NaN where nobody knows (the file
+    /// ends before the row, or its peak has no usable area). A NaN is a missing point, never a small one.
+    pub fn point(&self, row: usize, file: usize) -> f64 {
+        match self.look(row, file) {
+            Cell::Detected(a) | Cell::Targeted(a) | Cell::Filled(a) => a,
+            Cell::Absent => 0.0,
+            Cell::NoArea | Cell::NotMeasured => f64::NAN,
+        }
+    }
+
     /// The largest usable area of `row` over `files`, 0 when none has one.
     pub fn largest(&self, row: usize, files: impl IntoIterator<Item = usize>) -> f64 {
         let areas = files.into_iter().filter_map(|k| self.measured(row, k));

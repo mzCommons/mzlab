@@ -13,15 +13,6 @@ use mzlab_core::readerxic_par::Warm;
 use super::{Opened, XicAsk};
 use crate::{extract, flow_set};
 
-/// The fingerprints of the set of `f`: those already known, else one read of every member.
-fn sha_of(f: &Path, sample: u32) -> Result<String> {
-    let prints = match flow_set::known_prints(f)? {
-        Some(p) => p,
-        None => mzlab_core::upload::impronte(&mut flow_set::file_set(f)?)?,
-    };
-    Ok(mzlab_core::upload::set_sha256(&prints, sample))
-}
-
 /// What sample `sample` of `f` answers to `a` from its scans, or `None` when the index must answer.
 pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(Opened, XicOut)>> {
     let plain = matches!(a.ask.offset, None | Some(Spec::Zero | Spec::Fixed(_)));
@@ -58,7 +49,7 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
     };
     let threads = std::thread::available_parallelism().map_or(1, |w| w.get());
     let (sha, out) = std::thread::scope(|s| {
-        let sha = s.spawn(|| sha_of(f, id));
+        let sha = s.spawn(|| flow_set::identity(f, id));
         let out = reader::direct(&open, k, &a.ask, a.pol, threads, Some(&warm));
         (
             sha.join().unwrap_or_else(|_| {

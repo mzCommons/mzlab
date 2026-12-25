@@ -22,8 +22,8 @@ def test_every_module_is_in_one_lane(part):
 
 
 def test_a_module_no_lane_lists_is_built_in_the_last_one():
-    names = ["hr", "brand-new", "zip"]
-    assert wasm_lanes.lanes("b", names) == [["hr"], ["zip", "brand-new"]]
+    names = ["hr", "brand-new", "pack"]
+    assert wasm_lanes.lanes("b", names) == [["hr"], ["pack", "brand-new"]]
 
 
 def test_the_lanes_cover_the_parts_with_many_modules():

@@ -31,7 +31,7 @@ WINDOW = 24            # log2 of the window of a pack with a prefix: over MAX_AL
 TEXT = (".js", ".json", ".css", ".html", ".svg")      # the types sw.js can name (MIME); the others are already compressed
 ENGINE = "static/wasm/mzlab_wasm_bg.wasm"             # every page load asks for it before the fill starts
 STARTUP = "static/startup-pack-"                      # idem
-WARM = ("static/wasm-feat/flowplan/", "static/wasm-feat/flowtp/")     # idem: the plan compiler of Flow (flowplan-wasm.js), so these two are in no pack
+WARM = ("static/wasm-feat/flowplan/",)     # idem: the plan compiler of Flow (flowplan-wasm.js), so it is in no pack
 DRAW = "static/vendor/ketcher/"
 WORTH = 6              # a difference is kept when it is at most 1/6 of the module: in a pack a module travels in about 1/4 of its size
 
