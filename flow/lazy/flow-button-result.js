@@ -215,8 +215,8 @@
   const isTp = (/** @type {any} */ r) => r.tp === "tp";
   /** The molecule and its products. @param {any} r */
   const product = r => r.tp === "tp" || r.tp === "parent";
-  /** @param {any} doc */
-  const products = doc => doc.rows.filter(product).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.proposal?.place ?? 0) - (b.proposal?.place ?? 0));
+  /** The molecule first, then its products. @param {any} doc */
+  const products = doc => doc.rows.filter(product).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(b.tp === "parent") - Number(a.tp === "parent") || (a.proposal?.place ?? 0) - (b.proposal?.place ?? 0));
   /** What a row is for the molecule, when its name does not say it already. @param {any} r */
   function role(r) {
     if (r.proposal?.possible) return I18N.t("flow.goal.role.possible");

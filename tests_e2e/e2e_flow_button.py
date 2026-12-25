@@ -85,7 +85,7 @@ export const getMolecule=async id=>all.find(m=>m.id===id);
 TABLE = """
 export default async function init(){}
 export function table_attrib(read, size, samples, request){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?window.last || "tp":id===99 && window.last?"tp":"none"}));
  const {annot} = JSON.parse(request);
  if (window.cached === !!annot) throw Error("Wrong group annotations");
  if (annot) for (const a of JSON.parse(annot).rows) {
@@ -409,6 +409,14 @@ def check_run(pg, page, modal, start, desktop):
     start.click()
     expect(modal.locator(".flow-problem")).to_have_text("tp.link: No feature at m/z 123.4568, …")
     expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
+    # The molecule is the first row of its products, wherever the table has it.
+    modal.get_by_role("button", name="New run").click()
+    pg.evaluate("window.last = 'parent'; window.outcome = {}")
+    study(modal)
+    start.click()
+    expect(modal.get_by_text("TP (2)", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(modal.locator("tbody tr").first).to_contain_text("Signal 100")
+    pg.evaluate("window.last = ''")
     # A run the user stopped says so, also with one group.
     modal.get_by_role("button", name="New run").click()
     pg.evaluate("window.outcome = {state: 'stopped', files: []}")
