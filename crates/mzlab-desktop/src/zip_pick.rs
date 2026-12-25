@@ -160,7 +160,8 @@ impl State {
             root: root.clone(),
             cur: None,
         };
-        let r = zipread::unzip(&mut Disk(f), len, &mut sink, MAX_BYTES, true, false);
+        let name = zip.file_name().unwrap_or_default().to_string_lossy();
+        let r = zipread::unzip(&mut Disk(f), len, &name, &mut sink, MAX_BYTES, true, false);
         let (entries, plan) = match r {
             Ok(v) => v,
             Err(e) => {

@@ -246,6 +246,34 @@ fn a_lone_quadrupole_with_close_peaks_is_high_resolution() {
     }
 }
 
+/// A hybrid lists an `msInstrument` for each analyzer, and a scan names its own: the last of the list is not the instrument of the run.
+#[test]
+fn a_scan_takes_the_instrument_it_names() {
+    let text = String::from_utf8(mzxml(&run(), FLAT)).unwrap();
+    let second = "</msInstrument>\n<msInstrument msInstrumentID=\"2\"><msManufacturer category=\"msManufacturer\" value=\"Thermo Scientific\"/>\
+        <msModel category=\"msModel\" value=\"Another model\"/><msIonisation category=\"msIonisation\" value=\"ESI\"/>\
+        <msMassAnalyzer category=\"msMassAnalyzer\" value=\"radial ejection linear ion trap\"/>\
+        <msDetector category=\"msDetector\" value=\"electron multiplier\"/></msInstrument>\n";
+    let text = text.replacen("</msInstrument>\n", second, 1);
+    // the MS1 scans name the first, the MS2 scans the second
+    let text = text
+        .replace("msLevel=\"1\"", "msLevel=\"1\" msInstrumentID=\"1\"")
+        .replace("msLevel=\"2\"", "msLevel=\"2\" msInstrumentID=\"2\"");
+    let mut l = open_mzxml(text.into_bytes());
+    let header = l.mzml_header(0).unwrap().unwrap();
+    assert_eq!(header.instrument.unwrap().1, "Q Exactive");
+    let from_reader = mzlab_core::mzidx_reader::righe(&mut *l, 0).unwrap();
+    let mut written = written_mzml(&mut l);
+    let n = written.len() as u64;
+    let from_mzml = mzlab_core::scantable::read(&mut written, n).unwrap();
+    for t in [from_reader, from_mzml] {
+        assert!(t.hr1);
+        for r in &t.rows {
+            assert_eq!(r.an, if r.level == 1 { "FTMS" } else { "ITMS" });
+        }
+    }
+}
+
 /// An mzXML of a Q-Orbitrap names the quadrupole and the detector: the detector is enough.
 #[test]
 fn an_image_current_detector_is_high_resolution_whatever_the_peaks() {

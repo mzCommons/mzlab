@@ -11,6 +11,8 @@ pub struct RunHeader {
     pub ntrailer: u32,
     pub nparams: u32,
     pub nsegs: u32,
+    /// The decimals of an m/z in the scan filters, as the instrument software set them.
+    pub filter_decimals: u32,
     /// File offset to scan index array.
     pub scan_index_addr: u64,
     /// File offset to scan data stream.
@@ -58,8 +60,8 @@ impl RunHeader {
             let _unk2 = r.read_u32()?;
 
             let _own_addr_32 = r.read_u32()?; // defunct
-            let _unk3 = r.read_u32()?;
-            let _unk4 = r.read_u32()?;
+            let _tolerance_unit = r.read_u32()?;
+            let filter_decimals = r.read_u32()?;
 
             // 64-bit addresses
             let scan_index_addr = r.read_u64()?;
@@ -82,6 +84,7 @@ impl RunHeader {
                 ntrailer,
                 nparams,
                 nsegs,
+                filter_decimals,
                 scan_index_addr,
                 data_addr,
                 inst_log_addr,
@@ -105,8 +108,8 @@ impl RunHeader {
             let _unk1 = r.read_u32()?;
             let _unk2 = r.read_u32()?;
             let own_addr = r.read_u32()? as u64;
-            let _unk3 = r.read_u32()?;
-            let _unk4 = r.read_u32()?;
+            let _tolerance_unit = r.read_u32()?;
+            let filter_decimals = r.read_u32()?;
 
             // Stream addresses from SampleInfo 32-bit fields
             let scan_index_addr = sample_info.scan_index_addr_32 as u64;
@@ -120,6 +123,7 @@ impl RunHeader {
                 ntrailer,
                 nparams,
                 nsegs,
+                filter_decimals,
                 scan_index_addr,
                 data_addr,
                 inst_log_addr,

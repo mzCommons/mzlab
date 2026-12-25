@@ -70,7 +70,7 @@ impl DeviceFamily {
         }
     }
 
-    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families and the single quadrupoles (checked on an LCQ Deca XP Plus, ITQ 900, DSQ II, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 3 on the triple quadrupoles (Quantum XLS, TSQ 8000, TSQ 9000), 4 on the others (a Stellar and an Orbitrap IQ-X included).
+    /// The decimals of an m/z in a scan filter when the run header does not say them: 2 on the LCQ and LTQ families and the single quadrupoles (checked on an LCQ Deca XP Plus, ITQ 900, DSQ II, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 3 on the triple quadrupoles (Quantum XLS, TSQ 8000, TSQ 9000), 4 on the others (a Stellar and an Orbitrap IQ-X included).
     pub fn filter_decimals(self) -> usize {
         match self {
             Self::LcqIonTrap

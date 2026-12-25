@@ -9,14 +9,16 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    In **Align** you can leave out the signals that the blank also shows, and the ones that do not repeat in the QC files. The first rule needs a file with the role blank, the second one three QC files. After the run the page says how many signals are left out, and **Show them too** brings them back in the table. The CSV has only the signals that stay.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
+   **m/z tolerance** in **Find signals** is for finding the signals, aligning them and filling the gaps. A step that has its own value in Advanced keeps it.
 4. Open **Identify** to choose the libraries. Without a library the signals get no name: the page says so, before and after the run, and **Choose a library** opens this step. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.
    **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
    To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
    With accurate-mass files you can also check **Possible formulas**, **Known contaminants** and **Chlorine and bromine**, or **Select all**. The number is the largest distance in ppm from the measured mass. Contaminants and isotope patterns have a tab of their own in the results. After the run, the page of a compound lists the best five, each with its mass error and its share of the score. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
+   **Rising and falling signals** needs samples at two times or more. **Values to check** finds areas, widths and masses that look wrong. Both have their tabs in the results.
    **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit, and the page of a compound lists its suspects.
    **Regulatory lists** looks up each compound that a library names. The tab **On lists** has the ones found. **Choose…** selects the lists.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
-   Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
+   Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics. The table then says how each signal goes over time (**Course**) and what supports each product (**Evidence**).
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
 6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
