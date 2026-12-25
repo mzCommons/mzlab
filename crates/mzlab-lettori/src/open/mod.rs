@@ -30,3 +30,4 @@ mod mzxml_precursors;
 mod mzxml_scan;
 mod mzxml_window;
 pub(crate) mod np_rewrite;
+mod trace_id;

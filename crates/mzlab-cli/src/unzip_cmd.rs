@@ -101,7 +101,7 @@ pub fn unzip_run(args: Vec<String>) -> Outcome {
         cur: None,
     };
     let (entries, plan) =
-        match zipread::unzip(&mut src, len, &mut sink, max, p.flag("--force"), dry) {
+        match zipread::unzip(&mut src, len, zip, &mut sink, max, p.flag("--force"), dry) {
             Ok(v) => v,
             Err(e) => return fail(e, log),
         };

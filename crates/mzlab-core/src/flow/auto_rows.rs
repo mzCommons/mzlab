@@ -8,7 +8,13 @@ use crate::json::Value;
 use crate::samples::Sample;
 
 /// The instance of the filter in the presets.
-pub(super) const ID: &str = "flt";
+const ID: &str = "flt";
+/// The instance of `table.trend` in the presets.
+const TREND: &str = "trd";
+/// The instance of `table.plausible` in the presets.
+const VALUES: &str = "pls";
+/// The steps of every preset that a group can leave out.
+pub(super) const LEFT_OUT: [&str; 2] = [ID, TREND];
 /// The same filter on the table of the products (`also_products`).
 const PRODUCTS: &str = "tpv";
 /// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
@@ -65,10 +71,52 @@ pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -
     }
 }
 
+/// Is there a series with two times (a time zero counts as one)? Without it `table.trend` has nothing to follow.
+fn two_times(list: &[Sample]) -> bool {
+    let timed = |s: &&Sample| s.role() == "sample" && s.time_min.is_some();
+    list.iter().filter(timed).any(|a| {
+        list.iter().any(|b| match b.role() {
+            "t0" => b.group.is_empty() || b.group == a.group,
+            _ => timed(&b) && b.group == a.group && b.time_min != a.time_min,
+        })
+    })
+}
+
+/// With a molecule the trend and the check of the values read the table of `tp.link`, which numbers its rows again and adds some: it is the table the page shows.
+fn read_products(plan: &mut Plan) {
+    if !plan.steps.iter().any(|s| s.id == "tpl") {
+        return;
+    }
+    let (moved, mut kept): (Vec<_>, Vec<_>) = std::mem::take(&mut plan.steps)
+        .into_iter()
+        .partition(|s| [TREND, VALUES].contains(&s.id.as_str()));
+    kept.extend(moved.into_iter().map(|mut s| {
+        for (_, r) in s.ins.iter_mut().filter(|(p, _)| p == "table") {
+            *r = vec![Ref::Out {
+                instance: "tpl".into(),
+                port: "tp".into(),
+            }];
+        }
+        s
+    }));
+    plan.steps = kept;
+}
+
+/// Takes out of the plan the trend of a group without two times, and says so: the step would stop and leave the group partial.
+fn settle_trend(plan: &mut Plan, list: &[Sample]) -> Option<String> {
+    let at = plan.steps.iter().position(|s| s.id == TREND)?;
+    (!two_times(list)).then(|| {
+        plan.steps.remove(at);
+        "the trend is left out: it needs samples of this group at two times or more".to_string()
+    })
+}
+
 /// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why. The rules left also go to the table of the products.
 pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
+    let mut notes = Vec::from_iter(settle_trend(plan, list));
+    read_products(plan);
     let Some(at) = plan.steps.iter().position(|s| s.id == ID) else {
-        return Vec::new();
+        return notes;
     };
     let count = |kind: &str| list.iter().filter(|s| s.kind == kind).count();
     let params = &mut plan.steps[at].params;
@@ -78,7 +126,6 @@ pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
             .find(|(k, _)| k == name)
             .and_then(|(_, v)| v.f64())
     };
-    let mut notes = Vec::new();
     if number(params, "blank_ratio").is_some() && count("blank") == 0 {
         notes.push("the blank rule is left out: no file of this group is a blank".to_string());
         params.retain(|(k, _)| !k.starts_with("blank_"));

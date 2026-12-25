@@ -325,9 +325,15 @@ async function resolveSurvey(/** @type {any} */ c, /** @type {any} */ sp, /** @t
   const live = () => S.sess === session && E.files[k] === f && !f.gone && E.panels.includes(c) && E.panels.includes(sp) &&
     sp.link === c.id && sp.k === k && sp.level === 1 && !sp.filt && !sp.all && !c.sel;
   const current = () => live() && c.cur === h.rt && sp.r0 === initial[0] && sp.r1 === initial[1] && sp.si === initial[2];
-  const hit = await indexedScan(h.survey, f, 1).catch(() => null);
+  const [hit, near] = await Promise.all([h.survey ? indexedScan(h.survey, f, 1).catch(() => null) : null, nearScan(k, h.survey?.rt ?? h.rt)]);
   delete sp._keep;
-  if (!hit || !current()) { draw(sp); return; }
+  if (!current()) { draw(sp); return; }
+  // a reader's early trace holds the lock mass too: its apex is no scan of the sample, so an untouched view takes the apex of the indexed chart
+  if (near && !h.moved && Math.abs(near.rt - (h.survey?.rt ?? h.rt)) > NEAR) { await apexSpectrum(c, sp); return; }
+  if (!hit) {
+    if (near) { Object.assign(sp, { r0: near.rt - NEAR, r1: near.rt + NEAR }); c.cur = near.rt; ctl(sp); draw(c); uiSave(); }      // one exact scan, as a click takes it
+    draw(sp); return;
+  }
   Object.assign(sp, { si: hit.si, r0: hit.rt - 1e-4, r1: hit.rt + 1e-4 });
   c.cur = hit.rt;
   ctl(sp); draw(c); draw(sp); uiSave();
@@ -351,7 +357,7 @@ function spectrumAt(/** @type {any} */ c, /** @type {any} */ sp, /** @type {File
   c.cur = rt; Object.assign(sp, { k: f.k, level: f.lv, r0: rt - dt / 2, r1: rt + dt / 2, zoom: h.zoom });
   c.sel = h.sel; if (h.sel) Object.assign(sp, { r0: h.sel[0], r1: h.sel[1], averageWindow: [...h.sel] });      // a range dragged while the file was indexed: its average, as in an open file
   ctl(sp); draw(c); uiSave();
-  if (!h.sel && h.survey && sp.level === 1 && E.files?.[f.k] === f) resolveSurvey(c, sp, product, f, h).catch(() => { /* An unavailable product stays with the indexed DDA selection. */ }).finally(free);
+  if (!h.sel && sp.level === 1 && E.files?.[f.k] === f) resolveSurvey(c, sp, product, f, h).catch(() => { /* An unavailable product stays with the indexed DDA selection. */ }).finally(free);
   else { free(); draw(sp); }
   return true;
 }

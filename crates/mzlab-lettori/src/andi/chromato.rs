@@ -51,6 +51,7 @@ pub(super) fn entries(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits) -> Vec<
         id: id(cdf, data, limits),
         tipo: ChromKind::Analog,
         unita: units(cdf, data, limits),
+        terms: Default::default(),
     }]
 }
 

@@ -156,11 +156,12 @@
   }
 
   /** The forms of the plan in their panels. The first group that has a step shows it; an edit goes to every group.
-   * @param {any} F @param {any[]} steps the registry @param {any} view @param {any[]} plans @param {Map<string, string>} sets @param {() => void} changed */
-  function forms(F, steps, view, plans, sets, changed) {
+   * @param {any} F @param {any[]} steps the registry @param {any} view @param {any[]} plans @param {Map<string, string>} sets @param {() => void} changed
+   * @param {any} tolerance the field that asks for the m/z tolerance of every step (flow-button-tolerance.js) */
+  function forms(F, steps, view, plans, sets, changed, tolerance) {
     // a field taken away with text in it gives no `change` in Firefox and Safari, and the text is lost: the new forms wait until the field is left
     view.late = null;
-    if (view.box.contains(document.activeElement) && document.activeElement?.matches("[data-typed]")) { view.late = () => forms(F, steps, view, plans, sets, changed); return; }
+    if (view.box.contains(document.activeElement) && document.activeElement?.matches("[data-typed]")) { view.late = () => forms(F, steps, view, plans, sets, changed, tolerance); return; }
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
@@ -185,6 +186,7 @@
         if (!note.textContent) changed();
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
+        hides: (/** @type {string} */ name) => tolerance.hides(inst.id + "." + name),
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
       }, F.inDa(plan, byId)), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
@@ -206,10 +208,12 @@
     if (at >= 0) controls()[at]?.focus();
   }
 
+  /** What Identify looks for when asked: the step of the plan and its word on the card. */
+  const CARD = [["formula.ms1@", "flow.formulas.card"], ["table.background@", "flow.traits.card.background"], ["table.halogen@", "flow.traits.card.halogen"], ["table.trend@", "flow.course.card.trend"], ["table.plausible@", "flow.course.card.odd"], ["screen.suspects@", "flow.suspects.card"]];
   /** The cards before the run.
    * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule
-   * @param {Set<string>} own the groups that run the plan of the canvas */
-  function plan(view, preview, plans, sets, libraries, molecule, own) {
+   * @param {Set<string>} own the groups that run the plan of the canvas @param {any} tolerance as in `forms` */
+  function plan(view, preview, plans, sets, libraries, molecule, own, tolerance) {
     // a file with both polarities is in two groups
     const files = [...new Map(preview.doc.groups.flatMap((/** @type {any} */ g) => g.files).map((/** @type {any} */ f) => [f.file, f])).values()], roles = new Map();
     for (const f of files) roles.set(f.role, (roles.get(f.role) || 0) + 1);
@@ -222,11 +226,11 @@
     }
     for (const id of ["find", "align"]) {
       const mine = all.filter(s => stage(s.step) === id), ids = new Set(mine.map(s => s.id));
-      const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0])).length;
+      const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0]) && !tolerance.repeats(k)).length;
       view.say(id, !mine.length ? I18N.t(absent(id, all)[0]) : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
-      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("table.background@")) && I18N.t("flow.traits.card.background"), all.some(s => s.step.startsWith("table.halogen@")) && I18N.t("flow.traits.card.halogen"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card"), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
+      [molecule, ...CARD.map(([step, word]) => all.some(s => s.step.startsWith(step)) && I18N.t(word)), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.export.now"));
   }
 

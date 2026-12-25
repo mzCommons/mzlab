@@ -57,12 +57,20 @@ fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
 
 /// The app with the two files open, both with another name on disk than in the page (a sample of a `.wiff`, one of two files with one name), and the request of the page for them.
 fn opened(root: &Path) -> (State, Value) {
+    let (st, mut list) = held(root, &FILES);
+    list[1]["role"] = json!("blank");
+    let q = json!({ "files": list, "preset": "auto", "sets": ["det.min_height=20000"], "libraries": [], "unreadable": [], "tp": null });
+    (st, q)
+}
+
+/// The app that holds these example files, and their facts.
+fn held(root: &Path, files: &[(&str, &str)]) -> (State, Value) {
     let st = State::new();
     st.set_data_folder(root.join("app"));
     st.set_flow_folder(root.join("flow"));
     let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
     let mut list = Vec::new();
-    for (name, src) in FILES {
+    for (name, src) in files {
         std::fs::copy(ex.join(src), root.join(name)).unwrap();
         let disk = root.join("disk").join(src);
         std::fs::create_dir_all(disk.parent().unwrap()).unwrap();
@@ -72,9 +80,7 @@ fn opened(root: &Path) -> (State, Value) {
             .unwrap();
         list.push(facts(root, name));
     }
-    list[1]["role"] = json!("blank");
-    let q = json!({ "files": list, "preset": "auto", "sets": ["det.min_height=20000"], "libraries": [], "unreadable": [], "tp": null });
-    (st, q)
+    (st, json!(list))
 }
 
 /// The signals the page draws during the run are those of `mzlab-cli flow signals`; a file the run does not know has none.
@@ -157,6 +163,44 @@ fn the_batch_of_the_page_is_the_one_of_the_command() {
     let prov: Value = serde_json::from_slice(&prov).unwrap();
     let steps = prov["activity"].as_object().unwrap();
     assert!(!steps.is_empty() && steps.values().all(|a| a["cached"] == true));
+}
+
+/// A molecule with its roles and times confirmed, and the two switches of the result table: the class of each signal over time, the evidence of each link, the trend and the values to check.
+#[test]
+fn the_course_of_the_products_is_the_one_of_the_command() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let files = [
+        ("a_0min.mzML", "HRMS-0min.mzML"),
+        ("a_10min.mzML", "HRMS-10min.mzML"),
+    ];
+    let (st, list) = held(root, &files);
+    let (molecule, sets) = ("C13H24N4O3S", ["trd.min_fold=2", "pls.width_max=30"]);
+    let tp =
+        json!({ "query": molecule, "candidates": [], "adduct": "", "max": 0, "confirmed": true });
+    let q = json!({ "files": list, "preset": "auto", "sets": sets, "libraries": [], "unreadable": [], "tp": tp });
+    call(&st, "start", &q);
+    let at = |n: &str| root.join(n).display().to_string();
+    let (a, b, out) = (at(files[0].0), at(files[1].0), at("cli"));
+    let mut args = vec!["flow", "batch", &a, &b, "--tp", molecule, "--tp-confirmed"];
+    args.extend(sets.iter().flat_map(|v| ["--set", v]));
+    args.extend(["--out", &out]);
+    cli(&args);
+    let (app, want) = (tree(&root.join("flow/batch")), tree(&root.join("cli")));
+    for (id, schema) in [
+        ("tpo", "kinetic-class/1"),
+        ("tpe", "pillars/1"),
+        ("trd", "trend/1"),
+        ("pls", "plausible/1"),
+    ] {
+        let name = format!("g1/run/{id}.json");
+        assert!(
+            want[&name].starts_with(format!("{{\"schema\":\"{schema}\"").as_bytes()),
+            "{name}"
+        );
+        assert!(app[&name] == want[&name], "{name} differs");
+    }
 }
 
 #[test]

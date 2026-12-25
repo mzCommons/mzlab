@@ -46,6 +46,24 @@
       find: (/** @type {any[]} */ ...query) => JSON.parse(mod.table_find_mass(read, data.length, ...query)),
     };
   }
+  /** @param {Uint8Array} data */
+  const base64 = data => { let t = ""; for (let i = 0; i < data.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(data.subarray(i, i + 0x8000))); return btoa(t); };
+  /** Why an ion the table does not show is missing (`why-missing/1`): the engine reads what the run kept, the documents of the run inside the request, the index and the detections of each
+   * file by itself. A file the run did not keep is sent as missing and the answer says so. @param {any} F @param {any} group @param {string} run the folder of the run @param {string[]} files
+   * @param {Uint8Array} data the table @param {string} samples @param {any} query {mz, ppm, rt} */
+  async function why(F, group, run, files, data, samples, query) {
+    const pool = G.MZLAB_DESKTOP ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? F.runners.web.kit.getPool() : null;
+    if (!pool) return null;
+    const bytes = (/** @type {string} */ name) => run ? F.batch.read(run + "/" + name).then((/** @type {Uint8Array} */ b) => b, () => null) : null;
+    const text = async (/** @type {string} */ name) => { const kept = group?.files?.find((/** @type {any} */ f) => f.name === name)?.text; if (kept != null) return kept; const b = await bytes(name); return b ? new TextDecoder().decode(b) : null; };
+    const stems = files.map(f => f.replace(/\.[^.]+$/, ""));
+    const estimates = await Promise.all(stems.map(n => text("est-" + n + ".json")));
+    const dets = await Promise.all(stems.map(async n => { const b = await bytes("det-" + n + ".mzfeatf"); return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
+    const paths = await Promise.all(stems.map(n => F.indexPaths([n]).then((/** @type {string[]} */ p) => p[0], () => "")));
+    const request = JSON.stringify({ ...query, estimates, filter: await text("flt.json"), hypotheses: await text("tpg.json"), parent: await text("parent.json") });
+    const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
+    return JSON.parse(G.MZLAB_DESKTOP ? await pool.rowWhy({ table: data, samples, sha, request, paths, dets }) : await pool.ident("feat", "flow_why", { table: data, samples, request, paths, dets }));
+  }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies: the regulatory step writes the same rows again, with their lists.
   /** @param {any[]} files */
   function annotation(files) {
@@ -161,10 +179,17 @@
         hits.clear();
         for (const row of result.rows) hits.set(String(row.id), row.ions);
         const rows = doc.rows.filter((/** @type {any} */ r) => hits.has(String(r.id)));
-        if (rows.length !== hits.size) throw Error();
+        const said = result.why?.message;
+        if (rows.length !== hits.size && !said) throw Error();
         note.textContent = result.status !== "complete" ? I18N.t("flow.mass.unavailable") :
-          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : I18N.t("flow.mass.none");
+          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : said || I18N.t("flow.mass.none");
         draw(rows);
+        // the sentence names a row of the table: one click shows it
+        const at = doc.rows.find((/** @type {any} */ r) => result.why?.row != null && r.id === result.why.row);
+        if (!rows.length && at) note.append(" ", button(I18N.t("flow.why.row", { id: at.id }), () => { hits.set(String(at.id), []); draw([at]); }));
+        // the sentence names the setting that decided: Advanced opens the plan, where the step is
+        const set = result.why?.setting;
+        if (!rows.length && set) note.append(" ", button(I18N.t("flow.why.setting", { name: set.step + "." + set.param }), () => /** @type {HTMLElement | null} */ (document.getElementById("flow-advanced"))?.click()));
       } catch (_) {
         if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
       }
@@ -246,6 +271,7 @@
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
+    const course = U.course.columns(doc.rows, about.course);
     // a column that would be empty, or repeat the names, is left out
     const levels = doc.rows.some(levelOf), statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
@@ -255,7 +281,7 @@
     /** @param {any[]} rows */
     function draw(rows) {
       const grid = document.createElement("table"), head = grid.createTHead().insertRow();
-      for (const h of heads(levels, trend?.head)) {
+      for (const h of [...heads(levels, trend?.head), ...course.map(c => c.head)]) {
         h.scope = "col";
         head.append(h);
       }
@@ -278,10 +304,11 @@
           if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
           if (about.lists(r).length) name.append(U.lists.line(about.lists(r)));
           if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
-          name.append(U.traits.line(about.traits(r)) || "");
+          name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
+          tr.append(...course.map(c => c.cell(r)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -306,7 +333,7 @@
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     for (const [word, of] of [["flow.both.tab", about.others], ["flow.lists.tab", about.lists], ["flow.suspects.tab", about.suspects]]) if (doc.rows.some((/** @type {any} */ r) => of(r).length)) tab(I18N.t(word), r => of(r).length > 0);
-    for (const [word, has] of U.traits.TABS) if (doc.rows.some((/** @type {any} */ r) => has(about.traits(r)))) tab(word, r => has(about.traits(r)));
+    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -349,13 +376,20 @@
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
-    const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
+    const find = async (/** @type {any[]} */ ...query) => {
+      if (group?.attrib && !group.table) return { status: "members_unavailable", rows: [] };
+      const found = await (await engine(F, await bytes(), samples)).find(...query);
+      // nothing is shown for the search: say at which step the signal stops
+      const shown = found.rows.some((/** @type {any} */ h) => doc.rows.some((/** @type {any} */ r) => String(r.id) === String(h.id) && (all || !kept || kept.has(r.id))));
+      if (!shown && found.status === "complete") found.why = await why(F, group, g.run, files, await bytes(), samples, { mz: query[0], ppm: query[1], ...(query[2] == null ? {} : { rt: query[2] }) }).catch(() => null);
+      return found;
+    };
     const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
     const schemeId = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.scheme@"))?.id, scheme = schemeId && (group?.files || []).find((/** @type {any} */ f) => f.name === schemeId + ".svg")?.text;
-    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;

@@ -21,6 +21,7 @@ fn trace(id: &str, tipo: ChromKind) -> ChromatogramEntry {
         id: id.into(),
         tipo,
         unita: String::new(),
+        terms: Default::default(),
     }
 }
 

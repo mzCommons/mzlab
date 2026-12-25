@@ -95,6 +95,7 @@ impl WiffReader {
                     id: "BPC".into(),
                     tipo: ChromKind::Bpc,
                     unita: "number of detector counts".into(),
+                    terms: Default::default(),
                 },
             );
         }

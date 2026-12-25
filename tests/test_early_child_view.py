@@ -55,6 +55,7 @@ const FILEMEM = {forget: nop}, FRAME = {next: f => f()}, pnlGap = () => 6, hostW
 const syncWork = nop, fitWidth = nop, relayout = nop, fitHost = nop, apply = nop, ctl = nop, uiSave = nop, stackAfter = nop;
 const draw = p => { drawn.push(p.id); }, tabFiles = t => E.files.filter(f => f.kind === t);
 window.ticSpecHeights = trio => trio ? [100, 110] : [120, 140];
+let near = null; const apexes = [], nearScan = async () => near, apexSpectrum = async (_, s) => { apexes.push(s.id); };      // nearScan: null as for a low-resolution file
 let ids = 0;
 const addPanel = (type, o) => { const p = {id: ++ids, type, el: el(), _ac: new AbortController(), ...o}; E.panels.push(p); return p; };
 const closePanel = p => { closed.push(p.id); E.panels = E.panels.filter(q => q !== p); };
@@ -227,4 +228,10 @@ for (const change of [()=>c.cur=2,()=>s.si=5,()=>s.r1=4,()=>E.files=[{...f}],()=
 }
 parent=89; [c,s,p]=trio(); reply=hit; p.sid=5;      // the MS2 chosen by hand while the scans are looked for stays
 const byHand=resolveSurvey(c,s,p,f,hand); p.sid=73; await byHand; assert.deepEqual(selected,[90]);
+// a reader that names no survey scan: the exact scan of the time shown, not a window around it
+const bare={rt:1.001}; near={rt:1.00104}; [c,s,p]=trio(); await resolveSurvey(c,s,p,f,bare);
+assert.deepEqual([s.r0,s.r1,c.cur],[near.rt-NEAR,near.rt+NEAR,near.rt]); assert.deepEqual(apexes,[]);
+// the early apex was a scan of the lock mass, which the sample does not have: the apex of the chart, unless the user chose the time
+near={rt:4}; [c,s,p]=trio(); await resolveSurvey(c,s,p,f,bare); assert.deepEqual(apexes,[2]); assert.equal(s.r0,0);
+[c,s,p]=trio(); await resolveSurvey(c,s,p,f,{...bare,moved:true}); assert.deepEqual(apexes,[2]); assert.equal(c.cur,4);
 """)

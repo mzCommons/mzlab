@@ -533,7 +533,7 @@ window.MAPPA = (() => {
     const held = !!(e && e.shiftKey && !e.buttons && mirOn(p) && !s.lock);
     if (!held) s.sl = null;
     if (px < M.l || px > a.W - M.r || py < M.t || py > a.H - M.b) { s.hov = null; }
-    else { s.hov = held ? shiftSight(p, s, px, py) : xy2pt(p, px, py); s.kp = null; }
+    else { s.hov = held ? shiftSight(p, s, px, py) : xy2pt(p, px, py); s.kp = null; s.moves = (s.moves || 0) + 1; }
     s.lpx = [px, py];
     if (mirOn(p)) { p.tip.hidden = true; p.vl.hidden = true; }
     if (!s.lock) frame(p); else readout(p);
@@ -614,8 +614,9 @@ window.MAPPA = (() => {
     if (k === "Delete" && s.psel != null) { done(); delPoint(p, s.psel); return; }
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
     done();
-    const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1;
-    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
+    const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1, moves = s.moves;
+    // an arrow may wait for the XIC or the spectrum: if the pointer has moved the free sight meanwhile, or the file has changed, its answer is too late
+    const set = (/** @type {Record<string, any>} */ q) => { if ((!s.lock && s.moves !== moves) || !p._a || p._a.f !== a.f) return; if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
     // the locked axis keeps the other one still
     if (ASSE.fix === "x" ? k === "ArrowUp" || k === "ArrowDown" : ASSE.fix === "y" && (k === "ArrowLeft" || k === "ArrowRight")) return;
     if (k === "ArrowUp" || k === "ArrowDown") {
@@ -904,6 +905,8 @@ window.MAPPA = (() => {
     const s = st(p), k = "g" + key, prev = s[k] || 0; if (px === prev || isMax(p)) return;
     s[k] = px; p.h = Math.max(200, p.h + px - prev); apply(p); if (typeof relayout === "function") relayout(); fitHost(); uiSave();
   }
+  /** The height the sight and the blocks under the map add now. They add it again when they are shown, so a saved or reopened panel is without it (panelRec). */
+  const extra = (/** @type {Pannello} */ p) => { const s = p._mz || {}; return (s.grown ? BOTTOM + 80 : 0) + (s.gtab || 0) + (s.gex || 0) + (s.gft || 0); };
   // ---- sheet of the gestures (one key per row: action|mouse|trackpad|touch|keyboard)
   /** @type {Record<string, string[]>} */ const HELP = { "2d": ["zoom", "zoomax", "box", "pan", "reset", "undo", "sight", "lock", "menu", "extract", "interval", "mark", "axis", "full"], "3d": ["rot", "pan", "zoom", "reset", "views", "pick", "menu", "cur", "axis"] };
   function help(/** @type {string} */ kind) {
@@ -1010,7 +1013,7 @@ window.MAPPA = (() => {
     }
   }
 
-  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, cellAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
+  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, cellAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, extra, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
 })();
 if (window.BARRA && BARRA.late) BARRA.late();
 
