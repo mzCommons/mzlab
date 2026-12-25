@@ -73,7 +73,9 @@ impl<R: ReadAt> Routes<R> {
         if self.idx.trace_section(level, self.pol).is_none() {
             return Ok(None);
         }
-        Ok(Some(high_resolution(self.level_analyzer(level)?.as_deref())))
+        Ok(Some(high_resolution(
+            self.level_analyzer(level)?.as_deref(),
+        )))
     }
 
     /// The half window of the MS1 trace of `m` for the products of `ask`: the MS1 scans of a hybrid may be of another analyzer than its MS2 ones.
