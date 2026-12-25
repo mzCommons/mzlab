@@ -413,12 +413,38 @@ fn the_manual_integrations_and_the_transitions_tables_are_read_as_they_are() {
     assert!(log_has(&doc, "excluded", "excluded_by_user", "edge"));
 }
 
+/// A dilution series named in ppb and ppm: the unit most standards have, each conversion in the log; a QC in a third unit has its accuracy.
+#[test]
+fn standards_in_several_mass_units_make_one_line() {
+    let r = "sample,name,area\ns1,A,50\ns2,A,100\ns3,A,500\nq,A,200\nu,A,300\n";
+    let head = "sample;level;concentration;unit;role\n";
+    let rest = "s2;;1;ppm;standard\ns3;;5;ppm;standard\n";
+    let mixed = format!("{head}s1;;500;ppb;standard\n{rest}q;;2000;\u{b5}g/L;qc\n");
+    let plain = format!("{head}s1;;0.5;ppm;standard\n{rest}q;;2;ppm;qc\n");
+    let ((doc, csv, warn), (one, want, _)) = (run(&[], r, &mixed), run(&[], r, &plain));
+    assert_eq!(csv, want);
+    assert_eq!(doc.get("curves"), one.get("curves"));
+    assert!(log_has(
+        &doc,
+        "applied",
+        "unit_converted",
+        "500 ppb -> 0.5 ppm"
+    ));
+    let q: Vec<&str> = line(&csv, "A,q,").split(',').collect();
+    close(q[9].parse().unwrap(), 100.0);
+    // the QC is still told: its amount is not in the unit it was written in
+    assert!(
+        warn.contains(&"warn.flow.curve.unit".to_string()),
+        "{warn:?}"
+    );
+}
+
 #[test]
 fn rows_without_a_sample_an_snr_not_above_zero_and_a_qc_in_another_unit_are_logged() {
     let (r, s) = exact();
     // a row without a sample; the S/N of the lowest standard is 0, so the S/N limits come from the next level (S/N 12 at 2 ng/mL)
     let r = r.replace("s1,A,150,10,6\n", "s1,A,150,10,0\n") + ",A,1,,\n";
-    let s = s + "q1;QC;10;ug/L;qc\n";
+    let s = s + "q1;QC;10;nM;qc\n";
     let r = r + "q1,A,600,,\n";
     let (doc, csv, warn) = run(&[], &r, &s);
     assert!(log_has(&doc, "skipped", "no_sample", "line 10"), "{doc:?}");
@@ -433,7 +459,7 @@ fn rows_without_a_sample_an_snr_not_above_zero_and_a_qc_in_another_unit_are_logg
         &doc,
         "reported_in_curve_unit",
         "unit_differs",
-        "ug/L -> ng/mL"
+        "nM -> ng/mL"
     ));
     let q1: Vec<&str> = line(&csv, "A,q1,").split(',').collect();
     close(q1[7].parse().unwrap(), 10.0);
@@ -480,7 +506,7 @@ fn files_and_parameters_that_cannot_be_read_fail() {
         "err.flow.curve.row"
     );
     assert_eq!(
-        fails(&[], &r, &s.replace("s2;L2;2;ng/mL", "s2;L2;2;mg/L")),
+        fails(&[], &r, &s.replace("s2;L2;2;ng/mL", "s2;L2;2;nM")),
         "err.flow.curve.unit"
     );
     assert_eq!(
