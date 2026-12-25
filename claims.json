@@ -126,6 +126,7 @@
   },
   "TABLE-SERIES-MIX": {
     "branch": "claude/table-series-mix",
+    "checkout": "d17ca1cb136241faa3d83527dfa88f27",
     "created": 1798166466,
     "expires": 1798195266,
     "lease": 28800,
