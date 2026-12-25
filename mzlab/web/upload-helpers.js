@@ -23,6 +23,9 @@ async function givenRows(/** @type {FileCarica[]} */ files){const known=new Map(
     if(!like.length)continue;known.set(f,null);
     for(const g of like.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>a.name.length-b.name.length))try{if(JSON.parse((await rb.rpc({op:"lr_same",name:g.name,blob:f})).info).same){known.set(f,g.name);break}}catch(_){known.delete(f);break}}      // no index to compare with: name and size decide, as for any other file
   return known}
+/** The list of files in the answer of an upload, with the rows it does not know yet: two uploads that end together can be answered in the other order (seen in Firefox), and the older list
+ * would take the file loaded last out of the table before it opened. */
+const withLoaded=(/** @type {FileRiga[]} */ list)=>{const has=new Set(list.map(f=>f.name));return [...list,...ST.files.filter((/** @type {FileRiga} */ f)=>!has.has(f.name)&&(OPENNOW.coming(f.name)||CONVROWS.find(f.name)?.state==="done"))]};
 function dropDups(/** @type {FileCarica[]} */ files,/** @type {Map<FileCarica, string | null>} */ known=new Map()){
   // a file of the table that is not open (removed, set aside) is not a duplicate: picking it again ticks it, as its box in the table would; one still on its way in (queued or opening) is a duplicate
   const row=(/** @type {FileCarica} */ f)=>{const k=known.get(f);return k===null?undefined:ST.files.find((/** @type {FileRiga} */ g)=>g.name===(k||plainName(f.name))&&g.size===f.size)},again=files.filter(f=>{const g=row(f);return !INFLIGHT.has(fkey(f))&&g&&!readInPart(g.name)&&g.kind in GORD&&!OPENNOW.isOpen(g.name)&&!OPENNOW.coming(g.name)});

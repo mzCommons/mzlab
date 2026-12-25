@@ -368,15 +368,17 @@ const BANCO = (() => {
     if (rt == null) return null;
     return J(`api/nearest_scan?k=${f.k}&rt=${rt}&level=${cLevel(p)}${p.filt ? "&filter=" + encodeURIComponent(p.filt) : ""}`).catch(() => null);
   }
+  // a tab body is drawn by its last request only, counted per container: the side panel, which redraws while files open, never stops the view Flow shows (Explore)
+  const TURN = new WeakMap(), turn = b => { const n = (TURN.get(b) || 0) + 1; TURN.set(b, n); return n; }, live = (b, tok) => TURN.get(b) === tok;
   async function tHdr(b, p, tok) {
     const n = await cScan(p);
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     if (!n) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.h.click")}</div>`);
     const h = await J(`api/scaninfo?k=${cFile(p).k}&sid=${n.sid}`).catch(e => ({ error: e.message }));
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     if (h.error) return void (b.innerHTML = `<span class="fail">${esc(h.error)}</span>`);
     await loadScript("m:banco-file.js");
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     b.innerHTML = BFIL.headHtml(h);
   }
   function goScan(p, sid, rt, k) {
@@ -390,10 +392,10 @@ const BANCO = (() => {
   async function tLst(b, p, tok) {
     const f = cFile(p); if (!f) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.pickCell")}</div>`);
     const t = await J(`api/scanlist?k=${f.k}&level=${cLevel(p)}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`).catch(e => ({ error: e.message }));
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     if (t.error) return void (b.innerHTML = `<span class="fail">${esc(t.error)}</span>`);
     await loadScript("m:banco-scans.js");
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     const ttl = p.stand ? null : Q("#sb-title");
     if (ttl) {
       ttl.querySelectorAll(".sb-n,.sr-only").forEach(x => x.remove());
@@ -401,17 +403,17 @@ const BANCO = (() => {
     }
     const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k), f.no_times ? t.sid.indexOf(/** @type {any} */ (window).BENCH_SCANS.shown(p)) : -1);
     const warn = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.nameWarning(f), () => "");
-    if (warn && tok === ist.tok && list.isConnected) b.insertAdjacentHTML("afterbegin", warn);
+    if (warn && live(b, tok) && list.isConnected) b.insertAdjacentHTML("afterbegin", warn);
   }
   async function tFil(b, p, tok) {
     const f = cFile(p); if (!f) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.pickCell")}</div>`);
     const j = await J(`api/fileinfo?k=${f.k}`).catch(e => ({ error: e.message }));
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     if (j.error) return void (b.innerHTML = `<span class="fail">${esc(j.error)}</span>`);
     await Promise.all([loadScript("m:banco-file.js"), loadScript("m:metodo-origine.js")]);
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     const mo = await J(`api/metodo?k=${f.k}`).then(r => ((r || {}).method || {}).origin || null, () => null);       // the original location lives in method/1
-    if (tok !== ist.tok) return;
+    if (!live(b, tok)) return;
     b.innerHTML = BFIL.fileHtml(j, mo);
   }
   // the spectra already drawn by the cell: m/z of its highest peak, for the launchers
@@ -420,24 +422,24 @@ const BANCO = (() => {
   // what the composition panel was built from: a click that leaves it unchanged must not rebuild the panel (the typed mass and the results stay)
   const cmpKey = p => { const sp = specOf(p), d = sp && sp._a && sp._a.data && sp._a.data[0] && sp._a.data[0].d; return `${sp && sp.id}|${topMz(sp)}|${d ? d.mz.length : 0}|${(cFile(p) || {}).polarity}`; };
   async function tCmp(b, p, tok) {
-    await Promise.all([loadScript("m:elementare-pannello.js"), loadScript("composizione.js"), window.ELEM ? ELEM.data() : 0]); if (tok !== ist.tok) return;      // the panel code is read on its first opening (startup weight)
+    await Promise.all([loadScript("m:elementare-pannello.js"), loadScript("composizione.js"), window.ELEM ? ELEM.data() : 0]); if (!live(b, tok)) return;      // the panel code is read on its first opening (startup weight)
     const g = window.ELEM && ELEM.takeCtx(), sp0 = specOf(p), sp = (g && g.sp) || sp0, d = sp && sp._a && sp._a.data && sp._a.data[0] && sp._a.data[0].d;
     b._cmpKey = g ? null : cmpKey(p);
     ELEMP.panel(b, { mz: g ? g.mz : topMz(sp0), spec: (g && g.spec) || d, polarity: g ? g.polarity : (cFile(p) || {}).polarity, sp });
   }
   // the one form of the isotope pattern (iso-form.js), the same the right-click menu opens as a small window
-  const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (tok === ist.tok) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
+  const tIso = async (b, p, tok) => { await loadScript("iso-form.js"); if (live(b, tok)) ISOFORM.render(b, specOf(p) || null, undefined, "hri-"); };
   // TODO mzFlow: identificazione su feature table — the «identify all the MS2 of the file» button left this tab (LIB.identifyAll stays for the Flow work)
   // on the TIC or the Full Scan of a DDA file the search takes the MS2 spectrum open below them
-  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), own = s1 && s1.level === 2 && s1._a?.data?.[0]?.d, sp = (!own && s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => tok !== ist.tok); };
+  const tIdn = async (b, p, tok) => { await loadScript("m:ident-pannello.js"); const s1 = specOf(p), own = s1 && s1.level === 2 && s1._a?.data?.[0]?.d, sp = (!own && s1 && s1.duo != null && E.panels.find(q => q.id === s1.duo)) || s1; return IDP.render(b, sp || null, () => !live(b, tok)); };
   // the tabs «File and instrument», «Scans» and «Precursor tree» of the bar for file k in a container of the caller (Flow's Explore): the same functions on a stand-in cell that moves no panel
   const FILE_TABS = { fil: tFil, lst: tLst, alb: (b, p, tok) => INF.render(b, p, tok) };
   async function fileView(host, k, tab) {
-    const p = { type: "spec", k, level: 1, stand: true }, tok = ist.tok = (ist.tok || 0) + 1;
+    const p = { type: "spec", k, level: 1, stand: true }, tok = turn(host);
     host.classList.add("hri-body"); host.innerHTML = `<div class="muted">…</div>`;
-    try { await FILE_TABS[tab](host, p, tok); } catch (e) { if (tok === ist.tok) host.innerHTML = `<span class="fail">${esc(/** @type {any} */ (e).message)}</span>`; }
+    try { await FILE_TABS[tab](host, p, tok); } catch (e) { if (live(host, tok)) host.innerHTML = `<span class="fail">${esc(/** @type {any} */ (e).message)}</span>`; }
   }
-  const BODY = { hdr: tHdr, lst: tLst, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (tok !== ist.tok) return; return INFG.render(b, p, tok); } };
+  const BODY = { hdr: tHdr, lst: tLst, cmp: tCmp, iso: tIso, idn: tIdn, disp: (b, p) => DISP.panel(b, p), alb: (b, p, tok) => INF.render(b, p, tok), gra: async (b, p, tok) => { await loadScript("m:infusione-grafo.js"); if (!live(b, tok)) return; return INFG.render(b, p, tok); } };
   let infoRaf = 0;
   function renderInfo() {
     const card = Q("#hrinfo"); if (!card || card.hidden) return;
@@ -447,8 +449,8 @@ const BANCO = (() => {
       Q("#hri-ttl").textContent = (I9.find(x => x[0] === ist.tab) || [])[1] + (p ? "" : "");
       if (!p) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.noCellText")}</div>`);
       if (ist.tab === "cmp" && b._cmpKey && b._cmpKey === cmpKey(p) && b.querySelector(".cx") && !(window.ELEM && ELEM.hasCtx())) return;
-      const tok = ist.tok = (ist.tok || 0) + 1; if (ist.tab !== "alb") b.innerHTML = `<div class="muted">…</div>`;       // the tree tab keeps its controls and rows while it refreshes (infusione-albero.js)
-      Promise.resolve(BODY[ist.tab](b, p, tok)).catch(e => { if (tok === ist.tok) b.innerHTML = `<span class="fail">${esc(e.message)}</span>`; });
+      const tok = turn(b); if (ist.tab !== "alb") b.innerHTML = `<div class="muted">…</div>`;       // the tree tab keeps its controls and rows while it refreshes (infusione-albero.js)
+      Promise.resolve(BODY[ist.tab](b, p, tok)).catch(e => { if (live(b, tok)) b.innerHTML = `<span class="fail">${esc(e.message)}</span>`; });
     });
   }
   function setInfoTab(t) {
@@ -530,6 +532,6 @@ const BANCO = (() => {
     if (!b._ro && typeof FRAME !== "undefined" && FRAME.ro) { b._ro = true; FRAME.ro(host, fitRow); }
     b.hidden = false; sync2(); infoBar(); fitRow();
   }
-  return { token: () => ist.tok, fileView, copyPng, copyText, fitRow, infoBar, renderInfo, setInfoTab, afterLayout, bar, sync2, on, sync, header, decorate, groupsOf, setFilter, setPin, eligible, rangeSeries, addRange, dropRange, filesFor };
+  return { token: b => TURN.get(b), fileView, copyPng, copyText, fitRow, infoBar, renderInfo, setInfoTab, afterLayout, bar, sync2, on, sync, header, decorate, groupsOf, setFilter, setPin, eligible, rangeSeries, addRange, dropRange, filesFor };
 })();
 window.BANCO = BANCO;

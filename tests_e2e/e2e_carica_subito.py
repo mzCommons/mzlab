@@ -17,6 +17,10 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+        # two uploads that end together can be answered in the other order (seen in Firefox): the answer of the last but one comes after the last file is in the table, with the older list
+        pg.evaluate("""([held, last]) => { const real = window.fetch; window.fetch = async (u, o) => { const r = await real(u, o); if (!String(u).includes('api/upload') || !String(u).includes(held)) return r;
+          const j = await r.json(), has = () => ST.files.some(f => f.name === last); for (let i = 0; i < 1000 && !has(); i++) await new Promise(ok => setTimeout(ok, 10));
+          window.__older = has(); return new Response(JSON.stringify({ ...j, files: j.files.filter(f => f.name !== last) })); }; }""", [f"{n}.mzML" for n in NAMES[-2:]])
         stage(pg, [str(EX / f"{n}.mzML") for n in NAMES])
         row = lambda n: f"#flist tr:has(:text-is('{n}'))"
         def tval(n): return pg.eval_on_selector(f"{row(n)} input[data-k=time]", "e => e.value")
@@ -26,7 +30,7 @@ try:
             roles = pg.eval_on_selector_all("#flist select[data-k=type]", "els => els.map(e => e.value)")
             assert roles == ["t0"] + ["sample"] * 4, roles                          # the menu shows the sample at 0 as the time zero
             assert not pg.is_disabled(f"{row('FullScan-0min')} input[data-k=time]")
-        step("the times 0/5/10/15/30 are in the rows (editable)", times_in_rows)
+        step("the times 0/5/10/15/30 are in the rows (editable), also when an older list of files is answered last", times_in_rows)
         def starts_at_once():
             assert pg.eval_on_selector("#flist", "e => e.querySelectorAll('input[aria-invalid=true]').length") == 0, "no cell marked invalid"
             # the files open as soon as they are read, without any veil; the first click on a file shows it
@@ -35,6 +39,7 @@ try:
             ready(pg)
             assert pg.evaluate("window.__veil") is False, "the veil was shown while the files were opened"
             assert pg.is_hidden("#start") and pg.evaluate("!document.querySelector('#tools').inert && !S.opening")
+            assert pg.evaluate("window.__older") is True, "the older list never came after the newer one"
             assert pg.evaluate("E.files.filter(f => !f.gone).length") == 5
             assert pg.inner_text("#gomsg").strip() == "", "no message under the table"
         step("the files open at once, no veil, no message", starts_at_once)

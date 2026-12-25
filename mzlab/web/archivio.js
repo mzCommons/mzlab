@@ -135,8 +135,17 @@ export async function writeAll(/** @type {FileSystemSyncAccessHandle} */ ah, /**
 
 const drop = async (/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) => { try { await d.removeEntry(n); } catch (_) { /* not there */ } };
 const isThere = (/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ n) => d.getFileHandle(n).then(() => true, e => !(e && e.name === "NotFoundError"));
+/** `fn` on the file `to`, asked again while a reader holds it, about 10 s at most: another tab with the same file open reads its index through a handle (the leases below) that it closes when idle.
+ * Then it is an error with a key; the browser's own error would count as a fault of the engine and lose the files read beside it. @template T @param {string} to @param {() => Promise<T>} fn @returns {Promise<T>} */
+async function whenFree(to, fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!(e && e.name === "NoModificationAllowedError")) throw e; if (i >= 15) throw fail("error.fileInUse", { file: to }); }
+    await new Promise(ok => setTimeout(ok, 50 << Math.min(i, 4)));
+  }
+}
 async function copyFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ from, /** @type {string} */ to) {
-  const f = await (await d.getFileHandle(from)).getFile(), ah = await (await d.getFileHandle(to, { create: true })).createSyncAccessHandle();
+  const f = await (await d.getFileHandle(from)).getFile(), th = await d.getFileHandle(to, { create: true }), ah = await whenFree(to, () => /** @type {any} */ (th).createSyncAccessHandle());
   try { ah.truncate(0); for (let off = 0; off < f.size; off += STEP) await writeAll(ah, new Uint8Array(await f.slice(off, off + STEP).arrayBuffer()), off, f.size); ah.flush(); if (ah.getSize() !== f.size) throw await quotaError(f.size, ah.getSize()); }
   finally { ah.close(); }
 }
@@ -144,7 +153,7 @@ async function copyFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {s
 // step in every engine that has it (WebKit rejects move(name) with "Not enough arguments"); without it, or when it fails, a copy, with the old file kept beside until the copy is whole.
 export async function replaceFile(/** @type {FileSystemDirectoryHandle} */ d, /** @type {string} */ from, /** @type {string} */ to) {
   const fh = await d.getFileHandle(from);
-  if (typeof fh.move === "function") { try { await fh.move(d, to); return; } catch (_) { /* copied below */ } }
+  if (typeof fh.move === "function") { try { await whenFree(to, () => fh.move(d, to)); return; } catch (e) { if (typeof e === "string") throw e; /* held for too long; any other failure: copied below */ } }
   const old = await isThere(d, to), keep = to + ".old.part";
   if (old) { try { await copyFile(d, to, keep); } catch (e) { await drop(d, keep); throw e; } }
   try { await copyFile(d, from, to); }
