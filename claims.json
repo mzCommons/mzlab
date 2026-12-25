@@ -519,37 +519,5 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798204004
-  },
-  "DATA-BY-FILE": {
-    "branch": "claude/data-by-file",
-    "checkout": "4c49f7b0232e4f018db4725d047ca7d1",
-    "created": 1798203906,
-    "expires": 1798211106,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/saved-work.md",
-      "mzlab/web/explore.js",
-      "mzlab/web/file-index.js",
-      "mzlab/web/gradiente.js",
-      "mzlab/web/ims-map.js",
-      "mzlab/web/infusione-grafo-stato.js",
-      "mzlab/web/infusione-grafo.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/mappa-dad-ms.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/origine.js",
-      "mzlab/web/ricerca-dove.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/spettro.js",
-      "mzlab/web/tic-provvisorio.js",
-      "mzlab/web/uv-spettro.js",
-      "mzlab/web/xic-lente.js",
-      "mzlab/web/xic-spettro.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_file_place.py",
-      "tests_e2e/e2e_flow_rawfiles.py"
-    ],
-    "seen": 1798203906
   }
 }
