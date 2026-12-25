@@ -161,7 +161,8 @@ impl Gather<'_> {
             };
             let want = field("sha256");
             match crate::flow_set::digest_for(p, false) {
-                Ok((_, sha)) if crate::flow_set::is_named(p, &want, &sha) => {}
+                Ok((_, sha))
+                    if crate::flow_set::kept_sha(p, &field("name"), &want, &sha).is_some() => {}
                 Ok((_, sha)) => {
                     self.leave(
                         path,
