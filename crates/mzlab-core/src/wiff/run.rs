@@ -12,6 +12,12 @@ use crate::mzml::Chromatogram;
 use crate::mzml::{Run, Spectrum};
 use crate::mzmlwrite::Header;
 
+/// True for the experiments whose precursor the survey of an IDA run picks at every cycle.
+fn dependent(e: &super::Experiment) -> bool {
+    use super::modes::{CODE_PRODUCT, CODE_TOF_MSMS};
+    matches!(e.code, Some(CODE_PRODUCT | CODE_TOF_MSMS))
+}
+
 impl Wiff {
     pub(super) fn mrm_transitions(&self, experiment: usize) -> Vec<Transition> {
         let kind = self
@@ -170,20 +176,25 @@ impl Wiff {
         if e.code == Some(super::modes::CODE_PRECURSOR_ION) {
             return None;
         }
-        if self.dde.is_empty()
-            || !matches!(
-                e.code,
-                Some(super::modes::CODE_PRODUCT | super::modes::CODE_TOF_MSMS)
-            )
-        {
+        if self.dde.is_empty() || !dependent(e) {
             return e.precursor;
         }
-        let dep = self.experiments.len().saturating_sub(1).max(1);
-        let k = r.cycle * dep + r.experiment.saturating_sub(1);
-        self.dde
-            .get(k)
+        self.slot(r.cycle, r.experiment)
             .map(|d| d.precursor_mz)
             .filter(|m| m.is_finite() && *m > 0.0)
+    }
+
+    /// The `DDERealTimeData` slot of an experiment of a cycle (both from 0).
+    fn slot(&self, cycle: usize, experiment: usize) -> Option<&super::dad::DdeEntry> {
+        let dep = self.experiments.len().saturating_sub(1).max(1);
+        let k = cycle.checked_mul(dep)?;
+        self.dde.get(k.checked_add(experiment.saturating_sub(1))?)
+    }
+
+    /// The charge of the precursor `precursor_of` gives to the scan of an experiment of a cycle (both from 0), when the survey of an IDA run found one.
+    pub(super) fn charge_of(&self, cycle: usize, experiment: usize) -> Option<u16> {
+        self.experiments.get(experiment).filter(|e| dependent(e))?;
+        self.slot(cycle, experiment)?.charge
     }
 
     /// The spectrum `n` (counting the non-empty scans) made of the block `r` and its points: the one `visit` gives and `lettore::WiffReader::scansione` serves.

@@ -141,7 +141,6 @@ def test_kinetics_shapes():
     for o in c.ioni:
         if o.ruolo in ("tp1", "tp2", "progenitore"):
             por.setdefault(o.forma, o)                                  # first ion of each kinetics
-    t = c.tempi                                                    # blank, dark, t0, 5, 10, 20
     mono, bat, flat, decr, rit, par = (por[k].amp for k in ("monotona", "bateman", "piatto", "decrescente", "ritardo", "progenitore"))
     assert mono[0] == mono[1] == mono[2] == 0 and mono[3] < mono[4] < mono[5]                  # formation, nothing before the treatment, nothing in the blank
     assert bat[4] > bat[3] and bat[4] > bat[5] > 0                                              # rises and falls
@@ -164,7 +163,7 @@ def test_saturated_parent(series, verita):
         r = Run(series / name)
         h = np.array([float(max([y[np.abs(x - mz) / mz < 5e-6].max(initial=0.0)]) if len(x) else 0.0) for x, y in (r.read(s.index) for s in r.scans if s.level == 1)])
         return h.max(), h.sum()
-    (h0, a0), (h10, a10), (h20, a20) = h_a("SIN_t0.mzML"), h_a("SIN_t10min.mzML"), h_a("SIN_t20min.mzML")
+    (h0, a0), (h10, a10), a20 = h_a("SIN_t0.mzML"), h_a("SIN_t10min.mzML"), h_a("SIN_t20min.mzML")[1]
     assert h0 == pytest.approx(cap, rel=0.1) and h10 == pytest.approx(cap, rel=0.1)           # flat apex at the cap
     assert 0.7 < a0 / a10 < 1.5 and a20 / a10 < 0.85                                            # area about constant while saturated, then it falls
 

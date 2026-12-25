@@ -1,4 +1,4 @@
-//! A minimal read-only Parquet reader written from the Apache Parquet format specification (no Arrow, no C library, no memory map).
+//! A minimal Parquet reader, and with the feature `write` a writer (`write`), written from the Apache Parquet format specification (no Arrow, no C library, no memory map).
 //! `ParquetFile::open` reads the footer; `read_chunk` decodes one column chunk of one row group into definition levels, repetition levels and values.
 //! Read by byte ranges from a `Source`, so a file in OPFS is never loaded whole. Not carried (each an `Error::Unsupported`): encrypted files, the codecs
 //! LZO, Brotli and Hadoop LZ4, the old bit-packed level encoding and a page index. Every size comes from the file and is checked first (`Limits`).
@@ -12,6 +12,8 @@ mod rle;
 mod snappy;
 mod thrift;
 mod values;
+#[cfg(feature = "write")]
+pub mod write;
 
 pub use column::Column;
 pub use meta::{ColumnChunk, FileMeta, Leaf, Phys, RowGroup, Stats};

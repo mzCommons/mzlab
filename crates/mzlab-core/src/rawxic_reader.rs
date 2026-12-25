@@ -1,7 +1,7 @@
 //! `raw xic` answered straight from the scans of a vendor file, with no index built (`docs/agenti/xic-before-index.md`): the traces come from
 //! `readerxic_par`, the probe of the ion quantum from the same scans the index probe takes, and the rows and members from the judge and the
 //! writers of the index route, so the bytes are those of `Routes::raw_xic`. A question that needs the index (`ions`, a measured offset) is not
-//! answered here: the caller builds the index as before.
+//! answered here, nor is a file read only in part: the caller builds the index as before.
 
 use super::{judge, members_json, no_level, row_json, step_seconds, Ask, XicOut, PROBE};
 use crate::error::Result;
@@ -101,6 +101,10 @@ pub fn direct(
     let mut state = job.state.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(e) = state.error.take() {
         return Err(e);
+    }
+    // what a cut or damaged file lost is told by the index, with the warnings every other route gives
+    if state.lost {
+        return Ok(None);
     }
     let t = &state.trace;
     // each mass is then read in one type of scan: the index does it (`scanturn`)

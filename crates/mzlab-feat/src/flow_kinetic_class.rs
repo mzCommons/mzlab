@@ -2,7 +2,7 @@
 //! it (Max/T0, Max/blank, treated/dark, tmax, t1/2 with its interval). It reads the shapes of `kinetic::FormBank` (AICc) and the first-order fit of
 //! `mzlab_core::kinetics::fit_decay`, and sorts: no row is removed. Bytes in, text out, so `flow run` and the browser module `flowtab` write the same bytes.
 
-use crate::flow_compare::{load, number, param, Loaded};
+use crate::flow_compare::{level_pseudocount, load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{
     cell, columns, conditions, duplicate_names, Cell, Cond, N_BOOT,
 };
@@ -12,7 +12,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{floats, int, num, opt, text, write, Obj};
 use mzlab_core::statcmp::fileresp::{self, band_ok, Evidence, BAND};
-use mzlab_core::statref::{noise_pseudocount, noise_rule, RefOpts, FLOOR};
+use mzlab_core::statref::{noise_rule, RefOpts, FLOOR};
 
 const CLASSES: [&str; 4] = ["bell", "rising", "decreasing", "background"];
 const CLASS_RULES: &str = "first that matches: 1 background: max_treated <= pseudocount (below_pseudocount); 2 background: max_blank < factor (blank_level); 3 present at T0 (T0 level > pseudocount and max_t0 < factor): background if the shape is flat, else decreasing (under 3 points decreasing only if the last mean is at or below drop x the T0 mean, else background); 4 background: treated_dark < factor (dark_level); 5 bell: the treated course peaks inside the series and ends at or below drop x its peak (rise_fall_observed); 6 by shape: rise_fall = bell, formation = rising, decay = decreasing, flat = background (a feature with max_t0 >= factor can only be rise_fall or formation: rises_over_t0); under 3 points rising if max_t0 >= factor, else background";
@@ -188,7 +188,7 @@ pub(crate) fn classify(
     };
     let mut pc = match o.pseudo {
         Some(p) => (p, "given"),
-        None => noise_pseudocount(values(&of_role("blank")), values(&of_role("t0")), o.floor),
+        None => level_pseudocount(table, params, o.floor, &|r| values(&of_role(r))),
     };
     let mut row_pc = None;
     if o.pseudo.is_none()
@@ -350,6 +350,7 @@ fn report(
         "reference" if o.pseudo.is_none() => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor; give the .mzidx of the T0 files (--index or the index port) to judge presence against the noise of each row instead",
         "reference" => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor; give the .mzidx of the T0 files (--index or the index port) to judge presence against the noise of each row instead",
         "noise" => noise.as_deref().unwrap_or(""),
+        "detected" => "no blank level: the smallest detected value of the T0 and treated columns, not below the floor (a detected peak is not noise); give the .mzidx of the T0 files (--index or the index port) to judge presence against the noise of each row instead",
         _ => "no positive blank or T0 value: the floor",
     }));
     choices.push(choice("level_statistic", text("max"), "default; a control level is the maximum of its columns, as in table.compare; a treated point is the mean of its replicates"));

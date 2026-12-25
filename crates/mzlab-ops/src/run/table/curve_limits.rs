@@ -24,7 +24,11 @@ impl Run<'_> {
                 Some(p) => self.note(
                     &r.analyte,
                     &r.sample,
-                    "treated_as_no_response",
+                    if r.signal.is_some() {
+                        "kept" // a state the user accepts
+                    } else {
+                        "treated_as_no_response"
+                    },
                     "peak_status",
                     p,
                 ),

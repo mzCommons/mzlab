@@ -291,7 +291,7 @@ export function open(p, opener) {
     msg(T("m3d.loading"));
     // high resolution: the scan times of this level size the RT rows and tell which rows hold no scan (mappa3d-data.js)
     const sc = hr && V.ref == null ? await (V.sc[V.k] ||= J(`api/scanlist?k=${V.k}&level=${V.lv}`).then((/** @type {{ rt: number[] }} */ r) => r.rt, () => null)) : null; if (gen !== V.gen) return;
-    const nrt = Math.min(N, Math.max(2, sc ? scansIn(sc, rt0, rt1) : Math.ceil((rt1 - rt0) / Math.max(scanStep(), 1e-4))));
+    const nrt = Math.min(N, Math.max(2, sc ? scansIn(sc, rt0, rt1) : Math.ceil((rt1 - rt0) / Math.max(scanStep(V.k), 1e-4))));
     const q = `api/map?k=${V.k}&level=${V.lv}&rt0=${rt0}&rt1=${rt1}&mz0=${mz0}&mz1=${mz1}&nrt=${nrt}&nmz=${hr ? N : Math.min(N, Math.max(2, Math.ceil(mz1 - mz0)))}&mzscale=${hr ? "log" : "lin"}${prefs.bg ? "&bg=1" : ""}` +
       (V.ref != null ? `&ref=${V.ref}&norm=${V.norm}&rttol=${MAPPA.diffOpt().rttol}` : "&agg=max");
     let j; try { j = V.pda ? await (await import("./mappa-dad.js")).grid(V, p) : decode(await J(q)); } catch (e_) { const e = /** @type {Lanciato} */ (e_); msg(e && e.message ? I18N.why(e) : T("m3d.err.load")); return; }

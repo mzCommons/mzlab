@@ -3,6 +3,7 @@
 
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{round, Out};
+use mzlab_core::smallint::rounded_or;
 
 use super::labels::Cell;
 use super::ms2;
@@ -59,9 +60,9 @@ fn peak_json(o: &mut Out, c: &Cell, snr: f64, pts: usize, state: &str) {
     o.raw("{\"apex_rt\":")
         .opt(c.apex_rt.map(|v| round(v, 4)))
         .raw(",\"height\":")
-        .num(round(c.height, 4));
+        .num(rounded_or(c.height, 4));
     o.raw(",\"area\":")
-        .num(round(c.area, 4))
+        .num(rounded_or(c.area, 4))
         .raw(",\"fwhm\":")
         .num(round(c.hi - c.lo, 4));
     o.raw(",\"snr\":")

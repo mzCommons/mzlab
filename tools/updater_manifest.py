@@ -21,10 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import note_app_main  # noqa: E402
 from note_release import nomi  # noqa: E402
 
-# platform keys of the updater -> the release file it installs (the macOS .app archive serves both architectures: universal binary)
+# platform keys of the updater -> the release file it installs
 PLATFORMS = {
-    "darwin-aarch64": "mac_update",
-    "darwin-x86_64": "mac_update",
+    "darwin-aarch64": "mac_update_arm",
+    "darwin-x86_64": "mac_update_intel",
     "windows-x86_64": "windows",
     "windows-aarch64": "windows_arm",
     "linux-x86_64": "appimage",

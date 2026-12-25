@@ -64,7 +64,7 @@ try:
             assert [len(x) for x in rows()] == [1, 1, 1], rows()
         step("menu 'Full width'", equal_full)
         def keys():
-            g = grip_box(2); pg.evaluate("stackOrder().at(-1).el.querySelector('.arrange-grip').focus()")
+            grip_box(2); pg.evaluate("stackOrder().at(-1).el.querySelector('.arrange-grip').focus()")
             pg.keyboard.press("Alt+ArrowLeft"); pg.wait_for_timeout(300)
             assert [len(x) for x in rows()] == [1, 2], rows()
             assert "2" in pg.inner_text("#arrange-live") or pg.inner_text("#arrange-live") != ""

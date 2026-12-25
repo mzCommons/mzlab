@@ -65,6 +65,7 @@ pub(super) fn activation_of(s: &Scan) -> (String, Option<f64>) {
         .to_lowercase();
     let ce = last
         .map(|l| l.2)
+        .filter(|c| c.is_finite())
         .or(s.collision_energy)
         .filter(|c| c.is_finite() && *c > 0.0);
     (act, ce)

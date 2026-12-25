@@ -1,5 +1,5 @@
 # Value states of reported quantities (AU-3)
-Files: `crates/mzlab-feat/src/value_state.rs` (the vocabulary), `crates/mzlab-core/src/value_word.rs` (the words of the core outputs), `crates/mzlab-ops/src/run/table/quant.rs` (`quant.calibrate`), `curve.rs`, `curve_read.rs`, `curve_write.rs` (`quant.curve`). Study: `docs/studies/AGENT_USE_STUDY.md` §2. Tests: `value_state.rs`, `curve_tests.rs`, `flow_quant_tests.rs`, `flow_curve_tests.rs` (goldens `crates/mzlab-cli/tests/data/calibration/`), `tests/test_calibrazione_golden.py`.
+Files: `crates/mzlab-feat/src/value_state.rs` (the vocabulary), `crates/mzlab-core/src/value_word.rs` (the words of the core outputs), `crates/mzlab-ops/src/run/table/quant.rs` (`quant.calibrate`), `curve.rs`, `curve_read.rs`, `curve_write.rs` (`quant.curve`). Study: mzLab for AI agents (private). Tests: `value_state.rs`, `curve_tests.rs`, `flow_quant_tests.rs`, `flow_curve_tests.rs` (goldens `crates/mzlab-cli/tests/data/calibration/`), `tests/test_calibrazione_golden.py`.
 
 ## Rule
 A number an agent receives never stands alone: it comes with one word saying how it was obtained and, where the engine has it, the S/N behind it. An empty number cell is always explained by `absent` or `na`, never by silence, and a measured number is never printed as 0 or NaN.

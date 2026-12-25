@@ -27,7 +27,6 @@ def mzml_file(path, numpress, n=40):
            f'<run id="r" defaultInstrumentConfigurationRef="IC1"><spectrumList count="{n}" defaultDataProcessingRef="dp">']
     for k in range(n):
         mz = [100 + 0.37 * i + 0.001 * (i % 7) for i in range(30)]; it = [1000 * (1 + math.sin(i + k)) ** 2 + 50 for i in range(30)]
-        tic = sum(it)
         if numpress:
             a_mz = b64(np_linear(mz, 1e7)); a_it = b64(np_slof(it, 1000.0))
             mzc = cv("MS:1002312", "MS-Numpress linear prediction compression") + cv("MS:1000523", "64-bit float")

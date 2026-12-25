@@ -8,7 +8,7 @@ import json, os, sys, time
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-from lib import Run, stage, open_first, ready, frames, hold, mz
+from lib import Run, stage, open_first, ready, frames, mz
 from playwright.sync_api import sync_playwright
 
 OUT = Path(next((a for a in sys.argv[1:] if not a.startswith("--")), "audit_pagine"))
@@ -203,7 +203,7 @@ def first_useful(pg, v):
     try:
         pg.wait_for_selector(sel, state="visible", timeout=60000)
         return pg.evaluate("Math.round(performance.now())")
-    except Exception as e: return "timeout"
+    except Exception: return "timeout"
 
 
 def switches(pg, cdp, sk, v):
@@ -240,7 +240,6 @@ def main():
                 st = {}
                 b, pg, cdp = new_page(p, st)
                 c = Cell(f"{sk}"); res.append(c.d)
-                t0 = time.time()
                 pg.goto(f"http://127.0.0.1:{r.port}/#/data")
                 c.d["fcp"] = pg.evaluate("new Promise(ok => { const w = () => __au.fcp != null ? ok(__au.fcp) : setTimeout(w, 50); w(); })")
                 c.d["useful_data"] = first_useful(pg, "data")

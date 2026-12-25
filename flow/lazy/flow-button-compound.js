@@ -172,6 +172,9 @@
     more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
     const suspects = d.suspects(r);
     more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
+    const lists = d.lists(r), twins = d.others(r);
+    more(host, I18N.t("flow.lists.title"), lists.length, lists.length ? [items(lists.map((/** @type {any} */ h) => [U.lists.one(h)]))] : []);
+    more(host, I18N.t("flow.both.tab"), twins.length, twins.length ? [items(twins.map((/** @type {any} */ x) => [U.pairs.one(x, d.partner(x), d.digits)]))] : []);
     for (const s of d.traits(r).series) more(host, I18N.t("flow.traits.unit", { unit: s.unit }), s.members.length, [items(s.members.map((/** @type {any} */ x) => ["m/z " + x.mz.toFixed(d.digits) + ", RT " + x.rt.toFixed(2) + NB + "min"]))]);
     const ions = ionsOf(r, d);
     more(host, t("ions"), ions.length, ions.length ? [items(ions.map((/** @type {any} */ x) => [chem(node("span"), x.ion, { ions: [x.ion] }), ", m/z " + d.mass(x.row) + ", RT " + x.row.rt.toFixed(2) + NB + "min"]))] : []);

@@ -53,6 +53,8 @@ pub mod trace_fondo_spec;
 mod chrom_background_test;
 #[cfg(all(test, feature = "statcmp"))]
 mod statcmp_test;
+#[cfg(all(test, feature = "statcmp"))]
+mod statcmp_detected_test;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod ccs;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
@@ -82,6 +84,7 @@ pub mod idxcache;
 pub mod idx_newer;
 pub mod blocks;
 mod idxcheck;
+mod idxshared;
 pub mod idxread;
 mod idxrows;
 mod idxsample;

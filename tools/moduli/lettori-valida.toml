@@ -4,6 +4,11 @@ feature = "valida"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 483840
-misura = 480222
-nota = "the mzML validator, no reader, its own module"
+tetto = 700416
+misura = 679374
+nota = "the mzML validator and the mzPeak writer: both need the PSI-MS table; no reader"
+
+[exception]
+cap = 700416
+date = "2026-12-25"
+reason = "the mzPeak writer (MZPEAK-WRITE, #6061), Claude's choice under the module rule: it needs the PSI-MS table of the validator (265 KB), so a module of its own would carry the table twice; both load only on request"

@@ -50,7 +50,6 @@ def indexed(body):
     offs = [(m.group(1), len(full[:m.start()].encode())) for m in re.finditer(r'<spectrum index="\d+" id="([^"]+)"', full)]
     tail = '</mzML>'
     full = full.replace(tail, tail)  # keep
-    lo = len(full.encode()) + len('</mzML>'.encode())*0
     idx = '<indexList count="1"><index name="spectrum">' + "".join(f'<offset idRef="{i}">{o}</offset>' for i, o in offs) + '</index></indexList>'
     ilo = len((full).encode()) 
     return full + idx + f'<indexListOffset>{ilo}</indexListOffset><fileChecksum>0</fileChecksum></indexedmzML>'

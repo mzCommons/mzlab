@@ -1,10 +1,9 @@
 """Hover box of a chromatogram (mouse and finger on an iPad viewport): the retention time it prints is the one under the cursor, nothing (marker, bar handle,
 cursor dot) covers its first digit, and the box stays off the point, off the x axis with its numbers and title, and inside the panel, also with an integration window."""
 # covers: mzlab/web/grafici.js, mzlab/web/scroll.js, mzlab/web/app.css, mzlab/web/barre-maniglie.js
-import sys, os, json, math
+import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from pathlib import Path
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds; import numpy as np
 steps = []
 def step(name, fn):

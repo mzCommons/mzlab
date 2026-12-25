@@ -5,6 +5,8 @@ use mzlab_core::step::json::registry_json;
 use mzlab_core::zip::unpack;
 use mzlab_core::Result;
 use mzlab_feat::methods::sheets::{methods_tables, methods_workbook};
+use mzlab_feat::store::Slice;
+use mzlab_ops::run::table::core::tp_table_json;
 
 /// The sheets of `flow report --sheet` and `--tables` for a run the page holds: the same functions, with the step registry of this build.
 pub(crate) fn sheets(op: &str, body: &[u8]) -> Result<Vec<u8>> {
@@ -16,8 +18,12 @@ pub(crate) fn sheets(op: &str, body: &[u8]) -> Result<Vec<u8>> {
         of("samples.json"),
         Some(registry.as_bytes()),
     );
-    // the products of the run (`tptab/1`) when the page holds them: they add the sheets of the products and of their areas in time
-    let products = of("products.json");
+    // the table a `tp.link` of the run left: its products add two sheets; a table without the block, or damaged, adds none, as in the CLI
+    let products = of("table.mzfeat").and_then(|t| {
+        let samples = std::str::from_utf8(samples.unwrap_or_default()).ok()?;
+        tp_table_json(&mut Slice(t), t.len() as u64, samples, "").ok()
+    });
+    let products = products.as_deref().map(str::as_bytes);
     match op {
         "sheet" => methods_workbook(run, samples, registry, products),
         _ => methods_tables(run, samples, registry, products).map(String::into_bytes),

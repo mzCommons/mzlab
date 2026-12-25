@@ -115,18 +115,22 @@ pub(crate) fn fields(p: &Partial) -> String {
     )
 }
 
-/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again.
+/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again. The
+/// `raw` commands say it too and keep exit 0: their answer carries the loss as a warning.
 /// The records of the thread are always cleared.
 pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
     let seen = since(0);
     SEEN.with(|s| s.borrow_mut().clear());
-    if seen.is_empty() || o.code != 0 || !PARTIAL.contains(&command) {
+    let exits = o.code == 0 && PARTIAL.contains(&command);
+    if !exits && !command.starts_with("raw ") {
         return;
     }
     for p in seen.iter().filter(|p| !p.printed) {
         o.stderr += &format!("warning: {}\n", p.message);
     }
-    o.code = 3;
+    if exits && !seen.is_empty() {
+        o.code = 3;
+    }
 }
 
 /// What the record beside a cache entry says: the read was whole (`partial` is `None`) or partial.

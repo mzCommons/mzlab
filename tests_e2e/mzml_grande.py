@@ -1,6 +1,6 @@
 """Big synthetic centroid mzML (Orbitrap-like DDA) for the tests of loading many large files together: random peaks (zlib does not shrink them), no real data.
 write(path, n_ms1, n_ms2, peaks, seed): about 6.5 KB per scan with 420 peaks."""
-import sys, zlib, base64, struct
+import zlib, base64
 import numpy as np
 def arr(a):
     return base64.b64encode(zlib.compress(a.astype('<f8').tobytes(), 1)).decode()
