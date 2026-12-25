@@ -269,7 +269,9 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
     let flag = t[2];
     let n = u32::from_le_bytes([t[4], t[5], t[6], t[7]]) as usize;
     let (intensity, wide) = match y {
-        Intensity::Larghe(y) if flag & WIDE != 0 && y.len() == n => larghe(y),
+        Intensity::Larghe(y) if flag & WIDE != 0 && y.len() == n => {
+            (y.iter().map(|&x| x as f32).collect(), Some(y))
+        }
         Intensity::Strette(f) if flag & WIDE == 0 && f.len() == n => (f, None),
         _ => return Err(guasto("scan")),
     };
@@ -277,7 +279,7 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
         return Err(guasto("scan"));
     }
     let prec = f64_di(&t[16..24]);
-    Ok(Spectrum {
+    let mut s = Spectrum {
         index: k,
         id: String::new(),
         level: t[0],
@@ -289,17 +291,9 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
         mz,
         intensity,
         wide,
-    })
-}
-
-/// 64-bit intensities as 32-bit ones, kept as they are only when a 32-bit one cannot hold them.
-fn larghe(y: Vec<f64>) -> (Vec<f32>, Option<Vec<f64>>) {
-    let f: Vec<f32> = y.iter().map(|&x| x as f32).collect();
-    let without_loss = y
-        .iter()
-        .zip(&f)
-        .all(|(&a, &c)| a == f64::from(c) || (a.is_nan() && c.is_nan()));
-    (f, (!without_loss).then_some(y))
+    };
+    s.narrow();
+    Ok(s)
 }
 
 /// The scan `k` of a block written by `encode_scan`; its `id` and `filter` are empty (the index has them).
