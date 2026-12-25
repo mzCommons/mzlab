@@ -166,6 +166,7 @@
   },
   "SMALL-INTENSITY-REPORTS": {
     "branch": "claude/small-intensity-reports",
+    "checkout": "e5904a9c87af41629c25719af6e356a4",
     "created": 1798162478,
     "expires": 1798191278,
     "lease": 28800,
