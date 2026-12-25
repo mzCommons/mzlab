@@ -1,6 +1,6 @@
 //! The edge rows of a dense MRM run (`tools/wiff_mrm_edges.py`): an empty row (size 0) is a zero point of the TIC and BPC (as msconvert writes it) and none of
 //! the transitions, and a dense block whose first cps is negative noise is read as dense, never as a sparse head; the BPC follows the TIC; an MRM or full scan method of two periods is
-//! `err.file.wiffPeriods`, never folded into Period0. Engine and readers module (`--features sciex`).
+//! `err.file.wiffPeriods` when the sample does not count the rows of each, never folded into Period0 (`wiff_periods.rs` has those that do). Engine and readers module (`--features sciex`).
 //! Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
 use std::path::Path;
@@ -78,9 +78,9 @@ fn an_empty_row_is_a_zero_point_and_negative_noise_stays_dense() {
     assert_eq!((cycles.read, cycles.damaged), (3, 0));
 }
 
-// a method of two periods is refused, whatever its scan type: only Period0 would be read, with the cycles laid out wrong
+// without the `Rsrc` counts nothing says where the first period ends, whatever the scan type
 #[test]
-fn a_method_of_two_periods_is_refused_never_folded() {
+fn two_periods_without_counts_are_refused_never_folded() {
     let Some(out) = generate() else {
         return;
     };

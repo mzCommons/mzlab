@@ -234,7 +234,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     sel.extend(b.sel);
     let mut scan_ids = a.scan_ids;
     scan_ids.extend(b.scan_ids);
-    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids, own: a.own.or(b.own) })
+    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids, no: None, own: a.own.or(b.own) })
 }
 
 /// The background of `req`: from the file `bg`, else the main file.

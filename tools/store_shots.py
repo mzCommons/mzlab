@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Takes the screenshots of the Microsoft Store page: the page of the desktop app as a Windows window shows it, with the example files of the app only.
 
-    python3 tools/build_site.py && tools/build_app_wasm.sh site/static && python3 crates/mzlab-desktop/prepare.py --folder-only     # the page of the app, once
+    python3 tools/build_site.py && tools/build_app_wasm.sh site/static                                          # the page of the app, once
+    cargo build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
+    wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
+    python3 crates/mzlab-desktop/prepare.py --folder-only
     python3 tools/store_shots.py OUTDIR            # every picture, then the 300 px tile icon
     python3 tools/store_shots.py OUTDIR map draw   # only these
 
@@ -165,8 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if unknown := set(a.names) - set(SHOTS):
         ap.error(f"no picture named {', '.join(sorted(unknown))}: {', '.join(SHOTS)}")
-    if not (DIST / "index.html").is_file() or not (DIST / "static" / "wasm-feat" / "manifest.json").is_file():
-        print("no page of the app, or a page without the modules of Flow: run the first line of this file's header", file=sys.stderr)
+    if any(not (DIST / f).is_file() for f in ("index.html", "static/wasm-feat/manifest.json", "static/wasm-lib/mzlab_lib_wasm.js")):
+        print("no page of the app, or a page without the modules of Flow or of the libraries: run the first commands of this file's header", file=sys.stderr)
         return 2
     a.out.mkdir(parents=True, exist_ok=True)
     failed = []
@@ -195,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
                         ready(pg)
                         pg.mouse.move(2, 400)  # no tooltip over the picture
                         pg.wait_for_timeout(1000)
+                        if said := pg.locator("#toast-container .toast-msg").all_inner_texts():
+                            raise RuntimeError(f"a notice covers the page: {said}")
                         pg.screenshot(path=str(a.out / f"{i}-{name}.png"))
                         print(f"{name}: ok", file=sys.stderr)
                     except Exception as e:  # one picture failing leaves the others

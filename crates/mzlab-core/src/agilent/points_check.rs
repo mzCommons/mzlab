@@ -45,8 +45,9 @@ fn adds_up(r: &ScanRec, y: &[f64]) -> bool {
     (sum - r.tic).abs() <= slack || (r.tic > sum && y.contains(&CEILING))
 }
 
-/// The intensities of a profile add up to its `TIC` with no rounding, as in every whole run seen. A profile has thousands of points, so the slack of
-/// `adds_up` would let through the junk that takes away or adds a few counts (four points of 0x00 or 0xFF in a triple quadrupole block). Half a count, and the rounding of a total written as `f32`.
+/// The intensities of a profile add up to its `TIC` with no rounding, as in the runs of every program but the first MassHunter ones for a TOF, whose totals are a
+/// few counts higher in half the scans: two such scans among those read to learn, and the kind is not held to this (`learn`). A profile has thousands of points,
+/// so the slack of `adds_up` would let through the junk that takes away or adds a few counts (four points of 0x00 or 0xFF in a triple quadrupole block). Half a count, and the rounding of a total written as `f32`.
 fn to_the_count(r: &ScanRec, y: &[f64]) -> bool {
     AgilentD::is_profile(r) && (y.iter().sum::<f64>() - r.tic).abs() <= 0.5 + 6e-8 * r.tic.abs()
 }
@@ -138,7 +139,8 @@ impl AgilentD {
     }
 
     /// Reads a few scans of each kind spread over the run (`read`: the stored points of a record) and holds the kind to the statements that more than half of
-    /// them keep.
+    /// them keep, and to the exact total only when at most one (a damaged one) is off by a few counts: to lose
+    /// whole scans is worse than to miss small damage.
     pub(crate) fn learn(&mut self, mut read: impl FnMut(&AgilentD, &ScanRec) -> Result<Points>) {
         let mut kinds: BTreeMap<(i32, bool), Vec<&ScanRec>> = BTreeMap::new();
         for r in self.records.iter().filter(|r| r.points > 0) {
@@ -158,7 +160,7 @@ impl AgilentD {
             rules.push(Rule {
                 kind,
                 totals: 2 * totals > seen,
-                exact: 2 * exact > seen,
+                exact: 2 * exact > seen && exact + 1 >= totals,
                 ends: 2 * ends > seen,
             });
         }

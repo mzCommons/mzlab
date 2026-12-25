@@ -144,6 +144,7 @@ fn the_probe_from_the_heads_says_what_the_index_says() {
         "wiff_mixed_pi.py",
         "wiff_mrm_sparse.py",
         "wiff_mrm_edges.py",
+        "wiff_periods.py",
     ];
     let (mut pairs, mut variants, mut refused) = (0, 0, 0);
     for dir in tools.iter().filter_map(|t| generate(t)) {

@@ -2,7 +2,7 @@
 """Microsoft Store package of the desktop app: lays out `mzlab.exe` with AppxManifest.xml, the Store tiles and the taskbar icons, then (on Windows)
 indexes them with makepri.exe and packs them with makeappx.exe of the Windows SDK into an unsigned .msix; Microsoft signs it when the Store certifies it.
 The exe is the one of the NSIS installer, unchanged: it sees its package identity at run time (crates/mzlab-desktop/src/msstore.rs).
-Identity values come from Partner Center (Product identity page); placeholders only check that the manifest packs. Doc: docs/agenti/microsoft-store.md.
+The identity is the one of Partner Center (page Product identity): public values, inside every package. Doc: docs/agenti/microsoft-store.md.
 """
 
 from __future__ import annotations
@@ -24,8 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONF = ROOT / "crates" / "mzlab-desktop" / "tauri.conf.json"
 TILES = ROOT / "crates" / "mzlab-desktop" / "icons" / "store"
 ICO = ROOT / "crates" / "mzlab-desktop" / "icons" / "icon.ico"
-PLACEHOLDER_NAME = "mzLab.StorePackageCheck"
-PLACEHOLDER_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
+# Partner Center compares only the name of the package with the reserved one; the name under the icon stays the short one, as Windows Terminal does («Terminal»)
+STORE_NAME, APP_NAME = "mzLab Mass Spec", "mzLab"
+IDENTITY, PUBLISHER, PUBLISHER_NAME = "Freesta.mzLabMassSpec", "CN=E4E5C221-C26F-406E-9748-F3772FD78AB6", "Freesta"
 DESCRIPTION = "Free, open-source software for LC-MS and GC-MS data: mzML and vendor raw files, MRM quantitation, high-resolution screening"
 # Windows 10 1809 is the oldest system with WebView2 support that the Store still serves; tested up to Windows 11 24H2
 MIN_OS, MAX_TESTED = "10.0.17763.0", "10.0.26100.0"
@@ -52,7 +53,7 @@ def associations(conf: dict) -> list[tuple[str, str, list[str]]]:
     return out
 
 
-def manifest(conf: dict, version: str, name: str, publisher: str, publisher_name: str, display: str) -> str:
+def manifest(conf: dict, version: str) -> str:
     """AppxManifest.xml of a full-trust desktop app with the `mzlab` command alias (the CLI and MCP server) and the file types."""
     fta = []
     for n, desc, exts in associations(conf):
@@ -72,10 +73,10 @@ def manifest(conf: dict, version: str, name: str, publisher: str, publisher_name
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 desktop rescap">
-  <Identity Name={quoteattr(name)} Publisher={quoteattr(publisher)} Version="{store_version(version)}" ProcessorArchitecture="x64"/>
+  <Identity Name={quoteattr(IDENTITY)} Publisher={quoteattr(PUBLISHER)} Version="{store_version(version)}" ProcessorArchitecture="x64"/>
   <Properties>
-    <DisplayName>{escape(display)}</DisplayName>
-    <PublisherDisplayName>{escape(publisher_name)}</PublisherDisplayName>
+    <DisplayName>{escape(STORE_NAME)}</DisplayName>
+    <PublisherDisplayName>{escape(PUBLISHER_NAME)}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -86,7 +87,7 @@ def manifest(conf: dict, version: str, name: str, publisher: str, publisher_name
   </Resources>
   <Applications>
     <Application Id="mzLab" Executable="mzlab.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName={quoteattr(display)} Description={quoteattr(DESCRIPTION)} BackgroundColor="transparent"
+      <uap:VisualElements DisplayName={quoteattr(APP_NAME)} Description={quoteattr(DESCRIPTION)} BackgroundColor="transparent"
         Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png"/>
       <Extensions>
         <uap3:Extension Category="windows.appExecutionAlias" Executable="mzlab.exe" EntryPoint="Windows.FullTrustApplication">
@@ -166,18 +167,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--exe", type=Path, required=True, help="mzlab.exe built by `cargo tauri build` (target/desktop/mzlab.exe)")
     ap.add_argument("--out", type=Path, required=True, help="output folder (layout/ and the .msix go here)")
     ap.add_argument("--version", help="X.Y.Z (default: the version of tauri.conf.json)")
-    ap.add_argument("--identity-name", default=os.environ.get("MSSTORE_IDENTITY_NAME") or PLACEHOLDER_NAME, help="Package/Identity/Name of Partner Center")
-    ap.add_argument("--publisher", default=os.environ.get("MSSTORE_PUBLISHER") or PLACEHOLDER_PUBLISHER, help="Package/Identity/Publisher (CN=...)")
-    ap.add_argument("--publisher-name", default=os.environ.get("MSSTORE_PUBLISHER_NAME") or "mzLab", help="Package/Properties/PublisherDisplayName")
-    ap.add_argument("--display-name", default=os.environ.get("MSSTORE_DISPLAY_NAME") or "mzLab", help="the app name reserved in Partner Center")
     ap.add_argument("--no-pack", action="store_true", help="only write the layout (no makeappx; any system)")
     a = ap.parse_args(argv)
     conf = json.loads(CONF.read_text(encoding="utf-8"))
     version = a.version or conf["version"]
-    text = manifest(conf, version, a.identity_name, a.publisher, a.publisher_name, a.display_name)
-    lay = layout(a.exe, a.out, text)
-    placeholder = a.identity_name == PLACEHOLDER_NAME
-    print(f"layout {lay} (version {store_version(version)}, identity {'placeholder' if placeholder else a.identity_name})", file=sys.stderr)
+    lay = layout(a.exe, a.out, manifest(conf, version))
+    print(f"layout {lay} (version {store_version(version)}, identity {IDENTITY})", file=sys.stderr)
     if a.no_pack:
         return 0
     msix = a.out / f"mzLab-{version}-x64.msix"
