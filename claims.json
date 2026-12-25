@@ -41,5 +41,23 @@
       "tools/moduli/lettori-bruker.toml"
     ],
     "seen": 1798205850
+  },
+  "FLOW-TP-PARENT-EARLY-END": {
+    "branch": "claude/project-thread-4x0zju",
+    "created": 1798206110,
+    "expires": 1798220510,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/aligned_ops_tests.rs",
+      "crates/mzlab-feat/src/evid/graph.rs",
+      "crates/mzlab-feat/src/evid/rowfacts.rs",
+      "crates/mzlab-feat/src/norm.rs",
+      "crates/mzlab-feat/src/tp/gates.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs"
+    ],
+    "seen": 1798206110
   }
 }
