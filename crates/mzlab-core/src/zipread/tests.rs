@@ -287,7 +287,15 @@ fn the_room_is_asked_before_the_first_file_and_only_for_new_files() {
             old,
             begun: 0,
         };
-        let r = unzip(&mut m, l, "a.zip", &mut s, Limit::Usual(1 << 30), true, false);
+        let r = unzip(
+            &mut m,
+            l,
+            "a.zip",
+            &mut s,
+            Limit::Usual(1 << 30),
+            true,
+            false,
+        );
         (r.map(|_| ()).map_err(|e| e.key), s.begun)
     };
     assert_eq!(go(9_999, false), (Err("full"), 0));

@@ -278,32 +278,8 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
     lcd_tlm_more(n, &[])
 }
 
-/// The same with the configuration of an LCMS-8040: the family in `GUM.CONFIG`, `port` as the name of what is on the USB port.
-pub fn lcd_tlm_named(port: &str) -> Vec<u8> {
-    let wide = |t: &str| {
-        t.encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect::<Vec<u8>>()
-    };
-    let system = format!(
-        "<IN>LCMS-8000-lab</IN>&lt;USBSN&gt;1&lt;/USBSN&gt;&lt;USBPN&gt;{port}&lt;/USBPN&gt;"
-    );
-    lcd_tlm_more(
-        2,
-        &[
-            (
-                "GUMM_Information/ShimadzuLCMS3030.1/GUM.CONFIG",
-                wide("<SN>LCMS-3030</SN>"),
-            ),
-            (
-                "GUMM_Information/GUMMSubStg/SystemInformation",
-                wide(&system),
-            ),
-        ],
-    )
-}
-
-fn lcd_tlm_more(n: usize, more: &[(&str, Vec<u8>)]) -> Vec<u8> {
+/// The same with the streams `more`.
+pub fn lcd_tlm_more(n: usize, more: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut raw = Vec::new();
     let mut idx = Vec::new();
     for i in 0..n {
