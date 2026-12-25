@@ -11,5 +11,18 @@
       "tests/test_cell_readers_guard.py"
     ],
     "seen": 1798238529
+  },
+  "DETECT-MID-DENSITY": {
+    "branch": "claude/peaks-mid-density",
+    "created": 1798238602,
+    "expires": 1798245802,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-picchi/src/peaks.rs",
+      "crates/mzlab-picchi/src/peaks_group.rs",
+      "crates/mzlab-picchi/tests/peaks_dense.rs"
+    ],
+    "seen": 1798238602
   }
 }
