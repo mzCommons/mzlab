@@ -10,7 +10,9 @@ use mzlab_core::rawscan::Ask;
 use mzlab_core::routes::Query;
 
 use crate::extract::{self, jstr, Parsed};
-use crate::raw_cmd::{choice, error_entry, missing, prov_file, provenance, warnings_of, whole_run};
+use crate::raw_cmd::{
+    choice, error_entry, missing, partial_warnings, prov_file, provenance, warnings_of, whole_run,
+};
 use crate::raw_plan::plan_of;
 use crate::raw_xic_ask::enc;
 use crate::raw_xic_cmd::{choices_of, entry_json};
@@ -156,6 +158,7 @@ fn tagged(name: &str, sid: &str, obj: &str) -> String {
 
 fn one(f: &Path, sample: Option<u32>, a: &ScanAsk, full: bool) -> Result<(Answer, String)> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
         // the route's rows: `--full` takes every bin, else the `top` of the question
@@ -194,6 +197,7 @@ fn one(f: &Path, sample: Option<u32>, a: &ScanAsk, full: bool) -> Result<(Answer
         );
         let mut warnings = Vec::new();
         warnings_of(&s.name, s.sample, &out.members, &mut warnings);
+        partial_warnings(seen, &s.name, s.sample, &mut warnings);
         warnings.extend(one_side(&s.name, s.sample, &out.summary));
         let level = parse(format!("{{{}}}", out.members).as_bytes())
             .ok()

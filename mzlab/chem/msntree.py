@@ -68,12 +68,13 @@ def msn_tree(run, formula: str | None = None, ppm: float = 5.0, elements: dict |
     groups: dict[tuple, list[int]] = {}
     paths: dict[tuple, tuple] = {}
     for s in run.scans:
-        if s.level >= 2 and s.path:
-            k = _key(s.path)
+        path = s.path or ((s.precursor, s.act or "", s.collision_energy),) if s.level == 2 and s.precursor else s.path
+        if s.level >= 2 and path:
+            k = _key(path)
             groups.setdefault(k, []).append(s.index)
-            paths.setdefault(k, s.path)
+            paths.setdefault(k, path)
     if not groups:
-        raise UserError("err.tree.noPath", text="the file has no MSn scans with the fragmentation path in the filter (an MS3 or higher file is needed)")
+        raise UserError("err.tree.noPath", text="the file has no MSn scans with their fragmentation path (an MS3 or higher file is needed)")
     if max(len(k) for k in groups) < 2:
         raise UserError("err.tree.needStages", text="the tree needs MSn files with at least two fragmentation stages (MS3 or higher)")
     if len(groups) > 400:
@@ -119,7 +120,7 @@ def msn_tree(run, formula: str | None = None, ppm: float = 5.0, elements: dict |
                           "ppm": c["delta_ppm"] if c else None, "contam": bool(heavy or (form and it[j] >= 0.05 * mx and not c))})
         real = [p for p in peaks if p["formula"] and p["rel"] >= 5 and (prec is None or p["mz"] < prec - 0.5)]   # fragments that are sub-formulas of the node
         node = {"id": len(nodes), "parent": pos[pk] if pk is not None else None, "path": [[m, a, ce] for m, a, ce in paths[k]],
-                "label": " > ".join(f"{m:g}@{a.lower()}{ce:g}" for m, a, ce in paths[k]), "level": len(k) + 1, "scans": len(groups[k]),
+                "label": " > ".join(f"{m:g}@{a.lower()}{"" if ce is None else format(ce, "g")}" for m, a, ce in paths[k]), "level": len(k) + 1, "scans": len(groups[k]),
                 "prec": None if prec is None else round(prec, 5), "formula": form, "ppm": best["delta_ppm"] if best else None,
                 "n_peaks": len(mz), "empty": len(real) < 2, "peaks": peaks}
         pos[k] = len(nodes)

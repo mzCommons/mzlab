@@ -9,7 +9,8 @@ use mzlab_core::json::{parse, round, Out, Value};
 
 use crate::extract::{self, jstr, Parsed};
 use crate::raw_cmd::{
-    choice, error_entry, missing, name_of, prov_file, provenance, warnings_of, whole_run,
+    choice, error_entry, missing, name_of, partial_warnings, prov_file, provenance, warnings_of,
+    whole_run,
 };
 use crate::raw_plan::plan_of;
 use crate::raw_xic_ask::{xic_ask_of, XicAsk};
@@ -126,6 +127,7 @@ fn answer_of(
     out: &mzlab_core::rawxic::XicOut,
     asked: Option<u32>,
     a: &XicAsk,
+    seen: usize,
     extra: Vec<String>,
 ) -> (Answer, String) {
     let size = std::fs::metadata(f)
@@ -149,6 +151,7 @@ fn answer_of(
         .collect();
     let mut warnings = Vec::new();
     warnings_of(&o.name, o.sample, &out.members, &mut warnings);
+    partial_warnings(seen, &o.name, o.sample, &mut warnings);
     let mut choices = choices_of(
         &o.name,
         &sid,
@@ -172,10 +175,11 @@ fn answer_of(
 }
 
 fn one(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<(Answer, String)> {
+    let seen = crate::partial_read::count();
     // a vendor file with no cache to keep an index in: the scans answer, no index is built (`raw_xic_direct.rs`)
     #[cfg(not(target_arch = "wasm32"))]
     if let Some((o, out)) = direct::read(f, sample, a)? {
-        return Ok(answer_of(f, o, &out, sample, a, Vec::new()));
+        return Ok(answer_of(f, o, &out, sample, a, seen, Vec::new()));
     }
     extract::with_tmp("raw", |tmp| {
         let mut s = extract::open_sample(f, sample, tmp)?;
@@ -210,7 +214,7 @@ fn one(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<(Answer, String)> {
             sname,
             note: s.note,
         };
-        Ok(answer_of(f, o, &out, sample, a, method_choices))
+        Ok(answer_of(f, o, &out, sample, a, seen, method_choices))
     })
 }
 

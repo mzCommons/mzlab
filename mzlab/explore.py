@@ -37,7 +37,7 @@ def scan_key(s) -> str:
     pre = f"{m.group(1)} {m.group(2)} " if m else ""
     act = (s.act or (s.path[-1][1] if s.path else "") or "").lower()
     if s.path and len(s.path) > 1:
-        return f"{pre}ms{s.level} " + " > ".join(str(round(x[0])) for x in s.path) + f" @{act}{s.path[-1][2]:g}"
+        return f"{pre}ms{s.level} " + " > ".join(str(round(x[0])) for x in s.path) + f" @{act}{'' if s.path[-1][2] is None else format(s.path[-1][2], 'g')}".rstrip(" @")
     return f"{pre}ms{s.level} @{act}".rstrip(" @")
 
 

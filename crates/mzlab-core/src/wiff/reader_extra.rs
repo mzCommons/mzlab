@@ -6,8 +6,6 @@ use crate::mzml::{Chromatogram, Spectrum};
 
 /// userParam of a product-ion spectrum: the collision energy spread (eV) of its experiment (`CES`), which no PSI-MS term covers.
 pub const CES_PARAM: &str = "collision energy spread (eV)";
-/// The userParam of an MS3 spectrum that holds the m/z of its first precursor (`Spectrum::precursor` is the second).
-pub const PARENT_PARAM: &str = "ms3 first precursor m/z";
 
 /// The number after `key` in a spectrum id (`sample=2 ... experiment=1`).
 fn id_field(id: &str, key: &str) -> Option<usize> {
@@ -115,7 +113,9 @@ pub(super) fn extra_of(l: &WiffReader, s: &Spectrum) -> crate::mzmlwrite::Spectr
     extra.declustering = e.dp;
     extra.fill_ms = fill_time(l, s);
     if let Some(p) = e.parent {
-        extra.params.push((PARENT_PARAM.into(), p.to_string()));
+        extra
+            .params
+            .push((super::modes::PARENT_PARAM.into(), p.to_string()));
     }
     if e.code == Some(super::modes::CODE_PRECURSOR_ION) {
         // Q3 stays on a product and Q1 is scanned: the fixed mass is no precursor (`Wiff::precursor_of`), as ProteoWizard writes it
