@@ -197,5 +197,19 @@
       "mzlab/web/metodo-doc.js"
     ],
     "seen": 1798207677
+  },
+  "WIFF-QSTAR-FIRST-TOKEN": {
+    "branch": "claude/qstar-first-token",
+    "created": 1798207989,
+    "expires": 1798236789,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/dad_tests.rs",
+      "crates/mzlab-core/src/wiff/tof_tokens.rs",
+      "docs/agenti/wiff-full-spec.md",
+      "docs/agenti/wiff-tof-check.md"
+    ],
+    "seen": 1798207989
   }
 }
