@@ -1,4 +1,4 @@
-//! A jagged peak of `chrom.transitions` is integrated whole (`whole.rs`), on counting traces with invented values.
+//! A jagged peak of `chrom.transitions` is integrated whole (`peak1d::whole`, `whole.rs`), on counting traces with invented values.
 
 use super::*;
 use mzlab_core::json::Value;
@@ -107,4 +107,30 @@ fn the_flank_of_a_neighbour_does_not_take_its_whole_area() {
     let c = counted(&[(2.42, 5000.0)], 0.5, &mut 5);
     let v = &read("peaks", TABLE, "edges", c, &["area"])[0];
     assert!(v[0] < 0.5 * truth(5000.0), "{}", v[0]);
+}
+
+#[test]
+fn a_valley_between_two_touching_peaks_stays_the_limit() {
+    let seed = &mut 9;
+    for _ in 0..10 {
+        let c = counted(&[(1.9, 900.0), (2.2, 500.0)], 0.25, seed);
+        let v = &read("peaks", TABLE, "edges", c, &["area"])[0];
+        assert!((v[0] / truth(900.0) - 1.0).abs() < 0.1, "{}", v[0]);
+    }
+}
+
+#[test]
+fn a_weak_peak_does_not_take_the_single_counts_around_it() {
+    // a peak of a few points on a background of one count in four points
+    let seed = &mut 21;
+    let mut ratio = Vec::new();
+    for _ in 0..40 {
+        let mut c = counted(&[(2.0, 0.0)], 0.5, seed);
+        let top = |t: f64| (12.0 * (-0.5 * ((t - 2.0) / 0.015).powi(2)).exp()).round();
+        (0..c.t.len()).for_each(|i| c.y[i] += top(c.t[i]));
+        let v = &read("peaks", TABLE, "edges", c, &["area"])[0];
+        ratio.push(v[0] / (truth(12.0) * 0.015 / SIGMA));
+    }
+    let mean = ratio.iter().sum::<f64>() / ratio.len() as f64;
+    assert!((mean - 1.0).abs() < 0.2, "{mean}");
 }

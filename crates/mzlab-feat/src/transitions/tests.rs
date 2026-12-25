@@ -317,7 +317,7 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
     assert_eq!((get(&e, "baseline"), get(&e, "below")), ("edges", ""));
     // the same limits (the ones of the automatic integration), then the plain trapezoid of y: what lay under the line is now inside the area
     let c = &sim(1)[1];
-    let auto = whole::auto(c);
+    let auto = mzlab_core::peak1d::auto(&c.t, &c.y).peaks;
     let held = |p: &&LrAutoPeak| c.t[p.lo] <= 1.5 && 1.5 <= c.t[p.hi];
     let p = auto.iter().find(held).unwrap();
     let (l, r) = (p.lo, p.hi);
