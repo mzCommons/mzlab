@@ -44,7 +44,7 @@ What this check corrected (23 December 2026):
 | BMDMS-NP (natural products, in the MS-DIAL kit; an import in GNPS) | none found | 227,307 | 1,172 | stays external |
 | RIKEN oxidised phospholipids (MS-DIAL kit) | no record states a licence | 386 | 0 | stays external |
 | ISDB-LOTUS, LipidBlast | predicted spectra | not read | - | link; never in an experimental search |
-| NIST DIMSpec PFAS 1.1.0 (doi:10.18434/mds2-2905) | NIST open licence: free to change and redistribute, with NIST named and the change stated | 351 | 88 (29 confirmed with a standard) | may enter the default packages, confirmed spectra only (#8058); a link until then |
+| NIST DIMSpec PFAS 1.1.0 (doi:10.18434/mds2-2905) | NIST open licence: free to change and redistribute, with NIST named and the change stated | 351 | 88 (29 confirmed with a standard) | in the default packages, confirmed ESI spectra only (next sections) |
 | EMBL-MCF 2.0 (MoNA) | no record states a licence | 533 | 16 | link |
 | NIST glycans (MoNA) | no record states a licence; the set comes from the NIST 17 tandem library | 4,358 MS2 (and 947 MS3 and MS4) | 73 | link |
 
@@ -90,6 +90,13 @@ Method and held-out laboratories of the section above. Structures and spectra by
 - **EMBL-MCF 2.0** gives 211 of 533 spectra no InChIKey; for 208 the SMILES gives one. Without these keys the "unknown" best candidates grow to 38 / 31. The wrong ones grow by 3 / 5 because 23 queries now have their compound in the library. The site of MoNA says CC BY 4.0 by default, but the packages take only MoNA records that state their own licence.
 - **NIST glycans**: the held-out queries hold no such glycans, so this test says only that they do no harm. The page of NIST on this set (`chemdata.nist.gov`) was not reachable and its terms were not read.
 - Files: DIMSpec has the SHA-256 of the catalog. MoNA exports have no version; SHA-256 of the MSP zips read: EMBL-MCF `54aa317a…7b1ae9`, glycans `46be7e58…1323a7`.
+
+## NIST DIMSpec in the default packages
+`tools/librerie_dimspec.py` reads the SQLite file (address and SHA-256 of `dimspec-pfas` in `tools/librerie_catalogo.json`) and adds 156 spectra (16 positive, 140 negative) after all the other sources. The builder keeps 16 and 107.
+- Only ESI peaks of identification level 1a or 1b. The rule that joins the scans is `consensus`, the one of the measurement above.
+- The authors line of each record names NIST and says what mzLab changed and when. The licence asks for both. The same text is in the attribution and in `LICENSE.txt`.
+- Held-out queries with these spectra: the row "With DIMSpec, confirmed" above, with the same numbers. Two builds give the same bytes. Download: ESI+ 0.007 MB more, ESI− 0.014 MB more.
+- When NIST is not reachable the packages are built without it, with a warning. `ci_pages_lib.py` does not reuse such a bundle.
 
 ## Keys from the SMILES
 `tools/library_smiles_keys.py` gives an InChIKey to the GNPS records that have a SMILES and no usable key or InChI (6,314 of 14,911 in ESI+, 335 of 2,346 in ESI−). The reader of mzLab makes a key from an InChI only.
