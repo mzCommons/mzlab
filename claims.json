@@ -48,6 +48,21 @@
     ],
     "seen": 1798204947
   },
+  "MAIN-RED-METHODINFO-SIZE": {
+    "branch": "claude/split-methodinfo",
+    "created": 1798205058,
+    "expires": 1798212258,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/guessed.rs",
+      "docs/agenti/index/method-agilent-m.md",
+      "docs/agenti/method-agilent-m.md",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1798205058
+  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
