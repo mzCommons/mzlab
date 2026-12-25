@@ -158,5 +158,22 @@
       "tests_e2e/e2e_late_answer.py"
     ],
     "seen": 1798165347
+  },
+  "WIN-QUIET-REMOVE": {
+    "branch": "claude/project-thread-o4ktfx",
+    "created": 1798165416,
+    "expires": 1798179816,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "docs/agenti/packaging.md",
+      "tests/test_package_indexes.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1798165416
   }
 }
