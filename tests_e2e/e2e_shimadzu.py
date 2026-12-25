@@ -104,7 +104,7 @@ try:
             def load():
                 pg4.set_input_files("#pick", [str(tmp / "p.lcd")])
                 pg4.wait_for_function("ST.files.length === 1 && ST.files[0].kind && UPBUSY === 0", timeout=120000)
-                return pg4.evaluate("[ST.files[0].scans, document.querySelector('#flst').innerText, Object.keys(window.qqFailed || {}).length]")
+                return pg4.evaluate("[ST.files[0].scans, document.querySelector('#flst').innerHTML, Object.keys(window.qqFailed || {}).length]")
             whole = load(); idx = max(v for k, v in pg4.evaluate(WALK).items() if k.startswith("idx/"))
             assert idx > 10 << 20 and "profile scans" not in whole[1], (idx, whole)
             pg4.evaluate("removeAllFiles()"); pg4.wait_for_function("ST.files.length === 0 && UPBUSY === 0", timeout=30000)
