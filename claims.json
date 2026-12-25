@@ -71,22 +71,5 @@
       "tools/project_reference.py"
     ],
     "seen": 1798229390
-  },
-  "WATERS-STS-CODES": {
-    "branch": "claude/waters-cyclic-179822945513262",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798229991,
-    "expires": 1798240791,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/inf_tests.rs",
-      "crates/mzlab-lettori/src/waters/sides.rs",
-      "crates/mzlab-lettori/tests/waters_energy.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798229991
   }
 }
