@@ -2,7 +2,7 @@
 //! linear drift and white noise. Each component is also built noise-free on a fine grid, which gives the expected apex, FWHM and area.
 //! `cargo test -p mzlab-feat --test uv_bands -- --nocapture` prints expected / measured for every peak.
 
-use mzlab_core::peaks::{detect_peaks, Params};
+use mzlab_core::peaks::detect_beside_bands;
 use mzlab_feat::uv_bands::{uv_peaks, UvKind, UvParams, UvPeak};
 
 const RUN_S: f64 = 2400.0;
@@ -216,16 +216,11 @@ fn bands_at_10_hz() {
 }
 
 #[test]
-fn narrow_peaks_are_detect_peaks_when_broad_is_off() {
+fn narrow_peaks_are_those_beside_bands_when_broad_is_off() {
     let c = case();
     let (rt, y) = trace(&c, 2.0, true, |t| 5.0 * t / RUN_S, 0x5eed_0001);
     let found = uv_peaks(&rt, &y, &UvParams::default()).unwrap();
-    // the UV narrow finder keeps the fixed widths (a band must not rescale it)
-    let fixed = Params {
-        scale_to_width: false,
-        ..Params::default()
-    };
-    let mut want = detect_peaks(&rt, &y, fixed);
+    let mut want = detect_beside_bands(&rt, &y);
     want.sort_by_key(|w| w.apex_i);
     assert_eq!(found.len(), want.len());
     for (f, w) in found.iter().zip(&want) {
@@ -314,4 +309,47 @@ fn quadratic_drift_false_bands_are_a_known_limit() {
     let n = false_bands(|t| 5.0 * (t / RUN_S).powi(2));
     println!("false bands on the quadratic drift: {n}");
     assert_eq!(n, 0);
+}
+
+/// Six peaks of sigma 3.6 s on a drift, noise 1/50 of the lowest, `hz` points a second over 20 min.
+fn quick_run(hz: f64) -> (Vec<f64>, Vec<f64>) {
+    let mut g = Lcg(11);
+    let n = (1200.0 * hz) as usize;
+    (0..n)
+        .map(|i| {
+            let t = i as f64 / hz;
+            let peaks: f64 = (1..=6)
+                .map(|k| {
+                    let k = k as f64;
+                    10.0 * k * (-0.5 * ((t - 170.0 * k) / 3.6).powi(2)).exp()
+                })
+                .sum();
+            (t / 60.0, 3.0 + t / 600.0 + peaks + 0.2 * g.gauss())
+        })
+        .unzip()
+}
+
+/// A detector read at 20 points a second gives the peaks and the areas of one read at 1: the ripple between two points does not cut a peak.
+#[test]
+fn the_points_a_second_do_not_change_the_narrow_peaks() {
+    for hz in [1.0, 5.0, 10.0, 20.0] {
+        let (rt, y) = quick_run(hz);
+        let got = uv_peaks(&rt, &y, &UvParams::default()).unwrap();
+        for k in 1..=6 {
+            let (at, area) = (
+                170.0 * k as f64 / 60.0,
+                10.0 * k as f64 * 3.6 * std::f64::consts::TAU.sqrt(),
+            );
+            let near: Vec<&UvPeak> = got
+                .iter()
+                .filter(|p| (p.rt_apex - at).abs() < 0.3)
+                .collect();
+            assert_eq!(near.len(), 1, "{hz} Hz, peak {k}: {near:?}");
+            let ratio = near[0].area / area;
+            assert!(
+                (0.93..1.07).contains(&ratio),
+                "{hz} Hz, peak {k}: {ratio:.3} of the area"
+            );
+        }
+    }
 }
