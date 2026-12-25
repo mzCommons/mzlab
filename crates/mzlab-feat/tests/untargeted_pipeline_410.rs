@@ -8,7 +8,7 @@
 #[path = "untargeted_common/mzmine.rs"]
 mod mzmine;
 
-use mzmine::{close_to_gold, index_of, need_gold, num, synthetic, Record};
+use mzmine::{close_to_gold, csv, index_of, need_gold, num, synthetic, Record};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;

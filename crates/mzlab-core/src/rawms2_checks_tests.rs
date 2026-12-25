@@ -18,12 +18,8 @@ fn counts(f: &str) -> Counts {
         .collect()
 }
 
-/// (precursor, file) with `chimeric` adding an ion of the same height 0.4 Da above the precursor.
-fn file(chimeric: bool) -> (f64, Vec<u8>) {
-    file_iso(chimeric, None)
-}
-
-/// The same file with the isolation half-width (m/z) written in the MS2 scan.
+/// (precursor, file) with `chimeric` adding an ion of the same height 0.4 Da above the precursor and `iso_half` the isolation half-width (m/z)
+/// written in the MS2 scan.
 fn file_iso(chimeric: bool, iso_half: Option<f64>) -> (f64, Vec<u8>) {
     let (prec, ms1) = peaks_of(chimeric);
     let of_ms2 = SpectrumExtra {

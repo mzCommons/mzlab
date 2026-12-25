@@ -4,7 +4,6 @@
 use std::borrow::Cow;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::ReadAt;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
 use mzlab_core::numpress::ACCESSIONS;
