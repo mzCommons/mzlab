@@ -1,6 +1,7 @@
 {
   "APP-START-AGAIN": {
     "branch": "claude/start-again",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798230418,
     "expires": 1798259218,
     "lease": 28800,
