@@ -84,6 +84,7 @@
   },
   "WIFF-SMRM-7500": {
     "branch": "claude/srm-wrong-traces-1798189800",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798190396,
     "expires": 1798219196,
     "lease": 28800,
