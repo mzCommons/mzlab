@@ -1,4 +1,4 @@
-//! The arcs of a network of mass differences, shared by the Dig (`legacy::network`) and the products network (`rete`): for every rule whose change of
+//! The arcs of a network of mass differences, read by the products network (`rete`): for every rule whose change of
 //! formula takes the formula of one ion to the formula of another, one arc per pair of ions, directed by the kinetics and then from the parent.
 
 use std::collections::BTreeMap;

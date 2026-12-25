@@ -99,6 +99,22 @@ try:
             assert part[0] == part[1] and part[1][1:] == [4, "mg/L", "R9"] and part[1][0] is not None, part
             assert part[2] == [part[1][0], None, None, "R9"] and part[3] == part[4], part
         step("TSV export in the mzmine columns; import converts the unit and reports unknown files", tsv)
+        def units():
+            keep = pg.evaluate("E.files.filter(f => /^S_t[36]0/.test(f.file)).map(f => ({ file: f.file, conc: f.conc ?? null, cunit: f.cunit ?? null }))")
+            load = lambda text: (pg.set_input_files("#cmp-imp", {"name": "conc.csv", "mimeType": "text/csv", "buffer": ("filename;concentration;concentration_unit\n" + text).encode()}),
+                                 pg.wait_for_function("document.querySelector('#cmp-msg').textContent !== ''"), ready(pg), pg.inner_text("#cmp-msg"))[-1]
+            got = "['S_t30.mzML','S_t60.mzML'].map(n => { const f = E.files.find(f => f.file === n); return [f.conc ?? null, f.cunit ?? null]; })"
+            m = load("S_t30.mzML;10;ng/mL\nS_t60.mzML;10;nM\n")
+            assert pg.evaluate(got) == [[10, "µg/L"], [keep[1]["conc"], keep[1]["cunit"]]], pg.evaluate(got)
+            assert "S_t60.mzML: 10 nM" in m and pg.is_visible("#cmp-msg.bad"), m
+            m = load("S_t60.mzML;4;\n")
+            assert "without a unit read as mg/L" in m and pg.evaluate(got)[1] == [4, "mg/L"], m
+            # a unit of a saved table that mzLab does not know is shown as it is
+            pg.evaluate("SAMPLES.apply([{ file: 'S_t60.mzML', conc: 3, cunit: 'nM' }])"); ready(pg)
+            pg.evaluate("document.dispatchEvent(new CustomEvent('filelist'))")
+            wait_for_js(pg, "document.querySelector(\"#cmp-tab [data-f='S_t60.mzML'][data-m=cunit]\").value === 'nM'")
+            pg.evaluate("e => SAMPLES.apply(e)", keep); ready(pg)
+        step("a unit mzLab does not know is named and never read as mg/L; ng/mL is µg/L", units)
         def gradient():
             pg.evaluate("SAMPLES.apply([{file:'S_t30.mzML',type:'sample',time:30}])"); ready(pg)
             drawer(pg, "stat"); pg.wait_for_selector("#sb-panel-stat .cmp-grad")

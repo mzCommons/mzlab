@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json mcp`. Every command also has `--json` 
 
 ## `mcp`
 
-
+An MCP server for desktop assistants.
 
 ```
 mzlab-cli mcp

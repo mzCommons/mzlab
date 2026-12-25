@@ -38,6 +38,7 @@ fn every_entry_is_in_the_catalog_with_its_usage_line() {
             .trim_start_matches("mzlab-cli ");
         assert_eq!(c["synopsis"], if e.help.is_empty() { e.name } else { want });
         assert_eq!(stdout_of(c)["schema"].as_str().unwrap_or(""), e.schema);
+        assert_ne!(c["summary"], "", "{}", e.name);
     }
 }
 

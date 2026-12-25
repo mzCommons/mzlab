@@ -679,14 +679,14 @@ window.MAPPA = (() => {
   }
   async function addPoint(/** @type {Pannello} */ p, /** @type {number} */ px, /** @type {number} */ py) {
     const a = p._a, rt = xOf(p, px), mz = a.mzAt(py);
-    const q = (await snapAt(p, rt, mz)) || { rt, mz };
+    const q = (await snapAt(p, rt, mz)) || { rt, mz }; if (p._a?.f !== a.f) return;      // the map shows another file by now: the point is not one of its own
     const list = pts(p); COMMANDS.run("map.marks", p, () => list.push({ rt: q.rt, mz: q.mz, note: "", shape: shapeNew(list, q.rt) })); st(p).psel = list.length - 1;
     ptsSave(p); overlay(p); table(p);
   }
   // from the 3D viewer: a point at (rt, mz), snapped to the local maximum like a click on the map (dmz = width of the cell, in Da)
   async function addPointAt(/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz, /** @type {number} */ dmz) {
     const a = p._a; if (!a || !a.f) return;
-    const q = (await snapAt(p, rt, mz, dmz || 1, 0.2)) || { rt, mz };
+    const q = (await snapAt(p, rt, mz, dmz || 1, 0.2)) || { rt, mz }; if (p._a?.f !== a.f) return;
     const list = pts(p); COMMANDS.run("map.marks", p, () => list.push({ rt: q.rt, mz: q.mz, note: "", shape: shapeNew(list, q.rt) })); st(p).psel = list.length - 1;
     ptsSave(p); overlay(p); table(p);
   }
@@ -1070,6 +1070,5 @@ if (window.BARRA && BARRA.late) BARRA.late();
     addEventListener("resize", () => FRAME.next(clamp));
     FRAME.ro(h, () => FRAME.next(clamp));
   }
-  window.MAPPA_PNL = { clamp, setH };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

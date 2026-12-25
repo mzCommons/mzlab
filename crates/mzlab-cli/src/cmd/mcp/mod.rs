@@ -30,7 +30,9 @@ use mzlab_core::error::Error;
 use crate::Outcome;
 pub use config::via_app;
 
-pub(crate) const HELP: &str = "mzlab-cli mcp: an MCP server on stdio, so a desktop assistant (Claude Desktop, Cowork) can run mzLab without a shell.
+pub(crate) const HELP: &str = "mzlab-cli mcp: an MCP server for desktop assistants
+
+It runs on stdio, so an assistant such as Claude Desktop or Cowork can use mzLab without a shell.
 
 usage: mzlab-cli mcp --root FOLDER [--share none|summary|tables]
        mzlab-cli mcp --config desktop|code --root FOLDER [--share none|summary|tables] [--json]
