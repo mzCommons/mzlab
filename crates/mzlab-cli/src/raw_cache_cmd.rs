@@ -10,7 +10,7 @@ use mzlab_core::routes::Routes;
 
 use crate::extract::{self, jstr};
 use crate::raw_cmd::{
-    error_entry, missing, name_of, prov_file, provenance, warnings_of, whole_run,
+    error_entry, missing, name_of, partial_warnings, prov_file, provenance, warnings_of, whole_run,
 };
 use crate::Outcome;
 
@@ -74,6 +74,7 @@ fn one(
     check: bool,
     warnings: &mut Vec<String>,
 ) -> Result<(String, String)> {
+    let seen = crate::partial_read::count();
     let name = name_of(f);
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     let (status, key, sha) = if check {
@@ -114,6 +115,7 @@ fn one(
         let members = held(&entry)?;
         // the quantum of the entry carries the same warning as `raw info`
         warnings_of(&name, sample, &members, warnings);
+        partial_warnings(seen, &name, sample, warnings);
         o.raw(",\"bytes\":")
             .int(bytes as i64)
             .raw(",")
