@@ -250,7 +250,7 @@ def ft_packet(m: Map, at: int, size: int, points: bool) -> None:
             m.mark("noise nodes: " + name, m.at + 12 * i + 4 * k, 4)
     m.at = m.at + 12 * (noise // 3) if points else m.at
     m.over("noise nodes: rest", 4 * (noise - 3 * (noise // 3)) if points else 4 * noise)
-    m.over("other words", 4 * other)
+    m.over("diagnostic words", 4 * other)
     m.over("after the parts", at + size - m.at)
 
 

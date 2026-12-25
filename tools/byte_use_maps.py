@@ -68,8 +68,9 @@ def parts(path: Path, names: list[str], data: list[bytes]) -> tuple[Parts, set[t
         if b.startswith(THERMO):
             try:
                 found = byte_use_thermo.parts(b)
-            except raw_layout_check.LayoutError as e:
-                raise ValueError(f"no map: {e}") from e
+            except (raw_layout_check.LayoutError, ValueError, struct.error):
+                add("no map of this layout", "bytes", m, [(0, len(b))], False)   # an old or a cut file: bytes at random
+                continue
             for (block, field), ranges in found.items():
                 add(block, field, m, ranges, True)
         elif b.startswith(OLE):
