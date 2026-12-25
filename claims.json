@@ -16,20 +16,5 @@
       "docs/agenti/bruker-baf.md"
     ],
     "seen": 1798220388
-  },
-  "FOLDER-ONE-MEMBER": {
-    "branch": "claude/one-member-identity",
-    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
-    "created": 1798220754,
-    "expires": 1798249554,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/upload/identity.rs",
-      "crates/mzlab-core/src/upload/identity_tests.rs",
-      "docs/agenti/mzidx.md",
-      "tests/data/folder_identity/members.json"
-    ],
-    "seen": 1798220754
   }
 }
