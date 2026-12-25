@@ -10,9 +10,11 @@ use std::process::Command;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::wiff::{container, samples, Wiff};
 
-/// The folder where the fixtures of the test `tag` are written.
+/// The fixtures, in a folder of this call only: the tests run in parallel and must not rewrite each other's files.
 fn fixtures(tag: &str) -> Option<PathBuf> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_{tag}_{}", std::process::id()));
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_{tag}_{}_{k}", std::process::id()));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
     let ok = Command::new("python3")
         .arg(script)
