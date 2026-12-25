@@ -6,17 +6,11 @@
 use std::collections::HashMap;
 
 use super::annotate::types::Feature;
-use super::formula::{best_common_adduct, ion_mz, neutral_equivalent, parse_adduct, ppm};
-use super::rt_logp::{rt_vs_batch, FitInput, Fitted, Z_FLAG};
+use super::rt_logp::{FitInput, Fitted};
 
-pub const CHECK_COVERAGE: &str = "coverage";
-pub const CHECK_MASS: &str = "mass";
 pub const CHECK_NAME_INCHIKEY: &str = "name_inchikey";
-pub const CHECK_XLOGP_RT: &str = "xlogp_rt";
 pub const WARNING: &str = "warning";
 pub const INFO: &str = "info";
-/// Mass tolerance of a campaign without a `standards` table.
-pub const DEFAULT_MASS_TOL_PPM: f64 = 5.0;
 
 /// The value column of a finding.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,11 +49,6 @@ fn finding(
         detail,
         value,
     }
-}
-
-/// `round(x, 1)` of Python.
-fn round1(x: f64) -> f64 {
-    (x * 10.0).round() / 10.0
 }
 
 /// Lowercase ASCII letters and digits only, a trailing qualifier `(...)` removed.
@@ -207,102 +196,6 @@ impl Context {
     }
 }
 
-/// Identities without a structure (INFO) and structures missing from the registry (WARNING).
-pub fn check_coverage(ctx: &Context) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for m in &ctx.members {
-        match &m.first_block {
-            None => out.push(finding(
-                CHECK_COVERAGE,
-                INFO,
-                &m.campaign,
-                &m.name,
-                "",
-                "identity without structure: no InChIKey from the name source, name not found on PubChem".into(),
-                Value::Text(m.name_sources.clone()),
-            )),
-            Some(b) if ctx.compound(Some(b)).is_none() => out.push(finding(
-                CHECK_COVERAGE,
-                WARNING,
-                &m.campaign,
-                &m.name,
-                b,
-                "structure not yet in the registry: attributio registro --update".into(),
-                Value::Text(m.ik_basis.clone()),
-            )),
-            _ => {}
-        }
-    }
-    out
-}
-
-/// The m/z of a feature against the ion of its registry compound.
-pub fn check_mass(ctx: &Context) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for e in &ctx.evidence {
-        let blk = ctx.block_of(e);
-        let Some(c) = ctx.compound(blk.as_deref()) else {
-            continue;
-        };
-        let Some(mass) = c.monoisotopic_mass else {
-            continue;
-        };
-        let m = neutral_equivalent(mass, &c.formula);
-        let t = ctx
-            .mass_tol
-            .get(&e.campaign)
-            .copied()
-            .unwrap_or(DEFAULT_MASS_TOL_PPM);
-        let add = e.adduct.as_deref();
-        let theory = add
-            .filter(|a| parse_adduct(a).is_some())
-            .and_then(|a| ion_mz(m, a));
-        let (ba, be) = best_common_adduct(e.mz, m, &e.pol);
-        let who = format!("{} {} m/z {:.4}", e.pol, e.id, e.mz);
-        let blk = blk.unwrap_or_default();
-        if let Some(th) = theory {
-            let err = ppm(e.mz, th);
-            if err.abs() <= t {
-                continue;
-            }
-            let tail = if be.abs() <= t {
-                format!("; explained instead as {ba} ({be:+.1} ppm)")
-            } else {
-                "; no common adduct within tolerance".into()
-            };
-            let det = format!(
-                "{who}: {} of {} expected {th:.4} ({err:+.1} ppm){tail}",
-                add.unwrap_or(""),
-                c.formula
-            );
-            out.push(finding(
-                CHECK_MASS,
-                WARNING,
-                &e.campaign,
-                &e.identity,
-                &blk,
-                det,
-                Value::Num(round1(err)),
-            ));
-        } else if be.abs() > t {
-            let det = format!(
-                "{who}: adduct not reported; the closest for {} is {ba} at {be:+.1} ppm",
-                c.formula
-            );
-            out.push(finding(
-                CHECK_MASS,
-                WARNING,
-                &e.campaign,
-                &e.identity,
-                &blk,
-                det,
-                Value::Num(round1(be)),
-            ));
-        }
-    }
-    out
-}
-
 mod names;
 pub use names::check_names;
 
@@ -318,45 +211,4 @@ pub fn csi_level3(feats: &[Feature]) -> Vec<FitInput> {
             rt: f.rt,
         })
         .collect()
-}
-
-/// The RT of an identity against the XLogP of its registry compound and the isotonic fit of its campaign (robust z above `Z_FLAG`).
-pub fn check_xlogp_rt(ctx: &Context) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for camp in &ctx.campaigns {
-        let Some(fitted) = ctx.fits.get(camp) else {
-            continue;
-        };
-        for e in ctx.evidence.iter().filter(|e| &e.campaign == camp) {
-            let blk = ctx.block_of(e);
-            let Some(c) = ctx.compound(blk.as_deref()) else {
-                continue;
-            };
-            let Some(xlogp) = c.xlogp else { continue };
-            let (rt_pred, z) = rt_vs_batch(fitted, &e.pol, xlogp, e.rt);
-            let (Some(z), Some(rt)) = (z, e.rt) else {
-                continue;
-            };
-            if z.abs() > Z_FLAG {
-                let detail = format!(
-                    "{} {}: RT {rt:.2} min, expected ~{:.2} for XLogP {xlogp:.1} ({}); z = {z:+.1} (campaign isotonic fit, level L{})",
-                    e.pol,
-                    e.id,
-                    rt_pred.unwrap_or(f64::NAN),
-                    c.xlogp_source,
-                    e.level
-                );
-                out.push(finding(
-                    CHECK_XLOGP_RT,
-                    WARNING,
-                    camp,
-                    &e.identity,
-                    &blk.unwrap_or_default(),
-                    detail,
-                    Value::Num(round1(z)),
-                ));
-            }
-        }
-    }
-    out
 }

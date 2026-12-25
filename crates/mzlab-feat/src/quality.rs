@@ -426,35 +426,6 @@ pub(crate) fn assess_with<R: ReadAt, T: Default + Send>(
     Ok(total)
 }
 
-/// The row of an aligned table stays when at least one file has a good peak (`None` = the file has no peak in the row).
-pub fn keep_row(per_file: &[Option<u8>]) -> bool {
-    per_file.contains(&Some(0))
-}
-
-/// Code of the reason why a row was dropped, e.g. `Q_SHAPE<0.5 in 13/13 files`: the most common reason among the files with a peak.
-pub fn reason_text(per_file: &[Option<u8>], q: &QParams) -> String {
-    let with: Vec<u8> = per_file.iter().flatten().copied().collect();
-    if with.is_empty() {
-        return "Q_NONE no peak in any file".to_string();
-    }
-    let names = [
-        (Q_SHAPE, format!("Q_SHAPE<{}", q.min_shape)),
-        (Q_SNR, format!("Q_SNR<{}", q.min_snr)),
-        (Q_POINTS, format!("Q_POINTS<{}", q.min_points)),
-    ];
-    let mut best = (0usize, 0usize);
-    for (k, (bit, _)) in names.iter().enumerate() {
-        let n = with.iter().filter(|r| *r & bit != 0).count();
-        if n > best.0 {
-            best = (n, k);
-        }
-    }
-    if best.0 == 0 {
-        return format!("Q_OK in {0}/{0} files", with.len());
-    }
-    format!("{} in {}/{} files", names[best.1].1, best.0, with.len())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -487,20 +458,5 @@ mod tests {
         let (_, shape, _, _, gaps) = measure(&rt, &y, 9, 26, 2e4);
         assert!(shape < 0.8, "shape {shape}");
         assert_eq!(gaps, 16);
-    }
-
-    #[test]
-    fn rows_stay_with_one_good_file() {
-        assert!(keep_row(&[Some(1), Some(0), None]));
-        assert!(!keep_row(&[Some(1), Some(2), None]));
-        let q = QParams::default();
-        assert_eq!(
-            reason_text(&[Some(1), Some(1), Some(3)], &q),
-            "Q_SHAPE<0.5 in 3/3 files"
-        );
-        assert_eq!(
-            reason_text(&[Some(2), Some(1), Some(2)], &q),
-            "Q_SNR<3 in 2/3 files"
-        );
     }
 }
