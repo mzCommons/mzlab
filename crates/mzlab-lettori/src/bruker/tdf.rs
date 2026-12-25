@@ -224,7 +224,7 @@ impl BrukerReader {
         self.maxima[k] = Some(maximum(&y));
         let broad = y.iter().any(|&x| x > 16_777_216.0);
         let factor = cal.factor(f.t1, f.t2);
-        let mz: Vec<f64> = tof.iter().map(|&t| cal.mz(t) * factor).collect();
+        let mz: Vec<f64> = tof.iter().map(|&t| cal.mz(t, factor)).collect();
         let v = &self.indice[k];
         Ok(Spectrum {
             index: k,

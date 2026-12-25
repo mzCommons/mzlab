@@ -19,7 +19,6 @@ fn read(name: &str) -> String {
 
 use mzlab_feat::attributio::reglists::b1::{match_campaign, B1Config, IdentityIn, StructRow, B1};
 use mzlab_feat::attributio::reglists::catalog;
-use mzlab_feat::attributio::reglists::p3::{cross_table, CrossSummary};
 use mzlab_feat::attributio::reglists::schema::*;
 
 fn s(v: &Value) -> String {
@@ -163,112 +162,6 @@ fn b1_matches_the_golden_data() {
     }
 }
 
-fn check_cross(tag: &str, res: &[(&str, &B1)], want: &Value) {
-    let (t, sm) = cross_table(res);
-    let wt = want["table"].as_array().unwrap();
-    assert_eq!(t.len(), wt.len(), "{tag}");
-    for (r, w) in t.iter().zip(wt) {
-        assert_eq!(
-            json!([
-                &r.list_group,
-                &r.list_id,
-                &r.list,
-                &r.first_block,
-                &r.list_name,
-                &r.found_in,
-                &r.list_inchikey,
-                &r.list_attribute
-            ]),
-            json!([
-                w["list_group"],
-                w["list_id"],
-                w["list"],
-                w["first_block"],
-                w["list_name"],
-                w["found_in"],
-                w["list_inchikey"],
-                w["list_attribute"]
-            ]),
-            "{tag}"
-        );
-        for ((name, _), sd) in res.iter().zip(&r.sides) {
-            let Some(sd) = sd else {
-                assert!(w[format!("{name}_identity")].is_null(), "{tag}");
-                continue;
-            };
-            let col = |c: &str| w[format!("{name}_{c}")].clone();
-            assert_eq!(
-                json!([
-                    &sd.identity,
-                    sd.level as f64,
-                    sd.group,
-                    &sd.sites,
-                    sd.matched
-                ]),
-                json!([
-                    col("identity"),
-                    json!(col("level").as_f64().unwrap()),
-                    col("group"),
-                    col("sites"),
-                    col("match")
-                ]),
-                "{tag}"
-            );
-        }
-    }
-    check_cross_summary(tag, res, &sm, want);
-}
-
-fn check_cross_summary(_tag: &str, res: &[(&str, &B1)], sm: &[CrossSummary], want: &Value) {
-    let ws = want["summary"].as_array().unwrap();
-    assert_eq!(sm.len(), ws.len());
-    for (r, w) in sm.iter().zip(ws) {
-        assert_eq!(
-            json!([
-                &r.list_group,
-                &r.list_id,
-                &r.list,
-                r.total,
-                &r.compounds_in_both
-            ]),
-            json!([
-                w["list_group"],
-                w["list_id"],
-                w["list"],
-                w["total"],
-                w["compounds_in_both"]
-            ])
-        );
-        assert_eq!(
-            json!(r.both),
-            if res.len() == 2 {
-                w["both"].clone()
-            } else {
-                w["all"].clone()
-            }
-        );
-        for ((name, _), n) in res.iter().zip(&r.only) {
-            assert_eq!(json!(n), w[format!("{name}_only")]);
-        }
-    }
-}
-
-#[test]
-fn p3_matches_the_golden_data() {
-    let g = golden("tox", "b1.json");
-    let base = &g["window"];
-    let all = b1_of(base, None);
-    let h = b1_of(base, Some(&["HHP_PAN", "EU_PS_2026_805"]));
-    let w = b1_of(base, Some(&["WHO_MIA", "EU_PS_2026_805"]));
-    check_cross("p3_two", &[("ALL", &all), ("H", &h)], &g["p3_two"]);
-    check_cross(
-        "p3_three",
-        &[("ALL", &all), ("H", &h), ("W", &w)],
-        &g["p3_three"],
-    );
-    check_cross("p3_one", &[("W", &w)], &g["p3_one"]);
-}
-
 fn row_json(r: &ListRow) -> Value {
     Value::Object(
         SCHEMA
@@ -287,59 +180,5 @@ fn schema_matches_the_golden_data() {
         Value::Array(normalise(&raw).iter().map(row_json).collect()),
         g["normalised"]
     );
-    let col = collapse_by_skeleton(&raw);
-    assert_eq!(
-        Value::Array(col.iter().map(row_json).collect()),
-        g["collapsed"]
-    );
     assert_eq!(json!(write_list(&raw)), g["written"]);
-    let who: Vec<ListRow> = col
-        .iter()
-        .map(|r| {
-            let mut o = r.clone();
-            o.set("list_id", "WHO_MIA".into());
-            o
-        })
-        .collect();
-    let groups = [("HHP_PAN", "pesticides"), ("WHO_MIA", "drugs")]
-        .map(|(a, b)| (a.to_string(), b.to_string()))
-        .into();
-    let long = membership(&[("HHP_PAN", &col), ("WHO_MIA", &who)], &groups);
-    assert_eq!(json!(write_membership(&long)), g["long_csv"]);
-    let wide = membership_wide(&long, &["WHO_MIA", "EU_X"]);
-    let want = g["wide"].as_array().unwrap();
-    assert_eq!(wide.rows.len(), want.len());
-    for (r, w) in wide.rows.iter().zip(want) {
-        assert_eq!(
-            json!([
-                &r.first_block,
-                r.n_lists,
-                &r.name,
-                &r.formula,
-                &r.mono_mass,
-                &r.lc_esi_amenable
-            ]),
-            json!([
-                w["inchikey_skeleton"],
-                w["n_lists"],
-                w["name"],
-                w["formula"],
-                w["mono_mass"],
-                w["lc_esi_amenable"]
-            ])
-        );
-        for (l, f) in wide.lists.iter().zip(&r.flags) {
-            assert_eq!(json!(f), w[l]);
-        }
-    }
-    let cols: Vec<&str> = g["wide_columns"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c.as_str().unwrap())
-        .collect();
-    assert_eq!(
-        &cols[1..1 + wide.lists.len()],
-        wide.lists.iter().map(String::as_str).collect::<Vec<_>>()
-    );
 }

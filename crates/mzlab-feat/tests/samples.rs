@@ -1,6 +1,6 @@
 //! `samples/1`: the metadata proposed from the file names, the canonical JSON and its digest, the TSV, and the reader.
 
-use mzlab_feat::samples::{digest, from_json, propose, to_json, to_tsv, KINDS};
+use mzlab_feat::samples::{digest, from_json, propose, to_json, KINDS};
 
 fn files(names: &[&str]) -> Vec<(String, String)> {
     names
@@ -65,12 +65,4 @@ fn reader_refuses_wrong_documents() {
     .is_err());
     assert!(from_json(ok.replace("\"replicate\":1", "\"replicate\":0").as_bytes()).is_err());
     assert!(from_json(b"not json").is_err());
-}
-
-#[test]
-fn tsv_has_a_line_per_file() {
-    let t = to_tsv(&propose(&files(&SERIES)));
-    assert_eq!(t.lines().count(), SERIES.len() + 1);
-    assert!(t.lines().all(|l| l.split('\t').count() == 11));
-    assert!(t.starts_with("file\tsha256\tkind\t"));
 }

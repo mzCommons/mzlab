@@ -191,22 +191,24 @@ pub fn rows_by_text(l: &mut dyn Reader, c: usize) -> Result<Table> {
 }
 
 pub(crate) fn chromatograms_written(l: &mut dyn Reader, c: usize) -> Result<usize> {
+    use crate::readers::Format::{Altro, Mzml};
     let all = l.chromatograms(c)?;
-    // an mzML declares its traces, empty ones too, and the index says what the file holds; a vendor reader may list a trace it has no points for
-    // (a SIM ion that is absent), which the writer leaves out
-    if matches!(
-        l.format(),
-        crate::readers::Format::Mzml | crate::readers::Format::Altro("mzml-numpress")
-    ) {
+    if l.format() == Mzml {
         return Ok(all.len());
     }
+    // every trace is read: a damaged one is left out and counted in `Reader::losses`, as the conversion does
     let mut n = 0;
-    for v in all {
-        if !l.chromatogram(c, &v.id)?.time.is_empty() {
-            n += 1;
+    for v in &all {
+        match l.chromatogram(c, &v.id) {
+            Ok(t) => n += usize::from(!t.time.is_empty()),
+            Err(e) if crate::readers::damages_one(&e) => {}
+            Err(e) => return Err(e),
         }
     }
-    Ok(n)
+    // an mzML declares its traces, empty ones too, and the index says what the file holds; a vendor reader may list a trace it has no points for
+    // (a SIM ion that is absent), which the writer leaves out
+    let declared = matches!(l.format(), Altro("mzml-numpress"));
+    Ok(if declared { all.len() } else { n })
 }
 
 /// The two tables of a sample (the scans as the file has them, and as centroids) and pass 1 of the two `.mzidx` builders, from ONE decoding of the scans:

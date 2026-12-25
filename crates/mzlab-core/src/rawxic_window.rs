@@ -68,6 +68,16 @@ impl<R: ReadAt> Routes<R> {
         Ok(names.find(|a| !a.is_empty() && a != "?"))
     }
 
+    /// Whether the scans of `level` are of high resolution, as `raw xic` decides its window; `None` without scans of that level.
+    pub fn level_is_hr(&mut self, level: u8) -> Result<Option<bool>> {
+        if self.idx.trace_section(level, self.pol).is_none() {
+            return Ok(None);
+        }
+        Ok(Some(high_resolution(
+            self.level_analyzer(level)?.as_deref(),
+        )))
+    }
+
     /// The half window of the MS1 trace of `m` for the products of `ask`: the MS1 scans of a hybrid may be of another analyzer than its MS2 ones.
     pub(crate) fn survey_half(&mut self, ask: &Ask, m: f64) -> Result<f64> {
         Ok(match ask.for_analyzer(self.level_analyzer(1)?).analyzer {

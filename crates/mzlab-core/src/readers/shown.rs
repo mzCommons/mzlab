@@ -1,0 +1,47 @@
+//! What the page shows of the account of a read (`Losses`): one number and one cause, and the damaged chromatograms, which take no spectrum away.
+
+use super::{Losses, DETECTOR_LOST, SPECTRUM_DAMAGED, WIFF_NO_MASSES};
+
+/// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
+pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
+
+impl Losses {
+    /// The same read with `n` more damaged chromatograms, left out or cut: the spectra stay as counted, and the cause is `SPECTRUM_DAMAGED` when nothing
+    /// else is missing.
+    pub fn with_traces(self, n: usize) -> Losses {
+        Losses {
+            traces: self.traces + n,
+            cause: if n > 0 && self.cause.is_empty() {
+                SPECTRUM_DAMAGED
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
+    /// Only chromatograms were damaged: every spectrum is read.
+    fn only_traces(&self) -> bool {
+        self.cause == SPECTRUM_DAMAGED && self.lost() == 0 && self.traces > 0
+    }
+    /// The cause as the page shows it beside `shown`: `cause`, or `TRACES_ONLY` when the count is of chromatograms.
+    pub fn shown_cause(&self) -> &'static str {
+        if self.only_traces() {
+            TRACES_ONLY
+        } else {
+            self.cause
+        }
+    }
+    /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when
+    /// only they are.
+    pub fn shown(&self) -> usize {
+        if self.cause == DETECTOR_LOST {
+            self.detectors
+        } else if self.cause == WIFF_NO_MASSES {
+            self.headers
+        } else if self.only_traces() {
+            self.traces
+        } else {
+            self.lost()
+        }
+    }
+}

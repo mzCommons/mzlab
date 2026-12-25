@@ -23,7 +23,6 @@ mod rules;
 mod rules_evaluate;
 mod rules_json;
 mod search;
-mod search_ms2;
 mod search_step;
 mod structures;
 mod tables;
@@ -49,7 +48,6 @@ pub use rules::{read_table, table as tabella_regole, Rule, Table, Tipo};
 pub use rules_evaluate::{valuta as valuta_regole, Evaluation, Expectation, RuleParams};
 pub use rules_json::{rules_json, with_rules};
 pub use search::{cerca, options_from_request as opzioni_cerca, Options as OpzioniCerca};
-pub use search_ms2::{search_ms2, Ms2Hit};
 pub use search_step::{step_search, STEP_TOL_DA};
 pub use structures::{
     structures_json, with_all_structures, with_structures, Cut, ExplainedPeak, StructureCandidate,

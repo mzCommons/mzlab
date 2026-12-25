@@ -2,10 +2,10 @@
 //! explains each, the best exact reference as a mirror with its matched pairs, and the isotope pattern of the ion.
 
 use super::explain::Explanation;
-use super::feature::Scored;
 use super::isotopes::{pattern, round_to};
 use super::matching::{compare, Kind, Ms2};
 use super::proposal::{FragView, Mirror, PeakView, View, J};
+use super::refs::Scored;
 use super::settings::ReviewSettings;
 
 fn rel(it: &[f64]) -> Vec<f64> {

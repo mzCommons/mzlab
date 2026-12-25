@@ -227,6 +227,7 @@ pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
                         .map(|f| V::s(if f.dynamic { "dynamic" } else { "fixed" })),
                 ),
                 ("scan_rate_Da_s", num(e.fill.map(|f| f.rate))),
+                ("q1_resolution", e.q1_resolution.map(V::s)),
                 // damaged streams of the experiment (counted here, never dropped silently)
                 (
                     "damaged",

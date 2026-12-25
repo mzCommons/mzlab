@@ -36,6 +36,19 @@ fn a_utf8_bom_does_not_spoil_the_first_header() {
 }
 
 #[test]
+fn a_sep_line_of_a_spreadsheet_is_not_the_header() {
+    let d = run(
+        &FILES,
+        "sep=;\r\nfile;sample;role\r\nrun_a.mzML;S-1;dark\r\nrun_b.mzML;S-2;std\r\n;;\r\n",
+    );
+    assert_eq!(d["report"]["status"], "complete");
+    assert_eq!(
+        names("sep=,\nfile,sample,role\nrun_a.mzML,S-1,dark\nrun_b.mzML,S-2,std\n"),
+        plain()
+    );
+}
+
+#[test]
 fn crlf_and_a_missing_final_newline_read_like_lf() {
     let crlf = "file,sample,role\r\nrun_a.mzML,S-1,dark\r\nrun_b.mzML,S-2,std";
     assert_eq!(names(crlf), plain());

@@ -114,3 +114,7 @@ required-features = ["tutte"]
 [[example]]
 name = "fuzz_seeds"
 required-features = ["tutte"]
+
+[[example]]
+name = "byte_use"
+required-features = ["tutte"]

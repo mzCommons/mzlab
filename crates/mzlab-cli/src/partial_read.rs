@@ -176,20 +176,18 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
         }
     }
     let [traces, headers, detectors, members] = more;
+    let mut losses = Losses::of(declared, read, static_cause(&cause));
+    if traces > 0 {
+        // every spectrum may be read: the damage is of the chromatograms alone
+        (losses.traces, losses.cause) = (traces, static_cause(&cause));
+    }
     Some(Known {
         partial: Some(Partial {
             declared,
             read,
-            losses: with_heads(
-                Losses {
-                    traces,
-                    ..Losses::of(declared, read, static_cause(&cause))
-                },
-                headers,
-                &cause,
-            )
-            .with_detectors(detectors)
-            .with_members(members, static_cause(&cause)),
+            losses: with_heads(losses, headers, &cause)
+                .with_detectors(detectors)
+                .with_members(members, static_cause(&cause)),
             cause,
             message: String::new(),
             printed: false,
