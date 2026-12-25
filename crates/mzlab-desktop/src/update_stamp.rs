@@ -1,6 +1,7 @@
 //! Start-up shortcut for `recover`: hashing every file of `web/` delays the first paint on a slow disk, so after a full check passes a stamp
 //! (names, sizes and modification times, plus the native version) is stored next to the folder; while the stamp still matches only `stat` runs.
 
+use super::folder::walk;
 use super::*;
 
 const STAMP: &str = "web.stamp";

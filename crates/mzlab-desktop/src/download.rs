@@ -6,9 +6,9 @@
 //! Every error is a key of `lang/` (`lib.dl.err.*`) plus a detail for the log.
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Write;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -18,6 +18,7 @@ use crate::libraries::{Folder, META};
 use crate::update::{sha256_hex, Source};
 
 pub mod auto;
+mod external;
 mod index;
 mod pieces;
 mod progress;
@@ -25,6 +26,7 @@ mod record;
 mod transport;
 pub use transport::Transport;
 mod zip_source;
+pub use external::{download_external, Policy, ALLOWED_HOSTS};
 pub use index::Full;
 use progress::Prepare;
 pub use progress::Progress;
@@ -34,17 +36,6 @@ pub use zip_source::{install_zip, ZipSource};
 pub const READER: u16 = 3;
 pub const CATALOG: &str = "static/librerie/catalogo.json";
 const LIBS_DIR: &str = "static/librerie/";
-/// Hosts the external downloads may use (and follow redirects to): the sources named in the catalog and where they keep their files.
-pub const ALLOWED_HOSTS: [&str; 7] = [
-    "external.gnps2.org",
-    "github.com",
-    "release-assets.githubusercontent.com",
-    "objects.githubusercontent.com",
-    "zenodo.org",
-    "freeesta.github.io",
-    "mzcommons.github.io",
-];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DlError {
     pub key: &'static str,
@@ -219,6 +210,51 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), DlError> {
     }
 }
 
+/// The package as it travels (size, SHA-256 and pieces of its transport); None = it has no transport this app reads.
+fn as_sent(pkg: &Package) -> Result<Option<Package>, DlError> {
+    Ok(transport::selected(pkg)?.map(|t| Package {
+        size: t.size,
+        sha256: t.sha256.clone(),
+        pieces: t.pieces.clone(),
+        ..pkg.clone()
+    }))
+}
+
+/// The checked pieces one after the other into `new_path`: the first 36 bytes, the size and the SHA-256 of the whole.
+fn assemble(
+    folder: &Folder,
+    pkg: &Package,
+    new_path: &Path,
+) -> Result<(Vec<u8>, u64, String), DlError> {
+    // a disk that fills up keeps the verified pieces, not the partial file
+    let full = |e: std::io::Error| {
+        let _ = fs::remove_file(new_path);
+        DlError::io(e)
+    };
+    let mut out = fs::File::create(new_path).map_err(full)?;
+    let mut h = Sha256::new();
+    let mut size = 0u64;
+    let mut head = Vec::new();
+    for (i, p) in pkg.pieces.iter().enumerate() {
+        let b = folder
+            .read(&piece_rel(&pkg.id, i), 0, p.size)
+            .map_err(|e| DlError::io(e.key))?;
+        if head.len() < 36 {
+            head.extend_from_slice(&b[..b.len().min(36 - head.len())]);
+        }
+        h.update(&b);
+        size += b.len() as u64;
+        out.write_all(&b).map_err(full)?;
+    }
+    out.sync_all().map_err(full)?;
+    let sha = h
+        .finalize()
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect::<String>();
+    Ok((head, size, sha))
+}
+
 /// Downloads and installs one package. Pieces already in the folder and correct are not fetched again; a wrong piece is fetched once more (twice in all) before
 /// the download fails with `lib.dl.err.hash`.
 pub fn download_package(
@@ -235,16 +271,8 @@ pub fn download_package(
         ));
     }
     let original = pkg;
-    let mut wire;
-    let pkg = if let Some(t) = transport::selected(pkg)? {
-        wire = pkg.clone();
-        wire.size = t.size;
-        wire.sha256.clone_from(&t.sha256);
-        wire.pieces.clone_from(&t.pieces);
-        &wire
-    } else {
-        pkg
-    };
+    let wire = as_sent(pkg)?;
+    let pkg = wire.as_ref().unwrap_or(pkg);
     let n = pkg.pieces.len();
     let rel = |i| piece_rel(&pkg.id, i);
     pieces::fetch_all(
@@ -275,28 +303,7 @@ pub fn download_package(
     if let Some(parent) = new_path.parent() {
         fs::create_dir_all(parent).map_err(DlError::io)?;
     }
-    // a disk that fills up keeps the verified pieces, not the partial file
-    let full = |e: std::io::Error| {
-        let _ = fs::remove_file(&new_path);
-        DlError::io(e)
-    };
-    let mut out = fs::File::create(&new_path).map_err(full)?;
-    let mut h = Sha256::new();
-    let mut size = 0u64;
-    let mut head = Vec::new();
-    for (i, p) in pkg.pieces.iter().enumerate() {
-        let b = folder
-            .read(&piece_rel(&pkg.id, i), 0, p.size)
-            .map_err(|e| DlError::io(e.key))?;
-        if head.len() < 36 {
-            head.extend_from_slice(&b[..b.len().min(36 - head.len())]);
-        }
-        h.update(&b);
-        size += b.len() as u64;
-        out.write_all(&b).map_err(full)?;
-    }
-    out.sync_all().map_err(full)?;
-    drop(out);
+    let (mut head, size, sha) = assemble(folder, pkg, &new_path)?;
     let bad = |what: &str| {
         let _ = fs::remove_file(&new_path);
         for i in 0..n {
@@ -304,13 +311,7 @@ pub fn download_package(
         }
         DlError::new("lib.dl.err.hash", format!("{what} of {}", pkg.id))
     };
-    if size != pkg.size
-        || h.finalize()
-            .iter()
-            .map(|x| format!("{x:02x}"))
-            .collect::<String>()
-            != pkg.sha256
-    {
+    if size != pkg.size || sha != pkg.sha256 {
         return Err(bad("total"));
     }
     if pkg.size != original.size {
@@ -334,154 +335,4 @@ pub fn download_package(
         let _ = folder.remove(&piece_rel(&pkg.id, i));
     }
     Ok(())
-}
-
-// ------------------------------------------------------------------ external sources
-
-#[derive(Debug, Clone)]
-pub struct Policy {
-    pub hosts: Vec<String>,
-    pub https_only: bool,
-}
-
-impl Default for Policy {
-    fn default() -> Self {
-        Policy {
-            hosts: ALLOWED_HOSTS.iter().map(|s| s.to_string()).collect(),
-            https_only: true,
-        }
-    }
-}
-
-fn host_of(url: &str) -> Option<(&str, &str)> {
-    let (scheme, rest) = url.split_once("://")?;
-    let host = rest.split(['/', '?', '#']).next()?;
-    let host = host.rsplit_once('@').map_or(host, |x| x.1); // no credentials in an address
-    Some((scheme, host.split(':').next()?))
-}
-
-impl Policy {
-    pub fn allows(&self, url: &str) -> bool {
-        match host_of(url) {
-            Some((scheme, host)) => {
-                (scheme == "https" || (!self.https_only && scheme == "http"))
-                    && self.hosts.iter().any(|h| h == host)
-                    && !url.contains('@')
-            }
-            None => false,
-        }
-    }
-}
-
-/// Downloads an external file to `<id>.<format>` of the folder (the page then indexes it like any file of the folder). Redirects are followed by hand, each hop
-/// checked against the allow-list; the SHA-256 and the size are checked when the catalog knows them.
-pub fn download_external(
-    folder: &Folder,
-    ext: &External,
-    policy: &Policy,
-    cancel: &AtomicBool,
-    progress: &mut dyn FnMut(Progress),
-) -> Result<String, DlError> {
-    let name = format!(
-        "{}.{}",
-        ext.id,
-        if ext.format.is_empty() {
-            "dat"
-        } else {
-            &ext.format
-        }
-    );
-    let mut url = ext.url.clone();
-    let agent = ureq::AgentBuilder::new()
-        .redirects(0)
-        .timeout_connect(Duration::from_secs(15))
-        .timeout_read(Duration::from_secs(60))
-        .user_agent("mzlab-desktop")
-        .build();
-    let mut resp = None;
-    for _ in 0..6 {
-        if !policy.allows(&url) {
-            return Err(DlError::new("lib.dl.err.host", url));
-        }
-        let r = agent.get(&url).call().map_err(|e| match e {
-            ureq::Error::Status(code, _) => DlError::new("lib.dl.err.http", code.to_string()),
-            ureq::Error::Transport(t) => DlError::new("lib.dl.err.offline", t.to_string()),
-        })?;
-        if (300..400).contains(&r.status()) {
-            url = r
-                .header("location")
-                .map(str::to_string)
-                .ok_or_else(|| DlError::new("lib.dl.err.http", r.status().to_string()))?;
-            continue;
-        }
-        resp = Some(r);
-        break;
-    }
-    let resp = resp.ok_or_else(|| DlError::new("lib.dl.err.http", "too many redirects"))?;
-    if resp.status() != 200 {
-        return Err(DlError::new("lib.dl.err.http", resp.status().to_string()));
-    }
-    let total = resp
-        .header("content-length")
-        .and_then(|v| v.parse::<u64>().ok())
-        .or(ext.size)
-        .unwrap_or(0);
-    let part_rel = format!("{META}/{name}.part");
-    let part = folder.resolve(&part_rel).map_err(|e| DlError::io(e.key))?;
-    if let Some(parent) = part.parent() {
-        fs::create_dir_all(parent).map_err(DlError::io)?;
-    }
-    let mut out = fs::File::create(&part).map_err(DlError::io)?;
-    let mut rd = resp.into_reader();
-    let (mut h, mut got, mut buf) = (Sha256::new(), 0u64, vec![0u8; 64 << 10]);
-    let mut last = std::time::Instant::now();
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            drop(out);
-            let _ = fs::remove_file(&part);
-            return Err(DlError::new("lib.dl.err.cancelled", ""));
-        }
-        let n = rd
-            .read(&mut buf)
-            .map_err(|e| DlError::new("lib.dl.err.offline", e.to_string()))?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-        out.write_all(&buf[..n]).map_err(DlError::io)?;
-        got += n as u64;
-        if last.elapsed() >= Duration::from_millis(150) {
-            last = std::time::Instant::now();
-            progress(Progress {
-                id: ext.id.clone(),
-                piece: 0,
-                pieces: 0,
-                bytes: got,
-                total,
-                ..Default::default()
-            });
-        }
-    }
-    drop(out);
-    let sha = h
-        .finalize()
-        .iter()
-        .map(|x| format!("{x:02x}"))
-        .collect::<String>();
-    if ext.sha256.as_ref().is_some_and(|want| *want != sha) || ext.size.is_some_and(|d| d != got) {
-        let _ = fs::remove_file(&part);
-        return Err(DlError::new("lib.dl.err.hash", name));
-    }
-    progress(Progress {
-        id: ext.id.clone(),
-        piece: 0,
-        pieces: 0,
-        bytes: got,
-        total: got,
-        ..Default::default()
-    });
-    folder
-        .rename(&part_rel, &name)
-        .map_err(|e| DlError::io(e.key))?;
-    Ok(sha)
 }

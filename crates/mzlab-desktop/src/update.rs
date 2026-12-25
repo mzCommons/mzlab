@@ -10,12 +10,14 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::mpsc;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+#[path = "update_apply.rs"]
+mod applying;
+#[path = "update_folder.rs"]
+mod folder;
 #[path = "update_http.rs"]
 mod http;
 #[path = "update_serve.rs"]
@@ -26,6 +28,7 @@ pub mod sign;
 mod stamp;
 #[path = "update_trial.rs"]
 pub mod trial;
+pub use applying::{apply, apply_refetch};
 pub use http::Http;
 
 /// Where the site lives after the move to the mzCommons organization (`docs/agenti/org-move.md`).
@@ -342,292 +345,6 @@ pub fn patch_index(html: &str) -> Result<String, UpdateError> {
     Ok(out.replacen(APP_CSS, &format!("{APP_CSS}{TITLEBAR_CSS}"), 1))
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<(), UpdateError> {
-    fs::create_dir_all(to).map_err(UpdateError::io)?;
-    for e in fs::read_dir(from).map_err(UpdateError::io)? {
-        let e = e.map_err(UpdateError::io)?;
-        let dst = to.join(e.file_name());
-        if e.file_type().map_err(UpdateError::io)?.is_dir() {
-            copy_tree(&e.path(), &dst)?;
-        } else {
-            fs::copy(e.path(), &dst).map_err(UpdateError::io)?;
-        }
-    }
-    Ok(())
-}
-
-fn write_file(root: &Path, rel: &str, bytes: &[u8]) -> Result<(), UpdateError> {
-    let p = root.join(rel);
-    if let Some(d) = p.parent() {
-        fs::create_dir_all(d).map_err(UpdateError::io)?;
-    }
-    fs::write(p, bytes).map_err(UpdateError::io)
-}
-
-fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> std::io::Result<()> {
-    for e in fs::read_dir(dir)? {
-        let e = e?;
-        if e.file_type()?.is_dir() {
-            walk(root, &e.path(), out)?;
-        } else if let Ok(r) = e.path().strip_prefix(root) {
-            out.push(r.to_string_lossy().replace('\\', "/"));
-        }
-    }
-    Ok(())
-}
-
-/// Hashes of the files as they are on the disk (what `validate_web` checks).
-fn write_check(root: &Path) -> Result<(), UpdateError> {
-    let mut names = Vec::new();
-    walk(root, root, &mut names).map_err(UpdateError::io)?;
-    let mut map = BTreeMap::new();
-    for n in names.into_iter().filter(|n| n != CHECK) {
-        let b = fs::read(root.join(&n)).map_err(UpdateError::io)?;
-        map.insert(
-            n,
-            Entry {
-                sha256: sha256_hex(&b),
-                size: b.len() as u64,
-            },
-        );
-    }
-    let json = serde_json::to_vec(&map).map_err(UpdateError::io)?;
-    write_file(root, CHECK, &json)
-}
-
-/// Download threads: the time of an update is the latency of hundreds of small requests, not their bytes.
-const THREADS: usize = 12;
-
-/// Fetches one changed file, checks size and SHA-256 and writes it into `next` (`index.html` is patched first).
-/// A size or hash mismatch is retried once with `?v=<manifest version>` (a stale cached copy); a second one is `update.error.hash` with what was got and wanted.
-fn fetch_one(
-    next: &Path,
-    rel: &str,
-    want: &Entry,
-    version: &str,
-    src: &dyn Source,
-) -> Result<u64, UpdateError> {
-    let ok = |b: &[u8]| b.len() as u64 == want.size && sha256_hex(b) == want.sha256;
-    // one byte past the declared size is enough to see an oversized response
-    let max = want.size.saturating_add(1);
-    let mut body = src.get_capped(rel, None, max)?;
-    if !ok(&body) {
-        let retry = src.retry_differs(version);
-        if retry {
-            body = src.get_capped(rel, Some(version), max)?;
-        }
-        if !ok(&body) {
-            let (h, w) = (sha256_hex(&body), &want.sha256);
-            let tries = if retry {
-                "tries 2"
-            } else {
-                "tries 1, no cache-buster for this version"
-            };
-            return Err(UpdateError::new(
-                "update.error.hash",
-                format!(
-                    "{rel}: got {}/{}, want {}/{}, {tries}",
-                    body.len(),
-                    h.get(..8).unwrap_or(&h),
-                    want.size,
-                    w.get(..8).unwrap_or(w)
-                ),
-            ));
-        }
-    }
-    if rel == "index.html" {
-        body = patch_index(&String::from_utf8_lossy(&body))?.into_bytes();
-    }
-    write_file(next, rel, &body)?;
-    Ok(want.size)
-}
-
-/// Downloads `files` with up to `THREADS` workers; `on` is called from this thread after each file.
-/// At the first error no new file is started, the requests already in flight finish and the error is returned.
-fn download_all(
-    next: &Path,
-    files: &[String],
-    remote: &Manifest,
-    src: &dyn Source,
-    on: &mut impl FnMut(Progress),
-) -> Result<(), UpdateError> {
-    let total_bytes: u64 = files.iter().map(|f| remote.files[f].size).sum();
-    let (cursor, abort) = (AtomicUsize::new(0), AtomicBool::new(false));
-    let (tx, rx) = mpsc::channel::<Result<u64, UpdateError>>();
-    let (mut done, mut bytes, mut first_err) = (0usize, 0u64, None);
-    std::thread::scope(|scope| {
-        for _ in 0..THREADS.min(files.len()) {
-            let tx = tx.clone();
-            let (cursor, abort) = (&cursor, &abort);
-            scope.spawn(move || loop {
-                let i = cursor.fetch_add(1, Ordering::Relaxed);
-                if i >= files.len() || abort.load(Ordering::Relaxed) {
-                    break;
-                }
-                let r = fetch_one(
-                    next,
-                    &files[i],
-                    &remote.files[&files[i]],
-                    &remote.version,
-                    src,
-                );
-                if r.is_err() {
-                    abort.store(true, Ordering::Relaxed);
-                }
-                if tx.send(r).is_err() {
-                    break;
-                }
-            });
-        }
-        drop(tx);
-        for r in rx {
-            match r {
-                Ok(size) => {
-                    done += 1;
-                    bytes += size;
-                    on(Progress {
-                        done,
-                        total: files.len(),
-                        bytes,
-                        total_bytes,
-                    });
-                }
-                Err(e) => {
-                    first_err.get_or_insert(e);
-                }
-            }
-        }
-    });
-    first_err.map_or(Ok(()), Err)
-}
-
-/// Deletes every file of `root` that `remote` does not list (except `check.json` and the manifest), then the folders left empty:
-/// a file removed from the site must not stay reachable through `serve_override`.
-fn prune(root: &Path, remote: &Manifest) -> Result<(), UpdateError> {
-    let mut names = Vec::new();
-    walk(root, root, &mut names).map_err(UpdateError::io)?;
-    for n in names {
-        if n != CHECK && n != MANIFEST && (!remote.files.contains_key(&n) || replaced_by_native(&n))
-        {
-            fs::remove_file(root.join(&n)).map_err(UpdateError::io)?;
-        }
-    }
-    remove_empty_dirs(root).map_err(UpdateError::io)
-}
-
-fn remove_empty_dirs(dir: &Path) -> std::io::Result<()> {
-    for e in fs::read_dir(dir)? {
-        let e = e?;
-        if e.file_type()?.is_dir() {
-            remove_empty_dirs(&e.path())?;
-            if fs::read_dir(e.path())?.next().is_none() {
-                fs::remove_dir(e.path())?;
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Fills `next` with the new files, drops the ones `remote` no longer lists, writes the new manifest and the hashes of the whole folder.
-fn build_next(
-    next: &Path,
-    files: &[String],
-    remote: &Manifest,
-    src: &dyn Source,
-    on: &mut impl FnMut(Progress),
-) -> Result<(), UpdateError> {
-    download_all(next, files, remote, src, on)?;
-    prune(next, remote)?;
-    let json = serde_json::to_vec(remote).map_err(UpdateError::io)?;
-    write_file(next, MANIFEST, &json)?;
-    write_check(next)
-}
-
-/// Replaces `web` with `next`; if the last rename fails the old folder comes back. On success the old folder stays as `old`
-/// (`trial::keep_previous` keeps it for a return to the previous version).
-fn swap_dirs(web: &Path, next: &Path, old: &Path) -> Result<(), UpdateError> {
-    let _ = fs::remove_dir_all(old);
-    if web.is_dir() {
-        fs::rename(web, old).map_err(UpdateError::io)?;
-    }
-    if let Err(e) = fs::rename(next, web) {
-        let _ = fs::rename(old, web);
-        return Err(UpdateError::io(e));
-    }
-    Ok(())
-}
-
-/// Downloads the changed files, verifies them and swaps `<data>/web` for the new folder. Returns the number of files downloaded.
-/// Nothing visible changes until the last rename: on any error the current folder stays as it was.
-pub fn apply(
-    data: &Path,
-    local: &Manifest,
-    remote: &Manifest,
-    native: &str,
-    src: &dyn Source,
-    mut on: impl FnMut(Progress),
-) -> Result<usize, UpdateError> {
-    if older(local, remote) {
-        return Err(UpdateError::new(
-            "update.error.manifest",
-            format!("{} is older than {}", remote.version, local.version),
-        ));
-    }
-    if !native_ok(native, &remote.desktop_min) {
-        return Err(UpdateError::new(
-            "update.error.newapp",
-            remote.desktop_min.clone(),
-        ));
-    }
-    let files = diff(local, remote);
-    let (web, next, old) = (
-        data.join("web"),
-        data.join("web.next"),
-        data.join("web.old"),
-    );
-    let _ = fs::remove_dir_all(&next);
-    fs::create_dir_all(data).map_err(UpdateError::io)?;
-    // the current folder is the base only if it is the one `local` describes (not when `local` fell back to the embedded manifest)
-    let base = fs::read(web.join(MANIFEST))
-        .ok()
-        .and_then(|b| parse_manifest(&b).ok())
-        .is_some_and(|m| m == *local);
-    if base {
-        copy_tree(&web, &next)?;
-    } else {
-        fs::create_dir_all(&next).map_err(UpdateError::io)?;
-    }
-    if let Err(e) = build_next(&next, &files, remote, src, &mut on) {
-        let _ = fs::remove_dir_all(&next);
-        return Err(e);
-    }
-    swap_dirs(&web, &next, &old)?;
-    trial::keep_previous(data, &local.version, &remote.version);
-    Ok(files.len())
-}
-
-/// `apply`, and on `update.error.hash` the manifest is fetched once more: if the site was republished meanwhile, the diff is redone once against the new one.
-pub fn apply_refetch(
-    data: &Path,
-    local: &Manifest,
-    remote: &Manifest,
-    native: &str,
-    src: &dyn Source,
-    mut on: impl FnMut(Progress),
-) -> Result<usize, UpdateError> {
-    match apply(data, local, remote, native, src, &mut on) {
-        Err(e) if e.key == "update.error.hash" => {
-            let fresh = sign::fetch(src)?;
-            if fresh == *remote {
-                Err(e)
-            } else {
-                apply(data, local, &fresh, native, src, on)
-            }
-        }
-        r => r,
-    }
-}
-
 /// At start (a stamp of sizes and times skips the hashing of a folder that did not change, `update_stamp.rs`): finishes or undoes an interrupted swap, then sets `web/` aside so that the embedded copy is served when it is damaged,
 /// its manifest does not parse, or it needs a newer native binary than this one (`native`, e.g. a folder left by a newer app).
 pub fn recover(data: &Path, native: &str) {
@@ -726,12 +443,12 @@ fn mime(rel: &str) -> &'static str {
     }
 }
 
-/// The file of the updated folder for a request path of the window, if it may be served (`update_serve.rs`); otherwise the embedded copy answers.
 /// The CSP for the drawing editor frame (`update_serve.rs`); `None` for every other file.
 pub fn frame_csp(req_path: &str) -> Option<&'static str> {
     serve::frame_csp(req_path)
 }
 
+/// The file of the updated folder for a request path of the window, if it may be served (`update_serve.rs`); otherwise the embedded copy answers.
 pub fn serve_override(web: &Path, req_path: &str) -> Option<(Vec<u8>, &'static str)> {
     serve::serve_override(web, req_path)
 }
