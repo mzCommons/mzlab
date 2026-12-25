@@ -1,6 +1,7 @@
 {
   "CLI-RAW-PARTIAL": {
     "branch": "claude/cli-raw-partial",
+    "checkout": "68045b2b7aa04e20818944050def96b9",
     "created": 1798164079,
     "expires": 1798192879,
     "lease": 28800,
