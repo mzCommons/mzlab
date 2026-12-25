@@ -34,5 +34,26 @@
       "tools/tipi/manuale.d.ts"
     ],
     "seen": 1798223607
+  },
+  "RAW-SRM-WIDE-Q3": {
+    "branch": "claude/raw-srm-wide-q3",
+    "created": 1798223722,
+    "expires": 1798245322,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/method_raw/warnings.rs",
+      "crates/mzlab-core/src/wiff/probe.rs",
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/tests/wiff_embedded.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "docs/agenti/readers-module.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/scan_data.rs"
+    ],
+    "seen": 1798223722
   }
 }
