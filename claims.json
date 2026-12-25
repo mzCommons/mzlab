@@ -1,26 +1,4 @@
 {
-  "APP-CACHE-CAP": {
-    "branch": "claude/project-thread-cfid6f",
-    "checkout": "812b73c9aed14786b6839a195ac299f3",
-    "created": 1798161804,
-    "expires": 1798176204,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/engine_cache.rs",
-      "crates/mzlab-desktop/src/engine_cache_tests.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_manners.py",
-      "docs/agenti/rust-desktop.md",
-      "mzlab/web/rust-centroidi.js",
-      "mzlab/web/shell.js",
-      "tests/rust_loading_node.mjs",
-      "tests/test_rust_loading.py",
-      "tools/measure_old_pc_app.py"
-    ],
-    "seen": 1798161804
-  },
   "CENTROID-STRAY-STEP": {
     "branch": "claude/centroid-step-179816123813707",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
