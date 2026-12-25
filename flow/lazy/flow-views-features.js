@@ -16,8 +16,8 @@
     const web = F.runners.web, plain = (/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx";
     if (G.MZLAB_DESKTOP || !web || !web.available()) return names.map(plain);
     const all = (await web.kit.listIdx()).map((/** @type {any} */ f) => ({ path: f.path, file: f.name.replace(/\.mzidx$/, "") }));
-    return names.map(n => {
-      const f = all.find((/** @type {any} */ i) => i.file === n) || all.find((/** @type {any} */ i) => i.file.toLowerCase() === n.toLowerCase() + ".mzml") || all.find((/** @type {any} */ i) => i.file.replace(/\.[^.]+$/, "") === n);
+    return names.map(name => {
+      const n = F.inData(name), f = all.find((/** @type {any} */ i) => i.file === n) || all.find((/** @type {any} */ i) => i.file.toLowerCase() === n.toLowerCase() + ".mzml") || all.find((/** @type {any} */ i) => i.file.replace(/\.[^.]+$/, "") === n);
       if (!f) throw Object.assign(new Error("error.noIndex"), { key: "error.noIndex" });
       return f.path;
     });

@@ -60,6 +60,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_aggiungi_file": {"wasm"},
     "e2e_flow_centroid_web": {"sito"},
     "e2e_flow_dda_samples": {"wasm"},
+    "e2e_flow_disk_names": {"sito"},
     "e2e_flow_installed_libs": {"sito"},
     "e2e_flow_motore": {"sito"},
     "e2e_flow_ms2links_ui": {"wasm"},
