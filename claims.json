@@ -115,27 +115,6 @@
     ],
     "seen": 1798217908
   },
-  "TRANSITIONS-WHOLE-PEAK": {
-    "branch": "claude/transitions-whole-peak",
-    "checkout": "3270c3c1d9e84ae29a789b4be2ab23d9",
-    "created": 1798218346,
-    "expires": 1798225546,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peak1d.rs",
-      "crates/mzlab-core/src/peak1d_whole.rs",
-      "crates/mzlab-feat/src/transitions/agree.rs",
-      "crates/mzlab-feat/src/transitions/agree_tests.rs",
-      "crates/mzlab-feat/src/transitions/mod.rs",
-      "crates/mzlab-feat/src/transitions/tests.rs",
-      "crates/mzlab-feat/src/transitions/text.rs",
-      "crates/mzlab-feat/src/transitions/whole.rs",
-      "crates/mzlab-feat/src/transitions/whole_tests.rs",
-      "docs/agenti/transitions.md"
-    ],
-    "seen": 1798218346
-  },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
     "checkout": "e933595fbaff432fa3893527436708b2",
