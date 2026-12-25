@@ -63,6 +63,23 @@
     ],
     "seen": 1798167314
   },
+  "MZML-WIDE-RULE": {
+    "branch": "claude/one-wide-rule",
+    "created": 1798167407,
+    "expires": 1798181807,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-core/src/transport.rs",
+      "crates/mzlab-lettori/tests/common_sqlite/pasef.rs",
+      "crates/mzlab-lettori/tests/external_parity_open.rs",
+      "crates/mzlab-lettori/tests/open_zstd.rs",
+      "docs/agenti/cli-convert.md"
+    ],
+    "seen": 1798167407
+  },
   "MZPEAK-WRITE": {
     "branch": "claude/mzpeak-write",
     "checkout": "e92540b7bd104a0c86f98f7fbdd983f0",
