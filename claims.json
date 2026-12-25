@@ -14,6 +14,7 @@
   },
   "DETECT-MID-DENSITY": {
     "branch": "claude/peaks-mid-density",
+    "checkout": "db6295f319c54cebb168c7abbba81566",
     "created": 1798238602,
     "expires": 1798245802,
     "lease": 7200,
