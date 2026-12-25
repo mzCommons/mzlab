@@ -36,6 +36,21 @@
     ],
     "seen": 1798200996
   },
+  "DDA-WIDE-WINDOWS": {
+    "branch": "claude/bruker-dda-windows-17982012809861",
+    "created": 1798201696,
+    "expires": 1798216096,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "mzlab/explore.py",
+      "mzlab/reader/profile.py"
+    ],
+    "seen": 1798201696
+  },
   "PKG-XZ-2": {
     "branch": "claude/cli-tar-xz",
     "checkout": "22f6646d374045c5a8f0d552feb7f19e",
