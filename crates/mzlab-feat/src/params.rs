@@ -255,7 +255,8 @@ pub fn estimate<R: ReadAt>(index: &mut Index<R>, p: &Params, f: &FileFeatures) -
         return Ok(empty);
     };
     let intensities = intensity_hist(index, si)?;
-    let noise = crate::params_height::noise_of(index, si, &intensities)?;
+    let noise = crate::params_height::noise_of(index, si, &intensities)?
+        .map(|n| crate::params_height::with_detection_floor(index, si, p.axis.is_da(), n));
     let rt = index.arrays(si)?.rt.clone();
     let (mut errors, mut widths) = (Vec::new(), Vec::new());
     for i in strongest(f, STRONG) {

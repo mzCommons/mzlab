@@ -42,22 +42,27 @@ const ROLE_WORDS: [&str; 23] = [
     "adsorption",
 ];
 
-/// Units written after a number: the text and the factor to mg/L (None: not a mass concentration).
-pub(super) const UNITS: [(&str, Option<f64>); 14] = [
-    ("ppm", Some(1.0)),
-    ("ppb", Some(1e-3)),
-    ("ppt", Some(1e-6)),
-    ("mgl", Some(1.0)),
-    ("mg/l", Some(1.0)),
-    ("gl", Some(1000.0)),
-    ("g/l", Some(1000.0)),
-    ("ugl", Some(1e-3)),
-    ("ug/l", Some(1e-3)),
-    ("ngl", Some(1e-6)),
-    ("ng/l", Some(1e-6)),
-    ("ngml", Some(1e-3)),
-    ("ng/ml", Some(1e-3)),
-    ("mm", None),
+/// Units written after a number: the key (`fold`, no `/`), its text and the factor to mg/L (None: not a mass concentration).
+pub(super) const UNITS: [(&str, &str, Option<f64>); 19] = [
+    ("ppm", "ppm", Some(1.0)),
+    ("ppb", "ppb", Some(1e-3)),
+    ("ppt", "ppt", Some(1e-6)),
+    ("gl", "g/L", Some(1e3)),
+    ("mgl", "mg/L", Some(1.0)),
+    ("ugl", "\u{b5}g/L", Some(1e-3)),
+    ("ngl", "ng/L", Some(1e-6)),
+    ("pgl", "pg/L", Some(1e-9)),
+    ("gml", "g/mL", Some(1e6)),
+    ("mgml", "mg/mL", Some(1e3)),
+    ("ugml", "\u{b5}g/mL", Some(1.0)),
+    ("ngml", "ng/mL", Some(1e-3)),
+    ("pgml", "pg/mL", Some(1e-6)),
+    ("gul", "g/\u{b5}L", Some(1e9)),
+    ("mgul", "mg/\u{b5}L", Some(1e6)),
+    ("ugul", "\u{b5}g/\u{b5}L", Some(1e3)),
+    ("ngul", "ng/\u{b5}L", Some(1.0)),
+    ("pgul", "pg/\u{b5}L", Some(1e-3)),
+    ("mm", "mm", None),
 ];
 
 /// Lower case with the micro sign as `u` and the digits after a letter kept (`T00` stays `t00`).

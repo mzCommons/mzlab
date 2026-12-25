@@ -58,12 +58,12 @@ pub(super) fn fill(rows: &mut [(usize, Row)], samples: &[Sample], keys: &[Channe
                 same_ions(*c, q)
                     && together(keys, &pol, *c, *ch)
                     && o.file == r.file
-                    && o.area > 0.0
+                    && o.has_peak()
             })
             .map(|(_, o)| o)
             .filter(|o| (o.apex - r.apex).abs() <= APEX_TOL)
             .min_by(|a, b| (a.apex - r.apex).abs().total_cmp(&(b.apex - r.apex).abs()));
-        ratio[i] = best.filter(|_| r.area > 0.0).map(|o| r.area / o.area);
+        ratio[i] = best.filter(|_| r.has_peak()).map(|o| r.area / o.area);
     }
     let is_std = |f: usize| matches!(samples[f].4.as_str(), "std" | "calibration" | "standard");
     // the reference of a qualifier channel: the median of its ratios in the standards

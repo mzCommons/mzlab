@@ -6,7 +6,7 @@
 
 const FIELDS = 10;                                      // PEAK_FIELDS of mzlab-core page_kernels
 // The kernels that fill an `out` buffer (their last argument); the others answer a number or a JSON text.
-const OUT = new Set(["detect_peaks", "auto_integrate", "lr_edges", "peak_quality", "label_peaks", "main_peak", "flat_window", "trace_fondo"]);
+const OUT = new Set(["detect_peaks", "auto_integrate", "lr_edges", "peak_quality", "label_peaks", "flat_window", "trace_fondo"]);
 const TEXT = new Set(["peak_area", "blank_ratio", "window_end", "lr_auto_integrate", "noise_floor", "trace_candidates", "lr_click", "hr_click"]);
 
 /** A number as JSON can carry it: NaN, the infinities and -0 travel as text, so the native kernel gets the same bits as the .wasm one. */
@@ -78,9 +78,6 @@ export async function runPeaks(K, m) {
     return ok ? { h: Array.from(out.subarray(0, 8)), y: Array.from(out.subarray(8)) } : null;
   } else if (m.op === "front") {
     return K.fondo_front(m.x, m.y);
-  } else if (m.op === "mainpeak") {
-    const out = new Float64Array(2);
-    return (await K.main_peak(m.x, m.y, m.refine, out)) ? { x: out[0], y: out[1] } : null;
   }
   throw new Error("unknown operation");
 }

@@ -26,6 +26,10 @@ mod tests_fast;
 #[cfg(test)]
 mod tests_grid_sat;
 #[cfg(test)]
+mod tests_height;
+#[cfg(test)]
+mod tests_high;
+#[cfg(test)]
 mod tests_hr;
 #[cfg(test)]
 mod tests_index;
@@ -37,6 +41,8 @@ mod tests_meta;
 mod tests_model;
 #[cfg(test)]
 mod tests_pin;
+#[cfg(test)]
+mod tests_step;
 
 pub use bins::bin_of;
 pub use bins_index::joined;
@@ -44,6 +50,7 @@ pub(crate) use bins_index::Joined;
 pub use convert::{mzml_to_centroids, mzml_to_centroids_with, Over};
 pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
 pub use note::Note;
+pub(crate) use params::estimate_run;
 pub use params::{estimate, Estimate};
 
 /// How the intensities of the file are made: whole multiples of one unit (detector counts) or continuous values.
@@ -72,9 +79,9 @@ pub struct Params {
     pub w: f64,
     /// Threshold in sigma (Poisson Z in counts mode).
     pub k: f64,
-    /// Highest intensity of the file (saturation); 0 = not known.
+    /// Highest intensity of the scans of the estimate (saturation); 0 = not known. A scan may pass it: see `emit::ceiling`.
     pub vmax: f64,
-    /// The value written for a centroid: the area (counts, low resolution) or the height (high resolution).
+    /// The value written for a centroid: the area (counts, unit resolution with few points per peak) or the height (high resolution).
     pub area: bool,
     /// FWHM against m/z, `a * m^b`, measured on the isolated peaks of a high-resolution file (`None`: one width `w` for every m/z).
     pub wm: Option<(f64, f64)>,

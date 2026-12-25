@@ -164,6 +164,14 @@ try:
             time_changed(pg)
             wait_for_js(pg, "E.files.filter(f => f.ugrp === 'Series B').length === 2 && ST.files.filter(f => f.ugrp === 'Series B').length === 2")
         step("a resumed session keeps the role, sample time and group without adding a time badge", resume)
+        def unknown_unit():
+            other = os.path.join(extra, "std_10nM.mzML"); shutil.copy(paths[-1], other)
+            pg.click("#addf"); pg.set_input_files("#pick", [other])
+            pg.wait_for_selector("#toast-container .toast-msg:has-text('std_10nM.mzML')"); ready(pg)
+            table_view(pg); i = row(pg, "std_10nM").locator("input[data-k=conc]")
+            assert i.input_value() == "" and i.get_attribute("placeholder") == "unit?" and "does not convert" in i.get_attribute("title")
+            assert pg.evaluate("E.files.find(f => f.file === 'std_10nM.mzML').conc") is None
+        step("a name with a unit mzLab does not convert leaves the concentration empty and says so", unknown_unit)
 finally:
     r.close(); r.report(); shutil.rmtree(tmp, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

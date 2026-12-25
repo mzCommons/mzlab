@@ -12,6 +12,7 @@ use crate::export_write::{collect, flush, write_fix, write_sig8};
 use crate::rowident::adduct_names;
 use crate::value_state::cell_state;
 use mzlab_core::error::Result;
+use mzlab_core::json::Out;
 use std::fmt::Write;
 
 /// `null`: the value does not apply; `NaN`: it applies but was not measured.
@@ -61,18 +62,37 @@ pub(crate) fn line(out: &mut String, cells: &[String]) {
     out.push('\n');
 }
 
-/// The study variables: the groups of the samples in order of first appearance (`all` for the ones without group) and the assays of each.
+/// The study variables: the files of one condition (role unless a sample, group or else series, concentration, time; `all` for a file with none) in order
+/// of first appearance and the assays of each. So the mean and the variation are the ones of replicates, never of two series, two times or two levels.
 fn study_variables(c: &Ctx) -> Vec<(String, Vec<usize>)> {
     let mut v: Vec<(String, Vec<usize>)> = Vec::new();
     for (i, s) in c.samples.iter().enumerate() {
-        let g = if s.group.is_empty() {
-            "all"
-        } else {
-            s.group.as_str()
+        let number = |v: Option<f64>, unit: &str| {
+            let mut o = Out::default();
+            if let Some(v) = v {
+                o.num(v).raw(if unit.is_empty() { "" } else { " " });
+                o.raw(unit);
+            }
+            o.0
         };
-        match v.iter_mut().find(|(n, _)| n == g) {
+        let conc = number(s.conc, s.unit.as_deref().unwrap_or_default());
+        let time = number(s.time_min.filter(|_| s.kind != "t0"), "min");
+        let role = if s.kind == "sample" { "" } else { &s.kind };
+        let mut name = String::new();
+        for part in [role, &s.condition, &conc, &time] {
+            // the group of a file read back from an mzTab-M holds the other parts already
+            let known = part != s.condition && s.condition.split(", ").any(|p| p == part);
+            if !part.is_empty() && !known {
+                name += if name.is_empty() { "" } else { ", " };
+                name += part;
+            }
+        }
+        if name.is_empty() {
+            name += "all";
+        }
+        match v.iter_mut().find(|(n, _)| *n == name) {
             Some((_, a)) => a.push(i),
-            None => v.push((g.to_string(), vec![i])),
+            None => v.push((name, vec![i])),
         }
     }
     v

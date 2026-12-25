@@ -327,6 +327,12 @@ fn a_file_without_times_is_told_from_a_gap() {
     let (none, said, losses, rts) = read([Some("1"), None, Some("2")], "");
     assert!(!none && !said && !losses.no_times);
     assert_eq!((losses.damaged(), rts), (1, vec![1.0, 0.0, 2.0]));
+    // MSConvert states no time for a SCIEX scan at 0: the first scan alone can lack one and be whole
+    let (none, said, losses, rts) = read([None, Some("1"), Some("2")], "");
+    assert!(!none && !said && !losses.no_times && !losses.partial());
+    assert_eq!(rts, [0.0, 1.0, 2.0]);
+    let (_, _, losses, _) = read([None, None, Some("2")], "");
+    assert_eq!(losses.damaged(), 1);
     // a stated 0 is a measured time
     let (none, said, losses, _) = read([Some("0"); 3], "");
     assert!(!none && !said && !losses.no_times && !losses.partial());

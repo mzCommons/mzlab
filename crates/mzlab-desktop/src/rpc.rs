@@ -436,7 +436,7 @@ impl State {
         for t in tries {
             match t(self, eng, op, p) {
                 Err(e) if e.key == "rpc.unknown" => {}
-                r => return r,
+                r => { crate::engine_cache::trim(eng); return r; }
             }
         }
         Err(Error::new("err.file.raw").with("detail", format!("unknown operation {op}")))
@@ -515,4 +515,6 @@ pub struct Eng {
     pub(crate) nat: Nativi,
     /// slot -> the picked file its index was found to be of, with the size and date it had then (`rpc_source.rs`)
     pub(crate) sources: HashMap<u32, (u32, (u64, u64))>,
+    /// ceiling of the cache of `idx` in bytes, set by the tests; None = the one of this computer (`engine_cache.rs`)
+    pub(crate) cache_cap: Option<usize>,
 }

@@ -14,7 +14,7 @@ use head_read::read_head;
 
 mod resolution;
 pub use resolution::FROM_DATA;
-pub(crate) use resolution::{reader_names_it, IMAGE_CURRENT};
+pub(crate) use resolution::{reader_names_it, Sharp, IMAGE_CURRENT};
 
 const ANALYZERS: [&str; 6] = ["FTMS", "ITMS", "TOFMS", "ASTMS", "TQMS", "SQMS"];
 

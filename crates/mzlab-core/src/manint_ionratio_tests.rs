@@ -150,3 +150,70 @@ fn a_positive_and_a_negative_transition_of_one_mass_have_no_ratio() {
     assert!(of("negative").iter().all(|(_, ratio)| ratio.is_empty()));
     assert!(of("positive").iter().any(|(_, ratio)| !ratio.is_empty()));
 }
+
+/// `[transition, sample, origin, ion_ratio, ion_ratio_ref, ion_ratio_eu]` of the qualifier rows, for two windows drawn on the first sample and followed in the others.
+/// A sample with height 0 has no peak in either channel.
+fn followed(items: &[(&str, f64)], q3: [Option<f64>; 2]) -> Vec<[String; 5]> {
+    let f = |(name, h): &(&str, f64)| {
+        let peak = |h: f64| if h > 0.0 { vec![(3.0, h)] } else { vec![] };
+        let (qual, quant) = (
+            trace(Some(300.1), q3[0], "", &peak(h / 2.0)),
+            trace(
+                Some(if q3[1].is_some() { 300.1 } else { 250.1 }),
+                q3[1],
+                "",
+                &peak(*h),
+            ),
+        );
+        format!("{{\"name\":\"{name}.mzML\",\"transitions\":[{qual},{quant}]}}")
+    };
+    let files: Vec<String> = items.iter().map(f).collect();
+    let w = |t: usize, n: &str| {
+        format!("{{\"file\":0,\"tr\":{t},\"a\":2.8,\"b\":3.2,\"baseline\":\"zero\",\"follow\":true,\"label\":\"Inventol {n}\"}}")
+    };
+    let doc = format!(
+        "{{\"windows\":[{},{}],\"columns\":[\"ionratio\"]}}",
+        w(0, "qual"),
+        w(1, "quant")
+    );
+    let t = table_text(&format!("[{}]", files.join(",")), &doc, false).unwrap();
+    let head: Vec<&str> = t.lines().next().unwrap().split(',').collect();
+    let at = |n: &str| head.iter().position(|h| *h == n).unwrap();
+    t.lines()
+        .skip(1)
+        .map(|l| l.split(',').collect::<Vec<_>>())
+        .filter(|c| c[at("label")].ends_with("qual"))
+        .map(|c| {
+            [
+                "sample",
+                "origin",
+                "ion_ratio",
+                "ion_ratio_ref",
+                "ion_ratio_eu",
+            ]
+            .map(|n| c[at(n)].to_string())
+        })
+        .collect()
+}
+
+/// The background of a sample without the peak is no ratio: it must not be judged, and in a standard it must not move the reference of the others.
+#[test]
+fn a_window_without_a_peak_gives_no_ratio_and_no_reference() {
+    let items = [
+        ("std_1", 4e4),
+        ("std_2", 0.0),
+        ("std_3", 0.0),
+        ("smp_a", 2e4),
+        ("smp_b", 0.0),
+    ];
+    for q3 in [[Some(200.1), Some(100.1)], [None, None]] {
+        let r = followed(&items, q3);
+        let row = |n: &str| r.iter().find(|x| x[0] == n).unwrap();
+        for n in ["std_2", "std_3", "smp_b"] {
+            assert_eq!(row(n)[1..], ["no_peak", "", "", ""], "{r:?}");
+        }
+        let reference: f64 = row("smp_a")[3].parse().unwrap();
+        assert!((reference - 0.5).abs() < 0.02, "{r:?}");
+        assert_eq!(row("smp_a")[4], "pass", "{r:?}");
+    }
+}

@@ -10,7 +10,7 @@ JS = Path(__file__).resolve().parent.parent / "mzlab" / "web" / "idxpool.js"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
 PRELUDE = f"""
-import {{ createPool, poolSize, builderBudget }} from {JS.as_uri()!r};
+import {{ createPool, poolSize, builderBudget, aiutiNat }} from {JS.as_uri()!r};
 const log = [], modules = [], seen = [];
 let live = 0, maxLive = 0;
 // script(job name, attempt) -> "done" | "die" | "mem" | "unavail" | "fail"
@@ -57,6 +57,12 @@ def test_builder_budget_is_a_share_of_the_engine_budget_never_below_todays_defau
 
 def test_pool_size_rule():
     assert run("console.log(JSON.stringify([poolSize(false, 8), poolSize(false, 3), poolSize(false, 1), poolSize(false, undefined), poolSize(true, 8)]))") == [4, 2, 1, 1, 2]
+
+
+def test_helpers_of_a_makers_file_only_when_big_and_not_on_a_tablet():
+    # an mzML keeps its helpers; the members of a dataset count together; a pool of 2 is an iPad or a phone
+    assert run("""const f = mb => ({ files: [{ size: mb * 1048576 }, { size: 4 * 1048576 }] });
+console.log(JSON.stringify([aiutiNat(undefined, 2, 2), aiutiNat(f(60), 4, 4), aiutiNat(f(59), 4, 4), aiutiNat(f(900), 2, 2), aiutiNat(f(900), 4, 0)]))""") == [2, 4, 0, 0, 0]
 
 
 def test_never_more_workers_than_the_limit_and_queue_order():
