@@ -1,6 +1,7 @@
 {
   "DEB-TEST-CLOCK": {
     "branch": "claude/deb-test-clock",
+    "checkout": "d43e7f6d661e42f89f02769c3a76dd5b",
     "created": 1798210051,
     "expires": 1798213651,
     "lease": 3600,
