@@ -41,7 +41,7 @@
     const gs = tp && Array.isArray(tp.formula_groups) ? tp.formula_groups.filter((/** @type {any} */ g) => g && Array.isArray(g.rows) && g.rows.length > 1) : [];
     if (!gs.length) return null;
     const zero = (/** @type {any} */ x) => (x && x.t0_areas) || [], n0 = zero((tp.rows || [])[0]).length;
-    const by = new Map((tp.rows || []).map((/** @type {any} */ r) => [r.id, [...zero(r), ...(r.series || [])]])), times = [...Array(n0).fill(0), ...(tp.times || [])];
+    const by = new Map((tp.rows || []).map((/** @type {any} */ r) => [r.id, [...zero(r), ...(r.series || [])]])), times = n0 ? [...Array(n0).fill(0), ...tp.times] : tp.times || [];
     const names = tp.time_series ? [...Array.from({ length: n0 }, (_, k) => (tp.t0_series || [])[k] || ""), ...tp.time_series] : [];
     return gs.map((/** @type {any} */ g) => ({ ...g, times, names, series: times.map((/** @type {number} */ _, /** @type {number} */ k) => g.rows.reduce((/** @type {number} */ sum, /** @type {number} */ id) => sum + (Number((by.get(id) || [])[k]) || 0), 0)) }));
   };

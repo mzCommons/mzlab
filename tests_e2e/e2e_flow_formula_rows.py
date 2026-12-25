@@ -38,6 +38,11 @@ STUB = """(withGroups) => {
   const o = { session, names: ["a"], gate: { ok: true, table: true }, say: e => String(e && e.message || e), cs: null, ppm: () => 10, pol: () => 1, formula: "", levels: null, identsOf: () => [],
     gt: (k, q) => String(T[k] || k).replace(/\\{(\\w+)\\}/g, (_, v) => q[v]) };
   if (withGroups) o.fgroups = [{ id: 1, formula: "C7H8N4O2", rows: [1, 2, 3], rt: [5, 6, 7], series: [0, 4500], times: [0, 30], max_area: 3000, tmax: 30 }];
+  if (withGroups === "series") {   // two series at 0, 5 and 15 min, the files in the order of their names
+    const at = [["A", 0], ["A", 15], ["A", 5], ["B", 0], ["B", 15], ["B", 5]];
+    delete o.fgroups; o.names = at.map(([s, t]) => s + t); o.cs = at.map(([series, t]) => ({ series, time_min: t, kind: t ? "sample" : "t0" }));
+    session.rows = async () => [["id"], [1, 301.1, 5.0, 4.9, 5.1, 1, ...[0, 300, 100, 0, 30, 10].flatMap(a => [a, "DETECTED"])]];
+  }
   window.__mounted = window.PIPET.mount(host, o);
 }"""
 ROWS = "[...document.querySelectorAll('#ex-host #ft-t tbody tr')].map(tr => tr.textContent.replace(/\\s+/g, ' ').trim())"
@@ -93,6 +98,14 @@ try:
             }""")
             assert got == ["Time (min)|Series|Area", "0|A|10", "0|B|0", "5|A|1500", "5|B|0.25"], got
         step("with two series each summed area names its series", series)
+        pg.context.close()
+        pg = fresh("series")
+        def trend():
+            # one line per series, each in the order of its times: one line for all would go up and down between the two
+            svg = pg.query_selector("#ex-host #ft-t tbody tr svg"); assert svg, pg.evaluate(ROWS)
+            assert svg.get_attribute("aria-label").endswith(": A 0, 100, 300; B 0, 10, 30"), svg.get_attribute("aria-label")
+            assert len(svg.query_selector_all("polyline")) == 2
+        step("with two series the trend draws one line per series", trend)
         step("no page error", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         b.close()
 finally:
