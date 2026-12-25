@@ -22,6 +22,7 @@
   },
   "COMPARE-REF-LEVEL": {
     "branch": "claude/compare-ref-level",
+    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
     "created": 1798173506,
     "expires": 1798195106,
     "lease": 21600,
