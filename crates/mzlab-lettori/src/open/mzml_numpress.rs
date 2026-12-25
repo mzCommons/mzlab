@@ -157,14 +157,17 @@ impl NumpressReader {
                 id: "TIC".into(),
                 tipo: ChromKind::Tic,
                 unita: UNITS_TIC.into(),
+                terms: Default::default(),
             });
         }
         let mut m = Mzml::new(Loan(&mut *self.data), self.dim);
         for t in traces {
+            let (unita, terms) = m.chromatogram_says(&t)?;
             out.push(ChromatogramEntry {
                 tipo: source::kind(&t),
-                unita: m.chromatogram_unit(&t)?,
+                unita,
                 id: t.id,
+                terms,
             });
         }
         Ok(out)
