@@ -114,5 +114,25 @@
       "tools/moduli/lettori-bruker.toml"
     ],
     "seen": 1798217908
+  },
+  "TRANSITIONS-WHOLE-PEAK": {
+    "branch": "claude/transitions-whole-peak",
+    "created": 1798218346,
+    "expires": 1798225546,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peak1d.rs",
+      "crates/mzlab-core/src/peak1d_whole.rs",
+      "crates/mzlab-feat/src/transitions/agree.rs",
+      "crates/mzlab-feat/src/transitions/agree_tests.rs",
+      "crates/mzlab-feat/src/transitions/mod.rs",
+      "crates/mzlab-feat/src/transitions/tests.rs",
+      "crates/mzlab-feat/src/transitions/text.rs",
+      "crates/mzlab-feat/src/transitions/whole.rs",
+      "crates/mzlab-feat/src/transitions/whole_tests.rs",
+      "docs/agenti/transitions.md"
+    ],
+    "seen": 1798218346
   }
 }
