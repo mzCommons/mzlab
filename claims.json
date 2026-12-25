@@ -33,33 +33,6 @@
     ],
     "seen": 1798217236
   },
-  "THERMO-PEAK-RESOLUTION": {
-    "branch": "claude/project-thread-085eih",
-    "checkout": "a057479eb20c40bfbf655fe61f60aad1",
-    "created": 1798216452,
-    "expires": 1798227252,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/spectrum_header.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-cli/tests/raw_truncated_events_cli.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/src/rawreader/labels.rs",
-      "crates/mzlab-core/src/scaninfo.rs",
-      "crates/mzlab-lettori/tests/thermo_peak_charge.rs",
-      "docs/agenti/extending.md",
-      "docs/schemi/scaninfo-1.json",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/peak-info.js",
-      "tests_e2e/e2e_raw_charge.py"
-    ],
-    "seen": 1798216452
-  },
   "TIMS-RECALIBRATION": {
     "branch": "claude/tims-recalibration-179820624323824",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
