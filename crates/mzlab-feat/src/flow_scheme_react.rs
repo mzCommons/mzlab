@@ -15,7 +15,9 @@ pub(crate) struct Found {
 }
 
 pub(crate) struct Reactions<'a> {
-    rules: &'a [Rule],
+    rules: &'a Rules,
+    /// The functional groups of the parent when its structure is known (`grafo/1`): the rules from the parent are then the ones `Rules::applies` accepts.
+    groups: Option<Vec<String>>,
 }
 
 fn scope(level: u8) -> &'static str {
@@ -55,23 +57,66 @@ pub(crate) fn words(id: &str) -> String {
     out
 }
 
+/// Does the formula allow the functional group? Its elements only: a group of a name this does not know is allowed.
+fn group_fits(group: &str, n: &dyn Fn(&str) -> i64) -> bool {
+    let any = |els: &[&str]| els.iter().any(|e| n(e) > 0);
+    match group {
+        "sulfide" => n("S") > 0,
+        "sulfoxide" => n("S") > 0 && n("O") > 0,
+        "sulfonyl" => n("S") > 0 && n("O") > 1,
+        "sulfonamide" => n("S") > 0 && n("N") > 0 && n("O") > 1,
+        "n_methyl" | "n_isopropyl" | "n_tbutyl" | "n_alkyl" | "amine_primary"
+        | "amine_tertiary" | "amine_aromatic" => n("N") > 0,
+        "nitro" => n("N") > 0 && n("O") > 1,
+        "o_alkyl" | "aldehyde" | "ketone" | "ether" | "alcohol" | "phenol" => n("O") > 0,
+        "carboxylic_acid" | "methylenedioxy" => n("O") > 1,
+        "alpha_ch_hetero" => any(&["N", "O"]),
+        "ring_hetero_saturated" => any(&["N", "O", "S"]),
+        "halogen" => any(&["F", "Cl", "Br", "I"]),
+        "fluoro" => n("F") > 0,
+        "chloro" => n("Cl") > 0,
+        "bromo" => n("Br") > 0,
+        "iodo" => n("I") > 0,
+        _ => true,
+    }
+}
+
 impl<'a> Reactions<'a> {
-    pub fn new(rules: &'a Rules) -> Self {
-        Reactions {
-            rules: &rules.rules,
-        }
+    /// `groups`: the functional groups of the parent, or `None` when its structure is not known.
+    pub fn new(rules: &'a Rules, groups: Option<Vec<String>>) -> Self {
+        Reactions { rules, groups }
     }
 
-    /// Can `from` undergo the rule, by its elements? The functional groups are not judged: the scheme reads formulas.
+    /// Can `from` undergo the rule, by its formula? The elements of the rule and the elements its functional groups need: the structure of a product is not
+    /// known, so what its formula allows stays.
     fn possible(r: &Rule, from: &Counts) -> bool {
         let n = |e: &str| from.get(e).copied().unwrap_or(0);
         r.all.iter().all(|(e, k)| n(e) >= *k)
             && (r.any.is_empty() || r.any.iter().any(|e| n(e) > 0))
+            && r.groups_all.iter().all(|g| group_fits(g, &n))
+            && (r.groups_any.is_empty() || r.groups_any.iter().any(|g| group_fits(g, &n)))
     }
 
-    /// The reactions that take `from` to `to`; `first` (a rule id) goes before the others.
-    pub fn of(&self, from: &Counts, to: &Counts, first: &str) -> Found {
+    /// Can the parent undergo the rule, as the generation of the products judges it (`Rules::applies`)? Right after `after`, a rule that came before in the row,
+    /// the groups it creates are there too.
+    fn applies(&self, r: &Rule, from: &Counts, after: Option<&Rule>) -> bool {
+        let Some(known) = &self.groups else {
+            return Self::possible(r, from);
+        };
+        let mut groups = known.clone();
+        if let Some(a) = after {
+            groups.extend(a.creates.iter().cloned());
+        }
+        self.rules.applies(r, from, Some(&groups))
+    }
+
+    /// The reactions that take `from` to `to`; `first` (a rule id) goes before the others. `parent`: `from` is the parent, whose structure may be known.
+    pub fn of(&self, from: &Counts, to: &Counts, first: &str, parent: bool) -> Found {
+        let by_structure = parent && self.groups.is_some();
+        let allowed =
+            |r: &Rule, after: Option<&Rule>| !by_structure || self.applies(r, from, after);
         let usable: Vec<&Rule> = self
+            .rules
             .rules
             .iter()
             .filter(|r| Self::possible(r, from))
@@ -79,7 +124,7 @@ impl<'a> Reactions<'a> {
         let mut one: Vec<&Rule> = usable
             .iter()
             .copied()
-            .filter(|r| same_change(from, to, &r.delta))
+            .filter(|r| allowed(r, None) && same_change(from, to, &r.delta))
             .collect();
         one.sortc_by_key(|r| (r.id != first, r.level));
         let mut names: Vec<String> = Vec::new();
@@ -104,7 +149,10 @@ impl<'a> Reactions<'a> {
                 for (e, n) in &b.delta {
                     *sum.entry(e.clone()).or_insert(0) += n;
                 }
-                if same_change(from, to, &sum) {
+                // in a row either rule may come first; the second one has the groups the first created
+                let in_order = (allowed(a, None) && allowed(b, Some(a)))
+                    || (allowed(b, None) && allowed(a, Some(b)));
+                if in_order && same_change(from, to, &sum) {
                     two.push((a.level.max(b.level), *a, *b));
                 }
             }
@@ -124,7 +172,31 @@ impl<'a> Reactions<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::words;
+    use super::*;
+    use crate::chem::graph::Mol;
+    use crate::netarcs::counts;
+
+    const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+
+    /// The names of the reactions of a change of `from` into `to`, `parent` with the structure `smiles` (empty: not known).
+    fn names(from: &str, to: &str, smiles: &str, parent: bool) -> Vec<String> {
+        let rules = Rules::parse(RULES).unwrap();
+        let groups = (!smiles.is_empty()).then(|| {
+            Mol::parse(smiles)
+                .unwrap()
+                .groups()
+                .iter()
+                .map(|g| g.to_string())
+                .collect()
+        });
+        Reactions::new(&rules, groups)
+            .of(&counts(from), &counts(to), "", parent)
+            .names
+    }
+
+    fn any(names: &[String], word: &str) -> bool {
+        names.iter().any(|n| n.contains(word))
+    }
 
     #[test]
     fn the_rules_read_as_words() {
@@ -143,5 +215,38 @@ mod tests {
         ] {
             assert_eq!(words(id), want);
         }
+    }
+
+    #[test]
+    fn a_rule_that_needs_sulfur_is_not_named_for_a_formula_without_it() {
+        // an amide with no sulfur: no S-oxidation of a sulfide, a sulfoxide or a sulfone, with or without the structure
+        for smiles in ["", "CCN(CC)C(=O)c1ccc(OC)cc1"] {
+            for parent in [true, false] {
+                let one = names("C12H17NO2", "C12H17NO3", smiles, parent);
+                assert!(any(&one, "hydroxylation"), "{one:?}");
+                assert!(!any(&one, "S-oxidation"), "{one:?}");
+                let two = names("C12H17NO2", "C12H17NO4", smiles, parent);
+                assert!(!any(&two, "S-oxidation"), "{two:?}");
+            }
+        }
+        // with sulfur and no structure the rule stays: the formula allows it
+        let with = names("C13H24N4O3S", "C13H24N4O4S", "", true);
+        assert!(any(&with, "S-oxidation sulfoxide"), "{with:?}");
+    }
+
+    #[test]
+    fn from_the_parent_with_its_structure_only_the_rules_the_generation_accepts_are_named() {
+        let (from, to, smiles) = ("C12H17NO2", "C12H17NO3", "CCN(CC)C(=O)c1ccc(OC)cc1");
+        let known = names(from, to, smiles, true);
+        // an amide has no amine and no aldehyde: the formula alone cannot say it, the structure does
+        assert!(
+            !any(&known, "N-oxidation") && !any(&known, "aldehyde oxidation"),
+            "{known:?}"
+        );
+        assert!(any(&known, "hydroxylation"), "{known:?}");
+        // a product has no structure: its formula keeps what it allows
+        let product = names(from, to, smiles, false);
+        assert!(any(&product, "N-oxidation"), "{product:?}");
+        assert!(product.len() > known.len());
     }
 }

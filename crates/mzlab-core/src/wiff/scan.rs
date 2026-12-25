@@ -418,6 +418,8 @@ fn truncate_milli(x: f64) -> f64 {
 /// True when `x` is the head of a sparse (scheduled) MRM block: `-(N + 0.01)` (within the f32 rounding of N up to 1e5), or `-(N + 0.02)` of the
 /// Triple Quad 7500, where only the transitions out of their window are left out and a measured zero is written. The second is taken only as the
 /// very f32 of that number: a dense block whose first cps is negative noise stays dense.
+// the rounding to f32 is what is compared
+#[allow(clippy::cast_possible_truncation)]
 pub fn sparse_head(x: f64) -> bool {
     let n = -x;
     x < 0.0

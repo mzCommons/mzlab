@@ -156,6 +156,8 @@ async function xic(m) {
 }
 
 // One index: the source read in slices, the index and its scratch file written to OPFS; the answer is a "done" or "error" message.
+/** helpers asked for, and memory to share with them */
+const shared = (/** @type {any} */ m) => m.aiuti > 0 && self.crossOriginIsolated;
 async function build(m) {
   tickAt = 0; tickStage = "";
   let declared = 0, ah = null, ac = null, sh = null, fonte = null, spName = null, fullAt = 0, endAt = 0, dir = null, aiuti = null, spill = null, seen = 0;
@@ -190,9 +192,9 @@ async function build(m) {
     // a dataset of a maker (rust-nativo.js): the index comes straight from its reader; the progress says the phase
     if (m.nat) {
       // the peaks that do not fit in the budget wait in a scratch file of OPFS (`<name>.mzidx.sp.part`: removed at the end, and by the cleaning of the `.part` files if the worker dies) instead of being decoded again by every round
-      stats = await buildNative(build_mzidx_native, ext, m.nat, m.name, write, p => postMessage({ op: "progress", frac: p.frac, phase: p.phase, done: p.done, total: p.total }), m.budget, spill, writeCen, m.cap || 0);
+      stats = await buildNative(build_mzidx_native, ext, m.nat, m.name, write, p => postMessage({ op: "progress", frac: p.frac, phase: p.phase, done: p.done, total: p.total }), m.budget, spill, writeCen, m.cap || 0, shared(m) ? creaAiuti(m.aiuti, wasmModule).then(a => (aiuti = a)) : undefined);      // the helpers start while the reader of the file loads
     } else if (m.ring) {      // SPIKE (una-passata.js): the bytes come from the copy as it runs, the scan table after them; same .mzidx as below
-      ({ stats, declared } = await (await import("./una-passata-lettore.js")).buildStreamed(m, { spill, write, tick, build: build_mzidx_streamed, aiuti: async () => m.aiuti > 0 && self.crossOriginIsolated ? await creaAiuti(m.aiuti, wasmModule) : null }));
+      ({ stats, declared } = await (await import("./una-passata-lettore.js")).buildStreamed(m, { spill, write, tick, build: build_mzidx_streamed, aiuti: async () => shared(m) ? await creaAiuti(m.aiuti, wasmModule) : null }));
     } else {
       const blob = m.blob;
       // the copy in OPFS is read through a read-only handle; without one (or if the file is taken) the Blob is read as before
@@ -205,11 +207,11 @@ async function build(m) {
       const read = (off, len) => { seen = Math.max(seen, off / blob.size); tick("read", blob.size ? Math.min(1, off / blob.size) : 0, total); return fonte.read(off, len); };
       const spillGet = spill && ((off, n) => { tick("index", spill.share(), total); return spill.get(off, n); });
       // helpers only where workers can share memory; without them the builder decodes alone (same code, same bytes)
-      if (m.aiuti > 0 && self.crossOriginIsolated) aiuti = await creaAiuti(m.aiuti, wasmModule);
+      if (shared(m)) aiuti = await creaAiuti(m.aiuti, wasmModule);
       stats = build_mzidx(blob.size, read, write, levels, pols, rt, tic, rows, source, run, hr1, m.budget, spill?.put, spillGet || undefined, m.cap || 0,
         aiuti || undefined);
-      if (aiuti) { aiuti.chiudi(); aiuti = null; }
     }
+    const rounds = aiuti ? aiuti.chiudi() : 0; aiuti = null;
     if (fonte) { lostOf([fonte], [m.name]); fonte.close(); fonte = null; }
     ah.flush();
     // the browser took the writes but the file is shorter (quota reached): never an index that looks complete
@@ -219,7 +221,7 @@ async function build(m) {
     await dropSpill();
     const st = JSON.parse(stats);
     if (declared > st.scans) st.missing = declared - st.scans; noteDamaged(st);      // a truncated mzML: the spectra its list declares beyond the ones it holds
-    postMessage({ op: "done", stats: st, told: m.nat ? ext.told.out() : null, ms: Math.round(performance.now() - t0), heap: memory ? memory.buffer.byteLength : Infinity });      // heap: the pool gives the next mzML to a worker whose memory stayed small
+    postMessage({ op: "done", stats: st, told: m.nat ? ext.told.out() : null, ahead: ext.decoded()?.given() || 0, rounds, ms: Math.round(performance.now() - t0), heap: memory ? memory.buffer.byteLength : Infinity });      // ahead, rounds: the scans and the rounds the helpers did; heap: the pool gives the next mzML to a worker whose memory stayed small
   } catch (e_) { let e = /** @type {Lanciato|string} */ (e_); try { if (fonte) lostOf([fonte], [m.name]); } catch (g) { e = /** @type {string} */ (g); }      // a File read in place that changed: told by name, whatever the builder said
     // no room even to open or empty the files of this build (nothing written yet): the index is counted from its source, else a full disk is told as a crash of the worker
     if (!fullAt && e && typeof e === "object" && e.name === "QuotaExceededError") fullAt = Math.ceil((m.nat ? m.nat.files.reduce((a, f) => a + f.size, 0) : m.blob ? m.blob.size : 0) * (ROOM - 1)) || 1;

@@ -83,6 +83,7 @@ export function guardPaste(doc, note) {
     const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
     dt.setData("text/plain", text);
     const again = new w.ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
+    if (again.clipboardData?.getData("text/plain") !== text) Object.defineProperty(again, "clipboardData", { value: dt });   // Firefox leaves out the `clipboardData` given to the constructor
     passed.add(again);
     handBack(doc, el, again);
   }, true);

@@ -9,7 +9,7 @@ export async function countsOf() {
   for (const f of (typeof E !== "undefined" && E.files) || []) {   // E is a top-level const of stato.js, not a property of window
     if (!f || f.gone || !f.file) continue;
     c.files++;
-    // a GC-MS file (`EI_FILES.ask`, amdis-azione.js) has no LC library to download: the rule answers with the GC reason
+    // a GC-MS file (`EI_FILES.ask`, amdis-azione.js): the rule answers with the EI package
     try { if (await G.EI_FILES?.ask(f.k)) c.gc_ei = true; } catch (_) { /* no scan filters: not told */ }
     const n = G.DDA?.ms2Item?.(f)?.ms2 || 0;      // every MS2 scan, also of a run that isolates no ion (MSe, All Ions)
     if (f.polarity === "positive") c.pos += n; else if (f.polarity === "negative") c.neg += n; else c.unknown += n;
@@ -65,12 +65,13 @@ export async function mount(box, o) {
   let r, todo, bytes;
   try { ({ r, todo, bytes } = await planOf(o.avail, o.call)); }
   catch (_) { box.innerHTML = ""; return; }           // the full list below still works
-  const pol = r.polarity === "pos" ? "ESI+" : r.polarity === "neg" ? "ESI\u2212" : r.polarity === "both" ? "ESI+ / ESI\u2212" : "";
+  const fits = (r.packages || []).length > 0, ei = fits && r.reason === "gc_ei";
+  const pol = ei ? "EI" : r.polarity === "pos" ? "ESI+" : r.polarity === "neg" ? "ESI\u2212" : r.polarity === "both" ? "ESI+ / ESI\u2212" : "";
   // the keys, listed in full so that tools/controlla_i18n.py sees them
   const REASONS = /** @type {Record<string, string>} */ ({ positive_only: "lib.pick.reason.pos", negative_only: "lib.pick.reason.neg", mixed: "lib.pick.reason.mixed", no_file: "lib.pick.reason.noFile", no_ms2: "lib.pick.reason.noMs2", gc_ei: "lib.pick.reason.gcEi" });
-  const why = t(REASONS[r.reason] || REASONS.no_ms2);
+  const why = t(ei ? "lib.pick.reason.ei" : REASONS[r.reason] || REASONS.no_ms2);
   const names = todo.map((/** @type {any} */ p) => p.name).join("\n");
-  const label = r.polarity === "none" ? "" : !todo.length ? t("lib.pick.ready") : t("lib.pick.go", { mb: o.mb(bytes) });
+  const label = !fits ? "" : !todo.length ? t("lib.pick.ready") : t("lib.pick.go", { mb: o.mb(bytes) });
   const mk = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ text, /** @type {string} */ title = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; if (title) e.title = title; return e; };
   const row = mk("div", "lib-ff", ""); row.setAttribute("role", "group"); row.setAttribute("aria-label", t("lib.pick.title"));
   const head = mk("span", "lib-ff-t", ""); head.append(mk("b", "", t("lib.pick.title")), document.createTextNode(pol ? " " + pol : ""));

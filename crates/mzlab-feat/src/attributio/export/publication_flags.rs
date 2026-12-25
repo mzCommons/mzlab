@@ -154,12 +154,3 @@ pub(super) struct Meta {
     pub(super) flags: String,
     pub(super) key: String,
 }
-
-pub(super) fn is_isomer_name(name: &str) -> bool {
-    let Some(i) = name.rfind(" isomer, RT ") else {
-        return false;
-    };
-    let tail = &name[i + 12..];
-    tail.strip_suffix(" min")
-        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.'))
-}

@@ -49,7 +49,7 @@ fn args() -> (Vec<String>, bool, usize) {
     (a, diag, ms2)
 }
 
-/// As finder-lr.js: the sign of the parent adduct is the polarity of the hypotheses.
+/// As the pages do: the sign of the parent adduct is the polarity of the hypotheses.
 fn hypotheses_recipe(r: &mzlab_feat::recipe::Recipe, parent: &str) -> mzlab_feat::recipe::Recipe {
     let neg = serde_json::from_str::<serde_json::Value>(parent)
         .ok()

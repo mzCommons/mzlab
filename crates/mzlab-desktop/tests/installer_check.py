@@ -104,6 +104,15 @@ def copies() -> list[str]:
     return found
 
 
+def forget_folder() -> None:
+    """The chosen folder is remembered after the uninstall, for the next install: the checks that run after this one expect the usual folder."""
+    import winreg
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\github\mzLab")      # MANUPRODUCTKEY of the Tauri template: second word of the identifier, product name
+    except FileNotFoundError:
+        pass
+
+
 def uninstall(app: Path) -> None:
     if WIN:
         # the command that winget runs. The uninstaller copies itself elsewhere and returns at once: wait for the program to go
@@ -269,7 +278,11 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="mzlab-installer-", ignore_cleanup_errors=True) as t:
         tmp = Path(t).resolve()
         old = None if a.no_old else a.old or last_release(tmp)
-        fails = run(a.installer, old, tmp, a.timeout)
+        try:
+            fails = run(a.installer, old, tmp, a.timeout)
+        finally:
+            if WIN:
+                forget_folder()
     for f in fails:
         print(f"FAIL: {f}", file=sys.stderr)
     print("installer check: " + ("FAILED" if fails else "ok"))

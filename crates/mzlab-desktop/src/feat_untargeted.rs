@@ -62,8 +62,6 @@ impl State {
         let mut g = self.feat_lock();
         g.table = Some(out);
         g.hypo = None;
-        g.dig = None;
-        g.lr = None;
         a
     }
 }

@@ -144,17 +144,6 @@ pub fn label_peaks(
     found.len().min(room) as u32
 }
 
-/// Tallest point of a spectrum (`peak_labels::main_peak`): `[x, y]` into `out`; returns 2, or 0 when there is none. `refine` = parabola (UV curves).
-pub fn main_peak(x: &[f64], y: &[f64], refine: bool, out: &mut [f64]) -> u32 {
-    match peak_labels::main_peak(x, y, refine) {
-        Some((a, b)) if out.len() >= 2 => {
-            out[..2].copy_from_slice(&[a, b]);
-            2
-        }
-        _ => 0,
-    }
-}
-
 /// The steadiest flat window of a trace (`chrom_background::flat_window`): `[first index, end index (exclusive), median]` into `out`.
 /// `win_frac` = window width as a fraction of the run (0 = the default), `min_pts` = smallest window (0 = the default). Returns 3, or 0 when the trace is too short.
 pub fn flat_window(y: &[f64], win_frac: f64, min_pts: u32, out: &mut [f64]) -> u32 {

@@ -9,9 +9,9 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# Five .wasm come from this crate (the four of the list and `untargeted`), each under 500 KB (the CI builds them with --no-default-features): `detect` = L1-L6 (detect_file, align_series), `proofs` = L7-L9
-# (run_hypotheses, build_evidence), `finder` = what the Pyodide of mzFinder served (classify, formula_info, identity_graph, polarity_pairs, the Dig of a high-resolution series and its fragmentation tree; it turns on `mzlab-feat/chem` for the SMILES), `finder_edge` = identity_graph, polarity_pairs and origin_evidence (a .wasm of its own, loaded when the page asks for one), `finder_msn` = the MSn tree of the standard, its library and the localisation of the products (loaded only when a file of the series is MSn). All on (the default) is the native build used by the tests and the examples.
-default = ["detect", "proofs", "finder", "finder_msn", "finder_edge", "flow_ms2"]
+# The .wasm of this crate, each under 500 KB (the CI builds them with --no-default-features): `detect` = L1-L6 (detect_file, align_series), `proofs` = L7-L9
+# (run_hypotheses, build_evidence), `finder_edge` = identity_graph and origin_evidence (what the page asks about the identity of the ions). All on (the default) is the native build used by the tests and the examples.
+default = ["detect", "proofs", "finder_edge", "flow_ms2"]
 # `flow_ms2` = the text of `spectra.ms2` for the browser (`run_ms2.rs`); in the `hr` .wasm, not in the separate builds.
 flow_ms2 = []
 # `flow_formula` = the text of `formula.ms1` (`run_formula.rs`): a .wasm of its own, `formula` (`tools/moduli/formula.toml`), loaded only by its executor; NOT among the defaults.
@@ -23,8 +23,6 @@ flow_tab = []
 # `adap_localmin` (`flow`, `adap`, `resolve`, `arpls`, `smooth`, `pipeline_stream`) and the table algorithm `align_mzmine` (`flow_align`, `join`, `gapfill`); about 136 KB of `hr` before wasm-opt.
 detect = ["mzlab-feat/untargeted", "mzlab-ops/detect"]
 proofs = ["mzlab-ops/proofs"]
-finder = ["mzlab-feat/chem", "mzlab-feat/legacy"]
-finder_msn = ["mzlab-feat/chem", "mzlab-feat/legacy"]
 finder_edge = ["mzlab-feat/chem", "mzlab-feat/legacy"]
 # `interp` = the interpretation of the rows of a table (`interp/1`, `docs/agenti/interp.md`): a .wasm of its own, loaded only when a table has its block written; NOT among the defaults.
 interp = ["mzlab-feat/interp", "mzlab-ops/table"]
