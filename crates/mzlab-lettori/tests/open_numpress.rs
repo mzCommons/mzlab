@@ -343,3 +343,44 @@ fn a_sim_ion_has_the_kind_of_the_engine() {
         assert_eq!(l.chromatogram(0, id).unwrap().kind, *kind, "{id}");
     }
 }
+
+/// The converted mzML keeps the polarity, the collision energy, the dwell and the window offsets of an SRM chromatogram whose id spells none of them;
+/// the traces without such terms are written as before (CONV-SRM-CE-KEPT).
+#[test]
+fn the_terms_of_an_srm_chromatogram_are_kept() {
+    const TERMS: &str = concat!(
+        r#"<cvParam cvRef="MS" accession="MS:1000129" name="negative scan" value=""/><userParam name="MS_dwell_time" value="0.02"/>"#,
+        r#"<precursor><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="300"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000828" name="isolation window lower offset" value="0.35"/></isolationWindow>"#,
+        r#"<activation><cvParam cvRef="MS" accession="MS:1000045" name="collision energy" value="25"/></activation></precursor>"#,
+        r#"<product><isolationWindow><cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="200"/>"#,
+        r#"<cvParam cvRef="MS" accession="MS:1000829" name="isolation window upper offset" value="0.5"/></isolationWindow></product>"#
+    );
+    let scan = scans();
+    let np = Cod::Np {
+        intensities: Np::Linear,
+        zlib: false,
+    };
+    let plain = String::from_utf8(with_sim_ions(&scan, np)).unwrap();
+    let srm = plain
+        .replace("SIM SIC Q1=300 sample=1 period=1 experiment=1 transition=0", "SRM SIC one")
+        .replace(
+            "<cvParam cvRef=\"MS\" accession=\"MS:1001472\" name=\"selected ion monitoring chromatogram\"/>",
+            &format!("<cvParam cvRef=\"MS\" accession=\"MS:1001473\" name=\"selected reaction monitoring chromatogram\" value=\"\"/>{TERMS}"),
+        );
+    let mut l = open(srm.into_bytes());
+    let entries = l.chromatograms(0).unwrap();
+    let empty: Vec<_> = entries.iter().map(|e| e.terms.is_empty()).collect();
+    assert_eq!(empty, [true, false, true]);
+    let out = written_mzml(&mut l);
+    let n = out.len() as u64;
+    let list = mzlab_core::mzmlhead::Mzml::new(out, n)
+        .chromatograms(0)
+        .unwrap();
+    for (entry, c) in entries.iter().zip(&list) {
+        assert_eq!((&entry.id, entry.terms), (&c.id, c.terms));
+    }
+    let t = list[1].terms;
+    assert_eq!((t.polarity, t.ce, t.dwell), (-1, Some(25.0), Some(0.02)));
+    assert_eq!((t.q1, t.q3), ([Some(0.35), None], [None, Some(0.5)]));
+}

@@ -325,6 +325,7 @@ impl Reader for BafReader {
             id: id.into(),
             tipo,
             unita: UNITS.into(),
+            terms: Default::default(),
         };
         Ok([("TIC", ChromKind::Tic), ("BPC", ChromKind::Bpc)]
             .map(one)

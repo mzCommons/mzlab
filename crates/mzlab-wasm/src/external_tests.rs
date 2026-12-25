@@ -83,7 +83,7 @@ impl Module for Fake {
         Ok(r#"[{"name":"a","value":"b","unit":"volt","cv":null}]"#.into())
     }
     fn chromatograms(&mut self, _: usize) -> Result<String> {
-        Ok(r#"[{"id":"TIC","kind":"Tic","unit":"u"},{"id":"x","kind":"Nuovo","unit":""}]"#.into())
+        Ok(r#"[{"id":"TIC","kind":"Tic","unit":"u"},{"id":"x","kind":"Nuovo","unit":"","terms":[-1,25,null,0.35,null,null,0.5]}]"#.into())
     }
     fn chromatogram(&mut self, _: usize, id: &str) -> Result<String> {
         Ok(format!(
@@ -156,6 +156,10 @@ fn the_replies_become_the_types_of_the_contract() {
     );
     let c = l.chromatograms(0).unwrap();
     assert_eq!((c[0].tipo, c[1].tipo), (ChromKind::Tic, ChromKind::Other));
+    let t = c[1].terms;
+    assert!(c[0].terms.is_empty());
+    assert_eq!((t.polarity, t.ce, t.dwell), (-1, Some(25.0), None));
+    assert_eq!((t.q1, t.q3), ([Some(0.35), None], [None, Some(0.5)]));
     let x = l.chromatogram(0, "SRM").unwrap();
     assert_eq!(
         (x.kind, x.q1, x.q3, x.intensity),

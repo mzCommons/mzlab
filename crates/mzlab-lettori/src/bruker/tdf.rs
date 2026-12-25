@@ -428,6 +428,7 @@ impl Reader for BrukerReader {
                 id: id.into(),
                 tipo: kind,
                 unita: UNITS.into(),
+                terms: Default::default(),
             })
             .collect())
     }

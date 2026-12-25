@@ -6,6 +6,7 @@ use super::help::Decode;
 use super::mend::{Mend, TORN};
 use super::{attrs, build, get, scan_extra, xml_error, Item, FEWER};
 use crate::error::{Error, Result};
+use crate::mzmlsrm::ChromTerms;
 use crate::readers::Losses;
 use crate::spechead::{self, tags::local, Head};
 use quick_xml::events::{BytesStart, Event};
@@ -119,7 +120,11 @@ impl Items<'_> {
     /// engine does too), `damaged`, counted by `parse`.
     fn finish(&mut self, h: Head, broken: bool) -> Result<()> {
         if h.chromatogram {
+            let terms = ChromTerms::of(&h);
             let mut c = build::chromatogram(h, self.chrom)?;
+            if self.whole && !terms.is_empty() {
+                self.out.item(Item::Terms(terms), self.f)?;
+            }
             c.unreadable |= broken;
             self.out.chromatogram(c, self.f)?;
             self.chrom += 1;

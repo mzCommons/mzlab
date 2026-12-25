@@ -446,17 +446,10 @@ fn chromatograms<W: Write>(
         }
         if !t.time.is_empty() {
             t.index = traces.len();
-            traces.push(t);
+            traces.push((t, v.terms));
         }
     }
-    if !traces.is_empty() {
-        w.open_chromatograms(traces.len())?;
-        for t in &traces {
-            w.chromatogram(t)?;
-        }
-        w.close_chromatograms()?;
-    }
-    Ok(())
+    w.chromatogram_list(&traces)
 }
 
 /// The mzML of sample `c` without its spectra: the header and the chromatograms exactly as `write` writes them, then a comment that names the

@@ -63,6 +63,7 @@ pub fn of_run(run: &Value) -> Option<Vec<Chrom>> {
             name: r.at(7)?.str()?.to_string(),
             dwell: num(8),
             n: num(9).map(|v| v as i64),
+            terms: Default::default(),
         });
     }
     Some(out)

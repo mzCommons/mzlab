@@ -7,6 +7,7 @@ use std::io::Write;
 
 use crate::error::{Error, Result};
 use crate::mzml::{ChromKind, Chromatogram, Spectrum};
+use crate::mzmlsrm::ChromTerms;
 
 /// The version of the PSI-MS CV every file declares, indexed or not.
 const CV_VERSION: &str = "4.2.6";
@@ -96,16 +97,33 @@ impl<W: Write> MzmlWriter<W> {
         res.and(w)
     }
 
+    /// The whole list of chromatograms with their terms; nothing for none.
+    pub(crate) fn chromatogram_list(&mut self, list: &[(Chromatogram, ChromTerms)]) -> Result<()> {
+        if list.is_empty() {
+            return Ok(());
+        }
+        self.open_chromatograms(list.len())?;
+        for (c, terms) in list {
+            self.chromatogram_with(c, terms)?;
+        }
+        self.close_chromatograms()
+    }
+
     /// Every trace of a reader: the mass-spectrometer kinds with their term, the other ones (pressure, detector, device) as `chromatogram type` (a temperature or a flow rate as such) with the unit in a userParam.
     pub fn chromatogram(&mut self, c: &Chromatogram) -> Result<()> {
+        self.chromatogram_with(c, &ChromTerms::default())
+    }
+
+    /// As `chromatogram`, with the polarity, the collision energy, the dwell and the window offsets of `terms`; what they leave out comes from the id.
+    pub fn chromatogram_with(&mut self, c: &Chromatogram, terms: &ChromTerms) -> Result<()> {
         let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
         if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
-        s += chromatogram_polarity(&c.id);
+        s += chromatogram_polarity(&c.id, terms);
         match (c.q1, c.q3) {
-            (Some(q1), Some(q3)) => s += &srm_windows(c, q1, q3),
-            (Some(q1), None) if c.kind == ChromKind::Sic => s += &sim_window(c, q1),
+            (Some(q1), Some(q3)) => s += &srm_windows(c, q1, q3, terms),
+            (Some(q1), None) if c.kind == ChromKind::Sic => s += &sim_window(c, q1, terms),
             _ => {}
         }
         s += "<binaryDataArrayList count=\"2\">\n";
@@ -334,15 +352,24 @@ pub(crate) fn io(_: std::io::Error) -> Error {
 
 /// The dwell time (userParam in seconds, read back by `mzmlhead`), then the precursor with its activation and the product of an SRM transition. The collision energy and the dwell
 /// are the ones the id spells (`ce=`, `dwell=` in ms), written by every build: a readers module without `sciex` gives the same mzML as `mzlab-cli file convert`.
-fn srm_windows(c: &Chromatogram, q1: f64, q3: f64) -> String {
-    let dwell = crate::mzmlsrm::dwell_param(&c.id);
-    let ce = crate::mzmlhead::srm_id(&c.id).2.map_or(String::new(), |e| format!("<cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"{e}\" unitCvRef=\"UO\" unitAccession=\"UO:0000266\" unitName=\"electronvolt\"/>"));
-    format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation><cvParam cvRef=\"MS\" accession=\"MS:1000133\" name=\"collision-induced dissociation\" value=\"\"/>{ce}</activation></precursor><product><isolationWindow>{}</isolationWindow></product>", mz_cv("MS:1000827", "isolation window target m/z", q1), mz_cv("MS:1000827", "isolation window target m/z", q3))
+fn srm_windows(c: &Chromatogram, q1: f64, q3: f64, terms: &ChromTerms) -> String {
+    let dwell = crate::mzmlsrm::dwell_param(&c.id, terms);
+    let ce = terms.ce.or_else(|| crate::mzmlhead::srm_id(&c.id).2).map_or(String::new(), |e| format!("<cvParam cvRef=\"MS\" accession=\"MS:1000045\" name=\"collision energy\" value=\"{e}\" unitCvRef=\"UO\" unitAccession=\"UO:0000266\" unitName=\"electronvolt\"/>"));
+    format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation><cvParam cvRef=\"MS\" accession=\"MS:1000133\" name=\"collision-induced dissociation\" value=\"\"/>{ce}</activation></precursor><product><isolationWindow>{}</isolationWindow></product>", isolation(q1, terms.q1), isolation(q3, terms.q3))
 }
 
-/// The scan polarity of a chromatogram whose id spells it (`polarity=` or the sign of msconvert), else nothing.
-fn chromatogram_polarity(id: &str) -> &'static str {
-    match crate::mzmlhead::chromid::id_polarity(id) {
+/// The target of an isolation window and the offsets the file gives.
+fn isolation(target: f64, offsets: [Option<f64>; 2]) -> String {
+    let mut s = mz_cv("MS:1000827", "isolation window target m/z", target);
+    for (v, (acc, name)) in offsets.into_iter().zip([("MS:1000828", "isolation window lower offset"), ("MS:1000829", "isolation window upper offset")]) {
+        s += &v.map_or(String::new(), |v| mz_cv(acc, name, v));
+    }
+    s
+}
+
+/// The scan polarity of a chromatogram: that of its terms, or the one its id spells (`polarity=` or the sign of msconvert), else nothing.
+fn chromatogram_polarity(id: &str, terms: &ChromTerms) -> &'static str {
+    match Some(terms.polarity).filter(|p| *p != 0).or_else(|| crate::mzmlhead::chromid::id_polarity(id)) {
         Some(1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/>",
         Some(-1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000129\" name=\"negative scan\" value=\"\"/>",
         _ => "",
@@ -350,9 +377,9 @@ fn chromatogram_polarity(id: &str) -> &'static str {
 }
 
 /// The dwell time (as for SRM) and the precursor of a SIM chromatogram: its Q1 as the isolation window target, with no activation (nothing is fragmented).
-fn sim_window(c: &Chromatogram, q1: f64) -> String {
-    let dwell = crate::mzmlsrm::dwell_param(&c.id);
-    format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>", mz_cv("MS:1000827", "isolation window target m/z", q1))
+fn sim_window(c: &Chromatogram, q1: f64, terms: &ChromTerms) -> String {
+    let dwell = crate::mzmlsrm::dwell_param(&c.id, terms);
+    format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>", isolation(q1, terms.q1))
 }
 
 /// The `sourceFileList` of the header; the schema wants at least one child, so no source means no list.

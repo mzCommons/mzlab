@@ -357,6 +357,7 @@ impl Reader for YepReader {
             id: id.into(),
             tipo,
             unita: UNITS.into(),
+            terms: Default::default(),
         };
         Ok([("TIC", ChromKind::Tic), ("BPC", ChromKind::Bpc)]
             .map(one)

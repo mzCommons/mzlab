@@ -291,6 +291,7 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
                     id: c.id.clone(),
                     tipo: kind(c),
                     unita: self.m.chromatogram_unit(c)?,
+                    terms: c.terms,
                 })
             })
             .collect()

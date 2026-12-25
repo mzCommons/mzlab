@@ -47,6 +47,7 @@ fn chrom_of(
         start,
         end,
         kind: "other".into(),
+        terms: crate::mzmlsrm::ChromTerms::of(&head),
         ..Default::default()
     };
     let acc = |x: &str| head.any(&[x]);
@@ -148,6 +149,7 @@ pub struct Chrom {
     pub name: String,
     pub dwell: Option<f64>,
     pub n: Option<i64>,
+    pub terms: crate::mzmlsrm::ChromTerms,
 }
 
 /// `Q1=([0-9.]+)` and its kind: the number after the first occurrence of `key` that is followed by digits or dots.

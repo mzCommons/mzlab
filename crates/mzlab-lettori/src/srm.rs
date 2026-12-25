@@ -364,6 +364,7 @@ impl Reader for SrmFromScans {
             id: t.id.clone(),
             tipo: t.kind,
             unita: t.unit.clone(),
+            terms: Default::default(),
         }));
         Ok(v)
     }
