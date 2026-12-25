@@ -85,12 +85,11 @@ fn in_window(p: &Peak, q: &Query) -> bool {
     q.rt.is_none_or(|r| (p.rt - r).abs() <= RT_HALF)
 }
 
+/// (any file kept, best peak with its file, files with a peak)
+type Found = (bool, Option<(usize, Peak)>, usize);
+
 /// The best peak of the detection over the files, and in how many files there is one.
-fn detected(
-    samples: &[Sample],
-    q: &Query,
-    kept: &mut dyn Kept,
-) -> Result<(bool, Option<(usize, Peak)>, usize)> {
+fn detected(samples: &[Sample], q: &Query, kept: &mut dyn Kept) -> Result<Found> {
     let (lo, hi) = (q.mz - q.tol(), q.mz + q.tol());
     let (mut any, mut best, mut files) = (false, None::<(usize, Peak)>, 0);
     for k in 0..samples.len() {
