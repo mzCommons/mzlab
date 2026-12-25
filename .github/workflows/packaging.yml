@@ -2,7 +2,8 @@
 # manifests from SHA256SUMS of the published release and keeps them as an artifact. Each index is published only when the owner turned it on:
 # repository variable MCP_REGISTRY_PUBLISH=true (GitHub OIDC, no secret), secret HOMEBREW_TAP_TOKEN (push to mzCommons/homebrew-tap).
 # winget stays an artifact: the owner opens the first pull request to microsoft/winget-pkgs by hand. It never fails the release.
-# The job `winget manifests` only checks the files with `winget validate`, also on a pull request that changes how they are made. It sends nothing.
+# The job `winget manifests` checks the files with `winget validate` and installs and removes the app with them, without questions, as the reviewers of
+# winget do. It runs also on a pull request that changes how they are made. It sends nothing.
 name: packaging
 
 on:
@@ -52,7 +53,7 @@ jobs:
     needs: manifests
     if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.manifests.result == 'success') }}
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     continue-on-error: ${{ github.event_name != 'pull_request' }}      # a published release stays green: the owner reads the result before the submission
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +87,31 @@ jobs:
           (Get-Content $file -Raw).Replace("InstallerType: nullsoft", "InstallerType: nonsense") | Set-Content $file
           winget validate --manifest broken --disable-interactivity
           if ($LASTEXITCODE -eq 0) { Write-Output "::error::winget validate accepted a broken manifest"; exit 1 }
+          exit 0
+      - name: Silent install and removal
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $dir = @(Get-ChildItem out/winget/manifests/m/mzCommons/mzLab -Directory)[0].FullName
+          function Entry {
+            $roots = "HKCU:\Software", "HKLM:\Software", "HKLM:\Software\WOW6432Node"
+            $roots | ForEach-Object { Get-ItemProperty "$_\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue } |
+              Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "mzLab" }
+          }
+          if (Entry) { Write-Output "::error::mzLab is already on this machine: the test proves nothing"; exit 1 }
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $dir --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the silent install failed (exit code $LASTEXITCODE)"; exit 1 }
+          $app = Entry
+          if (-not $app) { Write-Output "::error::winget says installed, Windows lists no mzLab"; exit 1 }
+          $version = Split-Path $dir -Leaf
+          Write-Output "installed: $($app.DisplayName) $($app.DisplayVersion)"
+          if ($app.DisplayVersion -ne $version) { Write-Output "::error::Windows lists version $($app.DisplayVersion), the manifest says $version"; exit 1 }
+          winget uninstall --manifest $dir --silent --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the silent removal failed (exit code $LASTEXITCODE)"; exit 1 }
+          # the uninstaller of NSIS goes on for a moment after it returns
+          for ($i = 0; $i -lt 30 -and (Entry); $i++) { Start-Sleep -Seconds 1 }
+          if (Entry) { Write-Output "::error::mzLab is still listed after its removal"; exit 1 }
           exit 0
 
   mcp-registry:
