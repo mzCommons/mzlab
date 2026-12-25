@@ -5,13 +5,11 @@ OPFS. Build first: python tools/build_site.py"""
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, mz, free_port, open_xic
+from lib import ROOT, mz, free_port, open_xic, Steps
 
 PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:300])); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 LIST = """async (kind) => { const out = []; try { const r = await navigator.storage.getDirectory(); const d = await (await r.getDirectoryHandle('mzlab')).getDirectoryHandle(kind);
   for await (const [n, h] of d.entries()) { if (n.endsWith('.part')) continue; try { out.push([n, (await h.getFile()).size]); } catch (e) { /* being written */ } } } catch (e) {} return out; }"""

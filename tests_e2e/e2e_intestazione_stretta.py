@@ -1,10 +1,7 @@
 # e2e_intestazione_stretta: at 400 px the header is at most two rows, nothing leaves the screen and every interactive target is at least 24 px
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8845, wd="/tmp/wd_hstretta")
 # visible interactive elements of the page that sit inside the viewport (the header plus the first cards)
 JS = """(()=>{const o=[];for(const e of document.querySelectorAll("button, a[href], select, input:not([type=hidden]), summary")){const b=e.getBoundingClientRect();

@@ -9,10 +9,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "confronto_tmp"; D.mkdir(parents=True, exist_ok=True)
 FA, FB, FC = D / "Sample_a.mzML", D / "Standard_b.mzML", D / "Shifted_c.mzML"
 def product_ions(path, ce, peaks):

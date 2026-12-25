@@ -4,10 +4,7 @@ from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "titoli_tmp"; D.mkdir(parents=True, exist_ok=True)
 MRMF = D / "MRM_t0.mzML"; ds.mrm(MRMF, 1.0, np.random.default_rng(4), 0)
 PDA = [D / "PDA_t0.mzML", D / "PDA_t45.mzML"]

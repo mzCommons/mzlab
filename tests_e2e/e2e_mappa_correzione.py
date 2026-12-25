@@ -4,12 +4,7 @@ background), the map header on a single row without the fixed guide text, old pr
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_mappa_correzione.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8893, wd="/tmp/wd_mappa_corr")
 M = "E.panels.find(q=>q.type==='map')"
 API = """async (q) => { const j = await (await fetch('api/map?' + q)).json(); const b = atob(j.data), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); const f = new Float32Array(u.buffer); let s = 0; for (const v of f) s += v; return [s, f.length]; }"""

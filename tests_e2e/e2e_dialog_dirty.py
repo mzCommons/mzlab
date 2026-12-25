@@ -3,10 +3,7 @@
 # covers: mzlab/web/dialog-comune.js, mzlab/web/columns-samples.js, mzlab/web/fair.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 OPEN = "(() => { const d = document.getElementById('colsdlg'); return !!d && d.open; })()"
 ASK = "(() => { const d = document.getElementById('askdlg'); return !!d && d.open; })()"
 r = Run(port=8874, wd="/tmp/wd_dialog_dirty")

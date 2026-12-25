@@ -5,10 +5,7 @@
 # with the .wasm and the readers modules (python3 tools/prepara_sito.py).
 import json, os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 d = tempfile.mkdtemp(prefix="scanprov_"); f = os.path.join(d, "scan_first.raw")
 subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", f, "--scans", "1500", "--peaks", "400"], cwd=ROOT, check=True)
 HOLD = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc; window.__gate = new Promise(r => { window.__go = r; }); window.__held = false;

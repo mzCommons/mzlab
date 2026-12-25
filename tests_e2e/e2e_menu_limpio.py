@@ -3,10 +3,7 @@ isotope entries only with a pattern drawn; the downloads are in the button of th
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8874, wd="/tmp/wd_menu_limpio")
 try:
     with sync_playwright() as p:

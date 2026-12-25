@@ -4,10 +4,7 @@
 import os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools")); import synthetic_data_msn as ds, numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 tmp = Path(tempfile.mkdtemp(prefix="ms23_"))
 F = tmp / "S_MSN-t0.mzML"; ds.ms2_ms3(F, np.random.default_rng(3))
 SPEC = "(() => { const s = E.panels.find(p => p.tab === 'ms2' && p.type === 'spec'); return s && s._a && s._a.data && s._a.data[0] ? [s.k, s.level, s.el.querySelector('.ttl').textContent, [...s._a.data[0].d.mz].map(Number)] : null; })()"

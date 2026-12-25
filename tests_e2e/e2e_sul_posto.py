@@ -7,12 +7,7 @@ import sys, os, re, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_sul_posto.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 r = Run(port=8977, wd="/tmp/wd_sul_posto")
 d = tempfile.mkdtemp(prefix="sulposto_"); SRC = os.path.join(d, "grande.mzML")
 mzml_grande.write(SRC, n_ms1=3000, n_ms2=27000, peaks=10, seed=3)      # many scans of few peaks: the index is about a fifth of the file, so it fits where the copy does not

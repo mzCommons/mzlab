@@ -4,10 +4,7 @@ goes through the export panel's own code); undo back to the saved state is clean
 # covers: mzlab/web/disegno-pulito.js, mzlab/web/memoria-avviso.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:260]))
+step = steps = Steps()
 def poll(cond, n=60):
     for _ in range(n):
         if cond(): return

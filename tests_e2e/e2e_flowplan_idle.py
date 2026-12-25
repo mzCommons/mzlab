@@ -4,10 +4,7 @@ Needs the built site (site/static/wasm-feat with the module `flowplan` in its ma
 # covers: flow/lazy/flowplan-wasm.js, tools/moduli/flowplan.toml
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " | ".join(str(e).split("\n")[:3])[:400]))
+step = steps = Steps()
 man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not man.exists() or "flowplan" not in json.loads(man.read_text(encoding="utf-8")):
     print("SKIP the built site with the flowplan module in static/wasm-feat/manifest.json is needed"); sys.exit(0)

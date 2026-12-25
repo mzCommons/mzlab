@@ -4,10 +4,7 @@ from lib import *
 import numpy as np
 import dati_sintetici as ds
 from pathlib import Path
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 WD = Path("/tmp/wd_mrm_windows_in"); WD.mkdir(exist_ok=True)
 CH = [("Q3=100.1 polarity=positive name=First isomer", 1), ("Q3=77.1 polarity=positive name=First isomer", 1), ("Q3=100.1 polarity=positive name=Second isomer", 6)]
 def write(name, h):

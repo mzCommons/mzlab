@@ -9,10 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from trace_tip import top_row
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 def chip(pg, sel):
     """a legend of many entries is a chip that opens the list: open it before an action on an entry"""
     if pg.locator(sel + " .leg .lgc").count() and pg.get_attribute(sel + " .leg .lgc", "aria-expanded") != "true": pg.click(sel + " .leg .lgc")

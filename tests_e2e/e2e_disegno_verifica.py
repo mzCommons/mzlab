@@ -7,10 +7,7 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "static", "wasm-feat", "manifest.json")):
     print("SKIP site/static/wasm-feat is missing (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8996, wd="/tmp/wd_disegno_verifica")
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 

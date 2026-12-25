@@ -10,12 +10,7 @@ import sys, os, io, itertools; sys.path.insert(0, os.path.dirname(os.path.abspat
 from lib import *
 import numpy as np
 from PIL import Image
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tavola_celle.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " ")[:700]))
+step = steps = Steps()
 # Boxes of every child of every cell, in CSS px: z (atomic number), marker, symbol, mass.
 BOXES = """()=>{const out=[], R=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,r:r.right,b:r.bottom}};
  for(const c of document.querySelectorAll('#refbody .pt-c')){

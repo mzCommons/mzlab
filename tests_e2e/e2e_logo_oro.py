@@ -1,10 +1,7 @@
 """Golden logo: in the dark theme (and dark high contrast) the gold is brighter than in the light theme, so it stays readable (measured >= 4.5:1 on the header); the light theme keeps its own."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=8990, wd="/tmp/wd_logo_oro")
 try:
     with sync_playwright() as p:

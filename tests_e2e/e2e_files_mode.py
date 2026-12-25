@@ -6,13 +6,11 @@ Needs the built site with the .wasm (python3 tools/prepara_sito.py)."""
 import subprocess, sys, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, wait_for_js
+from lib import ROOT, free_port, wait_for_js, Steps
 
 PORT = free_port()
 bad = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: bad.append(name); print("  ", (name, "FAIL " + str(e)[:800]))
+step = Steps(show=True, failed=bad)
 
 if not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ or its .wasm not built: python3 tools/prepara_sito.py")); sys.exit(1)

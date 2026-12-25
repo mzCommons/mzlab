@@ -1,10 +1,7 @@
 """The label of a part of a mixed file names the kind of acquisition (Full Scan / DDA / MRM), not the scan level (MS1)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8851, wd="/tmp/wd_etichetta")
 try:
     with sync_playwright() as p:

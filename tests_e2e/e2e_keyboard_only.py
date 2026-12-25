@@ -10,10 +10,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " ")[:500]))
+step = steps = Steps()
 SPEC, CHROM, MAP, XIC = ("E.panels.find(p => p.type === '%s')" % t for t in ("spec", "chrom", "map", "xic"))
 IN_MENU = "!!document.activeElement.closest('#ctx') && !document.querySelector('#ctx').hidden"
 r = Run(port=9291, wd="/tmp/wd_keyboard_only")

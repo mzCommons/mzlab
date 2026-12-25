@@ -4,12 +4,7 @@ A file that is removed, not hidden, still closes its panels; what they hold of a
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hide_group.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 r = Run(port=8967, wd="/tmp/wd_hide_group")
 # what the user made, panel by panel from the top: type, tab, place, zoom, traces, integrations, the panel it follows
 SHAPE = """(() => { const l = [...E.panels].sort(LAYOUT.ordine), at = id => l.findIndex(q => q.id === id);

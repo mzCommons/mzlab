@@ -7,12 +7,7 @@ from lib import *
 from lib_hr import synth, load
 AXE = axe_path()
 RUN = "axe.run(%s, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.nodes.length]))"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_xic_lente.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 XP = "E.panels.find(p=>p.type==='xic')"
 PEAKS = "(()=>{const p=%s,q=p.cv.getBoundingClientRect(),a=p._a,d=a.data[0].d,out=[];(a.lbls||[]).forEach(l=>{if(l.m==null)return;let b=0;d.mz.forEach((v,i)=>{if(Math.abs(v-l.m)<Math.abs(d.mz[b]-l.m))b=i});if(!out.some(o=>o.mz==l.m))out.push({mz:l.m,x:q.left+a.X(d.mz[b]),y:q.top+a.Y(d.y[b])+8})});return out.sort((u,v)=>u.x-v.x)})()"

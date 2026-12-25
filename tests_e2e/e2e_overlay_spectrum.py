@@ -5,10 +5,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
 EX = Path(__file__).resolve().parent.parent / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " ")[:500]))
+step = steps = Steps()
 SP = "E.panels.find(p => p.type === 'spec' && p.level === 1)"
 # per file: what the panel draws, and the scan of that file nearest to the middle of the window, asked to the engine
 SEEN = """async () => { const p = %s, t = (p.r0 + p.r1) / 2, out = [];

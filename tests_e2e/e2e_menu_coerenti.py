@@ -7,12 +7,7 @@ their key; the panel actions of the bar are in it; never more than 12 rows at th
 # covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/eventi.js, mzlab/web/azioni-barra.js, mzlab/web/menu-sotto.js, mzlab/web/explore.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_menu_coerenti.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 MAP = "E.panels.find(q=>q.type==='map')"
 OPEN = "!document.querySelector('#ctx').hidden"
 IDS = "[...document.querySelectorAll('#ctx [data-azione]')].map(d=>d.dataset.azione)"

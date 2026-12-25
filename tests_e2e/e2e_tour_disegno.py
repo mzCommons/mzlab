@@ -4,10 +4,7 @@ without touching the state of the Dati invitation (mzlab.tour.lr), English texts
 # covers: mzlab/web/disegno-etichette.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 GEO = """(() => {
   const d = document.getElementById('tour-dialog'), s = document.getElementById('tour-spotlight'); if (!d || !s) return null;
   const a = d.querySelector('.tour-arrow'), ar = a.getBoundingClientRect(), sr = s.getBoundingClientRect(), side = d.className.replace('tour-side-', '');

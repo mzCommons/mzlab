@@ -10,10 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if not os.path.exists(os.path.join(HERE, "..", "site", "static", "wasm-feat", "manifest.json")):
     print("SKIP site/static/wasm-feat is missing (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8997, wd="/tmp/wd_disegno_cip")
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 # the fixture of the parity tests: hashed wedge from C2 to C1, trans double bond C4=C5; MIRROR makes it a solid wedge

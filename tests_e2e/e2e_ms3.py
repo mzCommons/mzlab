@@ -6,10 +6,7 @@
 import os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools")); import synthetic_data_msn as ds, numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 tmp = Path(tempfile.mkdtemp(prefix="ms3_"))
 F = tmp / "S_MS3-t0.mzML"; ds.ms3(F, np.random.default_rng(3))
 G = tmp / "S_MS3b-t0.mzML"; rng = np.random.default_rng(4)

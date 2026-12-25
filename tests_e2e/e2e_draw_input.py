@@ -18,10 +18,7 @@ PASTE = """([sel, text]) => { const d = document.querySelector('#kframe').conten
   const ev = new w.ClipboardEvent('paste', {bubbles: true, cancelable: true}); Object.defineProperty(ev, 'clipboardData', {value: dt});      // Firefox ignores it in the constructor
   let reached = false; el.addEventListener('paste', e => { reached = true; window.__repaste = e.clipboardData.getData('text/plain'); e.preventDefault(); e.stopPropagation(); }, {once: true});
   el.dispatchEvent(ev); return [reached, ev.defaultPrevented && !reached]; }"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8941, wd="/tmp/wd_draw_input")
 try:
     with sync_playwright() as p:

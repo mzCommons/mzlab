@@ -3,10 +3,7 @@ header, plain and hovered). Runs in the browser chosen by MZLAB_BROWSER (chromiu
 import sys, os, importlib.util; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 _s = importlib.util.spec_from_file_location("misura_lista_molti", str(Path(__file__).with_name("misura_lista_molti.py"))); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # vertical centre of every part of every row of the given selector; the name is the text line box, not the (taller) flex item
 CENTRES = """sel => [...document.querySelectorAll(sel)].map(r => {
   const c = e => { if (!e) return null; const b = e.getBoundingClientRect(); return b.top + b.height / 2; };

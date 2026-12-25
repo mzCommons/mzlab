@@ -4,10 +4,7 @@ copy button give the full text, a file without values shows no row. Made-up orig
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 LONG = "D:\\Studies\\Project_Example\\Batch_2026_01\\Samples\\Replicate_A\\sample_001.raw"
 ORIGIN = {"acquired": "2026-01-02T03:04:05", "source_path": LONG}
 INFO = {"file": "x.mzML", "start": "2026-01-02T03:04:05Z", "rt": [1, 2], "mz_range": {}, "scans": 1, "levels": {}, "instrument": "Orbitrap", "filters": []}

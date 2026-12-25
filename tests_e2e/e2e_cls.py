@@ -10,12 +10,7 @@ OBSERVE = """window.__fs = []; (function look() { if (document.body) { const f =
 window.__cls = 0; window.__shifts = [];
 new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value;
   window.__shifts.push([Math.round(e.startTime), +e.value.toFixed(4), (e.sources || []).map(s => s.node && (s.node.id || s.node.className || s.node.tagName)).slice(0, 4)]); } }).observe({type: 'layout-shift', buffered: true});"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_cls.py")][-1]
-        steps.append((name, f"FAIL (line {ln}) " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8978, wd="/tmp/wd_cls")
 try:
     with sync_playwright() as p:

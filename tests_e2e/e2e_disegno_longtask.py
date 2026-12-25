@@ -3,10 +3,7 @@ The ceiling only goes down: every Ketcher start-up improvement lowers it toward 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 CEILING_MS = 3600          # CI headroom over the measured ~2.2 s (module evaluation); lower it with each step
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8864, wd="/tmp/wd_dlong")
 OBS = """() => { window.__lt = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true }); }"""
 try:

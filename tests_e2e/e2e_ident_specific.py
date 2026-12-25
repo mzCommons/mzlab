@@ -3,10 +3,7 @@ the shared fragment is common (thin), the others are rare, so the mirror carries
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " | ")[:400]))
+step = steps = Steps()
 D = synth("identspecific")
 r = Run(port=8990, wd="/tmp/wd_identspecific")
 PEAKS = [(80.0, 30.0), (120.0, 100.0), (150.0, 60.0), (210.0, 40.0)]
