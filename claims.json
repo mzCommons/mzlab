@@ -50,5 +50,27 @@
       "tests_e2e/e2e_flow_why_missing.py"
     ],
     "seen": 1798207651
+  },
+  "TIMS-CALIB-MODEL2": {
+    "branch": "claude/tims-calibration-179820550029322",
+    "created": 1798208929,
+    "expires": 1798219729,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/bruker/calib.rs",
+      "crates/mzlab-lettori/src/bruker/extra.rs",
+      "crates/mzlab-lettori/src/bruker/header.rs",
+      "crates/mzlab-lettori/src/bruker/mobility.rs",
+      "crates/mzlab-lettori/src/bruker/mobility_tests.rs",
+      "crates/mzlab-lettori/src/bruker/tables.rs",
+      "crates/mzlab-lettori/src/bruker/tdf.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
+      "crates/mzlab-lettori/src/brukerbaf/mod.rs",
+      "crates/mzlab-lettori/tests/bruker_mobility.rs",
+      "crates/mzlab-lettori/tests/common_sqlite/pasef.rs",
+      "docs/agenti/bruker.md"
+    ],
+    "seen": 1798208929
   }
 }
