@@ -50,6 +50,15 @@ fn number(name: &str, v: &str) -> Result<f64, String> {
         .ok_or_else(|| format!("{name} needs a number, not {v}"))
 }
 
+/// `--file I`, `--tr J`: a place in a list, from 0.
+fn place(name: &str, v: &str) -> Result<f64, String> {
+    number(name, v)?;
+    v.trim()
+        .parse::<u32>()
+        .map(f64::from)
+        .map_err(|_| format!("{name} needs 0, 1, ..., not {v}"))
+}
+
 /// `--line T0,Y0,T1,Y1`: four numbers.
 fn line_of(x: &str) -> Result<Vec<f64>, String> {
     let v = x
@@ -79,8 +88,8 @@ fn parse(args: Vec<String>) -> Result<Option<Request>, String> {
         match arg.as_str() {
             "--help" | "-h" => return Ok(None),
             "--out" => c.out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
-            "--file" => file = number("--file", &it.next().ok_or("--file needs a number")?)?,
-            "--tr" => tr = Some(number("--tr", &it.next().ok_or("--tr needs a number")?)?),
+            "--file" => file = place("--file", &it.next().ok_or("--file needs a number")?)?,
+            "--tr" => tr = Some(place("--tr", &it.next().ok_or("--tr needs a number")?)?),
             "--a" => a = Some(number("--a", &it.next().ok_or("--a needs a number")?)?),
             "--b" => b = Some(number("--b", &it.next().ok_or("--b needs a number")?)?),
             "--baseline" => match it.next().ok_or("--baseline needs a mode")?.as_str() {

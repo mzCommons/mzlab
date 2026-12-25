@@ -205,6 +205,7 @@ fn from_part(name: &str, b: &[u8]) -> Result<Method> {
                     kind: opened(head, n + 1)?,
                     damaged: vec![],
                     fill: None,
+                    q1_resolution: None,
                 });
             }
             (Some(block), Some(e)) => add(&mut e.kind, block, &compound),

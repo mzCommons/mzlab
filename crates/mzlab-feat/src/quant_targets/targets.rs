@@ -100,7 +100,8 @@ fn row(cells: [&str; 7], line: usize) -> Result<Target> {
 }
 
 fn csv(text: &str) -> Result<Vec<Target>> {
-    let mut lines = mzlab_core::csv_safe::records(text)
+    let text = mzlab_core::csv_safe::table_rows(text);
+    let mut lines = mzlab_core::csv_safe::records(&text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(Error::new("err.quant.targets.empty"));
@@ -176,7 +177,7 @@ fn json(text: &str) -> Result<Vec<Target>> {
 
 /// The targets of `bytes` (CSV or JSON, told by the first character), in their order; an id written twice is refused.
 pub fn parse(bytes: &[u8]) -> Result<Vec<Target>> {
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
     let text = text.trim_start_matches('\u{feff}');
     let first = text.trim_start().chars().next();
     let rows = match first {

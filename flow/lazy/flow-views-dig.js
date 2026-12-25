@@ -5,10 +5,9 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
+  const { fixed: fx, plain: txt } = F;
   const MAX_ROWS = 500;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = /** @type {any} */ (globalThis).I18N; return I ? I.t(k, p) : k; };
-  const fx = (/** @type {any} */ n, /** @type {number} */ d) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : Number(n).toFixed(d));
-  const txt = (/** @type {any} */ v) => (v === null || v === undefined ? "" : String(v));
   /** the gates of `ShapeGates` by the name their checks carry: setting key and text key */
   const GATES = /** @type {Record<string, [string, string]>} */ ({ half_pts: ["min_half", "flow.dig.gate.half"], fwhm_s: ["max_fwhm", "flow.dig.gate.fwhm"], asym: ["max_asym", "flow.dig.gate.asym"] });
   /** a point the shape gates rejected: at least one check missed @param {any} p */

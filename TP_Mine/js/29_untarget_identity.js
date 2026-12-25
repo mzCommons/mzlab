@@ -64,7 +64,6 @@
       x.feature = null; x.level = best ? best.lv : "5"; x.via = best ? best.k : x.members[0]; x.best = best ? best.r : null; x.decided = !!(best && best.r.decided);
       x.maxArea = Math.max(0, ...feats.map(f => Math.max(0, ...Object.values(f.areas))));
       x.hasMs2 = feats.some(f => f.ms2 && f.ms2.mz.length);
-      x.mzRep = byKey.get(x.neutral ? x.neutral.anchor : x.members[0]) || feats[0];
       const keys = new Set(); for (const k of x.members) { const r = results.get(k); const s = r && r.best ? structKey(r.ik) : ""; if (s) keys.add(s); }
       x.structKeys = [...keys]; x.structConflict = keys.size > 1;
       x.external = [...new Set(x.members.flatMap(k => (results.get(k) || { external: [] }).external))];

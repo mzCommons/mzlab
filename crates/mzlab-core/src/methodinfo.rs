@@ -69,6 +69,8 @@ pub struct Experiment {
     pub damaged: Vec<&'static str>,
     /// How the linear ion trap is filled, for a scan of the trap (EMS, EPI) whose method says it.
     pub fill: Option<fill::Fill>,
+    /// The resolution set on Q1 (`low`, `unit`, `high`, `open`), for a scan where Q1 selects ions.
+    pub q1_resolution: Option<&'static str>,
 }
 
 pub const DAMAGED_HEADER: &str = "experiment_header";
@@ -158,66 +160,6 @@ fn find(d: &[u8], from: usize, to: usize, pat: &[u8]) -> Option<usize> {
     (from..to.saturating_sub(pat.len() - 1)).find(|&i| d[i..].starts_with(pat))
 }
 
-/// Searches `from..to` for the UTF-16LE parameter tag `tag` (e.g. `b"\x04\x00C\x00E\x00"`) and returns the `f32` value immediately after it.
-fn param_after(d: &[u8], from: usize, to: usize, tag: &[u8]) -> Option<f64> {
-    find(d, from, to, tag)
-        .and_then(|i| f32_at(d, i + tag.len()))
-        .filter(|v| v.is_finite())
-}
-
-struct MrmHit {
-    start: usize,
-    end: usize,
-    q1: f64,
-    q3: f64,
-    dwell: f64,
-    len: u8,
-    name: Vec<u8>,
-}
-
-/// One MRM transition: Q1, 0, Q3, dwell (ms), 0, length byte, 0, UTF-16 name, then the compound parameters (DP first).
-fn mrm_at(d: &[u8], i: usize) -> Option<MrmHit> {
-    if i + 22 > d.len()
-        || d[i + 4..i + 8] != [0; 4]
-        || d[i + 16..i + 20] != [0; 4]
-        || d[i + 21] != 0
-    {
-        return None;
-    }
-    let mut p = i + 22;
-    while p + 1 < d.len() && (0x20..=0x7e).contains(&d[p]) && d[p + 1] == 0 {
-        p += 2;
-    }
-    if !d[p..].starts_with(&[4, 0, b'D', 0, b'P', 0]) {
-        return None;
-    }
-    Some(MrmHit {
-        start: i,
-        end: p + 6,
-        q1: f32_at(d, i)?,
-        q3: f32_at(d, i + 8)?,
-        dwell: f32_at(d, i + 12)?,
-        len: d[i + 20],
-        name: d[i + 22..p].to_vec(),
-    })
-}
-
-fn transition_from_hit(d: &[u8], h: &MrmHit, end: usize) -> Transition {
-    let p = |tag: &[u8]| param_after(d, h.start + 22, end, tag).map(|v| round(v, 2));
-    Transition {
-        q1: mass(h.q1),
-        q3: mass(h.q3),
-        dwell: h.dwell,
-        name: ascii(&h.name),
-        ce: p(&[4, 0, b'C', 0, b'E', 0]),
-        dp: p(&[4, 0, b'D', 0, b'P', 0]),
-        ep: p(&[4, 0, b'E', 0, b'P', 0]),
-        cep: p(&[6, 0, b'C', 0, b'E', 0, b'P', 0]),
-        cxp: p(&[6, 0, b'C', 0, b'X', 0, b'P', 0]),
-        window_s: None,
-    }
-}
-
 /// The scan-type code of experiment `i` (`ExperimentHeader` +122).
 fn scan_code(ole: &Ole, base: &str, i: usize) -> Option<u32> {
     ole.read(&format!(
@@ -254,14 +196,13 @@ fn header_cut(ole: &Ole, base: &str, i: usize) -> bool {
     .is_some_and(|h| h.len() < HEADER_MIN)
 }
 
-fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
-    let mut out = Vec::new();
-    for i in 0.. {
-        let key = format!("{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx");
-        // MRM (4) or SIM (Q1MI 1, Q3MI 3): a row of their table may have no name
-        let is_mrm = scan_code(ole, base, i).is_some_and(|c| matches!(c, 1 | 3 | 4));
-        let mut damaged = Vec::new();
-        let mut kind = match (ole.read(&key), mass_range::announced(ole, base, i)) {
+/// The transitions or the scan of the mass table of experiment `i`; `None` when the method has no such experiment. A table lost or cut goes in `damaged`.
+fn table(ole: &Ole, base: &str, i: usize, damaged: &mut Vec<&'static str>) -> Option<Kind> {
+    let key = format!("{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx");
+    // MRM (4) or SIM (Q1MI 1, Q3MI 3): a row of their table may have no name
+    let is_mrm = scan_code(ole, base, i).is_some_and(|c| matches!(c, 1 | 3 | 4));
+    Some(
+        match (ole.read(&key), mass_range::announced(ole, base, i)) {
             (Some(d), Some(n)) => {
                 let (kind, cut) = mass_range::counted(&d, n, is_mrm);
                 if cut {
@@ -282,8 +223,18 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
                     damaged.push(DAMAGED_RANGE);
                     mass_range::no_table(is_mrm)
                 }
-                None => break,
+                None => return None,
             },
+        },
+    )
+}
+
+fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
+    let mut out = Vec::new();
+    for i in 0.. {
+        let mut damaged = Vec::new();
+        let Some(mut kind) = table(ole, base, i, &mut damaged) else {
+            break;
         };
         if let Kind::Mrm(rows) = &mut kind {
             mass_range::settle_dwell(ole, base, i, rows);
@@ -313,79 +264,22 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             kind,
             damaged,
             fill: fill::read(ole, base, i, scan_code(ole, base, i)),
+            q1_resolution: q1::read(ole, base, i, scan_code(ole, base, i)),
         });
     }
     older::drop_placeholders(ole, base, &mut out);
     out
 }
 
-/// The table of a header that announces no count: the transitions found by their layout (Q1, 0, Q3, dwell, 0, name, `DP` tag), else a scan range and energies.
-fn guessed(d: &[u8], is_mrm: bool) -> Kind {
-    let mut hits = Vec::new();
-    let mut at = 0;
-    while at < d.len() {
-        match mrm_at(d, at) {
-            Some(h) => {
-                at = h.end;
-                hits.push(h);
-            }
-            None => at += 1,
-        }
-    }
-    hits.retain(|h| h.name.len() == h.len as usize && (is_mrm || !h.name.is_empty()));
-    if !hits.is_empty() {
-        let tr = hits
-            .iter()
-            .enumerate()
-            .map(|(j, h)| transition_from_hit(d, h, hits.get(j + 1).map_or(d.len(), |n| n.start)))
-            .collect();
-        return Kind::Mrm(tr);
-    }
-    let mut ce: Vec<f64> = Vec::new();
-    let mut at = 0;
-    while at + 10 <= d.len() {
-        if d[at..].starts_with(&[4, 0, b'C', 0, b'E', 0]) {
-            let v = round(f32_at(d, at + 6).unwrap_or(0.0), 2);
-            if !ce.contains(&v) {
-                ce.push(v);
-            }
-            at += 10;
-        } else {
-            at += 1;
-        }
-    }
-    crate::sortc::by(&mut ce, |a, b| a.total_cmp(b));
-    let mut range = None;
-    if d.len() >= 244 {
-        let a = f32_at(d, 40).unwrap_or(f64::NAN);
-        let b = if d.len() == 432 {
-            f32_at(d, 240)
-        } else {
-            f32_at(d, 44)
-        };
-        if let Some(b) = b
-            && 10.0 <= a
-            && a < b
-            && b <= 3000.0
-        {
-            range = Some([round(a, 2), round(b, 2)]);
-        }
-    }
-    Kind::Scan {
-        range,
-        ce,
-        ces: Vec::new(),
-        dp: Vec::new(),
-        precursor: None,
-        code: None,
-    }
-}
-
+#[path = "methodinfo/guessed.rs"]
+mod guessed;
 #[path = "methodinfo/mass_range.rs"]
 pub mod mass_range;
 
 #[path = "methodinfo/fill.rs"]
 pub mod fill;
+#[path = "methodinfo/q1.rs"]
+pub(crate) mod q1;
 
 #[path = "methodinfo/older.rs"]
 mod older;
@@ -394,7 +288,10 @@ mod older;
 mod filerec;
 #[path = "methodinfo/lc.rs"]
 mod lc;
+#[path = "methodinfo/shimadzu_driver.rs"]
+mod shimadzu_driver;
 use filerec::file_info;
+use guessed::guessed;
 use lc::lc;
 
 fn named(id: &str) -> Option<&'static (&'static str, &'static str, &'static str)> {
@@ -448,11 +345,18 @@ fn compound(ole: &Ole, base: &str) -> Vec<Param> {
 
 fn method(ole: &Ole, base: &str) -> Method {
     Method {
+        lc: lc(ole, base),
+        ..spectrometer(ole, base)
+    }
+}
+
+/// The method without its LC program.
+fn spectrometer(ole: &Ole, base: &str) -> Method {
+    Method {
         source: source(ole, base),
         compound: compound(ole, base),
         file: file_info(ole, base),
         experiments: experiments(ole, base),
-        lc: lc(ole, base),
         ..Default::default()
     }
 }
@@ -467,6 +371,14 @@ fn digits(s: &str) -> i64 {
 
 /// The method of sample `n` of a `.wiff` (`None` when the file has no `MethodN`: the samples of a batch may outnumber the methods).
 pub fn method_of_sample(ole: &Ole, n: u32) -> Option<Method> {
+    Some(Method {
+        lc: lc(ole, &format!("MethodSubtree/Method{n}/")),
+        ..spectrometer_of_sample(ole, n)?
+    })
+}
+
+/// As `method_of_sample`, without the LC program: what the opening of the data needs. The module that only lists the streams of a `.wiff` does not carry the readers of the pumps.
+pub(crate) fn spectrometer_of_sample(ole: &Ole, n: u32) -> Option<Method> {
     let base = format!("MethodSubtree/Method{n}/");
     ole.has(&format!(
         "{base}DeviceMethod0/Period0/Experiment0/ExperimentHeader"
@@ -474,7 +386,7 @@ pub fn method_of_sample(ole: &Ole, n: u32) -> Option<Method> {
     .then(|| Method {
         name: format!("Method {n}"),
         sample: Some(n as i64),
-        ..method(ole, &base)
+        ..spectrometer(ole, &base)
     })
 }
 

@@ -62,6 +62,13 @@ fn open(files: &[(&str, &[u8])]) -> Box<dyn Reader> {
     readers::open(FileSet { members }, &Limits::sito()).expect("the run opens")
 }
 
+/// The traces the read counts as damaged, and its cause; every scan is read.
+fn damaged(l: &mut dyn Reader) -> (usize, &'static str) {
+    let lost = l.losses(0).unwrap();
+    assert_eq!(lost.lost(), 0);
+    (lost.traces, lost.cause)
+}
+
 #[test]
 fn the_traces_of_the_modules_follow_those_of_the_scans() {
     let (cd, cg) = pair(1, &pump());
@@ -105,6 +112,7 @@ fn the_traces_of_the_modules_follow_those_of_the_scans() {
     assert_eq!(p.time, [0.25, 0.75, 1.25]);
     assert_eq!(p.intensity, [1.0e7, 1.015e7, 9.9e6]);
     assert_eq!(p.index, all.len() - 4);
+    assert_eq!(damaged(&mut *l), (0, ""));
     let doc = l.method(0).unwrap();
     for f in ["BinPump1", "TCC1", "DAD1"] {
         assert!(!doc.contains(&format!("\"place\":\"AcqData/{f}")), "{doc}");
@@ -126,6 +134,7 @@ fn a_cut_pair_is_told_and_what_is_there_is_read() {
         (l.chromatograms(0).unwrap().iter()).all(|c| c.id != "BinPump1 B: Flow"),
         "a trace without a point is not listed"
     );
+    assert_eq!(damaged(&mut *l), (1, "warn.file.damaged"));
     let doc = l.method(0).unwrap();
     assert!(
         doc.contains("AcqData/BinPump1.cg: 3 of 5 points of its traces read"),
@@ -148,6 +157,7 @@ fn a_damaged_point_of_a_trace_does_not_refuse_the_run() {
     );
     let f = l.chromatogram(0, "BinPump1 B: Flow").unwrap();
     assert_eq!((f.time, f.intensity), (vec![1.0], vec![0.4]));
+    assert_eq!(damaged(&mut *l), (2, "warn.file.damaged"));
     let doc = l.method(0).unwrap();
     assert!(
         doc.contains("AcqData/BinPump1.cg: 3 of 5 points of its traces read"),

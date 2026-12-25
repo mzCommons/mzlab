@@ -124,3 +124,12 @@ def link_parents(run, refs: dict):
 def is_ei(run, components) -> bool:
     """Electron ionisation: a scan filter with EI as a word of its own, or the source in the header (the Rust rule is `ei.rs`)."""
     return any("ei" in (s.filter or "").lower().split() for s in run.scans) or any(re.search("electron ionization|electron impact", c, re.I) for c in components)
+
+
+def over_the_run(seen) -> bool:
+    """Most of the m/z of `seen`, a list of (m/z, time), last at least half of the run."""
+    by: dict = {}
+    for mz, rt in seen:
+        lo, hi = by.get(round(mz * 10), (rt, rt)); by[round(mz * 10)] = (min(lo, rt), max(hi, rt))
+    span = max(hi for _, hi in by.values()) - min(lo for lo, _ in by.values())
+    return sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)

@@ -1,4 +1,4 @@
-use super::{decoded, sheet};
+use super::{decoded, past_sep, sheet, table_rows};
 use std::borrow::Cow;
 
 const PLAIN: &str = "id,conc,name\n1,10.5,\"x, y\"\n2,-1.5E+03,b\n";
@@ -73,5 +73,26 @@ fn unicode_text_is_decoded_by_its_mark() {
     assert_eq!(decoded(t.as_bytes()), t);
     // a cut file: the last half character is left out, nothing panics
     assert_eq!(decoded(&le[..7]), "id");
-    assert!(decoded(&[b'a', 0xFF]).contains(char::REPLACEMENT_CHARACTER));
+}
+
+#[test]
+fn a_csv_of_windows_keeps_its_letters() {
+    assert_eq!(decoded(b"Caf\xe9;\xb5g/L;\x80"), "Café;µg/L;€");
+    // a damaged place of a UTF-8 text, and bytes that are no text, are told as before
+    assert_eq!(decoded(b"\xc2\xb5g/L \xb5"), "µg/L \u{fffd}");
+    assert!(decoded(&[b'a', 0, 0xFF]).contains(char::REPLACEMENT_CHARACTER));
+}
+
+#[test]
+fn the_rows_around_a_table_go_and_its_cells_stay() {
+    let t = "id;v\n1,5;2,5\n";
+    assert!(matches!(table_rows(t), Cow::Borrowed(x) if x == t));
+    assert_eq!(
+        table_rows("\u{feff}sep=;\r\n# n\r\nid;v\r\n1,5;2\r\n;\r\n"),
+        "\n# n\nid;v\n1,5;2\n\n"
+    );
+    assert_eq!(table_rows("id,v\n,\n1,\"a\nb\"\n"), "id,v\n\n1,\"a\nb\"\n");
+    assert!(matches!(table_rows(""), Cow::Borrowed("")));
+    assert_eq!(past_sep("\u{feff}sep=;\r\nfile;role\n"), "file;role\n");
+    assert_eq!(past_sep("sep=me\nfile\n"), "sep=me\nfile\n");
 }
