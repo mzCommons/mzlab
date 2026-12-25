@@ -27,7 +27,7 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                           [--json] [--progress text|jsonl] [--events]
 
   PLAN.json                the plan; its inputs are files named in it
-  --in FILE|FOLDER...      where the inputs are: a file or a run folder (.d, .raw) is matched by its name, any other folder holds the inputs (default: the folder of the plan)
+  --in FILE|FOLDER...      where the inputs are: a file or a run folder (.d, .raw) is matched by its name, any other folder holds the inputs (default: the folder of the plan). An input NAME.mzML that is not there is made from the maker's file that has the sample NAME
   --out FOLDER             the run folder: plan.json (the plan as run), one file per step, prov.json and report.json (not needed with --dry-run)
   --set INSTANCE.NAME=V    a parameter of a step instance (INSTANCE is its id, or the step id when the plan has one instance of it);
                            NAME may also be `algorithm` or `preset`; repeat for more
@@ -127,13 +127,20 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
     Ok(Some(a))
 }
 
-/// Where each input of `plan` is: a `--in` file or run folder (`.d`, `.raw`) of that name, else a `--in` folder that has it, else the folder of the plan.
+/// The inputs that are there, and the ones to make from a maker's file (`flow_made_from.rs`).
+type Located = (
+    HashMap<String, PathBuf>,
+    Vec<(String, made_from::Origin)>,
+);
+
+/// Where each input of `plan` is: a `--in` file or run folder (`.d`, `.raw`) of that name, else a `--in` folder that has it, else the folder of the plan;
+/// an mzML that is in none of them can be a sample of a maker's file there.
 fn locate(
     plan: &Plan,
     ins: &[PathBuf],
     plan_dir: &Path,
-) -> Result<HashMap<String, PathBuf>, (Error, String)> {
-    let mut found = HashMap::new();
+) -> Result<Located, (Error, String)> {
+    let (mut found, mut made, mut near) = (HashMap::new(), Vec::new(), None);
     let apart = |name: &str| -> Vec<PathBuf> {
         let found = ins.iter().map(|p| crate::flow_set::given_apart(p, name));
         found.flatten().collect()
@@ -156,6 +163,19 @@ fn locate(
             let theirs: Vec<PathBuf> = others.flat_map(|o| apart(&o.name)).collect();
             hits.retain(|p| !theirs.contains(p));
         }
+        if hits.is_empty() && f.name == name {
+            // looked through once, and only when an input is missing
+            let near = near.get_or_insert_with(|| {
+                let beside = [plan_dir.to_path_buf()];
+                made_from::datasets(if ins.is_empty() { &beside } else { ins })
+            });
+            let mut from = made_from::origins(near, name, &f.sha256);
+            if from.len() == 1 {
+                made.extend(from.pop().map(|o| (f.name.clone(), o)));
+                continue;
+            }
+            hits = from.iter().map(|o| o.path.clone()).collect();
+        }
         match hits.len() {
             1 => found.insert(f.name.clone(), hits.remove(0)),
             0 => {
@@ -177,7 +197,7 @@ fn locate(
             }
         };
     }
-    Ok(found)
+    Ok((found, made))
 }
 
 /// The plan ready to run: comparisons checked as written, then expanded, then the whole plan checked again, every step with a native executor;
@@ -254,6 +274,8 @@ pub fn prov_text(text: &[u8], run: &Run) -> String {
     crate::citation::after(&prov, "{\"schema\":\"prov/1\",", "")
 }
 
+#[path = "flow_made_from.rs"]
+pub(crate) mod made_from;
 #[path = "flow_run_lines.rs"]
 mod lines;
 #[cfg(test)]
@@ -339,13 +361,22 @@ fn ready(a: &Args, reg: &[Step]) -> Result<Ready, Outcome> {
     let plan_dir = plan_path
         .parent()
         .map_or(PathBuf::from("."), Path::to_path_buf);
-    let found = locate(&plan, &a.ins, &plan_dir).map_err(|(err, msg)| {
+    let (mut found, made) = locate(&plan, &a.ins, &plan_dir).map_err(|(err, msg)| {
         jfail(
             &err,
             &msg,
             "pass the file, or the folder that holds it, with --in",
         )
     })?;
+    // a dry run writes nothing in the folder of the run
+    let scratch = made_from::Scratch::new();
+    let dir = match &a.out {
+        Some(out) if !a.dry => out.join("inputs"),
+        _ => scratch.0.clone(),
+    };
+    let made = made_from::settle(&mut plan, &made, &dir)
+        .map_err(|e| jfail(&e, &e.to_string(), "try `mzlab-cli file convert` on it"))?;
+    found.extend(made);
     let hint = "the file differs from the one the plan names (sha256); remove the sha256 from the plan to accept it";
     fill_inputs(&mut plan, |n| found[n].clone()).map_err(|e| jfail(&e, &e.to_string(), hint))?;
     match prepare(plan.clone(), reg) {
