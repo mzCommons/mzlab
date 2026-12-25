@@ -37,6 +37,38 @@
     ],
     "seen": 1798163159
   },
+  "EXAMPLES-TOUR": {
+    "branch": "claude/project-thread-h843es",
+    "created": 1798163277,
+    "expires": 1798170477,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/capabilities.md",
+      "docs/agenti/data-bar.md",
+      "docs/agenti/drawing.md",
+      "docs/agenti/index/tour.md",
+      "docs/agenti/tour.md",
+      "docs/manual/start/open.md",
+      "mzlab/web/app-examples.css",
+      "mzlab/web/avviso-browser.js",
+      "mzlab/web/help-about.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/lang/en/tour.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/tour-dopo.js",
+      "mzlab/web/tour-draw.js",
+      "mzlab/web/tour-story.js",
+      "mzlab/web/tour.js",
+      "tests/test_perf_web10.py",
+      "tests/test_tour.py",
+      "tests_e2e/e2e_avviso_browser.py",
+      "tests_e2e/e2e_tour_story.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798163277
+  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
