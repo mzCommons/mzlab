@@ -1,7 +1,10 @@
 """Work area vertical spacing on one scale (--s1, 4 px): toolbar row -> panel bar (or first card) -> first card -> next card, each 4 px apart; the card header keeps its 24 px targets."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 r = Run(port=8895, wd="/tmp/wd95")
 try:
     with sync_playwright() as p:
