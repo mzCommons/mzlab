@@ -1,5 +1,5 @@
 /* spacing scale (owner, Dec 2026): 4 px inside a group, 8 px between groups and as padding, 12 px only around a divider; bars share one control height, so neighbours line up */
-:root{--s1:4px;--s2:8px;--s3:12px;--bar-h:32px}
+:root{--s1:4px;--s2:8px;--bar-h:32px}
 #tools{gap:var(--s1) var(--s2);margin-bottom:var(--s1)}#tools .tbx{gap:var(--s1)}#tools .tbx+.tbx{padding-left:var(--s2)}
 @media (pointer:fine){#tools button,#tools select{box-sizing:border-box;height:var(--bar-h);min-height:0;padding-top:0;padding-bottom:0}#tools button:has(>svg:only-child){min-width:var(--bar-h)}}
 #pbar{margin-bottom:var(--s1);gap:var(--s2);padding:0 var(--s2)}

@@ -141,17 +141,6 @@
   // Unit resolution: isotopologues are grouped by nominal mass offset (M, M+1, M+2...); in each group we keep the total
   // probability and the probability-weighted exact mass. Elements are combined by convolution (n atoms: by squaring).
   const counts = (/** @type {string} */ f) => { const /** @type {Record<string, number>} */ n = {}; for (const [, s, k] of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) n[s] = (n[s] || 0) + (k ? +k : 1); return n; };
-  // Unit-resolution pattern of an ion (formula + adduct name) -> {schema, n, z, peaks: [{off, mz, abundance_pct}]} (% of the highest): the Rust engine
-  // (api/ion_pattern), asked once per request.
-  const unitCache = /** @type {Map<string, Promise<Bag>>} */ (new Map());
-  function unitIon(/** @type {string} */ formula, /** @type {string} */ adName) {
-    const key = `${formula}|${adName}`, hit = unitCache.get(key);
-    if (hit) return hit;
-    const pr = /** @type {Promise<Bag>} */ (J(`api/ion_pattern?f=${encodeURIComponent(formula)}&adduct=${encodeURIComponent(adName)}`));
-    unitCache.set(key, pr);
-    pr.catch(() => unitCache.delete(key));
-    return pr;
-  }
   // neutral formula (Hill, no parentheses) + adduct name -> element counts of the ion and its charge
   function ionCounts(/** @type {string} */ formula, /** @type {string} */ adName) {
     const a = ADD.find(x => x.n === adName) || ADD[0], /** @type {Record<string, number>} */ n = {}, M = counts(formula);
@@ -193,7 +182,7 @@
   }
 
   window.QQQRef = {
-    open, massOf, unitIon, ionCounts, ADD,
+    open, massOf, ionCounts, ADD,
     lossName: (/** @type {Bag} */ l) => `<b>${fl(l.f)}</b>`, lossDet,
     mountLosses, lossTab, bindLoss
   };

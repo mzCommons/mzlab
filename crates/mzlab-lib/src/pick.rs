@@ -5,7 +5,7 @@ use crate::energy::EnergyCounts;
 use crate::error::{Error, Result};
 use serde_json::{json, Value};
 
-/// MS2 scans of the open files by polarity, and whether the files are GC-EI (their spectra have no precursor, an LC package is of no use).
+/// MS2 scans of the open files by polarity, and whether the files are GC-EI (their spectra have no precursor: only an EI package is of use).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Counts {
     pub files: u64,
@@ -25,8 +25,10 @@ pub struct Pkg {
     /// 1 positive, -1 negative, 0 both (the lab standards).
     pub polarity: i64,
     pub size: u64,
-    /// `"optional": true` in the catalogue: available to download by name, never part of a default pick (the GC-EI package).
+    /// `"optional": true` in the catalogue: available to download by name, never part of the pick for LC files.
     pub optional: bool,
+    /// Electron ionisation spectra (`"tech": "gc_ei"` in the row of the package under `sources`): the pick for GC-EI files.
+    pub ei: bool,
     /// Spectra taken at one energy, at several, or with none stated (`energies` of the catalogue).
     pub energies: Option<EnergyCounts>,
     /// `merged` (repeats left out) or `kept` (`replicates` of the catalogue).
@@ -46,7 +48,7 @@ pub enum Reason {
     NoFile,
     /// Files without MS2 scans of a known polarity: both polarities.
     NoMs2,
-    /// GC-EI data: no LC package, the GC library is a separate download.
+    /// GC-EI data: the EI packages, no LC package.
     GcEi,
 }
 
@@ -95,6 +97,15 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
         .get("libraries")
         .and_then(Value::as_array)
         .ok_or_else(|| bad("libraries"))?;
+    // the technique stands with the sources of the catalogue, under the same id
+    let ei: Vec<&str> = v
+        .get("sources")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|s| s.get("tech").and_then(Value::as_str) == Some("gc_ei"))
+        .filter_map(|s| s.get("id")?.as_str())
+        .collect();
     Ok(list
         .iter()
         .filter_map(|p| {
@@ -107,8 +118,9 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                 }
                 Some(_) => 0,
             };
+            let id = p.get("id")?.as_str()?;
             Some(Pkg {
-                id: p.get("id")?.as_str()?.to_string(),
+                id: id.to_string(),
                 name: p
                     .get("name")
                     .and_then(Value::as_str)
@@ -122,6 +134,7 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                 polarity,
                 size: p.get("size").and_then(Value::as_u64).unwrap_or(0),
                 optional: p.get("optional").and_then(Value::as_bool) == Some(true),
+                ei: ei.contains(&id),
                 energies: EnergyCounts::from_value(p.get("energies")),
                 replicates: p
                     .get("replicates")
@@ -132,7 +145,7 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
         .collect())
 }
 
-/// The packages for these scans (never an `optional` one). A package of one polarity goes with the scans of that polarity; the packages of both polarities (standards) always go.
+/// The packages for these scans (never an `optional` one for LC files). GC-EI files get the EI packages alone. A package of one polarity goes with the scans of that polarity; the packages of both polarities (standards) always go.
 pub fn pick(c: &Counts, pkgs: &[Pkg]) -> Pick {
     let (reason, pos, neg) = if c.gc_ei && c.pos + c.neg == 0 {
         (Reason::GcEi, false, false)
@@ -150,6 +163,7 @@ pub fn pick(c: &Counts, pkgs: &[Pkg]) -> Pick {
     let packages = pkgs
         .iter()
         .filter(|p| match p.polarity {
+            _ if reason == Reason::GcEi => p.ei,
             _ if p.optional => false,
             1 => pos,
             -1 => neg,
@@ -165,8 +179,11 @@ impl Pick {
         self.packages.iter().map(|p| p.size).sum()
     }
 
-    /// The polarity word of the answer: `pos`, `neg`, `both` or `none`.
+    /// The polarity word of the answer: `pos`, `neg`, `both` or `none` (also for GC-EI files, which have no electrospray polarity).
     pub fn polarity(&self) -> &'static str {
+        if self.reason == Reason::GcEi {
+            return "none";
+        }
         let (p, n) = (
             self.packages.iter().any(|p| p.polarity == 1),
             self.packages.iter().any(|p| p.polarity == -1),

@@ -130,14 +130,16 @@
         const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t;
         return { name: inst.id + ".json", text: await c.p.ident("flowtab", "flow_tp_pillars", { params, name: up + ".mzfeat", tp, samples: enc(samples), rules: enc(rules) }) };
       } else if (kind === "tp.scheme") {
-        // `flow_tp_scheme` of the `flowtab` .wasm; the network and the levels are texts of earlier steps or files of the plan, asked for only when wired
+        // `flow_tp_scheme` of the `flowtab` .wasm; the network, the levels and the parent are texts of earlier steps or files of the plan, asked for only when wired
         const enc = (/** @type {any} */ t) => typeof t === "string" ? new TextEncoder().encode(t) : t, given = /** @type {Record<string, any>} */ ({});
         for (const port of ["network", "levels"]) {
           const t = F.refs(inst, port).length ? await F.webIdent.textOf(c.x, c.p, inst, port) : { text: "" };
           if (!t) return null;
           given[port] = enc(t.text);
         }
-        const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_scheme", { params, tp, ...given, rules: enc(G.QTOOLS.ctx.files["regole_tp_3.json"]) }));
+        // with the parent file in the plan, the structure of its SMILES (the groups it has decide the reactions from the parent)
+        const structure = F.refs(inst, "parent").length ? (await parentOf(S, inst)).structure : "";
+        const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_scheme", { params, tp, ...given, rules: enc(G.QTOOLS.ctx.files["regole_tp_3.json"]), structure: enc(structure) }));
         return { name: inst.id + ".csv", text: r.csv, more: { port: "figure", name: inst.id + ".svg", text: r.svg } };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
