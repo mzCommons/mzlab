@@ -94,6 +94,32 @@
     ],
     "seen": 1798160867
   },
+  "FLOW-SHEET-PRODUCTS": {
+    "branch": "claude/flow-sheet-products",
+    "created": 1798161080,
+    "expires": 1798189880,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_products_cmd.rs",
+      "crates/mzlab-cli/src/table_products_cmd_tests.rs",
+      "crates/mzlab-desktop/src/flow_methods.rs",
+      "crates/mzlab-desktop/tests/flow_methods.rs",
+      "crates/mzlab-feat/src/methods/results.rs",
+      "crates/mzlab-feat/src/methods/results_tests.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/tests/tp_groups.rs",
+      "crates/mzlab-ops/src/run/table/products.rs",
+      "docs/agenti/methods-sheet.md",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tptab-1.json",
+      "flow/lazy/flow-button-methods.js",
+      "flow/lazy/worker-flow-package.js",
+      "mzlab/web/lang/en/flow-methods.js",
+      "tests_e2e/e2e_flow_methods.py"
+    ],
+    "seen": 1798161080
+  },
   "IDX-HELPERS-RAW": {
     "branch": "claude/project-thread-4r5ovh",
     "checkout": "c51a95759ad244a1af2b9190433c1b65",
