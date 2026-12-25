@@ -1,4 +1,17 @@
 {
+  "MAIN-RED-SAMPLE-CONDITION": {
+    "branch": "claude/main-red-sample-condition",
+    "created": 1798192527,
+    "expires": 1798199727,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs",
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
+      "tests_e2e/e2e_tabelle_dati.py"
+    ],
+    "seen": 1798192527
+  },
   "MZPEAK-WRITE": {
     "branch": "claude/mzpeak-write",
     "checkout": "e92540b7bd104a0c86f98f7fbdd983f0",
