@@ -40,6 +40,16 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     }
 }
 
+/// A tolerance of the request: a number that is not negative.
+fn tolerance(v: &Value, field: &'static str, default: f64) -> Result<f64> {
+    let t = num(v, field, default)?;
+    if t < 0.0 {
+        Err(bad(field))
+    } else {
+        Ok(t)
+    }
+}
+
 /// The fragment window of an EI search. Most EI libraries hold integer masses, and a hydrogen-rich ion above m/z 270 weighs over 0.3 more than its integer.
 const EI_FRAG_DA: f64 = 0.5;
 
@@ -53,8 +63,8 @@ fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
             None | Some(Value::Null) => None,
             Some(_) => Some(num(v, "ri", 0.0)?),
         },
-        ri_sigma: num(v, "ri_sigma", crate::stein::RI_SIGMA)?.max(0.0),
-        ri_window: num(v, "ri_window", 0.0)?.max(0.0),
+        ri_sigma: tolerance(v, "ri_sigma", crate::stein::RI_SIGMA)?,
+        ri_window: tolerance(v, "ri_window", 0.0)?,
         pol,
         lib_names: lib_names(v),
     })
@@ -164,15 +174,15 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     let (prec, pol) = read_as_adduct(&v, prec, pol, ei)?;
     // the precursor seen and, when it is read as another adduct, the one searched
     let ion = (observed, v.get("adduct").map(|_| prec));
-    let tol = num(&v, "tol", 10.0)?;
+    let tol = tolerance(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
         "da" => Tol::Da(tol),
         _ => return Err(bad("tol_unit")),
     };
     let frag = FragTol::from_params(
-        num(&v, "frag_da", if ei { EI_FRAG_DA } else { 0.01 })?,
-        num(&v, "frag_ppm", 0.0)?,
+        tolerance(&v, "frag_da", if ei { EI_FRAG_DA } else { 0.01 })?,
+        tolerance(&v, "frag_ppm", 0.0)?,
     );
     let mask = match v.get("mask") {
         None | Some(Value::Null) => set.all(),

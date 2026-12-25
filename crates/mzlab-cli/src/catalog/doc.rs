@@ -331,9 +331,10 @@ fn command_json(
     if !(compact && path_in_synopsis(&u.synopsis) == e.name) {
         o = o.put("path", text(e.name));
     }
-    let mut o = o
-        .put("synopsis", text(&u.synopsis))
-        .put("summary", text(&u.summary));
+    let mut o = o.put("synopsis", text(&u.synopsis)).put(
+        "summary",
+        text(&super::find::summary_of(e, u.summary.clone())),
+    );
     let flags = flags_json(e, &u, compact, help, types);
     // the whole listing leaves the arguments to the synopsis: its operand words, the kind from the name (`flag_help_note`)
     if !compact {

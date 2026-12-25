@@ -238,7 +238,7 @@ fn offset_trace(name: &str, offset: f64) -> (Vec<f64>, Vec<f64>, String) {
         .iter()
         .map(|t| 1000.0 * (-((t - 1.3) / 0.05).powi(2) / 2.0).exp() + offset)
         .collect();
-    let f = std::env::temp_dir().join(name);
+    let f = std::env::temp_dir().join(format!("{}-{name}", std::process::id()));
     let body: Vec<String> = rt
         .iter()
         .zip(&y)
@@ -282,7 +282,10 @@ fn edges_are_the_engines_line_on_a_positive_and_a_negative_trace() {
 #[test]
 fn a_trace_with_nan_or_inf_is_refused_not_printed_as_json() {
     for (i, bad) in ["nan", "inf", "-inf", "NaN"].iter().enumerate() {
-        let f = std::env::temp_dir().join(format!("mzlab_peak_area_nonfinite{i}.tsv"));
+        let f = std::env::temp_dir().join(format!(
+            "mzlab_peak_area_nonfinite{i}_{}.tsv",
+            std::process::id()
+        ));
         std::fs::write(
             &f,
             format!("rt\ty\n1.0\t10\n1.5\t{bad}\n2.0\t30\n2.5\t10\n"),

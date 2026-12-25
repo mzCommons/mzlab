@@ -91,7 +91,7 @@ function details(host, piece, logS) {
   const d = piece.result, s = d.analysis.structure, b = d.sidebar;
   host.append(row("draw.info.charge", number(s.charge, 0)), row("draw.side.electrons", t(s.odd ? "draw.side.odd" : "draw.side.even")));
   if (s.unpaired > 0) host.append(row("draw.info.unpaired", number(s.unpaired, 0)));
-  host.append(row("draw.side.average", number(d.mw, 3)));
+  host.append(row("draw.side.average", number(d.analysis.average, 3)));
   if (!b) return;
   const why = t(reasons.get(b.reason) || "draw.info.notAvailable");
   const rule = b.nitrogenRule == null ? why : t(b.nitrogenRule ? "draw.side.pass" : "draw.side.fail");

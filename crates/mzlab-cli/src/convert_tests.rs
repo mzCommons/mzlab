@@ -301,6 +301,11 @@ fn usage_errors_and_a_missing_input_have_their_codes() {
     let empty = dir.join("empty");
     std::fs::create_dir_all(&empty).unwrap();
     assert_eq!(convert(&[p(&empty), "--out", p(&out)]).code, 4);
+    // a refused run leaves nothing behind, and an output folder that was there stays
+    assert!(!out.exists());
+    std::fs::create_dir_all(&out).unwrap();
+    assert_eq!(convert(&[p(&empty), "--out", p(&out)]).code, 4);
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0);
 
     // an output over its own input
     let o = convert(&[p(&src), "--out", p(&src)]);

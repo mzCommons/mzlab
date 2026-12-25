@@ -3,8 +3,15 @@
 use super::Entry;
 use crate::Outcome;
 
+const HELP: &str = "mzlab-cli help-md: the command list in Markdown
+
+usage: mzlab-cli help-md [json|exits|renames]
+
+";
+
 fn run(args: Vec<String>) -> Outcome {
     let text = match args.as_slice() {
+        [a] if a == "--help" => HELP.to_string() + &crate::citation::reminder() + "\n",
         [] => super::list_md(),
         [a] if a == "json" => super::json_md(),
         [a] if a == "exits" => super::exits_md(),

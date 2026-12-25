@@ -4,7 +4,7 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
 
-use super::quant::fields;
+use super::quant::{delimiter, fields};
 
 /// The state of a `peak` cell (`chrom.transitions`): `ok` and `edge` (cut at the edge of the window) were found (`detected`), `no_peak` is `absent`, any
 /// other value `na`. A response is a number only in a state the `states` parameter accepts (default `detected`: `ok` and `edge`, `edge` logged, and the
@@ -27,10 +27,7 @@ impl Csv {
             .map(|(i, l)| (i, l.trim_start_matches('\u{feff}')))
             .find(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'))
             .ok_or_else(|| bad("empty file".into()))?;
-        let d = [';', '\t', ',']
-            .into_iter()
-            .find(|d| head.contains(*d))
-            .unwrap_or(',');
+        let d = delimiter(head);
         let head: Vec<_> = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
         let sample = head.iter().position(|s| s == "sample");
         // Only skip comments between records. Keep embedded CRLF and the first line number.

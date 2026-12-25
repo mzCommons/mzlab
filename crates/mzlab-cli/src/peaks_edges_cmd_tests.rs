@@ -19,7 +19,10 @@ fn args(v: &[&str]) -> Vec<String> {
 
 #[test]
 fn edges_surround_the_peak_and_snmin_refuses_noise() {
-    let f = std::env::temp_dir().join("mzlab_peaks_edges_trace.csv");
+    let f = std::env::temp_dir().join(format!(
+        "mzlab_peaks_edges_trace_{}.csv",
+        std::process::id()
+    ));
     std::fs::write(&f, format!("rt,y\n{}", gauss_csv())).unwrap();
     let p = f.to_str().unwrap();
     let o = run(args(&[p, "--at", "2.25"]));
@@ -54,7 +57,10 @@ fn dialog_numbers_at_their_defaults_are_the_engine_defaults() {
 fn click_mode_gives_the_core_text_refuses_with_exit_1_and_force_keeps_it() {
     use mzlab_core::peakq_click::{lr_click, ClickGuard};
     use mzlab_core::peakq_lr::LrParams;
-    let f = std::env::temp_dir().join("mzlab_peaks_click_trace.csv");
+    let f = std::env::temp_dir().join(format!(
+        "mzlab_peaks_click_trace_{}.csv",
+        std::process::id()
+    ));
     std::fs::write(&f, format!("rt,y\n{}", gauss_csv())).unwrap();
     let p = f.to_str().unwrap();
     let ok = run(args(&[p, "--at", "2.3", "--set", "click=1"]));
@@ -148,7 +154,7 @@ fn click_mode_matches_the_golden_bytes_and_exit_codes() {
 fn a_refusal_exits_1_and_names_its_class() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../mzlab-core/tests/data");
     let big = format!("{dir}/click_golden.csv");
-    let tmp = std::env::temp_dir().join("mzlab_click_classes");
+    let tmp = std::env::temp_dir().join(format!("mzlab_click_classes_{}", std::process::id()));
     std::fs::create_dir_all(&tmp).unwrap();
     let flat = tmp.join("flat.csv");
     std::fs::write(

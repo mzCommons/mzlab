@@ -6,7 +6,7 @@ use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, write, Obj};
 
 use super::related;
-use crate::cmd::entries;
+use crate::cmd::{entries, Entry};
 use crate::Outcome;
 
 #[cfg(test)]
@@ -110,10 +110,20 @@ fn item(
     }
 }
 
+/// `line`, the summary of the usage line; a hidden command has none, so its summary is the first line of its own help.
+pub(super) fn summary_of(e: &Entry, line: String) -> String {
+    if !line.is_empty() {
+        return line;
+    }
+    let help = crate::cmd::own_help(e).unwrap_or_default();
+    let first = help.lines().next().unwrap_or("");
+    first.split_once(": ").map_or(first, |(_, t)| t).to_string()
+}
+
 /// Every listed command and every Flow step (its highest version), in catalog order.
 pub(crate) fn items() -> Vec<Item> {
     let mut v: Vec<Item> = entries()
-        // a hidden command (no line in the catalog) is found when a row of `related_rows.rs` names it; its summary is the first line of its own help
+        // a hidden command (no line in the catalog) is found when a row of `related_rows.rs` names it
         .filter(|e| {
             !e.help.is_empty()
                 || super::related_rows::RELATED
@@ -122,11 +132,7 @@ pub(crate) fn items() -> Vec<Item> {
         })
         .map(|e| {
             let mut u = super::usage_of(e);
-            if u.summary.is_empty() {
-                let help = crate::cmd::own_help(e).unwrap_or_default();
-                let first = help.lines().next().unwrap_or("");
-                u.summary = first.split_once(": ").map_or(first, |(_, t)| t).to_string();
-            }
+            u.summary = summary_of(e, u.summary);
             let ex = e
                 .examples
                 .first()

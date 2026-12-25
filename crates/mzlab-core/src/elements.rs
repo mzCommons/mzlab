@@ -474,6 +474,10 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
         .int(round_half_up(m, 0) as i64)
         .raw(",\"adducts\":{");
     // `nominal` of an ion = the nominal mass plus the same shift as the exact one; `mz0` = the exact m/z rounded to an integer (the old `nominal`)
+    let is_ion = |z: f64| match z < MZ_MIN {
+        true => Err(Error::new("err.formula.mzLow").with("mz", round(z, 4))),
+        false => Ok(z),
+    };
     let row = |o: &mut Out, z: f64, shift: f64| {
         o.raw("\"mz\":")
             .num(round(z, 4))
@@ -486,20 +490,22 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
             .raw(",\"mz0\":")
             .int(round_half_up(z, 0) as i64);
     };
-    for (i, (a, s)) in adducts().iter().enumerate() {
+    // an ion lighter than a proton does not exist: a lone hydrogen has no [M-H]-
+    let real = adducts().into_iter().filter(|(_, s)| m + s >= MZ_MIN);
+    for (i, (a, s)) in real.enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(a).raw(":{");
-        row(&mut o, m + s, *s);
+        row(&mut o, m + s, s);
         o.raw("}");
     }
     o.raw("}");
     if adduct == Some(NO_ADDUCT) {
         o.raw(",\"adduct\":").str(inner.unwrap_or("")).raw(",");
-        let z = inner.and_then(|a| ion_mz(m, a)).unwrap_or(m) + offset.unwrap_or(0.0);
+        let z = is_ion(inner.and_then(|a| ion_mz(m, a)).unwrap_or(m) + offset.unwrap_or(0.0))?;
         row(&mut o, z, z - m);
     } else if let Some(a) = adduct {
         let z = ion_mz(m, a).ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", a))?;
         o.raw(",\"adduct\":").str(a).raw(",");
-        let z = z + offset.unwrap_or(0.0);
+        let z = is_ion(z + offset.unwrap_or(0.0))?;
         row(&mut o, z, z - m);
     }
     if let Some(d) = offset {

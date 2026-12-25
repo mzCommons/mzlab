@@ -341,6 +341,10 @@ fn request_text_gives_the_document_of_the_direct_call() {
         r#"{"prec":0,"mz":[],"it":[]}"#,
         r#"{"prec":200,"mz":[1],"it":[]}"#,
         r#"{"prec":200,"mz":[1],"it":[1],"tol_unit":"x"}"#,
+        r#"{"prec":200,"mz":[1],"it":[1],"tol":-5}"#,
+        r#"{"prec":200,"mz":[1],"it":[1],"frag_da":-0.01}"#,
+        r#"{"prec":200,"mz":[1],"it":[1],"frag_ppm":-20}"#,
+        r#"{"ei":true,"mz":[1],"it":[1],"ri_window":-1}"#,
         "nope",
     ] {
         assert!(

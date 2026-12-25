@@ -116,11 +116,15 @@ def formula_mz(formula: str, adduct: str | None = None) -> dict:
     rows = {}
     for a in ADDUCT_SHIFT:
         z = ion_mz(m, a)
+        if z < 1.0:      # an ion lighter than a proton does not exist: a lone hydrogen has no [M-H]-
+            continue
         rows[a] = {"mz": round(z, 4), "mz5": round(z, 5), "mz1": round_half_up(z, 1), "nominal": int(round_half_up(ion_mz(nom, a), 0)), "mz0": int(round_half_up(z, 0))}      # mz5: the decimals of a high-resolution profile; nominal: the nominal mass plus the shift; mz0: the exact m/z rounded
     out = {"schema": "ion_mz/1", "formula": fmt(f), "neutral_da": round(m, 4), "nominal_neutral": nom, "neutral0": int(round_half_up(m, 0)), "adducts": rows}
     if adduct:
         if adduct not in ADDUCT_SHIFT:
             raise UserError("err.adduct.unknown", {"adduct": adduct}, f"unknown adduct {adduct!r}")
+        if adduct not in rows:
+            raise UserError("err.formula.mzLow", {"mz": round(ion_mz(m, adduct), 4)}, f"{formula!r} has no ion {adduct}")
         out["adduct"] = adduct
         out.update(rows[adduct])
     return out
