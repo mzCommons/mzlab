@@ -87,6 +87,19 @@ def item_id(rows: list[dict]) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def undated(m: tarfile.TarInfo) -> tarfile.TarInfo:
+    """A member without its date, owner and rights: the same run unpacked twice makes the same tar."""
+    m.mtime = m.uid = m.gid = 0
+    m.uname = m.gname = ""
+    m.mode = 0o644
+    return m
+
+
+def digest(a: dict | None) -> str:
+    """The SHA-256 GitHub gives for an asset, "" when it gives none."""
+    return ((a or {}).get("digest") or "").removeprefix("sha256:")
+
+
 def blob(files: list[tuple[Path, str]], tmp: Path) -> Path:
     """The bytes to upload: the file itself, or a plain tar (no compression, members unchanged) of several."""
     if len(files) == 1:
@@ -94,7 +107,7 @@ def blob(files: list[tuple[Path, str]], tmp: Path) -> Path:
     out = tmp / "item.tar"
     with tarfile.open(out, "w", format=tarfile.PAX_FORMAT) as t:
         for p, name in files:
-            t.add(p, arcname=name, recursive=False)
+            t.add(p, arcname=name, recursive=False, filter=undated)
     return out
 
 
@@ -291,7 +304,8 @@ def fetch(item: dict, have: dict[str, dict]) -> Path:
             log(f"downloading {p['asset']} ({p['size'] / 1e6:.0f} MB)")
             parts.append(Path(tmp) / p["asset"])
             download(have[p["asset"]], parts[-1])
-            if sha256_of(parts[-1]) != p["sha256"]:
+            # items added twice before the tar was `undated` have the hash of the second tar and the bytes of the first: every file is checked below
+            if sha256_of(parts[-1]) not in (p["sha256"], digest(have[p["asset"]])):
                 raise Fail(f"{p['asset']}: SHA-256 differs from the catalog")
         whole = Path(tmp) / "whole"
         if parts:
@@ -340,12 +354,16 @@ def cmd_add(a) -> int:
         parts = cut(b, iid, Path(tmp), a.part_size) if b else []
         same = len(parts) == 1 and len(rows) == 1  # the one part is the file: its hash is known
         item["parts"] = [{"asset": p.name, "size": p.stat().st_size, "sha256": rows[0]["sha256"] if same else sha256_of(p)} for p in parts]
-        meta = Path(tmp) / f"{iid}.json"
-        meta.write_text(json.dumps(item, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if a.dry_run:
             print(json.dumps({"dry_run": True, "item": item}, indent=1))
             return 0
         have = assets() if shelves() else {}  # every page: a release holds hundreds of assets
+        for p in item["parts"]:  # a part that stays in the release keeps its own hash
+            old = have.get(p["asset"])
+            if old and old["state"] == "uploaded" and old["size"] == p["size"]:
+                p["sha256"] = digest(old) or p["sha256"]
+        meta = Path(tmp) / f"{iid}.json"
+        meta.write_text(json.dumps(item, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         rel_id = room(sum(p.name not in have for p in [*parts, meta]))
         for p in [*parts, meta]:
             a = have.get(p.name)
