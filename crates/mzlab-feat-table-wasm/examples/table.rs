@@ -78,8 +78,6 @@ fn main() {
         ("features.csv", "csv_semicolon"),
         ("features.rows.json", "xlsx_rows"),
         ("features.rows_qc.json", "xlsx_rows_qc"),
-        ("export.mzTab", "mztab"),
-        ("export_state.mzTab", "mztab_state"),
     ] {
         put(
             name,

@@ -20,7 +20,7 @@ def trusted_run(run: dict, repo: str) -> bool:
             and (run.get("head_repository") or {}).get("full_name") == repo)
 
 
-REQUIRED_SOURCES = ("MassBank Europe", "MSnLib", "GNPS")
+REQUIRED_SOURCES = ("MassBank Europe", "MSnLib", "GNPS", "NIST DIMSpec")
 
 
 def valid(root: Path) -> bool:

@@ -13,6 +13,7 @@ pub(super) fn scheme() -> Step {
             Port::new("tp", DataType::Tp, "Rows linked to the parent by tp.link (tp/2 and interp/1)").requires(any),
             Port { optional: true, ..Port::new("network", DataType::Transform, "Arcs between the products (rete/1 of tp.network)") },
             Port { optional: true, ..Port::new("levels", DataType::Annot, "Identification levels by row id (annot/1), written in the boxes") },
+            Port { optional: true, ..Port::new("parent", DataType::Structure, "The parent file: with its structure the arcs from the parent name only the reactions its functional groups allow") },
         ],
         outs: vec![
             Port::new("arcs", DataType::Report, "One line per arc: reaction, change of formula and mass, source, generation, evidence (CSV)").format("tp-scheme/1"),

@@ -54,7 +54,8 @@ try:
         def paste():
             clear()
             pg.evaluate("""() => { const d = document.getElementById('kframe').contentDocument, dt = new DataTransfer(); dt.setData('text/plain', 'aspirina');
-              (d.activeElement || d.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
+              const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: dt });      // Firefox ignores it in the constructor
+              (d.activeElement || d.body).dispatchEvent(e); }""")
             wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=15000)
             assert smiles() == "", smiles()
         step("a name pasted on the canvas shows the note", paste)

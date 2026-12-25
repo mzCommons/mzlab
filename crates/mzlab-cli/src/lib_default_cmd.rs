@@ -16,7 +16,7 @@ pub const HELP: &str = "mzlab-cli lib default: the library packages to download 
 usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
 
   FILE...         the open files: their MS2 scans (level 2 and up, MSe and All Ions too) decide the polarity; only positive: ESI+, only negative: ESI-,
-                  both: both; no file, or none with a known polarity: both. GC/MS files (electron ionisation) only: no LC package (`gc_ei`)
+                  both: both; no file, or none with a known polarity: both. GC/MS files (electron ionisation) only: the EI package, `polarity` none (`gc_ei`)
   --catalog PATH  `static/librerie/catalogo.json` of the site (a file, or an https address that is read with one GET and nothing else sent)
   --dry-run       this command only says what would be downloaded; with it nothing is written, not even --out (the answer goes to stdout)
   --out PATH      write there instead of the standard output
@@ -25,7 +25,7 @@ exit codes: 0 answered, 2 usage, 3 a file was read only in part (the answer is s
 const VALUES: &[&str] = &["--catalog", "--out"];
 const FLAGS: &[&str] = &["--dry-run"];
 
-/// A ChemStation GC/MS file (type bytes 01 32 like the reader checks) or a `.D` folder with one: electron ionisation without a precursor, for which no LC package helps.
+/// A ChemStation GC/MS file (type bytes 01 32 like the reader checks) or a `.D` folder with one: electron ionisation without a precursor, for which only an EI package helps.
 fn is_gc(f: &Path) -> bool {
     let data_ms = |p: &Path| {
         p.file_name()

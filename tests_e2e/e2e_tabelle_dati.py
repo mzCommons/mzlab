@@ -58,7 +58,7 @@ try:
         step("no table button in the toolbar; T on the focused chart still opens the table", button)
         def live():
             pg.evaluate(f"{CH}.cv.focus()"); pg.keyboard.press("d"); pg.wait_for_timeout(300)
-            t = pg.evaluate("document.getElementById('tdati-live').textContent"); assert "Chromatogram" in t and "traces" in t, t
+            t = pg.evaluate("document.getElementById('tdati-live').textContent"); assert "Chromatogram: 1 trace;" in t, t
             assert pg.evaluate("document.getElementById('tdati-live').getAttribute('aria-live')") == "polite"
         step("D reads the description through the polite live region", live)
         def copy():

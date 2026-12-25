@@ -246,3 +246,14 @@ fn the_ids_of_our_own_table_come_back_as_they_were() {
     let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
     assert_eq!(ids, ["=a1", "b \"x\"\n2"]);
 }
+
+#[test]
+fn a_table_with_decimal_commas_gives_the_same_pairs() {
+    let saved = |t: String| t.replace(',', ";").replace('.', ",") + ";;\n";
+    let plain = go(&pos(), &neg(), "{}").unwrap();
+    let comma = go(&saved(pos()), &saved(neg()), "{}").unwrap();
+    assert_eq!(
+        mzlab_core::jsonb::write(&plain),
+        mzlab_core::jsonb::write(&comma)
+    );
+}
