@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json layout`. Every command also has `--jso
 
 ## `layout check`
 
-
+Check a layout.
 
 ```
 mzlab-cli layout check FILE [--data FILE...] [--out PATH]
@@ -27,7 +27,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `layout render`
 
-
+Layout panels as CSV.
 
 ```
 mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]

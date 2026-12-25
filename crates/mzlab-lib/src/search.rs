@@ -156,7 +156,7 @@ pub struct Hit {
     /// `entropy` without the weak unmatched peaks of the query (`prep::entropy_denoised`).
     pub entropy_denoised: f64,
     pub nl_shared: usize,
-    /// Library precursor minus query precursor: in ppm (of the query) for `Tol::Ppm`, in Da for `Tol::Da`.
+    /// Query precursor (observed) minus library precursor (theoretical): in ppm of the library value for `Tol::Ppm`, in Da for `Tol::Da`.
     pub dprec: f64,
     pub pairs: Vec<(usize, usize)>,
     pub spec: Spec,

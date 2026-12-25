@@ -129,6 +129,17 @@ fn the_mass_error_is_observed_minus_theoretical() {
     );
 }
 
+/// An error that rounds to minus zero is written `0`, not `-0` (the bare proton, typed a little below its m/z).
+#[test]
+fn a_mass_error_of_nothing_is_a_plain_zero() {
+    let o = Opts {
+        ion: "[M+H]+",
+        ..Opts::default()
+    };
+    let text = compose(1.007276, &o).unwrap();
+    assert!(text.contains("\"delta_mda\":0,"), "{text}");
+}
+
 /// The isotope pool says how many candidates it scored when it left some out, and stays silent otherwise (synthetic glucose isotopes).
 #[test]
 fn the_isotope_pool_names_how_many_it_scored() {

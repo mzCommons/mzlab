@@ -28,6 +28,26 @@ pub(super) fn fields(line: &str, d: char) -> Vec<String> {
     fields_preserving(line, d, None)
 }
 
+/// The delimiter of a header line: `;`, else tab, else `,`, whichever it holds outside its quoted names (`,` when none).
+pub(super) fn delimiter(head: &str) -> char {
+    let (mut found, mut quoted, mut first) = ([false; 3], false, true);
+    for c in head.chars() {
+        let at = [';', '\t', ','].iter().position(|d| *d == c);
+        // a quote opens a name only at its start
+        if c == '"' && (quoted || first) {
+            quoted = !quoted;
+        } else if let (Some(k), false) = (at, quoted) {
+            found[k] = true;
+        }
+        first = at.is_some() && !quoted;
+    }
+    match found {
+        [true, ..] => ';',
+        [_, true, _] => '\t',
+        _ => ',',
+    }
+}
+
 /// The sample column is a file identity. Only the record terminator is outside its value. The `'` that mzLab's own CSV puts before a name that
 /// starts like a formula is taken off, else the name is not the one of the file.
 pub(super) fn fields_preserving(line: &str, d: char, sample: Option<usize>) -> Vec<String> {
@@ -124,10 +144,7 @@ fn parse_curves(bytes: &[u8]) -> Result<Vec<Curve>> {
         .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     let bad = |detail: String| Error::new("err.flow.quant.curves").with("detail", detail);
     let (_, head) = lines.next().ok_or_else(|| bad("empty file".into()))?;
-    let d = [';', '\t', ',']
-        .into_iter()
-        .find(|d| head.contains(*d))
-        .unwrap_or(',');
+    let d = delimiter(head);
     let names: Vec<String> = fields(head, d).iter().map(|h| h.to_lowercase()).collect();
     let col = |n: &str| names.iter().position(|h| h == n);
     let need = |n: &str| col(n).ok_or_else(|| bad(format!("no column {n}")));
