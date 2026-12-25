@@ -1,17 +1,4 @@
 {
-  "CHEMSTATION-DATE-ZONE": {
-    "branch": "claude/chemstation-date-zone-17982375556077",
-    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
-    "created": 1798237926,
-    "expires": 1798248726,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/info.rs",
-      "docs/agenti/agilent.md"
-    ],
-    "seen": 1798237926
-  },
   "SPECTRUM-NOT-BACK": {
     "branch": "claude/spectrum-back-with-file",
     "checkout": "69f48e51f92f429780123c61d44df95f",
