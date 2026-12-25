@@ -35,6 +35,10 @@ const NEAR: f64 = 0.09;
 /// The lowest share of near gaps, and their lowest number: quadrupoles and traps have 0.0001. A dense Stellar scan has more, but its file names the trap.
 const NEAR_SHARE: f64 = 0.0015;
 const MIN_NEAR: usize = 3;
+/// Points thrown at random (noise) have near gaps too, as many as their mean gap says: a share under `NEAR_CLEAR` that lies within these times of that
+/// number says nothing. A centroider keeps far fewer, or ions crowd at the same nominal mass and there are far more.
+const RANDOM: std::ops::Range<f64> = 0.6..3.0;
+const NEAR_CLEAR: f64 = 0.025;
 /// Gaps after which the scans around the middle are left alone: enough to see the lowest share of near gaps.
 const ENOUGH_GAPS: usize = 1500;
 /// Profile peaks measured, and their median m/z over width at half height: a unit-resolution peak of 0.5 gives 2000 at `TOP_MZ`.
@@ -59,13 +63,15 @@ struct Look {
     gaps: usize,
     close: usize,
     near: usize,
+    /// The sum of the gaps.
+    span: f64,
     /// m/z over width at half height of the profile peaks.
     power: Vec<f64>,
 }
 
 impl Look {
     fn add(&mut self, s: &Spectrum) {
-        let (mut n, mut close, mut near) = (0, 0, 0);
+        let (mut n, mut close, mut near, mut span) = (0, 0, 0, 0.0);
         for w in s.mz.windows(2) {
             if let [a, b] = w
                 && *b <= TOP_MZ
@@ -74,6 +80,7 @@ impl Look {
                 n += 1;
                 close += usize::from(b - a < CLOSE);
                 near += usize::from(b - a < NEAR);
+                span += b - a;
             }
         }
         // nearly every gap that small is the step of a profile
@@ -85,6 +92,7 @@ impl Look {
             self.gaps += n;
             self.close += close;
             self.near += near;
+            self.span += span;
         }
     }
 
@@ -136,7 +144,10 @@ impl Look {
 
     fn high(mut self) -> bool {
         let share = |n: usize| n as f64 / self.gaps.max(1) as f64;
-        let near = self.near >= MIN_NEAR && share(self.near) >= NEAR_SHARE;
+        let near = self.near >= MIN_NEAR && share(self.near) >= NEAR_SHARE && {
+            let expected = NEAR * self.gaps as f64 / self.span.max(NEAR);
+            share(self.near) >= NEAR_CLEAR || !RANDOM.contains(&(share(self.near) / expected))
+        };
         if self.gaps >= MIN_GAPS && (near || SHARE.contains(&share(self.close))) {
             return true;
         }

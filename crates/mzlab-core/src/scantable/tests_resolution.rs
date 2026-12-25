@@ -164,6 +164,31 @@ fn a_few_near_centroids_say_high_resolution() {
     assert!(!high(60, 6, 0.06), "too few points");
 }
 
+/// Noise points thrown at random leave near pairs too, as many as their mean gap says.
+#[test]
+fn points_at_random_do_not_say_high_resolution() {
+    let mut seed = 7u64;
+    let mut any = move || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as f64 / (1u64 << 31) as f64
+    };
+    for n in [30, 45, 60] {
+        let mut look = Look::default();
+        for _ in 0..40 {
+            let mut mz: Vec<f64> = (0..n).map(|_| 120.0 + 360.0 * any()).collect();
+            mz.sort_by(f64::total_cmp);
+            look.add(&Spectrum {
+                intensity: vec![1.0; mz.len()],
+                mz,
+                ..Spectrum::default()
+            });
+        }
+        assert!(look.near >= 10 && !look.high(), "{n}: {}", look.near);
+    }
+}
+
 /// A dozen points per scan: the scans around the middle ones are looked at too.
 #[test]
 fn a_sparse_run_is_looked_at_for_longer() {
