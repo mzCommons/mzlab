@@ -134,7 +134,8 @@ fn row_err(file: &str, n: usize, what: &str) -> Error {
         .with("detail", format!("line {n}: {what}"))
 }
 
-/// The areas: columns `file` or `sample`, `id` (else `analyte`, `label`, `name`), `area`; `state` when there is one (`absent` is no peak).
+/// The areas: columns `file` or `sample`, `id` (else `analyte`, `label`, `name`), `area`; `state` when there is one (`absent` is no peak), or the
+/// `origin` of a table of integrations: a window carried to a file with no peak there (`no_peak`) holds the area of the noise.
 pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
     let bad = |d: String| Error::new("err.flow.kinetics.areas").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
@@ -143,7 +144,7 @@ pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
     let id = first(&csv, &["id", "analyte", "label", "name"])
         .ok_or_else(|| bad("no column id, analyte or name"))?;
     let area = csv.col("area").ok_or_else(|| bad("no column area"))?;
-    let state = csv.col("state");
+    let (state, origin) = (csv.col("state"), csv.col("origin"));
     let mut out: Vec<Area> = Vec::new();
     let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
     for (n, f) in &csv.rows {
@@ -154,7 +155,10 @@ pub(super) fn parse_areas(bytes: &[u8]) -> Result<Vec<Area>> {
         if !seen.insert((s.clone(), i.clone())) {
             return Err(row_err("areas", *n, &format!("{i} twice in {s}")));
         }
-        let st = cell(f, state).to_string();
+        let st = match cell(f, origin) {
+            "no_peak" => "absent".to_string(),
+            _ => cell(f, state).to_string(),
+        };
         let a = csv
             .num(cell(f, Some(area)))
             .map_err(|_| row_err("areas", *n, "area"))?;

@@ -235,3 +235,35 @@ fn the_same_inputs_give_the_same_bytes() {
     assert_eq!(go(), go());
     assert!(go().starts_with(r#"{"format":"kinetics-series/1""#));
 }
+
+/// The table of the integrations keeps the area of the noise in a window carried to a file with no peak there (`origin` `no_peak`): not a point.
+#[test]
+fn a_window_without_a_peak_is_not_a_point_of_the_series() {
+    let (a, _) = series(false);
+    let gone = |l: &str| l.contains("_t60.mzML,parent") || l.contains("_t45.mzML,parent");
+    let table = |origin: bool| -> String {
+        let rows = a.lines().filter(|l| l.contains(",parent,"));
+        let head = if origin {
+            "file,label,area,origin\n"
+        } else {
+            "file,label,area,state\n"
+        };
+        head.to_string()
+            + &rows
+                .map(|l| {
+                    let f: Vec<&str> = l.split(',').collect();
+                    match (gone(l), origin) {
+                        (true, true) => format!("{},parent,250000,no_peak\n", f[0]),
+                        (true, false) => format!("{},parent,,absent\n", f[0]),
+                        (false, true) => format!("{},parent,{},applied\n", f[0], f[2]),
+                        (false, false) => format!("{},parent,{},detected\n", f[0], f[2]),
+                    }
+                })
+                .collect::<String>()
+    };
+    let k = |t: String| {
+        let (text, _) = kinetics_text(&params("{}"), t.as_bytes(), &samples(), b"").unwrap();
+        k_of(&parse(text.as_bytes()).unwrap(), "Fe")
+    };
+    assert_eq!(k(table(true)), k(table(false)));
+}
