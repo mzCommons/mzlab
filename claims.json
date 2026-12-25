@@ -38,6 +38,7 @@
   },
   "FORMULA-TAB-SERIES": {
     "branch": "claude/formula-tab-series",
+    "checkout": "9c9c98af9a054f8c856b07a4d0979426",
     "created": 1798202859,
     "expires": 1798231659,
     "lease": 28800,
