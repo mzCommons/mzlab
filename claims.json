@@ -20,17 +20,5 @@
       "tools/centroids_reference.py"
     ],
     "seen": 1798172238
-  },
-  "INSTALLER-FOLDER-LEFT": {
-    "branch": "claude/project-thread-o4ktfx",
-    "checkout": "292e4aa6416841bfb0461456f823b0cc",
-    "created": 1798172655,
-    "expires": 1798187055,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/installer_check.py"
-    ],
-    "seen": 1798172655
   }
 }
