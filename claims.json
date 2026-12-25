@@ -1,6 +1,7 @@
 {
   "AGILENT-GC-QTOF": {
     "branch": "claude/agilent-gc-qtof-179824089531147",
+    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
     "created": 1798241807,
     "expires": 1798252607,
     "lease": 10800,
