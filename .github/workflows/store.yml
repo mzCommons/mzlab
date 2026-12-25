@@ -83,7 +83,7 @@ jobs:
             --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_sha == \"$sha\")][0].id // empty")
           [ -n "$id" ] || { echo "::error::no artifact mzlab-store-exe-$ver of commit $sha (release.yml keeps it 30 days): run release.yml again for this version"; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > exe.zip
-          mkdir -p store-in && unzip -o exe.zip -d store-in
+          python -m zipfile -e exe.zip store-in      # the Windows runners have no unzip
           echo "VERSION=$ver" >> "$GITHUB_ENV"
       - name: Pack the MSIX with the Partner Center identity
         if: steps.gate.outputs.pack == 'true'
