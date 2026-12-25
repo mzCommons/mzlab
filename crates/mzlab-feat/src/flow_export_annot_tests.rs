@@ -20,12 +20,13 @@ fn table() -> Vec<u8> {
 }
 
 fn hit(q: &str, name: &str, score: f64, silico: bool) -> String {
-    let (source, alg) = if silico {
-        ("insilico", "fragmenter")
+    let (source, alg, ion) = if silico {
+        ("insilico", "fragmenter", "\"ion\":\"[M+Na]+\"")
     } else {
-        ("library", "spectral_entropy")
+        let scan = "\"spectrum\":{\"ref\":\"a.mzML:scan=1\",\"mz\":47.0491,\"adduct\":\"[M+H]+\"}";
+        ("library", "spectral_entropy", scan)
     };
-    format!("{{\"query\":\"{q}\",\"id\":\"L\",\"name\":\"{name}\",\"inchikey\":\"AAAAAAAAAAAAAA-BBBBBBBBBB-N\",\"smiles\":\"C\",\"formula\":\"C2H6\",\"score\":{score},\"shared\":5,\"mass_ppm\":1.25,\"precursor_delta\":0,\"source\":\"{source}\",\"algorithm\":\"{alg}\"}}")
+    format!("{{\"query\":\"{q}\",{ion},\"id\":\"L\",\"name\":\"{name}\",\"inchikey\":\"AAAAAAAAAAAAAA-BBBBBBBBBB-N\",\"smiles\":\"C\",\"formula\":\"C2H6\",\"score\":{score},\"shared\":5,\"mass_ppm\":1.25,\"precursor_delta\":0,\"source\":\"{source}\",\"algorithm\":\"{alg}\"}}")
 }
 
 fn library() -> String {
