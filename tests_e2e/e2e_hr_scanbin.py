@@ -42,8 +42,8 @@ try:
             assert pg.evaluate("(()=>{const s=E.panels.find(q=>q.type==='spec'&&q.link!=null);return !!(s&&s._a&&s._a.data&&s._a.data[0]&&s._a.data[0].d.mz.length>0)})()")
         step("HR file: arrows move the spectrum; the data come from api/scanbin only", hr)
         def block():
-            j = pg.evaluate("(async()=>{const k=E.files.find(f=>f.kind==='full').k;const b=await scBin(`api/scanbin?k=${k}&i0=0&i1=5&level=1`);const a=await J(`api/spectra?k=${k}&i0=0&i1=5&level=1`);return [b.scans.length,a.scans.length,b.n,a.n,b.scans[0].mz.length,a.scans[0].mz.length,Math.abs(b.scans[2].mz[3]-a.scans[2].mz[3])]})()")
-            assert j[0] == j[1] == 6 and j[2] == j[3] and j[4] == j[5] and j[6] < 2e-3, j
+            j = pg.evaluate("(async()=>{const k=E.files.find(f=>f.kind==='full').k;const b=await scBin(`api/scanbin?k=${k}&i0=0&i1=5&level=1`);const a=await J(`api/spectra?k=${k}&i0=0&i1=5&level=1`);return [b.scans.length,a.scans.length,b.n,a.n,b.scans[0].mz.length,a.scans[0].mz.length,b.scans.every((s,i)=>String(s.mz)===String(a.scans[i].mz)&&String(s.y)===String(a.scans[i].y))]})()")
+            assert j[0] == j[1] == 6 and j[2] == j[3] and j[4] == j[5] and j[6], j
         step("scBin gives the same scans as api/spectra", block)
     r.close()
     r = Run(port=8967, wd="/tmp/wd_hrsb2")
