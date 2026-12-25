@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): the column «Feature tables» on the right of the scheme (docs/studies/MZFLOW_SCREENS.md §A). One button per .mzfeat the plan made: the step and the polarity,
+// Flow (administrator mode): the column «Feature tables» on the right of the scheme. One button per .mzfeat the plan made: the step and the polarity,
 // rows · files, the state and the time. The facts come from Rust (`tables/1`: the page's wasm `table_entry` for the tables of OPFS, the native route `flow/live/tables` for the app, the same
 // bytes as `mzlab-cli flow tables`); this file only draws. A button opens the table in the Feature table view; «Open .mzfeat…» opens one from disk.
 (() => {
