@@ -1,6 +1,7 @@
 {
   "FOLDER-ONE-MEMBER": {
     "branch": "claude/saved-work-timstof",
+    "checkout": "ca3cb9dfc63542a2ae581277352a98ba",
     "created": 1798229090,
     "expires": 1798257890,
     "lease": 28800,
