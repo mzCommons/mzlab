@@ -316,7 +316,7 @@ impl AgilentD {
             .find(|i| {
                 i.value
                     .trim_end_matches(['\\', '/'])
-                    .to_lowercase()
+                    .to_ascii_lowercase()
                     .ends_with(".d")
             })
             .map(|i| i.value.trim().to_string());
