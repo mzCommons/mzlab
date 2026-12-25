@@ -14,17 +14,17 @@ const STD_WORDS: [&str; 10] = [
     "curva",
 ];
 /// Extensions of the other files a sample name is read from.
-const OTHER: [&str; 4] = [".scan", ".xml", ".txt", ".csv"];
+const OTHER: [&str; 4] = ["scan", "xml", "txt", "csv"];
 
 /// File name without a REAL extension: 'std_0.5ppm' keeps its decimals.
 fn stem(name: &str) -> String {
-    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    let low = base.to_ascii_lowercase();
-    let other = OTHER.iter().find_map(|e| low.strip_suffix(e));
-    match other.filter(|head| !head.is_empty()) {
-        Some(head) => base[..head.len()].to_string(),
-        None => crate::runname::label(base).to_string(),
+    let base = crate::runname::base(name);
+    let other = |e: &str| OTHER.iter().any(|o| o.eq_ignore_ascii_case(e));
+    match base.rsplit_once('.') {
+        Some((head, ext)) if !head.is_empty() && other(ext) => head,
+        _ => crate::runname::label(base),
     }
+    .to_string()
 }
 
 fn is_sep(c: char) -> bool {

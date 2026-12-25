@@ -52,6 +52,8 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
 - `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
   at every call: `#[inline(never)]` keeps one copy of each.
+- `mobility` (RUN-NAME-EXT, #8384, 25 Dec 2026): local builds 297,158 -> 293,034 B (`main` 295,601 B), cap unchanged. A new source file of mzlab-core, not used by this module, had moved the split into
+  two codegen units by 1.5 kB. `quick-xml` at `s`: the same answers and the same time on 700 spectra of 6,000 points (730 ms the map, 600 ms one ion).
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - `lettori-shimadzu` (TEXT-MODE-COPY = #8238, 25 Dec 2026): a new function, the view over a binary file copied in text mode, 399,540 -> 403,604 B (+4,064, +1.0 %, local builds of one main). It is in every module of the
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.

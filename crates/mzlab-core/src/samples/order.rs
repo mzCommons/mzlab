@@ -4,12 +4,7 @@
 use super::json::bad;
 use crate::error::Result;
 use crate::json::{parse, write_value, Out, Value};
-pub(super) use crate::runname::stem;
-
-/// The name of a file without its folders (`/` or `\`).
-pub(super) fn base(path: &str) -> &str {
-    path.rsplit(['/', '\\']).next().unwrap_or(path)
-}
+pub(super) use crate::runname::{base, stem};
 
 /// Which sample (by index of `files`) each table name takes (`usize::MAX` = none) and which samples were taken: the exact names first, so that `S1` never
 /// takes the place of `S1.5`, then the names without the extensions of `runname::EXT`.

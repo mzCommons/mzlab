@@ -7,7 +7,15 @@ pub const EXT: [&str; 20] = [
     "wiff2", "dam", "d", "cdf", "nc", "lcd", "qgd", "uimf", "gz",
 ];
 
+/// The file a path names, with either separator.
+#[inline(never)]
+pub fn base(path: &str) -> &str {
+    let at = path.bytes().rposition(|b| b == b'/' || b == b'\\');
+    path.get(at.map_or(0, |i| i + 1)..).unwrap_or(path)
+}
+
 /// The name without its last extension, when that is one of `EXT`: the dot of `std_0.5ppm` and of `S1.5` stays.
+#[inline(never)]
 pub fn cut(name: &str) -> Option<&str> {
     let (head, ext) = name.rsplit_once('.')?;
     let known = EXT.iter().any(|e| e.eq_ignore_ascii_case(ext));
@@ -17,9 +25,9 @@ pub fn cut(name: &str) -> Option<&str> {
 /// The name without folders and without the extension of the file itself: `T5.wiff.mzML` is `T5.wiff` (another file of the folder may be `T5.raw.mzML`), and a `.gz` goes
 /// with the extension it covers.
 pub fn label(path: &str) -> &str {
-    let base = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let base = base(path);
     let head = cut(base).unwrap_or(base);
-    match base.to_ascii_lowercase().ends_with(".gz") {
+    match base.as_bytes()[head.len()..].eq_ignore_ascii_case(b".gz") {
         true => cut(head).unwrap_or(head),
         false => head,
     }
@@ -27,7 +35,7 @@ pub fn label(path: &str) -> &str {
 
 /// The name without folders and without any of `EXT`.
 pub fn stem(path: &str) -> &str {
-    let mut s = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let mut s = base(path);
     while let Some(head) = cut(s) {
         s = head;
     }
