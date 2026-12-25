@@ -4,7 +4,12 @@ the openable mzML still loads, no repeated notice for the same group, and the «
 import io, sys, os, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_converti.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 def blob(name, data=b"X"): return {"name": name, "mimeType": "application/octet-stream", "buffer": data}
 def lum(rgb):
     c = [(v / 255) ** 2.2 if v / 255 > 0.04 else v / 255 / 12.92 for v in rgb]

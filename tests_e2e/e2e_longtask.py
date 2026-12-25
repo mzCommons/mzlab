@@ -2,7 +2,10 @@
 # covers: mzlab/web/scroll.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
 LONG = """() => { window.__lt = 0; try { new PerformanceObserver(l => l.getEntries().forEach(e => { window.__lt += e.duration; })).observe({type: 'longtask'}); } catch (_) { window.__lt = -1; } }"""
 r = Run(port=8861, wd="/tmp/wd61")
 try:

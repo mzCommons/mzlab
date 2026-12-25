@@ -7,7 +7,12 @@ import json
 import numpy as np
 D = HERE / "shots" / "intestaz_cromato_tmp"; D.mkdir(parents=True, exist_ok=True)
 for t in (0, 60): ds.full_scan(D / f"B_FullMass-t{t}.mzML", t, np.random.default_rng(2026 + t))
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_intestazione_cromato.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8896, wd="/tmp/wd96")
 try:
     with sync_playwright() as p:

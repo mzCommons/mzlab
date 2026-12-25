@@ -1,7 +1,10 @@
 # e2e_pannelli_ciclo: opening and closing 50 panels of three kinds leaves no listener behind on document/window (closePanel aborts p._ac)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8841, wd="/tmp/wd_pciclo")
 try:
     with sync_playwright() as p:

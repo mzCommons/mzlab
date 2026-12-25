@@ -9,7 +9,10 @@ from lib import *
 import fuzz_ui as fz          # tools/ is on the path through lib
 
 OUT = HERE / "shots" / "fuzz"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
 
 def args(**k):
     a = dict(seed=1, steps=40, view="data", tablet=False, busy=30.0, cycles=0, minimize=False, replay=None, out=str(OUT), v=False, ignore=None)

@@ -5,7 +5,12 @@ the engine's; the probes of the page cost less than 5 ms (median of 5)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_capacita.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8851, wd="/tmp/wd_capacita")
 NOTE = "document.querySelectorAll('.cap-note, #cap-live').length"
 LINK = "[...document.querySelectorAll('.cap-note a')].map(a => a.href)"

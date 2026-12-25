@@ -5,7 +5,10 @@ Run from the repo root after tools/build_site.py and tools/build_feat_wasm.sh si
 # covers: mzlab/web/disegno-molfile.js, mzlab/web/disegno-etichette.js, mzlab/web/draw.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8994, wd="/tmp/wd_disegno_chimica")
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 try:

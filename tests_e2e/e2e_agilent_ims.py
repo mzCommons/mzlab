@@ -5,7 +5,11 @@ import os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+
 
 d = Path(tempfile.mkdtemp(prefix="e2e_ims_"))
 run = agilent_sintetico.write_ims(d, "ims.d", 3)

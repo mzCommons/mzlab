@@ -8,7 +8,10 @@ from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:600]))
 D = Path(tempfile.mkdtemp(prefix="manint_csv_"))
 ds.full_scan(D / "scan, one.mzML", 0, np.random.default_rng(11)); ds.mrm(D / "std.mzML", 90000.0, np.random.default_rng(12), 1); ds.hr_series(D / "hr.mzML", np.random.default_rng(13), [(364.1, 5.0, 0.06, 1e6)])
 r = Run(port=8894, wd="/tmp/wd_manint_csv")

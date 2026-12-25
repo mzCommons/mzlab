@@ -10,7 +10,10 @@ sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import l
 lib.AUTO_TIMES = False          # the times of the names, as `flow batch` reads them: a time written in the page would be one the user gave
 
 import versione   # the release version the browser and the CLI write into the plan
-step = steps = lib.Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm"); sys.exit(0)

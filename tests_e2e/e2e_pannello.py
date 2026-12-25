@@ -3,7 +3,10 @@ Always-visible header button, tool buttons, Ctrl/Cmd+B, side, sheet on narrow sc
 # covers: mzlab/web/transizioni, mzlab/web/barra.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
 BOX = """() => { const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {x: b.x, r: b.right, w: b.width, h: b.height}; };
   const c = E.panels.find(p => p.cv); const cb = c && c.cv.getBoundingClientRect();
   return {side: r('#dfiles'), dp: r('#dpanels'), chart: cb && {x: cb.x, r: cb.right, w: cb.width}, vw: innerWidth, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }"""

@@ -4,7 +4,10 @@ import base64, re, zlib, os, sys, tempfile, shutil; sys.path.insert(0, os.path.d
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 import numpy as np
 D64, L32 = 'accession="MS:1000523" name="64-bit float"', 'accession="MS:1000521" name="32-bit float"'
 def draft(t):

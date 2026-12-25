@@ -5,11 +5,13 @@ icons are drawn at the first paint. Build first: python tools/build_site.py"""
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, Steps
+from lib import ROOT, free_port
 
 PORT = free_port()
 errs = []
-step = Steps(show=True, failed=errs)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:300])); errs.append(name)
 
 # records every title the document ever has, from its creation (before the first script of the page)
 WATCH = """(() => { window.__titles = []; const add = () => { const t = document.title; if (t && window.__titles[window.__titles.length - 1] !== t) window.__titles.push(t); };

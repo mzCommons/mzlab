@@ -6,7 +6,10 @@ import lib
 lib.AUTO_TIMES = False       # only the names may give a time
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 tmp = Path(tempfile.mkdtemp(prefix="tcol_"))
 def make(names):
     out = []

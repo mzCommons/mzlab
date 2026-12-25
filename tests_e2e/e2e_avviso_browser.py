@@ -8,7 +8,12 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 SHOTS = os.environ.get("MZLAB_SHOTS_DIR", "")
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_avviso_browser.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8852, wd="/tmp/wd_avviso_browser")
 N = "#browser-notice"
 LINKS = f"[...document.querySelectorAll('{N} a')].map(a => a.href)"

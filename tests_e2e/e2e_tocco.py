@@ -3,7 +3,12 @@ the dot of the cursor, the grip for the height, 3D rotation. The touches are rea
 # covers: mzlab/web/draw.js, mzlab/web/touch.js, mzlab/web/pannelli.js, mzlab/web/eventi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tocco.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8848, wd="/tmp/wd_tocco")
 try:
     with sync_playwright() as p:

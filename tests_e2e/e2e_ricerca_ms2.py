@@ -72,7 +72,12 @@ def export_matrix(pg):
         pg.wait_for_selector("#lw-list tr.row[data-k=id]")
 
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ricerca_ms2.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 GOLD = json.loads((Path(__file__).resolve().parent.parent / "tests" / "golden" / "librerie" / "parita_attributio_ms2.json").read_text())
 D = synth("ricms2")
 r = Run(port=8981, wd="/tmp/wd_ricms2")

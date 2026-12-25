@@ -6,9 +6,11 @@ Needs the site and the .wasm: python tools/build_site.py; the .wasm is built her
 import base64, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Run, Steps
+from lib import ROOT, Run
 
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:1500]))
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists() or not wasm.exists():

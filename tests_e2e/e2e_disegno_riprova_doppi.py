@@ -5,7 +5,10 @@ the network answers. Run from the repo root: python3 tests_e2e/e2e_disegno_ripro
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8959, wd="/tmp/wd_driprova")
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
 # the page-level keydown listeners that are alive, by the text of their code: the paste Esc (disegno-appunti.js) and the radical Esc (disegno-radicale.js)
 COUNT = """() => { const L = window.__kd || [], n = re => L.filter(f => re.test(f.toString())).length; return { paste: n(/armed/), radical: n(/\\bon\\s*&&\\s*e\\.key/), variable: n(/e\\.key\\s*===\\s*"Escape"\\s*&&\\s*on\\)\\s*set\\(false\\)/) }; }"""
 INIT = """(() => { const add = document.addEventListener.bind(document), rem = document.removeEventListener.bind(document); window.__kd = [];

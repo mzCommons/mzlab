@@ -5,7 +5,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from pathlib import Path
 from lib import *
 import numpy as np, dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 tmp = Path(tempfile.mkdtemp(prefix="restore_"))
 src = tmp / "sample.mzML"; ds.full_scan(src, 0, np.random.default_rng(1))
 BAD_COLOR = 'red;" onmouseover="window.__xss=1" x="'

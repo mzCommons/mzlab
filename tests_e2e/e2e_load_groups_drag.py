@@ -15,7 +15,12 @@ ds.full_scan(D / "src.mzML", 5, np.random.default_rng(3))
 PATHS = []
 for n in NAMES + ["QC_new_1", "QC_new_2", "QC_new_3"]:
     q = D / f"{n}.mzML"; shutil.copyfile(D / "src.mzML", q); PATHS.append(q)
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_load_groups_drag.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split("\n")[:8])[:500]))
 TAB = "Object.fromEntries(ST.files.map(f => [f.name.replace(/\\.mzML$/, ''), f.ugrp || null]))"
 SIDE = "Object.fromEntries(E.files.filter(f => !f.gone).map(f => [fileBase(f.file).replace(/\\.mzML$/, ''), f.ugrp || null]))"
 def tlabel(pg, n): return pg.evaluate(f"({TAB})[{n!r}]")

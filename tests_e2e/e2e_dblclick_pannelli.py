@@ -1,7 +1,10 @@
 # e2e_dblclick_pannelli: double click on a graph panel never changes the tab (MRM used to jump to Full Scan)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8838, wd="/tmp/wd_dblclick")
 try:
     with sync_playwright() as p:

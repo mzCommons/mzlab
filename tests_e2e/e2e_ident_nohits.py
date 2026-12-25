@@ -4,7 +4,12 @@ by itself. A library that only holds [M+H]+ is found from a [M+Na]+ ion once the
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ident_nohits.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " | ")[:400]))
 D = synth("identnohits")
 r = Run(port=8990, wd="/tmp/wd_identnohits")
 PEAKS = [(80.0, 30.0), (120.0, 100.0), (150.0, 60.0), (210.0, 40.0)]

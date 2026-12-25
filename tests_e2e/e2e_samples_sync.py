@@ -8,7 +8,12 @@ import lib
 from lib import *
 import synth
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_samples_sync.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split("\n")[:12])[:1400]))
 
 tmp = tempfile.mkdtemp(prefix="samples_sync_")
 paths = synth.make_series(tmp, [0, 10, 30])          # s_t0, s_t10, s_t30, blank, std_5ppm

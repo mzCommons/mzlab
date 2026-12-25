@@ -5,8 +5,11 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
-step = steps = Steps()
+steps = []
 r = Run(port=int(os.environ.get("MZLAB_TEST_PORT", "8993")), wd="/tmp/wd_map_shrink")
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 # the matrix of the open file becomes one bright row of cells; `bright` counts the rows of pixels that show it, read on a copy of the canvas
 SET = """(() => { const p = %s, k = [...CACHE.keys()].find(k => k.startsWith('g')); window.__row = f => CACHE.get(k).then(A => { A.m.fill(0); const j = Math.round(A.nmz * f);
   for (let i = 0; i < A.nrt; i++) A.m[i * A.nmz + j] = 1000; p._img = null; window.__mz = A.mz0 + (j + .5) * A.dmz; return { nmz: A.nmz, nrt: A.nrt }; }); })()""" % M

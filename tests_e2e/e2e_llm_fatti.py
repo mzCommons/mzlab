@@ -7,12 +7,15 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js, axe_path, stage, Steps; PORT = free_port()
+from lib import free_port, wait_for_js, axe_path, stage; PORT = free_port()
 AXE = axe_path()
 TAB = '#nav button[data-v="flow"]'
 FACTS = ["B_FullMass-t0.mzML", "B_MRM-t0.mzML", "C_IDA-t0.mzML"]   # crates/mzlab-cli/src/llm_facts_tests.rs
 GOLD = ROOT / "tests" / "data" / "llm" / "fatti"
-step = steps = Steps(); errs = []; reqs = []
+steps = []; errs = []; reqs = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:700]))
 
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "dati_sintetici.py"), str(tmp / "dati")], check=True, stdout=subprocess.DEVNULL)

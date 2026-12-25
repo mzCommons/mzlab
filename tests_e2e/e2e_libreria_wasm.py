@@ -7,7 +7,7 @@ Needs the site: python tools/build_site.py; the .wasm is built here when cargo a
 from pathlib import Path
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 sys.path.insert(0, str(ROOT / "tools"))
 import moduli
 LIMIT = moduli.tollerato(moduli.load_manifests()["librerie"]["tetto"])
@@ -15,7 +15,9 @@ from lib_copie import copy_site_file
 
 from lib import free_port; PORT = free_port()
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:400]))
 
 wasm = ROOT / "site" / "static" / "wasm-lib" / "mzlab_lib_wasm.js"
 if not (ROOT / "site" / "index.html").exists():

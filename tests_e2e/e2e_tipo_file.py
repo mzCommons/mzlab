@@ -4,7 +4,7 @@ viewer) and is remembered per file; the group select sets every file of the grou
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth
-step = steps = Steps()
+steps = []
 def all_to(pg, kind):
     # Rows keep their place until the first edit, then re-sort: pick whichever row is not yet of the wanted type.
     for _ in range(4):
@@ -13,6 +13,11 @@ def all_to(pg, kind):
         name = pg.evaluate("ST.files[%d].name" % i)
         row = pg.locator("#flist tr", has=pg.locator(".ldname[title='%s']" % name)).locator(SEL)      # the cell shows the name without its extension, the title keeps it whole
         row.select_option(kind); frames(pg, 4)
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tipo_file.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + repr(e)[:400]))
 D = synth("tipo_file")
 shutil.copy(D / "B_FullMass-t0.mzML", D / "B_FullMass-t1.mzML")
 SEL = "select[data-exp]"

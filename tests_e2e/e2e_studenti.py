@@ -4,7 +4,12 @@ right click on empty space (B-10), one RT in the title (B-11), XIC legend (B-13)
 back to Data where one was (B-19), smoothing does not change the areas (B-14), colours of the standards (B-16), last XIC ion remembered, file change keeps the zoom."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_studenti.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 SET = [f"B_FullMass-t{t}" for t in (0, 5, 10, 15, 45, 60)] + ["B_FullMass-t30 (2)", "B_MS2-t15", "B_MRM-t0", "B_MRM-t15", "B_MRM-t60", "B_MRM-STD_0_6ppm", "B_MRM-STD_7_2ppm", "B_MRM-STD_18ppm"]
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.link!=null)"
 def chrom(pg): return pg.evaluate("(()=>{const p=E.panels.find(p=>p.type==='chrom'&&p.tab==='full'),r=p.cv.getBoundingClientRect();return {l:r.left,t:r.top,w:r.width,h:r.height}})()")

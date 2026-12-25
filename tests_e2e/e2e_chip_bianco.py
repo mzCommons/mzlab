@@ -4,7 +4,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_chip_bianco.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 D = HERE / "shots" / "chip_bianco_tmp"; D.mkdir(parents=True, exist_ok=True)
 F = D / "BK_t0.mzML"; ds.full_scan(F, 0, np.random.default_rng(3))
 r = Run(port=8978, wd="/tmp/wd_chip_bianco")

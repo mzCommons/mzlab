@@ -5,10 +5,12 @@ Needs the site: python tools/build_site.py and the .wasm (tools/prepara_sito.py)
 from pathlib import Path
 import socket, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, Steps
+from lib import ROOT, free_port
 
 PORT = free_port()
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:400]))
 
 if not (ROOT / "site" / "index.html").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/build_site.py")); sys.exit(0)

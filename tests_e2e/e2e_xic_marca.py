@@ -4,7 +4,10 @@ Synthetic files only. The dot is read from the canvas: a pixel 2 px right of the
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
 def apex(pg, sp):
     """Screen position (click) and canvas pixel colours of the tallest peak: [px, py, dot-pixel RGB, accent RGB]."""
     return pg.evaluate("""sp => { const p = eval(sp), q = p.cv.getBoundingClientRect(), a = p._a, d = a.data[0].d; let b = 0; d.y.forEach((v, i) => { if (v > d.y[b]) b = i; });

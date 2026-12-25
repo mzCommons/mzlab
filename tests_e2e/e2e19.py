@@ -2,7 +2,10 @@
 with an arrow, controls in the header row that make no sense are grey (not removed), the bar hides the log button, polarity next to the file name, precursor list in the sidebar."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 r = Run(port=8819, wd="/tmp/wd19")
 try:
     with sync_playwright() as p:

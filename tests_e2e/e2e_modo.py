@@ -1,7 +1,12 @@
 """Toolbar mode (selected file only / all overlaid): file choosers only where they make sense; 2D/3D switch; loading page keeps the loaded files; empty tab links to loading page."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_modo.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8834, wd="/tmp/wd_modo")
 try:
     with sync_playwright() as p:

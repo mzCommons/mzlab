@@ -7,10 +7,13 @@ Run from the repo root: python3 tests_e2e/e2e_tablet_turn.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-step = steps = Steps()
+steps = []
 SKIP_TOUR = "['lr','hr'].forEach(k => localStorage.setItem('mzlab.tour.' + k, JSON.stringify({state: 'skipped'})))"
 FREE = """s => { const e = document.querySelector(s), r = e.getBoundingClientRect();
   return r.width > 0 && [.12, .5, .88].every(f => e.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))); }"""
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=9281, wd="/tmp/wd_tablet_turn")
 try:
     with sync_playwright() as p:

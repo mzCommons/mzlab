@@ -10,7 +10,10 @@ D = Path("/tmp/scan_step_e2e"); D.mkdir(exist_ok=True)
 RATES, AT = {"slow": (.1, 100), "fast": (.01, 1000)}, {"slow": 5, "fast": 3}      # a click on the cursor line would take the line: each file has its own time
 for name, (dt, n) in RATES.items():
     ds._write(D / f"{name}.mzML", [ds._spec(i, round(dt * (i + 1), 5), np.array([150.1, 200.2]), np.array([1000. * (i + 1), 5e4])) for i in range(n)], [])
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:400]))
 r = Run(port=9304, wd="/tmp/wd_scan_step")
 try:
     with sync_playwright() as p:

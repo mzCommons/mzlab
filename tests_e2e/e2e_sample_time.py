@@ -9,7 +9,10 @@ import lib
 from lib import *
 lib.AUTO_TIMES = False       # the times must come from the names, not from the helper that fills the missing ones
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
 D = Path(tempfile.mkdtemp(prefix="sim_tempo_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], check=True, capture_output=True)

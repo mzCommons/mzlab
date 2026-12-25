@@ -4,7 +4,7 @@ Needs the site and the .wasm, as e2e_agilent.py."""
 import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 sys.path.insert(0, str(ROOT / "tests_e2e"))
@@ -12,7 +12,9 @@ import synth
 
 from lib import free_port; PORT = free_port()
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists():

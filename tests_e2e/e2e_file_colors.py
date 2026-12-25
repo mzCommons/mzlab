@@ -6,7 +6,12 @@ import shutil, tempfile
 from pathlib import Path
 from lib import *
 from lib_hr import synth, ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_file_colors.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 D, src = Path(tempfile.mkdtemp(prefix="file_colors_")), synth("file_colors") / ds.HR_NAMES["fusion"]
 FILES = [str(shutil.copy(src, D / f"sample-{c}.mzML")) for c in "abcdefghij"]
 SHOTS = os.environ.get("SHOTS_COLORS")

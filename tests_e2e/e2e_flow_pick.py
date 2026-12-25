@@ -6,9 +6,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js, Steps; PORT = free_port()
+from lib import free_port, wait_for_js; PORT = free_port()
 from lib_flow import MSP, pick_row, template
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
 FILES = """([hr, ms2]) => { FLOW.openFiles = () => ['a', 'b'].map(n => ({ file: n + '.mzML', kind: 'full', polarity: 'positive', ms1: 40, ms2: ms2 ? 25 : 0, prof1: { hr } }));
   FLOW.current.refresh(null, true); }"""

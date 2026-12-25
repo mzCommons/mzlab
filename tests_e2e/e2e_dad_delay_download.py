@@ -6,12 +6,14 @@ under the choice; the sample without a UV trace keeps its file. Needs the site a
 import os, shutil, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, axe_path, Steps
+from lib import ROOT, free_port, axe_path
 from cli_cmd import cli_command
 
 PORT = free_port()
 errs, fails = [], []
-step = Steps(show=True, failed=fails)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: fails.append(name); print("  ", (name, "FAIL " + str(e)[:600]))
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ or its .wasm not built: python tools/build_site.py")); sys.exit(0)

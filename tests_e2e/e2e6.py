@@ -2,7 +2,10 @@
 # covers: mzlab/web/tavola-periodica.js, mzlab/web/draw.js, mzlab/web/tables.js, mzlab/web/elements.js, mzlab/web/xlsx.js
 import os, sys, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8816, wd="/tmp/wd6")
 KQ = "document.getElementById('kframe').contentWindow.ketcher"
 SELALL = "(()=>{const k=%s;k.editor.selection({atoms:[...k.editor.struct().atoms.keys()]})})()" % KQ

@@ -5,7 +5,10 @@
 import sys, os, json, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " | ")[:400]))
 D = synth("identwindows"); SRC = (D / "HR_DDA-Exploris-t30.mzML").read_text(encoding="utf-8")
 TRAP, BARE = D / "Trap_DDA-t30.mzML", D / "Bare_DDA-t30.mzML"
 trap = SRC.replace("FTMS + p ESI d Full ms2", "ITMS + c ESI d Full ms2"); assert trap != SRC; TRAP.write_text(trap, encoding="utf-8")

@@ -4,7 +4,10 @@ The service worker is blocked so that the routes below decide what the network a
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8958, wd="/tmp/wd_davviofallito")
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
 STATE = """() => { const f = document.getElementById('kfail'), l = document.getElementById('kload'), w = document.getElementById('smi-warn'), fr = document.getElementById('kframe'), b = document.getElementById('kfail-retry');
   const vis = e => !!e && !e.closest('[hidden]') && e.getBoundingClientRect().width > 0, bb = b ? b.getBoundingClientRect() : null;
   return { fail: vis(f), text: f ? f.innerText.trim() : '', role: f ? f.getAttribute('role') : '', loading: vis(l), note: vis(w) ? w.innerText.trim() : '', frame: getComputedStyle(fr).visibility,

@@ -6,7 +6,10 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 STAMPS = {"Alpha": "2026-03-03T10:00:00Z", "Bravo": "2026-03-01T09:00:00Z", "Charlie": None}
 tmp = Path(tempfile.mkdtemp(prefix="orig_col_"))
 paths = []

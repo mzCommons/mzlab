@@ -2,7 +2,10 @@
 # covers: mzlab/web/draw.js, mzlab/web/disegno-precisione.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 KQ = "document.getElementById('kframe').contentWindow.ketcher"
 LABELS = "[...document.getElementById('kframe').contentDocument.querySelectorAll('#mzlab-labels text')].map(t=>t.textContent)"
 r = Run(port=8880, wd="/tmp/wd80")

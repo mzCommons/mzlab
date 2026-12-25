@@ -4,7 +4,12 @@ the question at a start of the app, the event of a second launch, the settings r
 # covers: mzlab/web/predefinito.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_predefinito.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__apply = {outcome: 'steps'}; window.__start = false; window.__starts = 0; window.__standing = 'other';
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
 window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : c);

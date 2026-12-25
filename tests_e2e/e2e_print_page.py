@@ -3,7 +3,10 @@ a print from the browser menu is readable too, and the page is as before afterwa
 # covers: mzlab/web/print-page.js, mzlab/web/app-print.css
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:1400]))
 STUB = "window.__prints=0;window.print=()=>{window.__prints++};0"
 PIX = "E.panels.filter(p=>p.el&&p.el.offsetWidth).map(p=>[...p.el.querySelectorAll('canvas')].map(c=>c.width?c.toDataURL():'').join())"
 STATE = "[document.documentElement.className,document.documentElement.dataset.theme,EXPORTING]"

@@ -3,7 +3,12 @@ no icons in the tabs (the tooltip of a tab shows Q1 -> q2 -> Q3), TIP_DELAY, who
 # covers: mzlab/web/arrange.js, mzlab/web/layout.js, mzlab/web/pannelli.js, mzlab/web/tooltip.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_blocco2.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 CH = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 r = Run(port=8878, wd="/tmp/wd78")

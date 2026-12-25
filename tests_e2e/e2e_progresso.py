@@ -4,12 +4,14 @@ shares of the phases are printed (the weights of progresso.js); five small mzML:
 import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js, Steps
+from lib import ROOT, wait_for_js
 import synth
 
 from lib import free_port; PORT = free_port()
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/build_site.py + the .wasm")); sys.exit(0)

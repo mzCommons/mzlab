@@ -9,7 +9,10 @@ from lib_hr import synth, load
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 
 D = synth("msnunclic")
 F = write_msn(D / "MSn_synth_t01.mzML", caffeine_nodes(), n_scans=12)

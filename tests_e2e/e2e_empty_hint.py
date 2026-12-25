@@ -12,7 +12,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import numpy as np
 import dati_sintetici as ds
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 def need(c, m): c or (_ for _ in ()).throw(AssertionError(m))
 
 D = Path(tempfile.mkdtemp(prefix="empty_hint_"))

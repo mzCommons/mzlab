@@ -4,7 +4,10 @@ are filled with H); every copy button copies its own value, and the dialog has n
 # covers: mzlab/web/disegno-menu.js, mzlab/web/disegno-selezione.js
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
 r = Run(port=9140, wd="/tmp/wd_menu_info")
 try:
     with sync_playwright() as p:

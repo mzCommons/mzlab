@@ -3,7 +3,12 @@ long-press tooltip with the tool name, skip link to Quick draw, and no change of
 # covers: mzlab/web/disegno-tablet.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_disegno_bersagli.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:600]))
 r = Run(port=8862, wd="/tmp/wd_disegno_bersagli")
 INIT = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 READY = "document.getElementById('kframe').classList.contains('kwait') === false && !!(window.TPDraw && TPDraw.ready())"

@@ -3,7 +3,10 @@ import os, sys, io; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)
 from lib import *
 import numpy as np
 from PIL import Image
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8844, wd="/tmp/wd_xc")
 def off(pg, sel):
     pg.mouse.move(2, 2); loc = pg.locator(sel).first; loc.scroll_into_view_if_needed(); b = loc.bounding_box()

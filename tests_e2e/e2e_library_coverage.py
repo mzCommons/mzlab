@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 from lib_faults import FaultyServer, hold_libraries
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -22,7 +22,11 @@ errs, OUT = [], ROOT / "site" / "static" / "librerie"
 PEAKS = [(60.5, 100), (100.1, 400), (150.2, 900), (200.3, 300)]
 
 
-step = Steps(show=True)
+def step(name, fn):
+    try:
+        fn(); print("  ", (name, "ok"))
+    except Exception as e:  # noqa: BLE001
+        print("  ", (name, "FAIL " + str(e)[:500]))
 
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site/static/wasm-lib/mzlab_lib_wasm.js").exists():

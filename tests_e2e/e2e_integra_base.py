@@ -8,7 +8,12 @@ from cli_cmd import cli_command
 from lib_hr import load
 import numpy as np
 import dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_integra_base.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 D = HERE / "shots" / "integra_base_tmp"; D.mkdir(parents=True, exist_ok=True)
 LRF = D / "B_FullMass-t30.mzML"
 ds.full_scan(LRF, 30, np.random.default_rng(2026))

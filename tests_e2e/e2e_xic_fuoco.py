@@ -2,7 +2,10 @@
 never to the body of the page behind the modal window. Found by tools/fuzz_ui.py. No data needed."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 r = Run(port=free_port(), wd="/tmp/wd_xicfuoco")
 try:
     with sync_playwright() as p:

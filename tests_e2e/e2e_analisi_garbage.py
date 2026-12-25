@@ -9,7 +9,12 @@ from lib_campi import sweep, typed
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_analisi_garbage.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 # five samples and a blank: enough for the PCA section to show its form
 D = HERE / "shots" / "analisi_garbage_tmp"; D.mkdir(parents=True, exist_ok=True)
 IONS = [(321.4567, 6.0), (350.2000, 7.0), (410.3000, 8.0)]

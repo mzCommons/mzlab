@@ -1,7 +1,10 @@
 # e2e_tempo_un_clic: in the load table, typing in the time of one row and clicking the time of another row focuses it with ONE click (the table is rebuilt on the commit)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8847, wd="/tmp/wd_tempo_un_clic")
 T = "#flist input[data-k=time]:not([disabled])"
 ACT = "(()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.k?[ST.files[+a.dataset.i].name,a.dataset.k,a.value]:null})()"

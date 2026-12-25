@@ -1,7 +1,10 @@
 """PDA trace, no Excel on chromatograms, fixed panel slots (drag = swap), LC method in the Method window, trace not over the y axis."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:200]))
 r = Run(port=8819, wd="/tmp/wd9")
 try:
     with sync_playwright() as p:

@@ -2,7 +2,12 @@
 # covers: mzlab/web/barra.js, mzlab/web/eventi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_barra.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 def blob(name, src): return {"name": name, "mimeType": "application/octet-stream", "buffer": open(mz(src), "rb").read()}
 LONG = "Campione_con_un_nome_davvero_molto_lungo_per_la_prova_B_FullMass-t30 (2)"
 r = Run(port=8836, wd="/tmp/wd_barra")

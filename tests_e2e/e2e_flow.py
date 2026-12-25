@@ -8,13 +8,16 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib_flow import LISTS, add_step, choose_table_during_refresh, more, place_step
-from lib import free_port, wait_for_js, Steps; PORT = free_port()
+from lib import free_port, wait_for_js; PORT = free_port()
 CEILING = 8          # tab + four steps + export (+ slack for one correction); a flow that needs more is a regression
 ADMIN = 5            # clicks on the logo that show the tab, once per browser
 COUNT = """() => { window.__n = {click: 0, key: 0}; const M = ['Shift', 'Control', 'Alt', 'Meta'];
   addEventListener('click', e => { if (e.isTrusted) window.__n.click++; }, true);
   addEventListener('keydown', e => { if (e.isTrusted && !M.includes(e.key) && !e.repeat) window.__n.key++; }, true); }"""
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
 from lib_sito import add_wasm; add_wasm(tmp / "site")

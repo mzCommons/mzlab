@@ -5,7 +5,10 @@ Needs the built site (python3 tools/build_site.py). Run from the repo root: pyth
 # covers: mzlab/web/target-review
 import sys, os, pathlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 CSV = ("id,name,formula,rt (min),polarity,adduct\n"
        "T1,Alpha,C8H10N4O2,2.5,+,[M+H]+\n"
        "T2,Beta,C8H14ClN5,180,+,\n"

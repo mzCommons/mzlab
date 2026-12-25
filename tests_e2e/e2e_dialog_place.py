@@ -5,7 +5,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
 EX = ROOT / "mzlab" / "web" / "esempi"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:400]))
 
 r = Run(port=9088, wd="/tmp/wd_dialog_place")
 try:

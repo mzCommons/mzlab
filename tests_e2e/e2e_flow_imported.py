@@ -7,7 +7,10 @@ import sys, os, json, hashlib, tempfile, shutil, threading; sys.path.insert(0, o
 from lib import *
 
 ROOT = Path(__file__).resolve().parents[1]
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:1500]))
 
 tmp = Path(tempfile.mkdtemp(prefix="fi_"))
 for f in ("flow-registry.js", "flow-ui.js", "flow-inputs.js", "flow-imported.js"): shutil.copy(ROOT / "flow/lazy" / f, tmp / f)

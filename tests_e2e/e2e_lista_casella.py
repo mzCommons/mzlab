@@ -13,7 +13,10 @@ LOOK = """() => { const out = {}; const pick = { file: '#flst .fl>input[data-k]'
     const b = getComputedStyle(e, '::before'), r = e.getBoundingClientRect(); e.focus({ focusVisible: true });
     out[n] = { w: Math.round(r.width), h: Math.round(r.height), app: getComputedStyle(e).appearance, border: b.borderTopColor, bw: b.borderTopWidth, bg: b.backgroundColor, fc: (c => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })(getComputedStyle(e).getPropertyValue('--fc').trim()), on: [e.checked, getComputedStyle(e, '::before').backgroundColor], ring: getComputedStyle(e).outlineColor + getComputedStyle(e).outlineWidth }; }
   return out; }"""
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
 r = Run(port=8896, wd="/tmp/wd_casella")
 try:
     with sync_playwright() as p:

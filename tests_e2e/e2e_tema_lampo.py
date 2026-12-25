@@ -5,7 +5,10 @@ import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)
 from lib import *
 import lib
 real_wait = lib._real_wft      # the patched wait_for_timeout asks the page, which is held on purpose here
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 DARK, LIGHT_APP = (0x14, 0x17, 0x1b), (0xf2, 0xf5, 0xf9)
 def near(a, b): return all(abs(x - y) <= 3 for x, y in zip(a, b))
 def early_pixel(b, url, scheme, pref):

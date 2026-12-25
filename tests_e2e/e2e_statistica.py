@@ -6,7 +6,12 @@ from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_statistica.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 
 D = HERE / "shots" / "stat_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.full_scan(D / "S_t0.mzML", 0, np.random.default_rng(1)); ds.full_scan(D / "S_t30.mzML", 30, np.random.default_rng(2)); ds.full_scan(D / "S_t60.mzML", 60, np.random.default_rng(4))

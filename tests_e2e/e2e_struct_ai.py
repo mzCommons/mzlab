@@ -10,9 +10,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder, one_load, free_port, axe_path, Steps  # noqa: E402
+from lib import open_mzfinder, one_load, free_port, axe_path  # noqa: E402
 
-step = steps = Steps(); errs = []; reqs = []
+steps = []; errs = []; reqs = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:700]))
 
 FX = json.loads((ROOT / "tests" / "dati" / "structure_proposal.json").read_text(encoding="utf-8"))
 RECORDING = (ROOT / "crates" / "mzlab-llm" / "tests" / "data" / "structures.jsonl").read_text(encoding="utf-8")

@@ -2,7 +2,12 @@
 # covers: mzlab/web/settings.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_settings_kept.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " ")[:600]))
 r = Run(port=8871, wd="/tmp/wd_settings_kept")
 ATTRS = "(() => { const h = document.documentElement; return [h.getAttribute('data-theme'), h.getAttribute('data-tone'), h.getAttribute('data-a11y-font')]; })()"
 try:

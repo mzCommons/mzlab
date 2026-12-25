@@ -6,7 +6,10 @@ from lib_hr import synth, load
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 
 MSP = "Name: Synthetic\nPrecursorMZ: 195.0877\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 2\n138.0662\t100\n110.0713\t40\n"
 OPEN = """(async () => { const f = E.files[E.cur];

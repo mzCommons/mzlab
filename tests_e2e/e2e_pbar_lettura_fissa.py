@@ -2,7 +2,10 @@
 # covers: mzlab/web/pbar.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 r = Run(port=8887, wd="/tmp/wd_pbar_fix")
 try:
     with sync_playwright() as p:

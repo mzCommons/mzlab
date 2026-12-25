@@ -1,7 +1,10 @@
 # e2e_pannelli_accanto: the panels button (#sb-toggle) is the first control of the header, left of the first tab (only the logo between) at every width (also when the header wraps), the header never overflows, and the Flow tab icon is whole and centred in its box
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8846, wd="/tmp/wd_pannelli_accanto")
 JS = """(()=>{const t=[...document.querySelectorAll('#nav button')].filter(b=>{const q=b.getBoundingClientRect();return q.width&&getComputedStyle(b).visibility!=='hidden'});
 const l=t[0].getBoundingClientRect(),s=document.querySelector('#sb-toggle').getBoundingClientRect();

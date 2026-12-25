@@ -1,7 +1,10 @@
 # e2e_asse: axis lock of the map gestures (Shift held, Ctrl/Cmd + Shift for a pan, or the latch X / Y): pan, zoom box, marked point, arrows (asse.js)
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8871, wd="/tmp/wd_asse")
 try:
     with sync_playwright() as p:

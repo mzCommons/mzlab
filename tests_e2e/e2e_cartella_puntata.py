@@ -7,7 +7,10 @@ import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from pathlib import Path
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 D = Path(tempfile.mkdtemp(prefix="cartp_e2e_")); synth.write_full(D / "a.mzML", 5, seed=1); synth.write_full(D / "c.mzML", 15, seed=3)
 A = base64.b64encode((D / "a.mzML").read_bytes()).decode(); C = base64.b64encode((D / "c.mzML").read_bytes()).decode()
 INIT = """(() => { if (localStorage.getItem('nopicker')) { delete window.showDirectoryPicker; return; }

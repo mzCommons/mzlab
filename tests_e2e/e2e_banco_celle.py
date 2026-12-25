@@ -5,7 +5,12 @@ import sys, os, glob, json; sys.path.insert(0, os.path.dirname(os.path.abspath(_
 from lib import *
 from dati_percorsi import percorso  # noqa: E402  (tools/ is on sys.path through lib)
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_banco_celle.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 D = synth("hrcelle")
 r = Run(port=8975, wd="/tmp/wd_hrcelle")
 try:

@@ -3,7 +3,10 @@ unticking the chosen file moves the panel to the first ticked one."""
 # covers: mzlab/web/picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 CH = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"
 r = Run(port=8877, wd="/tmp/wd77")

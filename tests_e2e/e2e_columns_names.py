@@ -7,7 +7,12 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_columns_names.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 # two series of two timed files (one replicate written as (2) in the first), four standards with a concentration, a plate and a well
 NAMES = ["X_t000min", "X_t005min(2)", "Y_t000min", "Y_t005min", "Std_0.5ppm_Plate1_A01", "Std_1ppm_Plate1_A02", "Std_2ppm_Plate1_A03", "Std_5ppm_Plate1_A04"]
 tmp = Path(tempfile.mkdtemp(prefix="cn_"))

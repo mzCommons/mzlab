@@ -3,7 +3,12 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ms1_cerca_libreria.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
 D = synth("hrdda")
 r = Run(port=8898, wd="/tmp/wdms1lib")
 S1 = "E.panels.find(p=>p.type==='spec'&&p.level===1)"

@@ -10,7 +10,12 @@ ds.full_scan(D / "src.mzML", 5, np.random.default_rng(2))
 PATHS = []
 for n in NAMES:
     q = D / f"{n}.mzML"; shutil.copyfile(D / "src.mzML", q); PATHS.append(str(q))
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_groups_single.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 HEADS = "document.querySelectorAll('#flst .fgh[data-ug]').length"
 ROWS = "document.querySelectorAll('#flst .fl:not(.pr)').length"
 BY = "(() => { const b = document.getElementById('sb-by'); return !b.hidden && getComputedStyle(b).display !== 'none'; })()"

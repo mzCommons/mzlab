@@ -6,7 +6,10 @@ import sys, os, shutil, subprocess, tempfile; sys.path.insert(0, os.path.dirname
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 FILES = [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"]
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 _man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 if not (_man.is_file() and '"feat"' in _man.read_text(encoding="utf-8")): build_feat(ROOT / "site" / "static")
 if not shutil.which("cargo"): raise SystemExit("cargo is required for the CLI parity step")

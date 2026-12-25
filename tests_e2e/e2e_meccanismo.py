@@ -5,7 +5,10 @@ arrows survive a .ket round trip and go out in the SVG export; the row button re
 # covers: mzlab/web/disegno-meccanismo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 OVER = "document.querySelector('#kframe').contentDocument.querySelector('svg #mz-meccanismo')"
 ROWS = "[...document.querySelectorAll('#mech-list li')].map(l=>l.textContent).join(' | ')"

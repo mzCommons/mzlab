@@ -5,12 +5,14 @@ dropped, two rows with the right names and no percent are there (role=status cou
 import os, re, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, Steps
+from lib import ROOT, free_port
 import synth
 
 PORT = free_port()
 errs = []
-step = Steps(show=True, failed=errs)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600])); errs.append(name)
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/prepara_sito.py")); sys.exit(1)

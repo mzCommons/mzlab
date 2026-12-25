@@ -5,7 +5,10 @@
 import os, sys, tempfile, shutil, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
 D = Path(tempfile.mkdtemp(prefix="rawri_"))
 subprocess.run(["cargo", "run", "-q", "--release", "-p", "mzlab-lettori", "--example", "synthetic", "--", str(D)], cwd=str(ROOT), check=True)
 RAW = D / "thermo" / "synt.raw"

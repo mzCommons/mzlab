@@ -5,7 +5,12 @@ stand in a data table. One file shows nothing, a file that fails is «no data» 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import HERE, ds, load, np
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ident_trend.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " | ")[:400]))
 PREC, RT = 310.1234, 5.0
 SHOTS = os.environ.get("MZLAB_TREND_SHOTS")
 D = HERE / "shots" / "identtrend_tmp"; D.mkdir(parents=True, exist_ok=True)

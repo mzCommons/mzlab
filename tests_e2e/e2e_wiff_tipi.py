@@ -4,11 +4,13 @@ Needs the site and the .wasm (python tools/build_site.py + wasm, see e2e_wiff.py
 import json, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js, free_port, Steps
+from lib import ROOT, wait_for_js, free_port
 
 PORT = free_port()
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:900]))
 
 if not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/build_site.py + wasm")); sys.exit(0)

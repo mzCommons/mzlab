@@ -1,7 +1,10 @@
 """Right click on a peak label of a low-resolution Full Scan spectrum whose m/z is the precursor of MS2 scans: «Extract MS2 scan» opens that MS2 spectrum."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
 r = Run(port=8853, wd="/tmp/wd_estrai")
 try:
     with sync_playwright() as p:

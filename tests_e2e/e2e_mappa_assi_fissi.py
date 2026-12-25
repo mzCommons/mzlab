@@ -7,7 +7,10 @@ import numpy as np
 sys.path.insert(0, str(ROOT))
 from mzlab import demo
 M = "E.panels.find(q=>q.type==='map')"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
 def write(path, t0, t1, m0, m1):
     rng = np.random.default_rng(4); specs = []
     for i, rt in enumerate(np.arange(t0, t1 + 1e-9, 0.1)):

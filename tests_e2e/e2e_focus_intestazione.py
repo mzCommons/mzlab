@@ -1,7 +1,10 @@
 # e2e_focus_intestazione: header buttons ((i), Search, toolbar) show no ring after a mouse click or after closing the search; from the keyboard the ring is 2 px and INSIDE the button (never clipped)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8843, wd="/tmp/wd_focus")
 OUT = "(s=>{const e=document.querySelector(s), c=getComputedStyle(e);return {st:c.outlineStyle,w:c.outlineWidth,o:c.outlineOffset,f:document.activeElement===e}})"
 try:

@@ -3,7 +3,12 @@ the Scan menu of the header bar (Precursor tree, Fragmentation graph), Search, t
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_needs.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 SHOTS = os.environ.get("MZLAB_SHOTS_DIR")
 # a button: shown, aria-disabled, its tooltip
 BTN = "(q => { const b = document.querySelector(q); return { shown: !!b && !b.hidden && !!b.offsetParent, off: b && b.getAttribute('aria-disabled'), tip: b && b.title }; })"

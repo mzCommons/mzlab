@@ -5,8 +5,13 @@ one undo step restores the roles. Synthetic files with invented names."""
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth
-step = steps = Steps()
+steps = []
 base = {}
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_role_suggest_ui.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 # words the automatic rules of the table do not read (they are the ones the lexicon adds): German, Italian and French names
 NAMES = ["Leerprobe_1", "controllo_qualita_2", "QC_blank_3", "Sample_4", "blanc_de_solvant_5"]
 tmp = Path(tempfile.mkdtemp(prefix="rs_"))

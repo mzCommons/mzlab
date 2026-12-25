@@ -9,11 +9,14 @@ import os, shutil, socket, subprocess, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib; from lib import wait_for_js, Steps  # noqa: F401  (patches wait_for_function for the CSP)
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib; from lib import wait_for_js  # noqa: F401  (patches wait_for_function for the CSP)
 import agilent_sintetico
 from formati_aperti import mzml_file, mzxml_file, cdf_file  # noqa: E402
 
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
 tmp = Path(tempfile.mkdtemp(prefix="lettori_"))
 reuse = os.environ.get("MZLAB_PIPE_SITE")

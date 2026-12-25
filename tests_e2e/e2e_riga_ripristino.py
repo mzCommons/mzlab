@@ -11,7 +11,10 @@ const geo = () => { const t = document.getElementById('tools'), v = document.get
 window.__geo = geo;
 const loop = () => { if (!window.__first) { const g = geo(); if (g) window.__first = g; } requestAnimationFrame(loop); };
 document.addEventListener('DOMContentLoaded', loop);"""
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8980, wd="/tmp/wd_riga")
 try:
     with sync_playwright() as p:

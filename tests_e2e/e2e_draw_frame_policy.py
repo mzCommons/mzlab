@@ -5,7 +5,10 @@ to start a script from inside the frame is tried and must leave no mark, in the 
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8963, wd="/tmp/wd_drawframepolicy")
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
 MARK = "try{parent.__hit=(parent.__hit||'')+' %s'}catch(e){};window.__hit=(window.__hit||'')+' %s'"
 # each entry puts one attack in the document of the frame; `d` is that document, `w` its window, `code` the script that leaves the mark
 ATTACKS = {

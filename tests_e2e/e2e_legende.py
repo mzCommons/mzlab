@@ -2,7 +2,10 @@
 # covers: mzlab/web/etichette-picchi.js, mzlab/web/legende.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8876, wd="/tmp/wd_legende")
 INK = """(p) => { const el = p.type === 'spec' ? p.leg2 : p.leg; if (!el || !el.offsetWidth) return -1;
   const c = p.cv, b = el.getBoundingClientRect(), cb = c.getBoundingClientRect(), s = c.width / c.offsetWidth;

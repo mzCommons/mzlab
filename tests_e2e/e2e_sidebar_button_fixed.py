@@ -2,7 +2,10 @@
 # covers: mzlab/web/barra.js, mzlab/web/draw.js, mzlab/web/app.css, crates/mzlab-desktop/shim/desktop-titlebar.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 BOX = "(()=>{const r=document.getElementById('sb-toggle').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]})()"
 r = Run(port=8982, wd="/tmp/wd82")
 try:

@@ -2,7 +2,10 @@
 """Every small dialog behaves the same: a click outside the box, the corner X and Esc cancel it; the rename field is wide and selects the name without its extension."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 r = Run(port=8793, wd="/tmp/wd_dialog_comune")
 try:
     with sync_playwright() as p:

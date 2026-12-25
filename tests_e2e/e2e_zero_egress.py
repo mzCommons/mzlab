@@ -15,7 +15,10 @@ import local_canary as lc
 ROOTDIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOTDIR / "tools"))
 import numpy as np, dati_sintetici as ds
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + " | ".join(str(e).split("\n")[:3])[:400]))
 FILE_M, META_M = lc.MARKERS["file"], lc.MARKERS["meta"]
 REPORT_ORIGIN = "https://mzlab-feedback.fedecrista.workers.dev"
 tmp = Path("/tmp/wd_zero_egress_in"); shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()

@@ -9,7 +9,10 @@ from lib import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
 
 R = Run(port=8863, wd="/tmp/wd_logo")
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
 LOGO = "#helppop img.logo"
 def info(pg):
     """the logo lives in the Info box: open it (the box closes when the page reloads)"""

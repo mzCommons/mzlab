@@ -4,7 +4,10 @@ the item marks the selected atoms; the mark is one undo step and goes out in the
 # covers: mzlab/web/disegno-barra.js, mzlab/web/disegno-radicale.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 LABELS = "[...document.querySelector('#kframe').contentDocument.querySelectorAll('svg g[id$=labels] text')].map(t=>t.textContent).join(' | ')"
 IN = lambda pg, js: pg.evaluate("(() => { const d = document.querySelector('#kframe').contentDocument; return (" + js + ")(d); })()")

@@ -6,8 +6,11 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
-step = steps = Steps()
+steps = []
 r = Run(port=8902, wd="/tmp/wd_maplis_e2e")
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 LEVELS = [("wide", 2.0, 40.0), ("middle", 1.0, 15.0), ("narrow", 0.4, 4.0)]
 STRIPE = """(() => { const c = %s.cv, d = c.width / c.getBoundingClientRect().width, a = %s._a;
   const x0 = Math.round((a.X(a.x0) + 4) * d), x1 = Math.round((a.X(a.x1) - 4) * d), y0 = Math.round((a.Y(a.y1) + 4) * d), y1 = Math.round((a.Y(a.y0) - 4) * d);

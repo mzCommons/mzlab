@@ -2,7 +2,12 @@
 # covers: mzlab/web/spettro.js, mzlab/web/picchi.js, mzlab/web/scroll.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_asse_y_fisso.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.link!=null)"
 CH = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"
 r = Run(port=8893, wd="/tmp/wd93")

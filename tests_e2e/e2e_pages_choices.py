@@ -4,7 +4,10 @@ opens with an MS2 already shown. The example files of the site, no laboratory da
 # covers: mzlab/web/sim-ui.js, mzlab/web/azioni-barra.js, mzlab/web/eventi.js, mzlab/web/integrazioni-manuali.js, mzlab/web/dda-marcatori.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 M = "E.panels.find(p=>p.type==='mrm')"
 SR = f"{M}._a.sr.map(s=>[s.color,s.w||1,E.files[s.k].color])"
 def demo(pg, kind):

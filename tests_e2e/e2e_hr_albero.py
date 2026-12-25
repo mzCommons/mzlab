@@ -6,12 +6,14 @@ import subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 from golden_ref import PyRef
 
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from lib import free_port; PORT = free_port()
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:700]))
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "SKIP site/ or site/static/wasm not built")); sys.exit(0)

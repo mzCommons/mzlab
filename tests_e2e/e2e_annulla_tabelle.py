@@ -3,7 +3,13 @@ series of the legend, title of a panel, marks of the map, opening of a panel, is
 takes it back with Ctrl/Cmd+Z, then does it again with the redo."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try:
+        fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_annulla_tabelle.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 XIC = "E.panels.find(p=>p.type==='xic')"
 r = Run(port=8886, wd="/tmp/wd86")

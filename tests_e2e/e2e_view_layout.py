@@ -3,7 +3,12 @@
 import sys, os, json, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_view_layout.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 D = synth("viewlayout")
 shutil.copy(D / "B_FullMass-t0.mzML", D / "B_FullMass-t5.mzML")
 r = Run(port=8986, wd="/tmp/wdviewlayout")

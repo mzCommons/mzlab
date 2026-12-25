@@ -4,7 +4,10 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "lrhr_tmp"; D.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng

@@ -6,7 +6,10 @@ from lib import *
 import numpy as np
 import dati_sintetici as ds
 from pathlib import Path
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 # (Q1, Q3, name, apex, first and last minute): the last channel has the masses of the first in a later window
 CH = [("300.1", "100.1", "Alpha quant", 3, 0, 8), ("300.1", "77.1", "Alpha qual", 3, 0, 8), ("410.2", "200.1", "Beta quant", 6, 0, 8), ("410.2", "180.1", "Beta qual", 6, 0, 8), ("300.1", "100.1", "Alpha isomer", 11, 10, 12)]
 F = Path(tempfile.mkdtemp(prefix="mrm_two_")) / "two.mzML"

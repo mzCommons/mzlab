@@ -8,7 +8,12 @@ from http.server import SimpleHTTPRequestHandler
 from lib import *
 import servi
 import misura_lista_molti as mlm
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_impronta_lenta.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
 asked, release, served = threading.Event(), threading.Event(), threading.Event()
 class Slow(SimpleHTTPRequestHandler):
     def do_GET(self):

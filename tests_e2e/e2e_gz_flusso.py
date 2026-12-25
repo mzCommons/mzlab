@@ -6,7 +6,10 @@
 import base64, gzip, math, os, struct, sys, tempfile, zlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name lives
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 
 def two_members(src, dst):      # as bgzip or `cat a.gz b.gz` make: the stream must not stop at the end of the first member
     b = open(src, "rb").read(); k = len(b) // 3

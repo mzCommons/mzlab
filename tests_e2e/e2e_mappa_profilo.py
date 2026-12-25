@@ -6,7 +6,10 @@ import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 M = "E.panels.find(q=>q.type==='map')"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 D = Path("/tmp/mapprof_e2e"); D.mkdir(exist_ok=True)
 ds.full_scan_profile(D / "P_FullMass-t15.mzML", 15, np.random.default_rng(3))
 r = Run(port=8902, wd="/tmp/wd_mapprof_e2e")

@@ -162,7 +162,10 @@ def return_visit(r, p, files):
 
 
 if __name__ == "__main__":
-    r = Run(port=8830 + 190, wd="/tmp/wd_landing"); res = {}; step = steps = Steps()
+    r = Run(port=8830 + 190, wd="/tmp/wd_landing"); res = {}; steps = []
+    def step(name, fn):
+        try: fn(); steps.append((name, "ok"))
+        except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
     try:
         lr, hr = synth(tempfile.mkdtemp())
         with sync_playwright() as p:

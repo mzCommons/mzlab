@@ -1,7 +1,10 @@
 # e2e_ricerca_centrata: in the Search window the line under the field spans the whole window: its ends are those of the box, the same room left and right of the results
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8886, wd="/tmp/wd_ricerca_centrata")
 try:
     with sync_playwright() as p:

@@ -8,7 +8,10 @@ MF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "sta
 if not os.path.exists(MF) or "molkit" not in json.load(open(MF, encoding="utf-8")):
     print("SKIP no molkit in site/static/wasm-feat (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=8997, wd="/tmp/wd_disegno_sottostruttura")
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""

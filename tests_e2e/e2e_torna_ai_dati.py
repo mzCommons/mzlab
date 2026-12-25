@@ -1,7 +1,12 @@
 """«Back to work!» and Esc of the landing reopened by «+» give the page back exactly as it was: same panels (position, size, zoom), same side panel (open or shut, side), same scroll."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_torna_ai_dati.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:600]))
 SNAP = """() => ({
   dv: !document.querySelector('#v-data').hidden, bar: BARRA.open, side: document.querySelector('#v-data').classList.contains('sb-right'), y: Math.round(scrollY),
   panels: E.panels.map(p => { const r = p.el.getBoundingClientRect(); return [p.type, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), JSON.stringify(p.zoom)]; })})"""

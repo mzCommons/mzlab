@@ -5,7 +5,12 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 AXE = axe_path()
 RUN = "axe.run(%s, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length]))"
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tabella_picchi.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 def tabp(pg, S):
     """Open the peak table from its button in the panel bar (the header copy is hidden); the panel `S` is a JS expression."""
     pg.evaluate(f"setActive({S})"); wait_for_js(pg, f"!!document.querySelector('#pbar [data-a=tabp]') && document.querySelector('#pbar .pbchip').textContent.startsWith({S}.num + ' ')")

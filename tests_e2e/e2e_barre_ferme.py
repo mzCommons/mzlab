@@ -4,7 +4,10 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
 D = synth("barrefisse")
 r = Run(port=8898, wd="/tmp/wd_barre_ferme")
 GEOM = "s => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return {top: Math.round(b.top), h: Math.round(b.height), st: e.scrollTop} }"

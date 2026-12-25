@@ -6,11 +6,13 @@ for detect (a guard at 8 s), at most 128 MB of .wasm memory per worker. Needs ca
 import os, shutil, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Steps
+from lib import ROOT
 from feat_site import sh, build_wasm, serve
 
 errs = []
-step = Steps(show=True)
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
 
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     print("  ", ("wasm", "SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm")); sys.exit(0)

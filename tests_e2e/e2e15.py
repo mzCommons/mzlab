@@ -2,7 +2,10 @@
 # covers: mzlab/web/xlsx.js
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
 tmp = Path("/tmp/e15"); shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
 for n, src in [("Std_1ppm", "B_MRM-t0"), ("Std_5", "B_MRM-t0"), ("std_10mgL", "B_MRM-t0"), ("blank_MRM", "B_MRM-t0"), ("B_MRM-t15", "B_MRM-t0"), ("B_FullMass-t0", "B_FullMass-t0")]:
     shutil.copy(mz(src), tmp / f"{n}.mzML")

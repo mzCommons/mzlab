@@ -8,7 +8,12 @@ from lib import *
 from lib_hr import synth, load
 from lib_campi import sweep, typed
 from synth import make_subtraction
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_banco_garbage.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
 D = synth("banco_garbage")
 SUB = make_subtraction("/tmp/wd_banco_garbage_files", blank=False)
 r, r2 = Run(port=8951, wd="/tmp/wd_banco_garbage"), Run(port=8952, wd="/tmp/wd_banco_garbage2")

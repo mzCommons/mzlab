@@ -5,7 +5,12 @@ import sys, os, math, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspa
 from lib import *
 from pathlib import Path
 sys.path.insert(0, str(ROOT / "tools")); import wiff_riferimento as wr
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_mappa_pda_ms.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 D = Path(tempfile.mkdtemp(prefix="mappa_pda_ms_"))
 def pair(name, base, dpk, delay):
     w = wr.Writer(); n = 100; ts = [0.05 * k for k in range(n)]; wls = [200.0 + j for j in range(201)]

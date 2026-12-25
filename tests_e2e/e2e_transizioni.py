@@ -4,7 +4,10 @@ frame is long. The token --t-med is 0 under reduced motion."""
 # covers: mzlab/web/transizioni
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
 BOX = """() => { const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {x: Math.round(b.x), r: Math.round(b.right), w: Math.round(b.width)}; };
   const c = E.panels.find(p => p.cv); const cb = c && c.cv.getBoundingClientRect();
   return {side: r('#dfiles'), dp: r('#dpanels'), chart: cb && {x: Math.round(cb.x), w: Math.round(cb.width)}}; }"""
