@@ -1,6 +1,7 @@
 //! `mzlab-cli sample table`: the samples/1 the names propose, the roles and times it chose logged on stderr (`auto:` lines) and the plain `--text` table.
 
 use mzlab_core::json::{parse, Value};
+use mzlab_core::project::unit_not_known;
 use mzlab_core::samples::{self, RoleWordUse, RoleWords};
 
 use crate::Outcome;
@@ -84,6 +85,16 @@ fn decisions(proposals: &str, uses: &[RoleWordUse]) -> String {
     out
 }
 
+/// One warning for each standard whose name gives a concentration in a unit that is not converted: it stays empty, never a bare number.
+fn unknown_units(cs: &[samples::Sample]) -> String {
+    cs.iter()
+        .filter(|c| matches!(c.kind.as_str(), "std" | "calibration") && c.conc.is_none() && unit_not_known(&c.file))
+        .map(|c| {
+            format!("warning: {}: the concentration in the name has a unit mzLab does not convert, so it is left empty; write it in the table\n", c.file)
+        })
+        .collect()
+}
+
 /// A plain table of a `samples/1`: file, role (`kind`, with `/wash` for a wash; a time zero shows as `t0`), time in minutes, series, replicate.
 fn text_table(json: &str) -> String {
     let Ok(v) = parse(json.as_bytes()) else {
@@ -165,7 +176,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         return o;
     }
     // the short marks that could be a role (`dk`, a lone `d`) are listed as evidence, never applied
-    o.stderr = decisions(&samples::proposals_json(&props), &uses)
+    o.stderr = unknown_units(&cs)
+        + &decisions(&samples::proposals_json(&props), &uses)
         + &samples::short_tokens_lines(&samples::short_tokens_of(&props));
     o
 }
