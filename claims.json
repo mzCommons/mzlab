@@ -15,6 +15,7 @@
   },
   "ION-RATIO-NO-PEAK": {
     "branch": "claude/ion-ratio-no-peak",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798167214,
     "expires": 1798196014,
     "lease": 28800,
