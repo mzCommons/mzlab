@@ -136,7 +136,7 @@ pub(crate) fn flag_columns(e: &Evidence) -> String {
     format!(
         ",{},{fold},{},\"{}\"",
         e.flag,
-        num(round(e.blank, 1)),
+        num(mzlab_core::smallint::rounded_one(e.blank)),
         e.rule
     )
 }

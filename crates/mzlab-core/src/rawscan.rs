@@ -240,7 +240,8 @@ fn judge(
     c
 }
 
-fn row_json(c: &Cell, bin: Bin) -> String {
+/// `d`: the decimals of the intensities.
+fn row_json(c: &Cell, bin: Bin, d: usize) -> String {
     let mut o = Out::default();
     let r3 = |v: f64| round(v, 3);
     o.raw("{\"bin\":")
@@ -248,11 +249,11 @@ fn row_json(c: &Cell, bin: Bin) -> String {
         .raw(",\"mz_center\":")
         .num(bin.centre(c.bin));
     o.raw(",\"mean\":")
-        .num(r3(c.mean))
+        .num(round(c.mean, d))
         .raw(",\"background\":")
-        .num(r3(c.background))
+        .num(round(c.background, d))
         .raw(",\"net\":")
-        .num(r3(c.net));
+        .num(round(c.net, d));
     let zero = c.background == 0.0;
     o.raw(",\"ratio\":")
         .opt((!zero).then(|| r3(c.mean / c.background)));
@@ -270,7 +271,7 @@ fn row_json(c: &Cell, bin: Bin) -> String {
 }
 
 fn mean_of(v: &[f64]) -> Option<f64> {
-    (!v.is_empty()).then(|| round(v.iter().sum::<f64>() / v.len() as f64, 1))
+    (!v.is_empty()).then(|| crate::smallint::rounded_one(v.iter().sum::<f64>() / v.len() as f64))
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -373,14 +374,14 @@ impl<R: ReadAt> Routes<R> {
         } else {
             ask.top.min(n_bins)
         };
-        let rows = cells[..keep].iter().map(|c| row_json(c, ask.bin)).collect();
+        let tic = [mean_of(&tic_win), mean_of(&tic_side)];
+        let tallest = tic.iter().flatten().fold(0.0, |m: f64, &v| m.max(v));
+        let d = crate::smallint::table_decimals(tallest);
+        let kept = cells[..keep].iter();
+        let rows = kept.map(|c| row_json(c, ask.bin, d)).collect();
         Ok(ScanOut {
             members: members_json(ask, level, n_level, &counting, off.as_ref()),
-            summary: summary_json(
-                [n_p, n_left, n_right],
-                [mean_of(&tic_win), mean_of(&tic_side)],
-                [n_bins, peaks, traces],
-            ),
+            summary: summary_json([n_p, n_left, n_right], tic, [n_bins, peaks, traces]),
             rows,
             n_bins,
         })

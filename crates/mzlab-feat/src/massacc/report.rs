@@ -2,6 +2,7 @@
 //! standards' spread; and the advice on the tolerance. Numbers only, no verdict. Called by `massacc::run`.
 
 use mzlab_core::json::{round, Out};
+use mzlab_core::smallint::rounded_or;
 
 use super::analyse::FileResult;
 use super::refs::RefIon;
@@ -56,7 +57,7 @@ fn points(o: &mut Out, f: &FileResult, refs: &[RefIon]) {
         o.raw(",\"err_ppm\":")
             .num(round(pt.err_ppm, 4))
             .raw(",\"intensity\":")
-            .num(round(pt.intensity, 0));
+            .num(rounded_or(pt.intensity, 0));
         o.raw(",\"scans\":")
             .int(pt.scans as i64)
             .raw(",\"outlier\":")
@@ -81,7 +82,9 @@ fn standards(o: &mut Out, f: &FileResult, refs: &[RefIon]) {
         opt(o, r.rt, 4);
         o.raw(",\"rt_shift\":");
         opt(o, r.rt.map(|d| s.rt - d), 4);
-        o.raw(",\"area\":").num(round(s.area, 0)).raw(",\"fwhm\":");
+        o.raw(",\"area\":")
+            .num(rounded_or(s.area, 0))
+            .raw(",\"fwhm\":");
         opt(o, s.fwhm, 4);
         o.raw("}");
     }
@@ -200,7 +203,7 @@ pub(super) fn write(
             .raw(",\"files\":")
             .int(b.n as i64);
         o.raw(",\"median_area\":")
-            .num(round(b.median_area, 0))
+            .num(rounded_or(b.median_area, 0))
             .raw(",\"rsd\":");
         opt(&mut o, b.rsd, 4);
         o.raw("}");
