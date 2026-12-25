@@ -3,6 +3,9 @@
 
 use super::{smooth, Buf, Mode, Params};
 
+/// A width measured at the fallback on fewer peaks than this is checked against a search on the scale of the point spacing.
+const FEW_PEAKS: usize = 32;
+
 /// The parameters and what they rest on.
 #[derive(Clone, Debug)]
 pub struct Estimate {
@@ -220,7 +223,13 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
     // Continuous data whose peaks are much narrower than the fallback (high-resolution profile): at the fallback width
     // nothing looks isolated and the background swallows the peaks, so the width is looked for again on the scale of
     // the point spacing, then measured once more at the width found.
-    if widths.len() < 8 && mode == Mode::Continuous {
+    // A few lone peaks can pass for isolated there too, and not be typical of the file: they count unless the narrower search finds many times as many.
+    if widths.len() < FEW_PEAKS && mode == Mode::Continuous {
+        let wanted = if widths.len() < 8 {
+            8
+        } else {
+            8 * widths.len()
+        };
         for points in [8.0, 24.0, 64.0] {
             let q = Params {
                 w: points * step,
@@ -230,13 +239,13 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
                 break;
             }
             let found = widths_at(scans, &q);
-            if found.len() >= 8 {
+            if found.len() >= wanted {
                 let again = Params {
                     w: median_w(&found).max(3.0 * step),
                     ..p.clone()
                 };
                 let more = widths_at(scans, &again);
-                widths = if more.len() >= 8 { more } else { found };
+                widths = if more.len() >= wanted { more } else { found };
                 break;
             }
         }

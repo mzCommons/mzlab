@@ -133,16 +133,17 @@ def estimate(scans, fallback_w):
             vmax = max(vmax, v)
     p = P(mode, unit, step, max(fallback_w, 3.0 * step), 3.0, vmax, True)
     widths = widths_at(scans, p)
-    if len(widths) < 8 and mode == CONTINUOUS:
+    if len(widths) < 32 and mode == CONTINUOUS:
+        wanted = 8 if len(widths) < 8 else 8 * len(widths)
         for points in (8.0, 24.0, 64.0):
             q = P(mode, unit, step, points * step, 3.0, vmax, True)
             if q.w >= p.w:
                 break
             found = widths_at(scans, q)
-            if len(found) >= 8:
+            if len(found) >= wanted:
                 again = P(mode, unit, step, max(median_w(found), 3.0 * step), 3.0, vmax, True)
                 more = widths_at(scans, again)
-                widths = more if len(more) >= 8 else found
+                widths = more if len(more) >= wanted else found
                 break
     peaks = len(widths) if len(widths) >= 8 else 0
     if peaks:

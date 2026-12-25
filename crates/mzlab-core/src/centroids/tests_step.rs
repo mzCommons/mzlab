@@ -1,5 +1,5 @@
 //! The step of the grid: two points a ten-millionth of a Da apart (Orbitrap profiles hold a few) do not change the unit or the width of a file, and every
-//! other grid keeps the step it had.
+//! other grid keeps the step it had. A width measured on a few lone peaks gives way to the one of the thousands of the file.
 
 use super::params::step_and_grid;
 use super::tests::Rng;
@@ -69,6 +69,40 @@ fn two_points_a_ten_millionth_apart_leave_the_file_as_it_is() {
             "{x:?} {z:?}"
         );
     }
+}
+
+/// 12 scans of 300 crowded peaks, 0.9 Da apart and about four points wide, and one lone peak twice as wide.
+fn crowded() -> Scans {
+    let mut rng = Rng(17);
+    (0..12)
+        .map(|_| {
+            let (mut mz, mut y) = (Vec::new(), Vec::new());
+            let step = 0.001;
+            let crowd = (0..300).map(|j| (200.0 + 0.9 * f64::from(j), 0.004));
+            for (at, fw) in crowd.chain([(600.0, 0.008)]) {
+                let (c, h) = (at + 0.3 * rng.next(), 1e5 * (1.0 + rng.next()));
+                for i in -14..=14 {
+                    let m = c + f64::from(i) * step * (1.0 + 0.1 * rng.next() / 14.0);
+                    let g = h * (-4.0 * std::f64::consts::LN_2 * ((m - c) / fw).powi(2)).exp();
+                    mz.push(m);
+                    y.push(if g > 50.0 {
+                        g + 100.0 * rng.next()
+                    } else {
+                        0.0
+                    });
+                }
+            }
+            (mz, y)
+        })
+        .collect()
+}
+
+#[test]
+fn a_few_lone_peaks_do_not_give_the_width_of_a_crowded_file() {
+    let e = estimate(&refs(&crowded()), 0.7);
+    assert!(e.peaks > 1000, "{e:?}");
+    assert!((e.params.w / 0.004 - 1.0).abs() < 0.3, "{e:?}");
+    assert!(e.params.area, "{e:?}");
 }
 
 /// The step and the regularity as they were before a stray distance was left out.
