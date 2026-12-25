@@ -852,6 +852,24 @@
     ],
     "seen": 1798211704
   },
+  "MANINT-CHANNELS": {
+    "branch": "claude/manint-channels",
+    "created": 1798212078,
+    "expires": 1798219278,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_ext_tests.rs",
+      "crates/mzlab-core/src/manint_rtref.rs",
+      "crates/mzlab-core/src/manint_rtref_tests.rs",
+      "crates/mzlab-core/src/manint_trace.rs",
+      "docs/agenti/transitions.md"
+    ],
+    "seen": 1798212078
+  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
