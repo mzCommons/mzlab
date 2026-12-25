@@ -76,26 +76,6 @@
     ],
     "seen": 1798171823
   },
-  "NAME-SERIES-CONC": {
-    "branch": "claude/quant-name-index",
-    "checkout": "73138d0a05bf473889230b0a62acf1ad",
-    "created": 1798172097,
-    "expires": 1798200897,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/project.rs",
-      "crates/mzlab-core/src/samples/names.rs",
-      "crates/mzlab-core/tests/project_parity.rs",
-      "crates/mzlab-core/tests/samples_roles.rs",
-      "docs/agenti/samples.md",
-      "mzlab/project.py",
-      "mzlab/web/ruoli-carica.js",
-      "tests_e2e/e2e_name_series.py",
-      "tools/project_reference.py"
-    ],
-    "seen": 1798172097
-  },
   "SCAN-STEP-OWN-FILE": {
     "branch": "claude/scan-step-own-file",
     "checkout": "28ae4903319a4a509beed8d47472dbc8",
