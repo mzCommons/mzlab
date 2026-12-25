@@ -14,7 +14,7 @@ use parts::shifts;
 pub use parts::{file_parts, matches, part_label, Part};
 
 /// What only the mzML header / chromatogram list say.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Facts {
     pub instrument: String,
     pub n_chromatograms: i64,
@@ -40,7 +40,7 @@ pub struct Facts {
     pub ei: bool,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Analog {
     pub i: i64,
     pub kind: String,

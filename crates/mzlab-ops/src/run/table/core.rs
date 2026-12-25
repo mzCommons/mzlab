@@ -150,8 +150,9 @@ pub fn report_json<R: ReadAt>(
     spec: &str,
     table_sha256: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, mut s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
+    super::condition::name(&mut s, samples_json)?;
     Ok(report::to_json(&t, &s, v.as_ref(), table_sha256))
 }
 
@@ -181,8 +182,9 @@ pub fn samples_json(files_json: &str) -> Result<String> {
 
 /// The `qc/2` of a table under the view `spec` (empty = the whole table): per file the cells and the total, per condition the agreement of the replicates, the standard.
 pub fn qc_json<R: ReadAt>(r: &mut R, size: u64, samples_json: &str, spec: &str) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, mut s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
+    super::condition::name(&mut s, samples_json)?;
     Ok(qc::to_json(&t, &s, v.as_ref()))
 }
 
@@ -268,6 +270,22 @@ pub fn table_file_to<R: ReadAt>(
     kind: &str,
     emit: &mut dyn FnMut(&str),
 ) -> Result<()> {
+    // on the site the `import` .wasm writes the mzTab-M, so that the writer is not in the `table` .wasm too
+    #[cfg(not(target_arch = "wasm32"))]
+    if matches!(kind, "mztab" | "mztab_state") {
+        let none = Default::default();
+        return super::mztab::mztab_file_to(
+            r,
+            size,
+            samples_json,
+            spec,
+            table_sha256,
+            polarity,
+            kind,
+            &none,
+            emit,
+        );
+    }
     let (t, s) = load(r, size, samples_json)?;
     let v = view_of(&t, &s, spec)?;
     let c = ctx(&t, &s, v.as_ref(), table_sha256, polarity);
@@ -298,8 +316,6 @@ pub fn table_file_to<R: ReadAt>(
         "csv_semicolon" => export::csv_semicolon_to(&c, emit),
         "xlsx_rows" => export::xlsx_rows_to(&c, emit),
         "xlsx_rows_qc" => export::xlsx_rows_qc_to(&c, emit),
-        "mztab" => mzlab_feat::export_mztab::mztab_to(&c, false, emit),
-        "mztab_state" => mzlab_feat::export_mztab::mztab_to(&c, true, emit),
         _ => return Err(Error::new("error.badView")),
     }
     Ok(())

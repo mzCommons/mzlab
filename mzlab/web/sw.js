@@ -272,7 +272,7 @@ const quieto = async () => {
   while (pageNet) await calm;
 };
 /** The packs of the site (sw-packs.js); null: every file is fetched on its own. @type {SwPacks | null} */
-const PACKS = /** @type {any} */ (sw).SWPACKS ? /** @type {any} */ (sw).SWPACKS({ NC, dirDe, shaDe, traer, traerFill, guardar, guardarFill, manifestoSw, previas, quieto, packs: () => packs, stop: () => stale || !!ligera }) : null;
+const PACKS = /** @type {any} */ (sw).SWPACKS ? /** @type {any} */ (sw).SWPACKS({ NC, dirDe, shaDe, traer, traerFill, guardar, guardarFill, manifestoSw, previas, heredado, quieto, packs: () => packs, stop: () => stale || !!ligera }) : null;
 /** Fills the app cache with every file of the manifest the page has not loaded yet (a few at a time, not blocking anything); true once no
  * further attempt is needed (marked complete, or the worker is stale). */
 const llenar = async () => {
@@ -283,7 +283,7 @@ const llenar = async () => {
     if (!man) return false;
     const todo = Object.keys(man).filter(p => !nofill.has(p));
     const have = new Set((await cache.keys()).map(r => r.url));       // one listing: asking the cache once per file is slow
-    if (PACKS) await PACKS.llenarPacks(cache, man, have).catch(err => console.warn("[mzLab] sw: packs not used", String(err)));
+    if (PACKS) await PACKS.llenarPacks(cache, man, have, todo).catch(err => console.warn("[mzLab] sw: packs not used", String(err)));
     let failed = 0;
     const worker = async () => {
       for (let p = todo.pop(); p !== undefined; p = todo.pop()) {

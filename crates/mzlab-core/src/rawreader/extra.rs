@@ -277,20 +277,40 @@ pub(super) fn named_parent(
 /// (checked against its output on ion trap and Orbitrap files, profile and centroid parents).
 const PRECURSOR_SUM_HALF: f64 = 1.5;
 
+/// The survey scans kept for the MS2 that name them, and the points they may hold together. An instrument that runs its analyzers side by side writes the
+/// MS2 of some twenty cycles interleaved: with one survey kept each was decoded, and on the site read from the disk, again and again.
+const PARENTS_KEPT: usize = 32;
+const PARENT_POINTS: usize = 1 << 19;
+/// Row, m/z and intensity of each, oldest first.
+pub(super) type Parents = std::collections::VecDeque<(usize, Vec<f64>, Vec<f32>)>;
+
+/// Keeps the points of the survey scan `j`; the oldest ones leave past the two limits.
+pub(super) fn keep_parent(kept: &mut Parents, j: usize, x: Vec<f64>, y: Vec<f32>) {
+    if kept.iter().any(|(row, ..)| *row == j) {
+        return;
+    }
+    kept.push_back((j, x, y));
+    while kept.len() > PARENTS_KEPT
+        || (kept.len() > 1 && kept.iter().map(|p| p.1.len()).sum::<usize>() > PARENT_POINTS)
+    {
+        kept.pop_front();
+    }
+}
+
 /// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the isolation `target`,
-/// as msconvert writes it; not of the selected ion, the monoisotopic peak of the trailer, which can lie an isotope or more below. The last parent read is
-/// kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
+/// as msconvert writes it; not of the selected ion, the monoisotopic peak of the trailer, which can lie an isotope or more below. The last parents read are
+/// kept: the MS2 scans of one cycle share theirs. `None` for a parent that is not a survey scan or cannot be read.
 fn precursor_intensity(l: &mut RawReader, j: usize, k: usize, target: Option<f64>) -> Option<f64> {
     let mz = target?;
     if l.indice.get(j)?.livello != 1 || l.indice.get(k)?.livello != 2 || l.damaged.contains(&j) {
         return None;
     }
-    if l.parent_points.as_ref().is_none_or(|(row, ..)| *row != j) {
+    if l.parent_points.iter().all(|(row, ..)| *row != j) {
         let idx = l.row(j).ok()?;
         let (x, y, _) = opentfraw::mzml::extract_arrays(&l.raw, &mut l.src, idx)?;
-        l.parent_points = Some((j, x, y));
+        keep_parent(&mut l.parent_points, j, x, y);
     }
-    let (_, x, y) = l.parent_points.as_ref()?;
+    let (_, x, y) = l.parent_points.iter().find(|(row, ..)| *row == j)?;
     window_sum(x, y, mz)
 }
 
@@ -309,7 +329,26 @@ fn window_sum(x: &[f64], y: &[f32], mz: f64) -> Option<f64> {
 
 #[cfg(test)]
 mod window_tests {
-    use super::window_sum;
+    use super::{keep_parent, window_sum, Parents, PARENTS_KEPT, PARENT_POINTS};
+
+    #[test]
+    fn the_last_surveys_stay_within_both_limits() {
+        let rows = |p: &Parents| p.iter().map(|s| s.0).collect::<Vec<_>>();
+        let mut p = Parents::new();
+        for j in 0..PARENTS_KEPT + 2 {
+            keep_parent(&mut p, j, vec![1.0], vec![1.0]);
+        }
+        keep_parent(&mut p, 5, vec![2.0], vec![2.0]); // already there
+        assert_eq!(rows(&p), (2..PARENTS_KEPT + 2).collect::<Vec<_>>());
+        // large surveys push the old ones out, and one over the limit alone stays
+        let half = PARENT_POINTS / 2;
+        keep_parent(&mut p, 100, vec![0.0; half], vec![0.0; half]);
+        keep_parent(&mut p, 101, vec![0.0; half], vec![0.0; half]);
+        assert_eq!(rows(&p), [100, 101]);
+        let big = PARENT_POINTS + 1;
+        keep_parent(&mut p, 102, vec![0.0; big], vec![0.0; big]);
+        assert_eq!(rows(&p), [102]);
+    }
 
     #[test]
     fn the_window_is_1_5_each_side_ends_included() {
@@ -330,12 +369,18 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
     let first = l.raw.run_header.sample_info.first_scan_number;
     // a scan table decodes the scan just before: its metadata are taken as they are, and the trailer fields they read are all a row reads unless the
     // trailer is too long for the short way of `user_params`; the mzML lists the whole trailer
+    let known = row && l.raw.scan_parameters.width() <= ROW_TRAILER_MAX;
     let kept = l.kept.take().filter(|(j, _)| *j == k).map(|(_, x)| x);
     let (m, params) = match kept {
-        Some((m, p)) if row && l.raw.scan_parameters.width() <= ROW_TRAILER_MAX => (m, p),
+        Some((m, p)) if known => (m, p),
         Some((m, _)) => (m, l.raw.scan_params(&mut l.src, first + idx)),
         None => {
-            let p = l.raw.scan_params(&mut l.src, first + idx);
+            // the site decodes the points alone (`scan_data`): the trailer is read here, as short as after `scan`
+            let p = if known {
+                l.raw.scan_params_known(&mut l.src, first + idx)
+            } else {
+                l.raw.scan_params(&mut l.src, first + idx)
+            };
             (
                 scan_metadata_with(&l.raw, idx, p.as_ref().map(|p| p.borrowed()))?,
                 p,

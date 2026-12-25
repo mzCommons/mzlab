@@ -1,7 +1,8 @@
 // @ts-check
 // TPMINE-PRIVATE  Known background ions in the Feature table (window.PIPEBG): the column «Background», the tab in the open row and the chip «Known background ions».
 // The verdict is the `background/1` of table.background (same bytes on site, app and CLI); the page only draws it. Nothing is deleted: the chip hides the rows that are
-// likely background or whose spectrum matches, keeps the possible ones, and the count of hidden rows stays under the table. The chip is grey with its reason until the verdict is read.
+// likely background or whose spectrum matches, keeps the possible ones, and the count of hidden rows stays under the table.
+// The verdict can come after the table: a row that is open at that moment stays until it is closed. The chip is grey with its reason until the verdict is read.
 // `bg` (made by FLOW.bgTag): { state(): "busy" | "ready" | "off", why(): string, entry(id): background/1 row | null, listen(fn) }.
 (() => {
   "use strict";
@@ -37,15 +38,17 @@
   }
 
   /** the chip of the filter bar; `chips` is the set of the table (the key «kbg» says the chip is on), `show()` draws the rows again.
-   * Returns { hides(row), note(rows) } for the table, or null without `o.bg` @param {HTMLElement} box @param {any} o @param {Set<string>} chips @param {() => void} show */
-  function mount(box, o, chips, show) {
+   * Returns { hides(row), note(rows) } for the table, or null without `o.bg` @param {HTMLElement} box @param {any} o @param {Set<string>} chips @param {() => void} show @param {() => number | null} openId the row that is open */
+  function mount(box, o, chips, show, openId) {
     const bg = o.bg, bar = box.querySelector(".ft-bar"); if (!bg || !bar) return null;
     if (!document.getElementById("ft-bg-css")) { const s = document.createElement("style"); s.id = "ft-bg-css"; s.textContent = css; document.head.append(s); }
     const gt = /** @type {(k: string, p?: any) => string} */ (o.gt), b = document.createElement("button");
     b.type = "button"; b.className = "tpt-chip"; b.dataset.kbg = "1"; b.textContent = gt("bg.chip"); bar.insertAdjacentElement("afterbegin", b);
     // the switch is the one of the map options (`featF.kbg`, on unless it was turned off)
     const pref = () => (G.MAPPA && G.MAPPA.prefs && G.MAPPA.prefs.featF) || {};
+    let kept = /** @type {number | null} */ (null);      // the row that was open when the verdict came
     const ready = () => bg.state() === "ready", hidden = (/** @type {any} */ r) => HIDES.has(levelOf(bg.entry(r.id)));
+    const hides = (/** @type {any} */ r) => ready() && chips.has("kbg") && hidden(r) && !(r.id === kept && r.id === openId());
     const sync = () => {
       if (pref().kbg === false) chips.delete("kbg"); else chips.add("kbg");
       b.setAttribute("aria-pressed", String(ready() && chips.has("kbg"))); b.setAttribute("aria-disabled", String(!ready()));
@@ -54,13 +57,14 @@
     b.addEventListener("click", () => {
       if (!ready()) return;
       if (G.MAPPA) { G.MAPPA.prefs.featF = { ...pref(), kbg: !chips.has("kbg") }; G.MAPPA.prefSave(); } else if (chips.has("kbg")) chips.delete("kbg"); else chips.add("kbg");
-      sync(); show();
+      again();
     });
-    const again = () => { if (!box.isConnected) { removeEventListener("featmap:kbg", again); return; } sync(); show(); };
-    addEventListener("featmap:kbg", again); bg.listen(again); sync();
+    /** @param {any} [id] the row to keep; an event (the switch in the map options) keeps none */
+    const again = id => { kept = typeof id === "number" ? id : null; if (!box.isConnected) { removeEventListener("featmap:kbg", again); return; } sync(); show(); };
+    addEventListener("featmap:kbg", again); bg.listen(() => again(openId())); sync();
     return {
-      hides: (/** @type {any} */ r) => ready() && chips.has("kbg") && hidden(r),
-      note: (/** @type {any[]} */ rows) => (ready() ? " · " + gt(chips.has("kbg") ? "bg.note.hidden" : "bg.note.shown", { n: rows.filter(hidden).length.toLocaleString("en") }) : ""),
+      hides,
+      note: (/** @type {any[]} */ rows) => (ready() ? " · " + gt(chips.has("kbg") ? "bg.note.hidden" : "bg.note.shown", { n: rows.filter(chips.has("kbg") ? hides : hidden).length.toLocaleString("en") }) : ""),
     };
   }
 

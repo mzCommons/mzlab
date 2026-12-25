@@ -151,3 +151,11 @@ fn bad_input_names_the_key() {
         "err.spectrum.compare.input"
     );
 }
+
+#[test]
+fn a_cosine_of_no_matched_ion_is_zero_without_a_sign() {
+    let one = |bin: f64| side("s", 253.1, "35", &[(bin, 4.0)], 0.0);
+    let v = run("{}", one(100.0), one(200.0));
+    assert_eq!(f(&v, "n_matched"), 0.0);
+    assert!(f(&v, "cosine").is_sign_positive());
+}

@@ -71,16 +71,16 @@ fn two_points_a_ten_millionth_apart_leave_the_file_as_it_is() {
     }
 }
 
-/// 12 scans of 300 crowded peaks, 0.9 Da apart and about four points wide, and one lone peak twice as wide.
-fn crowded() -> Scans {
+/// 12 scans of `n` crowded peaks, 0.9 Da apart and about four points wide, and one lone peak twice as wide and `lone` times as high.
+fn crowded(n: u32, lone: f64) -> Scans {
     let mut rng = Rng(17);
     (0..12)
         .map(|_| {
             let (mut mz, mut y) = (Vec::new(), Vec::new());
             let step = 0.001;
-            let crowd = (0..300).map(|j| (200.0 + 0.9 * f64::from(j), 0.004));
-            for (at, fw) in crowd.chain([(600.0, 0.008)]) {
-                let (c, h) = (at + 0.3 * rng.next(), 1e5 * (1.0 + rng.next()));
+            let crowd = (0..n).map(|j| (200.0 + 0.9 * f64::from(j), 0.004, 1.0));
+            for (at, fw, k) in crowd.chain([(600.0, 0.008, lone)]) {
+                let (c, h) = (at + 0.3 * rng.next(), k * 1e5 * (1.0 + rng.next()));
                 for i in -14..=14 {
                     let m = c + f64::from(i) * step * (1.0 + 0.1 * rng.next() / 14.0);
                     let g = h * (-4.0 * std::f64::consts::LN_2 * ((m - c) / fw).powi(2)).exp();
@@ -99,10 +99,18 @@ fn crowded() -> Scans {
 
 #[test]
 fn a_few_lone_peaks_do_not_give_the_width_of_a_crowded_file() {
-    let e = estimate(&refs(&crowded()), 0.7);
+    let e = estimate(&refs(&crowded(300, 1.0)), 0.7);
     assert!(e.peaks > 1000, "{e:?}");
     assert!((e.params.w / 0.004 - 1.0).abs() < 0.3, "{e:?}");
-    assert!(e.params.area, "{e:?}");
+    assert!(!e.params.area, "{e:?}");
+}
+
+#[test]
+fn a_few_lone_peaks_do_not_give_the_width_of_a_sparse_file() {
+    // the lone peak of each scan passes for isolated at the fallback width; the narrower search finds seven times as many
+    let e = estimate(&refs(&crowded(6, 20.0)), 0.7);
+    assert!(e.peaks > 48, "{e:?}");
+    assert!((e.params.w / 0.004 - 1.0).abs() < 0.3, "{e:?}");
 }
 
 /// The step and the regularity as they were before a stray distance was left out.

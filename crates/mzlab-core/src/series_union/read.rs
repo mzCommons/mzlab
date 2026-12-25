@@ -70,14 +70,6 @@ pub fn signed_targets(text: &str) -> bool {
     })
 }
 
-/// The delimiter that cuts the header into most fields (`,` on a tie).
-fn delimiter(header: &str) -> char {
-    [',', ';', '\t']
-        .into_iter()
-        .max_by_key(|d| (split(header, *d).len(), *d == ','))
-        .unwrap_or(',')
-}
-
 fn polarity(t: &str) -> Option<Option<i8>> {
     match t.trim().to_lowercase().as_str() {
         "" => Some(None),
@@ -144,14 +136,13 @@ fn empty_series(name: &str, files: &[(String, usize)]) -> Vec<Series> {
 }
 
 pub fn read(name: &str, text: &str, p: &Params) -> Result<Vec<Series>> {
-    let text = text.trim_start_matches('\u{feff}');
-    let mut lines = crate::csv_safe::records(text)
+    let text = crate::csv_safe::sheet(text);
+    let mut lines = crate::csv_safe::records(&text)
         .filter(|(_, l)| !l.trim().is_empty() && !l.trim_start().starts_with('#'));
     let Some((hl, header)) = lines.next() else {
         return Err(bad(name, 1, "empty"));
     };
-    let d = delimiter(header);
-    let raw = split(header, d);
+    let raw = split(header, ',');
     let names: Vec<String> = raw.iter().map(|h| h.to_lowercase()).collect();
     // an aligned table: one series per file whose state column is there, a row belongs to it when its state is accepted
     let files = aligned_files(&raw);
@@ -170,7 +161,7 @@ pub fn read(name: &str, text: &str, p: &Params) -> Result<Vec<Series>> {
     );
     let mut out = empty_series(name, &files);
     for (line, l) in lines {
-        let cells = split(l, d);
+        let cells = split(l, ',');
         let get = |i: Option<usize>| i.and_then(|i| cells.get(i)).map_or("", |c| c.as_str());
         let mz = number(get(Some(mz_at)))
             .filter(|v| *v > 0.0)

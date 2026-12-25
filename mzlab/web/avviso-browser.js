@@ -27,6 +27,7 @@ function css() {
     + "#browser-notice .bn-x{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;cursor:pointer}"
     + "#browser-notice .bn-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}"
     + "#browser-notice ~ #cap-live{bottom:calc(var(--bn-h,0px) + 24px)}"   // the capacity line of capacita.js stays above the notice
+    + "body:has(#tour-dialog,#tour-scelta) #browser-notice{display:none}"   // a guided tour comes first: the notice covered its buttons and returns at the end
     + "#browser-notice .bn-links a{color:var(--accent);display:inline-block;min-height:24px;min-width:24px;line-height:24px}";
   document.head.appendChild(s);
 }

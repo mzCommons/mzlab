@@ -295,7 +295,7 @@ function traceMax(DC, s, x0, x1) {
   return { m, neg };
 }
 // the smoothed and the clipped copies of a trace depend on the data only: a zoom or a pan draws again with the same arrays
-const SMOOTHED = new WeakMap(), CLIPPED = new WeakMap();
+const CLIPPED = new WeakMap();
 const cachedMap = (cache, a, f) => { let r = cache.get(a); if (!r) { r = f(a); cache.set(a, r); } return r; };
 // the zero line (solid, thin; with a background it is the background itself, labelled) and the grey band of the initial zone
 function zeroMarks(g, sr, X, Y, W, H, band) {
