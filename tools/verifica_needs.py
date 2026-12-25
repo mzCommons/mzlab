@@ -110,7 +110,6 @@ NEEDS: dict[str, set[str]] = {
     "e2e_llm": {"wasm"},
     "e2e_llm_consenso": {"wasm"},
     "e2e_llm_grafici": {"wasm"},
-    "e2e_llm_lettori": {"wasm"},  # the subagents run in the llm module, which the site of the job on changed files does not have
     "e2e_load_meth": {"sito"},
     "e2e_load_method": {"dam"},
     "e2e_lr": {"sito"},

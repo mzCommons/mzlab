@@ -10,8 +10,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js, Steps  # noqa: E402
-step = steps = Steps()
+from lib import free_port, wait_for_js  # noqa: E402
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + type(e).__name__ + " " + " ".join(str(e).split())[:700]))
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 if not shutil.which("cargo"):
     print("  ", ("table", "SKIP cargo is needed to build the synthetic .mzfeat")); sys.exit(0)
