@@ -3,15 +3,6 @@
 
 use crate::attributio::readers::standards::StandardMatch;
 
-/// The five CANOPUS levels, in the order of `Canopus::classes`.
-pub const CLASS_COLUMNS: [&str; 5] = [
-    "npc_pathway",
-    "npc_superclass",
-    "npc_class",
-    "cf_superclass",
-    "cf_class",
-];
-
 /// Gates of the library sources, in the order of precedence used to break ties.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Gates {

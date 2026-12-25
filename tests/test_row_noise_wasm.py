@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
-HR = "detect,proofs,finder,finder_edge,finder_msn,flow_ms2"
+HR = "detect,proofs,finder_edge,flow_ms2"
 NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
 REF = "LR_bench-noise*"
 

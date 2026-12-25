@@ -45,8 +45,6 @@ pub const SPEC_REC_LEN_V1: usize = 32;
 pub const CHUNK_ENTRY_LEN: usize = 40;
 pub const METHOD_RAW: u8 = 0;
 pub const METHOD_ZSTD: u8 = 1;
-/// No chunk may declare more than this once decoded.
-pub const MAX_CHUNK_RAW: u32 = 64 << 20;
 /// Flash index pages: a fixed 64 KB slot holding `ENTRIES_PER_PAGE` entries of 10 bytes (m/z `u32`, spectrum `u32`, intensity `u16`).
 pub const PAGE_BYTES: usize = 65536;
 pub const ENTRIES_PER_PAGE: u32 = 6553;

@@ -66,7 +66,7 @@ html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #de
 }
 
 .hrmix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border:1px solid var(--accent);border-left-width:4px;border-radius:6px;background:var(--soft);font-size:calc(14px*var(--tz,1))}.hrmix-ic{flex:none;color:var(--accent)}.hrmix button{min-height:24px}@media (pointer:coarse){.hrmix button{min-height:40px}}
-#fl-note{margin:6px 8px;transition:opacity .5s}@media (prefers-reduced-motion:reduce){#fl-note{transition:none}}#sb-pane.dz-over{outline:2px dashed var(--accent);outline-offset:-3px}
+#fl-note{margin:6px 8px;transition:opacity .5s}@media (prefers-reduced-motion:reduce){#fl-note{transition:none}}
 .lst-onelist .lst-src-col{display:none}
 #tour-later{position:fixed;z-index:7000;max-width:240px;padding:8px 12px;border-radius:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:calc(13px*var(--tz,1));line-height:1.4;opacity:0;transition:opacity .3s ease}
 #tour-later.on{opacity:1}
