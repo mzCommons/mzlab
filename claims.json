@@ -96,6 +96,7 @@
   },
   "IDX-READY-BEFORE-HASH": {
     "branch": "claude/hash-read-ahead",
+    "checkout": "a8c0e1ba3252457c9faef84c0fe07d6c",
     "created": 1798166889,
     "expires": 1798181289,
     "lease": 14400,
