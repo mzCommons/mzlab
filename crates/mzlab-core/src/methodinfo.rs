@@ -394,6 +394,8 @@ mod older;
 mod filerec;
 #[path = "methodinfo/lc.rs"]
 mod lc;
+#[path = "methodinfo/shimadzu_driver.rs"]
+mod shimadzu_driver;
 use filerec::file_info;
 use lc::lc;
 

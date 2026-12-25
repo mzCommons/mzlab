@@ -5,7 +5,8 @@ use super::lcdoc::*;
 use super::lcmethod::{LcMethod, Rc};
 use crate::method::{num, obj, text, V};
 
-/// The gradient of the binary pump: a table of time, A, B, flow rows, or a timetable of functions (`Change Solvent Composition`, `Change Flow`).
+/// The gradient of the pump: a table of time, A, B, flow rows, or a timetable of functions (`Change Solvent Composition`, `Change Flow`). A timetable lists only
+/// the changes: the run starts at the composition and the flow of the pump, which are the point at 0 min when the first row comes later.
 fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
     let rows: Vec<&Rc> =
         m.rc.iter()
@@ -45,6 +46,11 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
             _ => points.push((t, b, flow)),
         }
     }
+    if points.first().is_some_and(|p| p.0 > 0.0) {
+        if let Some(b) = initial_b(m, pump) {
+            points.insert(0, (0.0, Some(b), pump_flow(m, pump)));
+        }
+    }
     points
         .into_iter()
         .filter_map(|(t, b, f)| {
@@ -57,20 +63,92 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
         .collect()
 }
 
+fn pump_flow(m: &LcMethod, pump: &str) -> Option<f64> {
+    m.rc_param(pump, "Flow")?.value.as_deref().and_then(whole)
+}
+
+/// The rows of the `Solvent Composition` table of a pump, one per channel: each cell by its column name.
+fn channels<'a>(m: &'a LcMethod, pump: &str) -> Vec<Vec<(&'a str, &'a str)>> {
+    let mut out: Vec<(usize, Vec<(&str, &str)>)> = Vec::new();
+    for r in &m.rc {
+        if r.kind != pump || r.table.as_deref() != Some("Solvent Composition") {
+            continue;
+        }
+        let (Some(row), Some(v)) = (r.row, r.value.as_deref()) else {
+            continue;
+        };
+        match out.iter_mut().find(|(k, _)| *k == row) {
+            Some((_, cells)) => cells.push((&r.name, v)),
+            None => out.push((row, vec![(&r.name, v)])),
+        }
+    }
+    out.into_iter().map(|(_, cells)| cells).collect()
+}
+
+fn cell<'a>(row: &[(&'a str, &'a str)], name: &str) -> Option<&'a str> {
+    row.iter().find(|(n, _)| *n == name).map(|(_, v)| *v)
+}
+
 /// The percentage of channel B before the first timetable row (the `Solvent Composition` table).
 fn initial_b(m: &LcMethod, pump: &str) -> Option<f64> {
-    let rows: Vec<&Rc> =
-        m.rc.iter()
-            .filter(|r| r.kind == pump && r.table.as_deref() == Some("Solvent Composition"))
-            .collect();
-    let row = rows
-        .iter()
-        .find(|r| r.name == "Channel" && r.value.as_deref() == Some("B"))?
-        .row?;
-    rows.iter()
-        .find(|r| r.row == Some(row) && r.name == "Percent")
-        .and_then(|r| r.value.as_deref())
-        .and_then(whole)
+    let rows = channels(m, pump);
+    let b = rows.iter().find(|r| cell(r, "Channel") == Some("B"))?;
+    cell(b, "Percent").and_then(whole)
+}
+
+/// What a solvent of the library of the pump is called: `100.0 % Water V.03` is `Water` (the version of its entry and the share of a pure solvent say nothing).
+fn solvent_name(s: &str) -> &str {
+    let s = s.strip_prefix("100.0 % ").unwrap_or(s);
+    let version = |v: &str| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit());
+    match s.rsplit_once(" V.") {
+        Some((name, v)) if version(v) => name,
+        _ => s,
+    }
+}
+
+/// The eluent of each channel in use: the solvent of the bottle selected and the name the user gave it (`Water, 0.1% formic acid`).
+fn solvents(m: &LcMethod, pump: &str) -> Vec<V> {
+    let named = |row: &Vec<(&str, &str)>| {
+        if cell(row, "Used") == Some("No") {
+            return None;
+        }
+        let (kind, own) = match cell(row, "Selected") {
+            Some("Ch. 2") => (["Solvent 2", "Ch2 Solv."], "Name 2"),
+            _ => (["Solvent 1", "Ch. 1 Solv."], "Name 1"),
+        };
+        let kind = kind.iter().find_map(|k| cell(row, k)).map(solvent_name);
+        let own = cell(row, own).filter(|o| kind.is_none_or(|k| !k.eq_ignore_ascii_case(o)));
+        let name: Vec<&str> = kind.into_iter().chain(own).collect();
+        (!name.is_empty()).then_some(())?;
+        obj(vec![
+            ("channel", cell(row, "Channel").and_then(text)),
+            ("name", text(&name.join(", "))),
+        ])
+    };
+    channels(m, pump).iter().filter_map(named).collect()
+}
+
+/// `lc` with where the method says each part it has.
+fn with_sources(lc: Option<V>, pump: &str, oven: Option<&Rc>) -> Option<V> {
+    let Some(V::Obj(mut f)) = lc else { return None };
+    let has = |k: &str| f.iter().any(|(n, _)| *n == k);
+    let read = |k: &str, what: String| {
+        let at = text(&format!("{RC_ORIGIN} / {what}"));
+        obj(vec![("kind", text("read")), ("at", at)]).filter(|_| has(k))
+    };
+    let of = |k: &str, what: &str| read(k, format!("{pump}/{what}"));
+    let sources = obj(vec![
+        (
+            "gradient",
+            of("gradient", "Timetable and Solvent Composition"),
+        ),
+        ("solvents", of("solvents", "Solvent Composition")),
+        ("flow", of("flow_mL_min", "Flow")),
+        ("run_time", of("duration_min", "Stoptime")),
+        ("oven", oven.and_then(|r| read("oven_C", rc_name(r)))),
+    ]);
+    f.extend(sources.map(|s| ("sources", s)));
+    Some(V::Obj(f))
 }
 
 /// The pump that drives the run: the one with a timetable, else the one with a flow, else the first (`Binary Pump`, `Quat. Pump`, `Iso. Pump`…).
@@ -99,25 +177,20 @@ fn main_pump(m: &LcMethod) -> Option<&str> {
 
 pub(super) fn lc(m: &LcMethod) -> Option<V> {
     let pump = main_pump(m).unwrap_or("Binary Pump");
-    let value = |kind: &str, name: &str| m.rc_param(kind, name);
-    let oven =
-        m.rc.iter()
-            .find(|r| {
-                r.kind == "Column Comp."
-                    && (r.name == "Temperature" || r.name == "Right temperature")
-                    && r.value.as_deref().and_then(whole).is_some()
-            })
-            .and_then(|r| r.value.as_deref())
-            .and_then(whole);
-    let pressure = value(pump, "High Pressure Limit");
-    obj(vec![
+    let oven = m.rc.iter().find(|r| {
+        r.kind == "Column Comp."
+            && (r.name == "Temperature" || r.name == "Right temperature")
+            && r.value.as_deref().and_then(whole).is_some()
+    });
+    let pressure = m.rc_param(pump, "High Pressure Limit");
+    let lc = obj(vec![
         ("gradient", Some(V::Arr(gradient(m, pump)))),
-        (
-            "flow_mL_min",
-            num(value(pump, "Flow").and_then(|r| r.value.as_deref().and_then(whole))),
-        ),
+        ("flow_mL_min", num(pump_flow(m, pump))),
         ("B_start_pct", num(initial_b(m, pump))),
-        ("oven_C", num(oven)),
+        (
+            "oven_C",
+            num(oven.and_then(|r| r.value.as_deref()).and_then(whole)),
+        ),
         (
             "duration_min",
             num(m
@@ -136,7 +209,9 @@ pub(super) fn lc(m: &LcMethod) -> Option<V> {
                 ])
             }),
         ),
-    ])
+        ("solvents", Some(V::Arr(solvents(m, pump)))),
+    ]);
+    with_sources(lc, pump, oven)
 }
 
 pub(super) fn sampler(m: &LcMethod) -> Option<V> {

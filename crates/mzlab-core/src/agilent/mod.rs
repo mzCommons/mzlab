@@ -16,6 +16,7 @@ mod lcmethod;
 mod lcmodules;
 pub mod lcms;
 mod lcmsd;
+mod lcplain;
 mod lcprofile;
 pub mod meta;
 pub mod method;

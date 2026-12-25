@@ -168,9 +168,9 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
     write_eluents_and_sources(o, lc);
 }
 
-/// `"eluents":[…],"sources":{…}` of the LC view: the eluents exist only when the file names them (Thermo script); nothing is ever filled in.
+/// `"eluents":[…],"sources":{…}` of the LC view: the eluents exist only when the file names them (Thermo script, Agilent pump); nothing is ever filled in.
 fn write_eluents_and_sources(o: &mut Out, lc: &Value) {
-    // the eluents exist only when the file names them (Thermo script); nothing is ever filled in
+    // the eluents exist only when the file names them (Thermo script, Agilent pump); nothing is ever filled in
     o.raw(",\"eluents\":[");
     for (i, s) in lc
         .get("solvents")
@@ -292,7 +292,7 @@ pub fn write_dad(o: &mut Out, doc: Option<&Value>) {
         .map(Value::arr)
         .unwrap_or_default()
         .iter()
-        .find(|d| d.get("type").and_then(Value::str) == Some("PDA"));
+        .find(|d| matches!(d.get("type").and_then(Value::str), Some("PDA" | "DAD")));
     if let Some(d) = det {
         rows_of_detector(d, &mut rows, head.iter().any(|h| h.0 == "wl_min"));
     }
