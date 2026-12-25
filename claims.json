@@ -99,6 +99,7 @@
   },
   "LIB-DIMSPEC-PACK": {
     "branch": "claude/dimspec-pack",
+    "checkout": "056964bb5e3b4ec98a44b895432ffef2",
     "created": 1798158861,
     "expires": 1798187661,
     "lease": 28800,
