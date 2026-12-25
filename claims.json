@@ -76,30 +76,6 @@
     ],
     "seen": 1798221162
   },
-  "MANINT-AUTO-SAME-SPLIT": {
-    "branch": "claude/manint-auto-same-split",
-    "checkout": "64789338338b4fa4893d33d594fd5902",
-    "created": 1798221094,
-    "expires": 1798228294,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/manint_auto.rs",
-      "crates/mzlab-core/src/manint_auto_tests.rs",
-      "crates/mzlab-core/src/peakq_lrauto.rs",
-      "crates/mzlab-core/src/peakq_lrauto_cut.rs",
-      "crates/mzlab-core/src/samevalley.rs",
-      "crates/mzlab-feat/src/transitions/agree.rs",
-      "docs/agenti/transitions.md",
-      "docs/schemi/peak-table-auto-1.json",
-      "docs/schemi/peak-windows-1.json",
-      "mzlab/web/integra-tutti.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js"
-    ],
-    "seen": 1798221094
-  },
   "PUBLISH-AUTO": {
     "branch": "claude/publish-auto",
     "checkout": "4965f31fc434419592e633015a244a87",
