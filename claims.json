@@ -431,6 +431,26 @@
     ],
     "seen": 1798242515
   },
+  "FIRST-VISIT-RELOAD": {
+    "branch": "claude/project-thread-uco0p6",
+    "created": 1798242812,
+    "expires": 1798271612,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-speed-site.md",
+      "docs/agenti/service-worker.md",
+      "mzlab/web/sw-packs.js",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_site_packs.py",
+      "tests_e2e/misura_h2.py",
+      "tools/build_site.py",
+      "tools/site_packs.py",
+      "tools/tipi/manuale-worker.d.ts"
+    ],
+    "seen": 1798242812
+  },
   "FLOW-PAGE-HUNT-DEC25": {
     "branch": "claude/project-thread-hkegtg",
     "checkout": "393c9fbc43c048648b741a59f9298646",
