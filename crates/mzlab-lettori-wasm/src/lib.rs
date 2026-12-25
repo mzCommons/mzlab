@@ -14,11 +14,11 @@ pub use open_part::{native_samples, open_part, sample_ranges};
 mod wiff_method;
 #[cfg(feature = "sciex")]
 pub use wiff_method::{wiff_metodo, wiff_needs2, wiff_whole};
-#[cfg(feature = "wiffwrite")]
+#[cfg(feature = "sciex")]
 mod jsmember;
 #[cfg(feature = "valida")]
 mod validate;
-#[cfg(feature = "wiffwrite")]
+#[cfg(feature = "sciex")]
 mod wiffwrite;
 #[cfg(all(feature = "aperti", not(feature = "zstd")))]
 mod zstd_call;

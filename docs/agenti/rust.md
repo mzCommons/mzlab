@@ -18,7 +18,7 @@ Module-level detail lives in the code (module headers) and in the area files lis
 - `mzlab-wasm`: wasm-bindgen bridge of `mzlab-core` (`Engine`, one slot per opened file); runs ONLY in a Web Worker (`rust-worker.js`).
 - `mzlab-lettori` + `mzlab-lettori-wasm`: vendor-format readers, one `.wasm` per family (`aperti`, `thermo`, `agilent`, `sciex`, `waters`, `shimadzu`, `bruker`, `valida`), loaded on demand; never in the engine `.wasm` (`tests/test_lettori_wasm.py`). See `readers-module.md`.
 - `mzlab-lib` + `mzlab-lib-wasm`: spectral libraries (MSP/MGF/MassBank/JSON parsers, `.mzlib`, Flash indexes, scores); used only by `libreria-worker.js` (`libraries.md`).
-- `mzlab-feat` + `mzlab-feat-wasm`, `-table-wasm`, `-import-wasm`, `mzlab-attributio-wasm`, `mzlab-finder-lr-wasm`: feature detection, tables, mzFinder and Attributio (`mzfeat.md`, `attributio*.md`, `wasm-caps.md`).
+- `mzlab-feat` + `mzlab-feat-wasm`, `-table-wasm`, `mzlab-attributio-wasm`, `mzlab-finder-lr-wasm`: feature detection, tables, mzFinder and Attributio (`mzfeat.md`, `attributio*.md`, `wasm-caps.md`).
 - Other `.wasm` bridges, one per lazily loaded module (`crates/mzlab-*-wasm`: `flowcal`, `mol`, `msngrafo`, `normative`, `pack`, `raw`, `rotte`, `ticfondo`), each with its purpose in its `lib.rs` header; `mzlab-ops`: the native orchestration of the engines shared by browser bridge, CLI and app.
 - `mzlab-msngrafo-wasm`: the MSn fragmentation graph, its structure rules and its figure, one `.wasm` loaded on first use (`msn-graph.md`).
 - `mzlab-chem` + `mzlab-chem-wasm`: 3D geometry from SMILES and reactivity (`reatt/1`), administrator mode only.

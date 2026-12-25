@@ -1,8 +1,0 @@
-uscita = "wasm-feat/querychk"
-pacchetto = "mzlab-querychk-wasm"
-chiavi = { querychk = 18 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 421888
-misura = 398000
-nota = "the checks of a library query (`interp::querychk_route::route`, querychecks/1: purity of the precursor isolation, isotope score per formula), for the library panel and `mzlab-cli ms2 checks`; lazy, loaded by rust-querychk.js at the first check; a module of its own because it is rare and must not weigh on the engine (at its cap); PROVISIONAL cap: no wasm-opt in the cloud container, 530,599 B raw (cdylib build), cap = 0.75 x raw x 1.05 rounded up to 4 KiB; replace both numbers with the CI size step line"

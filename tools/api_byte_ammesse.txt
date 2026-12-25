@@ -22,7 +22,7 @@ mzlab-wasm/zip.rs::unzip
 # qc.mass_accuracy: the corrected feature table is the input table with one column rewritten, so it is no larger than the file the page already holds (flow-web-qc.js keeps it in OPFS at once)
 mzlab-feat-wasm/run_massacc.rs::table
 # normative import: the private .mzsus of ONE list the user imported (a few hundred entries, smaller than the CSV the page already holds); the worker writes it to OPFS at once
-mzlab-normative-wasm/lib.rs::import_official
+mzlab-attributio-wasm/normative.rs::import_official
 # table of a table.filter view: no larger than the table the page already holds; the worker hands it straight to flow_group or flow_drift (F.liveJobs.tableOf)
 mzlab-feat-table-wasm/lib.rs::flow_table_of_view
 # mol draw PNG: one picture (stored zlib blocks, 3 bytes per pixel: some hundred KB for a molecule, 50 MB at the 4096 px limit), handed once to the page for a Blob; same bytes as the CLI
@@ -49,7 +49,7 @@ mzlab-wasm/natives_xic.rs::scan
 mzlab-lettori-wasm/early_tic.rs::early_first
 mzlab-lettori-wasm/early_tic.rs::early_warm_scan
 # the .xlsx workbook of one isotope comparison is a few KB, built in one pass and downloaded at once
-mzlab-isofit-wasm/lib.rs::iso_fit_bytes
+mzlab-spectrum-wasm/lib.rs::iso_fit_bytes
 # the zstd decoder module returns the unpacked array of one mzML spectrum (bounded by the cap given), once per array
 mzlab-lettori-wasm/zstd_decoder.rs::zstd_decode
 # the optical matrix of one run (a few hundred KB at most), read once per UV analysis and handed to the lazy `dad` module
@@ -59,7 +59,7 @@ mzlab-feat-wasm/run_package.rs::flow_package
 # the same package, built from the run folder in OPFS (Save result): the same single download
 mzlab-feat-wasm/run_package.rs::flow_package_save
 # a table of another program as a run folder (one series' table, no raw data): `flow_package_save` takes it whole, so the page hands it from one module to the other
-mzlab-feat-import-wasm/lib.rs::flow_import
+mzlab-feat-table-wasm/import.rs::flow_import
 # first window on an mzML: ONE scan (at most 250,000 points, 4 MB; usually some KB), handed by the worker to the page as it is
 mzlab-wasm/first_mzml.rs::scan
 mzlab-wasm/first_mzml.rs::child

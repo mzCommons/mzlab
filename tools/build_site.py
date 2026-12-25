@@ -230,7 +230,12 @@ def write_manifest(out: Path, version: str) -> None:
 # The page reads the texts from the bundles of `bundle_lang`; their sources stay in the site and out of the offline copy
 LANG_SOURCES = ("static/lang/en/", "static/lang/contesto/")
 # The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start
-ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/")
+ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/", "static/normative/")
+
+
+def drop_unserved(out: Path) -> None:
+    """The regulatory lists as one file: `mzlab-cli db normative pack` writes it beside its compressed pieces and their catalogue, and the page and the app read only those."""
+    (out / "static" / "normative" / "normative.mzsus").unlink(missing_ok=True)
 
 
 def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
@@ -335,6 +340,7 @@ def main() -> None:
     out = a.out
     if a.build_json:
         ver = json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["version"]
+        drop_unserved(out)
         write_build_json(out, ver)
         seal_sw(out, a.packs, a.old_modules)
         # LAST: the manifest hashes build.json and the .wasm files that were not there when the first one was written

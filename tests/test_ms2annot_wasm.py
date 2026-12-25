@@ -1,4 +1,4 @@
-"""The formulas of MS2 peaks in the site: the lazy .wasm `ms2annot` (crates/mzlab-ms2annot-wasm, `ms2_annotate`, the call rust-ms2annot.js makes for
+"""The formulas of MS2 peaks in the site: the lazy .wasm `ms2annot` (crates/mzlab-spectrum-wasm, `ms2_annotate`, the call rust-ms2annot.js makes for
 `api/ms2annot`) answers tests/dati/ms2_annot.json byte for byte, the file that the app and the core are held to (crates/mzlab-desktop/tests/parity_ms2annot.rs)
 and that `mzlab-cli ms2 annotate --request` reproduces. The wasm leg must fail, not skip, in CI when its tools are missing (the canary below)."""
 import json
@@ -16,7 +16,7 @@ FIXTURE = ROOT / "tests" / "dati" / "ms2_annot.json"
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("ms2annot")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-ms2annot-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-spectrum-wasm")))
     return d / "pkg"
 
 

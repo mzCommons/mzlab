@@ -1,8 +1,0 @@
-uscita = "wasm-feat/zip"
-pacchetto = "mzlab-zip-wasm"
-chiavi = { zip = 12 }
-wasm_opt = "@motore"
-parte = "b"
-tetto = 98304
-misura = 90828
-nota = "file unzip (the mass-spectrometry files of a .zip through OPFS callbacks, `zipread`: central directory, plan, inflate with CRC and size checks); lazy, loaded by rust-zip.js when a .zip is dropped; a module of its own because inside `pack` it grew that module 136,627 -> 184,818 B (+35 %, over the 10 % rule); NEW module: 90,828 B after wasm-opt (local build with binaryen from npm, same flags as tools/wasm_opt.sh; the CI size step line decides), cap 98,304 = measurement x 1.05 rounded up to 4 KiB"
