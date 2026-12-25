@@ -12,7 +12,8 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::ole::Ole;
 
-/// Half of the isolation window (m/z) of a TOF MS/MS scan whose method gives no window (targeted, DDA, IDA): the 0.5 ProteoWizard writes for it.
+/// Half of the isolation window (m/z) of a TOF MS/MS scan whose method gives no window (targeted, DDA, IDA) and leaves Q1 at unit resolution: the 0.5
+/// ProteoWizard writes for it. The other resolutions are in `experiments::half_width`.
 pub(super) const HALF_WIDTH: f64 = 0.5;
 
 /// What turns the ticks of a block into m/z: $m/z = ((\text{tick} \cdot dt - t_0) \cdot a)^2$, with `step` ticks per bin.

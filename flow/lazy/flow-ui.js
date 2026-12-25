@@ -160,6 +160,8 @@
     if (p.key === "error.memoryBudget" && I) return I.err({ error_key: p.key, params: q }).message;
     // the other errors of the engine have their text in the page's catalogue, as the CLI says them
     if (!M[p.key] && I && /^err(or)?\./.test(p.key)) return I.err({ error_key: p.key, params: q, error: p.key }).message;
+    // so have the warnings of the steps
+    if (!M[p.key] && I && /^warn\./.test(p.key)) return I.t(p.key, q);
     return M[p.key] || p.key || p.message;
   };
 
@@ -202,4 +204,20 @@
     if (!r.ok) throw new Error(t);
     return t;
   };
+
+  /** an SVG element, with a hover text when `title` is given @param {string} tag @param {Record<string, any>} attrs @param {string} [title] */
+  F.svgEl = (tag, attrs, title = "") => {
+    const NS = "http://www.w3.org/2000/svg", e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; e.append(t); }
+    return e;
+  };
+  /** about `n` round values from `a` to `b`, for the marks of an axis @param {number} a @param {number} b @param {number} n */
+  F.ticks = (a, b, n) => {
+    const raw = (b - a) / Math.max(1, n), mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag, out = [];
+    for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(Math.round(v / step) * step);
+    return out;
+  };
+  /** the SHA-256 of some bytes, in hexadecimal @param {Uint8Array} b */
+  F.sha256 = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
 })();

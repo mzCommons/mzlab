@@ -28,7 +28,7 @@ fn partial_of(stdout: &[u8]) -> Option<(f64, f64, String)> {
     Some((n("declared"), n("read"), p.get("cause")?.str()?.to_string()))
 }
 
-/// Lost detectors come back from the sidecar, alone and beside damaged headers.
+/// Lost detectors and damaged chromatograms come back from the sidecar, alone and beside other losses.
 #[test]
 fn lost_detectors_come_back_from_the_cache_sidecar() {
     use crate::partial_read::{from_text, to_text, Partial};
@@ -37,6 +37,9 @@ fn lost_detectors_come_back_from_the_cache_sidecar() {
         Losses::complete(400).with_detectors(2),
         Losses::complete(400).with_headers(7).with_detectors(1),
         Losses::of(400, 390, "warn.file.truncated").with_detectors(1),
+        Losses::complete(400).with_traces(3),
+        Losses::complete(400).with_cut_end(true),
+        Losses::of(400, 399, "warn.agilent.damaged").with_traces(1),
     ] {
         let p = Partial {
             declared: lost.declared,
@@ -331,4 +334,54 @@ fn a_damaged_archive_comes_back_from_the_cache_sidecar() {
     };
     let back = from_text(&to_text(Some(&p))).unwrap().partial.unwrap();
     assert_eq!(back.losses, lost);
+}
+
+/// A `raw` command on a cut file answers with exit 0 and says the loss in `warnings` and on stderr: from the scans, from a new index and from a reused one.
+#[test]
+fn the_raw_commands_say_that_a_file_is_cut() {
+    let (dir, cut, full) = files("cli-partial-raw");
+    let cache = p(&dir.join("cache")).to_string();
+    let commands: [&[&str]; 7] = [
+        &["xic", "FILE", "--mz", "110", "--rt", "0.1,0.2"],
+        &["ms2", "list", "FILE"],
+        &["scan", "FILE", "--rt", "0.1,0.2"],
+        &["isotopes", "FILE", "--mz", "110", "--rt", "0.1,0.2"],
+        &["companions", "FILE", "--mz", "110", "--rt", "0.1,0.2"],
+        &["where", "FILE", "--mz", "110"],
+        &["mdf", "FILE", "--md", "0-0.9"],
+    ];
+    for c in commands {
+        for cached in [false, true, true] {
+            let ask = |file: &str| {
+                let mut a = vec!["raw"];
+                a.extend(c.iter().map(|&w| if w == "FILE" { file } else { w }));
+                if cached {
+                    a.extend(["--cache", &cache]);
+                }
+                let o = run(&a);
+                assert_eq!(o.code, 0, "{c:?} cached {cached}: {}", o.stderr);
+                let doc = parse(&o.stdout).unwrap();
+                let keys: Vec<String> = doc
+                    .get("warnings")
+                    .unwrap()
+                    .arr()
+                    .iter()
+                    .filter_map(|w| Some(w.get("key")?.str()?.to_string()))
+                    .collect();
+                (keys, o.stderr)
+            };
+            let (keys, err) = ask(&cut);
+            let said = keys.iter().filter(|k| *k == "warn.file.truncated").count();
+            assert_eq!(said, 1, "{c:?} cached {cached}: {keys:?}");
+            assert_eq!(
+                err.matches("cut.mzXML: ").count(),
+                1,
+                "{c:?} cached {cached}: {err}"
+            );
+            let (keys, err) = ask(&full);
+            assert!(!keys.iter().any(|k| k == "warn.file.truncated"), "{keys:?}");
+            assert!(!err.contains("warning"), "{c:?}: {err}");
+        }
+    }
+    std::fs::remove_dir_all(&dir).ok();
 }

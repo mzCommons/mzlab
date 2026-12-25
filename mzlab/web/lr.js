@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.3.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -75,7 +75,11 @@ function told(/** @type {(key: string, params?: any) => void} */ notify, /** @ty
 }
 /** Why the conversion of a vendor file lost something (`losses.cause` of its read report): the index of the converted mzML, which is whole, cannot say it. */
 function convertedCause(/** @type {string} */ name) {
-  try { return JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses?.cause || ""; } catch (_) { return ""; }
+  try {
+    const l = JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses;
+    // only chromatograms were damaged (`Losses::shown_cause`): the row counts them, not scans
+    return l?.traces && l.read === l.declared && l.cause === "warn.file.damaged" ? "warn.file.damagedTrace" : l?.cause || "";
+  } catch (_) { return ""; }
 }
 /** The causes that count although every scan was read: an archive with a member missing or damaged. */
 const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing"]);
@@ -97,6 +101,7 @@ const NOTE_KEYS = {
   "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",
+  "warn.profile.noRoom": "conv.row.profileNoRoom",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */

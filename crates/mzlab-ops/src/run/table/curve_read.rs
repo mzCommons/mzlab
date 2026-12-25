@@ -20,7 +20,8 @@ pub(super) struct Csv {
 
 impl Csv {
     pub(super) fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
-        let text = String::from_utf8_lossy(bytes);
+        let text = mzlab_core::csv_safe::decoded(bytes);
+        let text = mzlab_core::csv_safe::table_rows(&text);
         let mut lines = text.split_inclusive('\n').enumerate();
         let (_, head) = lines
             .by_ref()
@@ -136,7 +137,7 @@ pub(super) type Skipped = (String, String, usize, &'static str);
 fn grouped<'a>(
     csv: &'a Csv,
     origin: Option<usize>,
-    names: &[Option<usize>; 4],
+    names: &[Option<usize>; 5],
     unused: impl Fn(&[String]) -> Option<&'static str>,
 ) -> Vec<&'a str> {
     (csv.rows.iter().map(|(_, f)| f))
@@ -146,15 +147,31 @@ fn grouped<'a>(
 }
 
 /// The flag of a row: its `peak` cell, or `no_peak` in a table of integrations (no such column) for a window the engine carried to a sample that has no
-/// peak there (`origin`): the area of the noise in it is not a response.
-fn flag_of(f: &[String], peak: Option<usize>, origin: Option<usize>) -> Option<&str> {
-    match peak {
-        Some(_) => Some(cell(f, peak)),
-        None => Some(cell(f, origin)).filter(|o| *o == "no_peak"),
+/// peak there (`origin`): the area of the noise in it is not a response. A table with neither (`quant.targets`) says it in `state`.
+fn flag_of(f: &[String], [peak, origin, state]: [Option<usize>; 3]) -> Option<&str> {
+    match (peak, origin) {
+        (Some(_), _) => Some(cell(f, peak)),
+        (None, Some(_)) => Some(cell(f, origin)).filter(|o| *o == "no_peak"),
+        _ => Some(cell(f, state)).filter(|s| !matches!(*s, "" | "detected")),
     }
 }
 
-/// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations); rows without a sample and the
+/// The column `a`, else `b` (its name in the table of `quant.targets`).
+fn either(csv: &Csv, a: &str, b: &str) -> Option<usize> {
+    csv.col(a).or_else(|| csv.col(b))
+}
+
+/// The value state of a flag; the words of a `state` column are states already.
+pub(super) fn state_of(flag: &str) -> &str {
+    if mzlab_core::value_word::STATES.contains(&flag) {
+        flag
+    } else {
+        flag_state(flag)
+    }
+}
+
+/// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations), else `id` (`quant.targets`, where
+/// the sample is `file` and the S/N `sn`); rows without a sample and the
 /// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
 /// Several integrated peaks of one analyte in one sample are one `Resp` without a signal (`several`).
 /// `auto_area`: the signal is the `auto_area` column of `peak table --columns auto` (a row the engine made itself, `origin` auto or unmatched, keeps its `area`).
@@ -166,16 +183,16 @@ pub(super) fn parse_responses(
     let bad = |d: String| Error::new("err.flow.curve.responses").with("detail", d);
     let csv = Csv::read(bytes, bad)?;
     let need = |n: &str| csv.col(n).ok_or_else(|| bad(format!("no column {n}")));
-    let sample = need("sample")?;
+    let sample = either(&csv, "sample", "file").ok_or_else(|| bad("no column sample".into()))?;
     let own = need(if by_height { "height" } else { "area" })?;
     let origin = csv.col("origin");
     let signal = if auto_area { need("auto_area")? } else { own };
-    let names = ["analyte", "label", "name", "channel"].map(|n| csv.col(n));
+    let names = ["analyte", "label", "name", "channel", "id"].map(|n| csv.col(n));
     if names.iter().all(Option::is_none) {
-        return Err(bad("no column analyte, name or channel".into()));
+        return Err(bad("no column analyte, name, channel or id".into()));
     }
     let bounds = [csv.col("start_min"), csv.col("end_min")];
-    let (snr, peak) = (csv.col("snr"), csv.col("peak"));
+    let flags = [csv.col("peak"), origin, csv.col("state")];
     let mut out: Vec<Resp> = Vec::new();
     let mut skipped: Vec<Skipped> = Vec::new();
     let unused = |f: &[String]| {
@@ -212,14 +229,14 @@ pub(super) fn parse_responses(
                 .with("analyte", analyte)
                 .with("sample", s));
         }
-        let status = flag_of(f, peak, origin);
-        let is_peak = status.is_none_or(|s| states::has(accepted, flag_state(s)));
+        let status = flag_of(f, flags);
+        let is_peak = status.is_none_or(|s| states::has(accepted, state_of(s)));
         let engine_row = auto_area && matches!(cell(f, origin), "auto" | "unmatched");
         let value = csv
             .num(cell(f, Some(if engine_row { own } else { signal })))
             .map_err(|_| row_err("responses", *n, "signal"))?;
         let sn = csv
-            .num(cell(f, snr))
+            .num(cell(f, either(&csv, "snr", "sn")))
             .map_err(|_| row_err("responses", *n, "snr"))?;
         out.push(Resp {
             ratio: super::curve::ratio::Ratio::read(&csv, f),
@@ -265,7 +282,7 @@ fn role_of(s: &str) -> Option<&'static str> {
 /// The standards: the CSV, or a `samples/1` document (the sample table of the Data view) written as that CSV for the samples of the responses,
 /// in their order (`mzlab_core::samples::standards`).
 pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<(Vec<Std>, Vec<String>)> {
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
     let text = text.trim_start_matches('\u{feff}');
     if !text.trim_start().starts_with('{') {
         return Ok((parse_standards(bytes)?, Vec::new()));

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mzpeak-write/1",
+  "title": "mzpeak-write/1: the result of `mzlab-cli file mzpeak`",
+  "description": "One item for each archive. With `dry_run` an item has no hash and no counts (nothing was written). Code: crates/mzlab-cli/src/mzpeak_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "dry_run",
+    "version",
+    "out",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mzpeak-write/1"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version of the mzPeak draft the archives follow."
+    },
+    "out": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "output"
+            ]
+          },
+          {
+            "required": [
+              "error",
+              "cause"
+            ]
+          }
+        ],
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Size of the archive."
+          },
+          "spectra": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Mass spectra."
+          },
+          "wavelength_spectra": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "UV spectra (DAD, PDA)."
+          },
+          "chromatograms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Traces."
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Points of all spectra and traces."
+          },
+          "error": {
+            "type": "string",
+            "description": "The key of the error."
+          },
+          "cause": {
+            "type": "string",
+            "description": "The key with its parameters."
+          }
+        }
+      }
+    }
+  }
+}

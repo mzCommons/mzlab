@@ -115,18 +115,22 @@ pub(crate) fn fields(p: &Partial) -> String {
     )
 }
 
-/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again.
+/// Sets exit 3 on a successful answer of a command of `PARTIAL` that read a sample in part, and says what a cached index would not print again. The
+/// `raw` commands say it too and keep exit 0: their answer carries the loss as a warning.
 /// The records of the thread are always cleared.
 pub(crate) fn finish(command: &str, o: &mut crate::Outcome) {
     let seen = since(0);
     SEEN.with(|s| s.borrow_mut().clear());
-    if seen.is_empty() || o.code != 0 || !PARTIAL.contains(&command) {
+    let exits = o.code == 0 && PARTIAL.contains(&command);
+    if !exits && !command.starts_with("raw ") {
         return;
     }
     for p in seen.iter().filter(|p| !p.printed) {
         o.stderr += &format!("warning: {}\n", p.message);
     }
-    o.code = 3;
+    if exits && !seen.is_empty() {
+        o.code = 3;
+    }
 }
 
 /// What the record beside a cache entry says: the read was whole (`partial` is `None`) or partial.
@@ -172,20 +176,18 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
         }
     }
     let [traces, headers, detectors, members] = more;
+    let mut losses = Losses::of(declared, read, static_cause(&cause));
+    if traces > 0 {
+        // every spectrum may be read: the damage is of the chromatograms alone
+        (losses.traces, losses.cause) = (traces, static_cause(&cause));
+    }
     Some(Known {
         partial: Some(Partial {
             declared,
             read,
-            losses: with_heads(
-                Losses {
-                    traces,
-                    ..Losses::of(declared, read, static_cause(&cause))
-                },
-                headers,
-                &cause,
-            )
-            .with_detectors(detectors)
-            .with_members(members, static_cause(&cause)),
+            losses: with_heads(losses, headers, &cause)
+                .with_detectors(detectors)
+                .with_members(members, static_cause(&cause)),
             cause,
             message: String::new(),
             printed: false,

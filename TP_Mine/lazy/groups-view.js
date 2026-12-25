@@ -59,7 +59,7 @@
 .gv td.n,.gv th.n{text-align:right;font-variant-numeric:tabular-nums}.gv tr.sel td,.gv tr.sel th{background:var(--sel)}.gv th[scope=row]{font-weight:600}
 .gv .gv-hb{border:0;background:none;padding:0 2px;font-weight:600;min-height:24px;display:inline-flex;align-items:center;gap:3px}.gv .gv-hb:hover{background:var(--sel)}
 .gv .gv-nm{scroll-margin-top:34px;border:0;background:none;padding:0 2px;text-align:left;font-weight:600;min-height:24px;text-decoration:underline dotted}
-.gv .ref{font-size:10px;font-weight:400;color:var(--muted);margin-left:4px}.gv .gv-pres{font-size:13px;margin-right:4px}.gv .gv-rt{color:var(--muted);margin-left:6px}
+.gv .ref{font-size:10px;font-weight:400;color:var(--muted);margin-left:4px}.gv .gv-pres{font-size:13px;margin-right:4px}
 .gv .gv-pv{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--muted);border-radius:8px;font-size:10px;line-height:15px;cursor:help}
 .gv .gv-pv.likely{border-color:var(--ok)}.gv .gv-pv.unlikely{border-color:var(--bad)}
 .gv .gv-sub{display:block;color:var(--muted);font-size:11px}

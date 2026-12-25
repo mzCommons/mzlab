@@ -82,7 +82,10 @@ fn off(why: &str) -> String {
 /// The updater, asking for the package of this installation.
 fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
     let b = app.updater_builder();
-    match at.target(std::env::consts::ARCH) {
+    match at
+        .target(std::env::consts::ARCH)
+        .or_else(crate::selfupdate_here::native)
+    {
         Some(t) => b.target(t),
         None => b,
     }

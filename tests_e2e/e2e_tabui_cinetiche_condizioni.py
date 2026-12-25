@@ -1,12 +1,12 @@
 """Tabui, the Kinetics tab with several conditions (TPGROUPS_VIEW.kinetics in TP_Mine/lazy/groups-view.js): one curve per condition on the same time axis, overlaid or side by side, area or % of max or % of each own
 max, the dark control as a dashed curve, the comparison of conditions that share a name part (TW_PMS against MQ_PMS), the table of the data and axe. Synthetic fixture (3 conditions renamed TW_PMS, MQ_PMS, TW_H2O2 from
 TP_Mine/tests/groups_fixture_kin.json, with a dark course added). MZLAB_PIPE_SITE reuses a built site. Run from the repo root: python3 tests_e2e/e2e_tabui_cinetiche_condizioni.py"""
-import json, os, re, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder  # noqa: E402
+from lib import open_mzfinder, one_load  # noqa: E402
 from lib import axe_path  # noqa: E402
 
 steps = []
@@ -53,7 +53,7 @@ try:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce"); pg = ctx.new_page()
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
+        one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
         pg.evaluate("() => { const l = document.getElementById('loading'); if (l && /motore|engine/i.test(l.innerText)) l.remove(); }")
         pg.wait_for_function("typeof window.TDATI === 'object'", timeout=120000)
         pg.evaluate("() => window.TPLAZY.load('groups-view.js')")

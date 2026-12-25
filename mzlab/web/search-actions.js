@@ -8,7 +8,7 @@
 const SA_PINS_KEY = "mzlab.pal.pins", SA_PINS_MAX = 10, SA_TSV_HEAD = "kind\tname\tformula\tadduct\tm/z\tdetail";
 const SA_CSS = `#paletta .pal-b{position:relative}#pal-in{padding-right:40px}#paletta .pal-pin{position:absolute;right:44px;top:6px;border:0;background:none;color:var(--muted);font-size:1.1rem;line-height:1;min-width:28px;min-height:28px;border-radius:6px;cursor:pointer}
 #paletta .pal-pin[aria-pressed=true]{color:var(--accent)}#paletta .pal-pin:hover{background:var(--soft)}#paletta .pal-pin[hidden]{display:none}
-#pal-l li.pal-h{display:flex;justify-content:space-between;align-items:center}#pal-l li.pal-act-h{text-transform:none}`;
+#pal-l li.pal-h{display:flex;justify-content:space-between;align-items:center}`;
 
 /** The pinned searches (texts), newest pin last; an unreadable store is none. */
 function saPins() {

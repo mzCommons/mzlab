@@ -3,7 +3,7 @@
 //! (`candidate`, `blank_artefact`, ...) only sorts and filters: every row is written, nothing is removed, the user decides.
 
 use crate::json::Value;
-use crate::jsonb::{int, num, opt, text, Obj};
+use crate::jsonb::{int, msg, num, opt, text, Obj};
 use crate::statcmp_plan::{check, choice, names_of, plan_of, table_of, Plan};
 use crate::statistics::R;
 use crate::statref::{noise_rule, reference_difference, spearman, RefIn, RefOpts};
@@ -57,6 +57,8 @@ pub struct CmpOpts {
     pub response_band: Option<f64>,
     /// The noise area of the window of every row (counts x seconds, NaN = not measured) and how it was measured: the pseudocount of each row.
     pub row_noise: Option<(Vec<f64>, String)>,
+    /// The table has cell states (`.mzfeat`): a value above 0 is a detected peak, so without a blank the level of no signal is the smallest detected value.
+    pub detected: bool,
 }
 
 fn ratio(x: f64, y: f64, pc: f64) -> f64 {
@@ -176,6 +178,7 @@ fn header(
             owned.as_str()
         }
         "reference" if p.blank.is_empty() => "no blank columns: 3 x the median of the positive values of the reference, not below the floor; give the .mzidx of the reference files (--index or the index port) to judge presence against the noise of each row instead",
+        "detected" => "no blank level: the smallest detected value of the reference and treated files, not below the floor (a detected peak is not noise, so a row detected in the reference is never absent from it); give the .mzidx of the reference files (--index or the index port) to judge presence against the noise of each row instead",
         "reference" => "no positive blank value: 3 x the median of the positive values of the reference, not below the floor",
         _ => "no positive blank or reference value: the floor",
     };
@@ -190,9 +193,10 @@ pub fn reference_and_blank(inp: &CmpIn, o: &CmpOpts) -> R<(Vec<usize>, bool)> {
     Ok((p.reference, !p.blank.is_empty()))
 }
 
-/// `statref::reference_difference` on the roles of the plan (reference = "dark", blank = "blank", the rest "sample"): its report, the pseudocount and where it came from.
+/// `statref::reference_difference` on the roles of the plan (reference = "dark", blank = "blank", treated = "sample", the rest "qc"): its report, the pseudocount and where it came from.
 fn reference(inp: &CmpIn, o: &CmpOpts, p: &Plan) -> R<(Value, f64, String)> {
-    let mut roles = vec![String::new(); inp.names.len()];
+    // a column that is none of the three (a standard, a quality control) counts nowhere
+    let mut roles = vec!["qc".to_string(); inp.names.len()];
     // the reference columns are never a blank and never treated; the pseudocount reads the blanks
     p.reference.iter().for_each(|&i| roles[i] = "dark".into());
     p.blank.iter().for_each(|&i| roles[i] = "blank".into());
@@ -205,6 +209,7 @@ fn reference(inp: &CmpIn, o: &CmpOpts, p: &Plan) -> R<(Value, f64, String)> {
         floor: p.floor,
         rho_min: p.rho_min,
         row_noise: o.row_noise.as_ref().map(|r| r.0.clone()),
+        detected: o.detected,
         ..RefOpts::default()
     };
     let rin = RefIn {
@@ -355,6 +360,21 @@ fn against_median(inp: &CmpIn, o: &CmpOpts, rows: &[Value]) -> (usize, f64) {
     (changed, median_pc)
 }
 
+/// The warning of a table with cell states whose reference files hold no detected value: every row is absent there, and the level comes from the table.
+fn no_detected_reference(inp: &CmpIn, o: &CmpOpts, p: &Plan, origin: &str) -> Option<Value> {
+    let from_cells = matches!(origin, "detected" | "floor");
+    let any = p
+        .reference
+        .iter()
+        .any(|&c| inp.matrix.iter().any(|r| r[c] > 0.0));
+    (o.detected && from_cells && !any).then(|| {
+        msg(
+            "warn.noDetectedReference",
+            &[("files", names_of(inp, &p.reference))],
+        )
+    })
+}
+
 /// `compare/1` of `inp` under `o`; the rows keep the order of the table, so the bytes are stable.
 pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
     check(inp)?;
@@ -407,6 +427,8 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .collect();
     let ev = fileresp::evidence(inp.matrix, inp.names, &used, p.response_band);
     choices.push(choice("file_response", ev.value, &ev.reason));
+    let mut warnings = ev.warnings;
+    warnings.extend(no_detected_reference(inp, o, &p, &origin));
     let cnt = CLASSES
         .iter()
         .chain((counts[5] > 0).then_some(&"unavailable"))
@@ -419,7 +441,7 @@ pub fn compare(inp: &CmpIn, o: &CmpOpts) -> R<Value> {
         .put("roles", roles_v)
         .put("params", params)
         .put("choices", Value::Arr(choices))
-        .put("warnings", Value::Arr(ev.warnings))
+        .put("warnings", Value::Arr(warnings))
         .put("counts", cnt)
         .put("rows", Value::Arr(rows))
         .done())

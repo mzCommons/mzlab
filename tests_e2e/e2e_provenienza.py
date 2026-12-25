@@ -56,6 +56,16 @@ try:
             line_ok(t); assert t.split("\n")[1].startswith("filename\t"), t[:200]
             back = pg.evaluate("t => SAMPLES.parseTsv(t)", t); assert len(back["rows"]) == len(SYN) and not back["warnings"], back
         step("metadata.tsv: the line, and our own import skips it", meta)
+        def own_files():
+            pg.evaluate("setVisOf(E.files, true)"); ready(pg)
+            def names(sel):
+                with pg.expect_download() as d: dlmenu(pg, sel, "xlsx")
+                d.value.save_as("/tmp/prov_own.xlsx"); rows = xlsx_rows("/tmp/prov_own.xlsx", len(xlsx_sheets("/tmp/prov_own.xlsx")))
+                return next(rw[1][1] for rw in rows if rw and rw[0] and rw[0][1] == "file")
+            assert names(".pnl.chrom") == "C_FullMass-t0, C_FullMass-t15" and names(".pnl.spec") in ("C_FullMass-t0", "C_FullMass-t15"), (names(".pnl.chrom"), names(".pnl.spec"))
+            pg.evaluate("setVisOf([E.files[1]], false)"); ready(pg); one = pg.evaluate("E.files[0].label")
+            assert names(".pnl.chrom") == names(".pnl.spec") == one, (names(".pnl.chrom"), names(".pnl.spec"), one)
+        step("the line of a graph names the files it draws, not every open one", own_files)
         def noroute():
             miss = pg.evaluate("window.MZLAB_LR_MISS || []"); assert not [m for m in miss if "provenance" in m], miss
         step("the engine answers api/provenance", noroute)

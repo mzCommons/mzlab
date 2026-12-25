@@ -2,7 +2,7 @@
 the queue goes into the Data view, the dialog (Yes / Not now / Don't ask again, Esc, focus, labels), what Yes shows for each answer of the system (done, partial, Windows settings, steps),
 the question at a start of the app, the event of a second launch, the settings row."""
 # covers: mzlab/web/predefinito.js
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):

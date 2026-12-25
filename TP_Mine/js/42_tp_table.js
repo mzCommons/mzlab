@@ -26,7 +26,6 @@
 @media(pointer:coarse){.tp{--tpt-rh:40px}.tp table.tpt button.tpt-tg,.tp table.tpt th button.tpt-sh,.tp .tpt-chip,.tp .tpt-bar summary,.tp .tpt-tabs button{min-width:40px;min-height:40px}}
 .tp table.tpt tr.tpt-exp>td{padding:0;height:auto;max-width:none;overflow:visible;white-space:normal;border-bottom:2px solid var(--accent);background:var(--bg)}
 .tp table.tpt tr.tpt-exp>td>.tpt-slot{position:sticky;left:0;box-sizing:border-box;width:var(--tpt-w,100%);padding:8px 10px}
-.tp table.tpt .tpt-no{color:var(--muted)}
 .tp .tpt-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 6px;font-size:12px}
 .tp .tpt-chip{box-sizing:border-box;cursor:pointer;min-height:24px;min-width:24px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit}
 .tp .tpt-chip[aria-disabled="true"]{opacity:.55;cursor:not-allowed}.tp .tpt-chip[aria-pressed="true"]{background:var(--sel);border-color:var(--accent);font-weight:600}.tp .tpt-chip[aria-pressed="true"]::before{content:"✓ "}
@@ -43,7 +42,6 @@
 .tp .tpt-st{display:inline-block;min-width:1em;text-align:center;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2",sans-serif}.tp .tpt-st-detected{color:var(--ink)}.tp .tpt-st-filled{color:var(--accent)}.tp .tpt-st-targeted{color:var(--warn)}.tp .tpt-st-absent,.tp .tpt-st-na{color:var(--muted)}
 .tp .tpt-cells{letter-spacing:1px;white-space:nowrap}.tp .tpt-cells-g{letter-spacing:0;display:inline-flex;gap:2px;vertical-align:middle}.tp .tpt-cell{box-sizing:border-box;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--muted);border-radius:3px;background:var(--tpr-g-none);color:var(--tpr-k)}.tp .tpt-cell.tpt-gs{margin-left:6px}.tp .tpt-cell .tpt-st{min-width:0;color:inherit}.tp .tpt-cell.on-w{color:var(--tpr-w)}.tp .tpt-cell.on-k{color:var(--tpr-k)}.tp .tpt-cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.tp .tpt-cells .tpt-more{font-size:11px;color:var(--muted);margin-left:3px;letter-spacing:0}
 .tp .tpt-leg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11px;margin-top:6px;color:var(--muted)}.tp .tpt-leg span[tabindex]{min-height:24px;display:inline-flex;align-items:center;gap:4px}
-.tp tr.tpt-nd td{color:var(--muted);background:var(--bg2,transparent)}.tp tr.tpt-nd .tpt-sp{opacity:.5}
 .tp .lvb.tpt-dec{border-style:double;border-width:4px;padding:0 4px}
 @media(prefers-reduced-motion:no-preference){.tp .tpt-chip,.tp .tpt-tabs button{transition:background .12s,border-color .12s}}`;
 
@@ -53,7 +51,7 @@
    * @typedef {{ key: string, label: string, help?: string }} Tab
    * @typedef {{ id: string, cols: Col[], rowId: (r: any) => number, name: (r: any) => string, onOpen: (id: any, panel: HTMLElement, tab?: string) => void, onSort?: (key: string, dir: number) => void, esc: (s: any) => string, label?: string, panelId?: string,
    *   chips?: Chip[], search?: (r: any) => string, onFilter?: (keys: string[]) => void, onCount?: (shown: number, total: number) => void, pin?: (r: any) => boolean, tabs?: Tab[], head?: (r: any, box: HTMLElement) => void, height?: number, columns?: boolean,
-   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string }} Opts
+   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string, exportRows?: (list: any[]) => any[] }} Opts
    * @typedef {{ series: () => any, key: (r: any) => string, level: (r: any) => string | number | null }} Decide the level decided by the chemist (45_tabui_decisioni.js): the series of the run, the key of a row and its proposed level
    */
 
@@ -354,9 +352,10 @@
         rows: v.rows.map((r, i) => { const d = G.TPDEC.get(dec.series(), dec.key(list[i])), s = st[i]; return [...r, d ? G.TPDEC.text(d.level) : "", d ? d.note : "", ...(any ? [s ? s.smiles : "", s ? s.name : "", s ? s.from : ""] : [])]; }) };
     };
     /** a column with `value` gives the true number after its text (e.g. an area as «821.43e+6» and as 821430000) */
-    const exported = () => ({ head: cols.flatMap(c => c.value ? [plain(c.label), plain(c.label) + " (number)"] : [plain(c.label)]), rows: st.list.map(r => cols.flatMap(c => c.value ? [textOf(c, r), c.value(r) ?? ""] : [textOf(c, r)])) });
+    const exported = (/** @type {any[]} */ list) => ({ head: cols.flatMap(c => c.value ? [plain(c.label), plain(c.label) + " (number)"] : [plain(c.label)]), rows: list.map(r => cols.flatMap(c => c.value ? [textOf(c, r), c.value(r) ?? ""] : [textOf(c, r)])) });
     host.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", async () => {
-      const kind = /** @type {HTMLElement} */ (b).dataset.x, v = withNotes(exported(), st.list), name = o.exportName || "table";
+      // `exportRows`: a view that shows one row for several peaks still exports one row per peak
+      const kind = /** @type {HTMLElement} */ (b).dataset.x, list = o.exportRows ? o.exportRows(st.list) : st.list, v = withNotes(exported(list), list), name = o.exportName || "table";
       if (kind === "csv") {
         const cell = (/** @type {any} */ v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // the formula guard of csv_safe (#4920)
         G.dl(name + ".csv", "﻿" + [filtersText(), v.head.map(cell).join(";"), ...v.rows.map(r => r.map(cell).join(";"))].join("\r\n") + "\r\n", "text/csv;charset=utf-8", false);

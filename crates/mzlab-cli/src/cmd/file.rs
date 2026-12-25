@@ -28,6 +28,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file unpack", "mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files", unpack_run).schema("unpack-run/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("file convert", "mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to mzML", crate::convert::run).schema("convert/1").exits(&[0, 1, 2, 3, 4, 5]),
+    Entry::new("file mzpeak", "mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]   files to mzPeak", mzpeak).schema("mzpeak-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
     Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
@@ -106,6 +107,16 @@ fn validate(a: Vec<String>) -> Outcome {
 #[cfg(target_family = "wasm")]
 fn validate(_: Vec<String>) -> Outcome {
     Outcome::fail("unknown command file validate")
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[path = "../mzpeak_cmd.rs"]
+mod mzpeak_cmd;
+#[cfg(not(target_family = "wasm"))]
+use mzpeak_cmd::run as mzpeak;
+#[cfg(target_family = "wasm")]
+fn mzpeak(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file mzpeak")
 }
 
 #[cfg(not(target_family = "wasm"))]

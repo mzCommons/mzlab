@@ -54,9 +54,25 @@ pub fn rounded_one(v: f64) -> f64 {
     round(v, shown_decimals(&[v]))
 }
 
+/// Decimals of the values of one table: three, or those that keep its `tallest` value to six figures when they are more. The small rows of a table have
+/// the decimals of the tall ones, so that the rounding of a difference does not show as a value.
+#[inline(never)]
+pub fn table_decimals(tallest: f64) -> usize {
+    shown_decimals(&[tallest]).max(3)
+}
+
 /// One mean intensity: three decimals, or those of `rounded_one` when they are more.
 pub fn rounded_mean(v: f64) -> f64 {
-    round(v, shown_decimals(&[v]).max(3))
+    round(v, table_decimals(v))
+}
+
+/// A value a report shows with `d` decimals; under 1, where they would leave a digit or none, with those of `rounded_one`.
+#[inline(never)]
+pub fn rounded_or(v: f64, d: usize) -> f64 {
+    if v.abs() < 1.0 {
+        return rounded_one(v);
+    }
+    round(v, d)
 }
 
 /// The noise of a trace that shows none: one count, or a hundredth of its highest point when that is less.
@@ -87,6 +103,8 @@ mod tests {
         assert_eq!(rounded(&y), [0.01234568, 1.0]);
         assert_eq!((decimals(&y), shown_decimals(&y)), (8, 5));
         assert_eq!(rounded_one(-0.1234567), -0.123457);
+        assert_eq!(rounded_or(1.23456, 3), 1.235);
+        assert_eq!(rounded_or(0.00012345678, 3), 0.000123457);
         assert_eq!(least_noise(&[0.0, 2.0]), 0.02);
         assert_eq!((decimals(&[1e-300]), shown_decimals(&[1e-300])), (15, 15));
         assert_eq!((decimals(&[1e-3]), decimals(&[99.9])), (11, 7));

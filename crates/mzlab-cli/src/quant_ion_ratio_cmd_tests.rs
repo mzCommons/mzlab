@@ -165,6 +165,18 @@ fn an_empty_list_or_an_endless_window_is_refused_and_a_name_may_hold_commas() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     let t = String::from_utf8(o.stdout).unwrap();
     assert_eq!(t.matches(",standard,").count(), 2, "{t}");
+    assert!(t.contains("\n\"S1, day 2.mzML\",standard,"), "{t}");
+}
+
+/// `2,4-D`: a name with a comma stays one cell, so every row has the columns of the header.
+#[test]
+fn a_transition_with_a_comma_is_one_cell() {
+    let doc = mzlab_core::json::parse(
+        br#"{"ratio_ref":{"2,4-X qual":0.5},"rows":[{"file":"a,b.mzML","type":"sample","ratios":{"2,4-X qual":0.51}}]}"#,
+    )
+    .unwrap();
+    let row = "\"a,b.mzML\",sample,\"2,4-X qual\",0.51,0.5,,n/a,n/a,n/a\n";
+    assert_eq!(super::csv(&doc).lines().nth(1), Some(row.trim_end()));
 }
 
 #[path = "../../mzlab-lettori/tests/common/ole.rs"]

@@ -431,6 +431,7 @@ I18N.add("en", {
   "warn.centroid.merged": "Some centroids are wider than one peak at their m/z (more than 1.12 times the width of the file there): two close peaks may have been read as one. Look at the profile scan to check that m/z.",
   "warn.estimate.mixed": "{left_out} file(s) differ in polarity or axis from the group most files share, so they are left out of the values (listed in left_out). Measure them in a separate call to see their own values.",
   "warn.fileResponse": "The response of {file} is {response} of the series ({state} against the band {band}): its persistent background ions are {state} in this file only, so rows may look like they fall or rise for that reason. No area or class was changed.",
+  "warn.noDetectedReference": "No peak is detected in {files}, so every row counts as absent there. The level of no signal comes from the other files.",
   "note.estimate.fewFiles": "The values come from {files} file(s); a median over fewer than 3 files says little about the spread between files. Nothing is refused.",
   "note.estimate.nominal": "{files} of {of} file(s) look like nominal-resolution data: about {between_pct}% of the candidate rows lie between the nominal and the lr height, and about {split_pct}% are one ion split across the two grids. Passing detect.preset=nominal would keep and merge them; nothing is applied by itself.",
   "note.features.column": "Column {column} is sample {id} ({sample}) of {file}: a sample of a file with several is named by its own name, with the extension of the file.",

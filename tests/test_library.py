@@ -1,7 +1,6 @@
 """The reference library tool (tools/library.py) against a fake `gh` that keeps the release in a folder: an item goes up cut in
 parts and comes back with every byte and hash unchanged, several files travel as a tar, a damaged copy is refused."""
 import hashlib
-import importlib.util
 import json
 import os
 import stat

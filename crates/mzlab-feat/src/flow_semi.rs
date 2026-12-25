@@ -5,6 +5,7 @@
 //! Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) call the same function.
 
 use crate::export::sig8;
+use crate::lists::csv::{delimiter, split};
 use crate::sortc::SortC;
 use crate::store_read::read_table;
 use mzlab_core::error::{Error, Result};
@@ -25,7 +26,7 @@ pub const WARN_FEW: &str = "warn.flow.semi.few";
 /// Warning: features with no peak in any file got no estimate.
 pub const WARN_NO_AREA: &str = "warn.flow.semi.noArea";
 
-/// Standards needed to fit a line against the retention time (leave-one-out then still fits one with 4).
+/// Standards needed to fit a line against the retention time (the leave-one-out check of 5 fits the line on 4).
 const MIN_LINE: usize = 5;
 /// Two-sided 90 % quantile of Student's t for 1..=30 degrees of freedom; beyond it `t90` has a series.
 const T90: [f64; 30] = [
@@ -74,12 +75,13 @@ struct Fit {
     line: bool,
 }
 
-fn fit(s: &[Std]) -> Fit {
+/// The line for `min_line` standards or more at different times, else the median.
+fn fit(s: &[Std], min_line: usize) -> Fit {
     let n = s.len();
     let nf = n as f64;
     let mean_rt = s.iter().map(|p| p.rt).sum::<f64>() / nf;
     let sxx: f64 = s.iter().map(|p| (p.rt - mean_rt).powi(2)).sum();
-    if n >= MIN_LINE && sxx > 0.0 {
+    if n >= min_line && sxx > 0.0 {
         let mean_y = s.iter().map(|p| p.ln_rf).sum::<f64>() / nf;
         let sxy: f64 = s
             .iter()
@@ -132,31 +134,17 @@ fn predict(f: &Fit, area: f64, rt: f64) -> (f64, f64) {
     (libm::exp(libm::log(area) - (f.a + f.b * rt)), hw)
 }
 
-/// The standards file: `id` and `conc` columns (a `name` column is ignored), one standard per line, a positive concentration.
+/// The standards file: `id` and `conc` columns (a `name` column is ignored), one standard per line, a positive concentration. The separator is the one of
+/// the lists (`,`, `;` or tab); with `;` or tab a decimal comma is read.
 fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let bad = || Error::new(ERR_STANDARDS);
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
+    let text = mzlab_core::csv_safe::table_rows(&text);
     let text = text.trim_start_matches('\u{feff}'); // Excel starts a UTF-8 CSV with it
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
-    // a quoted field may hold a comma: the ignored `name` column must not shift `id` and `conc`
-    let split = |l: &str| -> Vec<String> {
-        let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-        let mut it = l.chars().peekable();
-        while let Some(c) = it.next() {
-            match c {
-                '"' if quoted && it.peek() == Some(&'"') => {
-                    cur.push('"');
-                    it.next();
-                }
-                '"' => quoted = !quoted,
-                ',' if !quoted => out.push(std::mem::take(&mut cur).trim().to_string()),
-                _ => cur.push(c),
-            }
-        }
-        out.push(cur.trim().to_string());
-        out
-    };
-    let head: Vec<String> = split(lines.next().ok_or_else(bad)?)
+    let first = lines.next().ok_or_else(bad)?;
+    let d = delimiter(first);
+    let head: Vec<String> = split(first, d)
         .into_iter()
         .map(|h| h.to_lowercase())
         .collect();
@@ -164,14 +152,17 @@ fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let (ci, cc) = (col("id").ok_or_else(bad)?, col("conc").ok_or_else(bad)?);
     let mut out = Vec::new();
     for l in lines {
-        let c = split(l);
+        let c = split(l, d);
         let id = c
             .get(ci)
             .and_then(|v| v.parse::<u32>().ok())
             .ok_or_else(bad)?;
         let conc = c
             .get(cc)
-            .and_then(|v| v.parse::<f64>().ok())
+            .and_then(|v| match d {
+                ',' => v.parse::<f64>().ok(),
+                _ => v.replace(',', ".").parse().ok(),
+            })
             .filter(|v| v.is_finite() && *v > 0.0)
             .ok_or_else(bad)?;
         out.push((id, conc));
@@ -196,7 +187,7 @@ fn unit_of(params: &str) -> Result<String> {
     }
 }
 
-/// Leave-one-out over the standards: median fold error and the share of true values inside their interval.
+/// Leave-one-out over the standards, each held out from the same model as the one of the estimates: median fold error and the share of true values inside their interval.
 fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
     if s.len() < 3 {
         return None;
@@ -208,7 +199,7 @@ fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
             .enumerate()
             .filter_map(|(i, p)| (i != k).then_some(*p))
             .collect();
-        let f = fit(&rest);
+        let f = fit(&rest, MIN_LINE - 1);
         // the area of the held-out standard is conc * exp(ln_rf)
         let area = s[k].conc * libm::exp(s[k].ln_rf);
         let (est, hw) = predict(&f, area, s[k].rt);
@@ -345,7 +336,7 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     if std.len() < 2 {
         return Err(Error::new(ERR_STANDARDS));
     }
-    let f = fit(&std);
+    let f = fit(&std, MIN_LINE);
     let (rt_lo, rt_hi) = std.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
         (lo.min(p.rt), hi.max(p.rt))
     });

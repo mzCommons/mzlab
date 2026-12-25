@@ -3,7 +3,6 @@
 - Side spectrum (m/z) and bottom XIC (RT) precisely align with the map canvas (tolerance <= 1px);
 - Window resize / full-screen maintains exact alignment."""
 import sys, os
-from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 

@@ -18,7 +18,8 @@ usage: mzlab-cli file method FILE [--sample LIST] [--json] [--out PATH]
   --json      accepted for scripts: the output is always JSON
   --out PATH  write there instead of the standard output
 
-segments[]: experiment, scan, ms_level, precursor_mz, q3_mz, mz_range, ce_eV, ce_list_eV, ces_eV, dp_V, dwell_ms, fill_time_ms, q1_resolution.
+segments[]: experiment, scan, ms_level, precursor_mz, q3_mz, mz_range, ce_eV, ce_list_eV, ces_eV, dp_V, dwell_ms, fill_time_ms,
+q1_resolution (low, unit, high or open, as the SCIEX method names it; null for a scan where Q1 selects no ion).
 A parameter the file does not give is null and `unavailable` says why: not_in_method (the method has no such parameter), not_in_file (the format
 has no field for it), unknown (not read for this format, not established that the file holds it), damaged (a damaged method stream, listed in `damaged[]`),
 per_scan (fill time only: the instrument sets it for each scan).

@@ -1,7 +1,7 @@
 # Release: a tag `vX.Y.Z` builds the site as a zip, the installers (macOS, Windows, Linux), the SBOMs in one zip and SHA256SUMS, and prepares a DRAFT
 # release with a download table and the notes of CHANGELOG.md (English). Nothing is published by itself: the owner reads the draft and presses "Publish release"
 # (that is also what makes Zenodo archive it). Steps for the owner: docs/agenti/release.md.
-# Without a terminal: Actions > release > Run workflow on main, with the version typed twice. The draft is made from the head of main; the tag is
+# Without a terminal: Actions > release > Run workflow on main (or on release/X.Y), with the version typed twice. The draft is made from the head of that branch; the tag is
 # created when the owner publishes it. With the version left empty it is a dry run: everything is built and kept as artifacts, no release is made.
 # When a published draft creates its tag, this workflow starts again on that tag and sees the release exists: it does nothing.
 name: release
@@ -61,7 +61,8 @@ jobs:
           elif [ -n "$VERSIONE" ]; then
             [[ "$VERSIONE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version must be X.Y.Z"; exit 1; }
             [ "$CONFERMA" = "$VERSIONE" ] || { echo "::error::the confirmation must be the same version, typed again"; exit 1; }
-            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::run it on the main branch"; exit 1; }
+            # main, or the release branch of this version (release/9.3 makes 9.3.0, 9.3.1, ...): work on main goes on meanwhile
+            case "$GITHUB_REF" in refs/heads/main|"refs/heads/release/${VERSIONE%.*}") ;; *) echo "::error::run it on main or on release/${VERSIONE%.*}"; exit 1;; esac
             tag="v$VERSIONE"
             # a leftover DRAFT of the same version is replaced by the `bozza` job; a published release never is
             if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)" = false ]; then echo "::error::the release $tag is already published"; exit 1; fi
@@ -591,10 +592,10 @@ jobs:
           # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
           # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
           if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then
-            # the .app archive carries no version in its name (mzLab.app.tar.gz): exactly one is enough
-            for x in .app.tar.gz .app.tar.gz.sig; do
-              f=$(find pezzi/mzlab-desktop-macOS -type f -name "*$x")
-              [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one *$x; found: $f"; exit 1; }
+            # the .app archives carry no version in their name: exactly one of each (mzLab.app.tar.gz holds both processors, the other two are the updates)
+            for x in {,-aarch64,-x86_64}.app.tar.gz{,.sig}; do
+              f=$(find pezzi/mzlab-desktop-macOS -type f -name "mzLab$x")
+              [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one mzLab$x; found: $f"; exit 1; }
               cp "$f" "dist/${p}Mac$x"
             done
             one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"

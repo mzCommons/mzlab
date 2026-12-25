@@ -156,6 +156,11 @@ fn has_std(s: &[char]) -> bool {
     after_prefix(s).any(|p| std_word_at(s, p).is_some())
 }
 
+/// The name has a word of a standard (`std`, `cal`, ...), not only a concentration.
+pub fn has_standard_word(name: &str) -> bool {
+    has_std(&folded(name))
+}
+
 /// Lower case stem with the micro signs as `u`.
 fn folded(name: &str) -> Vec<char> {
     let fold = |c: char| match c {
@@ -182,18 +187,8 @@ pub fn unit_not_known(name: &str) -> bool {
 
 fn conc_with_unit(s: &[char]) -> Option<(f64, String)> {
     // laboratory style: '7_2ppm' = 7.2 ppm (only when a unit follows at once)
-    for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
-        let a = digits(s, i);
-        if a == i || a >= s.len() || s[a] != '_' {
-            continue;
-        }
-        let b = digits(s, a + 1);
-        if b == a + 1 {
-            continue;
-        }
-        if let Some((_, u)) = unit_at(s, skip_ws(s, b)) {
-            return Some((num(&s[i..b]), u));
-        }
+    if let Some((i, _, b, _)) = number_pair(s) {
+        return unit_at(s, skip_ws(s, b)).map(|(_, u)| (num(&s[i..b]), u));
     }
     for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
         for e in number_ends(s, i, &['.', ',', 'p']) {
@@ -207,6 +202,91 @@ fn conc_with_unit(s: &[char]) -> Option<(f64, String)> {
         }
     }
     None
+}
+
+/// `Cal1_10ppb`, `7_2ppm`: where the two numbers start, the end of each and the end of the unit that follows at once.
+#[inline(never)]
+fn number_pair(s: &[char]) -> Option<(usize, usize, usize, usize)> {
+    for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
+        let a = digits(s, i);
+        if a == i || a >= s.len() || s[a] != '_' {
+            continue;
+        }
+        let b = digits(s, a + 1);
+        if b == a + 1 {
+            continue;
+        }
+        if let Some((e, _)) = unit_at(s, skip_ws(s, b)) {
+            return Some((i, a, b, e));
+        }
+    }
+    None
+}
+
+/// The concentrations of the names whose first number counts the files, by the place of the name in the list and in the unit of the name: `Cal1_10ppb`,
+/// `Cal2_50ppb` and `Cal3_100ppb` are 10, 50 and 100 ppb, while one name alone (`STD_7_2ppm`) is 7.2 ppm. A series is 3 or more names with the same
+/// text before the numbers and the same unit, first numbers that follow each other (1, 2, 3), second numbers without a leading zero that only rise or
+/// only fall and cover 4 times or more (`series_conc` of `mzlab/project.py`).
+pub fn series_conc(names: &[String]) -> Vec<Option<f64>> {
+    let low: Vec<Vec<char>> = names.iter().map(|n| folded(n)).collect();
+    let mut pairs = Vec::new();
+    for (n, s) in low.iter().enumerate() {
+        if let Some((i, a, b, e)) = number_pair(s) {
+            let zero = b - a > 2 && s[a + 1] == '0';
+            pairs.push(Counted {
+                head: &s[..i],
+                unit: &s[b..e],
+                n,
+                count: num(&s[i..a]),
+                conc: num(&s[a + 1..b]),
+                zero,
+            });
+        }
+    }
+    let mut out = vec![None; names.len()];
+    for x in &pairs {
+        out[x.n] = in_series(x, &pairs).then_some(x.conc);
+    }
+    out
+}
+
+/// A name with two numbers before its unit: `Cal1_10ppb`.
+struct Counted<'a> {
+    head: &'a [char],
+    unit: &'a [char],
+    n: usize,
+    count: f64,
+    conc: f64,
+    zero: bool,
+}
+
+/// Whether `x` is in a series of `all` (`series_conc`): walked from its first name, one count at a time.
+#[inline(never)]
+fn in_series(x: &Counted, all: &[Counted]) -> bool {
+    let mine = || all.iter().filter(|y| y.head == x.head && y.unit == x.unit);
+    let at = mine().fold(f64::MAX, |m, y| m.min(y.count));
+    let (mut names, mut met, mut first, mut last) = (0.0, 0, 0.0f64, 0.0f64);
+    let (mut rises, mut falls) = (true, true);
+    loop {
+        let mut here = mine().filter(|y| y.count == at + names);
+        let Some(y) = here.next() else { break };
+        if y.zero || here.any(|z| z.conc != y.conc || z.zero) {
+            return false;
+        }
+        met += mine().filter(|z| z.count == y.count).count();
+        if names == 0.0 {
+            first = y.conc;
+        } else {
+            rises &= y.conc > last;
+            falls &= y.conc < last;
+            if !rises && !falls {
+                return false;
+            }
+        }
+        last = y.conc;
+        names += 1.0;
+    }
+    names >= 3.0 && met == mine().count() && first.max(last) >= 4.0 * first.min(last)
 }
 
 /// The number after the first standard word that has one: `Some(None)` when a unit that is not converted follows it, or follows the number

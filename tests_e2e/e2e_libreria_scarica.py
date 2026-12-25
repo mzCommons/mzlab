@@ -313,7 +313,7 @@ try:
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             keep, side, cat = pg.evaluate("T.b64", "prova-pos.mzlib"), pg.evaluate("T.b64", ".mzlab/prova-pos.mzlib.pkg.json"), pg.evaluate("T.b64", ".mzlab/catalogo.json")
-            e2 = publish(MSP2, "2")
+            publish(MSP2, "2")
             pg.evaluate("T.wipe()"); pg.evaluate(RESTORE, [keep, side, cat]); boot(False)                      # v1 installed, no check recorded yet, v2 on the site
             assert pg.evaluate("T.autoState()") is None and pg.evaluate("T.states()")[0][3] == "1"
             n_bins = len([u for u in reqs if u.endswith(".bin")])

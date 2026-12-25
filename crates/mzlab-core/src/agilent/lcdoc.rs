@@ -127,6 +127,8 @@ pub(super) fn mapped(origin: &str, name: &str, value: &str) -> Option<&'static s
     if origin == RC_ORIGIN {
         return if in_rc("Binary Pump/Timetable[") {
             Some("lc.gradient")
+        } else if in_rc("Binary Pump/Solvent Composition[") {
+            Some("lc.solvents")
         } else if name == "Binary Pump/Flow" {
             Some("lc.flow_mL_min")
         } else if in_rc("Binary Pump/") && name.ends_with("/Stoptime") {
@@ -454,7 +456,8 @@ impl AgilentD {
                 }
                 None => {
                     self.transitions = plain_rows(&text);
-                    // an older plain-XML method: every element is in `fields`, none is placed in a section
+                    // an older plain-XML method: every element is in `fields`, the pump, the oven and the transitions in their sections
+                    self.lcm = super::lcplain::parse(&text);
                     self.metadata.push(meta::Item {
                         origin: "AcqData/AcqMethod.xml".into(),
                         name: "undecoded bytes".into(),
@@ -472,6 +475,7 @@ impl AgilentD {
         });
         self.traces = found.traces;
         self.notes.extend(found.notes);
+        self.traces_damaged = found.damaged;
         self.metadata.extend(meta::collect(&listed));
         self.file_sha1
             .extend(extras.iter().map(|(n, b)| (n.to_string(), hex(b))));

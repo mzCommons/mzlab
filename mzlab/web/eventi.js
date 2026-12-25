@@ -47,7 +47,7 @@ function attach(p) {
   const moveCur = x => {
     const a = p._a; if (!a || x == null) return;
     p.cur = Math.max(a.full[0], Math.min(a.full[1], x)); p.sel = null; draw(p);
-    if (!p._lm) { p._lm = true; FRAME.next(() => { p._lm = false; const sn = ms2Chrom(p) ? ms2Near(p, p.cur, 0) : null, dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k, true); else pushLinked(p, p.cur - dt / 2, p.cur + dt / 2, nearestFile(p, p.cur), true); }); }
+    if (!p._lm) { p._lm = true; FRAME.next(() => { p._lm = false; const sn = ms2Chrom(p) ? ms2Near(p, p.cur, 0) : null, k0 = nearestFile(p, p.cur), dt = scanStep(k0); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k, true); else pushLinked(p, p.cur - dt / 2, p.cur + dt / 2, k0, true); }); }
   };
   // the dot on top of the line: dragged with mouse, finger or pen; the arrows move it one scan (Shift: five)
   if (p.ch) {
@@ -183,7 +183,7 @@ function attach(p) {
     else if (p.type !== "spec") {
       const tt = p.ms2tri && p._a.tri && d.y0 < M.t + 14 ? p._a.tri.reduce((b, q) => (Math.abs(q.px - d.x0) < 12 && (!b || Math.abs(q.px - d.x0) < Math.abs(b.px - d.x0)) ? q : b), null) : null;
       if (tt) { if (window.DDA && DDA.onTri(p, tt)) return; goMs2(tt); return; }          // a triangle: that MS2 scan (in the DDA trio, or in the MS2 tab)
-      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); const dt = scanStep(); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else { const k0 = nearestFile(p, xs); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs, p).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own && !pk) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
+      const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else { const k0 = nearestFile(p, xs), dt = scanStep(k0); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs, p).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own && !pk) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
     }
   };
   addEventListener("mouseup", p._up, { signal: p._ac.signal });
@@ -240,7 +240,8 @@ async function nearScan(k, x, p = /** @type {any} */ (null)) {
   try { const j = await J(`api/nearest_scan?k=${k}&rt=${x}&level=${f.lv || 1}${mz ? `&mz=${mz}&tol=${mz * 1e-5}` : ""}`); return j && j.rt != null ? j : null; } catch (e) { return null; }
 }
 const NEAR = 1e-4;                                      // half width (min) of the window around the RT of one exact scan
-const scanStep = () => { const f = scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
+/** The mean time between two scans of file k; without k, of the first file of the tab. @param {number | null} [k] */
+const scanStep = k => { const own = scanFiles(k != null && E.files[k] ? [E.files[k]] : [])[0]; const f = own || scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
 /** @param {Pannello} p @param {number} x */
 function nearestFile(p, x) {
   const a = p._a; if (a && a.map) return a.f.k; if (!a || !a.sr) return scanFiles(shownFor(p))[0]?.k ?? 0;
@@ -305,7 +306,7 @@ function freezeSpec(s) {
 function liveSpec(s, from) {
   E.panels.filter(q => q !== s && q.type === "spec" && q.link === from.id).forEach(freezeSpec);
   s.link = from.id; s.src = from.id; ctl(s);
-  if (from.cur != null && (s.uv || s.r0 == null)) { const dt = s.uv ? 0 : scanStep() / 2, sh = s.uv && window.DISP ? DISP.pdaShift(from) : 0; s.r0 = from.cur - dt - sh; s.r1 = from.cur + dt - sh; }
+  if (from.cur != null && (s.uv || s.r0 == null)) { const dt = s.uv ? 0 : scanStep(s.k) / 2, sh = s.uv && window.DISP ? DISP.pdaShift(from) : 0; s.r0 = from.cur - dt - sh; s.r1 = from.cur + dt - sh; }
   draw(s); uiSave();
 }
 COMMANDS.handler("panel.link", { read: p => JSON.stringify([p.link ?? null, p.src ?? null, p.title, p.r0 ?? null, p.r1 ?? null]), apply: (p, snap) => { [p.link, p.src, p.title, p.r0, p.r1] = JSON.parse(snap); p.link = HISTORY.idNow(p.link); p.src = HISTORY.idNow(p.src); ctl(p); rtLabel(p); } });   // freeze/follow from the menu or the bar is one undoable step; the freeze of newSpec belongs to the step that opens the spectrum (openWithUndo)
@@ -318,7 +319,7 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
   const frozen = link ? E.panels.filter(q => q.type === "spec" && q.link === from.id).map(q => { const live = state(q); freezeSpec(q); return { id: q.id, live, still: state(q) }; }) : [];
   // Selected ranges include chromatograms, maps and background-subtracted spectra.
   const averageWindow = r0 < r1 && from.sel?.[0] === r0 && from.sel[1] === r1 ? [r0, r1] : undefined;
-  const s = addPanel("spec", { link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
+  const s = addPanel("spec", { tab: from.tab === "mrm" ? undefined : from.tab, link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
   
   // Disable transition temporarily so it doesn't fly from the bottom
   s.el.classList.add("drag");
@@ -369,7 +370,7 @@ function ctxFor(p, e, x, px, py) {
   const inLbl = a => (p._a.lbls || []).some(l => l.ann === a && px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h);
   const near = p.anns.find(a => a.x >= p._a.x0 && a.x <= p._a.x1 && (inLbl(a) || Math.abs(p._a.X(a.x) - px) < 14));
   if (p.type === "map") {
-    const a = p._a, mz = a.mzAt(py), lab = mz.toFixed(mzd(p)), f = a.f, dt = scanStep();
+    const a = p._a, mz = a.mzAt(py), lab = mz.toFixed(mzd(p)), f = a.f, dt = scanStep(f.k);
     items.push({ label: I18N.t("ctx.map.where", { rt: x.toFixed(2), mz: lab, file: f.label }), dim: true }, "-");
     items.push({ label: I18N.t("ctx.map.xic", { mz: lab }), fn: () => openXic(null, { mz, obs: true }) });
     tabPanels().filter(q => q.type === "xic").forEach(q => items.push({ label: I18N.t("ctx.map.addTo", { mz: lab, panel: ptitle(q.title) }), fn: () => openXic(q, { mz, obs: true }) }));
@@ -406,7 +407,7 @@ function ctxFor(p, e, x, px, py) {
   reg({ id: "chrom.specAtRt", menu: false, group: "extract", visible: spettri, shortcut: { key: "Enter", where: "chart", label: "scorc.spettro" }, name: () => T("ctx.spec.atRt"),
     doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && E.files[c.k].kind !== "mrm" && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
     run: /** @param {any} c */ async c => {
-      const { p, x, k } = c, dt = scanStep(), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
+      const { p, x, k } = c, dt = scanStep(k), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;
       if (sn) { r0 = sn.rt - sn.g / 2; r1 = sn.rt + sn.g / 2; kk = sn.k; at = sn.rt; }
       else { const n = await nearScan(kk, x, p); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; at = n.rt; } }

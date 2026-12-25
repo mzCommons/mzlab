@@ -26,7 +26,7 @@ function go(/** @type {number} */ rt, /** @type {number} */ k) {
   if (d && d.open) d.close();
   if (!p) return;
   p.cur = rt; draw(p);
-  const dt = scanStep();
+  const dt = scanStep(k);
   pushLinked(p, rt - dt / 2, rt + dt / 2, k);
 }
 

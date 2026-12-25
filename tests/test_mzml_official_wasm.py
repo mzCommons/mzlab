@@ -7,6 +7,7 @@ recorded error, so the row that fixes it also updates the manifest. Without netw
 developer machine; in CI (GITHUB_ACTIONS) a missing tool or a failed download fails."""
 import hashlib
 import json
+import re
 import subprocess
 import time
 import urllib.request
@@ -19,10 +20,17 @@ from cargo_util import CI, build, cli_bin, run, wasm_leg, wasm_module
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "tests/data/mzml_official/manifest.json").read_text(encoding="utf-8"))
 FILES = {f["name"]: f for f in MANIFEST["files"]}
-CACHE = ROOT / "target/mzml-official"   # notte.yml keeps this folder between nights (key: the manifest), so a host that is down is no red
+CACHE = ROOT / "target/mzml-official"   # test.yml and notte.yml keep this folder between runs (key: the manifest), so a host that is down is no red
 PAUSES = (0, 10, 40) if CI else (0,)
 
 WASM, test_the_tools_are_there_in_ci = wasm_leg()   # only the site leg needs wasm-bindgen and node
+
+
+def sources(entry):
+    """The original address, the pinned copies, and for a file of GitHub the same commit on a second host (jsDelivr): raw.githubusercontent.com answers 503 for minutes at a time."""
+    urls = [entry["url"], *entry.get("mirrors", [])]
+    second = [re.sub(r"^https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([0-9a-f]{40})/", r"https://cdn.jsdelivr.net/gh/\1@\2/", u) for u in urls]
+    return [*urls, *(u for u in second if u not in urls)]
 
 
 def fetch(entry):
@@ -34,7 +42,7 @@ def fetch(entry):
     # the original host first, then the pinned copies; again after a pause in CI: these hosts answer 503 for some seconds at a time
     for wait in PAUSES:
         time.sleep(wait)
-        for url in [entry["url"], *entry.get("mirrors", [])]:
+        for url in sources(entry):
             try:
                 with urllib.request.urlopen(url, timeout=60) as r:
                     data = r.read()

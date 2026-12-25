@@ -37,6 +37,21 @@ fn home_is_beside_the_program() {
     assert_eq!(home_of(mac, None), Some(PathBuf::from("/stick")));
 }
 
+// Unix paths: they are not absolute on Windows
+#[cfg(unix)]
+#[test]
+fn a_mac_app_under_a_random_path_belongs_to_the_folder_it_was_put_in() {
+    let exe = Path::new(
+        "/private/var/folders/x/T/AppTranslocation/0A-1B/d/mzLab.app/Contents/MacOS/mzlab",
+    );
+    let stick = Path::new("/stick/mzLab.app");
+    assert_eq!(home_of_mirror(exe, stick), Some(PathBuf::from("/stick")));
+    // a disk, not a mirrored bundle: the usual rule stays
+    assert_eq!(home_of_mirror(exe, Path::new("/dev/disk3s1")), None);
+    let plain = Path::new("/stick/mzLab.app/Contents/MacOS/mzlab");
+    assert_eq!(home_of_mirror(plain, stick), None);
+}
+
 #[test]
 fn unwritable_stick_falls_back_to_the_system_folder() {
     let sys = Some(PathBuf::from("/sys/data"));

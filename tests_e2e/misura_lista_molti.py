@@ -7,7 +7,7 @@ Synthetic LR files (tools/dati_sintetici.py helpers, 120 scans each) copied N ti
 drop (or the answer «Open all» above 50 files) -> last list row present, drop -> loaded (nothing read or opened), drop -> ready (first file shown, first chart drawn, page quiet), the number of
 renderFileList calls and their total time (the global is wrapped in the page, the product is not changed), main-thread long tasks (> 50 ms) from the drop to ready.
 `--patch FILE.js` adds an init script (A/B of an idea without touching the product)."""
-import sys, os, json, time, argparse, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json, argparse, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 

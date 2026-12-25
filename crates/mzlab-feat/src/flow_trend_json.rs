@@ -166,6 +166,7 @@ fn choices(b: &Built) -> Vec<Value> {
         "given" => "given with pseudocount",
         "blanks" => "3 x the median of the positive values of the blank columns, not below the floor",
         "reference" => "no positive blank value: 3 x the median of the positive values of the T0 columns, not below the floor",
+        "detected" => "no blank level: the smallest detected value of the T0 and treated columns, not below the floor (a detected peak is not noise)",
         _ => "no positive blank or T0 value: the floor",
     };
     v.push(choice("pseudocount", num(b.pc.0), pc_why));

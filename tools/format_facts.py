@@ -19,7 +19,6 @@ import sys
 
 OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
 END, FREE = 0xFFFFFFFE, 0xFFFFFFFF
-LIMIT_BYTES = 1 << 31  # a .wiff is read by sector; nothing larger than this is mapped whole
 SAFE_NAME = re.compile(r"^[A-Za-z][A-Za-z_]{1,31}[0-9]*$")  # a storage or stream name written by the software, digits become '#'
 # Fixed vocabularies: a parameter id or column name is printed only if it is listed here; anything else is counted as "<other>"
 # (a method stream can hold free text such as a compound or sample name, and a header can hold anything).

@@ -6,7 +6,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-25
+### Added
+- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
+- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
+- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+
+## [1.3.0] - on hold, not published
 
 ### Added
 - The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
@@ -219,6 +224,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Studies with thousands of targets are integrated about twice as fast.
 
 ### Fixed
+- A file with one damaged chromatogram opens with its spectra and its other chromatograms, and the damage is told (exit 3 in the CLI). Before, a numpress or old draft mzML was refused whole. Lost points of an Agilent pump or oven trace (`.cg`) are told in the same way.
+- Agilent triple quadrupole `.D`: a profile scan with damaged bytes is left out and counted also when the damage changes only a few counts. Before, it was shown with wrong intensities and no warning.
+- SCIEX `.wiff`: an enhanced resolution or product-ion scan whose mass windows overlap (4000 QTRAP, Analyst 1.4) no longer lists the same m/z two or three times. It has one point there with the mean, as MSConvert writes it.
+- SCIEX `.wiff`: the isolation window of a product-ion scan follows the Q1 resolution of the method: ±1.0 at low, ±0.25 at high, ±2.0 at open, as in MSConvert. Before, every scan had the window of unit resolution, which does not change (±0.5 on a TOF, ±0.35 on a QTRAP).
+- SCIEX `.wiff`: a dependent scan of a QTRAP has the charge of its precursor when an enhanced resolution scan of the run found it, as MSConvert writes it.
+- SCIEX `.wiff`: a damaged scan of an IDA run without scan heads (4000 QTRAP, Analyst 1.4) is counted in the warning of the file. Before, it was left out without a word.
 - Windows: the app can be removed without questions (`winget uninstall`, the tools of a company). Before, the window of the uninstaller opened and winget said the app was gone. The list of installed programs now shows mzCommons as its publisher.
 - Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
 - mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.

@@ -13,7 +13,7 @@ from collections import Counter
 from pathlib import Path
 
 from mzlab.chem import elements as E
-from valida.sintetici_esteso import TWO_STEPS, REGOLE, chiave, delta_text
+from valida.sintetici_esteso import REGOLE, chiave, delta_text
 from valida.sintetici_identita import relative_valley
 
 LIMIT = 25_000

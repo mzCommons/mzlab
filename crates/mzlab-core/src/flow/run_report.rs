@@ -272,7 +272,8 @@ pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
         Some(Value::Obj(a)) => a.iter().map(|(k, v)| passo(k, v)).collect(),
         _ => Vec::new(),
     };
-    let mut levels = Levels::default();
+    // `annot.regulatory` writes the rows of `annot.level` again with their lists: they are counted once
+    let (mut levels, mut listed) = (Levels::default(), Levels::default());
     let (mut report, mut regulatory) = (None, super::run_report_reg::Regulatory::default());
     for u in uscite {
         // only the members read below are built: a group step's `ionnet/1` of millions of edges would otherwise be a tree of gigabytes
@@ -284,6 +285,10 @@ pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
             report = Some(String::from_utf8_lossy(u.bytes).trim_end().to_string());
         }
         if v.get("format").and_then(|s| s.str()) == Some("annot/1") {
+            let levels = match v.get("regulatory") {
+                Some(_) => &mut listed,
+                None => &mut levels,
+            };
             levels.files += 1;
             for row in v.get("rows").map_or(&[][..], |r| r.arr()) {
                 let Some(level) = row.get("level").and_then(|l| l.str()) else {
@@ -301,6 +306,9 @@ pub fn build(prov: &Value, uscite: &[Output]) -> Result<RunReport> {
                 );
             }
         }
+    }
+    if levels.files == 0 {
+        levels = listed;
     }
     crate::sortc::slice_ord(&mut levels.auto);
     crate::sortc::slice_ord(&mut levels.other);
