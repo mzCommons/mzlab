@@ -158,30 +158,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798167369
-  },
-  "TP-SCHEME-GROUPS": {
-    "branch": "claude/tp-scheme-groups-1798200000",
-    "checkout": "622af7e4fc084b638660c59f9e219806",
-    "created": 1798167139,
-    "expires": 1798177939,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/flow_network.rs",
-      "crates/mzlab-cli/src/flow_scheme_tests.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs",
-      "crates/mzlab-feat-wasm/src/run_scheme.rs",
-      "crates/mzlab-feat/src/flow_scheme.rs",
-      "crates/mzlab-feat/src/flow_scheme_react.rs",
-      "crates/mzlab-feat/src/steps/scheme.rs",
-      "crates/mzlab-feat/tests/scheme.rs",
-      "docs/agenti/network.md",
-      "docs/schemi/steps-1.json",
-      "flow/lazy/flow-web-tp.js",
-      "tests/test_tp_scheme_wasm.py",
-      "tests_e2e/e2e_flow_tp_post.py"
-    ],
-    "seen": 1798167139
   }
 }
