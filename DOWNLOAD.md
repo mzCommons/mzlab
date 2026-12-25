@@ -5,6 +5,7 @@ mzLab runs in the browser with nothing to install: <https://mzcommons.github.io/
 ## Desktop app
 - **Windows, Intel or AMD**: `mzLab-<version>-Windows.exe`
 - **Windows on ARM** (Snapdragon PCs): `mzLab-<version>-Windows-ARM64.exe` (native; the file above also works there, only slower)
+- **Windows, Intel or AMD, no internet on that PC**: `mzLab-<version>-Windows-offline.exe` (from release 1.3.0), see [below](#no-internet-on-that-computer)
 - **Mac, Apple silicon and Intel**: `mzLab-<version>-Mac.dmg` (one file for both chips)
 - **Linux, Intel or AMD (x86_64)**: `mzLab-<version>-Linux.AppImage` or `mzLab-<version>-Linux.deb`
 - **Linux ARM64**: no app yet, use the browser version or the command line
@@ -17,6 +18,16 @@ When a release includes a build attestation, you can also check its origin with 
 On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it. If the release lists a compressed copy, take that one, it is less than half the size: `.gz` on Linux and macOS (unpack it with `gunzip FILE.gz`), `.zip` on Windows.
 
 On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
+
+## No internet on that computer
+
+Download one file on a computer that is online, check it, and copy it to a USB stick.
+
+- **Windows, Intel or AMD**: `mzLab-<version>-Windows-offline.exe`. It holds Microsoft Edge WebView2, which the normal installer downloads when the PC lacks it. If the PC already has WebView2, the normal installer also works offline.
+- **Mac**: the normal `.dmg`.
+- **Linux**: the `.AppImage`. The `.deb` can need packages from the network. If the AppImage asks for FUSE, run it with `--appimage-extract-and-run`.
+
+For the spectral libraries, take `mzLab-libraries-<version>.zip` from the same release. In the app use **Libraries**, **Install from file…**.
 
 ## Preview builds
 
