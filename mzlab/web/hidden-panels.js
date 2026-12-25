@@ -13,15 +13,17 @@ function hiddenWaits({ rec, saved, drew }) {
   }
   return true;
 }
+/** The chromatogram a waiting spectrum is tied to: it moves with it to another file. @param {HiddenPanel} h @returns {number | null | undefined} */
+const hiddenLink = h => h.rec.type === "spec" ? h.places.find(r => r[0] === h.id)?.[4]?.[PANEL_REL.indexOf("link")] : null;
 /** Takes the files removed for good out of a waiting panel, so a later file with the same name does not get their integrations; false = nothing is left to wait for. @param {HiddenPanel} h @param {Set<string>} out */
-function hiddenWithout({ rec, saved, drew }, out) {
-  const names = rec.names, stays = (/** @type {any} */ x) => !out.has(names[FILEKEY.place(x)]);
+function hiddenWithout(h, out) {
+  const { rec, saved, drew } = h, names = rec.names, stays = (/** @type {any} */ x) => !out.has(names[FILEKEY.place(x)]);
   for (const r of [rec, saved]) {
     if (r.ints) r.ints = r.ints.filter(stays);
     if (r.hid) r.hid = Object.fromEntries(Object.entries(r.hid).filter(([key]) => stays({ key })));
     if (r.away) r.away = r.away.filter((/** @type {any} */ a) => !out.has(a.file));
   }
-  return !out.has(rec.k) && (drew || names).some((/** @type {string} */ n) => !out.has(n));
+  return (hiddenLink(h) != null || !out.has(rec.k)) && (drew || names).some((/** @type {string} */ n) => !out.has(n));
 }
 const HIDDEN = (() => {
   /** @type {HiddenPanel[]} */ let list = [];
@@ -65,6 +67,8 @@ const HIDDEN = (() => {
   function back() {
     prune();
     let open = list.filter(ready); const waits = new Set(list.map(h => h.id));
+    // the spectrum of a chromatogram that opens comes with it: when its own file is not shown it moves to one that is, as it does on the page (cleanupOrphanPanels below)
+    const owners = new Set(open.map(h => h.id)); open.push(...list.filter(h => !owners.has(h.id) && owners.has(/** @type {number} */ (hiddenLink(h)))));
     // a panel tied to one that still waits comes back with it
     for (let n = -1; n !== open.length;) { n = open.length; const ids = new Set(open.map(h => h.id)); open = open.filter(h => relOf(h).every(id => id == null || !waits.has(id) || ids.has(id))); }
     if (!open.length) return;

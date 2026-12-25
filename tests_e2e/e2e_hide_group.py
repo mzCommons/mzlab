@@ -85,11 +85,26 @@ try:
             out(); pg.evaluate(solo, "FullScan-0min"); ready(pg); assert "FullScan-0min." in pg.evaluate(AREAS), "the area of the file that stays"
             pg.evaluate("HISTORY.undo()"); ready(pg); pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(AREAS) == want and pg.evaluate(CHROMS) == 1, ("undo after the other file was shown", pg.evaluate(AREAS), pg.evaluate(CHROMS))
             out(); wait_for_js(pg, "!E.files.some(f => f.file.startsWith('FullScan-30min'))", timeout=20000); ready(pg)
-            wait_for_js(pg, "NB.ui.hidden.flatMap(h => h.ints).length === 1 && JSON.stringify(NB) === nbLast")      # saved without the area of the removed file
+            wait_for_js(pg, "NB.ui.hidden.flatMap(h => h.ints || []).length === 1 && JSON.stringify(NB) === nbLast")      # saved without the area of the removed file
             pg.set_input_files("#pick", str(EX / "FullScan-30min.mzML")); wait_for_js(pg, "E.files.some(f => f.file.startsWith('FullScan-30min'))"); ready(pg)
             pg.evaluate("setVisOf(E.files.filter(f => f.kind === 'full'), true)"); ready(pg)
             assert pg.evaluate(AREAS) == ["FullScan-0min."], ("removed for good: its area goes, the other stays", pg.evaluate(AREAS))
         step("the areas of a hidden file stay when the last shown file is removed", other)
+        # the only shown file unticked, or removed too, then the other one opened by its box or its row
+        def spectrum():
+            K = "n => E.files.find(f => f.file.startsWith(n) && !f.gone).k"; A, B = "FullScan-0min", "FullScan-30min"
+            def click(name, what): pg.locator(f"#flst .fl:not(.pr)[data-k='{pg.evaluate(K, name)}'] {what}").first.click(); ready(pg)
+            def pair(name, what):
+                got = pg.evaluate("E.panels.filter(q => q.tab === 'full').sort(LAYOUT.ordine).map(q => q.type === 'spec' ? 'spec ' + E.files[q.k].file.split('.')[0] : q.type)")
+                assert got == ["chrom", "spec " + name], f"{what}: {got}"
+            pg.evaluate("(() => { E.panels.slice().forEach(q => closePanel(q)); HIDDEN.clear(); setVisOf(E.files, false); })()"); ready(pg); click(A, ".nm"); pair(A, "the first file alone")
+            click(A, "input"); assert pg.evaluate("E.panels.length") == 0; click(B, "input"); pair(B, "the box of the other file")
+            click(B, "input"); click(A, ".nm"); pair(A, "the row of the first file")
+            click(A, "input"); pg.evaluate("n => removeRow(E.files.find(f => f.file.startsWith(n)))", A); ready(pg); click(B, ".nm"); pair(B, "the other file after a removal")
+            pg.evaluate("HISTORY.undo()"); ready(pg); pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate("E.files.filter(f => f.gone).length") == 0, "the removal undone"
+            click(A, ".nm"); pair(A, "the file is back"); click(A, "input"); pg.evaluate("n => removeRow(E.files.find(f => f.file.startsWith(n)))", A)
+            wait_for_js(pg, "!E.files.some(f => f.file.startsWith('FullScan-0min'))", timeout=20000); ready(pg); click(B, "input"); pair(B, "the other file, the first one removed for good")
+        step("the spectrum opens with the other file when the only shown one is unticked or removed", spectrum)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
