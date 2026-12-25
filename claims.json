@@ -1,23 +1,4 @@
 {
-  "FLOW-TP-PARENT-EARLY-END": {
-    "branch": "claude/project-thread-4x0zju",
-    "checkout": "f496aa96d17e44b7bcab3b369c693943",
-    "created": 1798213980,
-    "expires": 1798224780,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/aligned.rs",
-      "crates/mzlab-feat/src/aligned_ops_tests.rs",
-      "crates/mzlab-feat/src/evid/graph.rs",
-      "crates/mzlab-feat/src/evid/rowfacts.rs",
-      "crates/mzlab-feat/src/norm.rs",
-      "crates/mzlab-feat/src/tp/gates.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs"
-    ],
-    "seen": 1798213980
-  },
   "LC-PROGRAM-BRUKER-SHIMADZU": {
     "branch": "claude/project-thread-085eih",
     "checkout": "a057479eb20c40bfbf655fe61f60aad1",
