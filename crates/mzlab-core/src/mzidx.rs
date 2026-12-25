@@ -822,7 +822,10 @@ pub(crate) fn build_after(
         let round_cap = round_cap(budget, fixed, parts.is_some());
         let mut away = rounds::Away::new(spill.as_deref_mut().and_then(|s| s.rounds()));
         let round_cap = away.cap(round_cap);
-        let place = rounds::Place { infos: &infos, member: &member };
+        let place = rounds::Place {
+            infos: &infos,
+            member: &member,
+        };
         let mut lo = 0usize;
         while lo < NB {
             let (mut hi, mut used) = (lo, 0usize);
@@ -834,7 +837,9 @@ pub(crate) fn build_after(
                 return Err(slice_refusal(cost(lo), budget));
             }
             (hi, used) = align(parts.as_ref(), lo, hi, used, &cost);
-            let lent = (away.window > 0 && used > 0).then_some(()).and(parts.as_ref());
+            let lent = (away.window > 0 && used > 0)
+                .then_some(())
+                .and(parts.as_ref());
             if let (Some(p), Some(sp)) = (lent, spill.as_deref_mut()) {
                 away.give((p, sp), (lo, hi), &place, (&mut secs, out))?;
             } else if used > 0 {

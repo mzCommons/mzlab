@@ -69,7 +69,9 @@ impl Corriere for JsCorriere {
 #[wasm_bindgen]
 pub fn round_job(job: &[u8], out: &Uint8Array) -> Option<u32> {
     let cols = mzlab_core::mzidx::round_job(job)?;
-    let n = u32::try_from(cols.len()).ok().filter(|&n| n <= out.length())?;
+    let n = u32::try_from(cols.len())
+        .ok()
+        .filter(|&n| n <= out.length())?;
     let cols = crate::natives::lent(&cols)?;
     out.set(&cols, 0);
     Some(n)
