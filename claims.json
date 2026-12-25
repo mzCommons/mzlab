@@ -20,23 +20,6 @@
     ],
     "seen": 1798165294
   },
-  "DRAW-FIREFOX-PASTE": {
-    "branch": "claude/draw-firefox-paste",
-    "checkout": "ef2bb901e4a64fe68d396358cb50084d",
-    "created": 1798165001,
-    "expires": 1798179401,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/drawing.md",
-      "mzlab/web/disegno-cerca.js",
-      "tests_e2e/e2e_disegno_riprova_doppi.py",
-      "tests_e2e/e2e_disegno_taglia_incolla.py",
-      "tests_e2e/e2e_disegno_veloce_nomi.py",
-      "tests_e2e/e2e_draw_input.py"
-    ],
-    "seen": 1798165001
-  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
