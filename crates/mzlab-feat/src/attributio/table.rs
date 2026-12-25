@@ -220,7 +220,6 @@ fn num_text(v: Option<f64>) -> String {
         .map_or(String::new(), |v| v.to_string())
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
