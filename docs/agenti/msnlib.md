@@ -17,7 +17,6 @@ Goal: measure in the lab the MSn trees of the available standards (the idea of s
 - Test: `msngraph::tests_search` (synthetic graphs) and `msn_lib_tests`.
 - **In the Flow**: `spectra.match` with `algorithm=tree` writes `msn-search/1` or, with `tree_output=candidates`, the `candidates/1` that `annot.level` reads (`rust-flow.md`). `msngraph::step_search` (`search_step.rs`) reads the parameters for the command and for the page; `tol_da` 0 is 0.02 Da as for the other algorithms (`msn lib search` alone starts from 0.01).
 - **Route**: POST `api/msnlib/search` (`rust-routes.md`), in the `.wasm` `msngrafo` (`msnlib_search`); test in `tests_e2e/e2e_msngrafo.py`.
-- **Evidence for Attributio**: `cerca_ms2` (`msngraph/search.rs`) compares the MS2 of a row (peaks and precursor m/z, without activation: every MS2 of the entry counts) with the entries of the same polarity within 10 ppm; `evid::msntree::msn_tree_hits` turns them into `ExternalHit`s "MSn tree of a reference" (score = entropy, at least 3 shared peaks) that shift the order of the candidates without giving the level. It is not wired to `proofs.rs` or to the `.wasm`.
 ## 3. Acquisition protocol (Orbitrap, direct infusion)
 - **Solution**: 0.1-1 µg/mL (≈ 0.5-5 µM) in MeOH/H2O 50:50 with 0.1 % formic acid (ESI+) or 5 mM ammonium acetate (ESI−); syringe at 3-5 µL/min; stable spray before the MSn (MS1 TIC with RSD < 15 % over 1 min).
 - **MS1**: 1 min at 120 000 (m/z 200): check of the expected ion, adducts and in-source fragments (noted in the manifest).

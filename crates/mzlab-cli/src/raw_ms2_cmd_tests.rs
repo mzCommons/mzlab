@@ -339,3 +339,45 @@ fn checks_prints_the_bytes_of_the_checks_route() {
     assert!(out.contains("\"op\":\"checks\""));
     let _ = d;
 }
+
+/// A flag that only another operation reads is refused, never ignored.
+#[test]
+fn a_flag_of_another_operation_is_refused_and_a_trace_needs_its_window() {
+    let (d, f) = two_precursors("ms2flags");
+    for (args, said) in [
+        (
+            vec!["list", "--top", "5"],
+            "--top is for raw ms2 spectrum, not list",
+        ),
+        (
+            vec!["spectrum", "--precursor", "250.3", "--da", "0.3"],
+            "--da is for raw ms2 xic, not spectrum",
+        ),
+        (
+            vec!["spectrum", "--precursor", "250.3", "--points"],
+            "--points is for raw ms2 xic, not spectrum",
+        ),
+        (
+            vec!["checks", "--precursor", "250.3", "--loss", "18"],
+            "--loss is for raw ms2 find, not checks",
+        ),
+        (
+            vec!["find", "--product", "232.3", "--ce", "30"],
+            "--ce is for raw ms2 spectrum, not find",
+        ),
+        (
+            vec!["xic", "--precursor", "250.3", "--product", "232.3"],
+            "raw ms2 xic needs --rt A,B",
+        ),
+    ] {
+        let mut a = vec!["raw", "ms2", args[0], f.as_str()];
+        a.extend(&args[1..]);
+        let o = run(&a);
+        assert_eq!(o.code, 2, "{args:?}");
+        assert!(o.stderr.contains(said), "{args:?}: {}", o.stderr);
+        // the site refuses the same question with this key
+        let window = said.contains("needs --rt");
+        assert_eq!(o.stderr.contains("err.raw.xic.param"), window, "{args:?}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
