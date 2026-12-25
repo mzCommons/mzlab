@@ -55,6 +55,10 @@
   /** the step of the page a step of the plan belongs to @param {string} id */
   const stage = id => /** @type {any} */ (window).FLOW.stageOf(id);
 
+  /** Why a card has no step: the MRM table aligns its own peaks, so «Align» has no step but does have a result. A key of the texts, and the one of the reason.
+   * @param {string} id the card @param {any[]} steps the steps of the plans */
+  const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", "flow.step.none.why"];
+
   /** @param {boolean} [shut] no panel is open at first */
   function row(shut) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
@@ -197,7 +201,7 @@
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
     for (const [id, host] of Object.entries(hosts)) {
       if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
-      host.append(node("p", I18N.t(plans.length ? "flow.step.none.why" : "flow.canvas.card.why")));
+      host.append(node("p", I18N.t(plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why")));
     }
     if (at >= 0) controls()[at]?.focus();
   }
@@ -219,7 +223,7 @@
     for (const id of ["find", "align"]) {
       const mine = all.filter(s => stage(s.step) === id), ids = new Set(mine.map(s => s.id));
       const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0])).length;
-      view.say(id, !mine.length ? I18N.t("flow.step.none") : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
+      view.say(id, !mine.length ? I18N.t(absent(id, all)[0]) : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
       [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("table.background@")) && I18N.t("flow.traits.card.background"), all.some(s => s.step.startsWith("table.halogen@")) && I18N.t("flow.traits.card.halogen"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card"), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
@@ -250,8 +254,8 @@
       line.append(node("strong", F.nameOf?.(inst.step.split("@")[0])[0] || inst.step), document.createTextNode(" " + [inst.algorithm, ...values].filter(Boolean).join(", ")));
       view.panel(id).append(line);
     }
-    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : "flow.step.none.why")));
+    for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : absent(id, plans.flatMap(p => p.plan.steps))[1])));
   }
   U.words = say;
-  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, names: NAMES };
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, absent, names: NAMES };
 })();
