@@ -37,25 +37,26 @@ impl Finished {
             text_copy: None,
         }
     }
-    /// The method document `doc` with the note of a copy in text mode, when the file is one.
-    fn noted(&self, doc: String) -> String {
+    /// The method document `doc` with the note of a copy in text mode, when the file is one. The note is put in the text: `doc` is what a reader just wrote,
+    /// one object without spaces whose only "warnings" is its own list, and taking it apart costs the modules 2 kB.
+    fn noted(&self, mut doc: String) -> String {
         let Some(file) = &self.text_copy else {
             return doc;
         };
-        let Ok(Value::Obj(mut o)) = json::parse(doc.as_bytes()) else {
-            return doc;
-        };
-        let note = [("key", "meta.textCopy"), ("place", file.as_str())];
-        let note = note.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
-        let note = Value::Obj(note.to_vec());
-        match o.iter_mut().find(|x| x.0 == "warnings") {
-            Some((_, Value::Arr(w))) => w.insert(0, note),
-            Some((_, v)) => *v = Value::Arr(vec![note]),
-            None => o.push(("warnings".into(), Value::Arr(vec![note]))),
+        let mut note = json::Out::default();
+        let of = [("key", "meta.textCopy"), ("place", file.as_str())];
+        let of = of.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
+        json::write_value(&mut note, &Value::Obj(of.to_vec()));
+        const LIST: &str = "\"warnings\":[";
+        if let Some(at) = doc.find(LIST).map(|k| k + LIST.len()) {
+            if !doc[at..].starts_with(']') {
+                note.0.push(',');
+            }
+            doc.insert_str(at, &note.0);
+        } else if doc.ends_with('}') {
+            doc.insert_str(doc.len() - 1, &(",".to_string() + LIST + &note.0 + "]"));
         }
-        let mut out = json::Out::default();
-        json::write_value(&mut out, &Value::Obj(o));
-        out.0
+        doc
     }
     fn noted_header(&self, mut h: Option<Header>) -> Option<Header> {
         for p in h.iter_mut().flat_map(|h| &mut h.run_params) {
