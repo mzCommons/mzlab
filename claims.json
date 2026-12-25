@@ -13,21 +13,5 @@
       "tests_e2e/e2e_metodo.py"
     ],
     "seen": 1798199014
-  },
-  "RELEASE-BRANCH": {
-    "branch": "claude/release-branch",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798198894,
-    "expires": 1798202494,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release-start.yml",
-      ".github/workflows/release.yml",
-      "CHANGELOG.md",
-      "docs/agenti/release.md",
-      "tests/test_release_start.py"
-    ],
-    "seen": 1798198894
   }
 }
