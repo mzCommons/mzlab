@@ -286,6 +286,74 @@ fn the_commands_that_read_one_sample_name_sample_id_and_keep_their_exit_and_byte
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Every command that takes the first of several samples says so; the option it names is one the command has.
+#[test]
+fn no_command_takes_the_first_sample_in_silence() {
+    let (dir, wiff) = pair("silent");
+    let f = wiff.as_str();
+    let two = ["--a-rt", "0.3", "--b-rt", "0.6", "--ms-level", "1"];
+    let compare = [&["spectrum", "compare", f][..], &two].concat();
+    let residual = [&["spectrum", "residual", f][..], &two].concat();
+    let export = [
+        "spectrum",
+        "export",
+        f,
+        "--format",
+        "mgf",
+        "--rt",
+        "0.5",
+        "--ms-level",
+        "1",
+    ];
+    let spectrum = ["dad", "spectrum", f, "--rt", "0.5"];
+    let trace = ["dad", "trace", f, "--nm", "254"];
+    let subtract = ["dad", "subtract", f, f];
+    let window = ["spectrum", "dda-window", f, "--from", "0.2", "--to", "0.6"];
+    let (choose, only) = ("--sample ID", "file convert");
+    let cases: [(&[&str], &[&str], &[&str]); 9] = [
+        (&["raw", "events", f], &[choose], &["--sample", "2"]),
+        (
+            &compare,
+            &["--a-sample ID", "--b-sample ID"],
+            &["--a-sample", "2", "--b-sample", "3"],
+        ),
+        (
+            &residual,
+            &["--a-sample ID", "--b-sample ID"],
+            &["--a-sample", "2", "--b-sample", "3"],
+        ),
+        (&export, &[choose], &["--sample", "2"]),
+        (&spectrum, &[choose], &["--sample", "2"]),
+        (&trace, &[choose], &["--sample", "2"]),
+        (
+            &subtract,
+            &[choose, "--minus-sample ID"],
+            &["--sample", "2", "--minus-sample", "3"],
+        ),
+        (&window, &[only], &[]),
+        (&["msn", "graph", f], &[only], &[]),
+    ];
+    for (args, said, chosen) in cases {
+        // these samples have no DAD matrix: another one could, so the error says it too
+        let code = u8::from(args[0] == "dad");
+        let o = run(args);
+        assert_eq!(o.code, code, "{args:?}: {}", o.stderr);
+        for w in said {
+            let n = o
+                .stderr
+                .lines()
+                .filter(|l| l.contains("3 samples") && l.contains(w));
+            assert_eq!(n.count(), 1, "{args:?} {w}: {}", o.stderr);
+        }
+        if !chosen.is_empty() {
+            let o = run(&[args, chosen].concat());
+            assert_eq!(o.code, code, "{args:?}: {}", o.stderr);
+            assert!(!o.stderr.contains("3 samples"), "{args:?}: {}", o.stderr);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn sample_id_of_items_and_background_reads_that_sample_and_the_first_by_default() {
     let (dir, wiff) = pair("pick");
