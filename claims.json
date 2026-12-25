@@ -1,4 +1,20 @@
 {
+  "DRAW-FIREFOX-PASTE": {
+    "branch": "claude/draw-firefox-paste",
+    "created": 1798165001,
+    "expires": 1798179401,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing.md",
+      "mzlab/web/disegno-cerca.js",
+      "tests_e2e/e2e_disegno_riprova_doppi.py",
+      "tests_e2e/e2e_disegno_taglia_incolla.py",
+      "tests_e2e/e2e_disegno_veloce_nomi.py",
+      "tests_e2e/e2e_draw_input.py"
+    ],
+    "seen": 1798165001
+  },
   "IDX-POLARITY-TWICE": {
     "branch": "claude/idx-polarity-once",
     "checkout": "53648d77e41240a09aea49bb3cd51627",
