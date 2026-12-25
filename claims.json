@@ -1,4 +1,15 @@
 {
+  "APEX-TEST-EARLY": {
+    "branch": "claude/apex-test-early",
+    "created": 1798218629,
+    "expires": 1798222229,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_opening_as_app.py"
+    ],
+    "seen": 1798218629
+  },
   "FLOW-INPUT-ONE-NAME": {
     "branch": "claude/flow-input-name",
     "checkout": "4fbd5e794b574aab9590d49b632cf386",
