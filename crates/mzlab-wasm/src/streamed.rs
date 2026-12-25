@@ -42,9 +42,13 @@ pub fn build_mzidx_streamed(
 ) -> Result<String, JsValue> {
     let budget = (budget_mb as usize) << 20;
     let mut out = Accorpa::flussi(natives::JsOutput { write });
-    let mut spill = spill_put
-        .zip(spill_get)
-        .map(|(put, get)| Accorpa::new(natives::JsSpill { put, get }));
+    let mut spill = spill_put.zip(spill_get).map(|(put, get)| {
+        Accorpa::new(natives::JsSpill {
+            put,
+            get,
+            rounds: courier::JsCorriere::rounds(&aiuti),
+        })
+    });
     let mut ask = || -> mzlab_core::Result<mzidx::ScanTable> {
         let bad = || mzlab_core::Error::new("err.file.index").with("detail", "scan table");
         let a: Array = table
