@@ -151,18 +151,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798171130
-  },
-  "SPECTRUM-OWN-KIND": {
-    "branch": "claude/spectrum-own-tab",
-    "checkout": "111e601c78d044acb174872dc3f0b1c8",
-    "created": 1798170856,
-    "expires": 1798199656,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_spectrum_own_tab.py"
-    ],
-    "seen": 1798170856
   }
 }
