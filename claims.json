@@ -36,20 +36,5 @@
       "tests_e2e/e2e_manint_tracce.py"
     ],
     "seen": 1798228993
-  },
-  "UV-FLOW-DENSE": {
-    "branch": "claude/uv-flow-dense",
-    "checkout": "db6295f319c54cebb168c7abbba81566",
-    "created": 1798230515,
-    "expires": 1798237715,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/uv_bands.rs",
-      "crates/mzlab-feat/tests/uv_bands.rs",
-      "crates/mzlab-picchi/src/peaks.rs",
-      "docs/agenti/mzfeat-broad.md"
-    ],
-    "seen": 1798230515
   }
 }
