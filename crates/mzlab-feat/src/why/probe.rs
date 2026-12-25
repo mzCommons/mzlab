@@ -29,19 +29,29 @@ pub fn signal_in<R: ReadAt>(
     };
     let (from, to) = rt.unwrap_or((f64::NEG_INFINITY, f64::INFINITY));
     let (_, x, y) = crate::row::xic_of(index, si, mz, tol, (from, to))?;
-    let best = x
-        .iter()
-        .zip(&y)
-        .filter(|(_, h)| h.is_finite())
-        .fold(Signal { height: 0.0, rt: f64::NAN }, |b, (&rt, &h)| {
-            if h > b.height { Signal { height: h, rt } } else { b }
-        });
+    let best = x.iter().zip(&y).filter(|(_, h)| h.is_finite()).fold(
+        Signal {
+            height: 0.0,
+            rt: f64::NAN,
+        },
+        |b, (&rt, &h)| {
+            if h > b.height {
+                Signal { height: h, rt }
+            } else {
+                b
+            }
+        },
+    );
     Ok(Some(best))
 }
 
 /// The peaks of a stored detection (`.mzfeatf`) with m/z in `[lo, hi]`.
 pub fn peaks_in<R: ReadAt>(r: &mut R, size: u64, lo: f64, hi: f64) -> Result<Vec<Peak>> {
-    let want = Want { lean: true, mz: Some((lo, hi)), snr: false };
+    let want = Want {
+        lean: true,
+        mz: Some((lo, hi)),
+        snr: false,
+    };
     let (f, _) = read_file_from(r, size, want)?;
     Ok((0..f.mz.len())
         .map(|i| Peak {
@@ -88,7 +98,10 @@ fn detected(
             continue;
         };
         any = true;
-        let top = list.iter().filter(|p| in_window(p, q)).max_by(|a, b| a.height.total_cmp(&b.height));
+        let top = list
+            .iter()
+            .filter(|p| in_window(p, q))
+            .max_by(|a, b| a.height.total_cmp(&b.height));
         if let Some(&p) = top {
             files += 1;
             if best.is_none_or(|(_, b)| p.height > b.height) {
@@ -122,7 +135,11 @@ fn strongest(
 }
 
 fn undecided(missing: Vec<&'static str>) -> Verdict {
-    Verdict { case: "undecided", missing, ..Verdict::default() }
+    Verdict {
+        case: "undecided",
+        missing,
+        ..Verdict::default()
+    }
 }
 
 /// No row in the table: the first step back where the signal is.
@@ -138,7 +155,11 @@ pub(super) fn judge(
         return Ok(super::say::not_aligned(q, &samples[k].file, p, files));
     }
     let Some((k, s)) = strongest(samples, q, docs, kept)? else {
-        let missing = if have_peaks { vec!["index"] } else { vec!["index", "detections"] };
+        let missing = if have_peaks {
+            vec!["index"]
+        } else {
+            vec!["index", "detections"]
+        };
         return Ok(undecided(missing));
     };
     let file = &samples[k].file;
@@ -147,8 +168,22 @@ pub(super) fn judge(
     }
     let (floor, min_height, _) = limits(docs, k);
     match (floor, min_height) {
-        (Some(f), _) if s.height < f => Ok(super::say::below(q, file, s, f, ("det", "floor"), "noise floor")),
-        (_, Some(m)) if s.height < m => Ok(super::say::below(q, file, s, m, ("det", "min_height"), "minimum height")),
+        (Some(f), _) if s.height < f => Ok(super::say::below(
+            q,
+            file,
+            s,
+            f,
+            ("det", "floor"),
+            "noise floor",
+        )),
+        (_, Some(m)) if s.height < m => Ok(super::say::below(
+            q,
+            file,
+            s,
+            m,
+            ("det", "min_height"),
+            "minimum height",
+        )),
         _ if have_peaks => Ok(super::say::not_a_peak(q, file, s)),
         _ => Ok(undecided(vec!["detections"])),
     }

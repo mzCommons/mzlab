@@ -125,6 +125,27 @@ fn index_files(
     for (name, text) in sets(table, size, &samples, open) {
         put(name, text);
     }
+    put("why.json", why(table, size, &samples, open));
+}
+
+/// The `why-missing/1` of an ion with an index of every file and no detections or documents of a run (`table_why` of the Node script).
+fn why(
+    table: &[u8],
+    size: u64,
+    samples: &str,
+    open: impl Fn(usize) -> mzlab_core::error::Result<Index<File>>,
+) -> String {
+    use mzlab_feat::why::Files;
+    let index = |k: usize| open(k).map(Some);
+    let det = |_: usize| Ok(None::<(Slice<'_>, u64)>);
+    core::why_json(
+        &mut Slice(table),
+        size,
+        samples,
+        r#"{"mz":1234.5678}"#,
+        &mut Files::new(index, det),
+    )
+    .expect("why")
 }
 
 /// The file of a phone: three rows in the order asked, and every row (`--id all`).

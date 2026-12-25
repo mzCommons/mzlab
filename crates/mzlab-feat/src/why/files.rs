@@ -16,7 +16,11 @@ pub struct Files<I, D, FI, FD> {
 
 impl<I, D, FI, FD> Files<I, D, FI, FD> {
     pub fn new(index: FI, det: FD) -> Self {
-        Files { index, det, kinds: PhantomData }
+        Files {
+            index,
+            det,
+            kinds: PhantomData,
+        }
     }
 }
 

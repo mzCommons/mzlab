@@ -46,6 +46,24 @@
       find: (/** @type {any[]} */ ...query) => JSON.parse(mod.table_find_mass(read, data.length, ...query)),
     };
   }
+  /** @param {Uint8Array} data */
+  const base64 = data => { let t = ""; for (let i = 0; i < data.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(data.subarray(i, i + 0x8000))); return btoa(t); };
+  /** Why an ion the table does not show is missing (`why-missing/1`): the engine reads what the run kept, the documents of the run inside the request, the index and the detections of each
+   * file by itself. A file the run did not keep is sent as missing and the answer says so. @param {any} F @param {any} group @param {string} run the folder of the run @param {string[]} files
+   * @param {Uint8Array} data the table @param {string} samples @param {any} query {mz, ppm, rt} */
+  async function why(F, group, run, files, data, samples, query) {
+    const pool = G.MZLAB_DESKTOP ? await G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? F.runners.web.kit.getPool() : null;
+    if (!pool) return null;
+    const bytes = (/** @type {string} */ name) => run ? F.batch.read(run + "/" + name).then((/** @type {Uint8Array} */ b) => b, () => null) : null;
+    const text = async (/** @type {string} */ name) => { const kept = group?.files?.find((/** @type {any} */ f) => f.name === name)?.text; if (kept != null) return kept; const b = await bytes(name); return b ? new TextDecoder().decode(b) : null; };
+    const stems = files.map(f => f.replace(/\.[^.]+$/, ""));
+    const estimates = await Promise.all(stems.map(n => text("est-" + n + ".json")));
+    const dets = await Promise.all(stems.map(async n => { const b = await bytes("det-" + n + ".mzfeatf"); return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
+    const paths = await Promise.all(stems.map(n => F.indexPaths([n]).then((/** @type {string[]} */ p) => p[0], () => "")));
+    const request = JSON.stringify({ ...query, estimates, filter: await text("flt.json"), hypotheses: await text("tpg.json"), parent: await text("parent.json") });
+    const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
+    return JSON.parse(await pool.rowWhy({ table: data, samples, sha, request, paths, dets }));
+  }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */
   function annotation(files) {
@@ -161,10 +179,14 @@
         hits.clear();
         for (const row of result.rows) hits.set(String(row.id), row.ions);
         const rows = doc.rows.filter((/** @type {any} */ r) => hits.has(String(r.id)));
-        if (rows.length !== hits.size) throw Error();
+        const said = result.why?.message;
+        if (rows.length !== hits.size && !said) throw Error();
         note.textContent = result.status !== "complete" ? I18N.t("flow.mass.unavailable") :
-          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : I18N.t("flow.mass.none");
+          rows.length ? I18N.t("flow.mass.count", { n: rows.length }) : said || I18N.t("flow.mass.none");
         draw(rows);
+        // the sentence names a row of the table: one click shows it
+        const at = doc.rows.find((/** @type {any} */ r) => result.why?.row != null && r.id === result.why.row);
+        if (!rows.length && at) note.append(" ", button(I18N.t("flow.why.row", { id: at.id }), () => { hits.set(String(at.id), []); draw([at]); }));
       } catch (_) {
         if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
       }
@@ -347,7 +369,14 @@
     const files = doc.files.map((/** @type {any} */ f) => f.file), searched = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.match@"));
     const row = async (/** @type {number} */ id) => (await engine(F, await bytes(), samples)).row(id);
     // a result saved before the tables were kept has rows and no table to search
-    const find = async (/** @type {any[]} */ ...query) => group?.attrib && !group.table ? { status: "members_unavailable", rows: [] } : (await engine(F, await bytes(), samples)).find(...query);
+    const find = async (/** @type {any[]} */ ...query) => {
+      if (group?.attrib && !group.table) return { status: "members_unavailable", rows: [] };
+      const found = await (await engine(F, await bytes(), samples)).find(...query);
+      // nothing is shown for the search: say at which step the signal stops
+      const shown = found.rows.some((/** @type {any} */ h) => doc.rows.some((/** @type {any} */ r) => String(r.id) === String(h.id) && (all || !kept || kept.has(r.id))));
+      if (!shown && found.status === "complete") found.why = await why(F, group, g.run, files, await bytes(), samples, { mz: query[0], ppm: query[1], ...(query[2] == null ? {} : { rt: query[2] }) }).catch(() => null);
+      return found;
+    };
     const order = inTime(doc.files, samples), kept = U.rows.kept(group?.files || [], products), formulas = U.rows.formulas(group?.files || []), suspects = U.suspects.found(group?.files || []), traits = U.traits.found(group?.files || []);
     doc.leftOut = kept ? doc.rows.filter((/** @type {any} */ r) => !kept.has(r.id)).length : 0;
     let all = !doc.leftOut;

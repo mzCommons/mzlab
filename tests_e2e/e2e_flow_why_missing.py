@@ -1,0 +1,74 @@
+"""A search that finds no row says why the ion is missing: the sentence of the engine (`why-missing/1`) under the search, and a button to the row it names."""
+# covers: flow/lazy/flow-button-result.js
+import e2e_flow_button_reports as reports
+from e2e_flow_button import BATCH, TABLE, expect, sync_playwright
+from e2e_flow_button_reports import serve_reports
+
+SEARCH = """
+export function table_find_mass(read, size, mz, ppm, rt) {
+  const rows = mz === 201 ? [{id:17,ions:[{mz:201.0001,ppm:0.5,rt:2,role:"M"}]}] : [];
+  return JSON.stringify({status:"complete",rows});
+}
+"""
+# the pool of the browser runner: what the page sends to the engine is kept for the test
+POOL = """runners:{web:{available:()=>true,kit:{getPool:()=>({rowWhy:async a=>{
+  window.why = {request:JSON.parse(a.request), paths:a.paths, dets:a.dets.length};
+  const mz = JSON.parse(a.request).mz;
+  if (mz === 999) throw Error("no engine");
+  return JSON.stringify({schema:"why-missing/1",case:mz === 250 ? "not_a_peak" : "no_signal",row:mz === 250 ? 17 : null,
+    message:mz === 250 ? "A trace at m/z 250.0000 is there but it is not a peak: it is row 17 of Alpha." : "Nothing at m/z " + mz + " in the 2 files."});
+}})}},"""
+
+
+def check(browser):
+    page = browser.new_page(viewport={"width": 820, "height": 900})
+    errors, unexpected = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    reports.BATCH = BATCH.replace("const F = {", "const F = {" + POOL + "}, indexPaths:async n => ['mzlab/idx/' + n[0] + '.mzidx'],", 1)
+    serve_reports(page, [], unexpected, "")
+    page.route("**/table.js", lambda route: route.fulfill(body=TABLE + SEARCH, content_type="text/javascript"))
+    page.goto("https://example.test/?flow=1")
+    page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    page.locator("#flow-start").click()
+    dialog = page.locator("#flow-review")
+    dialog.get_by_role("button", name="Start", exact=True).click()
+    page.wait_for_function("typeof window.finish === 'function'")
+    page.evaluate("window.finish()")
+    dialog.get_by_text("All (101)", exact=True).click()
+    mz = dialog.get_by_label("Ion m/z")
+    rows = dialog.locator("tbody tr[data-uid]")
+    # a row that is found needs no explanation
+    mz.fill("201")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("Matching rows: 1")
+    assert page.evaluate("window.why") is None
+    # no row: the sentence replaces "No matching ions"; the engine got the documents of the run and the two files
+    mz.fill("250")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("it is not a peak")
+    expect(dialog).not_to_contain_text("No matching ions")
+    sent = page.evaluate("window.why")
+    assert sent["request"]["mz"] == 250 and sent["request"]["ppm"] == 5 and len(sent["request"]["estimates"]) == 2, sent
+    assert sent["paths"] == ["mzlab/idx/dark.mzidx", "mzlab/idx/light.mzidx"] and sent["dets"] == 2, sent
+    expect(rows).to_have_count(0)
+    # the button shows the row the sentence names
+    dialog.get_by_role("button", name="Show row 17").click()
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_have_attribute("data-uid", "uid17")
+    # an ion with no row and no named row: the sentence alone
+    mz.fill("300")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("Nothing at m/z 300 in the 2 files.")
+    expect(dialog.get_by_role("button", name="Show row 17")).to_have_count(0)
+    # an engine that fails leaves the plain answer
+    mz.fill("999")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("No matching ions")
+    assert not errors and not unexpected, (errors, unexpected)
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        check(pw.chromium.launch())
+        print("OK why an ion is missing")

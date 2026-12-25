@@ -45,7 +45,10 @@ fn table_of(dir: &Path, given: Option<&str>) -> Result<PathBuf> {
         .collect();
     match all.len() {
         1 => Ok(all.remove(0)),
-        _ => Err(Error::new("err.cli.file").with("path", dir.join("gap.mzfeat").display().to_string())),
+        _ => {
+            Err(Error::new("err.cli.file")
+                .with("path", dir.join("gap.mzfeat").display().to_string()))
+        }
     }
 }
 
@@ -59,12 +62,18 @@ fn series_names(table: &[u8], samples: &str) -> Result<Vec<String>> {
     if !names.is_empty() {
         return Ok(names);
     }
-    Ok(mzlab_feat::samples::from_json(samples.as_bytes())?.into_iter().map(|s| s.file).collect())
+    Ok(mzlab_feat::samples::from_json(samples.as_bytes())?
+        .into_iter()
+        .map(|s| s.file)
+        .collect())
 }
 
 fn stem(name: &str) -> String {
-    let base = Path::new(name).file_name().map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
-    base.rsplit_once('.').map_or(base.clone(), |(s, _)| s.to_string())
+    let base = Path::new(name)
+        .file_name()
+        .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
+    base.rsplit_once('.')
+        .map_or(base.clone(), |(s, _)| s.to_string())
 }
 
 /// The first of `names` that is a file in `dir`.
@@ -82,22 +91,45 @@ fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<Stri
     o.raw("{");
     match (p.num("--mz")?, p.get("--formula")) {
         (Some(mz), _) => o.raw("\"mz\":").num(mz),
-        (None, Some(f)) => o.raw("\"formula\":").str(f).raw(",\"adduct\":").str(p.get("--adduct").unwrap_or("[M+H]+")),
+        (None, Some(f)) => o
+            .raw("\"formula\":")
+            .str(f)
+            .raw(",\"adduct\":")
+            .str(p.get("--adduct").unwrap_or("[M+H]+")),
         _ => return Err("flow missing needs --mz, or --formula".into()),
     };
-    o.raw(",\"ppm\":").opt(p.num("--ppm")?).raw(",\"rt\":").opt(p.num("--rt")?);
+    o.raw(",\"ppm\":")
+        .opt(p.num("--ppm")?)
+        .raw(",\"rt\":")
+        .opt(p.num("--rt")?);
     o.raw(",\"estimates\":[");
     for (k, n) in names.iter().enumerate() {
         let s = stem(n);
-        let text = text_of(first(dir, &[format!("est-{s}.json"), format!("{s}.est.json")]));
+        let text = text_of(first(
+            dir,
+            &[format!("est-{s}.json"), format!("{s}.est.json")],
+        ));
         o.raw(if k > 0 { "," } else { "" });
-        match text { Some(t) => o.str(&t), None => o.raw("null") };
+        match text {
+            Some(t) => o.str(&t),
+            None => o.raw("null"),
+        };
     }
     o.raw("]");
-    let parent = p.get("--parent").map(PathBuf::from).or_else(|| first(dir, &["parent.json".to_string()]));
-    for (key, path) in [("filter", first(dir, &["flt.json".into()])), ("hypotheses", first(dir, &["tpg.json".into()])), ("parent", parent)] {
+    let parent = p
+        .get("--parent")
+        .map(PathBuf::from)
+        .or_else(|| first(dir, &["parent.json".to_string()]));
+    for (key, path) in [
+        ("filter", first(dir, &["flt.json".into()])),
+        ("hypotheses", first(dir, &["tpg.json".into()])),
+        ("parent", parent),
+    ] {
         o.raw(",\"").raw(key).raw("\":");
-        match text_of(path) { Some(t) => o.str(&t), None => o.raw("null") };
+        match text_of(path) {
+            Some(t) => o.str(&t),
+            None => o.raw("null"),
+        };
     }
     o.raw("}");
     Ok(o.0)
@@ -118,7 +150,8 @@ fn answer(p: &Parsed) -> Result<String> {
         let Some(path) = first(dir, &[format!("idx-{s}.mzidx"), format!("{s}.mzidx")]) else {
             return Ok(None);
         };
-        let f = std::fs::File::open(&path).map_err(|e| crate::error_text::file_error(path.display(), &e))?;
+        let f = std::fs::File::open(&path)
+            .map_err(|e| crate::error_text::file_error(path.display(), &e))?;
         let n = f.metadata().map_or(0, |m| m.len());
         Index::open(f, n).map(Some)
     };
@@ -132,11 +165,27 @@ fn answer(p: &Parsed) -> Result<String> {
         Ok(Some((bytes, n)))
     };
     let mut kept = Files::new(index, det);
-    core::why_json(&mut table.clone(), table.len() as u64, &samples, &req, &mut kept)
+    core::why_json(
+        &mut table.clone(),
+        table.len() as u64,
+        &samples,
+        &req,
+        &mut kept,
+    )
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let names = ["--mz", "--formula", "--adduct", "--ppm", "--rt", "--table", "--samples", "--parent", "--out"];
+    let names = [
+        "--mz",
+        "--formula",
+        "--adduct",
+        "--ppm",
+        "--rt",
+        "--table",
+        "--samples",
+        "--parent",
+        "--out",
+    ];
     let json = args.iter().any(|a| a == "--json");
     let p = match extract::parse(args, &names, &[]) {
         Ok(Some(p)) => p,
@@ -144,12 +193,24 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     match answer(&p) {
-        Err(e) if e.key == "err.cli.usage" => Outcome::fail(&format!("flow missing: {}", e.params.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>().join(" "))),
+        Err(e) if e.key == "err.cli.usage" => Outcome::fail(&format!(
+            "flow missing: {}",
+            e.params
+                .iter()
+                .map(|(_, v)| v.clone())
+                .collect::<Vec<_>>()
+                .join(" ")
+        )),
         Err(e) => Outcome::fail_error(&e),
         Ok(text) if json => crate::emit(text + "\n", &p.out()),
         Ok(text) => {
             let v = mzlab_core::json::parse(text.as_bytes()).ok();
-            let line = v.as_ref().and_then(|v| v.get("message")).and_then(|m| m.str()).unwrap_or("").to_string();
+            let line = v
+                .as_ref()
+                .and_then(|v| v.get("message"))
+                .and_then(|m| m.str())
+                .unwrap_or("")
+                .to_string();
             crate::emit(line + "\n", &p.out())
         }
     }

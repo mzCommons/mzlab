@@ -124,14 +124,24 @@ fn query_of(v: &Value) -> Result<Query> {
     if mz <= 0.0 || ppm <= 0.0 || num("rt").is_some_and(|r| r < 0.0) {
         return Err(bad("mz and ppm are positive, rt is not negative"));
     }
-    Ok(Query { mz, ppm, rt: num("rt") })
+    Ok(Query {
+        mz,
+        ppm,
+        rt: num("rt"),
+    })
 }
 
 /// The ion of `parent.json` (`{formula}`): [M-H]- when the hypotheses were made in negative mode, else [M+H]+.
 fn parent_ion(parent: Option<&Value>, hyp: Option<&Value>) -> Option<f64> {
     let formula = parent?.get("formula")?.str()?;
-    let neg = hyp.and_then(|h| h.get("polarity")).and_then(Value::f64).is_some_and(|p| p < 0.0);
-    ion_mz(mass(&parse_formula(formula).ok()?), if neg { "[M-H]-" } else { "[M+H]+" })
+    let neg = hyp
+        .and_then(|h| h.get("polarity"))
+        .and_then(Value::f64)
+        .is_some_and(|p| p < 0.0);
+    ion_mz(
+        mass(&parse_formula(formula).ok()?),
+        if neg { "[M-H]-" } else { "[M+H]+" },
+    )
 }
 
 fn docs_of(v: &Value, n_files: usize) -> Result<Docs> {
@@ -142,7 +152,8 @@ fn docs_of(v: &Value, n_files: usize) -> Result<Docs> {
             .and_then(|a| a.arr().get(k))
             .and_then(Value::str)
             .filter(|t| !t.is_empty());
-        d.estimates.push(text.map(|t| parse(t.as_bytes())).transpose()?);
+        d.estimates
+            .push(text.map(|t| parse(t.as_bytes())).transpose()?);
     }
     d.filter = doc(v, "filter")?;
     d.hypotheses = doc(v, "hypotheses")?;

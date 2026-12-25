@@ -39,3 +39,4 @@ put("row_traces.json", w.table_row_traces(readTable, bytes.length, samples, rowI
 put("row_traces_set.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([3, 1, 2]), readIdx, sizes, 0.0));
 put("row_traces_all.mztraces", w.table_row_traces_set(readTable, bytes.length, samples, new Uint32Array([]), readIdx, sizes, 0.0));
 put("row_iso_spectra.json", w.table_row_iso_spectra(readTable, bytes.length, samples, new Uint32Array([3, 1, 2]), readIdx, sizes));
+put("why.json", w.table_why(readTable, bytes.length, samples, '{"mz":1234.5678}', readIdx, sizes, () => new Uint8Array(0), new Float64Array([])));   // an index of every file, no detections

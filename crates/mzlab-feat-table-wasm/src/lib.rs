@@ -12,6 +12,7 @@ mod diff;
 mod entry;
 mod iso;
 mod jsread;
+mod why;
 pub(crate) use jsread::{index_opener, table_reader, JsReader, JsSink};
 // plain-Rust modules live in `mzlab-ops`; re-exported under their old paths
 pub use mzlab_ops::run::table::{core, filterspec, pol, rows_mgf, sink};

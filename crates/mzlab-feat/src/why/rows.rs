@@ -29,13 +29,25 @@ pub(super) fn find(t: &Aligned, q: &Query) -> Vec<Hit> {
     let mut out = Vec::new();
     for r in 0..t.len() {
         if near(q, t.mz[r], t.rt[r]) {
-            out.push(Hit { row: r, main: true, role: "M", mz: t.mz[r], rt: t.rt[r] });
+            out.push(Hit {
+                row: r,
+                main: true,
+                role: "M",
+                mz: t.mz[r],
+                rt: t.rt[r],
+            });
             continue;
         }
         for i in t.members(r) {
             let (mz, rt) = (t.member_mz[i], f64::from(t.member_rt[i]));
             if near(q, mz, rt) {
-                out.push(Hit { row: r, main: false, role: role_name(t.member_role[i]), mz, rt });
+                out.push(Hit {
+                    row: r,
+                    main: false,
+                    role: role_name(t.member_role[i]),
+                    mz,
+                    rt,
+                });
                 break;
             }
         }
@@ -85,17 +97,21 @@ fn not_a_product(t: &Aligned, docs: &Docs, r: usize) -> Option<Verdict> {
         ST_CONTROL => Some(say::control(id, t.tp.params.ratio)),
         ST_ISF => Some(say::fragment(id)),
         ST_UNEXPLAINED => {
-            let best = t
-                .tp
-                .fit_candidates
-                .iter()
-                .find(|(row, _)| *row as usize == r)
-                .and_then(|(_, c)| {
-                    c.iter()
-                        .filter_map(|c| c.ranked.as_ref().map(|k| k.score))
-                        .reduce(f64::max)
-                });
-            Some(say::unexplained(id, best, crate::tp::SCORE_MIN, say::planned(docs, t.mz[r])))
+            let best =
+                t.tp.fit_candidates
+                    .iter()
+                    .find(|(row, _)| *row as usize == r)
+                    .and_then(|(_, c)| {
+                        c.iter()
+                            .filter_map(|c| c.ranked.as_ref().map(|k| k.score))
+                            .reduce(f64::max)
+                    });
+            Some(say::unexplained(
+                id,
+                best,
+                crate::tp::SCORE_MIN,
+                say::planned(docs, t.mz[r]),
+            ))
         }
         _ => None,
     }
@@ -117,11 +133,21 @@ pub(super) fn judge(
     };
     let Some(h) = pick(true) else {
         let h = pick(false).expect("a hit that is not a row is a member");
-        return say::member(t.id(h.row), h.role, (h.mz, h.rt), (t.mz[h.row], t.rt[h.row]));
+        return say::member(
+            t.id(h.row),
+            h.role,
+            (h.mz, h.rt),
+            (t.mz[h.row], t.rt[h.row]),
+        );
     };
     let (r, id) = (h.row, t.id(h.row));
     if let Some(head) = iso_head(t, r) {
-        return say::member(t.id(head), "isotopologue", (t.mz[r], t.rt[r]), (t.mz[head], t.rt[head]));
+        return say::member(
+            t.id(head),
+            "isotopologue",
+            (t.mz[r], t.rt[r]),
+            (t.mz[head], t.rt[head]),
+        );
     }
     if !kept_by_filter(docs, id) {
         return rejecting(t, samples, docs, r).unwrap_or_else(|| say::filtered_unknown(id));

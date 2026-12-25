@@ -205,6 +205,29 @@ def test_the_isotope_spectra_of_rows_are_the_same_in_the_wasm_the_app_and_the_cl
     assert [r["spectrum"] for r in fit["rows"]] == labels
 
 
+def test_the_wasm_the_native_example_and_the_cli_say_the_same_why_an_ion_is_missing(built):
+    """`why-missing/1`: an ion with no signal in the index of any file is the same text from the .wasm (`table_why`), the native example and `mzlab-cli flow missing`
+    over a run folder that kept the table and the `.mzidx` of every file."""
+    root, idx, pkg, table = built
+    args = [str(table), str(root / "samples.json"), "-", "1", *idx]
+    texts = {}
+    for name, cmd in (("nat", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"{name}-why"
+        out.mkdir()
+        run(*cmd, str(out), *args)
+        texts[name] = (out / "why.json").read_text()
+    assert texts["nat"] == texts["wasm"]
+    folder = root / "why-run"
+    folder.mkdir()
+    (folder / "series.mzfeat").write_bytes(table.read_bytes())
+    for f in idx:
+        (folder / Path(f).name).write_bytes(Path(f).read_bytes())
+    got = cli("flow", "missing", str(folder), "--mz", "1234.5678", "--samples", str(root / "samples.json"), "--json").stdout
+    assert got.strip() == texts["nat"]
+    doc = json.loads(texts["nat"])
+    assert doc["schema"] == "why-missing/1" and doc["case"] == "no_signal" and doc["files"] == len(idx)
+
+
 def test_the_wasm_the_native_example_and_the_cli_give_the_same_tables_entry(built):
     """`tables/1`: the entry of the table is the same text from the .wasm (OPFS-style reads), the native function and `mzlab-cli flow tables` over a run folder whose
     `prov.json` names the same step as the one the page passes."""
