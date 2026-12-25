@@ -22,6 +22,22 @@ const FILEKEY = (() => {
   return { KEY, place, rekey, movedInt };
 })();
 
+/** The memory of an open file: `id`, a number that no other file and no later place of this one has, and what a module keeps about the file (the matrix of uv-spettro.js). What is kept outside
+ * CACHE is keyed by `id(f)`, never by the place or the name: an answer that arrives after a move or a removal stays under the old number, where nobody looks. */
+const FILEMEM = (() => {
+  /** @type {WeakMap<object, any>} */
+  let bags = new WeakMap(), last = 0;
+  const own = (/** @type {any} */ f) => { if (!f) return { id: 0 }; let b = bags.get(f); if (!b) bags.set(f, b = { id: ++last }); return b; };
+  const id = (/** @type {any} */ f) => /** @type {number} */ (own(f).id);
+  /** A Map for keys that hold only while the places stay (a name, a place): it starts empty after each change. @param {object} tag @returns {Map<string, any>} */
+  const map = tag => own(tag).m ||= new Map();
+  /** `now` is the new entry of the file of `was` (the list grew): it keeps its memory. @param {any} was @param {any} now */
+  const same = (was, now) => { bags.set(now, own(was)); return now; };
+  /** The places changed: every answer of the engine is asked again. CACHE and CHROM1 are keyed by place, the rest by `id`. */
+  function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
+  return { own, id, map, same, forget };
+})();
+
 const FILEIDX = (() => {
   const { KEY, place, rekey, movedInt } = FILEKEY;
   /** The integrations and hidden traces of a panel record at their new places; what belongs to a file that is not here goes to `lost` with its name.
@@ -93,15 +109,13 @@ const FILEIDX = (() => {
     const p = { ints: r.ints, hid: r.hid, intf: KEY.test(sp.intf || "") ? target(sp.intf, at) : sp.intf, away: (sp.away || []).concat(r.lost.filter(a => !gone?.has(a.file))) };
     back(p, E.files); return p;
   }
-  /** The answers of the engine are keyed by place. */
-  function forget() { CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
   /** Older versions read the Shimadzu `.lcd` channels with the same masses as one trace, their sum: the integrations of a work saved without `mrmIds` are marked, and mrm-rebind.js does not trust their number when the file is such a `.lcd` and two channels fit. @param {any} ui NB.ui */
   function markOld(ui) {
     if (ui.mrmIds) return;
     ui.mrmIds = 1;
     for (const p of ui.panels) for (const it of p?.ints || []) if (/^m\|/.test(it?.key || "")) it.old = 1;
   }
-  return { follow, load, forget, markOld };
+  return { follow, load, markOld };
 })();
 
 /** The saved work names its files by name. Before it opens, each name becomes the one its content has now (matchSavedSamples: SHA-256 first), and a name taken by another content becomes
@@ -113,7 +127,10 @@ const SAVEDNAMES = (() => {
     const { pairs, refused } = matchSavedSamples(files, session), to = new Map();
     const put = (/** @type {string} */ from, /** @type {string} */ now) => { to.set(from, now); to.set(base(from), base(now)); };
     for (const e of refused) if (e.sha256 && !e.file.includes("?")) { const [n, part] = e.file.split("#"); put(e.file, `${n}?${e.sha256.slice(0, 16)}${part ? "#" + part : ""}`); }
-    for (const [f, e] of pairs) put(e.file, f.file);
+    for (const [f, e] of pairs) {
+      put(e.file, f.file);
+      if (e.oldId && f.sha256 && e.sha256 !== f.sha256) { to.set(e.sha256, f.sha256); delete e.oldId; }      // its integrations name the content too
+    }
     for (const [a, b] of to) if (a === b) to.delete(a);
     return to;
   }
@@ -131,9 +148,12 @@ const SAVEDNAMES = (() => {
     const to = moves(files, session); if (!to.size) return;
     for (const p of [session, ...parts, NB.sampleEx, NB.mappaPunti]) rename(p, to);
   }
-  /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. @param {any[]} files */
+  /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. A work of 1.2 has no `fileIds`: its entries are marked `oldId` until their file has
+   * the hash of now (matchSavedSamples), also through the saves of this version. @param {any[]} files */
   function load(files) {
-    const u = NB.ui, session = [...(NB.session || []), ...(u?.away?.session || [])]; if (!u || !session.length) return;
+    const u = NB.ui, session = [...(NB.session || []), ...(u?.away?.session || [])];
+    if (!u?.fileIds) { for (const e of session) if (e?.sha256) e.oldId = 1; if (u) u.fileIds = 1; }
+    if (!u || !session.length) return;
     const live = new Set(session.map(e => e.file)); follow(files, session, [u]);
     // the record of a removed file does not take the name a file has now
     if (u.files) { const now = new Set(session.map(e => e.file)); u.files = u.files.map((/** @type {any} */ f) => f.gone && now.has(f.file) && !live.has(f.file) ? { ...f, file: f.file + "?gone" } : f); }
@@ -151,7 +171,7 @@ function reorderFilesRaw(/** @type {number} */ fromK, /** @type {number} */ toK,
   E.files.forEach((/** @type {FileAperto} */ f, /** @type {number} */ k) => { f.k = k; });
   const names = E.files.map((/** @type {FileAperto} */ f) => f.file);
   /** @type {any} */ (window).MZLAB_LR?.reorder(names); E.key = JSON.stringify(names); S.sess = names.map(n => S.sess?.find((/** @type {any} */ s) => s.file === n) || { file: n });
-  FILEIDX.forget(); FILEIDX.follow(oldNames, E.files); STATO.file(E.cur, "order");
+  FILEMEM.forget(); FILEIDX.follow(oldNames, E.files); STATO.file(E.cur, "order");
   renderFileList(); redrawAll(); uiSave();
 }
 const reorderFiles = (/** @type {number} */ fromK, /** @type {number} */ toK, /** @type {boolean | undefined} */ isBefore) => fileViewDo(() => reorderFilesRaw(fromK, toK, isBefore));

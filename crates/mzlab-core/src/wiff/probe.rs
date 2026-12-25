@@ -23,7 +23,7 @@ pub(super) fn step(
     (tally, other): (&scan::Tally, bool),
     mrm_seen: &[bool],
 ) -> Result<Step> {
-    // a sample with nothing readable is refused: the first readable block is always looked for (the TOF blocks are not in the tally: they refuse no sample)
+    // a sample with nothing readable is refused: the first readable block is always looked for (the tally only counts the damaged TOF blocks: they refuse no sample)
     let by_method = w.variant();
     if !tally.usable() {
         let tof = by_method && w.records.iter().all(|r| r.tof.is_some());

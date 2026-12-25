@@ -21,6 +21,22 @@ fn every_coding_gives_the_samples_back() {
     }
 }
 
+/// The largest step in the code and the smallest past it, up and down; one sample more or less than the count is no spectrum.
+#[test]
+fn a_step_too_large_for_the_code_is_a_whole_sample() {
+    let y = [0, 2031, 0, 2032, 0, 5000, 5001, 100, u32::MAX / 2, 3, 3];
+    let b = profile_block(4, &y, Coding::Golomb);
+    assert_eq!(
+        profile(&b, 4, &Limits::desktop()).unwrap(),
+        y.map(f64::from)
+    );
+    for n in [y.len() as u32 - 1, y.len() as u32 + 1] {
+        let mut other = b.clone();
+        other[32..36].copy_from_slice(&n.to_le_bytes());
+        assert!(profile(&other, 4, &Limits::desktop()).is_err(), "{n}");
+    }
+}
+
 #[test]
 fn a_run_of_zeros_keeps_its_two_ends() {
     let y = [0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 5.0, 6.0];

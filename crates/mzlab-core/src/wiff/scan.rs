@@ -268,7 +268,12 @@ fn read_block_with(
     keep: bool,
 ) -> Result<Block> {
     if let Some(t) = &r.tof {
-        return crate::wiff::tof::read_block(scan, scan_len, r, t, keep);
+        let b = crate::wiff::tof::read_block(scan, scan_len, r, t, keep)?;
+        // counted as lost, and nothing more: a TOF block refuses no sample (`probe::step`)
+        if let (Block::Damaged, Some(t)) = (&b, tally) {
+            t.damaged += 1;
+        }
+        return Ok(b);
     }
     // a block is never read past its own length (the last block of a file runs to the end of the file)
     let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize, keep)? {

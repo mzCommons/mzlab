@@ -177,6 +177,30 @@ fn a_scan_that_counted_nothing_is_a_zero() {
     }
 }
 
+/// An older TSQ scans a window of 1 m/z and writes the m/z it measured, another one in each scan: the window names the trace.
+#[test]
+fn a_wide_window_is_one_trace_wherever_its_point_falls() {
+    let filter = "- c ESI SRM ms2 300.000 [99.500-100.500, 149.500-150.500]";
+    let mut l = shifted(filter, -1, "", 0.237);
+    let ids: Vec<String> = l
+        .chromatograms(0)
+        .unwrap()
+        .iter()
+        .map(|c| c.id.clone())
+        .collect();
+    let id = "SRM SIC Q1=300 Q3=100 polarity=negative";
+    assert_eq!(ids[..2], [id, "SRM SIC Q1=300 Q3=150 polarity=negative"]);
+    let c = l.chromatogram(0, id).unwrap();
+    assert_eq!((c.time, c.intensity), (vec![0.0, 0.2], vec![10.0, 12.0]));
+
+    // a point outside every window is not of the transition, and a scan with none is a zero
+    for shift in [0.8, 700.0] {
+        let mut l = shifted(filter, -1, "", shift);
+        let c = l.chromatogram(0, id).unwrap();
+        assert_eq!((c.time, c.intensity), (vec![0.0, 0.2], vec![10.0, 0.0]));
+    }
+}
+
 #[test]
 fn products_one_thousandth_apart_are_two_traces() {
     let ids = |shift: f64| -> Vec<String> {

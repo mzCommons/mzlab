@@ -6,6 +6,8 @@ use crate::bruker::calib::MzCal;
 
 /// The most terms of a residual polynomial.
 const MAX_POLY: usize = 32;
+/// The size of a kind 3 record of the first programs: it ends after the constants, a count and one temperature, with no polynomial.
+const SHORT: usize = 56;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Calibration {
@@ -60,7 +62,9 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
         q: d(36)?,
         ..Tof::default()
     };
-    if kind == 3 {
+    if kind == 3 && p.len() == SHORT {
+        // the constants are those of the spectrum, already at its temperature
+    } else if kind == 3 {
         c.range = (d(72)?, d(80)?);
         let n = usize::from(u16_at(p, 90)?);
         if n > MAX_POLY {

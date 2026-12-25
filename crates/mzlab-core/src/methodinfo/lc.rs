@@ -4,6 +4,8 @@ use super::{f32_at, find, round, GPoint, Lc, Pda, Src};
 use crate::ole::Ole;
 use crate::xmltree::{self, El};
 
+// The helpers below are called many times in code that runs once per file: one copy each keeps the .wasm small (wasm-caps-log.md).
+#[inline(never)]
 pub(super) fn num(x: &str) -> Option<f64> {
     x.trim().parse().ok()
 }
@@ -14,18 +16,36 @@ type Cat = (
     Vec<(String, Vec<Vec<String>>)>,
 );
 
+/// The trimmed text of the child `name`, empty when there is none.
+#[inline(never)]
+fn text(e: &El, name: &str) -> String {
+    e.findtext(name).unwrap_or("").trim().to_string()
+}
+
+/// The last category called `title`.
+#[inline(never)]
+fn cat<'a>(cats: &'a [Cat], title: &str) -> Option<&'a Cat> {
+    cats.iter().rev().find(|c| c.0 == title)
+}
+
+/// The value of the last parameter `name` of the category `title`, empty when there is none.
+#[inline(never)]
+fn par<'a>(cats: &'a [Cat], title: &str, name: &str) -> &'a str {
+    cat(cats, title)
+        .and_then(|c| c.1.iter().rev().find(|p| p.0 == name))
+        .map(|p| p.1 .0.as_str())
+        .unwrap_or("")
+}
+
 fn cats(root: &El) -> Vec<Cat> {
     let mut all = Vec::new();
     root.iter("Category", &mut all);
     all.into_iter()
         .map(|c| {
-            let title = c.findtext("Title").unwrap_or("").trim().to_string();
+            let title = text(c, "Title");
             let par = c
                 .findall("Parameter")
-                .map(|p| {
-                    let g = |n: &str| p.findtext(n).unwrap_or("").trim().to_string();
-                    (g("Name"), (g("Value"), g("Unit")))
-                })
+                .map(|p| (text(p, "Name"), (text(p, "Value"), text(p, "Unit"))))
                 .collect();
             let tabs = c
                 .findall("Table")
@@ -43,7 +63,7 @@ fn cats(root: &El) -> Vec<Cat> {
                         })
                         .collect();
                     (
-                        t.findtext("Name").unwrap_or("").trim().to_string(),
+                        text(t, "Name"),
                         rows.into_iter().filter(|r| !r.is_empty()).collect(),
                     )
                 })
@@ -55,13 +75,8 @@ fn cats(root: &El) -> Vec<Cat> {
 
 /// Extracts a Waters Acquity gradient table (`ACQUITY BSM Method` -> `Gradient Table`) when present in `cats`.
 fn acquity_lc(cats: &[Cat]) -> Option<Lc> {
-    let cat = |title: &str| cats.iter().rev().find(|c| c.0 == title);
-    let par = |title: &str, name: &str| {
-        cat(title)
-            .and_then(|c| c.1.iter().rev().find(|p| p.0 == name))
-            .map(|p| p.1 .0.as_str())
-            .unwrap_or("")
-    };
+    let cat = |title: &str| cat(cats, title);
+    let par = |title: &str, name: &str| par(cats, title, name);
     let gt = cat("ACQUITY BSM Method")?
         .2
         .iter()
@@ -235,13 +250,8 @@ fn shimadzu_sources(
 }
 
 fn shimadzu_lc(cats: &[Cat]) -> Option<Lc> {
-    let cat = |title: &str| cats.iter().rev().find(|c| c.0 == title);
-    let par = |title: &str, name: &str| {
-        cat(title)
-            .and_then(|c| c.1.iter().rev().find(|p| p.0 == name))
-            .map(|p| p.1 .0.as_str())
-            .unwrap_or("")
-    };
+    let cat = |title: &str| cat(cats, title);
+    let par = |title: &str, name: &str| par(cats, title, name);
     let (flow0, b0) = (
         num(par("Pumps", "Total Flow")),
         num(par("Pumps", "B Concentration")),
