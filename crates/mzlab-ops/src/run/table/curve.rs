@@ -13,7 +13,7 @@ use mzlab_core::json::{Out, Value};
 use mzlab_feat::value_state::under_loq;
 
 use super::curve_params::{bad_param, settings, Settings};
-use super::curve_read::{parse_responses, standards_of, Resp, Skipped, Std};
+use super::curve_read::{parse_responses, standards_of, state_of, Resp, Skipped, Std};
 use super::curve_write::{
     accuracy, limits, opt_csv, opt_str, sn_limit, write_log, write_points, Log, Point,
 };
@@ -164,16 +164,17 @@ impl<'a> Run<'a> {
     }
 
     /// The value state of the analyte's number in a sample and its S/N (as the responses give it, also when the peak is not used): `na` when
-    /// the responses have no row for the pair (nothing was measured), `absent` when the row is not a peak (`peak` is not `ok` or `edge`), else `detected`
+    /// the responses have no row for the pair (nothing was measured), `absent` when the row is not a peak (`peak` is not `ok` or `edge`), `forced` for a peak under the
+    /// thresholds, else `detected`
     /// (also several peaks, which give no number).
     fn value(&self, a: &str, s: &str) -> (&'static str, Option<f64>) {
         match self.peak(a, s) {
             None => ("na", None),
             Some(r) => (
-                if r.signal.is_some() || r.several > 0 {
-                    "detected"
-                } else {
-                    "absent"
+                match r.peak.as_deref().map(state_of) {
+                    Some("forced") => "forced",
+                    _ if r.signal.is_some() || r.several > 0 => "detected",
+                    _ => "absent",
                 },
                 r.seen_snr,
             ),
