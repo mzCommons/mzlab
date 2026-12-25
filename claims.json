@@ -1,6 +1,7 @@
 {
   "CLI-MSN-NUMBERS": {
     "branch": "claude/cli-msn-numbers",
+    "checkout": "d74f7bdebb5d4129aabfe55bdbcc30ab",
     "created": 1798163657,
     "expires": 1798192457,
     "lease": 28800,
