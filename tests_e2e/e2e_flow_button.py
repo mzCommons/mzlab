@@ -24,7 +24,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
  ...["no_spectrum","no_library","no_candidate","search_failed","unrated"].map((state,i)=>({id:String(i+1),level:"0",state}))
 ]});
 const F = {
- registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
+ inData:name=>name,registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
  nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}), inDa:()=>false,
  form:(inst,step,done,own)=>{
   const box=document.createElement("div");
