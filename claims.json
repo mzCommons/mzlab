@@ -1,17 +1,1 @@
-{
-  "CHANNELS-BUILT-ONCE": {
-    "branch": "claude/hash-read-ahead",
-    "checkout": "5479267cc5354f01b6d6e737f1c909dd",
-    "created": 1798180002,
-    "expires": 1798194402,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/channels/routes.rs",
-      "crates/mzlab-core/src/channels/tests_routes.rs",
-      "crates/mzlab-core/src/iteminfo.rs",
-      "crates/mzlab-core/src/mzmlhead.rs"
-    ],
-    "seen": 1798180002
-  }
-}
+{}
