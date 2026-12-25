@@ -1,28 +1,4 @@
 {
-  "CLI-FIRST-SAMPLE-SILENT": {
-    "branch": "claude/cli-first-sample",
-    "checkout": "68045b2b7aa04e20818944050def96b9",
-    "created": 1798171993,
-    "expires": 1798200793,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/dad_cmd.rs",
-      "crates/mzlab-cli/src/dda_window_cmd.rs",
-      "crates/mzlab-cli/src/first_sample_tests.rs",
-      "crates/mzlab-cli/src/msn_graph.rs",
-      "crates/mzlab-cli/src/raw_events_cmd.rs",
-      "crates/mzlab-cli/src/sample_members.rs",
-      "crates/mzlab-cli/src/spectrum_compare.rs",
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-lib/src/scores.rs",
-      "crates/mzlab-lib/src/speccmp_tests.rs",
-      "docs/agenti/wiff-sample-choice.md",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798171993
-  },
   "FLOW-MRM-SMALL": {
     "branch": "claude/mrm-small-intensity",
     "checkout": "9c9e7cdadd6848a5a9682f68f6134ec3",
