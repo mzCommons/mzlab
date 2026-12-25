@@ -80,7 +80,7 @@ pub(super) fn fill(
         let any_std = members.iter().any(|m| is_std(rows[m.row].1.file));
         let size = |ion| {
             let used = of(ion).map(|m| &rows[m.row].1);
-            let mut v: Vec<f64> = (used.filter(|r| !any_std || is_std(r.file)))
+            let mut v: Vec<f64> = (used.filter(|r| r.has_peak() && (!any_std || is_std(r.file))))
                 .map(|r| r.area)
                 .collect();
             median(&mut v).unwrap_or(0.0)
@@ -92,12 +92,12 @@ pub(super) fn fill(
         // the nearest peak of the quantifier in the same file; ions of opposite polarity are no pair
         let ratio = |m: &Member| -> Option<f64> {
             let r = &rows[m.row].1;
-            if m.ion == q || m.ion.1 * q.1 < 0 || r.area <= 0.0 {
+            if m.ion == q || m.ion.1 * q.1 < 0 || !r.has_peak() {
                 return None;
             }
             of(q)
                 .map(|o| &rows[o.row].1)
-                .filter(|o| o.file == r.file && o.area > 0.0 && (o.apex - r.apex).abs() <= APEX_TOL)
+                .filter(|o| o.file == r.file && o.has_peak() && (o.apex - r.apex).abs() <= APEX_TOL)
                 .min_by(|a, b| {
                     let d = |o: &Row| (o.apex - r.apex).abs();
                     d(a).total_cmp(&d(b))
