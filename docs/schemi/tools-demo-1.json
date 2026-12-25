@@ -2012,7 +2012,7 @@
                   {
                     "type":"boolean",
                     "default":true,
-                    "description":"The files with role t0 start their own series, or every series when they have none, at their time (0 when the samples give none; logged)."
+                    "description":"A t0 file starts its own series, or every series when it has none, at its time (0 if unknown)."
                   },
                   {
                     "enum":["skip","zero"],

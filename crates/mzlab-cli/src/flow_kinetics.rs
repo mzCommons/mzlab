@@ -28,7 +28,7 @@ pub fn kinetics_step() -> Step {
                 .doc("Ids of the areas table separated by semicolons; empty = every id."),
             Param::boolean("use_t0", "Start every series at t0")
                 .default_bool(true)
-                .doc("The files with role t0 start their own series, or every series when they have none, at their time (0 when the samples give none; logged)."),
+                .doc("A t0 file starts its own series, or every series when it has none, at its time (0 if unknown)."),
             Param::choice("missing", "A file with no peak", &["skip", "zero"])
                 .default_str("skip")
                 .doc("Skip leaves the point out and counts it; zero gives it an area of 0."),
