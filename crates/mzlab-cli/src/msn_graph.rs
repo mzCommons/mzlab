@@ -121,9 +121,12 @@ pub struct Args {
     pub out: Option<PathBuf>,
 }
 
+/// The number after the option `k`. Every one of them is a window, a mass or a count: `nan`, `inf` or a negative value would match nothing and give an empty
+/// graph that looks like an answer.
 fn number(v: Option<String>, k: &str) -> std::result::Result<f64, String> {
     v.and_then(|x| x.parse().ok())
-        .ok_or(format!("{k} needs a number"))
+        .filter(|x: &f64| x.is_finite() && *x >= 0.0)
+        .ok_or(format!("{k} needs a number from 0 up"))
 }
 
 /// The word after the option `k`: an option without its value is an error, never an option that was not given.

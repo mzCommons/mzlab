@@ -36,11 +36,12 @@ The answer is `ms2-annot/1`: {tag, key, precursor, ref, settings, counts, peaks:
 err_ppm, err_mda, dbe, ee, loss}]}]}. A peak that no sub-formula inside the limits explains is `unassigned` and has no formula. Exit codes: 2 a bad option,
 number or request; 4 a file that cannot be read; 6 --out.";
 
-/// A number option: `name` needs a number.
+/// A number option: the refusal names it, where the one of the request reader cannot.
 fn number(name: &str, v: String) -> Result<f64, Outcome> {
     v.parse::<f64>()
         .ok()
-        .ok_or_else(|| Outcome::fail(&format!("{name} needs a number")))
+        .filter(|n| n.is_finite() && *n >= 0.0)
+        .ok_or_else(|| Outcome::fail(&format!("{name} needs a number from 0 up")))
 }
 
 fn reference(v: &str) -> Result<Reference, Outcome> {
@@ -193,6 +194,18 @@ mod tests {
             "0.2",
         ]);
         assert_eq!(o.code, 0);
+        // the refusal names the option
+        let bad = run(&[
+            "ms2",
+            "annotate",
+            "C9H11NO2",
+            "--spectrum",
+            s,
+            "--sn",
+            "nan",
+        ]);
+        assert_eq!(bad.code, 2);
+        assert!(bad.stderr.contains("--sn needs a number"), "{}", bad.stderr);
         let want = mzlab_core::composition::annot_route::route(
             r#"{"formula":"C9H11NO2","peaks":[[166.0863,100],[120.0808,900],[91.5,5]],"ref":{"index":1},"sn":0.2}"#,
         )

@@ -310,3 +310,31 @@ fn the_msn_json_outputs_hold_no_italian_word() {
     assert_english("msn rules sum", &sum.stdout);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// `nan` as a window matched nothing: the graph came out with half of its nodes and exit 0.
+#[test]
+fn a_window_that_is_no_number_is_refused() {
+    let f = msn();
+    let ask = |option: &str, value: &str| {
+        let f = f.to_str().unwrap();
+        run(&["msn", "graph", f, "--formula", "C14H15N3O5+", option, value])
+    };
+    for option in [
+        "--ppm-formula",
+        "--low-mz",
+        "--wide-ppm",
+        "--struct-ppm",
+        "--loss-ppm",
+        "--cutoff-q",
+        "--loss-tol-mda",
+        "--min-evidence",
+    ] {
+        for bad in ["nan", "inf", "-5", "x"] {
+            let o = ask(option, bad);
+            assert_eq!(o.code, 2, "{option} {bad}");
+            let said = format!("{option} needs a number from 0 up");
+            assert!(o.stderr.contains(&said), "{}", o.stderr);
+        }
+    }
+    assert_eq!(ask("--ppm-formula", "0").code, 0);
+}

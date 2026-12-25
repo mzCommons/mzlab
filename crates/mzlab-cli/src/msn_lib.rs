@@ -276,7 +276,9 @@ fn search(args: Vec<String>) -> Result<(String, Option<PathBuf>)> {
         let mut number = || {
             let v = it.next().unwrap_or_default();
             v.parse::<f64>()
-                .map_err(|_| bad(&format!("{x} needs a number, not {v}")))
+                .ok()
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .ok_or_else(|| bad(&format!("{x} needs a number from 0 up, not {v}")))
         };
         match x.as_str() {
             "--ppm" => o.ppm_prec = number()?,
