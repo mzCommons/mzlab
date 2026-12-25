@@ -156,6 +156,11 @@ fn has_std(s: &[char]) -> bool {
     after_prefix(s).any(|p| std_word_at(s, p).is_some())
 }
 
+/// The name has a word of a standard (`std`, `cal`, ...), not only a concentration.
+pub fn has_standard_word(name: &str) -> bool {
+    has_std(&folded(name))
+}
+
 /// Lower case stem with the micro signs as `u`.
 fn folded(name: &str) -> Vec<char> {
     let fold = |c: char| match c {
@@ -207,6 +212,64 @@ fn conc_with_unit(s: &[char]) -> Option<(f64, String)> {
         }
     }
     None
+}
+
+/// `Cal1_10ppb`: what stands before the first number, the two numbers as written and the unit.
+fn number_pair(s: &[char]) -> Option<(&[char], &[char], &[char], String)> {
+    (0..s.len()).filter(|&i| lookbehind_ok(s, i)).find_map(|i| {
+        let a = digits(s, i);
+        let b = digits(s, a + 1);
+        if a == i || s.get(a) != Some(&'_') || b == a + 1 {
+            return None;
+        }
+        let (_, unit) = unit_at(s, skip_ws(s, b))?;
+        Some((&s[..i], &s[i..a], &s[a + 1..b], unit))
+    })
+}
+
+/// The concentrations of the names whose first number counts the files, by the place of the name in the list: `Cal1_10ppb`, `Cal2_50ppb` and
+/// `Cal3_100ppb` are 10, 50 and 100 ppb, while one name alone (`STD_7_2ppm`) is 7.2 ppm. A series is 3 or more names with the same text before the
+/// numbers and the same unit, first numbers that follow each other (1, 2, 3), second numbers without a leading zero that only rise or only fall
+/// and cover 4 times or more (`series_conc` of `mzlab/project.py`).
+pub fn series_conc(names: &[&str]) -> Vec<Option<(f64, String)>> {
+    let low: Vec<Vec<char>> = names.iter().map(|n| folded(n)).collect();
+    let pairs: Vec<_> = low.iter().map(|s| number_pair(s)).collect();
+    let (mut out, mut seen) = (vec![None; names.len()], vec![false; names.len()]);
+    for (i, p) in pairs.iter().enumerate() {
+        let Some((head, _, _, unit)) = p else {
+            continue;
+        };
+        let of = |q: &Option<(&[char], &[char], &[char], String)>| {
+            let q = q.as_ref().filter(|q| q.0 == *head && q.3 == *unit)?;
+            Some((num(q.1), num(q.2), q.2.len() > 1 && q.2[0] == '0'))
+        };
+        if std::mem::replace(&mut seen[i], true) {
+            continue;
+        }
+        let mut v: Vec<(f64, f64, bool)> = Vec::new();
+        for (s, x) in seen.iter_mut().zip(pairs.iter().map(of)) {
+            *s |= x.is_some();
+            v.extend(x);
+        }
+        crate::sortc::by(&mut v, |a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        v.dedup();
+        let up = v.iter().zip(v.iter().skip(1));
+        let steps = up.clone().all(|(a, b)| b.0 == a.0 + 1.0);
+        let one_way = up.clone().all(|(a, b)| b.1 > a.1) || up.clone().all(|(a, b)| b.1 < a.1);
+        let ends = v
+            .first()
+            .zip(v.last())
+            .map(|(a, b)| (a.1.min(b.1), a.1.max(b.1)));
+        let wide = ends.is_some_and(|(lo, hi)| hi >= 4.0 * lo);
+        if v.len() >= 3 && steps && one_way && wide && !v.iter().any(|x| x.2) {
+            for (o, q) in out.iter_mut().zip(&pairs) {
+                if let Some((_, conc, _)) = of(q) {
+                    *o = Some((conc, unit.clone()));
+                }
+            }
+        }
+    }
+    out
 }
 
 /// The number after the first standard word that has one: `Some(None)` when a unit that is not converted follows it, or follows the number

@@ -250,3 +250,52 @@ fn the_pairing_array_has_stable_keys_and_evidence_for_every_word_role() {
         format!("{{\"a\":1,\"pairing\":{}}}", notes_json(&p.notes))
     );
 }
+
+/// The first number of a name counts the files of a series: `Cal1_10ppb` is 10 ppb beside its series, while `STD_7_2ppm` stays 7.2 ppm.
+#[test]
+fn a_series_of_standards_counted_in_its_names_gets_its_concentrations() {
+    let conc =
+        |names: &[&str]| -> Vec<Option<f64>> { table(names).iter().map(|c| c.conc).collect() };
+    assert_eq!(
+        conc(&[
+            "Cal1_10ppb.mzML",
+            "Cal2_50ppb.mzML",
+            "blank.mzML",
+            "Cal3_100ppb.mzML"
+        ]),
+        [Some(10.0), Some(50.0), None, Some(100.0)]
+    );
+    assert_eq!(
+        conc(&[
+            "STD_0_06ppm",
+            "STD_0_6ppm",
+            "STD_2_4ppm",
+            "STD_7_2ppm",
+            "STD_12ppm"
+        ]),
+        [Some(0.06), Some(0.6), Some(2.4), Some(7.2), Some(12.0)]
+    );
+    assert_eq!(conc(&["Cal1_10ppb.mzML"]), [Some(1.1)]);
+    assert_eq!(
+        table(&["Cal1_10ppb", "Cal2_50ppb", "Cal3_100ppb"])[1]
+            .unit
+            .as_deref(),
+        Some("ppb")
+    );
+}
+
+/// A QC with its concentration in the name checks the line: it is not one of its points.
+#[test]
+fn a_qc_with_a_concentration_is_a_qc() {
+    for (name, kind) in [
+        ("QC_50ppb", "qc"),
+        ("QC low 5ppb.mzML", "qc"),
+        ("Run_QC1_20ugL", "qc"),
+        ("QC_Std_5ppm_mid", "std"),
+        ("Mix_50ppb", "std"),
+    ] {
+        let c = table(&[name]).remove(0);
+        assert_eq!(c.kind, kind, "{name}");
+        assert!(c.conc.is_some(), "{name}");
+    }
+}

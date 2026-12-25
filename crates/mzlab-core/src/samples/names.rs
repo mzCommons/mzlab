@@ -15,7 +15,9 @@ use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
 use super::time_token::{is_sep, time_of};
 use super::{minutes_per, number_replicates, Sample};
-use crate::project::{guess_conc, guess_sample as guess_stem, guess_type};
+use crate::project::{
+    guess_conc, guess_sample as guess_stem, guess_type, has_standard_word, series_conc,
+};
 use crate::readers::label::without_tie;
 
 /// `project::guess_sample` plus the blank words of `data/blank-names.json` (`MQ_Wash_1`), which the parity with `project.py` does not carry.
@@ -112,6 +114,8 @@ fn base_kind(low: &str, stem: &[char], guess: &str, time_min: Option<f64>) -> &'
     match guess {
         "blank" => "blank",
         "standard" if has_any(low, &CAL_WORDS) => "calibration",
+        // `QC_50ppb`: a check of the line, not one of its points
+        "standard" if has_any(low, &["qc"]) && !has_standard_word(low) => "qc",
         "standard" => "std",
         _ if has_any(low, &DARK_WORDS) || lone_d(stem).is_some() => "dark",
         _ if has_any(low, &["qc"]) => "qc",
@@ -413,6 +417,8 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
     let mut written = Vec::with_capacity(files.len());
     let mut spans = Vec::with_capacity(files.len());
     let mut letters = letter_times(&plain_names(files));
+    let bare: Vec<_> = files.iter().map(|f| without_tie(&f.0)).collect();
+    let mut in_series = series_conc(&bare.iter().map(|n| &**n).collect::<Vec<_>>());
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
         let bare = without_tie(name);
         let (stem, _, guess) = guess_sample(name);
@@ -454,7 +460,11 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         if hit.as_ref().is_some_and(|h| h.end == 0) {
             settle(&mut c);
         }
-        if let (Some((v, u)), "standard") = (guess_conc(&bare), guess) {
+        let counted = in_series.get_mut(i).and_then(Option::take);
+        let conc = counted
+            .map(|(v, u)| (v, Some(u)))
+            .or_else(|| guess_conc(&bare));
+        if let (Some((v, u)), "standard") = (conc, guess) {
             c.conc = Some(v);
             c.unit = u;
         }
