@@ -229,6 +229,15 @@
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     return [...new Set(open.map(F.fileOf))];
   };
+  /** the group of the page of Flow whose plan is on the canvas (`S.groups`, flow-button-canvas.js); none for a plan that reads no file of a group @param {any} S */
+  F.pageGroup = S => {
+    const names = new Set(S.plan.inputs.map((/** @type {any} */ i) => F.diskOf(i.name)));
+    return (S.groups || []).find((/** @type {any} */ g) => g.files.some((/** @type {string} */ n) => names.has(F.diskOf(n))));
+  };
+  /** The open files that stay out of the run of the canvas: the ones the page did not put in the plan of its group (another group, or no tick in Files). A file opened later goes in. @param {any} S @returns {string[]} */
+  F.leftOut = S => F.pageGroup(S)?.out || [];
+  /** the open files the plan on the canvas runs on @param {any} S @returns {string[]} */
+  F.runFiles = S => { const left = F.leftOut(S); return F.dataFiles().filter((/** @type {string} */ n) => !left.includes(n)); };
   /** the state of a card: «warn» with the reason when data or settings are missing, «ok» when it can run from the start @param {any} S @param {any} node @returns {{ok: boolean, word: string}} */
   F.nodeState = (S, node) => {
     if (F.nodeProblems(S, node).length) return { ok: false, word: "Needs input" };

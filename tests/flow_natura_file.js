@@ -46,4 +46,17 @@ files("negative", false);
   eq([run.steps[0].preset, run.steps[0].params.polarity, run.steps[1].params.polarity, run.steps[1].params.nominal], ["lr", -1, 1, true]);
   eq(plan.steps[0].preset, undefined);
 }
+// the plan of a group of the page: the open files the page kept out stay out, one opened later goes in, a plan of no group takes every open file
+files("positive", true);
+{
+  const plan = F.newPlan(), S = { plan, reg, groups: [{ files: ["f1.mzML"], out: ["f2.mzML"] }] };
+  const idx = F.addStep(plan, reg, "index.mzidx");
+  plan.inputs = [{ name: "f1.mzML", sha256: "", type: "mzml" }]; idx.in = { source: "file:f1.mzML" };
+  const ran = () => { const r = F.runPlanFromData(S); return [r.names, r.plan.inputs.map(i => i.name)]; };
+  eq(ran(), [["f1.mzML"], ["f1.mzML"]]); eq(F.runFiles(S), ["f1.mzML"]);
+  vm.runInContext(`E.files.push({ file: "f3.mzML", k: 3, polarity: "positive", prof1: { hr: true } })`, ctx);
+  eq(ran(), [["f1.mzML", "f3.mzML"], ["f1.mzML", "f3.mzML"]]); eq(F.runFiles(S), ["f1.mzML", "f3.mzML"]);
+  plan.inputs[0].name = "raw.mzML"; idx.in.source = "file:raw.mzML";
+  eq(ran()[0], ["f1.mzML", "f2.mzML", "f3.mzML"]); eq(F.leftOut(S), []);
+}
 console.log("ok");
