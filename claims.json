@@ -23,23 +23,6 @@
     ],
     "seen": 1798239821
   },
-  "CLI-RUN-DOT": {
-    "branch": "claude/cli-run-dot-17982393701309",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798239970,
-    "expires": 1798250770,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
-      "crates/mzlab-cli/src/cmd/mcp/paths.rs",
-      "crates/mzlab-cli/src/entry.rs",
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-cli/src/folder_cmd_tests.rs",
-      "crates/mzlab-cli/tests/named_run.rs"
-    ],
-    "seen": 1798239970
-  },
   "README-SHORT": {
     "branch": "claude/readme-short",
     "checkout": "64feeb84fa3b42708f4c87e587e52cc2",
