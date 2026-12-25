@@ -145,5 +145,32 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798200571
+  },
+  "QUANT-WHOLE-RUN-ABSENT": {
+    "branch": "claude/exports-third-round",
+    "created": 1798200684,
+    "expires": 1798229484,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_card_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_row_cmd_tests.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd.rs",
+      "crates/mzlab-feat/src/flow_export_annot.rs",
+      "crates/mzlab-feat/src/flow_export_annot_tests.rs",
+      "crates/mzlab-feat/src/methods/results.rs",
+      "crates/mzlab-feat/src/methods/results_tests.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/tests/golden/export_annotations.csv",
+      "crates/mzlab-feat/tests/quant_targets.rs",
+      "crates/mzlab-feat/tests/tp_groups.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/agenti/quant-targets.md",
+      "docs/schemi/tptab-1.json",
+      "flow/lazy/flow-views-tabui.js"
+    ],
+    "seen": 1798200684
   }
 }
