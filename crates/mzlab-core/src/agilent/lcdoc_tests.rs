@@ -108,7 +108,10 @@ fn the_scan_segments_become_transitions() {
 }
 
 /// A pump as MassHunter lists it: the start of the run in `Solvent Composition`, the changes in `Timetable`.
-fn pump(rows: &[(Option<(&str, usize)>, &str, &str)]) -> LcMethod {
+/// The table a value stands in, with its row.
+type Place = Option<(&'static str, usize)>;
+
+fn pump(rows: &[(Place, &str, &str)]) -> LcMethod {
     let rc = rows
         .iter()
         .map(|(table, name, v)| super::super::lcmethod::Rc {
@@ -126,9 +129,9 @@ fn pump(rows: &[(Option<(&str, usize)>, &str, &str)]) -> LcMethod {
     }
 }
 
-const A: Option<(&str, usize)> = Some(("Solvent Composition", 0));
-const B: Option<(&str, usize)> = Some(("Solvent Composition", 1));
-const FIRST: Option<(&str, usize)> = Some(("Timetable", 0));
+const A: Place = Some(("Solvent Composition", 0));
+const B: Place = Some(("Solvent Composition", 1));
+const FIRST: Place = Some(("Timetable", 0));
 
 #[test]
 fn the_run_starts_at_the_composition_of_the_pump_when_the_timetable_starts_later() {
@@ -157,8 +160,8 @@ fn the_run_starts_at_the_composition_of_the_pump_when_the_timetable_starts_later
 
 #[test]
 fn a_pump_of_four_solvents_gives_the_share_of_each_one() {
-    let more: Option<(&str, usize)> = Some(("Solvent Composition", 2));
-    let second: Option<(&str, usize)> = Some(("Timetable", 1));
+    let more: Place = Some(("Solvent Composition", 2));
+    let second: Place = Some(("Timetable", 1));
     let doc = lc(&pump(&[
         (None, "Flow", "0.3"),
         (A, "Channel", "A"),
