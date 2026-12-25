@@ -1,4 +1,5 @@
 //! Tests of the start-up stamp: an unchanged folder is not hashed again, a changed or damaged one is still checked before it is served.
+use super::super::folder::write_check;
 use super::*;
 use std::time::{Duration, Instant};
 

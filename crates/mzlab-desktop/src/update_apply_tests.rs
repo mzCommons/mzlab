@@ -1,5 +1,6 @@
 //! Tests of `update.rs` that change folders: `apply` (only changed files, removed files dropped, the folder as base only when it matches
 //! `local`, errors change nothing) and `recover` (interrupted swap, damaged or incompatible folder, a restore that fails).
+use super::super::folder::{write_check, write_file};
 use super::*;
 
 #[test]

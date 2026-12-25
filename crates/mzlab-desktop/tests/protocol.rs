@@ -53,6 +53,31 @@ fn check(what: &str, body: &[u8], g: &Trace) {
     }
 }
 
+fn file_bytes_and_lookup(st: &State, id: u32, file: &std::path::Path) {
+    // the file in chunks is the file
+    let whole = std::fs::read(file).unwrap();
+    let mut back = Vec::new();
+    let mut off = 0usize;
+    while off < whole.len() {
+        let r = handle(st, "/file", &format!("id={id}&off={off}&len=100000"));
+        assert_eq!(r.status, 200);
+        back.extend_from_slice(&r.body);
+        off += 100_000;
+    }
+    assert!(back == whole, "chunks differ from the file");
+
+    // the page knows files by name and size
+    let r = handle(
+        st,
+        "/lookup",
+        &format!("name=FullScan-10min.mzML&size={}", whole.len()),
+    );
+    assert!(String::from_utf8(r.body)
+        .unwrap()
+        .contains(&format!("\"id\":{id}")));
+    assert_eq!(handle(st, "/lookup", "name=x.mzML&size=1").status, 400);
+}
+
 #[test]
 fn tic_xic_chunks_and_errors() {
     let file = root().join("mzlab/web/esempi/FullScan-10min.mzML");
@@ -109,28 +134,7 @@ fn tic_xic_chunks_and_errors() {
     .body
     .is_empty());
 
-    // the file in chunks is the file
-    let whole = std::fs::read(&file).unwrap();
-    let mut back = Vec::new();
-    let mut off = 0usize;
-    while off < whole.len() {
-        let r = handle(&st, "/file", &format!("id={id}&off={off}&len=100000"));
-        assert_eq!(r.status, 200);
-        back.extend_from_slice(&r.body);
-        off += 100_000;
-    }
-    assert!(back == whole, "chunks differ from the file");
-
-    // the page knows files by name and size
-    let r = handle(
-        &st,
-        "/lookup",
-        &format!("name=FullScan-10min.mzML&size={}", whole.len()),
-    );
-    assert!(String::from_utf8(r.body)
-        .unwrap()
-        .contains(&format!("\"id\":{id}")));
-    assert_eq!(handle(&st, "/lookup", "name=x.mzML&size=1").status, 400);
+    file_bytes_and_lookup(&st, id, &file);
 
     // errors are JSON with a key
     let r = handle(&st, "/open", "slot=1&id=999");
