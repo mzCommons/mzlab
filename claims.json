@@ -1,1 +1,35 @@
-{}
+{
+  "BYTE-USE": {
+    "branch": "claude/project-thread-085eih",
+    "created": 1798196803,
+    "expires": 1798225603,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/lcdoc.rs",
+      "crates/mzlab-core/src/agilent/lcdoc_tests.rs",
+      "crates/mzlab-core/src/agilent/lcmodules.rs",
+      "crates/mzlab-core/src/agilent/lcplain.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/lc.rs",
+      "crates/mzlab-core/src/methodinfo/shimadzu_driver.rs",
+      "crates/mzlab-core/src/methodinfo/shimadzu_driver_tests.rs",
+      "crates/mzlab-core/src/methodview.rs",
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/examples/byte_use.rs",
+      "docs/agenti/agilent-lcms.md",
+      "docs/agenti/byte-use.md",
+      "docs/agenti/index/byte-use.md",
+      "docs/agenti/method.md",
+      "docs/agenti/raw-not-extracted.md",
+      "tests/test_byte_use.py",
+      "tools/byte_use.py",
+      "tools/byte_use_containers.py",
+      "tools/byte_use_maps.py",
+      "tools/byte_use_sqlite.py",
+      "tools/byte_use_thermo.py"
+    ],
+    "seen": 1798196803
+  }
+}
