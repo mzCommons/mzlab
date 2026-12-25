@@ -15,6 +15,7 @@
   },
   "STUDENTS-REAL-TEST": {
     "branch": "claude/students-real-test",
+    "checkout": "a005af80a93440339bb35b29b2923a6d",
     "created": 1798240506,
     "expires": 1798244106,
     "lease": 3600,
