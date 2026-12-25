@@ -1,5 +1,6 @@
 //! wasm-bindgen bridge of the reads of a raw file through its `.mzidx` (`docs/agenti/raw-access.md`): what a sample holds, masses and ions over time, the
 //! spectrum of a window, product-ion scans, isotopes, companions, purity checks, the profile of a series and the ion scale of the integrations table.
+//! In files of their own: the ion mobility map (`mobility`), the chemical background of the TIC (`ticfondo`) and the analysis of a diode array (`dad`).
 //! One `.wasm` for all of them (`docs/agenti/wasm-join.md`): they share the index reader, and the index a request opened serves the next request of any kind.
 //! The worker of the engine fetches it on the first request (`load("raw")` of `mzlab/web/rust-raw.js` and `rust-manions.js`). Errors are JSON
 //! `{"error_key", "params"}` strings, as in the engine; the two functions of the integrations table answer "E" + that JSON, as in `rotte`.
@@ -12,7 +13,11 @@ use mzlab_core::routes::{Query, Routes};
 use mzlab_core::routes_held::Held;
 use wasm_bindgen::prelude::*;
 
-mzlab_bridge::bridge!("raw/2");
+mod dad;
+mod mobility;
+mod ticfondo;
+
+mzlab_bridge::bridge!("raw/3");
 
 thread_local! {
     /// The index of the last request, kept open for the next request on the same file (`mzlab_core::routes_held`).

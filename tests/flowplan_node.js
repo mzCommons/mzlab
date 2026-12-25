@@ -1,7 +1,7 @@
 // Prints flow_auto of the flowplan .wasm (wasm-bindgen --target nodejs); see tests/test_flowplan_wasm.py.
 // usage: node flowplan_node.js <pkg dir> <job json: {"files":[{"path","info"}],"preset","libraries","sets","steps"}>
 // a file with "role" has that role, as the user chooses it in the page
-// with "tp": {query, candidates, adduct, max, confirmed} it prints flow_auto_tp (the module `flowtp`, built with --features tp)
+// with "tp": {query, candidates, adduct, max, confirmed} it prints flow_auto_tp
 // with "tp" and "batch" it is `FlowBatch.with_tp`; "batch": {"show": "groups"} prints the groups as they run (plan, samples, parent)
 // "batch": {"own": [{"k", "plan": path, "samples": path?}]} gives those groups the plan of the user first, as the page does with a plan changed on the canvas
 // with "batch": {"budget_mb","workers","passes": null | [pass, ...],"written"} it prints the document of FlowBatch: before the start, or after its groups took the passes in order

@@ -100,7 +100,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_indice_parallelo": {"sito"},
     "e2e_infusione_grafo": {"wasm"},  # the real cut table needs the msngrafo module
     "e2e_integra_base": {"wasm"},
-    "e2e_kmd": {"wasm"},  # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
+    "e2e_kmd": {"wasm"},  # the PFAS evidence (`pfas-go`) loads wasm-feat/hr, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
     "e2e_lettori": {"sito"},
     "e2e_lettori_modulo": {"sito"},
     "e2e_library_coverage": {"sito"},

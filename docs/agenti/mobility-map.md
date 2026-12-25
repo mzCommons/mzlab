@@ -1,5 +1,5 @@
 # Ion mobility: map and mobilogram (`api/mobility`)
-Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility_axis.rs` (the mobility axis). The same `route` runs in the site (lazy `.wasm` `mobility`, crate `mzlab-mobility-wasm`, loaded by `mzlab/web/rust-mobility.js`), in the app (op `mobility` of `rpc.rs`) and in `mzlab-cli trace mobility` (`mobility_cmd.rs`).
+Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility_axis.rs` (the mobility axis). The same `route` runs in the site (manifest key `mobility` of the lazy `.wasm` `raw`, `crates/mzlab-raw-wasm/src/mobility.rs`, loaded by `mzlab/web/rust-mobility.js`), in the app (op `mobility` of `rpc.rs`) and in `mzlab-cli trace mobility` (`mobility_cmd.rs`).
 
 ## Request
 - `level` (1), `rt0`, `rt1` in minutes (default the whole run). A window between two scans takes the nearest scan. The polarity shown filters the scans.

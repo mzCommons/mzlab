@@ -3,5 +3,5 @@
 const fs = require("fs");
 const path = require("path");
 const [dir, op, polarity, body, out] = process.argv.slice(2);
-const lib = require(path.join(dir, "mzlab_feat_import_wasm.js"));
+const lib = require(path.join(dir, "mzlab_feat_table_wasm.js"));
 fs.writeFileSync(out, lib.flow_import(op, polarity, new Uint8Array(fs.readFileSync(body))));

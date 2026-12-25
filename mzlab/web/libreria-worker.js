@@ -382,7 +382,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     if (!w || !FOLD.dir) throw needWasm();
     return { info: await foldAdd(w, await FOLD.dir.file(m.name), reqId) };
   }
-  // the isotope comparison and the charge deconvolution are .wasm modules of their own (crates/mzlab-isofit-wasm, mzlab-specdeconv-wasm, wasm-feat/manifest.json), fetched and checked on the first request
+  // the isotope comparison and the charge deconvolution are in a .wasm of their own (crates/mzlab-spectrum-wasm, keys `isofit` and `specdeconv` of wasm-feat/manifest.json), fetched and checked on the first request
   const lazyMod = async (/** @type {string} */ k) => (/** @type {{ load: (k: string) => Promise<any> }} */ (await import("./rust-msngrafo.js"))).load(k);
   const isoMod = () => lazyMod("isofit");
   const COMMANDS = /** @type {Record<string, (m: LibMsg, reqId: unknown) => object | Promise<object>>} */ ({
