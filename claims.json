@@ -1,6 +1,7 @@
 {
   "NIGHT-0518-REDS": {
     "branch": "claude/open-row-background",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798179848,
     "expires": 1798187048,
     "lease": 7200,
