@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder, free_port, axe_path  # noqa: E402
+from lib import open_mzfinder, one_load, free_port, axe_path  # noqa: E402
 
 steps = []; errs = []; reqs = []
 def step(name, fn):
@@ -52,7 +52,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.admin','1');"
                            "localStorage.setItem('mzlab.llm',%s);localStorage.setItem('mzlab.llm.consensus',%s);}catch(_){}" % (json.dumps(SETTINGS), json.dumps(CONSENT)))
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("request", lambda r: reqs.append(r.url))
-        pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
+        one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
         pg.wait_for_function("!!window.TPDEC && !!window.PIPEQC && !!window.TPMOL", timeout=120000)
         pg.set_default_timeout(60000)
         dec = lambda: pg.evaluate("([s, k]) => ({ level: TPDEC.get(s, k), structure: TPDEC.structure(s, k) })", [SERIES, RK])

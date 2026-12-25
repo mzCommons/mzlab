@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // Lazy (loadScript("aggiorna-app.js")) from aggiorna.js: the notice of a newer release of the desktop app. Where the binary can update itself
-// (Tauri updater, our own key; crates/mzlab-desktop/src/selfupdate_app.rs) it has «Install and relaunch» and no link: the link comes only after a failure.
+// (Tauri updater, our own key; crates/mzlab-desktop/src/selfupdate_app.rs) it has «Install and relaunch» and the page of what changed: the download link comes only after a failure.
 // Otherwise (a build without the key, a disk that cannot be written, an older binary) only the download link, with the reason (command release_check, GitHub's
 // public releases API). Closed: the self-update box collapses to a lasting chip (qqq.rel.pending = the version waiting); the plain link notice stays closed for
 // a version = qqq.rel.seen. With the download ready and no file open the app relaunches by itself: aggiorna-auto.js.
@@ -54,6 +54,8 @@ const DESKUPDAPP = (() => {
       const go = document.createElement("button"); go.type = "button"; go.textContent = I18N.t("selfupdate.install");
       go.onclick = () => install(c, msg, go, s.version);
       bar.prepend(go);
+      const news = c.getLink(s.version.includes("-main.") ? c.BUILD_PAGE : c.REL_LATEST); news.textContent = I18N.t("selfupdate.news");
+      news.style.cssText = "display:inline-block;color:var(--muted);margin-top:4px"; bar.before(news);
       const hint = s.hint === "password" ? I18N.t("selfupdate.hint.password") : s.hint === "move" ? I18N.t("selfupdate.hint.move") : "";
       if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
       if (c.bgOn()) background(c, msg, go, fetched);

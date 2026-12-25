@@ -1,5 +1,6 @@
 """Synthetic Shimadzu files (invented numbers, no laboratory data) for tests_e2e/e2e_shimadzu.py: an OLE2 container writer and a `.qgd` / `.lcd` (LCMS-2020) in the layout of
 docs/agenti/shimadzu.md. `qgd(n)` and `lcd(n)` return (bytes, tic per scan)."""
+import math
 import struct
 
 END, FREE, FATSECT = 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFD
@@ -96,6 +97,30 @@ def lcd(n=12):
     return ole([("Mass Raw Data/MS Raw Data", raw), ("Mass Raw Data/Spectrum Index", struct.pack("<%dI" % n, *off)),
                 ("Mass Raw Data/Retention Time", struct.pack("<%dI" % n, *[1000 * i for i in range(n)])),
                 ("Mass Raw Data/TIC Data", struct.pack("<%dQ" % n, *tic)), ("LSS Raw Data/x", b"\1\2\3")]), tic
+
+
+def lcd_profiles(n=12):
+    """`n` cycles of an LCMS-2020 `.lcd`: a centroid scan (event 1) and a profile scan (event 2, 1201 samples over m/z 100-220) of the same five ions, whose peaks agree. The Rust tests write the same layout (tests/common/shimadzu_profile.rs)."""
+    ions = [(110.0, 900), (125.0, 20000), (150.5, 800), (180.0, 700), (205.0, 600)]
+    pts = sorted([(2010 + 110 * k, 9) for k in range(20)] + [(round(m * 20), y) for m, y in ions])
+    low = [100 + (j - 12) / 10 for j in range(12 + 1201 + 14)]
+    prof = [int(sum(y * math.exp(-((x - m) / 0.3) ** 2) for m, y in ions)) for x in low]
+    raw, off, tic = [], [], []
+    at = 0
+    for i in range(2 * n):
+        r = bytearray(64); r[0:4] = struct.pack("<I", i)
+        if i % 2:
+            r[8], r[44] = 1, 0x51; struct.pack_into("<I", r, 60, len(prof))
+            b = bytes(r) + struct.pack("<%dH" % len(prof), *prof); tic.append(sum(prof) * 2 // 3)
+        else:
+            r[44] = 0x41; struct.pack_into("<HH", r, 52, 3, len(pts))
+            b = bytes(r) + b"".join(struct.pack("<H", m) + struct.pack("<I", y)[:3] for m, y in pts); tic.append(sum(y for _, y in pts))
+        off.append(at); at += len(b); raw.append(b)
+    status = bytearray(64); struct.pack_into("<HHH", status, 12, 2, 100, 220)
+    g = "Mass Raw Data/"
+    return ole([(g + "MS Raw Data", b"".join(raw)), (g + "Spectrum Index", struct.pack("<%dI" % len(off), *off)),
+                (g + "Retention Time", struct.pack("<%dI" % len(off), *[300 * i for i in range(len(off))])),
+                (g + "TIC Data", struct.pack("<%dQ" % len(tic), *tic)), (g + "Status", bytes(status))])
 
 
 def pda():

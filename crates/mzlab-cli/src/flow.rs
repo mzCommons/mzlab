@@ -352,10 +352,7 @@ const EXECUTORS: &[(&str, Exec)] = &[
         Exec::File("network", crate::flow_network::network_job),
     ),
     ("tp.link", Exec::Made(crate::flow_link::link_job)),
-    (
-        "table.filter",
-        Exec::File("table", crate::flow_table::filter_job),
-    ),
+    ("table.filter", Exec::Made(crate::flow_table::filter_job)),
     (
         "tp.generate",
         Exec::Made(crate::flow_generate::generate_job),

@@ -31,6 +31,8 @@ I18N.add("en", {
   "err.file.wiffMassRange": "The method of this .wiff announces {expected} entries for experiment {experiment}, but its mass table does not hold exactly that many, so this sample was not loaded rather than pairing transitions with the wrong values. Convert the file to mzML with MSConvert and open the mzML.",
   "err.file.shimadzu": "The Shimadzu file cannot be read ({detail}).",
   "err.file.mzmlWrite": "The mzML could not be written.",
+  "err.file.mzpeakDraft": "This mzML follows a draft from before mzML 1.0, which cannot become an mzPeak file. Convert the original file to mzML 1.1 first.",
+  "err.file.mzpeakWrite": "The mzPeak file could not be written ({detail}).",
   "err.file.mzmlInvalid": "The mzML written from this file breaks the mzML rules ({detail}), so it was not kept. This is a fault of this program, not of the file: please report it.",
   "err.file.unknown": "The program did not receive the file ({detail}): try loading it again.",
   "err.file.folder": "The folder holds more than {max} files, so it was not taken: pick the dataset folder itself (such as a .D folder).",

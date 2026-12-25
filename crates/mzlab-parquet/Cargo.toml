@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-parquet"
-description = "A minimal read-only Apache Parquet reader (no Arrow, no C library): footer, schema, pages, the common encodings and codecs, record levels. Written from the Parquet format specification for the mzPeak reader"
+description = "A minimal Apache Parquet reader and writer (no Arrow, no C library): footer, schema, pages, the common encodings and codecs, record levels. Written from the Parquet format specification for mzPeak"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,8 @@ license.workspace = true
 default = ["zstd", "gzip"]
 zstd = ["dep:ruzstd"]
 gzip = ["dep:flate2"]
+# the writer (`write`), with gzip pages
+write = ["gzip"]
 
 [dependencies]
 ruzstd = { version = "0.9", optional = true, default-features = false, features = ["std"] }
