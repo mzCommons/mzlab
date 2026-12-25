@@ -1,6 +1,7 @@
 {
   "CLEANUP-DOCS-STUDIES": {
     "branch": "claude/cleanup-docs",
+    "checkout": "688b93c6796d4923825a9ab9b6185c07",
     "created": 1798196186,
     "expires": 1798210586,
     "lease": 14400,
