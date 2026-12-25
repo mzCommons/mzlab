@@ -1,28 +1,4 @@
 {
-  "CLEANUP-DESKTOP-LONG": {
-    "branch": "claude/cleanup-desktop-long",
-    "checkout": "809156fd179e46e0a50841644a5027ec",
-    "created": 1798239821,
-    "expires": 1798243421,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/src/download/external.rs",
-      "crates/mzlab-desktop/src/protocol.rs",
-      "crates/mzlab-desktop/src/protocol/scans.rs",
-      "crates/mzlab-desktop/src/update.rs",
-      "crates/mzlab-desktop/src/update_apply.rs",
-      "crates/mzlab-desktop/src/update_apply_tests.rs",
-      "crates/mzlab-desktop/src/update_folder.rs",
-      "crates/mzlab-desktop/src/update_stamp.rs",
-      "crates/mzlab-desktop/src/update_stamp_tests.rs",
-      "crates/mzlab-desktop/tests/protocol.rs",
-      "docs/agenti/rust-desktop-update.md",
-      "tools/soglie_base.json"
-    ],
-    "seen": 1798239821
-  },
   "README-SHORT": {
     "branch": "claude/readme-short",
     "checkout": "64feeb84fa3b42708f4c87e587e52cc2",
