@@ -1,22 +1,14 @@
 //! The files `.mzfeatf` and `.mzfeat` and the recipe: what is written is read back identical, two writes give the same bytes, arrays start at
 //! multiples of 64 bytes, the fingerprint of the files does not change when only the alignment changes, a damaged file is refused.
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use mzlab_feat::famalign::align_families;
 use mzlab_feat::recipe::{Mode, Recipe};
 use mzlab_feat::store::{read_file, read_table, write_file, write_table, Origin};
 use mzlab_feat::table::{Aligned, FileFeatures, CELL_DETECTED, CELL_FILLED, FLAG_GOOD, ROLE_M};
-
-struct Lcg(u64);
-
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
 
 fn features(n: usize, seed: u64) -> FileFeatures {
     let mut r = Lcg(seed);

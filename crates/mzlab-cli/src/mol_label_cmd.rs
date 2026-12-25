@@ -2,8 +2,6 @@
 //! and nominal mass, m/z, and what changes across each arrow), byte for byte what the Draw labels of the page and the app show; `mol anal` the same
 //! way gives the `analysis/1` of one structure (the analysis card of Draw: average mass, mass %, theoretical isotope pattern).
 
-use std::path::PathBuf;
-
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol label: formula, charge and masses of drawn structures and the change across reaction arrows, as JSON (label/1).
@@ -30,55 +28,17 @@ The answer is {\"schema\": \"analysis/1\", \"structure\": {the label/1 fields}, 
 Theory for the drawn formula: nothing is compared with a spectrum.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    run_json(
-        args,
-        "mol label",
-        HELP,
-        mzlab_feat::chem::labels::labels_json,
-    )
+    crate::emit::request(args, HELP, "mol label", |t| {
+        mzlab_feat::chem::labels::labels_json(t).map_err(|e| Outcome::fail_error(&e))
+    })
 }
 
 pub fn run_anal(args: Vec<String>) -> Outcome {
-    run_json(
-        args,
-        "mol anal",
-        HELP_ANAL,
-        mzlab_feat::chem::analysis::analysis_json,
-    )
+    crate::emit::request(args, HELP_ANAL, "mol anal", |t| {
+        mzlab_feat::chem::analysis::analysis_json(t).map_err(|e| Outcome::fail_error(&e))
+    })
 }
 
-fn run_json(
-    args: Vec<String>,
-    name: &str,
-    help: &str,
-    f: fn(&str) -> mzlab_core::error::Result<String>,
-) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{help}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
-        return Outcome::fail(&format!(
-            "{name} needs one request file (or - for the standard input)"
-        ));
-    };
-    match crate::emit::text_in(src).map(|t| f(&t)) {
-        Ok(Ok(j)) => crate::emit(format!("{j}\n"), &out),
-        Ok(Err(e)) => Outcome::fail_error(&e),
-        Err(e) => Outcome::fail(&e),
-    }
-}
-
-/// The request file, or the standard input for `-`.
 #[cfg(test)]
 mod tests {
     use crate::execute;

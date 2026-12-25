@@ -1,31 +1,16 @@
 //! The scan types that are not a plain full or product-ion scan (precursor ion, constant neutral loss/gain, EPI) are read from the CV term of
 //! the spectrum or from the Thermo filter, written in the index as a 21st column, and shown as `acq` and as parts of a mixed file. Files built here.
 
+#[path = "shared/mzml_text.rs"]
+mod mzml_text;
+
 use mzlab_core::idxread::{Index, Scan};
 use mzlab_core::iteminfo::{facts_from, file_parts, item_info, part_label, Meta};
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::upload::prepare;
-
-fn b64(vals: &[f64]) -> String {
-    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let bytes: Vec<u8> = vals.iter().flat_map(|v| v.to_le_bytes()).collect();
-    let mut s = String::new();
-    for c in bytes.chunks(3) {
-        let n = (c[0] as u32) << 16
-            | (*c.get(1).unwrap_or(&0) as u32) << 8
-            | *c.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= c.len() {
-                s.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                s.push('=');
-            }
-        }
-    }
-    s
-}
+use mzml_text::{b64, mzml};
 
 /// One spectrum: `extra` is the cvParam of its type (or empty), `filter` the Thermo filter string (or empty).
 fn spectrum(i: usize, level: u8, rt: f64, extra: &str, filter: &str, prec: Option<f64>) -> String {
@@ -43,15 +28,6 @@ fn spectrum(i: usize, level: u8, rt: f64, extra: &str, filter: &str, prec: Optio
         b64(&[100.0, 200.0]),
         b64(&[10.0, 20.0])
     )
-}
-
-fn mzml(spectra: &[String]) -> Vec<u8> {
-    format!(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><cvList count=\"1\"><cv id=\"MS\" fullName=\"PSI-MS\" version=\"4.1.0\" URI=\"x\"/></cvList><run id=\"r\"><spectrumList count=\"{}\" defaultDataProcessingRef=\"d\">{}</spectrumList></run></mzML>",
-        spectra.len(),
-        spectra.concat()
-    )
-    .into_bytes()
 }
 
 fn index_of(bytes: Vec<u8>) -> (Index<Vec<u8>>, Vec<u8>) {

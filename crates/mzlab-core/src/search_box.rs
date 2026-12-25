@@ -17,12 +17,13 @@ pub(crate) mod smiles;
 mod spectrum;
 
 use crate::error::Result;
+pub use crate::json::number as jn;
 use crate::json::{parse, Out, Value};
 use crate::sortc;
 use read::Kind;
 pub use request::{request, Req, Tol};
 use row::signed;
-pub use row::{fixed, jn, quote, short, unit, Row};
+pub use row::{fixed, quote, short, unit, Row};
 
 /// The common neutral losses (the formulas of the «Neutral losses» panel, `perdite.js`; `tests/test_search_route.py` keeps the two equal).
 pub const LOSSES: [&str; 23] = [

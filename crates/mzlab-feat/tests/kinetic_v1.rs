@@ -2,6 +2,10 @@
 //! "undecidable", share of decoys (noise coincidences, random formation rates) with a coherent kinetics, time per 1000 identities.
 //! Areas: `tests/golden/feat/cinetica_v1.json` (frozen answers of the former Python engine). `--nocapture` prints the tables.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -10,14 +14,6 @@ use mzlab_feat::kinetic::{
     Sign, K_PARENT_MIN,
 };
 use serde_json::Value;
-
-fn floats(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
 
 struct Case {
     id: String,
@@ -32,16 +28,13 @@ fn load() -> (Value, Vec<f64>) {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/golden/feat/cinetica_v1.json");
     let doc: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
-    let t = floats(&doc["times"]);
+    let t = nums(&doc["times"]);
     (doc, t)
 }
 
 fn run(doc: &Value, t: &[f64], key: &str) -> (Vec<Case>, Report) {
     let (forms, chain) = (FormBank::new(t), ChainBank::new(t, K_PARENT_MIN));
-    let (py, piso) = (
-        floats(&doc["parent"]["y"]),
-        floats(&doc["parent"]["y_isotope"]),
-    );
+    let (py, piso) = (nums(&doc["parent"]["y"]), nums(&doc["parent"]["y_isotope"]));
     let parent = parent_kinetics(&forms, t, &py, Some(&piso));
     let s = Setup {
         times: t,
@@ -55,7 +48,7 @@ fn run(doc: &Value, t: &[f64], key: &str) -> (Vec<Case>, Report) {
         .unwrap()
         .iter()
         .map(|d| {
-            let (y, ctrl) = (floats(&d["y"]), floats(&d["ctrl"]));
+            let (y, ctrl) = (nums(&d["y"]), nums(&d["ctrl"]));
             let report = kinetic_report(&s, &y, &ctrl);
             Case {
                 id: d["id"].as_str().unwrap().into(),
@@ -223,10 +216,7 @@ fn parent_saturation_and_speed() {
     let (doc, t) = load();
     let (cases, parent) = run(&doc, &t, "ions");
     let (forms, chain) = (FormBank::new(&t), ChainBank::new(&t, K_PARENT_MIN));
-    let (py, piso) = (
-        floats(&doc["parent"]["y"]),
-        floats(&doc["parent"]["y_isotope"]),
-    );
+    let (py, piso) = (nums(&doc["parent"]["y"]), nums(&doc["parent"]["y_isotope"]));
     let pk = parent_kinetics(&forms, &t, &py, Some(&piso));
     println!(
         "parent: k={:?} true={} saturated={} source={:?} shape={:?}",

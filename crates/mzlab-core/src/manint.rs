@@ -87,16 +87,6 @@ pub fn sample_of(name: &str) -> &str {
     }
 }
 
-/// A CSV field: quoted when it holds a comma, a quote or a line break.
-fn field(s: &str) -> String {
-    let s = &*crate::csv_safe::safe_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 /// The baseline of a window: `baseline` (absent = `baseline::DEFAULT`) and, for `line`, `line` = `[t0, y0, t1, y1]`.
 fn baseline_of(w: &Value, shift: f64) -> Result<Baseline> {
     let name = w
@@ -138,10 +128,7 @@ pub(crate) fn source_of<'a>(f: &'a Value, name: &'a str) -> &'a str {
 
 /// Minutes as written in the table: three decimals at most, no trailing zeros (`90`, `1.5`), empty when unknown.
 fn minutes_text(m: Option<f64>) -> String {
-    m.map_or(String::new(), |v| {
-        let t = format!("{v:.3}");
-        t.trim_end_matches('0').trim_end_matches('.').to_string()
-    })
+    m.map_or(String::new(), |v| crate::specwrite::rounded(v, 3))
 }
 
 /// The samples of `files` (name without `.mzML`, channels) and the channels in the order they first appear, with their label and name.

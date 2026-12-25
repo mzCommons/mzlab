@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 # no format reader or chemistry: the zip code needs only the core's inflate, CRC and JSON
 mzlab-core = { path = "../mzlab-core", default-features = false }
 wasm-bindgen = "0.2"

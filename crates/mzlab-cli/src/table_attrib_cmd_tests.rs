@@ -3,7 +3,6 @@
 
 use std::path::PathBuf;
 
-use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core;
 
 use crate::execute;

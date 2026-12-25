@@ -7,14 +7,14 @@
 
 // A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
-  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", yep: "analysis.yep", ser: "ser", fid: "fid" },
+  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid" },
   /** the LC program of the run, in the method folder the name of which changes from run to run (`bruker::hystar`) */
   HYSTAR: /^[^/]+\.m\/hystar\.method$/i,
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the members of each kind of run: the timsTOF files, `analysis.baf` with its recalibration, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "hystar"], baf: ["baf", "ami"], yep: ["yep"] }),
+  /** the members of each kind of run: the timsTOF files, `analysis.baf` with its recalibration, both with what the LC measured, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "lc", "hystar"], baf: ["baf", "ami", "lc"], yep: ["yep"] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
   kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",

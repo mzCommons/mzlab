@@ -123,11 +123,7 @@ fn xic_tol(q: &Req, mz: f64, v: f64, unit_word: &str, out: &mut Answer) -> bool 
     if !(w > 0.0 && w.is_finite() && mz.is_finite()) {
         return false; // a window that rounds to nothing or overflows must not open the default one
     }
-    let args = format!(
-        "{{\"mz\":{},\"w\":{}}}",
-        super::row::jn(mz),
-        super::row::jn(w)
-    );
+    let args = format!("{{\"mz\":{},\"w\":{}}}", super::jn(mz), super::jn(w));
     let r = Row::new("xic", "pal.go.xictol")
         .v("mz", &super::row::short(mz))
         .v("tol", &shown)

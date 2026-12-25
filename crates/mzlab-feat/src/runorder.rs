@@ -254,10 +254,7 @@ fn write_batch(batch: &Batch, o: &mut Out) {
     );
     o.raw(",\"blanks\":");
     let blanks = batch.present(&["blank"]);
-    strings(
-        o,
-        &blanks.iter().map(|c| c.file.clone()).collect::<Vec<_>>(),
-    );
+    o.strs(&blanks.iter().map(|c| c.file.clone()).collect::<Vec<_>>());
     o.raw(",\"std_levels\":[");
     for (k, level) in batch.std_levels().iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).num(*level);
@@ -447,7 +444,7 @@ pub fn runorder_text(
             None => o.raw("null"),
         };
         o.raw(",\"files\":");
-        strings(&mut o, &w.files);
+        o.strs(&w.files);
         if !w.condition.is_empty() {
             o.raw(",\"condition\":").str(&w.condition);
         }
@@ -468,14 +465,6 @@ fn sorted_names(it: impl Iterator<Item = String>) -> Vec<String> {
     let mut v: Vec<String> = it.collect();
     v.sortc();
     v
-}
-
-fn strings(o: &mut Out, list: &[String]) {
-    o.raw("[");
-    for (k, s) in list.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
 }
 
 #[cfg(test)]

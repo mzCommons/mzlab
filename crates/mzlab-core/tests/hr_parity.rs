@@ -1,9 +1,13 @@
 //! `/api/dda`, `/api/dda_window`, `/api/spectrum`, `/api/spectra`, `/api/scan`, `/api/scanavg` and `/api/scanbin` on HIGH-RESOLUTION centroid files answer from the index like `api.dispatch` (`tools/hr_reference.py`, two synthetic
-//! Orbitrap DDA files): the same columns and peaks, numbers within 1e-9; a window of one scan is read from the mzML (`spectrum_exact`; the index alone answers `None`).
+//! Orbitrap DDA files): the differences columns and peaks, numbers within 1e-9; a window of one scan is read from the mzML (`spectrum_exact`; the index alone answers `None`).
 //! Skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead). `MZLAB_HR_DIR` = a folder already written by the script.
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/json_same.rs"]
+mod json_same;
+
+use json_same::differences;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -22,26 +26,6 @@ fn ask(r: &mut Routes<std::fs::File>, mzml: &Path, path: &str, query: &str) -> m
         "/api/scanbin" => r.scanbin_route(&q, &mut std::fs::File::open(mzml).unwrap()).map(|o| o.map(|b| decode_bin(&b))),
         "/api/spectra" | "/api/scan" | "/api/scanavg" => r.mzml_route(path, &q, &mut std::fs::File::open(mzml).unwrap()),
         _ => Ok(r.handle(path, &q).unwrap()),
-    }
-}
-
-fn same(path: &str, got: &Value, want: &Value, bad: &mut Vec<String>) -> usize {
-    match (got, want) {
-        (Value::Number(a), Value::Number(b)) => {
-            let (a, b) = (a.as_f64().unwrap(), b.as_f64().unwrap());
-            if !(a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)) {
-                bad.push(format!("{path}: {a} against {b}"));
-            }
-            1
-        }
-        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a.iter().zip(b).enumerate().map(|(i, (x, y))| same(&format!("{path}[{i}]"), x, y, bad)).sum(),
-        (Value::Object(a), Value::Object(b)) if a.keys().eq(b.keys()) => b.iter().map(|(k, y)| same(&format!("{path}.{k}"), &a[k], y, bad)).sum(),
-        (a, b) => {
-            if a != b {
-                bad.push(format!("{path}: {} against {}", a.to_string().chars().take(70).collect::<String>(), b.to_string().chars().take(70).collect::<String>()));
-            }
-            1
-        }
     }
 }
 
@@ -92,7 +76,7 @@ fn hr_routes_like_python() {
         if path == "/api/scanbin" && k == 2 {
             continue;                                          // the profile file: Python's
         }
-        // a refusal of Rust is Python's refusal, with the same key
+        // a refusal of Rust is Python's refusal, with the differences key
         let got = match ask(&mut routes[k], &out.join(format!("h{k}.mzML")), path, query) {
             Ok(g) => g,
             Err(e) => {
@@ -112,7 +96,7 @@ fn hr_routes_like_python() {
                 continue;
             };
             let before = bad.len();
-            compared += same("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
+            compared += differences("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
             bad[before..].iter_mut().for_each(|b| *b = format!("k={k} {path}?{query}: {b}"));
             continue;
         }
@@ -134,7 +118,7 @@ fn hr_routes_like_python() {
             continue;
         };
         let before = bad.len();
-        compared += same("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
+        compared += differences("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
         bad[before..].iter_mut().for_each(|b| *b = format!("k={k} {path}?{query}: {b}"));
     }
     assert!(compared > 20_000, "only {compared} values compared");

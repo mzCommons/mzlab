@@ -1,24 +1,17 @@
 //! Indexes kept between runs (`kept.rs`): a cold start (`lr_clear` with `keep`) keeps the index of an mzML, the next `lr_index` of the same file takes
 //! it back without building and answers as a fresh build does; a changed file is built again; a full reset and `lr_kept` empty the folder; the cap
 //! removes the least recently used.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/app_state.rs"]
+mod app_state;
+
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
+use app_state::state;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
-
-fn state(data: &Path) -> State {
-    let st = State::new();
-    st.set_data_folder(data.join("app"));
-    st.set_index_folder(data.join("idx")).unwrap();
-    st
-}
 
 fn rpc(st: &State, op: &str, p: Value) -> Value {
     serde_json::from_str(&text(st.rpc(op, &p, &[]).unwrap())).unwrap()

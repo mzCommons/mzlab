@@ -1,17 +1,13 @@
 //! A truncated mzML opened by the app: `lr_index` says how many spectra its list declares beyond the ones it holds (`missing`, for the warning in the row of the
 //! loading, as on the site), and a whole file says 0. Also the three compressions of `nat2mzml` and a name it does not know.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::path::Path;
 
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn state(dir: &Path) -> State {
     let st = State::new();

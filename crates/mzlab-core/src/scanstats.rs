@@ -4,6 +4,7 @@
 
 use crate::idxread::Scan;
 use crate::json::{Out, Value};
+use crate::signal::median_opt as median;
 use crate::sortc;
 
 /// Four significant digits (the rounding of `inspection/1`).
@@ -13,19 +14,6 @@ fn n(x: f64) -> Value {
     }
     let m = libm::pow(10f64, 3.0 - libm::log10(x.abs()).floor());
     Value::Num((x * m).round() / m)
-}
-
-fn median(v: &mut [f64]) -> Option<f64> {
-    if v.is_empty() {
-        return None;
-    }
-    sortc::by(v, f64::total_cmp);
-    let k = v.len() / 2;
-    Some(if v.len() % 2 == 1 {
-        v[k]
-    } else {
-        (v[k - 1] + v[k]) / 2.0
-    })
 }
 
 struct Obj(Vec<(String, Value)>);

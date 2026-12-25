@@ -25,6 +25,6 @@ def test_name_gets_room_and_meta_is_compact():
     assert ".fl .nm{flex:1 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex}" in css
     # a long name is cut in the middle: the head shrinks with an ellipsis, the tail (time point, replicate) never shrinks
     assert ".nm-a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" in css and ".nm-b{flex:none;white-space:pre}" in css
-    m = re.search(r"\.fl \.fmeta\{([^}]*)\}", css)
-    assert m and all(x in m.group(1) for x in ("flex:none", "margin-left:auto", "white-space:nowrap", "font-size:calc(11px*var(--tz,1))"))
+    meta = ";".join(re.findall(r"\.fl \.fmeta\{([^}]*)\}", css))
+    assert all(x in meta for x in ("flex:0 1 auto", "margin-left:auto", "white-space:nowrap", "font-size:calc(11px*var(--tz,1))"))
     assert 'class="fmeta"' in (WEB / "explore.js").read_text(encoding="utf-8")

@@ -23,19 +23,6 @@ pub fn eu_tol(relative: f64) -> f64 {
     }
 }
 
-/// The median of `v`, which it sorts; none of an empty list.
-pub fn median(v: &mut [f64]) -> Option<f64> {
-    crate::sortc::by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            v[n / 2]
-        } else {
-            (v[n / 2 - 1] + v[n / 2]) / 2.0
-        }
-    })
-}
-
 /// What a row says of its ion ratio: nothing for a quantifier, for an ion alone or for a qualifier with no quantifier peak.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Judged {

@@ -1,7 +1,10 @@
 //! A file whose areas are not known (no normalisation factor, nothing measured) is left out of the statistics and named: read as 0 it would be a file
 //! where every feature is absent, with a false fold change and a false outlier in the PCA. All numbers are invented.
 
-use mzlab_core::design::{self, Condition, Design, DesignComparison};
+#[path = "shared/ab_design.rs"]
+mod ab_design;
+
+use ab_design::design_json;
 use mzlab_core::json::{parse, Value};
 use mzlab_core::samples::{self as core_samples, Sample};
 use mzlab_feat::flow_compare::compare_text;
@@ -75,28 +78,12 @@ fn table(files: &[File]) -> Vec<u8> {
     table_with(files, |_, _| None)
 }
 
-fn design_ab() -> Vec<u8> {
-    let c = |n: &str| Condition {
-        name: n.into(),
-        replicates: 3,
-        levels: Vec::new(),
-    };
-    design::to_json(&Design {
-        conditions: vec![c("A"), c("B")],
-        reference: Some("A".into()),
-        comparisons: vec![DesignComparison::VsReference],
-        factors: Vec::new(),
-        batches: Vec::new(),
-    })
-    .into_bytes()
-}
-
 fn mean() -> Vec<(String, Value)> {
     vec![("reinjections".to_string(), Value::Str("mean".into()))]
 }
 
 fn stats(params: &[(String, Value)], files: &[File], table: &[u8]) -> Value {
-    let text = stats_text(params, table, &samples(files), &design_ab()).unwrap();
+    let text = stats_text(params, table, &samples(files), &design_json()).unwrap();
     parse(text.as_bytes()).unwrap()
 }
 

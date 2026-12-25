@@ -6,22 +6,6 @@ use super::build::RowInterp;
 use super::drawing::Drawing;
 use super::site::SiteReport;
 
-fn atoms(o: &mut Out, a: &[usize]) {
-    o.raw("[");
-    for (i, x) in a.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).int(*x as i64);
-    }
-    o.raw("]");
-}
-
-fn strs(o: &mut Out, a: &[&str]) {
-    o.raw("[");
-    for (i, x) in a.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(x);
-    }
-    o.raw("]");
-}
-
 fn votes(o: &mut Out, s: &SiteReport) {
     o.raw("[");
     for (i, v) in s.votes.iter().enumerate() {
@@ -32,7 +16,7 @@ fn votes(o: &mut Out, s: &SiteReport) {
             .raw(",\"status\":")
             .str(v.status);
         o.raw(",\"atoms\":");
-        atoms(o, &v.atoms);
+        o.indices(&v.atoms);
         o.raw(",\"group\":");
         match &v.group {
             Some(g) => o.str(g),
@@ -60,7 +44,7 @@ fn site(o: &mut Out, s: &SiteReport) {
         .raw(",\"confidence\":")
         .str(s.confidence)
         .raw(",\"reasons\":");
-    strs(o, &s.reasons);
+    o.strs(&s.reasons);
     o.raw(",\"source\":")
         .str(s.source)
         .raw(",\"informative\":")
@@ -76,7 +60,7 @@ fn site(o: &mut Out, s: &SiteReport) {
     match &s.region {
         Some((n, a)) => {
             o.raw("{\"name\":").str(n).raw(",\"atoms\":");
-            atoms(o, a);
+            o.indices(a);
             o.raw("}")
         }
         None => o.raw("null"),
@@ -85,7 +69,7 @@ fn site(o: &mut Out, s: &SiteReport) {
     match &s.retained {
         Some((a, d)) => {
             o.raw("{\"atoms\":");
-            atoms(o, a);
+            o.indices(a);
             o.raw(",\"text\":").str(d).raw("}")
         }
         None => o.raw("null"),
@@ -106,19 +90,19 @@ pub fn drawing_json(d: &Drawing) -> String {
 
 fn drawing(o: &mut Out, d: &Drawing) {
     o.raw("{\"mode\":").str(d.mode).raw(",\"atoms\":");
-    atoms(o, &d.atoms);
+    o.indices(&d.atoms);
     o.raw(",\"ends\":");
-    atoms(o, &d.ends);
+    o.indices(&d.ends);
     o.raw(",\"lost\":");
-    atoms(o, &d.lost);
+    o.indices(&d.lost);
     o.raw(",\"sub\":null,\"highlight\":");
-    atoms(o, &d.highlight);
+    o.indices(&d.highlight);
     o.raw(",\"kept\":");
-    atoms(o, &d.kept);
+    o.indices(&d.kept);
     o.raw(",\"zones\":[");
     for (i, z) in d.zones.iter().enumerate() {
         o.raw(if i > 0 { ",{\"atoms\":" } else { "{\"atoms\":" });
-        atoms(o, &z.atoms);
+        o.indices(&z.atoms);
         o.raw(",\"support\":")
             .num(round(z.support, 3))
             .raw(",\"class\":")

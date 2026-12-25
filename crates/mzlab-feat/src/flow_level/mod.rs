@@ -4,12 +4,11 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
-mod names;
 mod rivals;
 mod state;
 mod text;
 
-use names::name_key;
+use mzlab_core::compound_name::name_key;
 
 pub use extra::{Params, Std, Suspect};
 pub use rivals::Rival;

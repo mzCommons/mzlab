@@ -16,7 +16,7 @@ use mzlab_feat::value_state::under_loq;
 use super::curve_params::{bad_param, settings, Settings};
 use super::curve_read::{parse_responses, standards_of, state_of, Resp, Skipped, Std};
 use super::curve_write::{
-    accuracy, limits, opt_csv, opt_str, sn_limit, write_log, write_points, Log, Point,
+    accuracy, limits, opt_csv, sn_limit, write_log, write_points, Log, Point,
 };
 use super::quant::quoted;
 
@@ -297,9 +297,9 @@ impl<'a> Run<'a> {
         let f = fitted.as_ref().ok();
         let range = self.range(a, &xs, f.is_some());
         o.raw("{\"analyte\":").str(a).raw(",\"istd\":");
-        opt_str(o, istd);
+        o.opt_str(istd);
         o.raw(",\"unit\":").str(&unit).raw(",\"error\":");
-        opt_str(o, fitted.as_ref().err().copied());
+        o.opt_str(fitted.as_ref().err().copied());
         for (k, v) in [
             ("a", f.map(|f| f.a)),
             ("b", f.map(|f| f.b)),

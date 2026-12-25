@@ -1,21 +1,16 @@
 //! Geometry of `embed` for the 20 public molecules of `tests/data/cc_ref.json` (RDKit ETKDGv3 + MMFF94, seed 42).
 
+#[path = "shared/reference.rs"]
+mod reference;
+
 use mzlab_chem::{embed, Mol3d, DEFAULT_CONFORMERS};
 use mzlab_feat::chem::graph::Mol;
 use nalgebra::{Matrix3, Vector3};
+use reference::reference;
 use std::time::Instant;
 
 const SEED: u64 = 42;
 const CONFORMERS: usize = DEFAULT_CONFORMERS;
-
-fn reference() -> serde_json::Value {
-    let text = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/data/cc_ref.json"
-    ))
-    .unwrap();
-    serde_json::from_str(&text).unwrap()
-}
 
 fn mol3d(smiles: &str) -> Mol3d {
     Mol3d::from_mol(&Mol::parse(smiles).unwrap()).unwrap()

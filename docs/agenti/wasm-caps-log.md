@@ -49,4 +49,5 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - No cap change: `chem` 682,640 -> 575,178 B (CHEM-WASM-ROOM = #7222, 24 Dec 2026), local builds of one commit, binaryen as CI. `xtb/d4.rs` replaces the D4 code of sci-form and keeps the reference tables of the 11 accepted elements, not of Z 1-118. `embed.rs` adds up the UFF terms by itself: that call was the only one that linked `rayon` (the feature `parallel` cannot be turned off: `sci-form-qm` asks for its sisters with their defaults). Same bytes out for 28 molecules in two solvents, same time.
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
+- `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.

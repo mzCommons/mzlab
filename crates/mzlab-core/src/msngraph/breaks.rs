@@ -77,14 +77,6 @@ impl Breaks {
     }
 }
 
-fn list(o: &mut Out, v: &[usize]) {
-    o.raw("[");
-    for (i, x) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).int(*x as i64);
-    }
-    o.raw("]");
-}
-
 /// The value of the key `breaks` (see `docs/schemi/msn-graph-1.json`): keys in a fixed order, rounded numbers.
 pub fn breaks_json(r: &Breaks) -> String {
     let (sp, tot, int) = r.counts();
@@ -123,9 +115,9 @@ pub fn breaks_json(r: &Breaks) -> String {
             .raw(",\"hypotheses\":[");
         for (k, h) in n.ipotesi.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" }).raw("{\"bonds\":");
-            list(&mut o, &h.bonds);
+            o.indices(&h.bonds);
             o.raw(",\"piece\":");
-            list(&mut o, &h.piece);
+            o.indices(&h.piece);
             o.raw(",\"formula\":")
                 .str(&h.formula)
                 .raw(",\"h\":")

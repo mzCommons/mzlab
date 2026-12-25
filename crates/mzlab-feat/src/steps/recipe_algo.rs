@@ -12,7 +12,7 @@ const JOIN_KEYS: [&str; 4] = ["mz_weight", "rt_weight", "rt_tol", "abs_da"];
 const FINDER_KEYS: [&str; 2] = ["intensity_tol", "abs_da"];
 
 /// `err.flow.param.type` of parameter `name` of `step`, with the value it was given.
-fn bad(step: &str, name: &str, v: &Value) -> Error {
+pub(super) fn bad(step: &str, name: &str, v: &Value) -> Error {
     Error::new("err.flow.param.type")
         .with("instance", step)
         .with("param", name)

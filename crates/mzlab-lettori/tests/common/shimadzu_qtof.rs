@@ -108,7 +108,7 @@ fn profile(s: &Scan) -> Vec<u8> {
     let mut b = vec![0u8; 16 + (2 * (last - first)).div_ceil(16) as usize * 16];
     let mut word = |v: u32| b.extend_from_slice(&v.to_le_bytes()[..3]);
     let mut at = first * BLOCK;
-    let mut empty = |to: u64, at: &mut u64, word: &mut dyn FnMut(u32)| {
+    let empty = |to: u64, at: &mut u64, word: &mut dyn FnMut(u32)| {
         while *at < to {
             let n = (to - *at).min(256);
             word(0x80_0000 | (n - 1) as u32);

@@ -2,6 +2,7 @@
 //! the JSON number and string writers. The number tokens are never parsed, so the bytes of the route are the bytes of the CLI.
 
 use mzlab_core::json::Out;
+pub(crate) use mzlab_core::json::{number as jnum, quoted as jstr};
 
 /// The tokens of the array `"key":[...]` of a flat JSON text, exactly as written.
 pub(crate) fn tokens<'a>(text: &'a str, key: &str) -> Option<Vec<&'a str>> {
@@ -59,18 +60,4 @@ pub(crate) fn points_csv(hx: &str, hy: &str, pts: &[(&str, &str)]) -> String {
         s += &format!("{a},{b}\n");
     }
     s
-}
-
-/// A JSON string literal.
-pub(crate) fn jstr(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
-}
-
-/// A number as the engine writes one.
-pub(crate) fn jnum(v: f64) -> String {
-    let mut o = Out::default();
-    o.num(v);
-    o.0
 }

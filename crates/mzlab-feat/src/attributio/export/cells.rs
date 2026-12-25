@@ -2,6 +2,7 @@
 //! `mzlab_feat::export::xlsx_rows`, zipped into an XLSX by the page) or as a CSV with `;`.
 
 use crate::attributio::frame::Cell;
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::json::Out;
 
 /// One sheet: header and rows (a row has as many cells as the header).
@@ -32,18 +33,15 @@ impl Sheet {
 
     /// Text with `;` between cells, UTF-8, «\n» line ends; a cell with `;`, a quote or a line break goes between quotes; missing cells are empty.
     pub fn csv(&self) -> String {
-        let q = |s: &str| {
-            let s = &*mzlab_core::csv_safe::safe_cell(s);
-            if s.contains([';', '"', '\r', '\n']) {
-                format!("\"{}\"", s.replace('"', "\"\""))
-            } else {
-                s.to_string()
-            }
-        };
-        let mut out = self.head.iter().map(|h| q(h)).collect::<Vec<_>>().join(";");
+        let mut out = self
+            .head
+            .iter()
+            .map(|h| csv_cell(h, ';'))
+            .collect::<Vec<_>>()
+            .join(";");
         out.push('\n');
         for row in &self.rows {
-            let cells: Vec<String> = row.iter().map(|c| q(&cell_text(c))).collect();
+            let cells: Vec<String> = row.iter().map(|c| csv_cell(&cell_text(c), ';')).collect();
             out.push_str(&cells.join(";"));
             out.push('\n');
         }

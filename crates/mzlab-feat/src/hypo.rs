@@ -9,6 +9,7 @@ mod filter;
 pub mod m2obs;
 mod rules;
 mod sources;
+pub(crate) use sources::join_dir;
 mod structure;
 
 use std::collections::BTreeMap;

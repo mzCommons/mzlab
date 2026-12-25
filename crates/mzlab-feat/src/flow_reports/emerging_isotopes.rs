@@ -2,21 +2,11 @@
 //! `settings.isotopes[row_uid].peaks` as `[m/z, intensity]` pairs. Two patterns agree when they have the same number of members, the
 //! spacing of the members is the same within `isotope_mz_da` and the intensity of each member, as a fraction of the first, is the same
 //! within `isotope_ratio` (relative). A row without a pattern gives no verdict; a pattern alone is only "supplied".
-use super::{Result, Value};
+use super::{setting, Result, Value};
 
 /// The result for one track: `agree`, `differ`, `single` (one pattern, nothing to compare) or `none`.
 pub struct Check {
     pub verdict: &'static str,
-}
-
-fn setting(s: &Value, k: &str, default: f64) -> Result<f64> {
-    match s.get(k) {
-        None | Some(Value::Null) => Ok(default),
-        Some(v) => v
-            .f64()
-            .filter(|x| x.is_finite() && *x > 0.)
-            .ok_or_else(super::bad),
-    }
 }
 
 /// The members of the pattern given for a row, in m/z order, if there are at least two.

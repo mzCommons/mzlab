@@ -47,13 +47,7 @@ pub(super) struct Pair<'a> {
 }
 
 pub(super) fn median(v: &mut [f64]) -> f64 {
-    small(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, f64::NAN)
 }
 
 /// Rule 4: the peak of the trace around `at`. An experiment acquired only around that time (fewer than `FEW_OUTSIDE` scans farther than `tol`) is
