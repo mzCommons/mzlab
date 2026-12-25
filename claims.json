@@ -16,6 +16,7 @@
   },
   "RUN-NAME-EXT": {
     "branch": "claude/run-name-extensions-179821657931480",
+    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
     "created": 1798229390,
     "expires": 1798240190,
     "lease": 10800,
