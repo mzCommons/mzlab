@@ -237,10 +237,12 @@ const BANCO = (() => {
   }
   const dropRange = (p, id) => { p.ranges = (p.ranges || []).filter(r => r.id !== id); if (!p.ranges.length) p.ranges = null; ctl(p); draw(p); uiSave(); };
   // short header of a spectrum cell (as in Xcalibur): the scan type and the NL (highest intensity) next to the retention time
+  // the spectrum the library search was drawn from (set by ident-pannello.js) now shows another scan: a search must never run on the one before it
+  const idnMoved = () => { const b = Q("#hri-body"), d = b?._idnP?._a?.data?.[0]?.d; return !!d && d !== b._idnD; };
   function header(p) {
     const bench = sync(), ac = act();
-    // the header of the scan follows the cursor (of the cell or of its chromatogram), low-resolution files included
-    if (ac && (p === ac || (p.type === "spec" && p.link === ac.id)) && ist.tab === "hdr") { clearTimeout(ist.t); ist.t = setTimeout(renderInfo, 250); }
+    // the header of the scan follows the cursor (of the cell or of its chromatogram), low-resolution files included; the library search follows its scan
+    if (ac && (ist.tab === "hdr" ? p === ac || (p.type === "spec" && p.link === ac.id) : ist.tab === "idn" && p.type === "spec" && idnMoved())) { clearTimeout(ist.t); ist.t = setTimeout(renderInfo, 250); }
     if (!bench || p.type !== "spec") return;
     const rl = p.el.querySelector(".rtl"); if (!rl) return;
     SPECBAR.title(p, p.el.querySelector(".ttl"));
