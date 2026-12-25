@@ -46,8 +46,43 @@ pub fn active() -> Option<PathBuf> {
 fn detect() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
-    let home = home_of(&exe, appimage.as_deref())?;
+    let home = real_home(&exe).or_else(|| home_of(&exe, appimage.as_deref()))?;
     data_root(&home, std::env::var("MZLAB_PORTABLE").ok().as_deref())
+}
+
+/// The folder of the bundle that macOS shows again, read-only, under a random path (App Translocation: an app with the download mark). `source` is what
+/// that place mirrors: the bundle itself. Without this the marker beside it is not found and the settings go to the Mac in silence.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn home_of_mirror(exe: &Path, source: &Path) -> Option<PathBuf> {
+    exe.components()
+        .any(|c| c.as_os_str() == "AppTranslocation")
+        .then_some(source)
+        .filter(|s| s.is_absolute() && s.extension().is_some_and(|e| e == "app"))?
+        .parent()
+        .map(Path::to_path_buf)
+}
+
+#[cfg(target_os = "macos")]
+fn real_home(exe: &Path) -> Option<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(exe.as_os_str().as_bytes()).ok()?;
+    let mut fs = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: a valid C string and room for one `statfs`, which is read only when the call says that it was filled; its names end with a zero
+    let source = unsafe {
+        if libc::statfs(c.as_ptr(), fs.as_mut_ptr()) != 0 {
+            return None;
+        }
+        std::ffi::CStr::from_ptr(fs.assume_init_ref().f_mntfromname.as_ptr()).to_owned()
+    };
+    home_of_mirror(
+        exe,
+        Path::new(std::ffi::OsStr::from_bytes(source.as_bytes())),
+    )
+}
+
+#[cfg(not(target_os = "macos"))]
+fn real_home(_: &Path) -> Option<PathBuf> {
+    None
 }
 
 /// Folder of a fixed WebView2 runtime beside the program (Windows PCs without the system one), only in portable mode.

@@ -152,7 +152,7 @@ try:
             su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}); pg.wait_for_selector("#relbox")
             assert "release_check" not in pg.evaluate("__calls"), "the app can install it: no second question"
             bs = pg.query_selector_all("#relbox button"); assert len(bs) == 2 and bs[0].inner_text() == "Install and relaunch", [b.inner_text() for b in bs]
-            assert pg.query_selector("#relbox a") is None, "the app installs it: no page to visit"
+            assert pg.eval_on_selector_all("#relbox a", "a => a.map(x => x.innerText)") == ["What's new"], "the app installs it: the only link is the page of the changes"
             bs[0].click(); pg.wait_for_function("document.getElementById('relbox').innerText.includes('opens again by itself')")
             assert "selfupdate_install" in pg.evaluate("__calls")
         step("where the app can update itself the notice installs the new version and says it restarts", self_install)

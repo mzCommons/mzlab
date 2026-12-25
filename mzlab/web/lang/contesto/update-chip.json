@@ -1,5 +1,6 @@
 {
   "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
+  "selfupdate.news": "Link in the update box: opens the page that lists what changed in the new version.",
   "selfupdate.chip.aria": "Accessible name of that pill.",
   "selfupdate.ready.close": "Text of the new-version box when the download is ready and this copy can install it while it closes; {version} = the new version.",
   "selfupdate.hint.password": "Second line of the new-version box where the system asks for the password (a .deb, a folder of the administrator).",

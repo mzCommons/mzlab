@@ -1,5 +1,6 @@
 I18N.add("en", {
   "selfupdate.chip": "New version available",
+  "selfupdate.news": "What's new",
   "selfupdate.chip.aria": "New version available: open the update box",
   "selfupdate.ready.close": "Version {version} is ready: it installs when you close mzLab, or now.",
   "selfupdate.hint.password": "Your computer will ask for your password.",
