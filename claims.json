@@ -1,6 +1,7 @@
 {
   "APEX-TEST-EARLY": {
     "branch": "claude/apex-test-early",
+    "checkout": "73c786f4080e429a901fcd4ee96e4a52",
     "created": 1798218629,
     "expires": 1798222229,
     "lease": 3600,
