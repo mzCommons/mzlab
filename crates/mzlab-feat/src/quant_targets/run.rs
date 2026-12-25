@@ -14,6 +14,7 @@ use super::offsets::{groups, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
 use super::ratio::{self, Pairs};
+use super::reach::{longest_run, measured, whole_run, NO_SCANS};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
@@ -100,17 +101,6 @@ pub(super) fn peak_in(
     tallest(rt, y, a, b, p.smooth_half, p.valley_pct)
 }
 
-const NO_SCANS: &str = "warn.quant.targets.noScans";
-
-/// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
-/// and the last scan. A run cut or stopped before the target did not measure it.
-fn measured(rt: &[f64], (a, b): (f64, f64)) -> bool {
-    let mid = (a + b) / 2.0;
-    rt.iter().any(|x| (a..=b).contains(x))
-        && rt.first().is_some_and(|x| *x <= mid)
-        && rt.last().is_some_and(|x| *x >= mid)
-}
-
 /// The flags of a row from its hit (`in_blank` comes after every file).
 fn flags(hit: &Option<Hit>, edge: bool, p: &Params) -> Vec<&'static str> {
     let Some(h) = hit else {
@@ -177,20 +167,6 @@ fn row_of(
         rt_shift,
         span: rt.first().copied().zip(rt.last().copied()),
         ions,
-    }
-}
-
-/// A window that holds the longest run of the series has no time of its own (a suspect searched at any RT), so its centre says nothing: the target
-/// is absent, unless the run of the file stopped before half of the longest one.
-fn whole_run(rows: &mut [Row], targets: &[Target], longest: f64) {
-    for r in rows.iter_mut().filter(|r| r.flags == ["no_scans"]) {
-        let (Some((first, last)), t) = (r.span, &targets[r.target]) else {
-            continue;
-        };
-        let holds = t.rt_min + r.rt_shift <= first && t.rt_max + r.rt_shift >= longest;
-        if holds && last >= longest / 2.0 {
-            r.flags = vec!["no_peak"];
-        }
     }
 }
 
@@ -447,8 +423,7 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
-        let ends = (passes.iter().flat_map(|f| &f.rows)).filter_map(|r| Some(r.span?.1));
-        let longest = ends.fold(0.0, f64::max);
+        let longest = longest_run(passes.iter().flat_map(|f| &f.rows));
         for mut f in passes {
             whole_run(&mut f.rows, &self.targets, longest);
             let unread = f.rows.iter().any(|r| r.flags.contains(&"no_scans"));

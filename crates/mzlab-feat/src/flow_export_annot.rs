@@ -235,17 +235,14 @@ fn read_candidates(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()>
             };
             let joined = feature_of(&query, n);
             // a library hit has its ion beside the scan it matched, an in silico one in `ion`
-            let adduct = match h.get("spectrum") {
-                Some(s) => text(s, "adduct"),
-                None => text(h, "ion"),
-            };
+            let ion = h.get("spectrum").map(|s| text(s, "adduct"));
             rows.push(Row {
                 feature: joined.unwrap_or(0),
                 method: if silico { 2 } else { 1 },
                 name: text(h, "name"),
                 inchikey: text(h, "inchikey"),
                 formula: text(h, "formula"),
-                adduct,
+                adduct: ion.unwrap_or_else(|| text(h, "ion")),
                 score: num(h, "score"),
                 score_name: if silico {
                     "insilico".to_string()
