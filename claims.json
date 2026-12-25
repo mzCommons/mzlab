@@ -1,6 +1,7 @@
 {
   "DAMAGED-COPIES-TOLD": {
     "branch": "claude/damaged-copies-told",
+    "checkout": "00a65218ca884368bc2d7db2e7fa679c",
     "created": 1798185221,
     "expires": 1798199621,
     "lease": 14400,
