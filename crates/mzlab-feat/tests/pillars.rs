@@ -40,11 +40,17 @@ fn samples() -> Vec<u8> {
 }
 
 fn table() -> Vec<u8> {
+    table_with_blank(None)
+}
+
+/// The same series; `blank` replaces the blank value of every row (0 = nothing detected in the blank file).
+fn table_with_blank(blank: Option<f64>) -> Vec<u8> {
     let mut t = Aligned::with_capacity(NAMES.len(), ROWS.len());
     for (mz, rt, a) in ROWS {
         t.mz.push(mz);
         t.rt.push(rt);
-        for v in a {
+        for (k, v) in a.into_iter().enumerate() {
+            let v = if k == 0 { blank.unwrap_or(v) } else { v };
             t.area.push(v);
             t.height.push((v / 10.0) as f32);
             t.apex_rt.push(rt as f32);
@@ -94,7 +100,11 @@ fn with_interp(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn run(params: &[(String, Value)]) -> Value {
-    let file = with_interp(&table());
+    run_on(&table(), params)
+}
+
+fn run_on(table: &[u8], params: &[(String, Value)]) -> Value {
+    let file = with_interp(table);
     let s = samples();
     parse(
         pillars_text(params, "series.mzfeat", &file, Some(&s), RULES)
@@ -228,4 +238,30 @@ fn the_same_inputs_give_the_same_bytes_and_a_file_without_blocks_is_refused() {
     )
     .unwrap_err();
     assert_eq!(bad.key, "err.compare.param");
+}
+
+#[test]
+fn without_a_blank_level_the_pseudocount_is_the_smallest_detected_value() {
+    let v = run(&[]);
+    let origin = |v: &Value| {
+        v.get("params")
+            .unwrap()
+            .get("pseudocount_origin")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(origin(&v), "blanks");
+    let none = run_on(&table_with_blank(Some(0.0)), &[]);
+    assert_eq!(origin(&none), "detected");
+    let pc = none
+        .get("params")
+        .unwrap()
+        .get("pseudocount")
+        .and_then(Value::f64);
+    assert_eq!(pc, Some(1e5), "the smallest detected value of the series");
+    assert_eq!(
+        signs(&none, 2)[2],
+        pair("supports", "rises_as_parent_decays")
+    );
 }

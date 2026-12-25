@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402
-from lib import open_mzfinder, Steps  # noqa: E402
+from lib import open_mzfinder, one_load, Steps  # noqa: E402
 step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp()); site = tmp / "site"
@@ -41,7 +41,7 @@ try:
             c = b.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce", color_scheme=scheme); pg = c.new_page()
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
-            pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
+            one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
             pg.wait_for_function("window.TPSTRUCT && window.TPMOL && window.TPRIGA", timeout=60000)
             pg.evaluate("() => { const d = document.createElement('div'); d.className = 'tp'; d.id = 'tps-host'; d.style.cssText = 'position:fixed;left:0;top:0;width:100%;max-width:560px;background:var(--panel);color:var(--ink);z-index:99999;padding:8px;box-sizing:border-box'; d.innerHTML = '<div id=\"tps-panel\"></div>'; document.body.appendChild(d); }")
             return pg

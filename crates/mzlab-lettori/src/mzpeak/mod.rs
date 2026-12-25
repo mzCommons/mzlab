@@ -26,6 +26,7 @@ use mzlab_parquet::ParquetFile;
 
 use crate::open::mzml_numpress::open_data;
 use auxiliary::Aux;
+use child::{Precursors, Products};
 use container::{Archive, Part};
 use damage::Damage;
 use signal::Signal;
@@ -154,6 +155,8 @@ fn member(index: &Value, entity: &str, kind: &str, default: &str) -> String {
 
 /// The column mappings the index lists for a file, minus the columns that are not one term (nested ones, `opt_` columns kept).
 fn mappings(index: &Value, file: &str, standard: Vec<Mapped>) -> Vec<Mapped> {
+    // columns that are not a cvParam of their row
+    let own = ["scan_polarity", "spectra_combination"];
     let mut out = standard;
     let list = index
         .get("files")
@@ -170,7 +173,7 @@ fn mappings(index: &Value, file: &str, standard: Vec<Mapped>) -> Vec<Mapped> {
         ) else {
             continue;
         };
-        if path.contains('.') || out.iter().any(|m| m.path == path) || path == "scan_polarity" {
+        if path.contains('.') || out.iter().any(|m| m.path == path) || own.contains(&path) {
             continue;
         }
         out.push(Mapped {
@@ -262,11 +265,13 @@ impl Ctx {
             "selected_ions",
             "spectra_metadata_selected_ions.parquet",
         )?;
+        let products = self.table("spectrum", "products", "spectra_metadata_products.parquet")?;
         let inputs = Inputs {
             meta: &m,
             scans: scans.as_ref(),
             prec: prec.as_ref(),
             ions: ions.as_ref(),
+            products: products.as_ref(),
             meta_cols: mappings(&self.index, &sm, spectra::standard_meta()),
             scan_cols: mappings(&self.index, &scan_name, spectra::standard_scans()),
             data_arrays: data.map(kinds),
@@ -295,14 +300,20 @@ impl Ctx {
             return Ok(String::new());
         };
         *aux = Aux::take(&mut m);
-        let prec = self.table(
-            "chromatogram",
-            "precursors",
-            "chromatograms_metadata_precursors.parquet",
-        )?;
+        let part = |kind: &str| {
+            let name = format!("chromatograms_metadata_{kind}.parquet");
+            self.table("chromatogram", kind, &name)
+        };
+        let (prec, ions, products) = (
+            part("precursors")?,
+            part("selected_ions")?,
+            part("products")?,
+        );
+        let prec = prec.map(|p| Precursors::new(&p, ions.as_ref()));
         Ok(chroms::build(
             &m,
             prec.as_ref(),
+            products.as_ref().map(Products::new).as_ref(),
             chrom.map(kinds).as_deref(),
             aux,
         ))

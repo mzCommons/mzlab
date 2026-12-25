@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402
-from lib import open_mzfinder, Steps  # noqa: E402
+from lib import open_mzfinder, one_load, Steps  # noqa: E402
 step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp()); site = tmp / "site"
@@ -49,7 +49,7 @@ try:
             c = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce", has_touch=touch, is_mobile=touch); pg = c.new_page()
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and not any(k in m.text for k in ("404", "engine start failed")) else None)      # the light test site holds no .wasm: its 404s and the engine start are not this table
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")
-            pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
+            one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
             pg.wait_for_function("window.PIPET && window.PIPEBG && window.TPRIGA", timeout=60000)
             pg.evaluate(STUB); pg.wait_for_selector("#ex-host #ft-t tbody tr", timeout=20000)
             return pg

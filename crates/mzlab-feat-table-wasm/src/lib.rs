@@ -279,6 +279,18 @@ pub fn table_view_auto(
     .map_err(js_err)
 }
 
+/// The `warn.*` keys of a `view/1` text of `table_view_auto` (a JSON array), the ones `flow run` records for it.
+#[wasm_bindgen]
+pub fn table_view_warnings(text: &str) -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("[");
+    for (k, w) in mzlab_feat::norm::filled::warnings(text).iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(w);
+    }
+    o.raw("]");
+    o.0
+}
+
 /// The `.mzfeat` a `table.filter` view stands for (`mzlab_feat::view_table::table_of_view`, what `flow run` gives a step that reads a table from a view), made from the
 /// `.mzfeat` the view names (`table_read(k, offset, length)`, `size` bytes).
 #[wasm_bindgen]
