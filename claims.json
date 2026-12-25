@@ -1,6 +1,7 @@
 {
   "WIFF-TARGETED-REPEATS": {
     "branch": "claude/wiff-targeted-repeats",
+    "checkout": "2a67b3ec809240a09985b35296c4423d",
     "created": 1798228354,
     "expires": 1798242754,
     "lease": 14400,
