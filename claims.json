@@ -1,6 +1,7 @@
 {
   "FOLDER-ONE-MEMBER": {
     "branch": "claude/one-member-identity",
+    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
     "created": 1798224456,
     "expires": 1798253256,
     "lease": 28800,
