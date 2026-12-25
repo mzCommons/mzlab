@@ -44,7 +44,8 @@ function scFetch(k, lv, pr, i0, i1) {
   }).finally(() => SC.fl.delete(fk));
   SC.fl.set(fk, pm); return pm;
 }
-// api/scanbin: 4 bytes = length of the JSON header, the header {n, scans:[{i, sid, rt, mode, n, np}]}, then for each scan peaks (float64 m/z, float32 y) and, for profile, the line (pmz, py)
+// api/scanbin: 4 bytes = length of the JSON header, the header {n, scans:[{i, sid, rt, mode, n, np, dec, w}]}, then for each scan peaks (m/z, y) and, for profile, the line (pmz, py).
+// m/z are float64; y are int32 of the last decimal (w 4: `dec` decimals, `pdec` for the line) or float64 (w 8), the same numbers as api/spectra
 async function scBin(url) {
   const r = await fetch(url);
   if (!r.ok) { let m = new Error(I18N.t("err.http", { status: r.status })); try { const j = await r.json(); if (j && j.error) m = I18N.err(j); } catch (e) { /* not JSON */ } throw m; }
@@ -52,8 +53,9 @@ async function scBin(url) {
   let off = 4 + hl;
   // slice: an array view needs an aligned offset
   const arr = (T, n) => { const a = Array.from(new T(buf.slice(off, off + n * T.BYTES_PER_ELEMENT))); off += n * T.BYTES_PER_ELEMENT; return a; };
-  const scans = head.scans.map(m => { const mz = arr(Float64Array, m.n), y = arr(Float32Array, m.n), o = { i: m.i, sid: m.sid, rt: m.rt, mode: m.mode, mz, y, no: m.no, filter: m.filter, nl: m.nl, tic: m.tic };
-    if (m.np) { o.pmz = arr(Float64Array, m.np); o.py = arr(Float32Array, m.np); } return o; });
+  const ys = (/** @type {any} */ m, /** @type {number} */ n, /** @type {number} */ dec) => m.w === 8 ? arr(Float64Array, n) : arr(Int32Array, n).map((/** @type {number} */ v) => v / 10 ** dec);
+  const scans = head.scans.map(m => { const mz = arr(Float64Array, m.n), y = ys(m, m.n, m.dec), o = { i: m.i, sid: m.sid, rt: m.rt, mode: m.mode, mz, y, no: m.no, filter: m.filter, nl: m.nl, tic: m.tic };
+    if (m.np) { o.pmz = arr(Float64Array, m.np); o.py = ys(m, m.np, m.pdec); } return o; });
   return { n: head.n, scans };
 }
 // the spectrum of scan p.si: from the cache, else one block around it in the direction of the walk, else (any problem) the window request of before

@@ -4,7 +4,8 @@
 //!
 //! - `SpectrumFormatID` 3 (QqQ): `points` m/z as `f64`, then `points` intensities as `f32` (the QqQ software of 2006: `f32` m/z, then `i32` or `f32`
 //!   intensities, also under format 1: `split_points`); 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z;
-//!   1 with `UncompressedByteCount = 16 + 4·points` (Q-TOF profile, `MSProfile.bin`): `x0`, `dx` (`f64`) and `points` `i32` intensities, as an LZF stream or as a
+//!   1 with `UncompressedByteCount = 16 + 4·points` (Q-TOF profile, `MSProfile.bin`): `x0`, `dx` (`f64`) and `points` `i32` intensities, as an LZF stream (raw
+//!   DEFLATE from the first MassHunter programs) or as a
 //!   run-length stream behind a header that is stored as it is (recent MassHunter versions: always the second, with `UncompressedByteCount` 0).
 //! - m/z of a time `t`: `(A·(t−T0))² − Σ c_k·clamp(t, tmin, tmax)^p_k`, with the powers `p_k` the set bits of the `ValueUseFlags` of the `Polynomial` step of
 //!   `DefaultMassCal.xml`; the coefficients of the scan come from its record in `MSMassCal.bin` (72-byte header, then 84 bytes per scan: `u32` 10, then ten `f64`:
@@ -13,7 +14,7 @@
 
 pub use super::lccal::Calibration;
 use super::lccal::Miss;
-use super::lcprofile::{bad, f64_at, lzf, run_length};
+use super::lcprofile::{bad, f64_at, run_length, unpack};
 use super::points_check::positions;
 use super::scan::ScanRec;
 use super::AgilentD;
@@ -245,7 +246,7 @@ impl AgilentD {
         let (x0, dx, y): (f64, f64, Vec<i32>) = if stored {
             (f64_at(&raw, 0), f64_at(&raw, 8), run_length(&raw[16..], n)?)
         } else {
-            let u = lzf(&raw, size as usize)?;
+            let u = unpack(&raw, size as usize)?;
             let y = (0..n)
                 .map(|i| {
                     i32::from_le_bytes([u[16 + 4 * i], u[17 + 4 * i], u[18 + 4 * i], u[19 + 4 * i]])

@@ -406,6 +406,17 @@ impl Reader for AgilentReader {
         Ok(self.d.spectrum_of(k, &r, mz, it))
     }
 
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        self.one(c)?;
+        let (i, r) = self.record(k)?;
+        let at = self.d.profiles.get(i).copied().flatten();
+        let Some(r) = at.filter(|_| self.ims.is_none()).map(|p| p.of(r)) else {
+            return Ok(None);
+        };
+        let (mz, it) = self.points(&r)?;
+        Ok(Some(self.d.spectrum_of(k, &r, mz, it)))
+    }
+
     // the points of a scan come from its record and its block alone, whatever was read before; the frames of an ion-mobility run and the points of
     // `data.ms`, all in memory, stay with the one reader (no room is found for another)
     #[cfg(not(target_arch = "wasm32"))]
@@ -413,7 +424,8 @@ impl Reader for AgilentReader {
         if self.ims.is_some() || self.d.inline.is_some() {
             return usize::MAX;
         }
-        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8;
+        let profile = std::mem::size_of::<Option<super::scan::ProfileAt>>();
+        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8 + profile;
         self.d.records.len().saturating_mul(record)
     }
 

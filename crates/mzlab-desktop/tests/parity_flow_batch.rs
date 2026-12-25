@@ -102,6 +102,45 @@ fn signals_as_the_command(st: &State, root: &Path) {
     assert!(st.rpc("flow/batch/signals", &out, &[]).is_err());
 }
 
+/// Why an ion is missing, asked by the page over the files of the run: the answer of `mzlab-cli flow missing`, for the ions the detections decide too.
+fn why_as_the_command(st: &State, root: &Path) {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let run = root.join("flow/batch/g1/run");
+    let text = |n: &str| std::fs::read_to_string(run.join(n)).unwrap();
+    let table = std::fs::read(run.join("gap.mzfeat")).unwrap();
+    let sha = mzlab_core::budget::sha256_hex(&table);
+    let ask = |p: Value| match st.rpc("feat/table", &p, &[]).unwrap() {
+        Answer::Text(t) => t,
+        Answer::Bytes(_) => panic!("bytes"),
+    };
+    ask(json!({ "kind": "hold", "sha256": sha, "base64": STANDARD.encode(&table) }));
+    let names = FILES.map(|(name, _)| name);
+    for name in names {
+        st.rpc("lr_index", &json!({ "name": name }), &[]).unwrap();
+    }
+    let stems = names.map(|n| n.trim_end_matches(".mzML"));
+    let estimates = stems.map(|s| text(&format!("est-{s}.json")));
+    let dets = stems
+        .map(|s| STANDARD.encode(std::fs::read(run.join(format!("det-{s}.mzfeatf"))).unwrap()));
+    for (mz, case) in [
+        (101.1, "no_signal"),
+        (276.1, "below_floor"),
+        (234.1, "not_a_peak"),
+        (199.1, "other_group"),
+        (122.1, "present"),
+    ] {
+        let request = json!({ "mz": mz, "da": 0.5, "estimates": estimates }).to_string();
+        let got = ask(
+            json!({ "kind": "why", "sha256": sha, "request": request, "names": names,
+            "samples": text("../samples.json"), "dets": dets }),
+        );
+        let (mz, at) = (mz.to_string(), run.display().to_string());
+        let out = cli(&["flow", "missing", &at, "--mz", &mz, "--da", "0.5", "--json"]);
+        assert_eq!(got, String::from_utf8(out).unwrap().trim_end(), "{mz}");
+        assert!(got.contains(&format!("\"case\":\"{case}\"")), "{got}");
+    }
+}
+
 #[test]
 fn the_batch_of_the_page_is_the_one_of_the_command() {
     let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -147,6 +186,7 @@ fn the_batch_of_the_page_is_the_one_of_the_command() {
     assert_eq!(call(&st, "events", &since), "[]");
     let csv = &want["g1/run/csv.csv"];
     signals_as_the_command(&st, root);
+    why_as_the_command(&st, root);
     let read = |p: Value| st.rpc("flow/batch/read", &p, &[]);
     let Answer::Bytes(b) = read(json!({ "path": "g1/run/csv.csv", "at": 10 })).unwrap() else {
         panic!("bytes")
