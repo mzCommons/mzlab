@@ -169,27 +169,6 @@
     ],
     "seen": 1798208151
   },
-  "STD-LEVEL-UNITS": {
-    "branch": "claude/level-units",
-    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
-    "created": 1798207921,
-    "expires": 1798215121,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/variable_classes.rs",
-      "crates/mzlab-feat/src/runorder.rs",
-      "crates/mzlab-feat/src/runorder_tests.rs",
-      "crates/mzlab-feat/src/samples.rs",
-      "crates/mzlab-feat/tests/samples.rs",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "docs/schemi/runorder-1.json",
-      "mzlab/web/sfumature.js",
-      "tests_e2e/e2e_name_series.py"
-    ],
-    "seen": 1798207921
-  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
