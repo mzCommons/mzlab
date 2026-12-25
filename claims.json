@@ -1,16 +1,1 @@
-{
-  "AGILENT-DATAMS-TIC": {
-    "branch": "claude/agilent-tic-rounding-179818186625822",
-    "checkout": "f64f08095559495f8f02228f6924f1b2",
-    "created": 1798182179,
-    "expires": 1798210979,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/points_check.rs",
-      "crates/mzlab-core/tests/agilent_damaged_points.rs",
-      "docs/agenti/agilent.md"
-    ],
-    "seen": 1798182179
-  }
-}
+{}
