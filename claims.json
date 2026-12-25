@@ -53,6 +53,7 @@
   },
   "LONG-SESSION-PANELS": {
     "branch": "claude/long-session-panels",
+    "checkout": "53b89f26ac4543b19ceb1d7426a8e467",
     "created": 1798208324,
     "expires": 1798215524,
     "lease": 7200,
