@@ -148,6 +148,7 @@
   },
   "QUANT-WHOLE-RUN-ABSENT": {
     "branch": "claude/exports-third-round",
+    "checkout": "b294cd2fa03a4bd394a388f6cdb1658d",
     "created": 1798200684,
     "expires": 1798229484,
     "lease": 28800,
