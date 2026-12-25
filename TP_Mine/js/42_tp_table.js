@@ -53,7 +53,7 @@
    * @typedef {{ key: string, label: string, help?: string }} Tab
    * @typedef {{ id: string, cols: Col[], rowId: (r: any) => number, name: (r: any) => string, onOpen: (id: any, panel: HTMLElement, tab?: string) => void, onSort?: (key: string, dir: number) => void, esc: (s: any) => string, label?: string, panelId?: string,
    *   chips?: Chip[], search?: (r: any) => string, onFilter?: (keys: string[]) => void, onCount?: (shown: number, total: number) => void, pin?: (r: any) => boolean, tabs?: Tab[], head?: (r: any, box: HTMLElement) => void, height?: number, columns?: boolean,
-   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string }} Opts
+   *   virtual?: number, rowHeight?: number, exportName?: string, status?: boolean, decide?: Decide, rowClass?: (r: any) => string, exportRows?: (list: any[]) => any[] }} Opts
    * @typedef {{ series: () => any, key: (r: any) => string, level: (r: any) => string | number | null }} Decide the level decided by the chemist (45_tabui_decisioni.js): the series of the run, the key of a row and its proposed level
    */
 
@@ -354,9 +354,10 @@
         rows: v.rows.map((r, i) => { const d = G.TPDEC.get(dec.series(), dec.key(list[i])), s = st[i]; return [...r, d ? G.TPDEC.text(d.level) : "", d ? d.note : "", ...(any ? [s ? s.smiles : "", s ? s.name : "", s ? s.from : ""] : [])]; }) };
     };
     /** a column with `value` gives the true number after its text (e.g. an area as «821.43e+6» and as 821430000) */
-    const exported = () => ({ head: cols.flatMap(c => c.value ? [plain(c.label), plain(c.label) + " (number)"] : [plain(c.label)]), rows: st.list.map(r => cols.flatMap(c => c.value ? [textOf(c, r), c.value(r) ?? ""] : [textOf(c, r)])) });
+    const exported = (/** @type {any[]} */ list) => ({ head: cols.flatMap(c => c.value ? [plain(c.label), plain(c.label) + " (number)"] : [plain(c.label)]), rows: list.map(r => cols.flatMap(c => c.value ? [textOf(c, r), c.value(r) ?? ""] : [textOf(c, r)])) });
     host.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", async () => {
-      const kind = /** @type {HTMLElement} */ (b).dataset.x, v = withNotes(exported(), st.list), name = o.exportName || "table";
+      // `exportRows`: a view that shows one row for several peaks still exports one row per peak
+      const kind = /** @type {HTMLElement} */ (b).dataset.x, list = o.exportRows ? o.exportRows(st.list) : st.list, v = withNotes(exported(list), list), name = o.exportName || "table";
       if (kind === "csv") {
         const cell = (/** @type {any} */ v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$|^[+-]$/.test(s)) s = "'" + s; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // the formula guard of csv_safe (#4920)
         G.dl(name + ".csv", "﻿" + [filtersText(), v.head.map(cell).join(";"), ...v.rows.map(r => r.map(cell).join(";"))].join("\r\n") + "\r\n", "text/csv;charset=utf-8", false);
