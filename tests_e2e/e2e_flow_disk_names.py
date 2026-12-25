@@ -1,5 +1,6 @@
 """Flow names the run of a maker as the user has it on the disk (`RUN.D`), not as Data lists it (`RUN.mzML`, a file that exists nowhere): in the plan, the samples, the record and the report
-of the batch. The names of both kinds find the open file, so a result saved with the old names keeps its traces. Invented runs of tools/agilent_sintetico.py."""
+of the batch. The names of both kinds find the open file, so a result saved with the old names keeps its traces. Invented runs of tools/agilent_sintetico.py.
+Needs the whole site with the readers and the Flow engine (`sito` in tools/verifica_needs.py): without wasm-feat the page has no Start."""
 # covers: flow/lazy/flow-fix.js, flow/lazy/flow-web-batch.js, flow/lazy/flow-live.js, flow/lazy/flow-samples.js, flow/lazy/flow-evidence.js, flow/lazy/flow-button-programs.js
 import json, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
