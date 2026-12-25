@@ -1,7 +1,7 @@
 """The policy of the editor frame (SEC-DRAW-FRAME-ORIGIN): markup or a script string that reaches Ketcher's document through a drawing file never runs.
 A drawing whose names and texts are HTML opens as plain text, and the editor's own work (Indigo's worker, image export) goes under the policy. Then every way
 to start a script from inside the frame is tried and must leave no mark, in the frame or in the window."""
-# covers: mzlab/web/draw.js, mzlab/web/vendor/ketcher/, crates/mzlab-desktop/src/update_serve.rs
+# covers: mzlab/web/draw.js, mzlab/web/vendor/ketcher/
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8963, wd="/tmp/wd_drawframepolicy")
