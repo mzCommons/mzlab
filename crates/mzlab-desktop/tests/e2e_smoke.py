@@ -128,19 +128,23 @@ def data_folder(app: Path, home: Path) -> Path:
 def launch(app: Path, files: list[Path], env: dict, limit: float) -> tuple[int | None, str]:
     """One start of the app until it quits: exit code and end of stderr. A start still alive after `limit` s is ended: code None, and on macOS the
     stacks of its main thread, because a window that hangs leaves no other trace."""
-    p = subprocess.Popen([str(app), *map(str, files)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    try:
-        err = p.communicate(timeout=limit)[1]
-    except subprocess.TimeoutExpired:
-        stacks = ""
-        if sys.platform == "darwin":
-            out = Path(env["MZLAB_SMOKE"]).with_suffix(".sample")
-            subprocess.run(["sample", str(p.pid), "1", "-file", str(out)], capture_output=True, timeout=60)
-            stacks = out.read_text(encoding="utf-8", errors="replace")[:12000] if out.exists() else "no stacks"
-        p.kill()
-        err = p.communicate()[1]
-        return None, err[-4000:].decode(errors="replace") + stacks
-    return p.returncode, err[-4000:].decode(errors="replace")
+    # a file and not a pipe: a process of the web view that outlives the app (or its end) keeps a pipe open, and the wait for its end has no limit
+    with tempfile.TemporaryFile() as log:
+        tail = lambda: (log.seek(0), log.read()[-4000:].decode(errors="replace"))[1]  # noqa: E731
+        p = subprocess.Popen([str(app), *map(str, files)], env=env, stdout=subprocess.DEVNULL, stderr=log)
+        try:
+            return p.wait(timeout=limit), tail()
+        except subprocess.TimeoutExpired:
+            stacks = ""
+            if sys.platform == "darwin":
+                out = Path(env["MZLAB_SMOKE"]).with_suffix(".sample")
+                subprocess.run(["sample", str(p.pid), "1", "-file", str(out)], capture_output=True, timeout=60)
+                stacks = out.read_text(encoding="utf-8", errors="replace")[:12000] if out.exists() else "no stacks"
+            if sys.platform == "win32":          # the processes of the web view as well: they hold files that the next step needs
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, check=False)
+            p.kill()
+            p.wait(timeout=60)
+            return None, tail() + stacks
 
 
 def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
