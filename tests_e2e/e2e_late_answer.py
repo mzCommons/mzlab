@@ -99,15 +99,15 @@ def map_line():
         assert cur != t, "the time has a scan: the case is not tested"
         assert not stale, "the line on the map is still at the time that was asked"
     finally: ctx.close()
-def lens():
-    """The trace of the XIC lens arrives when its spectrum has been emptied: no error, no lens."""
+def lens(change):
+    """The trace of the XIC lens arrives when its spectrum has been emptied or shows another scan: no error, no lens."""
     ctx, pg = page(p, ["FullScan-0min.mzML"])
     try:
         ready(pg); pg.evaluate("UIP.xicLens = true"); S = "E.panels.find(q => q.type === 'spec')"
         pg.evaluate("__hold(0, 'xicbin')"); pg.evaluate(f"XICLENS.show({S}, {S}._a.data[0].d.mz[3])"); wait_for_js(pg, "__held > 0")
-        pg.evaluate(f"{S}._a = null"); n = len(r.errs); let_go(pg)
+        n = len(r.errs); pg.evaluate(f"async () => {{ const s = {S}, x = (await getChrom(0, 'tic', 1)).rt; {change} }}"); let_go(pg)
         assert not [e for e in r.errs[n:] if e[0] == "pageerror"], r.errs[n:]
-        assert pg.evaluate(f"[...{S}.el.querySelectorAll('.xl')].every(x => x.hidden)"), "the lens is open on an empty spectrum"
+        assert pg.evaluate(f"[...{S}.el.querySelectorAll('.xl')].every(x => x.hidden)"), "the lens of the spectrum shown before is open"
     finally: ctx.close()
 with sync_playwright() as p:
     r.b = p.chromium.launch()
@@ -115,7 +115,8 @@ with sync_playwright() as p:
     step("MRM: a late answer of a hidden file is not drawn", lines(["MRM-Sample-0min.mzML", "MRM-Sample-30min.mzML"], MRM, "mrm"))
     step("2D map: a late answer of the file shown before is not drawn", maps)
     step("2D map: the line follows the spectrum to the nearest scan", map_line)
-    step("XIC lens: a late trace of a spectrum that was emptied", lens)
+    step("XIC lens: a late trace of a spectrum that was emptied", lambda: lens("s._a = null;"))
+    step("XIC lens: a late trace of a spectrum that shows another scan", lambda: lens("s.r0 = s.r1 = x[40]; await draw(s);"))
     step("points of the 2D map: a late answer of the file shown before is neither written in the table nor added", table)
     r.b.close()
 r.close(); r.report()

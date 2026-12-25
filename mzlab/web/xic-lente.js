@@ -113,7 +113,7 @@
   }
   /** a fresh response is drawn at once (it is not in the pointer handler, and waiting for the next frame would add one to the preview); a cached trace waits for the frame @param {any} p @param {any} s @param {Want} w @param {Trace} t @param {boolean} [now] */
   function show(p, s, w, t, now) {
-    if (!p._a) { close(p); return; }      // the spectrum was emptied while the trace was on its way
+    if (!p._a || s.scan !== viewKey(p)) { close(p); return; }      // the spectrum was emptied, or went to another scan or file, while the trace was on its way
     s.tr = t; s.m = w.m; s.text = w.req.text; s.file = w.req.f.label || ""; s.color = w.req.f.color || "";
     place(p, s, w.m, p._a.data[0].d);
     s.el.title = withFile(s);
