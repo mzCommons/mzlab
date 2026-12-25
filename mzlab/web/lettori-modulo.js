@@ -110,33 +110,40 @@ const LETTORI_MOD = {
   /** the mzML of sample `c` of a dataset as a File of OPFS (a Blob without OPFS); `signal` ends the worker, so the conversion stops at once; `opts` = {dad, compression, dadDelay}
    * of «Download .mzML» (`to_mzml_with`; dadDelay: "" off, "auto" or minutes, `file convert --dad-delay`), without it the form of the loading */
   async toMzml(/** @type {string} */ fam, /** @type {Member[]} */ members, /** @type {number} */ c, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, /** @type {{ dad: boolean, compression: string, dadDelay?: string } | undefined} */ opts) {
-    if (signal && signal.aborted) throw cancelled();
-    const id = ++seq, drop = async () => {
-      // the terminated worker may still hold the file for a moment: try again a few times
-      for (let k = 0; k < 3; k++) {
-        try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab"); await (await d.getDirectoryHandle("conv")).removeEntry(dest); return; } catch (e) { if (/** @type {any} */ (e).name === "NotFoundError") return; await new Promise(r => setTimeout(r, 100 * (k + 1))); }
-      }
-    };
-    // only this request ends: the worker is replaced, and what the others asked of it is asked again of the new one
-    const onAbort = () => {
-      const mine = wait.get(id), w = worker;
-      if (!mine || !w) return;
-      w.postMessage({ op: "cancel" }, []); w.terminate(); worker = null;
-      wait.delete(id); mine.no(cancelled()); drop();
-      if (wait.size) { const nw = start(); for (const [i, p] of wait) nw.postMessage({ ...p.msg, id: i }); }
-    };
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
-    try {
-      const r = await ask({ op: "toMzml", fam, members, c, dest, cap: engineMb(), ...opts }, onProgress, id);
-      const out = r.file || new Blob(r.parts, { type: "application/xml" });
-      // the spectra a truncated file lacked: the converted mzML is whole, so the row of the loading learns it from here (`lr.js` adds it to the index's)
-      carryLoss(out, r);
-      return out;
-    } finally { if (signal) signal.removeEventListener("abort", onAbort); }
+    const r = await written({ op: "toMzml", fam, members, c, dest, cap: engineMb(), ...opts }, onProgress, signal), out = r.file || new Blob(r.parts, { type: "application/xml" });
+    // the spectra a truncated file lacked: the converted mzML is whole, so the row of the loading learns it from here (`lr.js` adds it to the index's)
+    carryLoss(out, r);
+    return out;
+  },
+  /** the mzPeak archive of an mzML, called `name` in it, as `toMzml` gives an mzML (the module `valida` writes it: `mzlab-cli file mzpeak`); `onProgress({pc})` */
+  async toMzpeak(/** @type {Blob} */ blob, /** @type {string} */ name, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
+    const r = await written({ op: "mzpeak", fam: "valida", members: [{ name, blob }], dest, cap: engineMb() }, onProgress, signal);
+    return r.file || new Blob(r.parts, { type: "application/zip" });
   },
 };
 /** @type {any} */ (window).LETTORI_MOD = LETTORI_MOD;
 export default LETTORI_MOD;
+
+/** sends a message whose answer is the file `msg.dest` of OPFS (or its parts); `signal` ends the worker, so the writing stops at once and the file goes */
+async function written(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
+  if (signal && signal.aborted) throw cancelled();
+  const id = ++seq, drop = async () => {
+    // the terminated worker may still hold the file for a moment: try again a few times
+    for (let k = 0; k < 3; k++) {
+      try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab"); await (await d.getDirectoryHandle("conv")).removeEntry(msg.dest); return; } catch (e) { if (/** @type {any} */ (e).name === "NotFoundError") return; await new Promise(r => setTimeout(r, 100 * (k + 1))); }
+    }
+  };
+  // only this request ends: the worker is replaced, and what the others asked of it is asked again of the new one
+  const onAbort = () => {
+    const mine = wait.get(id), w = worker;
+    if (!mine || !w) return;
+    w.postMessage({ op: "cancel" }, []); w.terminate(); worker = null;
+    wait.delete(id); mine.no(cancelled()); drop();
+    if (wait.size) { const nw = start(); for (const [i, p] of wait) nw.postMessage({ ...p.msg, id: i }); }
+  };
+  if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  try { return await ask(msg, onProgress, id); } finally { if (signal) signal.removeEventListener("abort", onAbort); }
+}
 
 /** the cause key of a read report whose archive has members missing or damaged (`Losses::members`), "" for any other */
 function archiveCause(/** @type {string} */ report) {

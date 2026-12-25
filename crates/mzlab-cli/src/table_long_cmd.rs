@@ -69,6 +69,13 @@ pub fn run(args: Vec<String>) -> Outcome {
         .and_then(|b| long::write(&b, kind, p.flag("--tsv")));
     match text {
         Ok(t) => crate::emit(t, &p.out()),
+        // the engine names the member `attrib`: here it is the file given
+        Err(e) if e.key == "err.pack.flowMember" => Outcome::fail_error(
+            &Error::new(e.key)
+                .with("path", file.as_str())
+                .with("format", "attrib/1"),
+        )
+        .with_hint("make it with `table attrib --out FILE`, or give a package of `flow save`"),
         Err(e) => Outcome::fail_error(&e),
     }
 }

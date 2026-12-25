@@ -13,7 +13,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 
 def test_the_browser_gives_the_text_of_the_engine(tmp_path):
-    subprocess.run(["cargo", "test", "--release", "--locked", "-q", "-p", "mzlab-feat", "--features", "flow_formula", "--lib", "the_packed_form_gives_the_same_text"],
+    subprocess.run(["cargo", "test", "--locked", "-q", "-p", "mzlab-feat", "--features", "flow_formula", "--lib", "the_packed_form_gives_the_same_text"],
                    cwd=ROOT, check=True, env={**os.environ, "FLOW_LIBRARY_PARITY": str(tmp_path)})
     wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-attributio-wasm", "--features", "all")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tmp_path / "pkg"), str(wasm))

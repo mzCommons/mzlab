@@ -133,6 +133,18 @@ pub fn check_written<R: Read>(reader: R) -> Result<()> {
     }
 }
 
+pub use cv::Class;
+
+/// Whether the term `acc` is one of `class`; the writer of mzPeak asks it too.
+pub fn is_term(acc: &str, class: Class) -> bool {
+    cv::get().is(acc, class)
+}
+
+/// The name the vocabulary gives the term `acc`.
+pub fn term_name(acc: &str) -> Option<&'static str> {
+    cv::get().term(acc).map(|(name, _)| name)
+}
+
 /// The number of terms in the vocabulary table.
 pub fn terms() -> usize {
     cv::get().len()

@@ -3,13 +3,13 @@
 //! number of points behind the trend, so a two-point change is never read as a curve. It sorts (`rank`): no row is removed. Bytes in, text out, so
 //! `flow run` and the browser module `flowtab` write the same bytes.
 
-use crate::flow_compare::{load, number, param, Loaded};
+use crate::flow_compare::{level_pseudocount, load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{columns, duplicate_names, mean_of, Col};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Value};
 use mzlab_core::jsonb::write;
 use mzlab_core::kendrick::spearman;
-use mzlab_core::statref::{noise_pseudocount, FLOOR};
+use mzlab_core::statref::FLOOR;
 
 /// The defaults: fold for a direction, points for a fit, fold of a full trend part, weights of the three parts.
 pub const MIN_FOLD: f64 = 2.0;
@@ -290,7 +290,7 @@ fn build(
     };
     let pc = match o.pseudo {
         Some(p) => (p, "given"),
-        None => noise_pseudocount(of_role("blank"), of_role("t0"), o.floor),
+        None => level_pseudocount(table, params, o.floor, &of_role),
     };
     let cells = l
         .matrix

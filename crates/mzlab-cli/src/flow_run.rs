@@ -380,7 +380,7 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         .find(|f| f.ty.as_deref() == Some("samples"));
     let list = list.and_then(|f| std::fs::read_to_string(found.get(&f.name)?).ok());
     if let Some(line) = list.and_then(|text| link_warning(&ready, &text)) {
-        eprintln!("warning: {line}");
+        crate::said::say(&format!("warning: {line}"));
     }
     if a.dry {
         let text = if a.style.json {

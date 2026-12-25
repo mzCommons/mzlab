@@ -17,6 +17,22 @@ function prefetchApi(/** @type {any} */ h) {
   };
 }
 
+/** the mzPeak writer of the desktop app */
+function mzpeakApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: string) => Error} */ fail) {
+  return {
+    /** desktop app: the mzPeak archive of the mzML number `mzml` (`mzlabId` of `nativeToMzml`), or of the opened mzML `name`; an empty Blob that carries `mzlabId`, as above. `onProgress({pc})` (the site: `LETTORI_MOD.toMzpeak`) */
+    async nativeToMzpeak(/** @type {string} */ name, /** @type {string} */ title, /** @type {number | undefined} */ mzml, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
+      const w = h.current(), dest = title + ".mzpeak", onAbort = () => { if (w && w === h.current()) h.abort(w, dest); };
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
+      const r = await h.rpc({ op: "mzpeak", name: h.base(name), title, mzml, dest }, onProgress);
+      if (signal) signal.removeEventListener("abort", onAbort);
+      if (r.cancelled || signal && signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
+      if (r.dead || r.error) throw fail(r, "err.file.mzpeakWrite", h.base(name));
+      return Object.assign(new Blob([]), { mzlabId: r.tid, mzlabSize: r.size });
+    },
+  };
+}
+
 /** the XIC of a sample that is still being indexed, read from its scans (docs/agenti/xic-before-index.md) */
 function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: string) => Error} */ fail) {
   return {
@@ -54,7 +70,7 @@ export function makeNativo(h) {
   // a dataset is named by its first member: the .wiff of a pair, the folder of a .D
   const dataset = (/** @type {{ name: string }[]} */ m) => (m[0] ? m[0].name.split("/")[0] : "");
   return {
-    nativo: true, ...xicApi(h, fail),
+    nativo: true, ...xicApi(h, fail), ...mzpeakApi(h, fail),
     markNative: (/** @type {string} */ n) => { names.add(h.base(n)); },
     unmarkNative: (/** @type {string} */ n) => { names.delete(h.base(n)); },
     clearNative: () => { names.clear(); },

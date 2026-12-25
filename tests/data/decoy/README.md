@@ -7,7 +7,7 @@ This folder holds synthetic/negative reference data for benchmarking and validat
 
 ## 2. Included files
 - `decoy_parent.csv`: 30 public decoy compounds with name, canonical SMILES, Hill neutral molecular formula, theoretical monoisotopic mass of `[M+H]+` and `[M-H]-` (computed with Pyteomics, 4 decimals, or `N/A` if not ionisable in ESI-) and the demo-presence flag (`present_in_demo = no`).
-- `trasformazioni_decoy.csv`: 15 generic transformation rules (names in plain words without underscores, net formula changes) not duplicated from the `tests/data/nomi_tp/trasformazioni.csv` set.
+- `trasformazioni_decoy.csv`: 15 generic transformation rules (names in plain words without underscores, net formula changes).
 
 ## 3. Selection and verification criteria
 - Monoisotopic mass range strictly between 150 and 600 Da (from 279 Da to 585 Da).

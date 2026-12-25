@@ -41,6 +41,7 @@
   "conv.row.damaged": "Warning on the row of a file with damaged scans (in a .raw, an index entry beyond the end of the file or a packet that does not decode; in any format, scan data that do not decode): the scan row stays, without points; {n} = damaged scans, {read} = scans of the sample. Do not say that the file ends or that it is rejected.",
   "conv.row.noPeaks": "Warning on the row of an Agilent .D folder with MSProfile.bin but without MSPeak.bin; {n} = scans and MRM visits not read, {read} = read, {declared} = declared.",
   "conv.row.profileUnread": "Warning on the row of a Shimadzu single quadrupole .lcd with profile scans, which mzLab cannot read yet; {n} = profile scans not read, {read} = read, {declared} = declared. The file is not damaged: do not say so.",
+  "conv.row.profileNoRoom": "Warning on the row of a Shimadzu .lcd opened without its profile scans, because the index with them did not fit in the storage of the browser (a private window keeps about 1 GB); {n} = profile scans left out, {read} = read, {declared} = declared. The file is not damaged: do not say so.",
   "conv.row.noProfile": "Warning on the row of an Agilent .D folder with MSPeak.bin but without MSProfile.bin; {n} = profile scans not read, {read} = read, {declared} = declared.",
   "conv.row.noMasses": "Warning on the row of a .wiff sample whose method is missing or damaged: the MRM traces are whole but their Q1 and Q3 are not known (they are named 0>0); {n} = traces without masses. Do not say that the file ends.",
   "conv.row.wiffParts": "Warning on the row of a .wiff sample when the directory inside the .wiff is damaged; {n} = parts (streams) not found. Do not say that the file ends.",
@@ -63,5 +64,7 @@
   "conv.sum.cached": "Count in the summary: {n} = files taken from the browser cache without reading them again.",
   "conv.sum.missing": "Count in the summary: {n} = files loaded with a partial read (truncated file, or .raw with scans lacking their event): do not say that the file ends.",
   "conv.fmt.mzml": "Item of the download menu: the converted file as plain mzML (the format name, not translated).",
-  "conv.fmt.numpress": "Item of the download menu: the converted file as mzML with MS-Numpress compression (the format name, not translated)."
+  "conv.fmt.numpress": "Item of the download menu: the converted file as mzML with MS-Numpress compression (the format name, not translated).",
+  "conv.fmt.mzpeak": "Item of the download menu: the file as mzPeak (the format name, not translated).",
+  "conv.fmt.mzpeak.title": "Tooltip of the mzPeak items (download menu, menu of an mzML file): the format is a draft, so the original file must be kept."
 }

@@ -75,7 +75,7 @@ impl<'a> Changes<'a> {
         let shift = inp.parent.mz - mass(&inp.parent.neutral);
         let list: Vec<Candidate> = formula
             .iter()
-            .map(|f| edit::of_network(f, &inp.parent.neutral, inp.table.mz[row], shift))
+            .map(|f| edit::of_network(f, inp.parent, inp.table.mz[row], shift))
             .collect();
         Change {
             why: list.is_empty().then_some("network"),
@@ -90,7 +90,7 @@ impl<'a> Changes<'a> {
 /// link (the roots, then the rest). An isotope peak is never the ion of a hypothesis.
 fn by_hypothesis(inp: &Inputs, hyps: &[&Hyp], row: usize) -> (Vec<Candidate>, Option<(f64, u8)>) {
     let t = inp.table;
-    let at = |mz: f64| edit::candidates_with(mz, &inp.parent.neutral, hyps, inp.link.match_ppm);
+    let at = |mz: f64| edit::candidates_with(mz, inp.parent, hyps, inp.link.match_ppm);
     let own = at(t.mz[row]);
     if !own.is_empty() || t.tp.status.get(row) != Some(&ST_TP) {
         return (own, None);
@@ -113,7 +113,7 @@ fn by_score(inp: &Inputs, hyps: &[&Hyp], row: usize) -> Vec<Candidate> {
     if t.tp.via.get(row).is_none_or(|v| v & VIA_FORMULA == 0) {
         return Vec::new();
     }
-    let known = edit::candidates_with(t.mz[row], &inp.parent.neutral, hyps, inp.link.match_ppm);
+    let known = edit::candidates_with(t.mz[row], inp.parent, hyps, inp.link.match_ppm);
     let of = |formula: &str| {
         if let Some(c) = known.iter().find(|c| c.neutral_formula == formula) {
             return Some(c.clone());
@@ -121,7 +121,7 @@ fn by_score(inp: &Inputs, hyps: &[&Hyp], row: usize) -> Vec<Candidate> {
         let f = mzlab_core::elements::parse_formula(formula).ok()?;
         Some(Candidate {
             source: "formula",
-            ..edit::of_network(&f, &inp.parent.neutral, t.mz[row], shift)
+            ..edit::of_network(&f, inp.parent, t.mz[row], shift)
         })
     };
     let best = t.tp.fit_of(row).iter();

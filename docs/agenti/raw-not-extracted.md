@@ -1,6 +1,6 @@
 # Register of raw-file fields: extracted or declared
 
-Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This register lists what the raw file contains beyond the plain spectra and says, entry by entry, where it is extracted (mzML, `method/1`) or that it is declared as not carried.
+Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This register lists what the raw file contains beyond the plain spectra and says, entry by entry, where it is extracted (mzML, `method/1`) or that it is declared as not carried. `byte-use.md` measures it: `tools/byte_use.py` changes the bytes of a file and says which ones the readers use, skip or never touch.
 
 ## Thermo `.raw` (v66, Q Exactive)
 - UV spectra of a diode array (Dionex and Accela, versions 63 and 66): read by `rawreader/pda.rs` as the optical matrix of the other readers (`dad.md`), with the total `DAD TWC`; in the mzML only with `conv.dad=true` (`not_carried` says so). `method/1.warnings` says "UV 3D field (PDA spectra)" only when the field cannot be read, or the method asks for it and the file does not hold it.
@@ -27,6 +27,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - Chromatographic column: the files read do not carry it, so `lc.colonna` does not exist and is not invented.
 
 ## SCIEX `.wiff` / `.dam`
+- Not read (found with `byte_use.py`): `sMRM_CalcDwells` (the dwell of each transition in every cycle of a scheduled MRM), `Itc`, `TDCStatistics` and `PeakDataHeader` of the TOF runs (statistics of the detector).
 - PDA/UV 3D of the `.wiff` (streams `DAD/DADSampleHeader`, `DADIdx`, `DADRealTimeData`): decoded in `crates/mzlab-core/src/wiff/dad.rs` (`DadData`, `read_dad`), `dad_map.rs`, `dad_uv.rs` (feature `mappa-dad`, active in `mzlab-wasm`).
   - Extracts a 2D time × wavelength matrix in mAU (row-major `f32`), pre-summed TWC and single-wavelength chromatograms (`ChromKind::Pda`, `"mAU"`). 2D map, UV spectra and per-λ traces are reachable both natively and from the site via `itemroutes::pda_map/pda_spectrum/pda_wavelength`. Status: decoded, not validated against Analyst (no numeric comparison with Analyst exports; no `meta.notDecoded` warning).
 - Device traces (`Devices/Device_N/DevData`: pressure in pascal, flow, temperature): chromatograms of the reader (`wiff/devices.rs`, `wiff-variants.md`).
@@ -39,6 +40,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - LC/MS (module `agilent`, `agilent-lcms.md`): a `.cd`/`.cg` or `DAD1.sd`/`.sp` pair laid out in a way not seen yet, per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
 
 ## Bruker timsTOF `.d` (module "bruker")
+- Not read (found with `byte_use.py`): the `*.m` folder of the run, `hystar.method` (gradient, flow and temperature of the LC) and `microTOFQImpacTemAcquisition.method` (settings of the spectrometer). About a quarter of `analysis.tdf_bin` has no effect on the spectra: the weak points that the sum over the mobility leaves out.
 - Inverse mobility 1/K0: written for every point (`bruker.md`). Not computed for a `TimsCalibration` that is missing or not `ModelType` 2; the scan range per spectrum and the calibration table are kept as name/value.
 - TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `chromatography-data.sqlite`, `.mcf`, `.baf`.
 
@@ -49,6 +51,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - Not carried: the text of the header elements (e.g. the SHA-1 at the end of the file), `scanOrigin`, `maldi`, `separation`/`spotting` of a scan, `processingOperation`; the attributes of every header element are instead all in `method/1.fields`, those of every scan in `intestazione`.
 
 ## Waters MassLynx `.raw` (module `waters`)
+- Not read (found with `byte_use.py`): `Aim X Position` and `Aim Y Position` of `_FUNCnnn.STS` in an MRM imaging run (the place of each scan on the sample).
 - Ion mobility (HDMSe, SONAR, cyclic IMS): the m/z are summed over all drift bins (SONAR: over the quadrupole positions), with a notice; the drift time and the mobility calibration (`mob_cal.csv`) are not extracted. Lock mass: the function is given as a chromatogram and in `fields`, but the m/z correction is not applied (30-100 ppm).
 - Not decoded: the lines of `_FUNCnnn.STS`/`.EE` beyond "Set Mass" and "Collision Energy" (they are only in the bytes), the `_HISTORY.INF` table, the ramp parameters beyond those of `_extern.inf`, the 6-byte encoding (no real file) and MALDI-type functions.
 - Identity (`User Name`, `Submitter`, `Laboratory Name`, computer paths): in `method/1.fields` marked `identity`, never in the mzML.

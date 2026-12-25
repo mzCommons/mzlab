@@ -20,6 +20,8 @@
   "err.file.recordVariant": "Waters .raw folder whose only function with data uses a record width that is not yet decoded. {name} = folder name; {function} = function number; {type} = function type byte in hexadecimal (e.g. 0x10).",
   "err.file.headerCut": "Waters .raw folder with a truncated _HEADER.TXT (interrupted copy). {name} = folder name; {file} = header file name.",
   "err.file.index": "{detail} = technical reason (English text from the engine).",
+  "err.file.mzpeakDraft": "mzML and mzPeak are names of file formats; no placeholder.",
+  "err.file.mzpeakWrite": "mzPeak = name of a file format; {detail} = technical cause, English.",
   "err.file.mzmlInvalid": "{detail} = first problem the validator found in the mzML just written (English text from the engine).",
   "err.file.moduleLoad": "{family} = family of the reader that failed to load (agilent, thermo, sciex, ...); the page loads it from wasm-lettori/.",
   "err.file.wiff": "No placeholder in the text. The error carries {detail} (the part of the .wiff that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",

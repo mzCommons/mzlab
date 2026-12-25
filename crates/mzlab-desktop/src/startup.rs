@@ -156,7 +156,24 @@ fn after_build(
     }
     #[cfg(windows)]
     crate::caption_cmd::start(app.handle(), win)?;
+    #[cfg(windows)]
+    {
+        let handle = app.handle().clone();
+        win.with_webview(move |w| {
+            if let Err(e) = crate::view_lost_app::watch(&handle, &w) {
+                mzlab_cli::stderr::put(format_args!(
+                    "mzlab: a lost page will not come back: {e}\n"
+                ));
+            }
+        })?;
+    }
     #[cfg(target_os = "linux")]
-    win.with_webview(|w| crate::webkit_features::enable(&w.inner()))?;
+    {
+        let handle = app.handle().clone();
+        win.with_webview(move |w| {
+            crate::view_lost_app::watch(&handle, &w.inner());
+            crate::webkit_features::enable(&w.inner());
+        })?;
+    }
     Ok(())
 }

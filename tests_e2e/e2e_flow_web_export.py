@@ -44,6 +44,8 @@ BRANCHES = {"format": "mzflow/2", "inputs": PLAN["inputs"], "steps": [PLAN["step
             {"id": "alib", "step": "features.align@1", "in": {"peaks": ["detb.peaks"]}, "params": {"rt_gap": 0.05}},
             {"id": "gapa", "step": "features.gapfill@1", "in": {"table": "alia.table", "index": ["idx.index"]}},
             {"id": "csva", "step": "export.table_csv@1", "in": {"table": "gapa.table", "samples": "file:samples.json"}},
+            # row 1 was detected in four files and gap filled in the first: as the internal standard it is a warning (ISTD-FILLED)
+            {"id": "flta", "step": "table.filter@2", "in": {"table": "gapa.table", "samples": "file:samples.json"}, "params": {"normalize": "istd", "istd_id": 1}},
             {"id": "csvb", "step": "export.table_csv@1", "in": {"table": "alib.table", "samples": "file:samples.json"}},
             # a second filling of the same alignment, and the alignment read as it is: each its own table, as `flow run` writes one file per step
             {"id": "gapc", "step": "features.gapfill@1", "in": {"table": "alia.table", "index": ["idx.index"]}, "params": {"rt_tol": 0.3}},
@@ -142,6 +144,11 @@ try:
                 at = next((i for i, (x, y) in enumerate(zip(nat, web)) if x != y), min(len(nat), len(web)))
                 assert nat == web and len(nat) > 100, (name, "first difference at", at, len(nat), len(web), nat[max(0, at - 100):at + 100], web[max(0, at - 100):at + 100])
             assert len({kept[n] for n in ("csva.csv", "csvb.csv", "csvc.csv", "csvd.csv")}) == 4, "every table is its own"
+            native = json.loads((run / "out_b" / "prov.json").read_text())["activity"]["flta"]
+            assert native["warnings"] == ["warn.flow.filter.istdFilled"] and '"istd_filled":{"total":1,' in kept["flta.json"], native
+            assert kept["flta.json"] == (run / "out_b" / "flta.json").read_text()
+            notes = [e.get("note") for e in r["ev"] if e["passo"] == "flta" and e["stato"] == "done"]
+            assert notes and "internal standard was not detected" in notes[-1], notes
         step("a plan with two branches (a preset and a gap filling on one, other detection parameters on the other) gives the CSV of the native flow run for each, also for two fillings of one alignment and the alignment read as it is", branches)
 
         # the memory of the whole read of the .mzfeat (flow-live-jobs.js `wholeRead`): the kept view of `flt` is dropped so table.filter runs again, under a safe budget of 8 MB

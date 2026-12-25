@@ -3,6 +3,7 @@
 //! empty cells. The number of every line stays the one of the file, so an error still names the right row.
 
 use super::records;
+use crate::mzml::windows_1252;
 use std::borrow::Cow;
 
 const DELIMITERS: [char; 3] = [',', ';', '\t'];
@@ -33,6 +34,15 @@ fn declared(record: &str) -> Option<char> {
     let mut rest = record.trim().strip_prefix("sep=")?.chars();
     let d = rest.next().unwrap_or('\t'); // the trim took the tab
     (DELIMITERS.contains(&d) && rest.next().is_none()).then_some(d)
+}
+
+/// The text after a `sep=;` first line, for the readers that count their rows from the header.
+pub fn past_sep(text: &str) -> &str {
+    let bare = text.trim_start_matches('\u{feff}');
+    match bare.split_once('\n') {
+        Some((first, rest)) if declared(first).is_some() => rest,
+        _ => text,
+    }
 }
 
 fn blank(record: &str, d: char) -> bool {
@@ -95,12 +105,47 @@ pub fn sheet(text: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-/// The text of a table file: UTF-16 when it starts with that byte order mark (the "Unicode text" of a spreadsheet), else UTF-8.
+/// The same table without what a spreadsheet adds around it: the `sep=;` line and the rows with no value become empty lines, and nothing else changes. For the
+/// readers that find the delimiter themselves and keep a comma in a name (`sheet` would read a sample called `1,5` as a number).
+pub fn table_rows(text: &str) -> Cow<'_, str> {
+    let is_data = |r: &str| !r.trim().is_empty() && !r.trim_start().starts_with('#');
+    let first = (records(text).map(|(_, r)| r.trim_start_matches('\u{feff}'))).find(|r| is_data(r));
+    let said = first.and_then(declared);
+    let d = said.unwrap_or_else(|| first.map_or(',', delimiter));
+    if said.is_none() && !records(text).any(|(_, r)| is_data(r) && blank(r, d)) {
+        return Cow::Borrowed(text);
+    }
+    let (mut out, mut skip) = (String::with_capacity(text.len()), said.is_some());
+    for (_, r) in records(text) {
+        if is_data(r) && (blank(r, d) || std::mem::take(&mut skip)) {
+            out.extend(r.chars().filter(|c| *c == '\n'));
+        } else {
+            out.push_str(r);
+        }
+        out.push('\n');
+    }
+    Cow::Owned(out)
+}
+
+/// The text of a table file: UTF-16 when it starts with that byte order mark (the "Unicode text" of a spreadsheet), else UTF-8. The plain "CSV" of a
+/// spreadsheet on Windows is neither: bytes that are no UTF-8 are windows-1252 (`µg/L`), unless the text has a good UTF-8 character too (one place of it is
+/// damaged) or a NUL (it is no text). Those keep U+FFFD where a byte cannot be read. The page has the same rule (`FILESICURI.decode`).
 pub fn decoded(bytes: &[u8]) -> Cow<'_, str> {
     let unit: fn([u8; 2]) -> u16 = match bytes {
         [0xFF, 0xFE, ..] => u16::from_le_bytes,
         [0xFE, 0xFF, ..] => u16::from_be_bytes,
-        _ => return String::from_utf8_lossy(bytes),
+        _ => {
+            let text = String::from_utf8_lossy(bytes);
+            let plain = |c: char| c.is_ascii() && c != '\0' || c == char::REPLACEMENT_CHARACTER;
+            return match text {
+                Cow::Owned(t) if t.chars().all(plain) => bytes
+                    .iter()
+                    .map(|&b| windows_1252(b))
+                    .collect::<String>()
+                    .into(),
+                t => t,
+            };
+        }
     };
     let units = bytes[2..].chunks_exact(2).map(|c| unit([c[0], c[1]]));
     let chars = char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER));
