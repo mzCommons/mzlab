@@ -248,6 +248,7 @@
   },
   "EXPORTS-SMALL-FIXES": {
     "branch": "claude/exports-small-fixes",
+    "checkout": "e5904a9c87af41629c25719af6e356a4",
     "created": 1798191641,
     "expires": 1798220441,
     "lease": 28800,
