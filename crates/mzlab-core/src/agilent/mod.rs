@@ -9,6 +9,7 @@ mod datams;
 mod detector;
 mod doc;
 mod ims;
+mod inflate;
 pub mod info;
 mod lccal;
 mod lcdoc;

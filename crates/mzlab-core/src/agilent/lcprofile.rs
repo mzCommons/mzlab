@@ -1,7 +1,6 @@
 //! Profile decoding of the LC/MS blocks (run-length, LZF and DEFLATE streams), see `lcms.rs`.
 
 use crate::error::{Error, Result};
-use flate2::{Decompress, FlushDecompress, Status};
 
 pub(super) fn bad(detail: String) -> Error {
     Error::new("err.file.agilent").with("detail", detail)
@@ -93,15 +92,7 @@ pub(super) fn lzf(s: &[u8], size: usize) -> Result<Vec<u8>> {
 /// The `size` bytes of a packed profile block: LZF, or the raw DEFLATE stream of the first MassHunter programs. No field of the record tells the two apart, so
 /// a block that is neither says why it is not LZF.
 pub(super) fn unpack(s: &[u8], size: usize) -> Result<Vec<u8>> {
-    lzf(s, size).or_else(|e| inflated(s, size)?.ok_or(e))
-}
-
-/// The raw DEFLATE stream `s` when it ends after exactly `size` bytes.
-fn inflated(s: &[u8], size: usize) -> Result<Option<Vec<u8>>> {
-    // one byte more than the block: with no room left the decoder stops before the mark that ends the stream
-    let mut out = crate::budget::try_vec(size + 1)?;
-    let end = Decompress::new(false).decompress_vec(s, &mut out, FlushDecompress::Finish);
-    Ok((matches!(end, Ok(Status::StreamEnd)) && out.len() == size).then_some(out))
+    lzf(s, size).or_else(|e| super::inflate::inflate(s, size).ok_or(e))
 }
 
 pub(super) fn f64_at(b: &[u8], at: usize) -> f64 {
