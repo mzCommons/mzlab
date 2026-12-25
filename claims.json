@@ -74,6 +74,7 @@
   },
   "SCIEX-WASM-ROOM": {
     "branch": "claude/sciex-module-weight-1798222256",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798224026,
     "expires": 1798234826,
     "lease": 10800,
