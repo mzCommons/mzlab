@@ -1,17 +1,4 @@
 {
-  "CELL-READ-GUARD": {
-    "branch": "claude/project-thread-4x0zju",
-    "checkout": "f496aa96d17e44b7bcab3b369c693943",
-    "created": 1798238529,
-    "expires": 1798245729,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/mzfeat.md",
-      "tests/test_cell_readers_guard.py"
-    ],
-    "seen": 1798238529
-  },
   "DETECT-MID-DENSITY": {
     "branch": "claude/peaks-mid-density",
     "checkout": "db6295f319c54cebb168c7abbba81566",
