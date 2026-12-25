@@ -411,7 +411,8 @@ const earlyTicFor = (/** @type {string | null} */ name, /** @type {number} */ lv
   const url = `api/chrom?k=${k}&kind=${kind}&level=${lv}` + (mz0 != null ? `&mz0=${mz0}` : "") + (mz1 != null ? `&mz1=${mz1}` : "") + (prec ? `&prec=${prec}` + (ptol ? `&ptol=${ptol}` : "") : "") + FT(filt);
   if (early && !CACHE.has(key)) {
     CHROM1.once(key, () => J(url).then(res => {
-      if (f) delete f._provisional; if (E.files[k] !== f) return;      // moved meanwhile: this place is another file's
+      if (f) delete f._provisional; E.earlyTic?.delete(fileBase(name));      // the real one is here: when the places change and CACHE is empty, it is asked again
+      if (E.files[k] !== f) return;      // moved meanwhile: this place is another file's
       CACHE.set(key, Promise.resolve(res));
       redrawAll();
     }).catch(() => {}));

@@ -51,7 +51,9 @@ async function fetchMissing(miss) {
     if (tried.has(m.id)) continue;
     tried.add(m.id);
     try {
-      const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key);
+      let all = await seriesFor(m.p, m.k);
+      if (CHROM1.late()) { await CHROM1.late(); all = await seriesFor(m.p, m.k); }      // a provisional TIC is never measured
+      const s = all.find(q => q.key === m.key);
       if (s && s.x?.length >= 2 && s.y?.length === s.x.length) SEEN.set(m.id, { signal: m.signal, file: m.file, s });
     } catch (_) { /* build() below checks which sources are still required */ }
   }
