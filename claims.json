@@ -1,6 +1,7 @@
 {
   "GCMS-SEARCH-BUTTON": {
     "branch": "claude/gcms-search-button",
+    "checkout": "5484712bffc74c16ac618eae86759d0d",
     "created": 1798171156,
     "expires": 1798199956,
     "lease": 28800,
