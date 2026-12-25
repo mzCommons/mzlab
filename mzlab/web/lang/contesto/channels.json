@@ -59,6 +59,7 @@
   "canali.manint.auto.few": "Notice when «Integrate peaks in all selected files» is chosen with fewer than two files shown.",
   "canali.manint.log.h": "Heading of the log under the card «Integrations» after the automatic integration of all files: the peaks the engine found in each file.",
   "canali.manint.log.line": "One line of that log; {f} = sample, {c} = channel, {n} = number of peaks, {rt} = apex times in min, separated by commas.",
+  "canali.manint.log.split": "Added to canali.manint.log.line when a peak of this file was cut in two because at least half of the files have a valley there; {rt} = the times in min",
   "canali.manint.log.none": "One line of that log for a channel with no peak; {f} = sample, {c} = channel.",
   "int.gate.list": "Tail of the notices of «Integrate every peak shown» and «Integrate peaks in all selected files» when a shape gate of the dialog is on; {n} = peaks that missed a gate (integrated and labelled «forced»), {list} = int.gate.peak entries joined by «; ».",
   "int.tail.tag": "Word after the area label of a peak whose ends reach past the stretch searched (it.auto.tail); keep it short.",

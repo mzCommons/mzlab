@@ -216,6 +216,7 @@ pub mod baseline;
 pub mod blank_ratio;
 pub mod intwin;
 pub mod valley;
+pub mod samevalley;
 pub mod peakq;
 pub mod peakq_auto;
 pub mod peakq_auto_click;
