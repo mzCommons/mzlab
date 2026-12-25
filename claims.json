@@ -84,27 +84,5 @@
       "tools/pr_queue.py"
     ],
     "seen": 1798163957
-  },
-  "SITE-DELTA-PACKS": {
-    "branch": "claude/site-delta-packs",
-    "checkout": "6a2e68fabc484434bd1d9f74947a47f7",
-    "created": 1798163829,
-    "expires": 1798178229,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      "docs/agenti/service-worker.md",
-      "mzlab/web/sw-packs.js",
-      "mzlab/web/sw.js",
-      "tests/sw_packs_node.mjs",
-      "tests/test_ci_old_modules.py",
-      "tests/test_site_packs.py",
-      "tools/build_site.py",
-      "tools/ci_old_modules.py",
-      "tools/site_packs.py",
-      "tools/tipi/manuale-worker.d.ts"
-    ],
-    "seen": 1798163829
   }
 }
