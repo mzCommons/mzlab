@@ -128,7 +128,7 @@
     let cols = o.cols.filter(c => st.vis.has(c.key));
     const idOf = (/** @type {any} */ r) => o.rowId(r);
     const isVirt = () => st.rest.length > virtualN;
-    const scrollFrame = (/** @type {() => void} */ f) => G.FRAME && G.FRAME.next ? G.FRAME.next(f) : requestAnimationFrame(f);
+    const scrollFrame = (/** @type {() => void} */ f) => typeof FRAME !== "undefined" ? FRAME.next(f) : requestAnimationFrame(f);
 
     function drawHead() {
       head.innerHTML = cols.map((c, i) => `<th scope="col"${c.sticky ? ` class="tpt-stk${c.num ? " n" : ""}"` : c.num ? ` class="n"` : ""} aria-sort="${st.sort === c.key ? (st.dir > 0 ? "ascending" : "descending") : "none"}"${c.title && !c.help ? ` title="${esc(c.title)}"` : ""}${c.width || c.sticky ? ` style="${c.sticky ? `left:var(--tpt-l${i},0);` : ""}${c.width ? `width:${c.width}px;min-width:${c.width}px` : ""}"` : ""}>${

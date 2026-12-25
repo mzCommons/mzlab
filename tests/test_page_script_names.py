@@ -5,10 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = sorted((ROOT / "mzlab/web").glob("*.js"))
-FLOW = sorted((ROOT / "flow").rglob("*.js"))
+FLOW = sorted([*(ROOT / "flow").rglob("*.js"), *(ROOT / "TP_Mine").rglob("*.js")])
 GLOBAL = r"(?:\bwindow|\bglobalThis|\((?:window|globalThis)\))"
 # names of the browser that a script also uses for itself
-BROWSER = {"event"}
+BROWSER = {"event", "CSS"}
 # read as "not here" on purpose until its issue is done: #7269
 OPEN = {("flow-llm-tools.js", "AZIONI")}
 
