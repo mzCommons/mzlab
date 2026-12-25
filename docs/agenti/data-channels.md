@@ -26,7 +26,7 @@ The "experiment type" is a label and a heuristic for the defaults; the tools wor
 2. A mixed file becomes several rows and several tabs (DDA = "Full Scan" + "MS2"; MRM+EPI = two items): the file loses its unity, the overall TIC does not exist.
 3. An XIC without `channel=` (`routes.rs` `xic_raw`, `api/xicbin`) sums ALL the scans of the level: on level 2 it mixes different precursors and energies.
 4. Four mechanisms for "which subset of scans": `prec` (0.6 Da), MS2 `tr` (`ms2tr`), `filt`/`msn:` (only HR and infusion), the `mrm` panel.
-5. `.mzidx`: no experiment id, period or cycle (for the `.wiff` they are only in the `native` text, `wiff/run.rs:107-113`); only `Period0` is read (`wiff/mod.rs:120`); scan window, `p/c` and `[a-b]` of the Thermo filter are not fields.
+5. `.mzidx`: no experiment id, period or cycle (for the `.wiff` they are only in the `native` text, `wiff/run.rs:107-113`); scan window, `p/c` and `[a-b]` of the Thermo filter are not fields.
 6. Non-indexed mzML chromatograms (only the number in `run.n_chromatograms`): every list rereads the tail of the file.
 7. Agilent and Shimadzu PDA not decoded (`agilent/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
 
@@ -91,7 +91,7 @@ Adapter: `channel=ms:<k>` ≡ `filt=<k>`, `channel=msn:<node>` stays, `level`/`p
 - **Tabs per kind** (`tabFiles` in `explore.js`): the direction is a single workspace, with the same tools for every file. Tabs and `file_parts` are turned off last (many e2e tests use them).
 - **Duplicate selectors**: `prec` (0.6 Da), MS2 `tr` (`api/ms2tr`), `filt`/`msn:` stay behind the adapter while e2e tests use them, then are turned off first; the `mrm` panel stays a type of its own.
 - **Scan list** of the selected channel (`api/scanlist?channel`) in every view, also in LR (only the HR Bench uses it, `banco.js`).
-- **`.wiff`**: periods beyond `Period0` and experiment as a field (optional `exp` column of the `.mzidx` only if the `native` text is not enough).
+- **`.wiff`**: period and experiment as a field (optional `exp` column of the `.mzidx` only if the `native` text is not enough).
 - **PDA** Agilent and Shimadzu (§1, point 7).
 - **Flow**: the Raw files node shows the type and the number of channels from `api/channels`; the steps receive a channel (`ms:<MS1 key>` for features, `srm:` for quantification) instead of guessing the level from the kind.
 
