@@ -20,17 +20,5 @@
       "vendor/opentfraw/src/scan_data.rs"
     ],
     "seen": 1798223722
-  },
-  "SCAN-REFUSAL-TEST": {
-    "branch": "claude/scan-refusal-test",
-    "checkout": "c2c2c98994334404ae74c9c67d7fa011",
-    "created": 1798224529,
-    "expires": 1798228129,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_scansione_fuori.py"
-    ],
-    "seen": 1798224529
   }
 }
