@@ -11,5 +11,25 @@
       "tests_e2e/e2e_mrm_tick_loading.py"
     ],
     "seen": 1798168535
+  },
+  "MZML-NUMPRESS-SHORT-FIRST": {
+    "branch": "claude/numpress-short-first-179816732629727",
+    "created": 1798168815,
+    "expires": 1798197615,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs",
+      "crates/mzlab-lettori/src/open/np_recognize.rs",
+      "crates/mzlab-lettori/src/open/np_recognize_tests.rs",
+      "crates/mzlab-lettori/src/open/trace_id.rs",
+      "mzlab/web/gz-flusso.js",
+      "mzlab/web/lettori-modulo.js",
+      "tests/test_caricamento_pagina.py"
+    ],
+    "seen": 1798168815
   }
 }
