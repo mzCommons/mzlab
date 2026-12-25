@@ -21,6 +21,8 @@ Then it installs the app from the same files without questions, checks that Wind
 - On a release it reads the artifact `packaging-<tag>`, the files that the owner would submit. A refusal does not turn the release red: read the job before you submit.
 - On a pull request that changes `tools/package_indexes.py` or the workflow, it writes the files of the latest release with `--only winget`. A refusal is red.
 - It sends nothing to Microsoft.
+- winget removes the app with `QuietUninstallString`, written by `windows/associations.nsh` since 1.3.0. For 1.2.0 the check writes it by itself.
+- `ProductCode` in the manifest is the name of the installer's key in Windows (`productName`): without it winget does not find the app that it installed.
 
 ## Traps
 - The registry checks only that the `.mcpb` address contains "mcp"; clients check `fileSha256`. Rename a bundle and the entry breaks.
