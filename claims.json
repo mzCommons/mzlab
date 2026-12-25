@@ -16,25 +16,5 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798167407
-  },
-  "QUANT-CSV-COMMA": {
-    "branch": "claude/quant-csv-comma",
-    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
-    "created": 1798167758,
-    "expires": 1798196558,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
-      "crates/mzlab-cli/src/quant_ion_ratio_cmd_tests.rs",
-      "crates/mzlab-feat/src/flow_level/extra.rs",
-      "crates/mzlab-feat/src/flow_semi.rs",
-      "crates/mzlab-feat/src/flow_semi_tests.rs",
-      "crates/mzlab-feat/src/quant_targets/targets.rs",
-      "crates/mzlab-feat/src/quant_targets/tests.rs",
-      "docs/agenti/quant-targets.md",
-      "docs/agenti/semiquant.md"
-    ],
-    "seen": 1798167758
   }
 }
