@@ -25,6 +25,7 @@
   },
   "FLOW-CANVAS-INVENTORY": {
     "branch": "claude/project-thread-i11c6q",
+    "checkout": "d6f1706f165349ca9b3f631478add8d5",
     "created": 1798195415,
     "expires": 1798224215,
     "lease": 28800,
