@@ -26,12 +26,12 @@ fn trace(parts: &[(f64, f64, f64)], tail: f64, noise: f64) -> (Vec<f64>, Vec<f64
         .collect();
     if tail > 0.0 {
         let src = y.clone();
-        for i in 0..y.len() {
+        for (i, v) in y.iter_mut().enumerate() {
             let mut acc = 0.0;
-            for j in 0..=i {
-                acc += src[j] * libm::exp(-((i - j) as f64) * 0.015 / tail);
+            for (j, s) in src[..=i].iter().enumerate() {
+                acc += s * libm::exp(-((i - j) as f64) * 0.015 / tail);
             }
-            y[i] = acc * 0.015 / tail;
+            *v = acc * 0.015 / tail;
         }
     }
     for v in y.iter_mut() {
