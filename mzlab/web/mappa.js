@@ -903,6 +903,8 @@ window.MAPPA = (() => {
     const s = st(p), k = "g" + key, prev = s[k] || 0; if (px === prev || isMax(p)) return;
     s[k] = px; p.h = Math.max(200, p.h + px - prev); apply(p); if (typeof relayout === "function") relayout(); fitHost(); uiSave();
   }
+  /** The height the sight and the blocks under the map add now. They add it again when they are shown, so a saved or reopened panel is without it (panelRec). */
+  const extra = (/** @type {Pannello} */ p) => { const s = p._mz || {}; return (s.grown ? BOTTOM + 80 : 0) + (s.gtab || 0) + (s.gex || 0) + (s.gft || 0); };
   // ---- sheet of the gestures (one key per row: action|mouse|trackpad|touch|keyboard)
   /** @type {Record<string, string[]>} */ const HELP = { "2d": ["zoom", "zoomax", "box", "pan", "reset", "undo", "sight", "lock", "menu", "extract", "interval", "mark", "axis", "full"], "3d": ["rot", "pan", "zoom", "reset", "views", "pick", "menu", "cur", "axis"] };
   function help(/** @type {string} */ kind) {
@@ -1009,7 +1011,7 @@ window.MAPPA = (() => {
     }
   }
 
-  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, cellAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
+  return { smooth: liscia, guide, dbl, open3d, addPointAt, grpShape, shapePath, spectrumAt, follow, init, zoomImg, after, down, click, diffOpt, diffMap, pts, delPoint, move, leave, wheel, boxZoom, ctx, decorate, key, whole, prefs: PREF, prefSave, point, st, valueAt, cellAt, CMDS, ICO, SV, corrState, corrInit, setCorr, corrQ, corrPick, optChips, explain, grow, extra, redraw: frame, layoutNow: layout, touched, barFor, lockBtn, ptText, ad2, itemsFor, showMenu, runCmd, help, paletteOk, paletteRun, extract, peakStep, apexStep, madNoise, dropFile };
 })();
 if (window.BARRA && BARRA.late) BARRA.late();
 
