@@ -1,17 +1,4 @@
 {
-  "GCMS-SEARCH-BUTTON": {
-    "branch": "claude/gcms-search-button",
-    "checkout": "5484712bffc74c16ac618eae86759d0d",
-    "created": 1798171156,
-    "expires": 1798199956,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "tests_e2e/e2e_gcms_search_button.py"
-    ],
-    "seen": 1798171156
-  },
   "MZPEAK-WRITE": {
     "branch": "claude/mzpeak-write",
     "checkout": "e92540b7bd104a0c86f98f7fbdd983f0",
