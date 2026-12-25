@@ -100,7 +100,11 @@ pub fn install_zip(
     )?;
     let mut done = Vec::new();
     for pkg in &cat.libraries {
-        if pkg.id.starts_with("mzlab-expanded-") || pkg.id.starts_with("msnlib-") {
+        // only the user turns these on, one by one in the window
+        if ["mzlab-expanded-", "msnlib-", "mzlab-gnps-"]
+            .iter()
+            .any(|p| pkg.id.starts_with(p))
+        {
             continue;
         }
         let mut original = pkg.clone();
