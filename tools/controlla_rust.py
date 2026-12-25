@@ -2,7 +2,7 @@
 Clippy runs on the whole workspace with the default lints plus unwrap_used, indexing_slicing and cast_possible_truncation, which are
 switched on only in the parsing modules (`#[warn]` on their `mod` line in lib.rs). The two deny-by-default lints that the old code
 still triggers are lowered to warnings so that they are counted instead of stopping the build. The check FAILS when a file gets a lint
-that is not in tools/clippy_base.json, or more of one than its base, or when a file that fmt accepted is no longer accepted.
+that is not in tools/clippy_base.json, or more of one than its base, when a file that fmt accepted is no longer accepted, or when a crate or a test does not compile.
 
     python3 tools/controlla_rust.py             # report + exit 1 if worse than the base
     python3 tools/controlla_rust.py --only-fmt  # only the fmt half against the base (no clippy; used by the pre-push hook through pre_pr.py --fast)
@@ -21,11 +21,32 @@ BASE = ROOT / "tools" / "clippy_base.json"
 LOWERED = ["clippy::eq_op", "clippy::unused_io_amount"]
 
 
+def broken(out: str) -> list[str]:
+    """The errors of the compiler itself: clippy's own lints are counted against the base, code that does not compile is never fine."""
+    seen = {}
+    for line in out.splitlines():
+        try:
+            m = json.loads(line)
+        except ValueError:
+            continue
+        d = m.get("message") if m.get("reason") == "compiler-message" else None
+        if not d or not d["level"].startswith("error") or ((d.get("code") or {}).get("code") or "").startswith("clippy::") or d["message"].startswith("aborting due to"):
+            continue
+        span = next((x for x in d["spans"] if x.get("is_primary")), None)
+        seen[f"DOES NOT COMPILE: {span['file_name'] + ':' + str(span['line_start']) if span else m['target']['name']}: {d['message']}"] = True
+    return list(seen)
+
+
 def clippy() -> dict[str, int]:
     cmd = ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--keep-going", "--message-format=json", "--"]
     for lint in LOWERED:
         cmd += ["-W", lint]
-    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout
+    r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    out = r.stdout
+    if errors := broken(out):
+        sys.exit("\n".join(errors))
+    if r.returncode and '"reason":"build-finished"' not in out:          # cargo stopped before compiling (manifest, lockfile)
+        sys.exit(f"cargo clippy did not run:\n{r.stderr[-3000:]}")
     seen: set[tuple[str, int, int, str]] = set()
     for line in out.splitlines():
         try:

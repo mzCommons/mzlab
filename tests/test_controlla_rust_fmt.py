@@ -1,5 +1,6 @@
 """controlla_rust.py --only-fmt: the pre-push path judges fmt against the base (only NEW differences fail) and never touches the base."""
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -29,3 +30,12 @@ def test_solo_fmt_non_riscrive_la_base():
 def test_pre_pr_fast_uses_the_base():
     testo = (ROOT / "tools" / "pre_pr.py").read_text(encoding="utf-8")
     assert '"--only-fmt"' in testo and '"cargo", "fmt", "--all", "--check"' not in testo
+
+
+def test_code_that_does_not_compile_is_an_error_and_a_clippy_lint_is_not():
+    def msg(level, code, text):
+        return json.dumps({"reason": "compiler-message", "target": {"name": "t"}, "message": {
+            "level": level, "code": code and {"code": code}, "message": text, "spans": [{"is_primary": True, "file_name": "src/a.rs", "line_start": 7}]}})
+    out = "\n".join([msg("error", "E0063", "missing field `x`"), msg("error", "clippy::eq_op", "equal"), msg("warning", "dead_code", "unused"),
+                     msg("error", None, "aborting due to 1 previous error"), msg("error", None, "expected one of `;`"), "not json"])
+    assert load().broken(out) == ["DOES NOT COMPILE: src/a.rs:7: missing field `x`", "DOES NOT COMPILE: src/a.rs:7: expected one of `;`"]

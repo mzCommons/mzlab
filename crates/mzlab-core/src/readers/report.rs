@@ -55,6 +55,7 @@ fn state_of(key: &str) -> &'static str {
     match key {
         "meta.truncated" => SKIPPED,
         "meta.notDecoded" => NOT_DECODED,
+        "meta.textCopy" => READ,
         _ => ASSUMED,
     }
 }

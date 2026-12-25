@@ -13,13 +13,7 @@ const FRAGMENT_TOL: f64 = 0.01;
 
 /// The row of the parent ion `(mz, rt)`, within 5 ppm and 0.3 min: the largest area among its best places (`parent_at::places`).
 pub fn parent_near(t: &Aligned, (mz, rt): (f64, f64), t0: &[usize]) -> Option<usize> {
-    let area = |r: usize| {
-        t.area[r * t.n_files..(r + 1) * t.n_files]
-            .iter()
-            .copied()
-            .filter(|a| a.is_finite())
-            .fold(0.0, f64::max)
-    };
+    let area = |r: usize| t.largest(r, 0..t.n_files);
     places(t, mz, mz * 5e-6, Some(rt), t0)
         .into_iter()
         .map(|p| p.row)
