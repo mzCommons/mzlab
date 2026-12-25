@@ -221,10 +221,16 @@ fn a_file_scaled_by_a_gap_filled_standard_is_listed_with_its_ratio() {
         let f = d.get("counts").unwrap().get("istd_filled").unwrap();
         assert_eq!(f.get("total").and_then(|x| x.f64()), Some(1.0));
         let one = &f.get("files").unwrap().arr()[0];
-        assert_eq!(one.get("id").and_then(|x| x.f64()), Some(f64::from(t.id(2))));
+        assert_eq!(
+            one.get("id").and_then(|x| x.f64()),
+            Some(f64::from(t.id(2)))
+        );
         assert_eq!(one.get("file").and_then(|x| x.str()), Some("s2.mzML"));
         assert_eq!(one.get("ratio").and_then(|x| x.f64()), Some(500.0 / 4e5));
-        assert_eq!(norm::filled::warnings(&text), ["warn.flow.filter.istdFilled"]);
+        assert_eq!(
+            norm::filled::warnings(&text),
+            ["warn.flow.filter.istdFilled"]
+        );
     }
 }
 
