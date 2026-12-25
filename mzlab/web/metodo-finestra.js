@@ -2,13 +2,17 @@
 // The Method window (acquisition method of the open file, read from the mzML or the raw file). Read at the first use by `showMethod` of eventi.js, with metodo-m.js, metodo-incl.js and
 // metodo-doc.js, or when the pointer or the focus reaches the button «Method». ES module.
 
+let turn = 0;       // the last time the window was asked for
 async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   const f = E.files[E.cur], held = METODO_M.any();      // the Agilent *.m method folders loaded outside any run (metodo-m.js) show here too
   if (!f) return held ? showHeldMethods("") : info(I18N.t("method.none"));
   // the window opens at once with a placeholder; the contents (several reads of the file) replace it when ready
   const dlg = Q("#bigdlg");
   if (!dlg.open) big(I18N.t("method.dialog.title"), `<div class="muted sm" role="status" data-mfile="loading">${EH(I18N.t("method.loading"))}</div>`);
-  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
+  // late = the window was closed, asked for another file or taken by another dialog (they share #bigdlg) while this file was read: its answer is dropped
+  const mine = ++turn, title = Q("#bigtt").textContent, late = () => mine !== turn || !dlg.open || Q("#bigtt").textContent !== title;
+  let m; try { m = await J("api/method?k=" + f.k); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (late()) return; dlg.close(); return held ? showHeldMethods(I18N.t("method.error", { message: EH(e.message) })) : info(I18N.t("method.error", { message: EH(e.message) })); }
+  if (late()) return;
   const row = (a, b) => b == null || b === "" ? "" : `<tr><td class="muted">${EH(a)}</td><td>${EH(String(b))}</td></tr>`;   // values come from the file: always escaped here
   const pol = ["positive", "negative", "mixed", "unknown"].includes(m.polarity) ? I18N.t(`method.pol.${m.polarity}`) : m.polarity;
   const labs = m.lab || [], li = labs.length ? Math.min(Math.max(sel ?? m.lab_pick ?? 0, 0), labs.length - 1) : -1, lab = labs[li];
@@ -51,7 +55,7 @@ async function showMethod(/** @type {number | undefined} */ sel = undefined) {
   if (held) h += await METODO_M.html(await J("api/metodo?k=" + f.k).then(r => (r || {}).method, () => null));       // the run's own method/1: the folders are checked against it
   h += await METODO_DOC.html(f, fm.seg);       // what the file itself says (method/1)
   h = h.replace(/m\/z/g, "<i>m/z</i>");   // m/z is always in italics
-  if (!dlg.open) return;                             // closed meanwhile (Esc): the result is dropped
+  if (late()) return;
   Q("#bigtt").textContent = I18N.t("method.dialog.title"); Q("#bigbody").innerHTML = h;
   {
     const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);
