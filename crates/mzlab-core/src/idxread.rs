@@ -56,7 +56,7 @@ pub struct Scan {
     pub res: Option<f64>,
     pub an: Option<String>,
     pub pint: Option<f64>,
-    /// ((m/z, activation, collision energy), ...) of the filter string.
+    /// ((m/z, activation, collision energy), ...) of the filter string, else of the precursors listed (MS3 and above, `Scan::stages` for an MS2).
     pub path: Option<Vec<(f64, String, f64)>>,
     pub charge: Option<i64>,
     pub native: String,

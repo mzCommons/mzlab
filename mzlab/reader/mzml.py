@@ -113,10 +113,27 @@ def _immediate(precs: list, path, level: int, level_of: dict):
         for e in precs:
             if any(v is not None and abs(v - path[-1][0]) <= 0.01 for v in (e["target"], e["selected"])):
                 return e
-    for e in precs:
+    for e in reversed(precs):
         if e["ref"] and level_of.get(e["ref"]) == level - 1:
             return e
-    return precs[0]
+    return precs[-1]
+
+
+def _listed_path(precs: list, level: int, level_of: dict):
+    """The path of a scan whose filter states none (every maker but Thermo), one stage for each precursor listed: the immediate precursor is the last
+    stage, the same rule on the others gives the ones before. None unless every stage is there: a gap is not guessed. The energy is None when not stated."""
+    if level < 3 or len(precs) != level - 1:
+        return None
+    left, path = list(precs), []
+    while left:
+        e = _immediate(left, None, level, level_of)
+        left = [x for x in left if x is not e]
+        mz = next((v for v in (e["target"], e["selected"]) if v is not None and 0 < v < float("inf")), None)
+        if mz is None:
+            return None
+        path.append((mz, e["act"] or "", e["ce"]))
+        level -= 1
+    return tuple(reversed(path))
 
 
 # Files above this size, or mounted from a browser Blob (WORKERFS, which cannot be memory-mapped), are read with _FileBuf
@@ -525,6 +542,7 @@ class Run:
                 if act is None:
                     ma = _RX_ACT.search(filt)
                     act = (path[-1][1] if path else ma.group(1).upper() if ma else None)
+                path = path or _listed_path(precs, lvl_i, level_of)
                 ref = next((e["ref"] for e in precs if e["ref"]), None)
                 if ref:
                     refs[len(self.scans)] = ref
