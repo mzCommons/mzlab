@@ -310,10 +310,15 @@ def gaussian(buf, sigma, apex):
     return buf.x[m] + d * ((buf.x[m + 1] - buf.x[m]) if d > 0 else (buf.x[m] - buf.x[m - 1]))
 
 
-def saturated(buf, p, g):
-    if p.vmax <= 0.0:
+def ceiling(buf, p):
+    """The highest intensity a flat top of this scan can have: a scan that was not sampled for the estimate can pass p.vmax. 0 = not known."""
+    return max([p.vmax] + buf.v) if p.vmax > 0.0 else 0.0
+
+
+def saturated(buf, p, top, g):
+    if top <= 0.0:
         return False
-    t, start = 0.99 * p.vmax, None
+    t, start = 0.99 * top, None
     for j in range(g["lo"], g["hi"] + 1):
         if buf.v[j] < t:
             start = None
@@ -325,13 +330,13 @@ def saturated(buf, p, g):
     return False
 
 
-def merge_plateaus(buf, p, gs):
-    t, out = 0.99 * p.vmax, []
+def merge_plateaus(buf, top, gs):
+    t, out = 0.99 * top, []
     for g in gs:
         if out:
             last = out[-1]
             a, b = min(last["apex"], g["apex"]), max(last["apex"], g["apex"])
-            if p.vmax > 0.0 and g["lo"] <= last["hi"] + 1 and b > a + 1 and all(v >= t for v in buf.v[a + 1:b]):
+            if top > 0.0 and g["lo"] <= last["hi"] + 1 and b > a + 1 and all(v >= t for v in buf.v[a + 1:b]):
                 apex = g["apex"] if buf.s[g["apex"]] > buf.s[last["apex"]] else last["apex"]
                 out[-1] = {"apex": apex, "lo": min(last["lo"], g["lo"]), "hi": max(last["hi"], g["hi"]), "members": last["members"] + g["members"]}
                 continue
@@ -339,8 +344,8 @@ def merge_plateaus(buf, p, gs):
     return out
 
 
-def saturated_centre(buf, p, g):
-    t = 0.99 * p.vmax
+def saturated_centre(buf, p, ceil, g):
+    t = 0.99 * ceil
     top = [j for j in range(g["lo"], g["hi"] + 1) if buf.v[j] >= t]
     if not top:
         return None
@@ -428,7 +433,7 @@ def half_width(buf, g):
     return right - left
 
 
-def one(buf, p, sigma, g, out):
+def one(buf, p, sigma, top, g, out):
     if not passes(buf, p, sigma, g):
         return
     nz = sum(1 for v in buf.v[g["lo"]:g["hi"] + 1] if v > 0.0)
@@ -436,12 +441,12 @@ def one(buf, p, sigma, g, out):
     if truncated and nz < 3:
         return
     flags = TRUNCATED if truncated else 0
-    sat = saturated(buf, p, g)
+    sat = saturated(buf, p, top, g)
     x0 = apex_x(buf, g["apex"])
     w = p.w_at(x0)
     if sat:
         flags |= SATURATED
-        c = saturated_centre(buf, p, g)
+        c = saturated_centre(buf, p, top, g)
         mz = x0 if c is None else c
     elif p.hr():
         mz = gaussian(buf, sigma, g["apex"])
@@ -478,7 +483,8 @@ def centroids(mz, y, p):
     background(buf, p.wb(), p.mode == COUNTS)
     sigma = noise(buf, p.wb()) if p.mode == CONTINUOUS else 0.0
     out = []
-    for g in merge_plateaus(buf, p, groups(buf, p, sigma)):
-        one(buf, p, sigma, g, out)
+    top = ceiling(buf, p)
+    for g in merge_plateaus(buf, top, groups(buf, p, sigma)):
+        one(buf, p, sigma, top, g, out)
     out.sort(key=lambda c: c[0])
     return out

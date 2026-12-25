@@ -161,3 +161,42 @@ fn bicyclo_octane_has_no_coincident_atoms() {
         }
     }
 }
+
+/// Making room for a crowded group never turns it into the line of a defined double bond, where it lies on neither side.
+#[test]
+fn a_crowded_double_bond_keeps_its_ligands_off_its_line() {
+    // an oxime ether between a loaded ring and an amide, and an ethylidene on a ring
+    for smi in [
+        r"CO/N=C(/C2=C(C=CC(=C2F)F)C(F)(F)F)\NC(=O)CC3=CC=CC=C3",
+        r"C1CC1CO/N=C(/C2=C(C=CC(=C2F)F)C(F)(F)F)\NC(=O)CC3=CC=CC=C3",
+        r"C/C=C\1/C(=O)N[C@H]([C@@H](C(=O)N[C@H](C(=O)N[C@H]([C@@H](C(=O)N[C@H](CCC(=O)N1C)C(=O)O)C)/C=C/C(=C/[C@H](C)[C@H](CC2=CC=CC=C2)OC)/C)CCCN=C(N)N)C)C(=O)O",
+    ] {
+        let m = drawn(smi);
+        assert!(m.ez_mismatches().is_empty(), "{smi}");
+        let xy = &m.coords.as_ref().unwrap().xy;
+        let ends: Vec<(usize, usize)> = m
+            .stereo
+            .iter()
+            .filter_map(|s| match s {
+                Stereo::Db { a, b, .. } => Some((*a as usize, *b as usize)),
+                _ => None,
+            })
+            .collect();
+        assert!(!ends.is_empty(), "{smi}");
+        for (at, far) in ends.into_iter().flat_map(|(a, b)| [(a, b), (b, a)]) {
+            for bond in &m.bonds {
+                let (x, y) = (bond.a as usize, bond.b as usize);
+                let n = if x == at { y } else { x };
+                if (x != at && y != at) || n == far {
+                    continue;
+                }
+                let (u, v) = (
+                    [xy[at][0] - xy[far][0], xy[at][1] - xy[far][1]],
+                    [xy[n][0] - xy[at][0], xy[n][1] - xy[at][1]],
+                );
+                let side = (u[0] * v[1] - u[1] * v[0]) / u[0].hypot(u[1]) / v[0].hypot(v[1]);
+                assert!(side.abs() > 0.35, "{smi}: atom {n} at {side:.2}");
+            }
+        }
+    }
+}

@@ -24,6 +24,8 @@ pub struct Finished {
     bad_rows: Vec<(usize, usize, &'static str, f64)>,
     /// The file that was copied in text mode and is read as its original (`meta.textCopy` in the warnings of the method document).
     pub text_copy: Option<String>,
+    /// Bytes of the files the dataset was opened from (0: not said): the size in the listing of a reader that does not measure it itself.
+    bytes: u64,
 }
 
 impl Finished {
@@ -35,10 +37,11 @@ impl Finished {
             fixed: Vec::new(),
             bad_rows: Vec::new(),
             text_copy: None,
+            bytes: 0,
         }
     }
     /// The method document `doc` with the note of a copy in text mode, when the file is one. The note is put in the text: `doc` is what a reader just wrote,
-    /// one object without spaces whose only "warnings" is its own list, and taking it apart costs the modules 2 kB.
+    /// one object without spaces whose only "warnings" is its own list.
     fn noted(&self, mut doc: String) -> String {
         let Some(file) = &self.text_copy else {
             return doc;
@@ -65,6 +68,9 @@ impl Finished {
             }
         }
         h
+    }
+    pub fn of_size(self, bytes: u64) -> Self {
+        Finished { bytes, ..self }
     }
     /// Checks the rows of the index of sample `c` (`full`: with the TIC). A row with a non-finite RT or TIC stays in place, with the RT of the row before
     /// (0 for the first) and no TIC, and counts as a damaged scan; the file is refused (`err.file.nonFinite`) only when no row is usable.
@@ -331,7 +337,13 @@ impl Reader for Finished {
         self.inner.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.inner.unindexed() }
-    #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.inner.listing() }
+    fn listing(&mut self) -> crate::readers::Listing {
+        let mut l = self.inner.listing();
+        if l.bytes == 0 {
+            l.bytes = self.bytes;
+        }
+        l
+    }
     fn missing(&mut self, c: usize) -> usize {
         self.inner.missing(c)
     }

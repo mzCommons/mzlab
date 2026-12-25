@@ -237,6 +237,7 @@ fn open_as(
         .first()
         .map(|m| m.name.clone())
         .unwrap_or_default();
+    let bytes = fs.members.iter().map(|m| m.dim).sum();
     let copied = textcopy::undo(&mut fs);
     let Some(v) = riconosci(&mut fs) else {
         return Err(refusal(&mut fs, name));
@@ -266,7 +267,7 @@ fn open_as(
     if l.format() == readers::Format::ThermoRaw && srm::has_srm_scans(&mut *l, 0) {
         l = Box::new(srm::SrmFromScans::new(l));
     }
-    let mut l = finite::Finished::new(l);
+    let mut l = finite::Finished::new(l).of_size(bytes);
     l.text_copy = copied;
     Ok(Box::new(l))
 }

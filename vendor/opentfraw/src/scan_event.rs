@@ -231,6 +231,18 @@ impl ScanEventPreamble {
             .and_then(|&b| crate::ScanType::from_byte(b))
     }
 
+    /// The segment and the number of the event, bytes 28 to 31, when the event carries them (an ISQ does): Xcalibur opens the filter with them.
+    pub fn method_place(&self) -> Option<(i16, i16)> {
+        let at = |k: usize| {
+            Some(i16::from_le_bytes([
+                *self.bytes.get(k)?,
+                *self.bytes.get(k + 1)?,
+            ]))
+        };
+        let place = (at(28)?, at(30)?);
+        (place.0 >= 0 && place.1 >= 0).then_some(place)
+    }
+
     /// Dependent scan flag: byte 10.
     pub fn is_dependent(&self) -> bool {
         self.bytes.get(10).copied() == Some(1)
