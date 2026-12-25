@@ -140,7 +140,7 @@
   /** the Data files in profile (the first scan of the mixed ones too), by name: what the centroid step is for */
   const profileNames = () => {
     const have = new Set(F.dataFiles()), all = typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : [];
-    return all.filter((/** @type {any} */ f) => have.has(f.name) && (f.spectrum_mode === "profile" || f.spectrum_mode === "mixed")).map((/** @type {any} */ f) => f.name);
+    return all.filter((/** @type {any} */ f) => have.has(F.diskOf(f.name)) && (f.spectrum_mode === "profile" || f.spectrum_mode === "mixed")).map((/** @type {any} */ f) => F.diskOf(f.name));
   };
   /** puts «Centroid spectra» between the files and the index: it takes what the index took, the index takes its output @param {any} S */
   const addCentroid = (/** @type {any} */ S) => {
@@ -210,10 +210,20 @@
     }
     return { width: W * columns.length, height: TOP + (Math.max(...columns.map((/** @type {any} */ c) => c.n)) + 1) * H, columns, foot: (/** @type {any} */ c) => TOP + c.n * H };
   };
+  const listing = () => (typeof E !== "undefined" && Array.isArray(E.files) ? /** @type {any[]} */ (E.files) : []).filter(f => f?.file);
+  const listed = (/** @type {any} */ f) => String(f.file).split("#")[0], stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
+  /** The name of a file of Data as the user has it on the disk. Data lists the run of a maker, `RUN.raw` or `RUN.d`, as `RUN.mzML`, a file that exists nowhere: a plan, a record and a table
+   * of results name the real one, as `flow run` does. A sample of a .wiff keeps its name in Data, which tells the samples apart @param {string} name @returns {string} */
+  F.diskOf = name => { const real = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || ""; return /\.(raw|d)$/i.test(real) && stemOf(real) === stemOf(name) ? real : name; };
+  /** the name Data lists a file of a plan or of a table under; the same name when no open file has it @param {string} name @returns {string} */
+  F.inData = name => { const open = listing().map(listed); return open.includes(name) ? name : open.find(n => F.diskOf(n) === name) || name; };
+  /** the name a plan gives to the file of an item of Data @param {any} f */
+  F.fileOf = f => F.diskOf(listed(f));
+
   /** the names of the files open in the Data tab; `_pre`: shown while its index is still built (tic-provvisorio.js), the engine cannot answer about it yet @returns {string[]} */
   F.dataFiles = () => {
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
-    return [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
+    return [...new Set(open.map(F.fileOf))];
   };
   /** the state of a card: «warn» with the reason when data or settings are missing, «ok» when it can run from the start @param {any} S @param {any} node @returns {{ok: boolean, word: string}} */
   F.nodeState = (S, node) => {

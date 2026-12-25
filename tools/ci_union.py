@@ -81,11 +81,14 @@ def merge(prs: list[dict]) -> list[dict]:
     """Merges the heads on the current commit; a head in conflict with an earlier one stays out and waits for the next round."""
     taken = []
     for p in prs:
-        if subprocess.run(["git", "merge", "--no-ff", "--no-edit", "-q", p["sha"]], stdout=subprocess.DEVNULL).returncode == 0:
+        done = subprocess.run(["git", "merge", "--no-ff", "--no-edit", "-q", p["sha"]], capture_output=True, text=True)
+        if done.returncode == 0:
             taken.append(p)
-        else:
-            subprocess.run(["git", "merge", "--abort"], check=False)
-            print(f"#{p['n']}: conflict with this batch, left for the next round")
+            continue
+        files = sh("git", "diff", "--name-only", "--diff-filter=U").split()
+        subprocess.run(["git", "reset", "-q", "--hard"], check=True)
+        why = f"conflict with this batch in {', '.join(files)}" if files else f"git could not merge it: {(done.stderr or done.stdout).strip()[-300:]}"
+        print(f"#{p['n']}: {why}; left for the next round")
     return taken
 
 
@@ -110,7 +113,9 @@ def pick(only: list[int]) -> None:
         batch = choose(waiting, base)
     print("ready:", " ".join(f"#{p['n']}" for p in waiting) or "none")
     if batch:
-        sh("git", "fetch", "-q", "--unshallow", "--filter=blob:none", "origin", *[p["sha"] for p in batch])
+        # the history without its files, then the heads with theirs: GitHub can refuse a file of a new head when git asks for it alone, in the middle of a merge
+        sh("git", "fetch", "-q", "--unshallow", "--filter=blob:none", "origin", base)
+        sh("git", "fetch", "-q", "--no-filter", "origin", *[p["sha"] for p in batch])
         batch = merge(batch)
         patch = Path(os.environ["RUNNER_TEMP"]) / "union.patch"
         with patch.open("wb") as f:

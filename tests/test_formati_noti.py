@@ -44,8 +44,8 @@ def test_classify_unknown(name):
 
 def test_table_agrees_with_other_lists():
     exts = node("F.FORMATI.map(f=>f.ext)")
-    order = (ROOT / "crates/mzlab-core/src/samples/order.rs").read_text(encoding="utf-8")
-    rust = set(re.findall(r'"(\w+)"', re.search(r"const EXT: \[&str; \d+\] = \[(.*?)\];", order, re.S).group(1)))
+    names = (ROOT / "crates/mzlab-core/src/runname.rs").read_text(encoding="utf-8")
+    rust = set(re.findall(r'"(\w+)"', re.search(r"const EXT: \[&str; \d+\] = \[(.*?)\];", names, re.S).group(1)))
     assert {"raw", "wiff", "wiff2", "d", "cdf", "mzpeak"} <= rust and {"raw", "wiff", "wiff2", "d", "cdf", "mzpeak"} <= {e.lstrip(".") for e in exts}
     conv = (ROOT / "tools/converti.py").read_text(encoding="utf-8")
     assert all(e in exts for e in re.findall(r'"(\.wiff2?)"', conv))

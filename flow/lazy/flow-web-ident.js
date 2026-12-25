@@ -72,7 +72,7 @@
   /** true when `spectra.centroid` leaves the file as it is, as in `flow run` (an mzML with no profile scan goes through byte for byte), so that a step after it reads the mzML open in Data @param {any} x @param {any} it */
   const passes = async (x, it) => {
     const rb = await G.MZLAB_RUST_READY;
-    return !!it && !x.profile(it) && /\.mzml$/i.test(it.input) && !(rb && rb.isNative && rb.isNative(it.input));
+    return !!it && !x.profile(it) && /\.mzml$/i.test(it.input) && !(rb && rb.isNative && rb.isNative(it.file));
   };
 
   /** one mzML the step reads: `open` gives its blob, `drop` lets go of one made for the step @typedef {{ name: string, open: () => Promise<Blob>, drop: (b: any) => Promise<void> }} Mzml */
@@ -81,14 +81,14 @@
   const mzmlOf = async (x, inst) => {
     const rb = await G.MZLAB_RUST_READY, blobOf = (/** @type {string} */ n) => G.MZLAB_RUST && G.MZLAB_RUST.blobOf ? G.MZLAB_RUST.blobOf(n) : null;
     /** @type {Mzml[]} */ const out = [];
-    const held = (/** @type {string} */ name) => { const b = blobOf(name); if (b) out.push({ name, open: async () => b, drop: async () => {} }); return !!b; };
+    const held = (/** @type {string} */ name) => { const b = blobOf(F.inData(name)); if (b) out.push({ name, open: async () => b, drop: async () => {} }); return !!b; };
     for (const ref of F.refs(inst, "source").map(String)) {
       if (ref.startsWith("file:")) { if (!held(ref.slice(5))) return null; continue; }
       const up = x.inst(ref.split(".")[0]);
       if (!up || base(up) !== "spectra.centroid") return null;
       const given = up.params || {}, custom = given.fwhm != null || given.threshold != null;
       for (const own of F.refs(up, "source").map(String)) {
-        const name = own.slice(5), it = x.items.find((/** @type {any} */ i) => i.input === name);
+        const it = x.items.find((/** @type {any} */ i) => i.input === own.slice(5)), name = it?.file || "";      // a maker's file is read by its name in Data
         if (!own.startsWith("file:") || !it || !rb) return null;
         if (await passes(x, it)) { if (!held(name)) return null; continue; }
         if (custom) return null;      // the engine calls below take no parameters

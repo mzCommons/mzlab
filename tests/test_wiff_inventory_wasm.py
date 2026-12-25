@@ -1,4 +1,4 @@
-"""The module `wiffwrite` (crates/mzlab-lettori-wasm, feature `wiffwrite`) gives through Node the same bytes as `mzlab-cli file inventory|verify` on the synthetic pairs of
+"""The module `sciex` (crates/mzlab-lettori-wasm, feature `sciex`) gives through Node the same bytes as `mzlab-cli file inventory|verify` on the synthetic pairs of
 tools/wiff_riferimento.py: a clean file, one with an empty injection, refused ones, an unindexed section, the full inventory and a verify of equal and of different files.
 Skipped without cargo, wasm-bindgen or node only outside CI (CI has them all, so there a missing tool fails the test)."""
 import subprocess
@@ -22,7 +22,7 @@ def built(tmp_path_factory):
     root = tmp_path_factory.mktemp("wiffwrite")
     build("-p", "mzlab-cli", runner=run)
     pkg = root / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "wiffwrite", runner=run)))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex", runner=run)))
     files = root / "files"
     run("python3", "tools/wiff_riferimento.py", str(files))
     return pkg, files

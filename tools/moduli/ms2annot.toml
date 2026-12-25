@@ -1,8 +1,0 @@
-uscita = "wasm-feat/ms2annot"
-pacchetto = "mzlab-ms2annot-wasm"
-chiavi = { ms2annot = 6 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 176128
-misura = 167608
-nota = "the formulas of MS2 peaks (`composition::annot_route::route`, ms2-annot/1: sub-formulas of the precursor, losses against any reference peak, noise cuts), for the MS2 panel and `mzlab-cli ms2 annotate`; lazy, loaded by rust-ms2annot.js at the first annotation; a module of its own because the function is rare and needs only the element table, so it never waits behind a big module; 167,608 B after wasm-opt (local build, `@motore` set), NEW module so no base, cap = measurement x 1.05 rounded up to 4 KiB"

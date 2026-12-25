@@ -58,13 +58,14 @@ const DDA = (() => {
   const fail = (/** @type {string} */ where, /** @type {unknown} */ e) => { console.info("DDA", where, e); try { nearMsg(OFF); } catch (_) { /* no message possible */ } return false; };
 
   // ---------------------------------------------------------------- the MS2 scans of a file (one request per file, memo + sync copy)
-  const store = new Map();            // physical file name + polarity -> prepared data
+  const DATA = {}, store = () => FILEMEM.map(DATA), asked = new Set();            // physical file name + polarity -> prepared data; asked: the names read once
   const keyOf = (/** @type {number} */ k) => phys(E.files[k]) + "|" + (E.files[k]?.polarity || "");
   function get(/** @type {number} */ k) {
-    const key = keyOf(k);
-    return memo(`dda|${key}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = ddaIndex(j); store.set(key, d); return d; }));
+    const key = keyOf(k), kept = store(); asked.add(key);
+    return memo(`dda|${key}`, () => J(`api/dda?k=${k}` + HR.q()).then((/** @type {Bag} */ j) => { const d = ddaIndex(j); kept.set(key, d); return d; }));
   }
-  const ready = (/** @type {number} */ k) => store.get(keyOf(k)) || null;          // already loaded? (drawing code cannot wait)
+  const again = (/** @type {number} */ k) => { if (asked.has(keyOf(k)) && !CACHE.has(`dda|${keyOf(k)}`)) get(k).then(redrawSoon, () => {}); return null; };      // the places changed: read again, then drawn
+  const ready = (/** @type {number} */ k) => store().get(keyOf(k)) || again(k);          // already loaded? (drawing code cannot wait)
   const preload = (/** @type {number} */ k) => get(k).catch(() => null);
   function ms2Item(/** @type {FileAperto} */ f) {
     const missing = (/** @type {Bag} */ x) => !x.polarity || x.polarity === "unknown";

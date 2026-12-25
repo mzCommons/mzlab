@@ -2,15 +2,21 @@
 
 use super::records::{Acquisition, Segment};
 use super::{f64_at, find, u16_at, u32_at};
+use crate::bruker::calib::MzCal;
 
 /// The most terms of a residual polynomial.
 const MAX_POLY: usize = 32;
+/// The size of a kind 3 record of the first programs: it ends after the constants, a count and one temperature, with no polynomial.
+const SHORT: usize = 56;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Calibration {
     Tof(Tof),
-    /// `m/z = c3 / (f + c2)`, `f = high · (1 − index / n)`.
+    /// The law of a state of `calibration.sqlite`.
+    State(MzCal),
+    /// `f + c2 = c3 / (m/z) + c1 / (m/z)²`, `f = high · (1 − index / n)`; `c1` is 0 in mode 4.
     Ft {
+        c1: f64,
         c2: f64,
         c3: f64,
         n: f64,
@@ -41,12 +47,22 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
     let d = |at: usize| f64_at(p, at).filter(|v| v.is_finite());
     let kind = u16_at(p, 0)?;
     if !matches!(kind, 3 | 10) {
-        if u32_at(p, 4)? != 4 {
-            return None;
-        }
         let n = f64::from(u32_at(p, 36)?);
         let (c2, c3, high) = (d(16)?, d(24)?, d(52)?);
-        return (n > 0.0).then_some(Calibration::Ft { c2, c3, n, high });
+        // mode 5 (a scimaX) has a second-order term, and its shift is written with the other sign
+        let (c1, c2) = match u32_at(p, 4)? {
+            4 => (0.0, c2),
+            5 => (d(8)?, -c2),
+            _ => return None,
+        };
+        let real = c3 * c3 + 4.0 * c1 * (high + c2) > 0.0;
+        return (n > 0.0 && real).then_some(Calibration::Ft {
+            c1,
+            c2,
+            c3,
+            n,
+            high,
+        });
     }
     let mut c = Tof {
         kind,
@@ -57,7 +73,9 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
         q: d(36)?,
         ..Tof::default()
     };
-    if kind == 3 {
+    if kind == 3 && p.len() == SHORT {
+        // the constants are those of the spectrum, already at its temperature
+    } else if kind == 3 {
         c.range = (d(72)?, d(80)?);
         let n = usize::from(u16_at(p, 90)?);
         if n > MAX_POLY {
@@ -85,7 +103,21 @@ impl Calibration {
     pub fn mz(&self, index: f64) -> f64 {
         match self {
             Calibration::Tof(c) => c.mz(index),
-            Calibration::Ft { c2, c3, n, high } => c3 / (high - index * high / n + c2),
+            Calibration::State(c) => c.mz(index, 1.0),
+            Calibration::Ft {
+                c1,
+                c2,
+                c3,
+                n,
+                high,
+            } => {
+                let f = high - index * high / n + c2;
+                if *c1 == 0.0 {
+                    c3 / f
+                } else {
+                    (c3 + (c3 * c3 + 4.0 * c1 * f).sqrt()) / (2.0 * f)
+                }
+            }
         }
     }
 
@@ -162,6 +194,10 @@ pub struct Masses {
     unchanged: bool,
     /// The calibration of each spectrum in `Calibrator.ami`, by number from 1; empty when it does not hold one for each.
     pub each: Vec<Tof>,
+    /// The law of each spectrum in the last state of `calibration.sqlite`, which comes before any other; empty without one.
+    pub states: Vec<MzCal>,
+    /// The date and the program of that state.
+    pub about: Vec<(String, String)>,
 }
 
 impl Masses {
@@ -190,6 +226,8 @@ impl Masses {
         let stored = first.map(|f| stored(ami, f)).unwrap_or_default();
         Masses {
             each: one_each(&stored, n),
+            states: Vec::new(),
+            about: Vec::new(),
             references: a.references.iter().filter_map(|p| reference(p)).collect(),
             compensated: switch("TOF_SwitchTempCompensation"),
             one_sensor: switch("TOF_UseOnlyOneTemperature").unwrap_or(false),
@@ -224,7 +262,11 @@ impl Masses {
         let Calibration::Tof(mut c) = own else {
             return own;
         };
-        if let Some(e) = (id as usize).checked_sub(1).and_then(|i| self.each.get(i)) {
+        let nth = (id as usize).checked_sub(1);
+        if let Some(s) = nth.and_then(|i| self.states.get(i)) {
+            return Calibration::State(s.clone());
+        }
+        if let Some(e) = nth.and_then(|i| self.each.get(i)) {
             return Calibration::Tof(e.clone());
         }
         let said = self.compensated.is_some();

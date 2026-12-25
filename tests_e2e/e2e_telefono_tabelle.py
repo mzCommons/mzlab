@@ -33,9 +33,9 @@ NEAR = next(d for d in with_ms2 if d["ms2"].get("own") is False)               #
 OTHER = nat / "other.mztraces"; OTHER.write_text(TRACES.read_text().replace('"table_sha256":"', '"table_sha256":"00', 1))   # the traces of another table
 site = tmp / "site"
 import os
-READY = ROOT / "site"      # the prepared site holds the table and slots .wasm; a site made here by build_site.py alone does not
+READY = ROOT / "site"      # the prepared site holds the table .wasm; a site made here by build_site.py alone does not
 if os.environ.get("MZLAB_PIPE_SITE"): site = Path(os.environ["MZLAB_PIPE_SITE"])
-elif all((READY / "static" / "wasm-feat" / n / f"mzlab_feat_{n}_wasm_bg.wasm").exists() for n in ("table", "slots")): site = READY
+elif all((READY / "static" / "wasm-feat" / n / f"mzlab_feat_{n}_wasm_bg.wasm").exists() for n in ("table",)): site = READY
 else: sh(sys.executable, "tools/build_site.py", "--out", str(site))
 PORT = free_port()
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -96,7 +96,7 @@ try:
         def nothing_ran():
             heavy = [u for u in reqs if any(k in u for k in ("pyodide", "draw.js", "openchemlib", "ketcher", "esempi/", "explore.js", "grafici.js", "hr.js", "banco.js", "rust-worker", "feat-worker", "wasm-feat/feat", "wasm-feat/proofs"))]
             assert not heavy, heavy
-            wasm = sorted({u.rsplit("/", 1)[1] for u in reqs if u.endswith(".wasm")}); assert wasm == ["mzlab_feat_slots_wasm_bg.wasm", "mzlab_feat_table_wasm_bg.wasm"], wasm
+            wasm = sorted({u.rsplit("/", 1)[1] for u in reqs if u.endswith(".wasm")}); assert wasm == ["mzlab_feat_table_wasm_bg.wasm"], wasm
             assert [u for u in reqs if "mzfinder/36_feature_qc.js" in u] and [u for u in reqs if "mzfinder/44_tp_riga.js" in u]
             assert not [u for u in reqs if u.endswith(".mzidx")], "a phone holds no .mzidx"
         step("nothing runs: only the viewer scripts and the two table .wasm are fetched", nothing_ran)

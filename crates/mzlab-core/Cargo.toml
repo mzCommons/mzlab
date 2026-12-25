@@ -7,9 +7,7 @@ license.workspace = true
 
 [features]
 # the Thermo `.raw` reader (`raw`, `rawlettore`, `rawfilter`, `metodo_raw`, the `opentfraw` dependency): the engine (mzlab-wasm) leaves it off and reaches it through the `thermo` readers module
-default = ["flow-tp", "thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
-# the transformation-product chain of `flow auto --tp` (`flow/auto_tp.rs`): the CLI and the app have it; the plan module of the page (`flowplan`, under a size limit) leaves it off until the page offers the option
-flow-tp = []
+default = ["thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
 thermo = ["dep:opentfraw"]
 # the Agilent `.D` reader in the registry (`readers::LETTORI`): the engine (mzlab-wasm) leaves it off and reaches it through the `agilent` readers module (`native_external`), as the Thermo reader
 agilent-d = ["precursori"]
@@ -29,7 +27,7 @@ mobility = []
 estesi = []
 # the 2D map of the optical detector of a `.wiff` (`wiff/dad_map.rs`, `dad_map` of the `Lettore` trait): the engine and the desktop app serve it, the readers module (`sciex`, under a size limit) only converts and leaves it off
 mappa-dad = []
-# the analysis of the optical matrix beyond its views: peak purity (`wiff/dad_purity.rs`), the subtraction of a blank with its alignment (`dad_ops.rs`, `dad_align.rs`) and the UV-Vis slot of a feature (`uvfeat.rs`). The app and the CLI have it; the site loads it as the lazy `dad` module (crates/mzlab-dad-wasm), the engine (mzlab-wasm, at its size cap) leaves it off
+# the analysis of the optical matrix beyond its views: peak purity (`wiff/dad_purity.rs`), the subtraction of a blank with its alignment (`dad_ops.rs`, `dad_align.rs`) and the UV-Vis slot of a feature (`uvfeat.rs`). The app and the CLI have it; the site loads it as the lazy `dad` module (crates/mzlab-raw-wasm), the engine (mzlab-wasm, at its size cap) leaves it off
 dad-analisi = ["mappa-dad"]
 # the mzML validator (`mzmlvalida`) in a `.wasm`: the `aperti` readers module turns it on (native builds always have it)
 valida = []

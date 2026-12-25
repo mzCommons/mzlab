@@ -11,7 +11,3 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 mzlab-core = { path = "../mzlab-core", default-features = false }
 wasm-bindgen = "0.2"
-
-[features]
-# the module `flowtp`: the same compiler with the transformation-product chain (core feature `flow-tp`), fetched in the background and used only when the user picks a molecule
-tp = ["mzlab-core/flow-tp"]

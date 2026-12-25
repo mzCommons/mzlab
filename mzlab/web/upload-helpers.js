@@ -34,6 +34,14 @@ function dropDups(/** @type {FileCarica[]} */ files,/** @type {Map<FileCarica, s
   const msg=dups.length===1?I18N.t("load.dup.one",{name:dups[0].name}):I18N.t("load.dup.many",{n:dups.length});CartCarica.note(msg);setTimeout(()=>{const n=$("#cartinfo");if(n&&n.textContent===msg)CartCarica.note("")},5000);
   dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===(row(f)||f).name);if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
   return files.filter(f=>!dups.includes(f))}
+/** A whole mzXML, mzML or CDF under the name of another format (public archives keep some as `.raw`) takes the name of what it holds, `mzlabFrom` keeps the one given for the notice
+ * (`renamed.rs` of mzlab-lettori does the same in the CLI and the app, where a file of the disk is a stub with no bytes here). */
+async function openFormats(/** @type {FileCarica[]} */ files){
+  return Promise.all(files.map(async f=>{
+    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.mzlabGz||f.mzlabZipError||/\.(mzml|gz|zip|scan)$/i.test(f.name))return f;
+    const t=await f.slice(0,4096).text().catch(()=>""),kind=/<mzXML/.test(t)?"mzXML":/<(indexed)?mzML/.test(t)?"mzML":/^CDF[\x01\x02]/.test(t)?"CDF":"";      // a file that cannot be read says so when it is opened
+    if(!kind||f.name.toLowerCase().endsWith("."+kind.toLowerCase())||(kind==="CDF"&&/\.nc$/i.test(f.name)))return f;
+    const g=/** @type {FileCarica} */ (CartCarica.renamed(f,f.name.replace(/(.)\.[^.]*$/,"$1")+"."+kind));g.mzlabFrom=f.name;return g}))}
 /** A loose file with the name of a row of the list (another size, or read in part: else the same size is a duplicate, dropDups) must not replace that row and inherit its role, time and
  * type: it enters under the next free name ("x_2.mzML"), and so does a second one of the batch with a name. Names with a sign the list cannot hold (signRename) and .wiff pairs keep their own rules. */
 function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){

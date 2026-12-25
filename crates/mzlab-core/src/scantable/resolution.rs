@@ -35,10 +35,12 @@ const NEAR: f64 = 0.09;
 /// The lowest share of near gaps, and their lowest number: quadrupoles and traps have 0.0001. A dense Stellar scan has more, but its file names the trap.
 const NEAR_SHARE: f64 = 0.0015;
 const MIN_NEAR: usize = 3;
-/// Points thrown at random (noise) have near gaps too, as many as their mean gap says: a share under `NEAR_CLEAR` that lies within these times of that
-/// number, or within chance of it, says nothing. A centroider keeps far fewer, or ions crowd at the same nominal mass and there are far more.
+/// Points thrown at random (noise) have near gaps too, as many as their mean gap says: a number within chance of that one says nothing, nor does a share
+/// under `NEAR_CLEAR` that lies within these times of it. A centroider keeps far fewer, or ions crowd at the same nominal mass and there are far more.
 const RANDOM: std::ops::Range<f64> = 0.6..3.0;
 const NEAR_CLEAR: f64 = 0.025;
+/// How far chance takes that number, in standard deviations. Less on the low side: the ions of a real run keep to their nominal masses, so few of them are near.
+const CHANCE: std::ops::RangeInclusive<f64> = -2.5..=3.0;
 /// Gaps after which the scans around the middle are left alone: enough to see the lowest share of near gaps.
 const ENOUGH_GAPS: usize = 1500;
 /// Profile peaks measured, and their median m/z over width at half height: a unit-resolution peak of 0.5 gives 2000 at `TOP_MZ`.
@@ -157,8 +159,8 @@ impl Look {
             // the near gaps of as many points at random, and how far chance takes them from it
             let expected = NEAR * (self.gaps * self.gaps) as f64 / self.span.max(NEAR);
             let near = self.near as f64;
-            let chance = (near - expected).abs() <= 3.0 * expected.sqrt();
-            share(self.near) >= NEAR_CLEAR || !(chance || RANDOM.contains(&(near / expected)))
+            let chance = CHANCE.contains(&((near - expected) / expected.sqrt()));
+            !chance && (share(self.near) >= NEAR_CLEAR || !RANDOM.contains(&(near / expected)))
         };
         if self.gaps >= MIN_GAPS && (near || SHARE.contains(&share(self.close))) {
             return true;

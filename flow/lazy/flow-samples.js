@@ -11,7 +11,7 @@
   F.openFiles = () => {
     const by = /** @type {Map<string, any[]>} */ (new Map());
     for (const f of typeof E !== "undefined" && Array.isArray(E.files) ? E.files : []) if (f && !f.gone && !f._pre && f.file) {
-      const name = String(f.file).split("#")[0]; by.set(name, [...(by.get(name) || []), f]);
+      const name = F.fileOf(f); by.set(name, [...(by.get(name) || []), f]);
     }
     return [...by].map(([file, parts]) => {
       const out = { ...(parts.find(p => p.role && p.role !== "sample") || parts[0]), file };
@@ -68,7 +68,7 @@
    * command line read the files the same way @param {any} plan @returns {any} the same plan */
   F.withReadings = plan => {
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.functions) : [];
-    const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${String(f.file).split("#")[0]}:${r}`)))].join(",");
+    const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${F.fileOf(f)}:${r}`)))].join(",");
     if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) { (s.params ||= {}).functions = list; F.byUser(s, "functions"); }
     return plan;
   };
@@ -86,12 +86,12 @@
     const plan = JSON.parse(JSON.stringify(S.plan)), warns = /** @type {string[]} */ ([]);
     for (const inst of plan.steps) { const step = F.stepOf(S.reg, inst); if (step) F.inheritNature(inst, step); }
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
-    const held = [...new Set(open.map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
+    const held = [...new Set(open.map(F.fileOf))];
     const scan = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
-    const holders = scan.filter((/** @type {any} */ i) => held.includes(i.name)), spare = scan.filter((/** @type {any} */ i) => !held.includes(i.name));
+    const holders = scan.filter((/** @type {any} */ i) => held.includes(F.diskOf(i.name))), spare = scan.filter((/** @type {any} */ i) => !held.includes(F.diskOf(i.name)));
     /** @type {string[]} */ let names = holders.map((/** @type {any} */ i) => i.name);
     if (spare.length && held.length) {
-      const first = spare[0], add = held.filter(n => !names.includes(n));
+      const first = spare[0], add = held.filter(n => !names.some(m => F.diskOf(m) === n));
       for (const n of add) plan.inputs.push({ name: n, sha256: "", type: first.type });
       for (const s of plan.steps) for (const [port, v] of Object.entries(s.in || {})) {
         const refs = [].concat(/** @type {any} */ (v)), at = refs.indexOf("file:" + first.name);
@@ -104,10 +104,10 @@
       names = names.concat(add);
       for (const i of spare) F.removeInput(plan, i.name);
     }
-    const prof = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).filter((/** @type {any} */ f) => names.includes(f.name) && f.spectrum_mode === "profile");
+    const prof = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).filter((/** @type {any} */ f) => names.some(n => F.inData(n) === f.name) && f.spectrum_mode === "profile");
     if (prof.length) for (const s of plan.steps) {
       const step = F.stepOf(S.reg, s), alg = step && F.effective(s, step).algorithm, mode = alg && alg.applicability?.spectrum_mode;
-      if (Array.isArray(mode) && !mode.includes("profile")) warns.push(`${prof.length} profile file${prof.length > 1 ? "s" : ""} (${prof.map((/** @type {any} */ f) => f.name).slice(0, 3).join(", ")}${prof.length > 3 ? "…" : ""}) reach ${s.id} with ${alg.id}, which needs centroided data. Add a spectra.centroid step before index.mzidx, or pick an algorithm that takes profile data.`);
+      if (Array.isArray(mode) && !mode.includes("profile")) warns.push(`${prof.length} profile file${prof.length > 1 ? "s" : ""} (${prof.map((/** @type {any} */ f) => F.diskOf(f.name)).slice(0, 3).join(", ")}${prof.length > 3 ? "…" : ""}) reach ${s.id} with ${alg.id}, which needs centroided data. Add a spectra.centroid step before index.mzidx, or pick an algorithm that takes profile data.`);
     }
     return { plan: F.withReadings(plan), names, warns };
   };
