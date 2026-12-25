@@ -1,6 +1,7 @@
 {
   "FLOW-PLAN-UNSAVED": {
     "branch": "claude/flow-plan-unsaved",
+    "checkout": "45aacde49cbb4428a2fcbf09675dfc84",
     "created": 1798174271,
     "expires": 1798203071,
     "lease": 28800,
