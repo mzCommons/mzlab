@@ -5,6 +5,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
 use mzlab_lettori::bruker::sqlite_min::Sqlite;
 
+pub mod lc;
 pub mod pasef;
 pub mod sweep;
 
