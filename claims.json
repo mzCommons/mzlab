@@ -181,5 +181,29 @@
       "tests_e2e/e2e_flow_formula_rows.py"
     ],
     "seen": 1798157966
+  },
+  "WIFF-ER-REPEATS": {
+    "branch": "claude/project-thread-i9urtb",
+    "created": 1798159579,
+    "expires": 1798188379,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/wiff/experiments.rs",
+      "crates/mzlab-core/src/wiff/experiments_tests.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/pairs.rs",
+      "crates/mzlab-core/src/wiff/tof.rs",
+      "crates/mzlab-core/tests/wiff_pairs.rs",
+      "crates/mzlab-lettori/tests/external_parity_sciex.rs",
+      "docs/agenti/wiff-full-spec.md",
+      "docs/agenti/wiff-tof-check.md",
+      "docs/agenti/wiff-variants.md",
+      "docs/agenti/wiff.md",
+      "tools/wiff_pairs.py",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1798159579
   }
 }
