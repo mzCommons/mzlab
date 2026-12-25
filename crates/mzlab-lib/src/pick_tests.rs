@@ -8,6 +8,7 @@ fn pkg(id: &str, polarity: i64, size: u64) -> Pkg {
         polarity,
         size,
         optional: false,
+        ei: false,
         energies: None,
         replicates: None,
     }
@@ -182,6 +183,25 @@ fn an_optional_package_is_never_in_a_default_pick_and_is_read_from_the_catalogue
     for c in [counts(0, 0, 0), counts(1, 5, 0), counts(1, 5, 5)] {
         assert!(!ids(&pick(&c, &pkgs)).contains(&"mzlab-ei"));
     }
+}
+
+#[test]
+fn gc_ei_files_get_the_ei_package_and_lc_files_do_not() {
+    let cat = r#"{"format":"libraries/2","libraries":[
+        {"id":"mzlab-pos","name":"p","polarity":1,"size":10},
+        {"id":"mzlab-ei","name":"e","polarity":1,"size":3,"optional":true},
+        {"id":"mzlab-mona","name":"m","polarity":0,"size":2,"optional":true}],
+        "sources":[{"id":"mzlab-pos","tech":"lc_msms"},{"id":"mzlab-ei","tech":"gc_ei"},{"id":"mzlab-mona","tech":"lc_msms"}]}"#;
+    let v: Value =
+        serde_json::from_str(&pick_json(cat, r#"{"files":1,"gc_ei":true}"#).unwrap()).unwrap();
+    assert_eq!(v["packages"].as_array().unwrap().len(), 1);
+    assert_eq!(v["packages"][0]["id"], "mzlab-ei");
+    assert_eq!(
+        (&v["polarity"], &v["reason"], &v["total_bytes"]),
+        (&json!("none"), &json!("gc_ei"), &json!(3))
+    );
+    let pkgs = packages_of(cat).unwrap();
+    assert_eq!(ids(&pick(&counts(1, 5, 0), &pkgs)), ["mzlab-pos"]);
 }
 
 #[test]

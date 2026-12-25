@@ -119,6 +119,25 @@ try:
             finally:
                 pg.evaluate("(()=>{E.files=window.__k;ctl(E.panels.find(p=>p.type==='xic'))})()")
         step("with one file the Subtract entry is hidden", single)
+        def notice():
+            # the notice of a click between two scans of an MS2 file takes room of the header: it was written over the buttons at its right
+            for w in (1440, 1280, 1000, 820):
+                pg.set_viewport_size({"width": w, "height": 900}); frames(pg, 6)
+                got = pg.evaluate("""() => { const p = E.panels.find(p => p.type === 'chrom'), R = e => e.getBoundingClientRect();
+                    stepMsg(p, I18N.t("ms2.nearestScan", { rt: "123.45" }), true, true);
+                    const n = R(p.rd), hd = R(p.el.querySelector('.hd')), hit = [...p.el.querySelectorAll('.hd :is(button, select, input)')].map(e => [e, R(e)])
+                        .filter(([, b]) => b.width && b.left < n.right - 1 && b.right > n.left + 1 && b.top < n.bottom - 1 && b.bottom > n.top + 1).map(([e]) => e.title || e.dataset.a);
+                    const out = { w: n.width, inside: n.right <= hd.right + 1 && n.left >= hd.left - 1, hit, text: p.rd.textContent }; stepMsg(p, "", true, false); return out; }""")
+                assert not got["hit"] and got["inside"] and got["w"] > 40 and got["text"] == "Nearest scan: RT 123.45 min", (w, got)
+            pg.set_viewport_size({"width": 1400, "height": 900})
+        step("the nearest-scan notice covers no button of the header", notice)
+        def said():
+            text = "document.getElementById(E.panels.find(p => p.type === 'xic').cv.getAttribute('aria-describedby')).textContent"
+            wait_for_js(pg, text + ".includes('Chromatogram: 1 trace;')")
+            assert "0 integrated peaks" in pg.evaluate(text), pg.evaluate(text)
+            pg.evaluate("(p => { p.traces.push({ id: E.seq++, mz: 382.4, w: 0.5, label: 'm/z 382' }); draw(p); })(E.panels.find(p => p.type === 'xic'))")
+            wait_for_js(pg, text + ".includes('Chromatogram: 2 traces;')")
+        step("the description of a chart counts one trace as «1 trace»", said)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

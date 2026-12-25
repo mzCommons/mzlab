@@ -26,6 +26,7 @@ I18N.add("en", {
   "lib.pick.reason.mixed": "Both polarities in the open files",
   "lib.pick.reason.noFile": "No file open: both polarities",
   "lib.pick.reason.noMs2": "No MS2 scans found: both polarities",
+  "lib.pick.reason.ei": "GC-EI data: spectra of electron ionization, with no precursor",
   "lib.pick.reason.gcEi": "GC-EI data: no LC library fits. Use a GC source below.",
   "lib.avail.queued": "Queued",
   "lib.avail.active": "Downloading…",
