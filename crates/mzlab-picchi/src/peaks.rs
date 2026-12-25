@@ -398,8 +398,21 @@ pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
     if params.scale_to_width && rt.len() == n {
         let g = group_of(y);
         if g > 1 {
-            return detect_grouped(rt, y, params, g);
+            // where peaks fill the run their flanks pass for noise, more so with fewer points each: a search that finds none is done again on every point
+            let d = detect_grouped(rt, y, params, g);
+            if !d.peaks.is_empty() {
+                return d;
+            }
         }
+    }
+    search(rt, y, params)
+}
+
+/// The search on the points as they are.
+fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
+    let n = y.len();
+    if n < 7 || !y.iter().any(|&v| v > 0.0) {
+        return Detection::default();
     }
     let k = if params.scale_to_width {
         width_scale(y)

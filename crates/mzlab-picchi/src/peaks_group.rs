@@ -4,21 +4,27 @@
 use super::*;
 
 /// Points a trace keeps at least when neighbours are averaged before the search.
-const DENSE: usize = 2_500;
+const DENSE: usize = 500;
+/// Under this many points the narrowest peak decides alone: the search at full density still finds the peaks, it only loses a part of the wide ones.
+const SHORT: usize = 7_500;
 /// The fewest points worth averaging: under 3 the search at full density still follows the peaks.
 const PAYS: usize = 3;
 
 /// How many neighbouring points `detect_full` averages into one: a run read fast has hundreds of points per peak, and then the borders stop at the
 /// ripple of the noise, the baseline of a long trace climbs the peaks and the wavelets take a time that grows with the square of the points.
 /// The narrow peaks keep 3 points of sigma, so a long run of peaks of a few points is searched as it is (1). Two peaks narrower than all the others
-/// (a valve that turns, the injection) do not decide for the run: they keep at least one point across their half height.
+/// (a valve that turns, the injection) do not decide for a long run: they keep at least one point across their half height.
 pub(super) fn group_of(y: &[f64]) -> usize {
     let most = y.len() / DENSE;
     if most < PAYS {
         return 1;
     }
     let widths: Vec<usize> = widths_of(y).into_iter().map(|(w, _)| w).collect();
-    let usual = widths[if widths.len() < 8 { 0 } else { 2 }];
+    let usual = widths[if widths.len() < 8 || y.len() < SHORT {
+        0
+    } else {
+        2
+    }];
     let g = points_of(usual).min(widths[0]).min(most);
     if g < PAYS {
         1
@@ -65,7 +71,7 @@ fn widths_of(y: &[f64]) -> Vec<(usize, bool)> {
     widths
 }
 
-/// `detect_full` on the means of `g` neighbouring points, brought back to the points of the trace: heights and areas are those of the means.
+/// `detect_full` on the means of `g` neighbouring points, brought back to the points of the trace: areas are those of the means.
 pub(super) fn detect_grouped(rt: &[f64], y: &[f64], params: Params, g: usize) -> Detection {
     let n = y.len();
     let mean = |v: &[f64]| -> Vec<f64> {
@@ -74,7 +80,7 @@ pub(super) fn detect_grouped(rt: &[f64], y: &[f64], params: Params, g: usize) ->
             .collect()
     };
     let (rg, yg) = (mean(rt), mean(y));
-    let mut d = detect_full(&rg, &yg, params);
+    let mut d = search(&rg, &yg, params);
     if d.yc.is_empty() {
         return d;
     }
@@ -85,10 +91,13 @@ pub(super) fn detect_grouped(rt: &[f64], y: &[f64], params: Params, g: usize) ->
         .map(|v| v.max(0.0))
         .collect();
     d.noise = noise_level(&d.yc).max(1e-9);
+    // the 5 means of the search flatten a peak of 2 points of sigma: its height is read on a window of the width of 2
+    let top = savgol(&d.yc, 2 * g + 1, 2);
     for p in &mut d.peaks {
         let first = p.apex_i * g;
         p.apex_i =
             (first..(first + g).min(n)).fold(first, |a, i| if d.ys[i] > d.ys[a] { i } else { a });
+        p.height = (first..(first + g).min(n)).fold(0.0, |a: f64, i| a.max(top[i]));
         (p.lo, p.hi) = (p.lo * g, (p.hi * g + g - 1).min(n - 1));
         p.n_scans = p.hi - p.lo + 1;
     }
