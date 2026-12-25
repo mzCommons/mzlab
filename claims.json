@@ -97,6 +97,29 @@
     ],
     "seen": 1798158841
   },
+  "LIB-DIMSPEC-PACK": {
+    "branch": "claude/dimspec-pack",
+    "created": 1798158861,
+    "expires": 1798187661,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      "docs/agenti/libraries.md",
+      "docs/agenti/library-sources.md",
+      "docs/manual/hr/library-build.md",
+      "tests/test_library_build_audit.py",
+      "tests/test_librerie_dimspec.py",
+      "tools/ci_pages_lib.py",
+      "tools/library_build_audit.py",
+      "tools/librerie_catalogo.json",
+      "tools/librerie_dimspec.py",
+      "tools/librerie_ei.py",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1798158861
+  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
