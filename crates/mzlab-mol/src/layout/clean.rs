@@ -145,6 +145,21 @@ fn is_defined_db(g: &G, x: usize, y: usize) -> bool {
         .any(|d| (d.a == x && d.b == y) || (d.a == y && d.b == x))
 }
 
+/// Whether the double bonds that end at `a` still show their cis/trans: a ligand turned into the line of the bond, or past it, lies on no side.
+fn ez_clear(g: &G, pos: &Pos, a: usize) -> bool {
+    const MIN_SIDE: f64 = 0.4; // of a bond length, 24 degrees off the line
+    g.dbs.iter().filter(|d| d.a == a || d.b == a).all(|d| {
+        let other = d.a + d.b - a;
+        let (Some(pa), Some(po)) = (pos[a], pos[other]) else {
+            return true;
+        };
+        let clear = |&n: &usize| {
+            n == other || pos[n].is_none_or(|p| cross(sub(pa, po), sub(p, pa)).abs() >= MIN_SIDE)
+        };
+        g.adj[a].iter().all(clear) && drawn_cis(pos, d) != Some(d.trans)
+    })
+}
+
 /// Reflects and, if `turn`, also turns subtrees behind acyclic bonds while the penalty falls.
 pub fn tidy(g: &mut G) {
     g.work.set(0);
@@ -177,11 +192,14 @@ pub fn tidy(g: &mut G) {
                 apply(&mut t, &mask, |p| reflect(p, pa, pb));
                 tries.push(t);
                 if round == 1 {
+                    let clear = ez_clear(g, &g.pos, a);
                     for deg in [-60.0f64, 60.0, -30.0, 30.0, 180.0] {
                         let sc = sincos(deg * PI / 180.0);
                         let mut t = g.pos.clone();
                         apply(&mut t, &mask, |p| add(pa, rot(sub(p, pa), sc)));
-                        tries.push(t);
+                        if !clear || ez_clear(g, &t, a) {
+                            tries.push(t);
+                        }
                     }
                 }
                 for t in tries {
