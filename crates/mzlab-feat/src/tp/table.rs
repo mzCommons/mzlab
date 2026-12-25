@@ -171,7 +171,7 @@ pub fn table_json_with(
     }
     o.raw("]");
     if has_block {
-        super::table_groups::groups_json(&mut o, t, &fgroups, &treated);
+        super::table_groups::groups_json(&mut o, t, &fgroups);
     }
     if let Some((cs, infos)) = cond.filter(|_| !conds.is_empty()) {
         let g = super::groups_json(t, cs, list, infos)?;

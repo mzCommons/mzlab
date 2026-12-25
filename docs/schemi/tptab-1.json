@@ -198,10 +198,7 @@
      "id",
      "formula",
      "rows",
-     "rt",
-     "series",
-     "max_area",
-     "tmax"
+     "rt"
     ],
     "properties": {
      "id": {
@@ -224,23 +221,6 @@
        "type": "number"
       },
       "description": "retention time of each member, minutes, in the order of `rows`"
-     },
-     "series": {
-      "type": "array",
-      "items": {
-       "type": "number"
-      },
-      "description": "areas along `times`: the sum of the members, so peaks that elute apart add up"
-     },
-     "max_area": {
-      "type": "number"
-     },
-     "tmax": {
-      "type": [
-       "number",
-       "null"
-      ],
-      "description": "time of the largest value of `series`"
      }
     }
    }

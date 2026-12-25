@@ -113,17 +113,10 @@ fn peaks_of_one_formula_are_one_group_with_all_their_times_and_no_row_is_lost() 
         .map(|x| x.f64().unwrap())
         .collect();
     assert_eq!(rts, [3.0, 4.0]);
-    // the two peaks add up at each treated time, and the group peaks where the sum does
-    let s: Vec<f64> = g
-        .get("series")
-        .unwrap()
-        .arr()
-        .iter()
-        .map(|x| x.f64().unwrap())
-        .collect();
-    assert_eq!(s, [4e5, 5e5]);
-    assert_eq!(num(g, "max_area"), 5e5);
-    assert_eq!(num(g, "tmax"), 30.0);
+    // the areas of the members stay in their rows, which a consumer adds by time: 4e5 and 5e5 at the two treated times
+    let at = |i: usize, k: usize| rows[i].get("series").unwrap().arr()[k].f64().unwrap();
+    let sum: Vec<f64> = (0..2).map(|k| at(1, k) + at(2, k)).collect();
+    assert_eq!(sum, [4e5, 5e5]);
 }
 
 #[test]
