@@ -35,6 +35,7 @@ import gzip, shimadzu_sintetico  # noqa: E402,E401
 from formati_aperti import mzml_file, mzxml_file, cdf_file  # noqa: E402  (one synthetic file of each type only a readers module reads on the site, and a Numpress mzML)
 MOD_DIR = Path(tempfile.mkdtemp(prefix="mzlab-mod-"))
 mzml_file(MOD_DIR / "np.mzML", True); mzml_file(MOD_DIR / "zl.mzML", False); mzxml_file(MOD_DIR / "xm.mzXML"); cdf_file(MOD_DIR / "an.cdf"); cdf_file(MOD_DIR / "nc.nc")
+for d, src in (("wx.raw", "xm.mzXML"), ("wm.raw", "zl.mzML"), ("wc.raw", "an.cdf")): shutil.copy(MOD_DIR / src, MOD_DIR / d)   # the name of a maker's file
 (MOD_DIR / "gz.mzML.gz").write_bytes(gzip.compress((MOD_DIR / "zl.mzML").read_bytes())); (MOD_DIR / "zl.mzML").unlink()
 (MOD_DIR / "q.qgd").write_bytes(shimadzu_sintetico.qgd()[0]); (MOD_DIR / "l.lcd").write_bytes(shimadzu_sintetico.lcd()[0])
 MOD_FILES = sorted(MOD_DIR.iterdir())
@@ -106,7 +107,7 @@ try:
             assert not pg.evaluate("window.MZLAB_LR_MISS || []"), pg.evaluate("window.MZLAB_LR_MISS")
         step("files picked in the dialog are opened and the TIC is drawn by the native engine", load)
         def native_listing():                                    # a dataset the readers do not know is refused through the whole way: bridge, shim, rpc, readers
-            f = LR_PICK[0]
+            f = WIFF_PICK[1]                                     # the points of a .wiff without their pair: nothing in them says what they are
             r = pg.evaluate("""async f => { const file = new File([], "a.bin", { type: "application/x-mzlab-file;id=" + f.id }); Object.defineProperty(file, "size", { value: f.size });
               try { await window.MZLAB_RUST.nativeSamples([{ name: "a.bin", blob: file }]); return "listed"; } catch (e) { return (e.json && e.json.error_key) || String(e); } }""", f)
             assert r != "listed" and r.startswith("err."), r
@@ -402,14 +403,14 @@ try:
             q = c7.new_page(); q.on("pageerror", lambda e: fails.append("pageerror " + str(e)[:200]))
             q.goto(f"http://127.0.0.1:{PAGE_PORT}/index.html"); q.wait_for_selector("#drop", timeout=120000)
             q.wait_for_function("window.MZLAB_RUST !== undefined && window.MZLAB_DESKTOP === true && typeof ST !== 'undefined'", timeout=30000)
-            want = ["an.mzML", "gz.mzML", "l.mzML", "nc.mzML", "np.mzML", "q.mzML", "xm.mzML"]
+            want = ["an.mzML", "gz.mzML", "l.mzML", "nc.mzML", "np.mzML", "q.mzML", "wc.mzML", "wm.mzML", "wx.mzML", "xm.mzML"]
             q.evaluate("document.getElementById('drop').click()")
             q.wait_for_function(f"{json.dumps(want)}.every(n => ST.files.some(f => f.name === n && OPENNOW.isOpen(n))) && UPBUSY === 0 && OPENNOW.busy() === 0", timeout=180000)
             got = q.evaluate("ST.files.map(f => [f.name, f.n_spectra || f.scans || 0]).sort()")
             assert [g[0] for g in got] == want and all(g[1] > 0 for g in got), got
             assert not q.evaluate("CONV.files.size"), "nothing went to a readers module of the page"
             c7.close()
-        step("desktop: Numpress mzML, mzXML, .mzML.gz, .cdf, .nc, .qgd and .lcd open as the native side reads them (no module of the page, no bytes in the page)", module_types)
+        step("desktop: Numpress mzML, mzXML, .mzML.gz, .cdf, .nc, .qgd, .lcd and an open format called .raw open as the native side reads them (no module of the page, no bytes in the page)", module_types)
         def d_again():
             c6 = b.new_context(user_agent=ctx_ua)
             c6.add_init_script("window.__NEWRUN = true;\n" + FAKE_TAURI); c6.route(re.compile(r"http://mzlab\.localhost/.*"), native)
