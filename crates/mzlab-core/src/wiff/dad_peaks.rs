@@ -1,11 +1,12 @@
 //! The peaks of the DAD trace with the wavelength of their maximum (`dad peaks`): the total-wavelength trace (or a band of wavelengths) is searched with the
-//! same peak finder as the MRM traces, and each peak gets the UV spectrum of its apex, read against the two rows at its edges, so the lambda-max is the
-//! analyte's and not the solvent's. The slow drift of the trace (the eluent of a gradient absorbs more and more) is taken off before the search. The MS side (ions at the delay-corrected time) is in `pdapeaks.rs`.
+//! peak finder of the MRM traces, whose edges stop here at the valleys (`peak1d::valleys`), and each peak gets the UV spectrum of its apex, read against the
+//! two rows at its edges, so the lambda-max is the analyte's and not the solvent's. The slow drift of the trace (the eluent of a gradient absorbs more and
+//! more) is taken off before the search. The MS side (ions at the delay-corrected time) is in `pdapeaks.rs`.
 
 use super::dad::DadData;
 use super::dad_uv::window_cols;
 use crate::baseline::integrate;
-use crate::peak1d::{peaks_counted, smooth, Found, SnrBasis};
+use crate::peak1d::{counted, smooth, valleys, Found, Search, SnrBasis};
 
 /// What is searched: the band of wavelengths of the trace (none: the total trace), at most `max` peaks, with S/N of at least `snr_min`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -132,19 +133,9 @@ fn on_its_slope(t: &[f64], y: &[f64], f: &Found, (lo, hi): (f64, f64)) -> Option
     let height = *ys.get(at)?;
     let noise = f.height / f.snr;
     let thr = (0.01 * height).max(noise);
-    // down each side until the trace is at the foot or, in its lower half, goes up again
-    let falls = |from: usize, to: usize| match (ys.get(from), ys.get(to)) {
-        (Some(&u), Some(&v)) => v > thr && (v <= u * 1.05 + noise || u > 0.5 * height),
-        _ => false,
-    };
-    let (mut l, mut r) = (at, at);
-    while l > 0 && falls(l, l - 1) {
-        l -= 1;
-    }
-    while falls(r, r + 1) {
-        r += 1;
-    }
-    let (t0, v0, t1, v1) = (*t.get(l)?, *level.get(l)?, *t.get(r)?, *level.get(r)?);
+    let (l, r) = valleys(&ys, at, thr, 0.5 * height, noise);
+    // the line starts from the smoothed trace: one noisy point at an end would move the whole area
+    let (t0, v0, t1, v1) = (*t.get(l)?, *ys.get(l)?, *t.get(r)?, *ys.get(r)?);
     let line = |s: f64| v0 + (v1 - v0) * (s - t0) / (t1 - t0).max(1e-9);
     Some(Found {
         height,
@@ -182,22 +173,22 @@ pub fn uv_peaks(d: &DadData, o: &PeakOpts) -> Option<Vec<UvPeak>> {
     uv_peaks_counted(d, o).map(|r| r.0)
 }
 
-/// `uv_peaks` and the number of one-point spikes the search skipped (S/N high enough, too few points across: `peak1d::peaks_counted`).
+/// `uv_peaks` and the number of one-point spikes the search skipped (S/N high enough, too few points across: `peak1d::counted`).
 pub fn uv_peaks_counted(d: &DadData, o: &PeakOpts) -> Option<(Vec<UvPeak>, usize)> {
     if d.points() < 3 || d.channels() == 0 {
         return None;
     }
     let raw = trace(d, o.nm);
     let y = without_drift(&d.time_min, &raw);
-    let (mut found, spikes) = peaks_counted(
-        &d.time_min,
-        &y,
-        SMOOTH,
-        MIN_POINTS,
-        o.snr_min,
-        o.max,
-        SnrBasis::Raw,
-    );
+    let search = Search {
+        t: &d.time_min,
+        y: &y,
+        smooth_k: SMOOTH,
+        min_points: MIN_POINTS,
+        basis: SnrBasis::Raw,
+        walk: valleys,
+    };
+    let (mut found, spikes) = counted(&search, o.snr_min, o.max);
     crate::sortc::slice_by(&mut found, |a, b| a.apex_rt.total_cmp(&b.apex_rt));
     let apex = |i: usize, end: f64| found.get(i).map_or(end, |f| f.apex_rt);
     let found: Vec<Found> = (found.iter().enumerate())
@@ -208,6 +199,8 @@ pub fn uv_peaks_counted(d: &DadData, o: &PeakOpts) -> Option<(Vec<UvPeak>, usize
             );
             on_its_slope(&d.time_min, &raw, f, room).unwrap_or(*f)
         })
+        // on its own slope a ripple of the noise is lower than the search saw it
+        .filter(|f| f.snr >= o.snr_min)
         .collect();
     Some((
         found
