@@ -21,6 +21,8 @@ pub(super) struct Shape {
     pub npk: usize,
     /// Points are (Q1, Q3, intensity): MRM of a triple quadrupole.
     pub mrm: bool,
+    /// A SIM record of a `.qgd`: its unused channels are points of zeros.
+    pub sim: bool,
     /// The event (`.lcd`: segment of the method that made the scan), 0 when the record has none.
     pub ev: u16,
 }
@@ -81,6 +83,7 @@ pub(super) fn gc_shape(r: &[u8], ko: usize) -> Option<Shape> {
             w,
             npk,
             mrm,
+            sim: ko == GC_SIM && !mrm,
             ev: 0,
         },
     )
@@ -132,6 +135,7 @@ pub(super) fn lc_shape(r: &[u8]) -> Option<Shape> {
             w: lc_width(r)?,
             npk: usize::from(u16_at(r, 54)?),
             mrm: false,
+            sim: false,
             ev: u16_at(r, 8)?,
         },
     )
@@ -193,6 +197,7 @@ fn own_len(r: &[u8], gc: Option<usize>) -> Option<usize> {
         w,
         npk,
         mrm,
+        sim: false,
         ev: 0,
     };
     ((1..=W_MAX).contains(&w) && r.len() >= head).then_some(head + npk * f.point())

@@ -367,6 +367,8 @@ I18N.add("en", {
   "meta.import": "Import TSV",
   "meta.imported": "{n} files updated from the table.",
   "meta.imported.none": "No row of the table matches an open file (the «filename» column is needed).",
+  "meta.imported.skip": "Not understood and left as it was: {list}.",
+  "meta.imported.bare": "Concentrations without a unit read as {unit}.",
   "meta.unknown": "No matching file: {list}.",
   "meta.err.num": "Type a number (e.g. 12 or 0.5).",
   "meta.words.title": "Role words of the lab",

@@ -120,21 +120,14 @@ pub(super) fn read_file(name: &str) -> Fl {
     }
     let conc = guess_conc(name).map(|(v, u)| {
         let unit = u.unwrap_or_default();
-        let f = UNITS.iter().find(|x| x.0 == unit).and_then(|x| x.1);
-        let shown = match unit.as_str() {
-            "mgl" => "mg/L",
-            "gl" => "g/L",
-            "ugl" => "\u{b5}g/L",
-            "ngl" => "ng/L",
-            "ngml" => "ng/mL",
-            o => o,
-        };
+        let known = UNITS.iter().find(|x| x.0 == unit);
+        let shown = known.map_or(unit.as_str(), |x| x.1);
         let label = if shown.is_empty() {
             fmt_g(v)
         } else {
             format!("{} {shown}", fmt_g(v))
         };
-        (v * f.unwrap_or(1.0), label)
+        (v * known.and_then(|x| x.2).unwrap_or(1.0), label)
     });
     Fl {
         chars,
@@ -153,7 +146,8 @@ fn unit_of(tok: &str) -> Option<bool> {
     let low = fold(tok);
     let rest = low.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ',');
     let numeric = rest.len() < low.len();
-    UNITS.iter().any(|u| u.0 == rest).then_some(numeric)
+    let key = rest.replace('/', "");
+    UNITS.iter().any(|u| u.0 == key).then_some(numeric)
 }
 
 /// The first token as a matrix: letters only, not a role or condition, in 2 to 6 distinct spellings that each start two files at least.

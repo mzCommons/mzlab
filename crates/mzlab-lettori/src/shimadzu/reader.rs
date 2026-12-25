@@ -99,10 +99,10 @@ impl Reader for ShimadzuReader {
                 p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
             }
             (None, None) => ascending(
-                // an unused channel of a SIM record is a point at m/z 0: `scans` leaves it out of the range too
+                // an unused channel of a `.qgd` SIM record is a point of zeros; zeros in any other scan are damage, kept so that the scan is told as damaged
                 (0..f.npk)
                     .map(|j| rec::point(r, &f, j))
-                    .filter(|p| p.0 > 0)
+                    .filter(|p| !(f.sim && p.0 == 0 && p.2 == 0))
                     .map(|(mz, _, y)| (f64::from(mz) / 20.0, y))
                     .collect(),
             ),

@@ -56,6 +56,7 @@ try:
         pg.click("text=Load data"); ready(pg, timeout=180000); drawer(pg)
         pg.wait_for_selector("#flst .fl .nm", timeout=30000)
         pg.wait_for_function("window.qqReady === true", timeout=60000)
+        wait_for_js(pg, f"E.files.filter(f => !f.gone && !f._pre).length === {len(NAMES)} && UPBUSY === 0 && OPENNOW.busy() === 0", 60000)      # every file is open before the first count
         pg.evaluate("window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({type: 'layout-shift', buffered: false});")
         if AXE: pg.add_script_tag(path=AXE)
         BOX = "['#tools', '#dpanels', '#sb-header'].map(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }).join('|')"

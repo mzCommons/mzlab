@@ -310,9 +310,9 @@ const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type =
   !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.cas && (p.mode === "ovl" ? !a.stk : p.mode === "stk" && a.stk && !p.ranges?.length && a.sr.every((/** @type {Bag} */ s) => s.grp == null)) &&
   a.sr.length >= 1 && a.sr.length <= 8 && !a.sr.some((/** @type {Bag} */ s) => s.tid_label) && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
 async function drawLines(p) {
-  const ticket = p.type === "chrom" ? (p._chromDraw = {}) : null;  // invalidate the previous preview before the first await
+  let ticket = p._chromDraw = {}, all;  // invalidate the previous preview before the first await
   const DC = (/** @type {any} */ (window).DECIMA ||= await import("./decima.js"));       // loaded once; later drawings do not wait for the module system
-  const all = await seriesOf(p); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s)));       // the first drawing of a panel waits a moment for the peak labels (drawn once)
+  for (;;) { all = await seriesOf(p); if (window.ETPK && !p._a) await ETPK.ready(p, all.filter(s => !isHid(p, s))); if (ticket === p._chromDraw) break; ticket = p._chromDraw; }      // drawn again meanwhile (another file, another ion): a late answer never paints the old one. The first drawing of a panel waits a moment for the peak labels (drawn once)
   if (p._a?.chromFigure) p._a.chromFigure = null;  // a superseded request can still reach the canvas
   const { g, W, H } = setup(p.cv), sr = all.filter(s => !isHid(p, s));
   if (!sr.length) {
@@ -568,7 +568,7 @@ async function withWait(p, key, run) {
 }
 async function drawMap(p) {
   if (window.MAPPA) { MAPPA.corrInit(p); MAPPA.corrPick(p); }                // an old panel gets its «Correzione»; a stretch chosen with Alt + drag becomes the background
-  const { g, W, H } = setup(p.cv);
+  const { g, W, H } = setup(p.cv), ticket = p._mapDraw = {};      // the last drawing asked for wins: a slower map of the file shown before never paints over it
   const say = async (/** @type {string} */ t) => { g.clearRect(0, 0, W, H); p.leg.innerHTML = ""; p._a = null; ((/** @type {any} */ (window)).EMPTYHINT ||= await import("./empty-hint.js")).note(p, t); };
   const disableCascade = (/** @type {boolean} */ off) => { const b = /** @type {HTMLButtonElement | null} */ (p.el.querySelector('[data-o="cascade"]')); if (b) b.disabled = off; };
   disableCascade(true);
@@ -581,7 +581,7 @@ async function drawMap(p) {
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); disableCascade(true); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)
   p._part = null;
   const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), mapOf))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)
-  if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs");       // mappa.js: A - B in numpy, with the tolerance in RT
+  if (B && !sub && window.MAPPA) B.d = await MAPPA.diffMap(f.k, rf.k, lv, p.norm || "abs"); if (p._mapDraw !== ticket) return false;       // mappa.js: A - B in numpy, with the tolerance in RT
   const fix = fixed && !B ? maxOf([A, ...others].filter(Boolean).map(o => o.m._r?.[p.norm || "abs"] ?? ((o.m._r ||= {})[p.norm || "abs"] = MAPREND.ref(mapNorm(o.m, p.norm || "abs"), isPda)))) : 0;      // fixed colour scale: the top is the same on every file
   const im = mapImage(p, A, B, p.scale, p.norm || "abs", fix);
   const rt0 = A.rt0, rt1 = A.rt1, mzA = A.mz0, mzB = A.mz0 + A.nmz * A.dmz;

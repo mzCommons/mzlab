@@ -5,7 +5,7 @@
 
 mod agilent_synth;
 
-use agilent_synth::lc;
+use agilent_synth::{datams::encode_data_ms, lc};
 use mzlab_core::readers::{self, FileSet, Limits, Member, Reader};
 
 const SCANS: usize = 12;
@@ -144,6 +144,83 @@ fn a_qqq_profile_whose_axis_is_not_the_stated_one_is_refused() {
     assert_eq!(refused(&mut *l), [HIT]);
     // the axis is held to the record before its zeros are cut: the first point is not `MinX`
     assert_eq!(l.scan(0, 0).unwrap().mz, [200.5, 201.0, 201.5, 202.0]);
+}
+
+type Peaks = Vec<(u16, u16)>;
+
+/// The scans refused in a `data.ms` of `SCANS` scans of `peaks` (m/z x 20, stored abundance) and `own` for `HIT`, whose records state `total(sum)`; then the
+/// points of `HIT` become `damage`.
+fn data_ms(
+    peaks: &Peaks,
+    own: &Peaks,
+    damage: Option<&Peaks>,
+    total: impl Fn(u32) -> u32,
+) -> Vec<usize> {
+    let scans: Vec<(u32, Peaks)> = (0..SCANS)
+        .map(|k| {
+            let p = if k == HIT { own } else { peaks };
+            (60_000 + 300 * k as u32, p.clone())
+        })
+        .collect();
+    let mut b = encode_data_ms(&scans);
+    let size = 24 + 4 * (peaks.len() + 1);
+    for k in 0..SCANS {
+        let record = &mut b[0x140 + k * size..][..size];
+        let (points, tail) = record.split_at_mut(size - 4);
+        let sum = u32::from_be_bytes([tail[0], tail[1], tail[2], tail[3]]);
+        tail.copy_from_slice(&total(sum).to_be_bytes());
+        if let Some(hit) = damage.filter(|_| k == HIT) {
+            // stored from the highest m/z down, after the base peak
+            for (pair, p) in points[18..].chunks_exact_mut(4).zip(hit.iter().rev()) {
+                pair[..2].copy_from_slice(&p.0.to_be_bytes());
+                pair[2..].copy_from_slice(&p.1.to_be_bytes());
+            }
+        }
+    }
+    let member = Member {
+        name: "x.D/data.ms".into(),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
+    };
+    let fs = FileSet {
+        members: vec![member],
+    };
+    refused(&mut *readers::open(fs, &Limits::sito()).expect("the run opens"))
+}
+
+/// Many points of about `level` counts.
+fn many(level: u16) -> Peaks {
+    (0..400u16)
+        .map(|i| (1000 + 20 * i, level + i % 50))
+        .collect()
+}
+
+/// Each abundance is cut to a whole number after the total was taken: half a count lost for each point is 1 % of a weak scan and nothing in a strong one.
+#[test]
+fn a_weak_scan_of_many_rounded_points_is_whole() {
+    assert!(data_ms(&many(900), &many(20), None, |sum| sum + 200).is_empty());
+}
+
+#[test]
+fn a_saturated_point_leaves_the_total_above_the_sum() {
+    // the ceiling of a stored abundance: three octal steps and 14 bits
+    let mut full = many(900);
+    full[7].1 = 0xFFFF;
+    assert!(data_ms(&full, &full, None, |sum| sum + 200).is_empty());
+    let above = |sum| if sum > 8_000_000 { sum + 900_000 } else { sum };
+    assert!(data_ms(&many(900), &full, None, above).is_empty());
+    let below = |sum| if sum > 8_000_000 { sum - 900_000 } else { sum };
+    assert_eq!(data_ms(&many(900), &full, None, below), [HIT]);
+}
+
+#[test]
+fn a_damaged_abundance_of_a_data_ms_is_still_refused() {
+    let (sound, mut one) = (many(900), many(900));
+    one[7].1 = 0x8FFF;
+    assert_eq!(data_ms(&sound, &sound, Some(&one), |sum| sum + 200), [HIT]);
+    let gone: Peaks = sound.iter().map(|p| (p.0, 0)).collect();
+    assert_eq!(data_ms(&sound, &sound, Some(&gone), |sum| sum + 200), [HIT]);
 }
 
 /// The run of `centroids` after `damage` on its records of 220 bytes: how many scans it lists, how many it counts as left out.
