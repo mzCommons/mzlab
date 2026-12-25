@@ -1,6 +1,7 @@
 {
   "FLOW-TP-FORMULA-ROWS": {
     "branch": "claude/flow-tp-group-view",
+    "checkout": "710fb81eeff04b6db943fbe870af0770",
     "created": 1798195665,
     "expires": 1798202865,
     "lease": 7200,
