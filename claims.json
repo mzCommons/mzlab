@@ -1,6 +1,7 @@
 {
   "CLEANUP-DESKTOP-LONG": {
     "branch": "claude/cleanup-desktop-long",
+    "checkout": "809156fd179e46e0a50841644a5027ec",
     "created": 1798239821,
     "expires": 1798243421,
     "lease": 3600,
