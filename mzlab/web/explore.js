@@ -561,12 +561,14 @@ async function bootSession0() {
 // the spectrum starts at the retention time with the highest intensity (of all the visible full-scan/MS2 files)
 async function apexSpectrum(/** @type {Bag} */ c, /** @type {Pannello} */ sp, k = /** @type {number | undefined} */ (undefined)) {
   try {
-    const all = (await rawSeries(c)).filter((/** @type {Bag} */ s) => E.files[s.k] && E.files[s.k].kind !== "mrm" && (k == null || s.k === k));
-    let best = null;
+    let all = await rawSeries(c), best = null;
+    if (CHROM1.late()) { await CHROM1.late(); all = await rawSeries(c); }      // a provisional TIC can have its apex in the lock mass, which is not the sample's
+    all = all.filter((/** @type {Bag} */ s) => E.files[s.k] && E.files[s.k].kind !== "mrm" && (k == null || s.k === k));
     for (const s of all) for (let i = 0; i < s.y.length; i++) if (!best || s.y[i] > best.v) best = { v: s.y[i], rt: s.x[i], k: s.k };
     if (!best) return;
-    const f = E.files[best.k], dt = Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005);
-    c.cur = best.rt; Object.assign(sp, { k: best.k, level: f.lv, r0: best.rt - dt / 2, r1: best.rt + dt / 2, zoom: null });
+    const f = E.files[best.k], n = await nearScan(best.k, best.rt); if (E.files[best.k] !== f || !E.panels.includes(sp)) return;
+    const rt = n ? n.rt : best.rt, half = n ? NEAR : scanStep(best.k) / 2;      // one exact scan, as a click on the apex and the panels drawn before the index do: every export says this range
+    c.cur = rt; Object.assign(sp, { k: best.k, level: f.lv, r0: rt - half, r1: rt + half, zoom: null });
     ctl(sp); draw(c); draw(sp); uiSave();
   } catch (_) { /* the spectrum simply waits for a click */ }
 }

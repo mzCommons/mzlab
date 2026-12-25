@@ -28,7 +28,7 @@ The "experiment type" is a label and a heuristic for the defaults; the tools wor
 4. Four mechanisms for "which subset of scans": `prec` (0.6 Da), MS2 `tr` (`ms2tr`), `filt`/`msn:` (only HR and infusion), the `mrm` panel.
 5. `.mzidx`: no experiment id, period or cycle (for the `.wiff` they are only in the `native` text, `wiff/run.rs:107-113`); only `Period0` is read (`wiff/mod.rs:120`); scan window, `p/c` and `[a-b]` of the Thermo filter are not fields.
 6. Non-indexed mzML chromatograms (only the number in `run.n_chromatograms`): every list rereads the tail of the file.
-7. Agilent and Shimadzu PDA not decoded (`agilent/reader_lc.rs`, `mzlab-lettori/src/shimadzu/reader.rs`): the channel is missing, not hidden.
+7. The PDA matrix of Agilent (`agilent-detectors.md`) and Shimadzu is read; a layout not seen yet stays named among the files not decoded.
 
 ## 2. "File → channels" model
 **Principle.** Every file exposes a list of channels; every channel has a trace (time → intensity) and, if it has them, its scans with the spectrum (mass or UV). The tools ask for "channel + file", never "kind".
@@ -92,7 +92,6 @@ Adapter: `channel=ms:<k>` ≡ `filt=<k>`, `channel=msn:<node>` stays, `level`/`p
 - **Duplicate selectors**: `prec` (0.6 Da), MS2 `tr` (`api/ms2tr`), `filt`/`msn:` stay behind the adapter while e2e tests use them, then are turned off first; the `mrm` panel stays a type of its own.
 - **Scan list** of the selected channel (`api/scanlist?channel`) in every view, also in LR (only the HR Bench uses it, `banco.js`).
 - **`.wiff`**: periods beyond `Period0` and experiment as a field (optional `exp` column of the `.mzidx` only if the `native` text is not enough).
-- **PDA** Agilent and Shimadzu (§1, point 7).
 - **Flow**: the Raw files node shows the type and the number of channels from `api/channels`; the steps receive a channel (`ms:<MS1 key>` for features, `srm:` for quantification) instead of guessing the level from the kind.
 
 ## 5. Channel selector (Data page)

@@ -3,6 +3,9 @@
 ; machine) and at an update backs up itself. Here a type with an owner goes back to the owner, mzLab stays in its "Open with" list, and the
 ; uninstall leaves no empty or dead entry. Types and classes as in tauri.conf.json (tests/test_nsis_associations.py). Check: crates/mzlab-desktop/tests/installer_check.py.
 
+; The template has no key for it: a window larger than the program, not the 8 MB of NSIS (installer 2 % smaller). The compressor is set above the hooks.
+SetCompressorDictSize 64
+
 !macro MZLAB_EACH DO
   !insertmacro ${DO} "mzML" "mzML"
   !insertmacro ${DO} "mzXML" "mzXML"

@@ -13,10 +13,12 @@ Publishing is in .github/workflows/packaging.yml, off until the owner turns each
 from __future__ import annotations
 
 import argparse
-import gzip
+import io
 import json
+import lzma
 import re
 import sys
+import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -40,8 +42,8 @@ CLI = {
 
 
 def packed_name(cli: str) -> str:
-    """The compressed copy of one CLI binary: .gz for a shell, .zip on Windows (Explorer opens it, a bare .gz it does not)."""
-    return cli.removesuffix(".exe") + ".zip" if cli.endswith(".exe") else cli + ".gz"
+    """The compressed copy of one CLI binary: .tar.xz (30 % smaller than .gz, keeps the executable bit), .zip on Windows (Explorer opens it)."""
+    return cli.removesuffix(".exe") + ".zip" if cli.endswith(".exe") else cli + ".tar.xz"
 
 
 def pack_cli(dist: Path) -> list[Path]:
@@ -58,7 +60,12 @@ def pack_cli(dist: Path) -> list[Path]:
                 info.compress_type = zipfile.ZIP_DEFLATED
                 z.writestr(info, src.read_bytes(), compresslevel=9)
         else:
-            out.write_bytes(gzip.compress(src.read_bytes(), 9, mtime=0))
+            info = tarfile.TarInfo("mzlab-cli")
+            info.size, info.mode = src.stat().st_size, 0o755
+            tar = io.BytesIO()
+            with tarfile.open(fileobj=tar, mode="w", format=tarfile.USTAR_FORMAT) as t:
+                t.addfile(info, io.BytesIO(src.read_bytes()))
+            out.write_bytes(lzma.compress(tar.getvalue(), preset=9 | lzma.PRESET_EXTREME))
         made.append(out)
     return made
 
@@ -145,7 +152,7 @@ def formula(version: str, sums: dict[str, str]) -> str:
         rows = []
         for arch, cond in (("aarch64", "on_arm"), ("x86_64", "on_intel")):
             name = f"mzlab-cli-{os_key}-{arch}"
-            if packed_name(name) in sums:      # brew unpacks a .gz by itself; older releases have only the plain file
+            if packed_name(name) in sums:      # brew unpacks a .tar.xz by itself; older releases have only the plain file
                 name = packed_name(name)
             rows.append(f'    {cond} do\n      url "{download(tag, name)}"\n      sha256 "{need(sums, name)}"\n    end')
         return "\n".join(rows)
@@ -165,7 +172,7 @@ class MzlabCli < Formula
   end
 
   def install
-    bin.install Dir["mzlab-cli-*"].first => "mzlab-cli"
+    bin.install Dir["mzlab-cli*"].first => "mzlab-cli"
   end
 
   test do
@@ -222,7 +229,7 @@ def main(argv: list[str]) -> int:
     b = sub.add_parser("mcpb", help="build the .mcpb bundles beside the CLI binaries")
     b.add_argument("--version", required=True)
     b.add_argument("--dist", type=Path, required=True)
-    k = sub.add_parser("pack", help="write a compressed copy (.gz, .zip for Windows) beside each CLI binary")
+    k = sub.add_parser("pack", help="write a compressed copy (.tar.xz, .zip for Windows) beside each CLI binary")
     k.add_argument("--dist", type=Path, required=True)
     m = sub.add_parser("manifests", help="write server.json, the Homebrew formula and the winget manifests")
     g = m.add_mutually_exclusive_group(required=True)

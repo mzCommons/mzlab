@@ -86,14 +86,16 @@ fn frame_row(id: i64, ms1: bool, pos: i64, summed: u64, np: u64) -> Vec<V<'stati
 }
 
 /// `analysis.tdf`: the rows of the frames, precursors and PASEF windows, one calibration, codec 2, and `extra` rows of `GlobalMetadata`.
+/// `tims`: the model of the mobility law; `minus`: the run is in negative mode, as otofControl 6 writes it (see `folder_negative`).
 fn database(
     mut frames: Vec<Vec<V<'static>>>,
     prec: Vec<Vec<V<'static>>>,
-    pasef: Vec<Vec<V<'static>>>,
+    mut pasef: Vec<Vec<V<'static>>>,
     extra: &[(&'static str, &'static str)],
     tims: Option<i64>,
+    minus: bool,
 ) -> Vec<u8> {
-    let cal = vec![vec![
+    let mut cal = vec![vec![
         V::N,
         V::I(1),
         V::R(0.125),
@@ -108,6 +110,21 @@ fn database(
         V::R(0.0),
         V::R(0.0),
     ]];
+    let mut create_cal = String::from("CREATE TABLE MzCalibration (Id INTEGER PRIMARY KEY, ModelType INTEGER, DigitizerTimebase REAL, DigitizerDelay REAL, C0 REAL, C1 REAL, C2 REAL, C3 REAL, C4 REAL, T1 REAL, T2 REAL, dC1 REAL, dC2 REAL");
+    let mut constants = TIMS;
+    if minus {
+        frames.iter_mut().for_each(|f| f[2] = V::T("-"));
+        pasef.iter_mut().for_each(|p| p[6] = V::R(-30.0));
+        (constants[2], constants[3]) = (-constants[2], -constants[3]);
+        cal[0][1] = V::I(2);
+        // a model 2 repeats its first and its third constant
+        cal[0][7] = V::R(280.6435408329972);
+        cal[0].extend([V::R(MODEL_2.0 .0), V::R(MODEL_2.0 .1), V::I(3)]);
+        cal[0].extend(MODEL_2.1.map(V::R));
+        create_cal.push_str(", C5, C6, C7, C8, C9, C10, C11, C12");
+        cal[0].extend([V::N, V::N]);
+    }
+    create_cal.push(')');
     let mut meta = vec![vec![V::T("TimsCompressionType"), V::T("2")]];
     meta.extend(extra.iter().map(|(k, v)| vec![V::T(k), V::T(v)]));
     let mut create = String::from("CREATE TABLE Frames (Id INTEGER PRIMARY KEY, Time REAL, Polarity TEXT, ScanMode INTEGER, MsMsType INTEGER, TimsId INTEGER, SummedIntensities INTEGER, MaxIntensity INTEGER, NumScans INTEGER, NumPeaks INTEGER, MzCalibration INTEGER, T1 REAL, T2 REAL, AccumulationTime REAL");
@@ -118,7 +135,7 @@ fn database(
     create.push(')');
     let law = tims.map(|m| {
         let mut r = vec![V::N, V::I(m)];
-        r.extend(TIMS.map(V::R));
+        r.extend(constants.map(V::R));
         r
     });
     let mut tables = vec![
@@ -126,7 +143,7 @@ fn database(
         ("Frames", create.as_str(), frames),
         ("Precursors", "CREATE TABLE Precursors (Id INTEGER PRIMARY KEY, MonoisotopicMz REAL, LargestPeakMz REAL, Charge INTEGER, Intensity REAL)", prec),
         ("PasefFrameMsMsInfo", "CREATE TABLE PasefFrameMsMsInfo (Frame INTEGER, Precursor INTEGER, ScanNumBegin INTEGER, ScanNumEnd INTEGER, IsolationMz REAL, IsolationWidth REAL, CollisionEnergy REAL)", pasef),
-        ("MzCalibration", "CREATE TABLE MzCalibration (Id INTEGER PRIMARY KEY, ModelType INTEGER, DigitizerTimebase REAL, DigitizerDelay REAL, C0 REAL, C1 REAL, C2 REAL, C3 REAL, C4 REAL, T1 REAL, T2 REAL, dC1 REAL, dC2 REAL)", cal),
+        ("MzCalibration", create_cal.as_str(), cal),
     ];
     if let Some(r) = law {
         tables.push(("TimsCalibration", "CREATE TABLE TimsCalibration (Id INTEGER PRIMARY KEY, ModelType INTEGER, C0 REAL, C1 REAL, C2 REAL, C3 REAL, C4 REAL, C5 REAL, C6 REAL, C7 REAL, C8 REAL, C9 REAL)", vec![r]));
@@ -146,7 +163,15 @@ pub const TIMS: [f64; 10] = [
 
 /// `folder` whose frames name a `TimsCalibration` row of this model with the constants `TIMS`.
 pub fn folder_mobility(cycles: usize, n1: usize, n2: usize, model: i64) -> (Vec<u8>, Vec<u8>) {
-    build(cycles, n1, n2, &[], Some(model), None)
+    build(cycles, n1, n2, &[], Some(model), None, false)
+}
+
+/// The m/z range and the coefficients of the model 2 of `folder_negative`.
+pub const MODEL_2: ((f64, f64), [f64; 3]) = ((110.0, 1300.0), [0.002, -1e-5, 1e-9]);
+
+/// `folder_mobility` in negative mode, as otofControl 6 writes it: negative voltages and collision energies, and a mass calibration of model 2.
+pub fn folder_negative(cycles: usize, n1: usize, n2: usize) -> (Vec<u8>, Vec<u8>) {
+    build(cycles, n1, n2, &[], Some(2), None, true)
 }
 
 /// `folder` with `extra` rows of `GlobalMetadata` (`AcquisitionSoftware`, ...).
@@ -156,12 +181,12 @@ pub fn folder_with(
     n2: usize,
     extra: &[(&'static str, &'static str)],
 ) -> (Vec<u8>, Vec<u8>) {
-    build(cycles, n1, n2, extra, None, None)
+    build(cycles, n1, n2, extra, None, None, false)
 }
 
 /// `folder(1, 200, 100)` whose first MS1 peak has the count `y`.
 pub fn folder_strong(y: u32) -> (Vec<u8>, Vec<u8>) {
-    build(1, 200, 100, &[], None, Some(y))
+    build(1, 200, 100, &[], None, Some(y), false)
 }
 
 fn build(
@@ -171,6 +196,7 @@ fn build(
     extra: &[(&'static str, &'static str)],
     tims: Option<i64>,
     strong: Option<u32>,
+    minus: bool,
 ) -> (Vec<u8>, Vec<u8>) {
     let mut c = Case(0x9E37_79B9_7F4A_7C15);
     let mut bin = Vec::new();
@@ -221,5 +247,5 @@ fn build(
             }
         }
     }
-    (database(frames, prec, pasef, extra, tims), bin)
+    (database(frames, prec, pasef, extra, tims, minus), bin)
 }

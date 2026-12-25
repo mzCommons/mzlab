@@ -21,6 +21,8 @@
         {"id": "det", "step": "features.detect@3", "preset": "lr", "in": {"index": "idx.index"}, "params": {"polarity": "@polarity"}},
         {"id": "ali", "step": "features.align@1", "preset": "unit", "in": {"peaks": "det.peaks"}},
         {"id": "gap", "step": "features.gapfill@1", "preset": "unit", "in": {"table": "ali.table", "index": "idx.index"}},
+        {"id": "trd", "step": "table.trend@1", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
+        {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "gap.table"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}}
       ]
@@ -33,6 +35,8 @@
       "resolution": ["lr", "hr", ""],
       "steps": [
         {"id": "mrm", "step": "features.mrm@1", "in": {"source": "@files"}},
+        {"id": "trd", "step": "table.trend@1", "when": "set", "in": {"table": "mrm.table", "samples": "@samples"}},
+        {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "mrm.table"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "mrm.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|mrm.table", "samples": "@samples"}}
       ]
@@ -60,6 +64,8 @@
         {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
         {"id": "reg", "step": "annot.regulatory@1", "when": "lists", "in": {"annot": "lvl.annot", "lists": "@lists", "imported_lists": "@lists+"}},
         {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?reg.annot|lvl.annot"}},
+        {"id": "trd", "step": "table.trend@1", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
+        {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "gap.table"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}}
       ]
@@ -82,6 +88,8 @@
         {"id": "hal", "step": "table.halogen@1", "when": "set", "in": {"table": "gap.table"}},
         {"id": "bkg", "step": "table.background@1", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "frm", "step": "formula.ms1@1", "when": "set", "in": {"features": "gap.table", "index": "idx.index"}},
+        {"id": "trd", "step": "table.trend@1", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
+        {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "gap.table"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}},
         {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "csv.report"}, "params": {"dia_pseudo": true}},
