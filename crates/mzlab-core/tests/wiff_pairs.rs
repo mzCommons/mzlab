@@ -95,6 +95,10 @@ fn the_header_names_the_instrument_and_the_scan_type() {
     let text = String::from_utf8(xml).unwrap();
     assert!(text.contains("accession=\"MS:1000139\" name=\"4000 QTRAP\""));
     assert_eq!(text.matches("accession=\"MS:1000791\"").count(), 3);
+    // the product-ion scan has the ion the survey picked, with the charge the enhanced resolution scan gave it
+    assert!(text.contains("name=\"selected ion m/z\" value=\"410.25\""));
+    assert_eq!(text.matches("accession=\"MS:1000041\"").count(), 1);
+    assert!(text.contains("name=\"charge state\" value=\"2\""));
     // the method leaves Q1 at low resolution for the product-ion scan
     assert!(text.contains("name=\"isolation window lower offset\" value=\"1\""));
     let _ = std::fs::remove_dir_all(dir);

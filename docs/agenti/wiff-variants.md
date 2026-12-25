@@ -66,7 +66,8 @@ The `variante` method of the `Lettore` trait sits behind `feature = "sciex"` (wh
 - Several periods (`Period1…`), for every scan type: `err.file.wiffPeriods` (`periods`) in the module (`extended::refine`) and in the engine (`one_period`), never folded onto Period0; no real file has them, the cycle layout is not verified. Test: `wiff_mrm_edges.rs` (`mrmperiods`, `fullperiods` of `tools/wiff_mrm_edges.py`).
 - The true precursor of a dependent EPI: the mass at +42 is the one saved with the method, not the one chosen by the IDA at every cycle.
   A sample that has the `DDERealTimeData` stream takes it from the slot `cycle * (experiments - 1) + experiment - 1` (`dad::dde_records`, `Wiff::precursor_of`): the m/z of the slot, none when the slot was not triggered (mass 0), in engine, reader and mzML.
-  The intensity and charge of the slot are decoded but not written (msconvert writes neither).
+  The intensity and the TOF charge of the slot are decoded but not written (msconvert writes neither).
+  On a QTRAP the slot names an ion of `DDERealTimeDataEx`, which holds the charge an ER scan gave it (`dad::candidate_charge`, `Wiff::charge_of`): written as `MS:1000041` (`SpectrumExtra::charge`), the same as msconvert on all 2015 EPI scans of the public 4000 QTRAP run. The runs with no ER scan at hand have 0 there and get none.
   Checked against msconvert on a public QTRAP IDA file of the reference library: all 1170 precursors equal.
   Without that stream the EPI keeps the header mass. Test `crates/mzlab-core/tests/wiff_ida.rs`, file `ida` of `tools/wiff_riferimento.py`.
 - Against msconvert 3.0.26056 on the seven public EPI, precursor-ion and neutral-loss runs of the private data (22 Dec 2026, every MS2 scan paired by id), the four points PR 4270 left open are settled:

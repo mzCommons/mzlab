@@ -196,11 +196,13 @@ Stores one **32-byte record** for every dependent MS2 scan slot $k = \text{cycle
 | Offset | Type | Field | Physical Meaning |
 |---|---|---|---|
 | `+0` | `f64` | `precursor_mz` | Dynamically selected IDA precursor $m/z$ (`0.0` when slot not triggered). Matches the triggered MS1 peak centroid to $< 0.001\text{ Da}$. |
-| `+8` | `f64` | `isolation_or_idx` | `0.0` on SCIEX OS / TripleTOF; on Analyst QTRAP IDA, `+8` (`u32`) is the 1-based trigger index and `+12` (`u32`) is charge/flag (`1`). |
+| `+8` | `f64` | `isolation_or_idx` | `0.0` on SCIEX OS / TripleTOF; on Analyst QTRAP IDA, `+8` (`u32`) is the 1-based number of the ion in `DDERealTimeDataEx` and `+12` (`u32`) a flag (`1`, `3` on an ER slot), not the charge. |
 | `+16` | `f64` | `precursor_intensity` | Exact apex detector count of the triggered precursor peak in the preceding MS1 survey scan (verified 100% identical to MS1 `apex_cnt` on SCIEX OS / TripleTOF). |
 | `+24` | `u16` | `charge_state` | Assigned precursor charge state (`0` if undetermined). |
 | `+26` | `u16` | `dde_flags` | Dynamic exclusion / trigger flags (`0`). |
 | `+28` | `i32` | `reserved` | `0`. |
+
+`DDERealTimeDataEx` (Analyst QTRAP IDA, $32 + 76 \times N_{\text{ions}}$ bytes) lists every ion the surveys proposed, taken or not: `+0` `u32` number from 1, `+4` `f64` $m/z$, `+12` `u32` time (ms), `+16` `u16` charge found by an enhanced resolution scan (`0` not known). The rest of the row is not decoded. The charge of a dependent scan is the one of the ion its slot names at `+8`.
 
 ### 4.3 `Wiff2SampleInfo` / `WiffNSampleInfo` (126 bytes)
 

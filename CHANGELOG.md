@@ -9,6 +9,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ### Fixed
 - SCIEX `.wiff`: an enhanced resolution or product-ion scan whose mass windows overlap (4000 QTRAP, Analyst 1.4) no longer lists the same m/z two or three times. It has one point there with the mean, as MSConvert writes it.
 - SCIEX `.wiff`: the isolation window of a product-ion scan follows the Q1 resolution of the method: ±1.0 at low, ±0.25 at high, ±2.0 at open, as in MSConvert. Before, every scan had the window of unit resolution, which does not change (±0.5 on a TOF, ±0.35 on a QTRAP).
+- SCIEX `.wiff`: a dependent scan of a QTRAP has the charge of its precursor when an enhanced resolution scan of the run found it, as MSConvert writes it.
 - Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
 - mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.
 - **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them.
