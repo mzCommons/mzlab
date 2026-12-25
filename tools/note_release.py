@@ -18,6 +18,8 @@ def nomi(version: str) -> dict[str, str]:
         "windows": p + "Windows.exe",
         # native ARM64 build (Windows 11 on ARM); the x64 one above also runs there, emulated, only slower
         "windows_arm": p + "Windows-ARM64.exe",
+        # the same program with the WebView2 runtime inside, for a PC that is never online (desktop.yml, step "Offline installer")
+        "windows_offline": p + "Windows-offline.exe",
         # zip with no installer and no administrator rights, for a USB stick (docs/users/usb.md)
         "windows_portable": p + "Windows-portable.zip",
         "mac": p + "Mac.dmg",
@@ -54,6 +56,7 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         "|---|---|\n"
         f"| Windows 10 or 11, Intel or AMD (64-bit) | [Installer (.exe)]({url('windows')}) |\n"
         f"| Windows 11 on ARM (Snapdragon) | [Installer ARM64 (.exe)]({url('windows_arm')}) |\n"
+        f"| Windows 10 or 11, Intel or AMD, PC with no internet | [Offline installer (.exe)]({url('windows_offline')}) |\n"
         f"| Windows 10 or 11, from a USB stick, no installer | [Portable zip]({url('windows_portable')}) |\n"
         f"| Mac, Apple silicon (M1 or later) and Intel | [Disk image (.dmg)]({url('mac')}) (one file for both) |\n"
         f"| Linux, Intel or AMD (x86_64) | [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n"

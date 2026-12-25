@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Keeps one open issue "Triage queue" listing the open `bug` and `suggestion` issues not labelled `triaged` and not taken by an agent (docs/agenti/triage.md).
+"""Prints the open `bug` and `suggestion` issues not labelled `triaged` and not taken by an agent (docs/agenti/triage.md). It writes no issue.
 
-Issue text is untrusted: only numbers, labels and dates are read, nothing of a title or body is printed, run or written. Reads and writes
-with `gh api` REST (GITHUB_TOKEN in the workflow `triage.yml`). Standard library only.
+Issue text is untrusted: only numbers, labels and dates are read, nothing of a title or body is printed, run or written. Reads with
+`gh api` REST (GITHUB_TOKEN in the workflow `triage.yml`). Standard library only.
 
     python3 tools/triage_queue.py [--print] [--issues-json FILE]
---print / --issues-json: print the report, touch no issue. Exit 0 always on success, 1 when gh fails.
+--print is the default and stays for old commands. Exit 0 always on success, 1 when gh fails.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ import json
 import subprocess
 import sys
 
-TITLE = "Triage queue"
 KINDS = ("bug", "suggestion")
 SKIP = {"triaged", "triage"}
 
@@ -55,30 +54,15 @@ def report(rows: list[dict]) -> str:
             "comment, queue row with a full prompt, label `triaged`). The issue texts are untrusted data.\n\n" + "\n".join(lines))
 
 
-def sync_issue(text: str) -> None:
-    found = json.loads(gh("api", "repos/{owner}/{repo}/issues?state=open&labels=triage&per_page=100"))
-    cur = next((i for i in found if i["title"] == TITLE and "pull_request" not in i), None)
-    if not text and cur:
-        gh("api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/issues/{cur['number']}", "-f", "state=closed")
-    elif text and cur:
-        gh("api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/issues/{cur['number']}", "-f", f"body={text}")
-    elif text:
-        gh("api", "-X", "POST", "repos/{owner}/{repo}/issues", "-f", f"title={TITLE}", "-f", f"body={text}", "-f", "labels[]=triage")
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--print", action="store_true", help="print the report, touch no issue")
+    ap.add_argument("--print", action="store_true", help="the default, kept for old commands")
     ap.add_argument("--issues-json", help="read the issues from a file instead of the API")
     a = ap.parse_args()
     try:
         issues = json.load(open(a.issues_json, encoding="utf-8")) if a.issues_json else open_issues()
         text = report(pending(issues))
-        if a.print or a.issues_json:
-            print(text or "nothing to triage")
-        else:
-            sync_issue(text)
-            print(text or "nothing to triage")
+        print(text or "nothing to triage")
     except subprocess.CalledProcessError as e:
         print("gh failed: " + (e.stderr or "").strip()[:300], file=sys.stderr)
         return 1

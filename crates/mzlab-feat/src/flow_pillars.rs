@@ -15,7 +15,7 @@ use crate::flow_kinetic_class_cells::{cell, columns, conditions, duplicate_names
 use crate::flow_pillars_judge::{self as judge, sign_of, Limits, AGAINST, NO_DATA, SUPPORTS};
 use crate::hypo::Rules;
 use crate::import::strip_mzml;
-use crate::interp_read::{read_meta, read_row};
+use crate::interp_read::Rows;
 use crate::store::{read_table, Slice};
 use crate::tp::NO_PARENT;
 
@@ -252,10 +252,10 @@ pub fn pillars_text(
         return Err(Error::new("error.tpNoBlock"));
     }
     let n = tp.len() as u64;
-    let (meta, ids) =
-        read_meta(&mut Slice(tp), n)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
+    let interp = Rows::open(&mut Slice(tp), n)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse(rules)?;
-    let parent_ion = meta
+    let parent_ion = interp
+        .meta()
         .get("parent")
         .and_then(|p| p.get("ion_formula"))
         .and_then(Value::str)
@@ -270,9 +270,10 @@ pub fn pillars_text(
     let pr = aligned.tp.parent_row as usize;
     let parent_cell = cell_of(pr);
     let cond_name = k.cond.as_ref().map(|c| c.name.as_str());
-    let mut rows = Vec::with_capacity(ids.len());
-    for id in ids {
-        let (Some(row), Some(t)) = (aligned.row_of_id(id), read_row(&mut Slice(tp), n, id)?) else {
+    let mut rows = Vec::with_capacity(interp.ids.len());
+    for &id in &interp.ids {
+        let (Some(row), Some(t)) = (aligned.row_of_id(id), interp.text(&mut Slice(tp), n, id)?)
+        else {
             continue;
         };
         let v = json::parse(t.as_bytes())?;

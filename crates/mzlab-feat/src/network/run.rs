@@ -86,15 +86,16 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
         Some(TpRoles::from_json(&p.text)?)
     };
     let tmax = strongest_times(&aligned, roles.as_ref());
-    let (meta, ids) =
-        store::read_meta(tp_file.0, tp_file.1)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
+    let interp = store::Rows::open(tp_file.0, tp_file.1)?
+        .ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse(rules)?;
     let by_id: HashMap<u32, usize> = (0..aligned.len()).map(|r| (aligned.id(r), r)).collect();
     let pr = aligned.tp.parent_row as usize;
     let mut parent = row_of(&aligned, &tmax, pr);
     parent.mz = aligned.tp.parent_ion_mz(&aligned);
     parent.tmax = Some(0.0);
-    parent.ion_formula = meta
+    parent.ion_formula = interp
+        .meta()
         .get("parent")
         .and_then(|p| p.get("ion_formula"))
         .and_then(Value::str)
@@ -102,8 +103,8 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
         .to_string();
     parent.neutral_formula = neutral_of(&parent.ion_formula);
     let mut rows = Vec::new();
-    for id in ids {
-        let (Some(&row), Some(text)) = (by_id.get(&id), store::read_row(tp_file.0, tp_file.1, id)?)
+    for &id in &interp.ids {
+        let (Some(&row), Some(text)) = (by_id.get(&id), interp.text(tp_file.0, tp_file.1, id)?)
         else {
             continue;
         };

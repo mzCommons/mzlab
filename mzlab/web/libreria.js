@@ -105,9 +105,11 @@ const LIB = (() => {
     const s = setup(cv), g = s.g, W = s.W, H = s.H, ml = 56, mr = 14, mb = 34;
     const { exp, shared, split } = libraryMirrorCaptions(g, cv, r, W - ml - mr);
     const mt = (q.loss ? 50 : 14) + (split ? 16 : 0), tu = mt + (q.loss ? 32 : 18), tb = H - mb - 26, mid = (tu + tb) / 2, half = (tb - tu) / 2;   // room above the tallest bar for the caption and the label row, below for the label row and the caption
-    const all = [...q.mz, ...r.mz], lo = Math.floor(minOf(all) / 10) * 10 - 5, hi = Math.ceil(maxOf(all, r.prec) / 10) * 10 + 5, X = (/** @type {number} */ m) => ml + (m - lo) / (hi - lo) * (W - ml - mr);
+    const all = [...q.mz, ...r.mz], f0 = Math.floor(minOf(all) / 10) * 10 - 5, f1 = Math.ceil(maxOf(all, r.prec) / 10) * 10 + 5, zm = /** @type {Bag} */ (cv)._zoomMz;   // zoom of libreria-zoom.js, or the whole spectrum
+    const lo = zm ? zm[0] : f0, hi = zm ? zm[1] : f1, X = (/** @type {number} */ m) => ml + (m - lo) / (hi - lo) * (W - ml - mr);
     const acc = css("--accent"), ink = css("--ink"), mut = css("--muted"), line = css("--line"), shc = css("--ok");
     g.clearRect(0, 0, W, H); g.fillStyle = css("--panel"); g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); g.rect(ml, 0, W - ml - mr, H); g.clip();   // zoomed in, what falls outside the axis is not drawn over the margins
     const wd = window.mirrorWeight(r), common = { q: new Set(r.pairs.map((/** @type {Bag} */ p) => p[0])), l: new Set(r.pairs.map((/** @type {Bag} */ p) => p[1])) };
     // lines between the paired peaks (type 0 = same m/z, 1 = shifted by the precursor difference) and between peaks that share a neutral loss without sharing the m/z; what is drawn is recorded in cv.dataset
     const nlp = [], nlq = new Set(), nll = new Set(), /** @type {any[][]} */ lines = [], tolNl = q.frag || 0.01, qy = (/** @type {number} */ i) => mid - q.it[i] * half, ly = (/** @type {number} */ j) => mid + r.it[j] * half, warn = css("--warn");
@@ -123,7 +125,7 @@ const LIB = (() => {
     nlp.forEach(pr => { g.beginPath(); g.setLineDash([1, 3]); g.strokeStyle = warn; g.lineWidth = 1.5; g.moveTo(X(q.mz[pr[0]]), qy(pr[0])); g.lineTo(X(r.mz[pr[1]]), ly(pr[1])); g.stroke(); });
     g.restore(); cv.dataset.lines = JSON.stringify(lines); cv.dataset.nl = JSON.stringify(nlp);
     g.lineWidth = 1.5; g.font = fpx(12);
-    const [lblq, lbll] = window.mirrorLabels(g, { X, mid, half, mt, ml, mr, mb, W, H }, q, r, common);   // which m/z labels fit (libreria-ms1.js)
+    const [lblq, lbll] = window.mirrorLabels(g, { X, mid, half, mt, ml, mr, mb, W, H, zoom: !!zm }, q, r, common);   // which m/z labels fit (libreria-ms1.js)
     // analogues: peaks matched after the shift
     const shq = new Set((r.pairs || []).filter((/** @type {Bag} */ p) => p[2]).map((/** @type {Bag} */ p) => p[0])), shl = new Set((r.pairs || []).filter((/** @type {Bag} */ p) => p[2]).map((/** @type {Bag} */ p) => p[1]));
     const bars = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => mz.forEach((/** @type {number} */ m, /** @type {number} */ i) => {
@@ -131,16 +133,16 @@ const LIB = (() => {
       g.beginPath(); g.moveTo(X(m), mid); g.lineTo(X(m), mid - dir * hh); g.stroke();
       if ((dir > 0 ? lblq : lbll).has(i)) { g.fillStyle = sh ? shc : nl ? warn : set.has(i) ? acc : mut; g.textAlign = "center"; g.fillText(m.toFixed(r.prec > 0 && q.hr ? 4 : 2), X(m), dir > 0 ? mid - hh - 4 : mid + hh + 13); }
     });
-    bars(q.mz, q.it, common.q, 1); bars(r.mz, r.it, common.l, -1);
+    bars(q.mz, q.it, common.q, 1); bars(r.mz, r.it, common.l, -1); g.restore();
     g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(ml, mid); g.lineTo(W - mr, mid); g.stroke();
     g.fillStyle = mut; g.textAlign = "center"; g.beginPath(); g.strokeStyle = mut; g.moveTo(ml, H - mb + 6); g.lineTo(W - mr, H - mb + 6); g.stroke();
-    const step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (hi - lo) / v <= 9) || 500;
-    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.beginPath(); g.moveTo(X(v), H - mb + 6); g.lineTo(X(v), H - mb + 10); g.stroke(); g.fillText(String(v), X(v), H - mb + 22); }
+    const step = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (hi - lo) / v <= 9) || 500, dg = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3;   // zoomed in: ticks and their digits follow the range
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.beginPath(); g.moveTo(X(v), H - mb + 6); g.lineTo(X(v), H - mb + 10); g.stroke(); g.fillText(v.toFixed(dg), X(v), H - mb + 22); }
     g.fillStyle = ink; g.textAlign = "left"; g.fillText(exp, ml + 4, mid - half - 20); g.fillText(r.name || I18N.t("lib.plot.lib"), ml + 4, mid + half + 27);
     g.save(); g.fillStyle = mut; g.textAlign = "center"; g.translate(14, mid); g.rotate(-Math.PI / 2); g.fillText(I18N.t("lib.plot.rel"), 0, 0); g.restore();
     g.fillStyle = acc; g.textAlign = "right"; g.fillText(shared, W - mr - 4, split ? 12 : mid - half - 20, Math.max(1, W - mr - 8));
     // geometry and peaks of the last drawing: the hover of libreria-finestra.js finds the peak under the pointer
-    /** @type {Bag} */ (cv)._mg = { X, mid, half, q, r, lblq, lbll, shq, shl, nlq, nll, lo, hi, W, H };
+    /** @type {Bag} */ (cv)._mg = { X, mid, half, q, r, lblq, lbll, shq, shl, nlq, nll, lo, hi, W, H, ml, mr, full: [f0, f1] };
   }
   // confidence levels: livelli.js (rules and thresholds in the data file livelli-1.js, the user's thresholds in qqq.lib.thresholds). The candidates carry ik, ent, cos, shared, dprec (ppm), nlib
   const assess = (/** @type {Bag[]} */ cands, /** @type {Bag} */ o = {}) => LIVELLI.assess({ cands, analogs: o.analogs, nScans: o.nScans, std: o.std || null, formulaUnique: !!o.formulaUnique });

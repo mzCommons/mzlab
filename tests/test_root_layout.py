@@ -45,7 +45,6 @@ ROOT_DIRS = {
     "fuzz": "fuzz targets (cargo-fuzz looks here)",
     "mzlab": "web interface and Python reference modules",
     "normative": "normative lists; moves with #6086",
-    "proxy": "report proxy worker; moves with #6086",
     "tests": "pytest tests",
     "tests_e2e": "browser tests; moves to tests/e2e with #6085",
     "tools": "scripts",

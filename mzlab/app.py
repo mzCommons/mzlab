@@ -14,7 +14,7 @@ import numpy as np
 
 from .explore import Session, sniff
 from .i18n import UserError, message
-from .peaks import decimals, hr_peaks, hr_zeros, levels, means, merge_unit, pad_zeros, profile_peaks
+from .peaks import Own, decimals, hr_peaks, hr_zeros, levels, means, merge_unit, pad_zeros, profile_peaks
 from .reader.methodinfo import check_against, method_kind, read_methods
 from .reader.profile import is_ei
 from .project import guess_conc, guess_sample
@@ -464,12 +464,12 @@ class App:
         return {"mode": item.spectrum_mode(level), "mz": np.asarray(mz, float), "y": np.asarray(y, float)}
 
     @staticmethod
-    def _profile_parts(mz, y, step: float, prof: dict, scans: int) -> tuple:
+    def _profile_parts(mz, y, step: float, prof: dict, scans: int, own=None) -> tuple:
         """The peaks and the line of a profile spectrum summed from `scans` scans, by its resolution (`prof`: `Item.profile`)."""
         if not prof["hr"]:
             return *profile_peaks(mz, y), *pad_zeros(mz, y, step)
         ppm = prof["tol"] if scans > 1 else 0.0
-        return *hr_peaks(mz, y, step, ppm, max(scans, 1)), *hr_zeros(mz, y, step, ppm)
+        return *hr_peaks(mz, y, step, ppm, max(scans, 1), own=own), *hr_zeros(mz, y, step, ppm, own)
 
     @staticmethod
     def _spec_json(item, level: int, mz, y, merge: bool | None, hr: bool = True, digits=levels, scans: int = 1) -> dict:
@@ -480,7 +480,7 @@ class App:
         hr = item.hr_on(level, hr)                                  # high-resolution centroids are never merged by nominal mass
         r3 = lambda a: [round(float(v), d) for v in a]
         if item.spectrum_mode(level) == "profile":
-            pm, py, lm, ly = App._profile_parts(mz, y, item._step(level), prof, scans)
+            pm, py, lm, ly = App._profile_parts(mz, y, item._step(level), prof, scans, getattr(item, "own", None) if scans > 1 else None)
             return {"mode": "profile", "mz": r3(pm), "y": digits(py), "pmz": r3(lm), "py": digits(ly)}
         if merge is not False and not hr:          # None = AUTO (omitted): unit-resolution centroids are merged
             mz, y = merge_unit(mz, y)
@@ -603,6 +603,7 @@ class App:
         """The peaks and the line of profile scans: the points of all of them on one grid (mean per scan), as `spectrum` gives a window."""
         parts = [item.run.read(i) for i in sids]
         mz, y = (np.concatenate([p[a] for p in parts]) for a in (0, 1))
+        item.own = Own(mz, np.repeat(np.arange(len(parts)), [len(p[0]) for p in parts]))
         _, inv = np.unique(np.rint(mz / item._step(level)).astype(np.int64), return_inverse=True)
         sy, n = np.bincount(inv, weights=y), np.bincount(inv)
         mz = np.where(sy > 0, np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny), np.bincount(inv, weights=mz) / np.maximum(n, 1))

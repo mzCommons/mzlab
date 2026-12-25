@@ -567,6 +567,7 @@ jobs:
           }
           one mzlab-desktop-Windows '*.exe' "${p}Windows.exe"
           one mzlab-desktop-Windows-arm64 '*.exe' "${p}Windows-ARM64.exe"
+          one mzlab-offline-Windows '*.exe' "${p}Windows-offline.exe"
           one mzlab-desktop-macOS '*.dmg' "${p}Mac.dmg"
           one mzlab-desktop-Linux '*.AppImage' "${p}Linux.AppImage"
           one mzlab-desktop-Linux '*.deb' "${p}Linux.deb"

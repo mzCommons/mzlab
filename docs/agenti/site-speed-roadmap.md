@@ -5,6 +5,7 @@ Site only (the desktop app serves `mzlab://` locally: no network, no service wor
 ## How it is measured
 - `python3 tests_e2e/misura_h2.py A=DIR_A,B=DIR_B --rtt 0,40 --runs 5`: built sites side by side, each behind its own local HTTP/2 mirror (`tests_e2e/h2_mirror.mjs`: gzip, ETag, `max-age=600` like GitHub Pages; `--rtt` waits before every answer, `--kbps` is one shared link). HTTP/2 because the HTTP/1.1 mirror of `misura_ricarica.py` queues the ~250 files of a first visit on 6 connections (it shows the same first visit at 2.0 s instead of 0.9 s).
 - `cold` = first visit, timed on the page after the isolation reload; `warm` = reload once the service worker has filled its cache. `ready` = `qqReady` (engine started), ms from the navigation start, median [min-max] of 5 interleaved runs, a new Chromium per run, 4 vCPU cloud machine. Measures, never asserts.
+- The `cold` figures below were taken with a certificate Chromium did not trust, so nothing was kept in its HTTP cache and the page after the isolation reload downloaded the engine and the scripts again: they are too high (corrected in `misura_h2.py`, SITE-PACK-PREFIX; first visit at RTT 40 ms and 20 Mbit/s now 1.3 s).
 - Site under test: `tools/prepara_sito.py`, served scripts shrunk (`tools/js_min.py`), engine through `tools/wasm_opt.sh ... @motore` as in `pages.yml`.
 
 ## Where the opening stands

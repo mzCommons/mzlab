@@ -6,6 +6,7 @@ use super::bad;
 use super::dad::{decode_old_tof_block, decode_tof_block, tof_bin_step, TofSampleData};
 use super::modes::is_tof;
 use super::scan::{Block, Points};
+use super::tof_tokens::count_tof_block;
 use super::{Experiment, Record};
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -92,6 +93,12 @@ pub(super) fn read_block(
     };
     let mut bytes = vec![0u8; len];
     scan.read_at(r.at, &mut bytes)?;
+    if !keep {
+        return Ok(match count_tof_block(&bytes, t.old) {
+            Ok(n) => Block::Counted { n, version: 2 },
+            Err(_) => Block::Damaged,
+        });
+    }
     let decode = if t.old {
         decode_old_tof_block
     } else {
@@ -100,12 +107,6 @@ pub(super) fn read_block(
     let Ok(points) = decode(&bytes, t.step) else {
         return Ok(Block::Damaged);
     };
-    if !keep {
-        return Ok(Block::Counted {
-            n: points.len(),
-            version: 2,
-        });
-    }
     Ok(Block::Scan(Points {
         mz: points.iter().map(|&(tick, _)| t.mz(tick)).collect(),
         intensity: points.iter().map(|&(_, n)| f64::from(n)).collect(),

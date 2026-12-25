@@ -189,3 +189,6 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 | Waters `.raw`, 0.2 GB | 3.2 → 1.8 s | 6.7 → 5.2 s |
 
 What is left is the SHA-256 of the source, the name of the entry: one stream, it cannot be split.
+
+## Rows of the interpretation read from one opening (TP-ROWS-ONE-OPEN)
+The steps that read `interp/1` row by row opened the `.mzfeat` twice per row, and its meta grows with the rows. Series of 10 HR DDA files, a few thousand interpreted rows, `cli` profile, 4 vCPU, the other steps already made, before = `main` 91fc8c05: `tp.network` 43 → 0.1 s, `tp.position` 42 → 0.1 s, `tp.filter` 37 → 0.2 s, the whole `flow run` 48 → 4 s. Same bytes.

@@ -75,6 +75,8 @@
   "lw.hover.lib": "Label on hovering a library peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",
   "lw.hover.pair": "Continuation of the peak label: the peak paired on the other side; {mz} = its m/z, {d} = signed difference, with the formula of the loss or gain when known (e.g. −14.0158 = −CH₂ from the table of usual losses; «≈» when the formula is only the simplest one within 3 mDa).",
   "lw.vd.other": "Note in the headline when the selected candidate row is not the best match: the confidence level shown belongs to the best match; {name} = its name.",
+  "lw.tag.loss": "Second line of the label beside the pinned peak, when no formula fits the difference; {d} = precursor minus fragment, in Da.",
+  "lw.tag.lossf": "Second line of the label beside the pinned peak; {d} = precursor minus fragment in Da, {f} = the simplest formula within 3 mDa.",
   "lw.strip.pf": "Readout under the mirror: precursor m/z minus the fragment m/z, a plain difference and not an assigned loss; {d} = the value in Da.",
   "lw.strip.cands": "Readout under the mirror, shown after the precursor-minus-fragment difference: candidate formulas of that difference from the engine, each with its error in mDa; {list} = formulas with errors, separated by dots.",
   "lw.strip.nocands": "Readout under the mirror: the engine found no formula within 3 mDa for the precursor-minus-fragment difference.",

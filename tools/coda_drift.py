@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compare recent PRs with GitHub queue issues. Only the Queue drift report issue is maintained.
+"""Compare recent PRs with GitHub queue issues. It only prints the report (also in the summary of the workflow coda-drift): no issue is written.
 
-Use --print for a read-only check, or --prs-json FILE --issues-json FILE for offline snapshots.
+Use --prs-json FILE --issues-json FILE for offline snapshots. --print is the default and stays for old commands.
 """
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ TASK = queue_issues.ID_RE.pattern
 TOKEN = re.compile(r"(?<![\w-])" + TASK + r"(?![\w-])")
 IDS = re.compile(r"^[ \t]*(?:[-*][ \t]+)?Queue IDs:[ \t]*(.*)$", re.I | re.M)
 REF = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(Refs?|Closes?|Fix(?:es)?|Resolves?)\s+#(\d+)\b", re.I | re.M)
-TITLE = "Queue drift"
 LITERAL = re.compile(r"<!--.*?-->|^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.S | re.M)      # HTML comments and fenced blocks: examples, not references
 
 
@@ -127,21 +126,10 @@ def recent_prs(days: int) -> list[dict]:
     return list(prs.values())
 
 
-def sync_issue(report, issues):
-    cur = next((i for i in issues if i["title"] == TITLE and i["state"].upper() == "OPEN"), None)
-    if cur:
-        if report == cur.get("body"):
-            return
-        field = f"body={report}" if report else "state=closed"
-        gh("-X", "PATCH", f"repos/{{owner}}/{{repo}}/issues/{cur['number']}", "-f", field)
-    elif report:
-        gh("-X", "POST", "repos/{owner}/{repo}/issues", "-f", f"title={TITLE}", "-f", f"body={report}")
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--days", type=int, default=3)
-    ap.add_argument("--print", action="store_true", help="print the findings, touch no issue")
+    ap.add_argument("--print", action="store_true", help="the default, kept for old commands")
     ap.add_argument("--prs-json", type=Path)
     ap.add_argument("--issues-json", type=Path)
     a = ap.parse_args()
@@ -150,10 +138,7 @@ def main():
     found = findings(prs, queue_issues.backlog(issues))
     report = ("Verify these changes in GitHub Issues against main. Check off individual tasks only after review.\n\n"
               + "\n".join(f"- {f}" for f in found)) if found else ""
-    if a.print or a.prs_json or a.issues_json:
-        print(report or "queue in step")
-    else:
-        sync_issue(report, issues)
+    print(report or "queue in step")
 
 
 if __name__ == "__main__":

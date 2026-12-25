@@ -6,6 +6,7 @@
 //! scan the index does not know); a request the file cannot satisfy (a scan outside it, too many scans) is an error with the key of `App`.
 
 use crate::error::{Error, Result};
+use crate::hrstep::Own;
 use crate::idxread::ReadAt;
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
@@ -139,7 +140,7 @@ impl<R: ReadAt> Routes<R> {
         // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
         let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
         let level = s.level;
-        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, (1, 1.0), &hr)) } else { None };
+        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, (1, 1.0), &hr, None)) } else { None };
         let scans = &self.idx.scans;
         let s = &scans[sid];
         let mut o = Out::default();
@@ -215,14 +216,14 @@ impl<R: ReadAt> Routes<R> {
         let div = if self.msn.opts.sum { 1.0 } else { n };
         // a level of profile scans: the points of all the scans on one grid, then the peaks, as `/api/spectrum` averages a window
         let grid = self.profile_level(level)?.map(|(_, step)| step);
-        let mut points: Vec<(f64, f64)> = Vec::new();
+        let mut points: Vec<(f64, f64, usize)> = Vec::new();
         // sums in the order of the concatenated arrays (np.bincount), the cells ordered (np.unique)
         let mut cells = Cells::default();
         let mut seen: Vec<Vec<i64>> = Vec::new();
-        for &sid in &sids {
+        for (row, &sid) in sids.iter().enumerate() {
             let (mz, y) = mzml.spettro(&self.idx.scans[sid as usize])?;
             if grid.is_some() {
-                points.extend(mz.into_iter().zip(y));
+                points.extend(mz.into_iter().zip(y).map(|(m, v)| (m, v, row)));
                 continue;
             }
             for (m, v) in mz.iter().zip(&y) {
@@ -241,8 +242,9 @@ impl<R: ReadAt> Routes<R> {
         o.raw("],\"level\":").int(level as i64).raw(",\"n\":").int(sids.len() as i64).raw(",\"rt\":").num(round(rt, 4));
         if let Some(step) = grid {
             crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
-            let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().unzip();
-            o.raw(",").raw(&peaks_and_line(&mz, &y, step, (sids.len(), div), &hr)).raw("}");
+            let own = Own::of(sids.len(), points.iter().map(|p| (p.2, p.0)));
+            let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().map(|p| (p.0, p.1)).unzip();
+            o.raw(",").raw(&peaks_and_line(&mz, &y, step, (sids.len(), div), &hr, Some(&own))).raw("}");
             return Ok(Some(o.0));
         }
         let mut keys = if hr.on && sids.len() > 1 { cells.keys.clone() } else { Vec::new() };

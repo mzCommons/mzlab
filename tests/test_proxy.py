@@ -1,4 +1,4 @@
-"""The anonymous public proxy of the assistant (proxy/, docs/agenti/assistant-proxy.md): builds the `llm` .wasm once and runs `node --test proxy/test/`
+"""The anonymous public proxy of the assistant (mzlab/proxy/, docs/agenti/assistant-proxy.md): builds the `llm` .wasm once and runs `node --test mzlab/proxy/test/`
 (gates, closed body, ledger caps, settlement, rollover, no key in any output, no logging, CPU per request). Skipped without node, cargo, the wasm32 target
 or wasm-bindgen outside CI; in CI a missing tool or a failed build fails."""
 import os
@@ -26,7 +26,7 @@ def wasm_dir(tmp_path_factory):
 
 def test_proxy_node_suite(wasm_dir):
     env = {**os.environ, "MZLAB_LLM_WASM_DIR": str(wasm_dir)}
-    p = subprocess.run(["node", "--test", "--test-reporter=tap", "proxy/test/"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    p = subprocess.run(["node", "--test", "--test-reporter=tap", "mzlab/proxy/test/"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
     out = p.stdout + p.stderr
     assert p.returncode == 0, out[-4000:]
     assert "# fail 0" in out and "# skipped 0" in out, out[-4000:]
@@ -36,6 +36,6 @@ def test_proxy_node_suite(wasm_dir):
 
 
 def test_no_key_shaped_literal_in_the_proxy():
-    for f in (ROOT / "proxy").rglob("*"):
-        if f.is_file() and not {"wasm", "node_modules", ".wrangler"} & set(f.relative_to(ROOT / "proxy").parts):
+    for f in (ROOT / "mzlab/proxy").rglob("*"):
+        if f.is_file() and not {"wasm", "node_modules", ".wrangler"} & set(f.relative_to(ROOT / "mzlab/proxy").parts):
             assert "sk-ant" not in f.read_text(encoding="utf-8", errors="replace"), f

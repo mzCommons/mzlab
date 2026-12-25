@@ -7,7 +7,7 @@ cold = first visit, timed on the page after the isolation reload; warm = reload 
 Every variant gets its own mirror and a new Chromium per run, rounds interleaved; --rtt waits before every answer, --kbps is one shared link (0 = none).
 Needs node and openssl (a self-signed certificate for localhost is made in a temporary folder). Times are ms from the navigation start, median [min-max].
 """
-import argparse, statistics, subprocess, sys, tempfile
+import argparse, base64, hashlib, statistics, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,11 +23,19 @@ PROBE = r"""(() => { const m = window.__m = { err: 0 }; const now = () => Math.r
 COUNT = "(() => { const r = performance.getEntriesByType('resource').filter(e => e.startTime <= __m.ready); return [r.length, Math.round(r.reduce((a, e) => a + e.encodedBodySize, 0) / 1024)]; })()"
 
 
-def one(p, url, scen, cpu):
+def pin(cert):
+    """The browser option that trusts this certificate alone. With --ignore-certificate-errors Chromium keeps nothing in its HTTP cache, so the page after
+    the isolation reload downloaded the engine and the scripts a second time, which no visitor does."""
+    pub = subprocess.run(["openssl", "x509", "-in", cert, "-pubkey", "-noout"], check=True, capture_output=True).stdout
+    der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "der"], input=pub, check=True, capture_output=True).stdout
+    return "--ignore-certificate-errors-spki-list=" + base64.b64encode(hashlib.sha256(der).digest()).decode("ascii")
+
+
+def one(p, url, scen, cpu, trust):
     exe = "/opt/pw-browsers/chromium"
-    b = p.chromium.launch(args=["--ignore-certificate-errors"], **({"executable_path": exe} if Path(exe).is_file() else {}))
+    b = p.chromium.launch(args=[trust], **({"executable_path": exe} if Path(exe).is_file() else {}))
     try:
-        c = b.new_context(viewport={"width": 1400, "height": 900}, ignore_https_errors=True)
+        c = b.new_context(viewport={"width": 1400, "height": 900})
         c.add_init_script(PROBE)
         pg = c.new_page()
         thrown = []
@@ -80,7 +88,7 @@ def main():
                     for scen in a.scenarios.split(","):
                         for i, (name, _) in enumerate(variants):
                             try:
-                                rows.setdefault((scen, rtt, name), []).append(one(p, f"https://localhost:{a.port + i}/mzlab/", scen, a.cpu))
+                                rows.setdefault((scen, rtt, name), []).append(one(p, f"https://localhost:{a.port + i}/mzlab/", scen, a.cpu, pin(cert)))
                             except Exception as e:
                                 print(f"{name} {scen} rtt {rtt}: {str(e)[:200]}", flush=True)
             finally:
