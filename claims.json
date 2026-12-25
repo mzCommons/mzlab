@@ -1,4 +1,20 @@
 {
+  "FLOW-SET-IDENTITY": {
+    "branch": "claude/flow-set-identity",
+    "created": 1798229789,
+    "expires": 1798240589,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/archive_gather.rs",
+      "crates/mzlab-cli/src/flow_inputs.rs",
+      "crates/mzlab-cli/src/flow_inputs_tests.rs",
+      "crates/mzlab-cli/src/flow_live.rs",
+      "crates/mzlab-cli/src/flow_set.rs",
+      "crates/mzlab-cli/src/raw_xic_direct.rs"
+    ],
+    "seen": 1798229789
+  },
   "FLOW-SIZE-ONCE": {
     "branch": "claude/container-size-once",
     "checkout": "941a0406585f456cb5fa1948b6fab83d",
