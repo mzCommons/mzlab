@@ -153,5 +153,17 @@
       "docs/schemi/tptab-1.json"
     ],
     "seen": 1798163393
+  },
+  "WINGET-FIRST-PR": {
+    "branch": "claude/project-thread-o4ktfx",
+    "created": 1798163430,
+    "expires": 1798177830,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      "docs/agenti/packaging.md"
+    ],
+    "seen": 1798163430
   }
 }
