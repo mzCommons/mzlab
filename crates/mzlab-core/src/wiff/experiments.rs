@@ -33,11 +33,9 @@ fn half_width(e: &Experiment) -> Option<f64> {
 }
 
 pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
+    let base = format!("MethodSubtree/Method{sample}/");
     let mut out = Vec::new();
-    while let Some(d) = ole.read(&format!(
-        "MethodSubtree/Method{sample}/DeviceMethod0/Period0/Experiment{}/ExperimentHeader",
-        out.len()
-    )) {
+    while let Some(d) = methodinfo::header(ole, &base, out.len()) {
         let code = d
             .get(HEADER_CODE..HEADER_CODE + 4)
             .and_then(|b| <[u8; 4]>::try_from(b).ok())

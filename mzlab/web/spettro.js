@@ -259,11 +259,17 @@ async function specOfFile(p, q, several, bg) {
 }
 
 // ---------------------------------------------------------------- one line under the spectrum: which scan it is
+/** The number of the instrument (`no`, the one the MS2 beside it calls its parent) and the place `i` among the `n` scans drawn; the place alone when the two are the same.
+ * @param {number | undefined} no @param {number} i @param {number} [n] */
+function scanPlace(no, i, n) {
+  const at = { i: i + 1, of: n ? "/" + n : "" };
+  return no != null && no !== i + 1 ? I18N.t("spec.scanLine.no", { no, ...at }) : I18N.t("spec.scanLine.one", at);
+}
 function scanLine(p, data, d0) {
   // only what the title does not say: which scan(s), and for MSn the collision energy (the title already names the precursor)
   if (d0.scans === 0) d0 = (data.find(x => x.d.scans) || data[0]).d;          // overlaid files: the first one can have no scan at this time
   const f = data[0].f, parts = [], i = p.si != null ? p.si : d0.i0, n = d0.n;
-  parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
+  parts.push(d0.scans === 1 && i != null ? scanPlace(d0.no, i, n) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce: +(+ce).toFixed(2) })); }
   const w = p._win; if (w) parts.push(I18N.t(window.TITOLI?.fixedScan(f) === "PREC" ? "spec.scanLine.prod" : "spec.scanLine.win", { lo: w.lo, hi: w.hi }));
   return parts.join(" · ") + lossNote(p);          // the measure of the ruler, after the scan (spettro-perdita.js)
