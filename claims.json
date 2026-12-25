@@ -134,6 +134,7 @@
   },
   "RAW-ROW-EXTRA": {
     "branch": "claude/raw-row-extra",
+    "checkout": "58de0f5567484ab5a469d75785a73199",
     "created": 1798165926,
     "expires": 1798180326,
     "lease": 14400,
