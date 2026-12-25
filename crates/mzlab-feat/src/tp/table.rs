@@ -159,6 +159,7 @@ pub fn table_json_with(
             treated: &treated,
             tr_files: &tr_files,
             t0: &t0,
+            all_t0: &t0,
             blank: &blank,
             own: &tr_files,
             changes,
@@ -178,7 +179,12 @@ pub fn table_json_with(
     if let Some((cs, infos)) = cond.filter(|_| !conds.is_empty()) {
         let g = super::groups_json(t, cs, list, infos)?;
         o.raw(",\"groups\":").raw(g.as_deref().unwrap_or("null"));
-        time_series_json(&mut o, &conds, &treated);
+        let files = |f: fn(&CondCx) -> &[usize], list: &[usize]| -> Vec<&str> {
+            let of = |k| conds.iter().find(|c| f(c).contains(k));
+            list.iter().map(|k| of(k).map_or("", |c| &c.id)).collect()
+        };
+        names_json(&mut o, "time_series", &files(|c| &c.own, &tr_files));
+        names_json(&mut o, "t0_series", &files(|c| &c.t0, &t0));
         network_json(&mut o, &conds);
     }
     o.raw("}");
@@ -221,17 +227,17 @@ fn strongest<'a>(t: &Aligned, row: usize, conds: &'a [CondCx]) -> Option<&'a Con
     top.map(|x| x.0)
 }
 
-/// `"time_series"`: the condition of each entry of `times` (empty for a treated file in none).
-fn time_series_json(o: &mut Out, conds: &[CondCx], treated: &[(f64, usize)]) {
-    for (i, &(_, k)) in treated.iter().enumerate() {
-        let id = conds
-            .iter()
-            .find(|c| c.own.contains(&k))
-            .map_or("", |c| &c.id);
-        o.raw(if i > 0 { "," } else { ",\"time_series\":[" })
-            .str(id);
+/// `"time_series"` and `"t0_series"`: the condition of each treated file and of each t0 (empty for a file in none); no key without files.
+fn names_json(o: &mut Out, key: &str, names: &[&str]) {
+    for (i, id) in names.iter().enumerate() {
+        if i == 0 {
+            o.raw(",\"").raw(key).raw("\":[");
+        } else {
+            o.raw(",");
+        }
+        o.str(id);
     }
-    o.raw(if treated.is_empty() { "" } else { "]" });
+    o.raw(if names.is_empty() { "" } else { "]" });
 }
 
 /// `"network"`: the number of treated times of each condition and whether the network read its correlations (it needs at least `NetParams::points`).
@@ -258,6 +264,8 @@ struct Cx<'a> {
     treated: &'a [(f64, usize)],
     tr_files: &'a [usize],
     t0: &'a [usize],
+    /// The t0 of every condition, the columns of `t0_areas`.
+    all_t0: &'a [usize],
     blank: &'a [usize],
     /// The treated files the row is read in: all of them, or those of its condition (the others are only in `series`).
     own: &'a [usize],
@@ -274,16 +282,18 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         treated,
         tr_files,
         t0,
+        all_t0,
         blank,
         own,
         changes,
         courses,
         fgroup,
     } = *cx;
-    let series: Vec<f64> = tr_files
-        .iter()
-        .map(|&k| rounded_one(measured(t, r, k)))
-        .collect();
+    let areas = |files: &[usize]| -> Vec<f64> {
+        let area = |&k: &usize| rounded_one(measured(t, r, k));
+        files.iter().map(area).collect()
+    };
+    let series = areas(tr_files);
     let (mut max_a, mut tmax) = (0.0, None);
     for (i, &a) in series.iter().enumerate() {
         if a > max_a && own.contains(&treated[i].1) {
@@ -332,6 +342,9 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         o.raw(c);
     }
     o.raw(",\"series\":").floats(&series);
+    if !all_t0.is_empty() {
+        o.raw(",\"t0_areas\":").floats(&areas(all_t0));
+    }
     if has_block {
         o.raw(",\"formula_group\":").int(i64::from(fgroup));
         o.raw(",\"fit_candidates\":");

@@ -175,6 +175,13 @@
       },
       "description": "areas along `times`, one per treated file of any series; 0 = no peak in the file"
      },
+     "t0_areas": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "areas in the files at time 0, in the order of the table; 0 = no peak in the file; absent without such files"
+     },
      "fit_candidates": {
       "type": "array",
       "items": {
@@ -231,6 +238,13 @@
     "type": "string"
    },
    "description": "the series of each entry of `times` (empty = none), with two or more series"
+  },
+  "t0_series": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "the series of each entry of `t0_areas` (empty = none), with two or more series"
   },
   "groups": {
    "description": "groups/1, with two or more series",

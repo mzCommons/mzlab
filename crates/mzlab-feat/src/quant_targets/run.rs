@@ -37,6 +37,8 @@ pub(crate) struct Row {
     pub offset: f64,
     /// Minutes the target's window was moved in this file (`rt_ref` on; 0 otherwise).
     pub rt_shift: f64,
+    /// The first and the last scan the row could read, in min (`None`: no scan at the level).
+    pub span: Option<(f64, f64)>,
     /// The ion scale of the row (`ions` on): the factor of its file and polarity and the peak in ions.
     pub ions: Option<RowIons>,
 }
@@ -98,6 +100,8 @@ pub(super) fn peak_in(
     tallest(rt, y, a, b, p.smooth_half, p.valley_pct)
 }
 
+const NO_SCANS: &str = "warn.quant.targets.noScans";
+
 /// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
 /// and the last scan. A run cut or stopped before the target did not measure it.
 fn measured(rt: &[f64], (a, b): (f64, f64)) -> bool {
@@ -149,6 +153,7 @@ fn row_of(
             half: 0,
             offset,
             rt_shift,
+            span: None,
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
         };
     };
@@ -170,7 +175,22 @@ fn row_of(
         half,
         offset,
         rt_shift,
+        span: rt.first().copied().zip(rt.last().copied()),
         ions,
+    }
+}
+
+/// A window that holds the longest run of the series has no time of its own (a suspect searched at any RT), so its centre says nothing: the target
+/// is absent, unless the run of the file stopped before half of the longest one.
+fn whole_run(rows: &mut [Row], targets: &[Target], longest: f64) {
+    for r in rows.iter_mut().filter(|r| r.flags == ["no_scans"]) {
+        let (Some((first, last)), t) = (r.span, &targets[r.target]) else {
+            continue;
+        };
+        let holds = t.rt_min + r.rt_shift <= first && t.rt_max + r.rt_shift >= longest;
+        if holds && last >= longest / 2.0 {
+            r.flags = vec!["no_peak"];
+        }
     }
 }
 
@@ -398,7 +418,7 @@ impl Job {
             _ => {}
         }
         if rows.iter().any(|x| x.flags.contains(&"no_scans")) {
-            warnings.push("warn.quant.targets.noScans");
+            warnings.push(NO_SCANS);
         }
         if scales.iter().any(|(_, s)| s.factor.is_none()) {
             warnings.push("warn.quant.targets.noIonScale");
@@ -427,8 +447,12 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
+        let ends = (passes.iter().flat_map(|f| &f.rows)).filter_map(|r| Some(r.span?.1));
+        let longest = ends.fold(0.0, f64::max);
         for mut f in passes {
-            for w in &f.warnings {
+            whole_run(&mut f.rows, &self.targets, longest);
+            let unread = f.rows.iter().any(|r| r.flags.contains(&"no_scans"));
+            for w in f.warnings.iter().filter(|w| unread || **w != NO_SCANS) {
                 warn(w, &mut warnings);
             }
             rows.append(&mut f.rows);
