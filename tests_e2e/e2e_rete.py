@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder  # noqa: E402
+from lib import open_mzfinder, one_load  # noqa: E402
 from lib import axe_path  # noqa: E402
 
 steps = []
@@ -44,7 +44,7 @@ try:
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" and re.search(r"rete|TPRETE", m.text + str(m.location)) else None)
-        pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
+        one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); open_mzfinder(pg)
         pg.evaluate("() => { const l = document.getElementById('loading'); if (l && /engine/i.test(l.innerText)) l.remove(); }")     # the view needs no engine
         pg.wait_for_function("typeof window.TDATI === 'object'", timeout=120000)
         pg.evaluate("() => window.TPLAZY.load('rete-vista.js')")
