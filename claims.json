@@ -111,17 +111,5 @@
       "crates/mzlab-core/tests/raw_equivalence.rs"
     ],
     "seen": 1798192146
-  },
-  "XSD-FETCH-SHARED": {
-    "branch": "claude/xsd-fetch-shared",
-    "checkout": "0ce03e6b6f414d668243ca91f3aaa810",
-    "created": 1798192398,
-    "expires": 1798203198,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs"
-    ],
-    "seen": 1798192398
   }
 }
