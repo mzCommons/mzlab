@@ -1,1 +1,15 @@
-{}
+{
+  "WIFF-TARGETED-REPEATS": {
+    "branch": "claude/wiff-targeted-repeats",
+    "created": 1798228354,
+    "expires": 1798242754,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "docs/agenti/wiff-tof-check.md"
+    ],
+    "seen": 1798228354
+  }
+}
