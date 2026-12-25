@@ -460,6 +460,7 @@
   },
   "UNDO-NO-FILE": {
     "branch": "claude/undo-no-file",
+    "checkout": "c8fd382ec6b742cfa5859cae39cc1a48",
     "created": 1798242685,
     "expires": 1798249885,
     "lease": 7200,
