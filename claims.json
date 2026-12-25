@@ -49,6 +49,7 @@
   },
   "FLOW-MRM-SMALL": {
     "branch": "claude/mrm-small-intensity",
+    "checkout": "9c9e7cdadd6848a5a9682f68f6134ec3",
     "created": 1798172566,
     "expires": 1798201366,
     "lease": 28800,
