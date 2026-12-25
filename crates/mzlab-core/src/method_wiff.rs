@@ -413,10 +413,10 @@ fn source_type(log: &[String]) -> Option<String> {
 fn instrument_record(log: &[String]) -> Option<&String> {
     let find = |tag: &str| {
         log.iter()
-            .find(|r| r.starts_with("Mass Spectrometer:") && field(r, tag).is_some())
+            .find(|r| model::after_kind(r).is_some() && field(r, tag).is_some())
     };
     log.iter()
-        .find(|r| r.starts_with("Mass Spectrometer:") && r.contains("Config Table"))
+        .find(|r| model::after_kind(r).is_some() && r.contains("Config Table"))
         .or_else(|| find("Component ID:"))
         .or_else(|| {
             log.iter().find(|r| {
