@@ -444,5 +444,17 @@
       "tests_e2e/e2e_zoom_y_denso.py"
     ],
     "seen": 1798237680
+  },
+  "SPECTRUM-NOT-BACK": {
+    "branch": "claude/spectrum-back-with-file",
+    "created": 1798238073,
+    "expires": 1798245273,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/hidden-panels.js",
+      "tests_e2e/e2e_hide_group.py"
+    ],
+    "seen": 1798238073
   }
 }
