@@ -41,5 +41,17 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798173506
+  },
+  "MOL-DRAW-EZ-IN-LINE": {
+    "branch": "claude/mol-ez-in-line",
+    "created": 1798173571,
+    "expires": 1798202371,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-mol/src/layout/clean.rs",
+      "crates/mzlab-mol/tests/layout.rs"
+    ],
+    "seen": 1798173571
   }
 }
