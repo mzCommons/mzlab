@@ -136,5 +136,21 @@
       "tools/versione.py"
     ],
     "seen": 1798163340
+  },
+  "TP-FORMULA-GROUP": {
+    "branch": "claude/flow-tp-group",
+    "created": 1798163393,
+    "expires": 1798174193,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp/table_groups.rs",
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tptab-1.json"
+    ],
+    "seen": 1798163393
   }
 }
