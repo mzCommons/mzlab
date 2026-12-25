@@ -1,6 +1,7 @@
 use super::*;
 use mzlab_core::json::{parse as parse_json, Value};
 use mzlab_core::peak1d::SnrBasis;
+use mzlab_core::peakq_lrauto::LrAutoPeak;
 
 /// One ion: Q1, polarity and its (apex RT, height) peaks.
 type Ion = (f64, i8, &'static [(f64, f64)]);
@@ -314,13 +315,12 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
     }
     assert_eq!((get(&z, "baseline"), get(&z, "below")), ("zero", "0.0"));
     assert_eq!((get(&e, "baseline"), get(&e, "below")), ("edges", ""));
-    // the same edges as find_peak, then the plain trapezoid of y: what lay under the line between the edges is now inside the area
+    // the same limits (the ones of the automatic integration), then the plain trapezoid of y: what lay under the line is now inside the area
     let c = &sim(1)[1];
-    let f = mzlab_core::peak1d::find_peak(&c.t, &c.y, Some(1.5), 0.3, 3, 3).unwrap();
-    let (l, r) = (
-        c.t.iter().position(|t| *t == f.left).unwrap(),
-        c.t.iter().position(|t| *t == f.right).unwrap(),
-    );
+    let auto = whole::auto(c);
+    let held = |p: &&LrAutoPeak| c.t[p.lo] <= 1.5 && 1.5 <= c.t[p.hi];
+    let p = auto.iter().find(held).unwrap();
+    let (l, r) = (p.lo, p.hi);
     let trap: f64 = (l + 1..=r)
         .map(|j| (c.y[j] + c.y[j - 1]) / 2.0 * (c.t[j] - c.t[j - 1]))
         .sum::<f64>()
@@ -330,7 +330,7 @@ fn from_zero_the_area_is_the_trapezoid_of_the_trace_between_the_same_edges() {
         get(&e, "area").parse().unwrap(),
         get(&z, "area").parse().unwrap(),
     );
-    let under = (c.y[l] + c.y[r]) / 2.0 * 60.0 * (f.right - f.left);
+    let under = (p.base_lo + p.base_hi) / 2.0 * 60.0 * (c.t[r] - c.t[l]);
     assert!((az - ae - under).abs() < 0.01 * under, "{ae} {az} {under}");
     // the table and the candidates say it too
     for out in ["table", "candidates"] {

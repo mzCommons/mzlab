@@ -12,6 +12,7 @@ use mzlab_core::mzml_estimate;
 
 use super::table::{parse, Row};
 use super::traces::{channels_of, Channel};
+use super::whole;
 use crate::sortc::SortC;
 use mzlab_core::peak1d::{find_peak_basis, Found, SnrBasis};
 use mzlab_core::shape_gates::{Check, ShapeGates};
@@ -152,6 +153,9 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
     };
     let w = row.rt_window.unwrap_or(s.rt_window);
     let mut found = find_peak_basis(&c.t, &c.y, Some(rt), w, s.smooth, s.min_points, s.snr_basis);
+    if let Some(f) = found.as_mut() {
+        whole::widen(c, &whole::auto(c), (rt - w, rt + w), s.smooth, f);
+    }
     let below = found.as_mut().and_then(|f| measured(c, f, s.baseline));
     let checks = found
         .as_ref()
@@ -192,7 +196,10 @@ fn measured(c: &Channel, f: &mut Found, base: Baseline) -> Option<f64> {
     Some(below)
 }
 
-/// Up to `s.max_candidates` peaks of a channel, highest first (`peak1d::peaks`).
+/// The parts of one jagged peak that `peak1d::peaks` may give for each candidate asked, before `whole::once` joins them.
+const PARTS: usize = 10;
+
+/// Up to `s.max_candidates` peaks of a channel, highest first (`peak1d::peaks`), each one whole and once.
 fn candidates(c: &Channel, s: &Settings) -> Vec<Found> {
     let mut v = mzlab_core::peak1d::peaks_basis(
         &c.t,
@@ -200,13 +207,16 @@ fn candidates(c: &Channel, s: &Settings) -> Vec<Found> {
         s.smooth,
         s.min_points,
         s.snr_min,
-        s.max_candidates,
+        s.max_candidates.saturating_mul(PARTS),
         s.snr_basis,
     );
+    let auto = whole::auto(c);
+    let all = (f64::NEG_INFINITY, f64::INFINITY);
     v.iter_mut().for_each(|f| {
+        whole::widen(c, &auto, all, s.smooth, f);
         measured(c, f, s.baseline);
     });
-    v
+    whole::once(v, s.max_candidates)
 }
 
 /// The trailing column that states the baseline of the areas, in every output and for every mode, so a result always says what it was measured from.
