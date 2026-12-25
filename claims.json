@@ -1,4 +1,18 @@
 {
+  "FLOW-DISK-NAMES": {
+    "branch": "claude/flow-wiff-name",
+    "created": 1798237584,
+    "expires": 1798248384,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-batch.md",
+      "flow/lazy/flow-fix.js",
+      "mzlab/web/rust-worker.js",
+      "tests_e2e/e2e_flow_disk_names.py"
+    ],
+    "seen": 1798237584
+  },
   "WIFF-SAMPLE-TIME": {
     "branch": "claude/wiff-sample-time-179823610613861",
     "checkout": "32796c934a484fb0a18c103649dafc81",
