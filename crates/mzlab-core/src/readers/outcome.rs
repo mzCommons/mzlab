@@ -15,7 +15,8 @@ pub struct Losses {
     pub cause: &'static str,
     /// What is counted: spectra (empty), `CYCLES` for an MRM sample, which has no spectra, or `STREAMS` of a cut container.
     pub unit: &'static str,
-    /// Chromatograms of an mzML whose own data were damaged (`with_damaged`): kept with no points or with the finite points; 0 for any other read.
+    /// Chromatograms whose own data were damaged: of an mzML (`with_damaged`), kept with no points or with the finite points; of any other file
+    /// (`with_traces`), left out or kept with the points that were read.
     pub traces: usize,
     /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
     pub rewidth: usize,
@@ -146,16 +147,6 @@ impl Losses {
                 self.cause
             },
             ..self
-        }
-    }
-    /// The number the page shows with the cause: the items missing, or the detectors or the MRM traces with no masses when only they are.
-    pub fn shown(&self) -> usize {
-        if self.cause == DETECTOR_LOST {
-            self.detectors
-        } else if self.cause == WIFF_NO_MASSES {
-            self.headers
-        } else {
-            self.lost()
         }
     }
     /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which

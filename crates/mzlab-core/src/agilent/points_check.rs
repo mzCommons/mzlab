@@ -22,6 +22,8 @@ pub(crate) struct Rule {
     kind: (i32, bool),
     /// The intensities add up to `TIC`.
     totals: bool,
+    /// They do so with nothing lost to rounding (a profile: `to_the_count`).
+    exact: bool,
     /// The m/z ascend from `MinX` to `MaxX`.
     ends: bool,
 }
@@ -41,6 +43,12 @@ fn adds_up(r: &ScanRec, y: &[f64]) -> bool {
     let cut = y.iter().all(|v| v.fract() == 0.0);
     let slack = 2.0 + 0.005 * r.tic.abs() + if cut { y.len() as f64 } else { 0.0 };
     (sum - r.tic).abs() <= slack || (r.tic > sum && y.contains(&CEILING))
+}
+
+/// The intensities of a profile add up to its `TIC` with no rounding, as in every whole run seen. A profile has thousands of points, so the slack of
+/// `adds_up` would let through the junk that takes away or adds a few counts (four points of 0x00 or 0xFF in a triple quadrupole block). Half a count, and the rounding of a total written as `f32`.
+fn to_the_count(r: &ScanRec, y: &[f64]) -> bool {
+    AgilentD::is_profile(r) && (y.iter().sum::<f64>() - r.tic).abs() <= 0.5 + 6e-8 * r.tic.abs()
 }
 
 /// The points as an m/z axis: every position above zero (`x` as stored: an m/z, or a flight time).
@@ -111,7 +119,7 @@ impl AgilentD {
         let Some(rule) = self.rules.iter().find(|q| q.kind == kind_of(r)) else {
             return Ok(());
         };
-        if rule.totals && !adds_up(r, y) {
+        if (rule.exact && !to_the_count(r, y)) || (rule.totals && !adds_up(r, y)) {
             return Err(bad(format!(
                 "scan {}: its points add up to {} and its record says {} (damaged bytes)",
                 r.id,
@@ -139,16 +147,18 @@ impl AgilentD {
         let mut rules = Vec::new();
         for (kind, scans) in kinds {
             let step = scans.len().div_ceil(LEARN);
-            let (mut seen, mut totals, mut ends) = (0, 0, 0);
+            let (mut seen, mut totals, mut exact, mut ends) = (0, 0, 0, 0);
             for r in scans.into_iter().skip(step / 2).step_by(step) {
                 let Ok((x, y)) = read(self, r) else { continue };
                 seen += 1;
                 totals += usize::from(adds_up(r, &y));
+                exact += usize::from(to_the_count(r, &y));
                 ends += usize::from(self.ends_fit(r, &x) == Some(true));
             }
             rules.push(Rule {
                 kind,
                 totals: 2 * totals > seen,
+                exact: 2 * exact > seen,
                 ends: 2 * ends > seen,
             });
         }
