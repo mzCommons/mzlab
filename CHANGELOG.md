@@ -565,6 +565,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **a concentration in a unit mzLab did not know was read as mg/L**, with no message (imported sample table: ng/mL, ppb, ug/L, pg/mL, nM; file names: pg/mL, µg/mL, mg/mL, nM). These units are now read with the right value, and one mzLab cannot convert is left out with a message. If you imported a sample table with such a unit, check the concentrations and calculate the results again.
 - **the ion ratio check could pass a sample with no peak**, and could fail a good one when a standard had no peak. A window with no peak is now left out of the ratio and of the reference.
 - whole mzML files are no longer called truncated (smallest compression, long runs) or damaged (first scan at time 0).
+- in the feature table, an open row no longer closes on its own when the list of known background ions arrives.
 
 ### Other merged changes
 - file convert --json: read_report (read-report/1) per written file (READ-REPORT-ONE 2/3)

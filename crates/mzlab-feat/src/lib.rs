@@ -32,7 +32,6 @@ pub mod classes;
 pub mod companions;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod contaminant;
-pub mod deconvolve;
 pub mod detect_route;
 pub mod dia;
 pub mod drift;

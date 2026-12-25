@@ -289,14 +289,15 @@ impl<R: ReadAt> Routes<R> {
 
 /// How far above the precursor (Da) its isotope peaks count as the target itself (spacing: `elements::C13_STEP / z`).
 const ISO_PEAKS: u32 = 3;
-/// Half-width (Da) around each isotope peak: wide enough for its fine structure (13C, 2H, 15N, 34S, 18O differ by a few mDa to 10 mDa).
+/// Half-width (Da) around each isotope peak, with the mass tolerance on top: wide enough for its fine structure (13C, 2H, 15N, 34S, 18O differ by a few mDa to 11 mDa).
 const ISO_TOL: f64 = 0.012;
 /// The same at unit resolution (Da): the centroids of an ion trap or a quadrupole are not good to a few mDa.
 const ISO_TOL_UNIT: f64 = 0.3;
 
 /// Yes when a peak `d` m/z above the precursor is the precursor (within `half`) or one of its isotope peaks at charge `z`; `hr` for high resolution.
 pub fn is_own(d: f64, half: f64, z: u32, hr: bool) -> bool {
-    let iso_tol = if hr { ISO_TOL } else { ISO_TOL_UNIT };
+    // an instrument may isolate the M+2 peak: 34S lies 11 mDa below two 13C, and its m/z carries the mass error too
+    let iso_tol = if hr { ISO_TOL + half } else { ISO_TOL_UNIT };
     (0..=ISO_PEAKS * z).any(|k| {
         let at = f64::from(k) * crate::elements::C13_STEP / f64::from(z);
         (d - at).abs() <= if k == 0 { half } else { iso_tol }

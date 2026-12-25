@@ -59,10 +59,10 @@ Verdict: **do-now** (inside the floor, tested, small risk), **do-later** (needs 
 Each do-now candidate: where and what it does today, the replacement, support, risk, covering tests, estimated lines removed.
 
 **CLIP-SAVE-UNIFY** (about 20 lines) - done: every copy goes through `clipboardCopy`, every Blob download through `saveBlob`; only the boot-failure page (`avvio-progressivo.js`, runs before `compat.js`) keeps its own `writeText`.
-- Today: `elementare.js` (`copyText`), `perf.js` (`#perf-copy`), `tdati.js` (copy button) and `area-copia.js` (`legacy`, `put`) each re-implement the textarea + `execCommand("copy")` fallback that `compat.js` `clipboardCopy` already has. Ten more files call `navigator.clipboard.writeText` with no fallback (the Safari gesture rule is in `compat-safari.md`). `bug-report.js`, `liste-target.js` and `rapporto-flow.js` re-implement the `saveBlob` of `ordine.js` (anchor, object URL, revoke).
+- Today: `elementare.js` (`copyText`), `perf.js` (`#perf-copy`), `tdati.js` (copy button) and `area-copia.js` (`legacy`, `put`) each re-implement the textarea + `execCommand("copy")` fallback that `compat.js` `clipboardCopy` already has. Ten more files call `navigator.clipboard.writeText` with no fallback (the Safari gesture rule is in `compat-safari.md`). `bug-report.js` and `rapporto-flow.js` re-implement the `saveBlob` of `ordine.js` (anchor, object URL, revoke).
 - Replacement: `clipboardCopy` for every copy, `saveBlob` for every Blob download. Both are already used by 11 files; no new platform feature.
 - Risk: low; the order must stay (async API inside the gesture, then the textarea).
-- Tests: `e2e_area_copia`, `e2e_perf`, `e2e_tabelle_dati`, `e2e_banco_barra`, `e2e_hr_composizione`, `e2e_bug_report`, `e2e_liste_target`, `e2e_rapporto_flow`, `tests/test_compat.py`, `tests/test_bug_report.py`.
+- Tests: `e2e_area_copia`, `e2e_perf`, `e2e_tabelle_dati`, `e2e_banco_barra`, `e2e_hr_composizione`, `e2e_bug_report`, `e2e_rapporto_flow`, `tests/test_compat.py`, `tests/test_bug_report.py`.
 
 **NATIVE-SWAPS-SMALL** (about 10 lines)
 - Today: `explore.js:283` `JSON.parse(JSON.stringify(x))`; `archivio.js:34` `AbortController` + `setTimeout(abort)`; `file-sicuri.js:90` and `workflow.js:227` `Object.prototype.hasOwnProperty.call`; `wait` defined twice in `disegno-appunti.js` and inline in `reset.js`.

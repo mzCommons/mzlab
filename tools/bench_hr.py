@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = "detect,proofs,finder,finder_edge,finder_msn,flow_ms2"
+FEATURES = "detect,proofs,finder_edge,flow_ms2"
 
 
 def run(*a, **k):

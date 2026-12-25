@@ -23,7 +23,8 @@ fn schemas() -> Result<PathBuf, String> {
         .chain(["mzML1.1.1.xsd", "mzML1.1.0.xsd"])
     {
         let f = dir.join(n);
-        if std::fs::metadata(&f).map_or(true, |m| m.len() < 1000) {
+        let missing = || std::fs::metadata(&f).map_or(true, |m| m.len() < 1000);
+        if missing() {
             // Tests run in parallel: each fetch writes its own file and renames it, so no test reads a half-written schema.
             let tid = format!("{:?}", std::thread::current().id());
             let part = dir.join(format!(
@@ -31,9 +32,9 @@ fn schemas() -> Result<PathBuf, String> {
                 std::process::id(),
                 tid.trim_start_matches("ThreadId")
             ));
-            // --retry: one 503 or 429 of GitHub is asked again (after 1, 2, 4 and 8 s), a 404 is not
+            // --retry: one 503 or 429 of GitHub is asked again (after 1, 2, 4, 8, 16 and 32 s), a 404 is not
             let ok = Command::new("curl")
-                .args(["-fsS", "-m", "30", "--retry", "4", "-o"])
+                .args(["-fsS", "-m", "30", "--retry", "6", "-o"])
                 .arg(&part)
                 .arg(format!("{BASE}{n}"))
                 .status()
@@ -41,7 +42,11 @@ fn schemas() -> Result<PathBuf, String> {
                 .success();
             if !ok {
                 let _ = std::fs::remove_file(&part);
-                return Err(format!("cannot fetch {n}"));
+                // another test of this run may have fetched it meanwhile
+                if missing() {
+                    return Err(format!("cannot fetch {n}"));
+                }
+                continue;
             }
             std::fs::rename(&part, &f).map_err(|e| e.to_string())?;
         }

@@ -1,6 +1,6 @@
 # mzFinder low resolution in Rust
 
-The mzFinder Dig on a unit-resolution series (3200 QTRAP, full scan) runs in Rust: the table rows are the peaks of the `crates/mzlab-feat` pipeline (profile `lr`: detection, alignment, L7 hypotheses with `regole_tp_3.json`), then an adapter writes the JSON of the `run` and `detail` calls, which the worker routes (`TPCALL`) return unchanged.
+The mzFinder Dig on a unit-resolution series (3200 QTRAP, full scan) runs in Rust: the table rows are the peaks of the `crates/mzlab-feat` pipeline (profile `lr`: detection, alignment, L7 hypotheses with `regole_tp_3.json`), then an adapter writes the JSON of `summary` and `detail`. The Flow step `tp.dig_lr` uses it (site, app and CLI: `flow-web.md`, `flow_digl.rs`).
 
 ## LR Dig: files
 - `legacy/lr/cond.rs` (view, score and generation per condition) and `groups_out.rs` (`gruppi` block of the output): `docs/agenti/groups.md`.
@@ -8,11 +8,9 @@ The mzFinder Dig on a unit-resolution series (3200 QTRAP, full scan) runs in Rus
 - `crates/mzlab-feat/src/legacy/lr/ms2link.rs` and `ms2link/{exp,rules,json}.rs`: matching of the MS2 experiments to the rows and the `ms2_links/1` contract (weight of `finder-lr` in `build_feat_wasm.sh`).
 - `crates/mzlab-finder-lr-wasm`: a `.wasm` of its own (`wasm-feat/finder-lr/`, `finder_lr` entry of the manifest, limit 741 376 B in `build_feat_wasm.sh`, with `chem` for the tree and the MRM): `finder_lr_plan`, `finder_lr_mrm(files, read, sizes, ends, rt_tol)` (reads the `mrm` files from their mzML with `mrm::file_from_mzml`, the same as the desktop, and calls `mrm::analyse`),
   `finder_lr_dig` → `FinderLrDig{summary(timing), live(), detail(id, read, sizes), frag_tree(), frag_tree_compare(id), ms2_link(overrides), relink(overrides), links_json()}`. Native example `finder_lr` (same pipeline as the browser, for the e2e).
-- `TP_Mine/files/finder-lr.js` (module imported by `tpmine-worker.js`): `run(ctx, args)` → JSON of `api.run` or `false` (the worker replies with an error); `ofDig(ctx, fn, args)` for `detail`, `frag_tree`, `frag_tree_compare` when `last === "rust-lr"`.
-## LR Dig: when it runs in Rust
-- All files of type `full` (and at most `ms2` and `mrm`), each with its `.mzidx` in OPFS (`mzlab/idx/`), parent with formula or SMILES (`plan.rust`), default transformations. The `ms2` files (EPI) are not columns: `plan_json` lists them in `ms2` and the worker opens their index after that of the columns.
-- `mrm` files: no index; `plan_json` lists them in `mrm`, `finder-lr.js` reads their mzML from the bytes sent by the page (`held` of the worker) and `run` adds `mrm` to the summary. A parent known only by m/z stays in Rust (no hypothesis: its row and the unexpected ions, empty registry); the user's transformation list (`a[3]`) is merged into `regole_tp_3.json` with `finder_transformations`, as in HR.
-- Order in the worker: detect (phase `calibration`), hypotheses (`candidates`), alignment and Dig (`xic`, with the `live()` load of the candidates that pass), then `unexpected`, `ms2`, `tables`.
+## LR Dig: input
+- All files of type `full` (and at most `ms2` and `mrm`), each with its `.mzidx`, parent with formula or SMILES (`plan.rust`). The `ms2` files (EPI) are not columns: `plan_json` lists them in `ms2` and their indexes come after those of the columns.
+- `mrm` files: no index; `plan_json` lists them in `mrm` and `finder_lr_mrm` reads their mzML. A parent known only by m/z has no hypothesis: its row and the unexpected ions, empty registry.
 
 ## LR Dig: semantics
 - Columns (`plan::columns_for`; `plan::table_columns` reads the count from the table for the app, which opens the files by name): the table's files are `plan::columns` (samples, blanks, dark controls; the standard only with several conditions) when it has their number (the page aligns only those), else every full-scan file of the plan (a Flow plan aligns them all): standards (`std`, `calibration`) and `other` (`qc`, `pool`, `infusion`) are then columns that are never kinetic points. Any other count is an error naming both counts and the roles.
