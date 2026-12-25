@@ -9,14 +9,6 @@ use mzlab_core::json::{round, Out};
 
 pub const SCHEMA: &str = "halogen/1";
 
-fn opt(o: &mut Out, v: f64, nd: usize) {
-    if v.is_finite() {
-        o.num(round(v, nd));
-    } else {
-        o.raw("null");
-    }
-}
-
 fn row(o: &mut Out, t: &Aligned, r: usize) {
     o.raw("\"id\":").int(i64::from(t.id(r)));
     o.raw(",\"mz\":").num(round(t.mz[r], 5));
@@ -27,11 +19,11 @@ fn fit(o: &mut Out, f: &Fit) {
     o.raw("{\"cl\":").int(f.cl as i64);
     o.raw(",\"br\":").int(f.br as i64);
     o.raw(",\"error\":");
-    opt(o, f.error, 4);
+    o.rounded_or_null(f.error, 4);
     o.raw(",\"expected\":[");
     for (k, e) in f.expected.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" });
-        opt(o, *e, 4);
+        o.rounded_or_null(*e, 4);
     }
     o.raw("]}");
 }
@@ -59,18 +51,18 @@ fn group(o: &mut Out, t: &Aligned, id: usize, g: &Group) {
         row(o, t, l.row);
         o.raw(",\"iso\":").int(2 * l.step as i64);
         o.raw(",\"ppm\":");
-        opt(o, l.ppm, 3);
+        o.rounded_or_null(l.ppm, 3);
         o.raw(",\"r\":");
-        opt(o, l.ev.r, 4);
+        o.rounded_or_null(l.ev.r, 4);
         o.raw(",\"n_files\":").int(l.ev.n as i64);
         o.raw(",\"ratio\":{\"median\":");
-        opt(o, l.ev.ratio_med, 4);
+        o.rounded_or_null(l.ev.ratio_med, 4);
         o.raw(",\"lo\":");
-        opt(o, l.ev.ratio_lo, 4);
+        o.rounded_or_null(l.ev.ratio_lo, 4);
         o.raw(",\"hi\":");
-        opt(o, l.ev.ratio_hi, 4);
+        o.rounded_or_null(l.ev.ratio_hi, 4);
         o.raw("},\"rt_offset\":");
-        opt(o, l.ev.rt_offset, 4);
+        o.rounded_or_null(l.ev.rt_offset, 4);
         o.raw("}");
     }
     o.raw("]}");
@@ -91,9 +83,9 @@ fn reject(o: &mut Out, t: &Aligned, r: &Reject) {
     o.raw(",\"to\":").int(i64::from(t.id(r.other)));
     o.raw(",\"iso\":").int(2 * r.step as i64);
     o.raw(",\"reason\":").str(r.reason).raw(",\"ratio\":");
-    opt(o, r.ratio, 4);
+    o.rounded_or_null(r.ratio, 4);
     o.raw(",\"r\":");
-    opt(o, r.r, 4);
+    o.rounded_or_null(r.r, 4);
     o.raw("}");
 }
 
@@ -102,17 +94,17 @@ fn series(o: &mut Out, t: &Aligned, id: usize, s: &Series) {
     o.raw(",\"unit\":").str(s.unit);
     o.raw(",\"n\":").int(s.members.len() as i64);
     o.raw(",\"rt_step_median\":");
-    opt(o, s.rt_median(), 4);
+    o.rounded_or_null(s.rt_median(), 4);
     o.raw(",\"rt_step_cv\":");
-    opt(o, s.rt_cv(), 4);
+    o.rounded_or_null(s.rt_cv(), 4);
     o.raw(",\"members\":[");
     for (k, &m) in s.members.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).raw("{");
         row(o, t, m);
         o.raw(",\"ppm\":");
-        opt(o, s.ppm[k], 3);
+        o.rounded_or_null(s.ppm[k], 3);
         o.raw(",\"rt_step\":");
-        opt(o, s.rt_step[k], 4);
+        o.rounded_or_null(s.rt_step[k], 4);
         o.raw("}");
     }
     o.raw("]}");

@@ -58,6 +58,7 @@ impl Reader for Denso {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: "number of detector counts".into(),
+            terms: Default::default(),
         }])
     }
     fn chromatogram(&mut self, _c: usize, id: &str) -> Result<Chromatogram> {

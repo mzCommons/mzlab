@@ -112,21 +112,33 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside; a Bruker flex sample by its spots.
+/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside; any name with the
+/// `DATA.MS` of a ChemStation run inside; a Bruker flex sample by its spots.
 fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     let n = name.to_lowercase();
     if n.ends_with(".d") && n.len() > 2 {
         return Some("d");
     }
+    let has = |names: &[&str]| {
+        let files = fs::read_dir(dir).into_iter().flatten().flatten();
+        let mut found = files.map(|e| e.file_name().to_string_lossy().into_owned());
+        found.any(|f| names.iter().any(|n| f.eq_ignore_ascii_case(n)))
+    };
     if n.ends_with(".raw") && n.len() > 4 {
-        let has = fs::read_dir(dir).ok()?.flatten().any(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .eq_ignore_ascii_case("_func001.dat")
-        });
-        return has.then_some("waters-raw");
+        return has(&["_func001.dat"]).then_some("waters-raw");
+    }
+    if has(&["data.ms", "msd1.ms"]) {
+        return Some("d");
     }
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
+}
+
+/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads.
+fn foreign_ms(name: &str, path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 2];
+    let read = |b: &mut [u8]| fs::File::open(path).and_then(|mut f| f.read_exact(b));
+    name.to_lowercase().ends_with(".ms") && (read(&mut head).is_err() || head != [0x01, 0x32])
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).
@@ -183,7 +195,7 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
             } else if depth < MAX_DEPTH {
                 walk(root, &format!("{rel}{name}/"), depth + 1, out);
             }
-        } else if let Some(kind) = kind_of(&name) {
+        } else if let Some(kind) = kind_of(&name).filter(|_| !foreign_ms(&name, &e.path())) {
             out.push(Item {
                 path: format!("{rel}{name}"),
                 name,

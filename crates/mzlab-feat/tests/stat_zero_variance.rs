@@ -1,22 +1,11 @@
 //! `table.stats` on rows that no file detects: every group is constant, so its variance is exactly 0 and the row gets t 0, p 1 (Welch) and no F (ANOVA),
 //! never a statistic made of rounding errors of the mean (S1 of the audit).
 
-use mzlab_feat::stat::{compare, Layout, StatsOpts};
+#[path = "shared/layout.rs"]
+mod layout;
 
-fn layout(sizes: &[usize]) -> Layout {
-    let group_of: Vec<Option<usize>> = sizes
-        .iter()
-        .enumerate()
-        .flat_map(|(g, &n)| std::iter::repeat_n(Some(g), n))
-        .collect();
-    Layout {
-        names: (0..sizes.len()).map(|g| format!("g{g}")).collect(),
-        blank: vec![false; group_of.len()],
-        group_of,
-        reference: Some(0),
-        left_out: Vec::new(),
-    }
-}
+use layout::layout;
+use mzlab_feat::stat::{compare, StatsOpts};
 
 /// Row 0 is absent in every file; row 1 has a real spread so the pseudocount of the data is defined.
 fn matrix(files: usize) -> Vec<Vec<f64>> {

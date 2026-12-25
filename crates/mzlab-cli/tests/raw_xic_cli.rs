@@ -2,6 +2,10 @@
 //! are the cells `quant targets` writes for the same file, mass and window (one integrator); the exits are pinned, `--dry-run` reads no peak and
 //! the output is the same with `--json`. Weak whole-count data gets its verdict with the counts behind it.
 
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -16,14 +20,6 @@ fn dir(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("S_01.mzML"), mzml(&sample(), 1)).unwrap();
     d
-}
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
 }
 
 fn doc(o: &Output) -> serde_json::Value {

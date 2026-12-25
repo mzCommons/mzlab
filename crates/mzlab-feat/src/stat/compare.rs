@@ -102,15 +102,6 @@ pub struct StatsOut {
     pub heat_col_method: &'static str,
 }
 
-fn median(mut v: Vec<f64>) -> f64 {
-    crate::sortc::by(&mut v, f64::total_cmp);
-    match v.len() {
-        0 => f64::NAN,
-        n if n % 2 == 1 => v[n / 2],
-        n => (v[n / 2 - 1] + v[n / 2]) / 2.0,
-    }
-}
-
 /// The files whose cell of this feature is available.
 fn known(m: &Matrix, r: usize, files: &[usize]) -> Vec<usize> {
     let nan = |f: &usize| m[r].get(*f).is_some_and(|a| a.is_nan());
@@ -150,7 +141,11 @@ pub fn pseudocount(m: &Matrix, lay: &Layout, o: &StatsOpts) -> Result<(f64, &'st
     for (files, src) in [(blanks, "blank"), (reference, "reference")] {
         let pos = positives(files);
         if !pos.is_empty() {
-            return Ok((o.floor.max(NOISE_FACTOR * median(pos)), src));
+            return Ok((
+                o.floor
+                    .max(NOISE_FACTOR * mzlab_core::signal::median_or(&pos, f64::NAN)),
+                src,
+            ));
         }
     }
     Ok((o.floor, "floor"))

@@ -33,7 +33,7 @@ example: mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out r
 
 pub(in crate::cmd) const IMPORT: Entry = Entry::new(
     "flow import",
-    "mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table",
+    "mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL",
     run,
 )
 .schema("flow-import/1")

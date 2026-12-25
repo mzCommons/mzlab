@@ -5,6 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::mzmlsrm::ChromTerms;
 use crate::spechead::Stage;
 
 pub mod chromid;
@@ -250,10 +251,15 @@ impl<R: ReadAt> Mzml<R> {
 
     /// The unit of a chromatogram, or "": the terms of its own header and of the file's param groups, as the parse reads them (`mzml::unit_of`).
     pub fn chromatogram_unit(&mut self, c: &Chrom) -> Result<String> {
+        Ok(self.chromatogram_says(c)?.0)
+    }
+
+    /// The unit and the terms (`ChromTerms`) of a chromatogram, read from its header: a list that comes from the index has neither.
+    pub fn chromatogram_says(&mut self, c: &Chrom) -> Result<(String, ChromTerms)> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
-        Ok(crate::mzml::unit_of(&head))
+        Ok((crate::mzml::unit_of(&head), ChromTerms::of(&head)))
     }
 
     /// The start of the file, read in blocks until `<run ` and `extra` more bytes are in (the whole file when there is no `<run `).

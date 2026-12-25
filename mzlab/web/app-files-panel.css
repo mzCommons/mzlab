@@ -30,10 +30,9 @@
 #v-workspace[data-work=landing] #wdata:has(>#wtable[hidden]) #start:not([hidden]){display:flex;flex-direction:column;flex:1;margin:0}
 #v-workspace[data-work=landing] #dropwrap{flex:1}
 #start .method-row:has(#mlist:empty){display:none}
-#wdata:has(>#wtable:not([hidden])) #dropwrap{min-height:clamp(150px,21dvh,215px)}
+#wdata:has(>#wtable:not([hidden])) #dropwrap{min-height:clamp(150px,21dvh,215px);padding:6px 12px}
 #wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop{padding:0;gap:4px}
 #wdata:has(>#wtable:not([hidden])) #droplink{margin:2px 0 0}
-#wdata:has(>#wtable:not([hidden])) #dropwrap{padding:6px 12px}
 #wdata:has(>#wtable:not([hidden])) .drop-ic{height:30px;margin:0}
 #wdata:has(>#wtable:not([hidden])) #start #drop b{font-size:inherit}
 @media(pointer:coarse){#sb-panel-file #demo button,#sb-pane #dlrow a{min-height:44px}}
@@ -65,7 +64,7 @@
 #recent{max-width:520px;margin:10px auto 0}#recent[hidden]{display:none}.recent-head{display:flex;justify-content:space-between;align-items:baseline}#recent ul{list-style:none;margin:4px 0 0;padding:0}#recent li{display:flex;align-items:baseline;gap:8px;padding:2px 0}.recent-open{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-open:disabled{color:var(--muted);text-decoration:none;cursor:default}.recent-note{font-size:.9em}.recent-x{margin-left:auto}
 /* narrow window (500-760 px): the tools bar wraps instead of hiding Method behind a scroll nobody sees */
 @media (max-width:760px){#tools{flex-wrap:wrap;overflow-x:visible}#tools .tbx{flex-wrap:wrap}}
-/* the X that closable.js adds to a window that had none: top-right corner, always in sight; the window keeps room for it */.cl-host{padding-right:max(34px,var(--cl-pr,0px))}.cl-x{position:absolute;top:4px;right:4px;z-index:2;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}.cl-x:hover{background:var(--soft);color:var(--ink)}.cl-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.cl-x{width:40px;height:40px;top:2px;right:2px}.cl-host{padding-right:44px}}
+/* the X that closable.js adds to a window that had none: top-right corner, always in sight; the window keeps room for it */.cl-host{padding-right:34px}.cl-x{position:absolute;top:4px;right:4px;z-index:2;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}.cl-x:hover{background:var(--soft);color:var(--ink)}.cl-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.cl-x{width:40px;height:40px;top:2px;right:2px}.cl-host{padding-right:44px}}
 .pnl .mzft{flex:none;border-top:1px solid var(--line);font-size:12px;padding:6px 4px;max-height:60vh;overflow:auto}.mzft-t{border-collapse:collapse;width:100%}.mzft-t th,.mzft-t td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left}.mzft-t caption{text-align:left;font-weight:600;padding:2px 0}.mzft-t input{width:9em}.mzft-t td[data-o=typed]{font-weight:600}.mzft-b button{min-height:24px}.mzft-l{margin:4px 0;padding-left:18px}.mzft-h{margin-top:6px}
 /* more files than colours: the line of the file, thicker from the ninth on (sfumature.js lineMark) */
 #flst .fl .flw{flex:none;width:12px;border-radius:2px;forced-color-adjust:none}

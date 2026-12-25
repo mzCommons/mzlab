@@ -1,7 +1,7 @@
 """Concentrations read from the names of a series: Cal1_10ppb, Cal2_50ppb and Cal3_100ppb are 10, 50 and 100 ppb in the sample table and in the open files,
 also when a file of the series is added later; a QC with a concentration is a QC (synthetic files, built site with the Rust engine).
 Run from the repo root: python3 tests_e2e/e2e_name_series.py"""
-# covers: mzlab/web/ruoli-carica.js, mzlab/web/shell.js
+# covers: mzlab/web/ruoli-carica.js, mzlab/web/shell.js, mzlab/web/sfumature.js
 import sys, os, shutil, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +43,13 @@ try:
             assert {k: round(v[1], 6) for k, v in t.items() if v[0] == "std"} == want, t
             assert {k: v for k, v in o.items() if v is not None} == want, o
         step("the first number of the names counts the files: 10, 50 and 100 ppb in the table and in the open files", series)
+        def shades():
+            # 5 ppm is above 50 ppb: a palette with a shade per level follows the concentration, not the number written
+            got = pg.evaluate("""() => { const of = n => E.files.find(f => f.file === n), a = of('Cal1_10ppb.mzML'), b = of('Cal2_50ppb.mzML'), c = of('Cal3_100ppb.mzML');
+                UIP.palAuto = false; UIP.pal = 'time'; E.files.forEach(f => { f.colorSet = false; }); paintFiles(); const before = [a, b, c].map(f => f.color);
+                c.conc = 5; c.cunit = 'mg/L'; a.conc = 10; a.cunit = b.cunit = '\u00b5g/L'; b.conc = 50; paintFiles(); return [before, [a, b, c].map(f => f.color)]; }""")
+            assert len(set(got[0])) == 3 and got[0] == got[1], got
+        step("the shades of the standards follow the concentration when the units differ", shades)
 finally:
     r.close(); r.report(); shutil.rmtree(tmp, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

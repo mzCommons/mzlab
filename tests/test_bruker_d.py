@@ -21,7 +21,7 @@ def test_a_bruker_folder_is_a_bruker_run_not_a_broken_agilent_one():
     code = """(()=>{const fs=['analysis.tdf','analysis.tdf_bin','analysis.tdf-wal','chromatography-data.sqlite'].map(n=>F(n,'t/s1.d/')).concat([F('analysis.tsf','t/m.d/')]);
       const g=a.group(fs);return g.runs.map(r=>[r.name,r.bruker,Object.keys(r.files).sort(),r.missing])})()"""
     runs = run(code)
-    assert runs[0] == ["s1.d", True, ["tdf", "tdfbin", "tdfwal"], []]
+    assert runs[0] == ["s1.d", True, ["lc", "tdf", "tdfbin", "tdfwal"], []]
     assert runs[1] == ["m.d", True, ["tsf"], ["analysis.tsf_bin"]]
 
 
@@ -39,6 +39,12 @@ def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
     code = """(()=>a.group(['analysis.baf','analysis.baf_idx','Calibrator.ami','fid'].map(n=>F(n,'t/b.d/')).concat([F('analysis.baf','t/c.d/')]))
       .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
     assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
+
+
+def test_what_the_lc_measured_goes_with_the_run():
+    code = """(()=>a.group([['analysis.baf','t/b.d/'],['chromatography-data.sqlite','t/b.d/'],['analysis.tdf','t/s.d/'],['analysis.tdf_bin','t/s.d/'],['chromatography-data.sqlite','t/s.d/'],
+      ['analysis.yep','t/y.d/'],['chromatography-data.sqlite','t/y.d/']].map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r)]))()"""
+    assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep"]]]
 
 
 def test_a_baf_beside_timstof_data_is_not_the_run():

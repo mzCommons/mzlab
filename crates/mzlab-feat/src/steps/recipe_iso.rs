@@ -2,7 +2,8 @@
 //! of mzmine; `finder`, its isotope finder), the `iso_*` parameters of the grouper (`align_mzmine::IsoGrouper`) and the `finder_*` ones of the
 //! finder (`align_mzmine::IsoFinder`).
 
-use mzlab_core::error::{Error, Result};
+use super::recipe_algo::bad;
+use mzlab_core::error::Result;
 use mzlab_core::json::Value;
 
 use crate::recipe::Recipe;
@@ -26,14 +27,6 @@ const FINDER_KEYS: [&str; 6] = [
     "finder_require_c13",
     "finder_auto",
 ];
-
-/// `err.flow.param.type` of parameter `name` of `step`, with the value it was given.
-fn bad(step: &str, name: &str, v: &Value) -> Error {
-    Error::new("err.flow.param.type")
-        .with("instance", step)
-        .with("param", name)
-        .with("detail", mzlab_core::flow::value_text(v))
-}
 
 /// Whether `k` of `features.detect` is the isotope grouping or one of its parameters.
 pub(super) fn owns(k: &str) -> bool {

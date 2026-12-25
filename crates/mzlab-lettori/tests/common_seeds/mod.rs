@@ -298,6 +298,10 @@ fn baf() -> Named {
     let files = [
         ("x.d/analysis.baf".into(), run.bytes()),
         ("x.d/Calibrator.ami".into(), ami),
+        (
+            "x.d/chromatography-data.sqlite".into(),
+            common_sqlite::lc::file(),
+        ),
     ];
     vec![("kinds", pack(BRUKER_BAF, &files))]
 }

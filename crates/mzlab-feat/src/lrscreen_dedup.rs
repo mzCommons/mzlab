@@ -111,13 +111,7 @@ fn overlap(t: &Aligned, a: usize, b: usize) -> Option<Cover> {
 }
 
 fn median(v: &mut [f64]) -> f64 {
-    mzlab_core::sortc::by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, f64::NAN)
 }
 
 fn tallest(t: &Aligned, row: usize) -> f64 {

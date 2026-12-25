@@ -11,7 +11,7 @@ use mzlab_core::json::{self, Value};
 use crate::flow_compare::param;
 use crate::flow_scheme_react::Reactions;
 use crate::flow_scheme_tree::place;
-use crate::hypo::{Counts, Rules};
+use crate::hypo::Rules;
 use crate::interp_read::Rows;
 use crate::netarcs::{counts, delta_label, neutral_mass, parent_neutral};
 use crate::product_names::{product_names, Named};

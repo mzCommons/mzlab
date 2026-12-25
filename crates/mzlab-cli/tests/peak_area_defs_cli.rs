@@ -1,15 +1,12 @@
 //! `peak auto-lr` and `peak table` on the same trace: every window `--auto` proposes gives the same number under one name (`area` of auto-lr = `area_pos`
 //! of the table, `sn` = `sn_engine`), the table's own signed `area` is `area_signed` of auto-lr, and a negative area is never a silent `detected`.
 
-use std::path::PathBuf;
-use std::process::{Command, Output};
+#[path = "shared/cli.rs"]
+mod cli;
 
-fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .output()
-        .unwrap()
-}
+use cli::cli;
+use std::path::PathBuf;
+use std::process::Output;
 
 /// Two Gaussian peaks on a drifting, wavy base (so the engine's line sits above part of the trace), 0.01 min step.
 fn trace() -> (Vec<f64>, Vec<f64>) {

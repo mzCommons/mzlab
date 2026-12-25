@@ -1,16 +1,13 @@
 //! The last session (`session_last.rs`): a cold start (`lr_clear` with `keep`) writes the files of the run that ends to `last-session.json`; a run that held no file leaves
 //! it as it is; a full reset (no `keep`) writes nothing.
+#[path = "shared/app_state.rs"]
+mod app_state;
+
+use app_state::state;
 use mzlab_desktop::session_last::Last;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
-
-fn state(data: &Path) -> State {
-    let st = State::new();
-    st.set_data_folder(data.join("app"));
-    st.set_index_folder(data.join("idx")).unwrap();
-    st
-}
 
 fn rpc(st: &State, op: &str, p: Value) {
     st.rpc(op, &p, &[]).unwrap();

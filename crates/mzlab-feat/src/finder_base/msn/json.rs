@@ -12,21 +12,6 @@ use super::{MsnTree, Node, Peak};
 mod frag;
 pub use frag::{compare, frag_tree};
 
-fn opt_str(o: &mut Out, s: Option<&str>) {
-    match s {
-        Some(x) => o.str(x),
-        None => o.raw("null"),
-    };
-}
-
-fn ints(o: &mut Out, v: &[usize]) {
-    o.raw("[");
-    for (i, x) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).int(*x as i64);
-    }
-    o.raw("]");
-}
-
 fn rounded(v: Option<f64>, nd: usize) -> Option<f64> {
     v.map(|x| round(x, nd))
 }
@@ -78,13 +63,13 @@ fn node_full(o: &mut Out, n: &Node) {
         .raw(",\"prec_mz\":")
         .opt(n.prec_mz)
         .raw(",\"formula\":");
-    opt_str(o, n.formula.as_deref());
+    o.opt_str(n.formula.as_deref());
     o.raw(",\"ppm\":")
         .opt(n.ppm)
         .raw(",\"ghost\":")
         .raw(if n.ghost { "true" } else { "false" })
         .raw(",\"parent\":");
-    opt_str(o, n.parent.as_deref());
+    o.opt_str(n.parent.as_deref());
     o.raw(",\"via\":").int(n.via as i64).raw(",\"peaks\":[");
     for (i, p) in n.peaks.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
@@ -94,9 +79,9 @@ fn node_full(o: &mut Out, n: &Node) {
     match &n.atom_candidates {
         Some((k, c, p)) => {
             o.raw("{\"n\":").int(*k as i64).raw(",\"certain\":");
-            ints(o, c);
+            o.indices(c);
             o.raw(",\"possible\":");
-            ints(o, p);
+            o.indices(p);
             o.raw("}");
         }
         None => {
@@ -147,9 +132,9 @@ pub fn tree_summary(t: &MsnTree) -> String {
             .raw(",\"level\":")
             .int(n.level as i64)
             .raw(",\"parent\":");
-        opt_str(&mut o, n.parent.as_deref());
+        o.opt_str(n.parent.as_deref());
         o.raw(",\"formula\":");
-        opt_str(&mut o, n.formula.as_deref());
+        o.opt_str(n.formula.as_deref());
         o.raw(",\"prec_mz\":")
             .opt(rounded(n.prec_mz, 4))
             .raw(",\"ppm\":")
@@ -215,7 +200,7 @@ pub fn library(l: &Library) -> String {
         o.raw("],\"rel\":").num(e.rel).raw(",\"idx\":");
         match &e.cand {
             Some((idx, w)) => {
-                ints(&mut o, idx);
+                o.indices(idx);
                 o.raw(",\"w\":").floats(w);
             }
             None => {
@@ -247,7 +232,7 @@ pub fn localization(l: &Localization) -> String {
         .int(l.n_atoms as i64);
     if let Some(f) = &l.found {
         o.raw(",\"region_atoms\":");
-        ints(&mut o, &f.region_atoms);
+        o.indices(&f.region_atoms);
         o.raw(",\"region\":")
             .str(&f.region)
             .raw(",\"ll_best\":")
@@ -261,7 +246,7 @@ pub fn localization(l: &Localization) -> String {
                 .raw(",\"ll\":")
                 .num(*ll)
                 .raw(",\"atoms\":");
-            ints(&mut o, at);
+            o.indices(at);
             o.raw("}");
         }
         o.raw("],\"margin\":")
@@ -270,7 +255,7 @@ pub fn localization(l: &Localization) -> String {
             .num(f.fraction_explained);
         if let Some((at, d)) = &f.retained {
             o.raw(",\"retained_atoms\":");
-            ints(&mut o, at);
+            o.indices(at);
             o.raw(",\"retained\":").str(d);
         }
         let s = l.evidence.iter().filter(|e| e.shifted).count();

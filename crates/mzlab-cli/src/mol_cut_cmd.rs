@@ -1,10 +1,9 @@
 //! `mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,C-D...] [--set mode=...] [--set cation=...] [--set gap=N] [--out PATH]`: the `cut/1` of a cut across
 //! bonds of a drawn structure (homolytic, heterolytic or «+H»), byte for byte what the cut tool of the Draw page and of the app computes.
 
-use std::path::PathBuf;
-
 use mzlab_core::json::Out;
 
+use crate::argv::split;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol cut: the pieces of a cut across bonds of a structure, as JSON (cut/1).
@@ -83,24 +82,15 @@ fn request(molfile: &str, sets: &[(String, String)]) -> Result<String, String> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut sets) = (Vec::new(), None, Vec::new());
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            "--set" => match it.next().as_deref().and_then(|kv| kv.split_once('=')) {
-                Some((k, v)) => sets.push((k.to_string(), v.to_string())),
-                None => return Outcome::fail("--set needs NAME=VALUE"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
+    let a = match split(args, HELP, &[("--set", "NAME=VALUE")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let sets = match a.sets() {
+        Ok(s) => s,
+        Err(o) => return o,
+    };
+    let [src] = a.pos.as_slice() else {
         return Outcome::fail("mol cut needs one molfile (or - for the standard input)");
     };
     if let Some((k, _)) = sets
@@ -120,7 +110,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     match mzlab_feat::chem::cut::cut_json(&req) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
+        Ok(j) => crate::emit(format!("{j}\n"), &a.out),
         Err(e) => Outcome::fail_error(&e),
     }
 }

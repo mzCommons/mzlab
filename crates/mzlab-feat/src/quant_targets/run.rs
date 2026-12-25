@@ -16,6 +16,7 @@ use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
 use super::polarity::{self, Sides};
 use super::ratio::{self, Pairs};
+use super::reach::{longest_run, measured, whole_run};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
@@ -39,6 +40,8 @@ pub(crate) struct Row {
     pub offset: f64,
     /// Minutes the target's window was moved in this file (`rt_ref` on; 0 otherwise).
     pub rt_shift: f64,
+    /// The first and the last scan the row could read, in min (`None`: no scan at the level).
+    pub span: Option<(f64, f64)>,
     /// The ion scale of the row (`ions` on): the factor of its file and polarity and the peak in ions.
     pub ions: Option<RowIons>,
 }
@@ -86,15 +89,6 @@ pub(super) fn peak_in(
     tallest(rt, y, a, b, p.smooth_half, p.valley_pct)
 }
 
-/// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
-/// and the last scan. A run cut or stopped before the target did not measure it.
-fn measured(rt: &[f64], (a, b): (f64, f64)) -> bool {
-    let mid = (a + b) / 2.0;
-    rt.iter().any(|x| (a..=b).contains(x))
-        && rt.first().is_some_and(|x| *x <= mid)
-        && rt.last().is_some_and(|x| *x >= mid)
-}
-
 /// The flags of a row from its hit (`in_blank` comes after every file).
 fn flags(hit: &Option<Hit>, edge: bool, p: &Params) -> Vec<&'static str> {
     let Some(h) = hit else {
@@ -137,6 +131,7 @@ fn row_of(
             half: 0,
             offset,
             rt_shift,
+            span: None,
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
         };
     };
@@ -158,6 +153,7 @@ fn row_of(
         half,
         offset,
         rt_shift,
+        span: rt.first().copied().zip(rt.last().copied()),
         ions,
     }
 }
@@ -400,6 +396,7 @@ impl Job {
         let mut files: Vec<FileLog> = Vec::new();
         let voices = polarity::voices(&self.names, &self.blank, &self.standard);
         let taken = polarity::choose(&self.targets, &voices, passes.iter().map(|f| &f.rows));
+        let longest = longest_run(passes.iter().flat_map(|f| f.rows.all()));
         let mut choices: Vec<Choice> = self.choices.clone();
         if let Some(t) = &taken {
             warn("warn.quant.targets.bothPolarities", &mut warnings);
@@ -414,6 +411,7 @@ impl Job {
                 f.log.scales.retain(|s| read(s.0));
             }
             let mut own = f.rows.take(taken.as_deref());
+            whole_run(&mut own, &self.targets, longest);
             for w in f.log.close(&own, &self.targets) {
                 warn(w, &mut warnings);
             }

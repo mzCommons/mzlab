@@ -25,14 +25,6 @@ pub fn instrument_type(analyzers: &[String]) -> &'static str {
     }
 }
 
-fn list(o: &mut Out, items: &[&str]) {
-    o.raw("[");
-    for (i, x) in items.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(x);
-    }
-    o.raw("]");
-}
-
 /// The document for the analyzers of a file (a JSON list of names; `null` or `[]` when unknown).
 pub fn options_text(analyzers_json: &str) -> Result<String> {
     let v = parse(analyzers_json.as_bytes())?;
@@ -49,14 +41,11 @@ pub fn options_text(analyzers_json: &str) -> Result<String> {
 pub fn options_for(analyzers: &[String]) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"spectrum-export-options/1\",\"formats\":");
-    list(&mut o, &FORMATS);
+    o.strs(&FORMATS);
     o.raw(",\"adducts\":");
-    list(&mut o, &ADDUCTS);
+    o.strs(&ADDUCTS);
     o.raw(",\"analyzers\":");
-    list(
-        &mut o,
-        &analyzers.iter().map(String::as_str).collect::<Vec<_>>(),
-    );
+    o.strs(&analyzers.iter().map(String::as_str).collect::<Vec<_>>());
     o.raw(",\"instrument_type\":")
         .str(instrument_type(analyzers));
     o.raw("}").0.clone()

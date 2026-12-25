@@ -2,7 +2,7 @@
 //! Positive complete-case log2 areas, mean centred without variance scaling.
 //! Distances use all selected features, never just the displayed PCs.
 //! Missing supplementary coordinates preclude a distance, not a partial match.
-use super::{bad, Result, Value};
+use super::{array, bad, Result, Value};
 use mzlab_core::{
     jsonb::{num, text, Obj},
     pca::{pca_projection, PcaOpts, MIN_SAMPLES},
@@ -12,12 +12,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 fn label<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::str).unwrap_or("")
-}
-fn array<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
-    match v.get(k) {
-        Some(Value::Arr(a)) => Ok(a),
-        _ => Err(bad()),
-    }
 }
 fn independent(f: &Value) -> bool {
     label(f, "role") == "sample"

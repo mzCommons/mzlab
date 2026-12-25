@@ -2,6 +2,7 @@
 //! the fields of `Recipe`: `apply` writes values onto a recipe, `values` reads them back. Used by the native runner of plans (`mzlab-cli`) and by
 //! `tests/steps.rs`.
 
+use super::recipe_algo::bad;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
@@ -14,14 +15,6 @@ use crate::recipe::{Mode, Recipe};
 use super::recipe_algo;
 use super::recipe_area;
 use super::recipe_iso;
-
-/// `err.flow.param.type` of parameter `name` of `step`, with the value it was given.
-fn bad(step: &str, name: &str, v: &Value) -> Error {
-    Error::new("err.flow.param.type")
-        .with("instance", step)
-        .with("param", name)
-        .with("detail", mzlab_core::flow::value_text(v))
-}
 
 /// A tolerance written on the wrong axis: `param` is in ppm on the unit axis or `tol_da`/`dup_da` on the ppm axis; never read as the other unit.
 fn wrong_axis(r: &Recipe, param: &str) -> Error {

@@ -2,6 +2,10 @@
 //! one run of scans for the default model and two peaks for CentWave; an isolated peak keeps its apex and its area; flat noise gives nothing; two runs give
 //! the same table. The default model stays as it was. Synthetic data only.
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use mzlab_core::idxread::Index;
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzml::Spectrum;
@@ -16,18 +20,6 @@ const DT: f64 = 1.2;
 const SCANS: usize = 300;
 const MZ: f64 = 300.1234;
 const SIGMA: f64 = 2.4;
-
-struct Lcg(u64);
-
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
 
 /// The `.mzidx` of a run with one ion made of Gaussians `(centre in seconds, amplitude)` of width `SIGMA`, over noise peaks far below the floor.
 fn index_of(peaks: &[(f64, f64)]) -> Vec<u8> {

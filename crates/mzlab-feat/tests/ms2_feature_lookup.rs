@@ -1,6 +1,10 @@
 //! `spectra.ms2` with a feature table: the m/z-ordered lookup (`FeatureIndex`) gives the answer of a filter of every row, on isomers, ties, a missing area column, an
 //! empty table and unparsable cells, and tests few rows per scan. Synthetic data only.
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_feat::flow_ms2::{ms2_text, read_table, Ms2Params, Table};
@@ -36,17 +40,6 @@ fn lookup(
 ) -> Option<usize> {
     let area = t.areas.iter().position(|a| a.0 == file);
     i.find(area, prec, rt, tol).0
-}
-
-struct Lcg(u64);
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
 }
 
 /// A cell that is sometimes not a number.

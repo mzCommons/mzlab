@@ -1,6 +1,7 @@
 //! The route `liste/edit` of the Flow editor: the rows a person typed (or the CSV they imported) in, the checked list out (`rows`, the `csv` the plan keeps, the
 //! canonical `json` to export and its `sha256`), or the errors of the wrong rows. The page keeps no parsing of its own.
 
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
@@ -11,15 +12,6 @@ fn header(kind: Kind) -> &'static str {
     match kind {
         Kind::Adducts => "name;delta;charge;comment",
         Kind::Transformations => "name;delta;max_repeat;comment",
-    }
-}
-
-fn quote(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([';', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
     }
 }
 
@@ -50,7 +42,7 @@ fn cells(list: &Liste) -> Vec<[String; 4]> {
 fn csv_of(kind: Kind, rows: &[[String; 4]]) -> String {
     let mut out = format!("{}\n", header(kind));
     for r in rows {
-        let line: Vec<String> = r.iter().map(|c| quote(c)).collect();
+        let line: Vec<String> = r.iter().map(|c| csv_cell(c, ';')).collect();
         out.push_str(&line.join(";"));
         out.push('\n');
     }

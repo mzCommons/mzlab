@@ -2,6 +2,7 @@
 //! from the command line. The bytes are the ones `samples::route_all` gives the site (`design_propose`, `design_validate`, `design_canonical`,
 //! `design_digest`) and the app; this file only reads the arguments, lists the faults by key and writes the documents.
 
+use mzlab_core::json::quoted;
 use std::path::Path;
 
 use mzlab_core::error::Error;
@@ -151,12 +152,6 @@ fn route(op: &str, input: &str) -> Result<String, Outcome> {
     samples::route_all(&format!("design_{op}"), input).map_err(|e| engine(&e))
 }
 
-fn jstr(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
-}
-
 fn write_out(path: &str, text: &str) -> Result<(), Outcome> {
     crate::emit::write_whole(Path::new(path), format!("{text}\n").as_bytes()).map_err(|e| {
         Outcome::fail_error(
@@ -210,7 +205,7 @@ fn samples_text(a: &Args) -> Result<String, Outcome> {
 fn list(v: &[String]) -> String {
     format!(
         "[{}]",
-        v.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(",")
+        v.iter().map(|s| quoted(s)).collect::<Vec<_>>().join(",")
     )
 }
 
@@ -232,8 +227,8 @@ fn choices_of(d: &mzlab_core::design::Design) -> Vec<String> {
     let choice = |name: &str, value: String, why: &str, text: String| {
         format!(
             "{{\"choice\":\"{name}\",\"value\":{value},\"why\":{},\"reason\":{}}}",
-            jstr(why),
-            jstr(&text)
+            quoted(why),
+            quoted(&text)
         )
     };
     let mut choices = vec![choice(
@@ -253,7 +248,7 @@ fn choices_of(d: &mzlab_core::design::Design) -> Vec<String> {
     };
     choices.push(choice(
         "reference",
-        reference.map_or("null".into(), jstr),
+        reference.map_or("null".into(), quoted),
         why,
         text,
     ));
@@ -270,10 +265,10 @@ fn choices_of(d: &mzlab_core::design::Design) -> Vec<String> {
             say("err.design.why.allAgainstReference", ""),
         )
     };
-    choices.push(choice("comparisons", jstr(value), why, text));
+    choices.push(choice("comparisons", quoted(value), why, text));
     choices.push(choice(
         "batches",
-        jstr(mzlab_core::design::DEFAULT_BATCH),
+        quoted(mzlab_core::design::DEFAULT_BATCH),
         "defaultBatch",
         say("err.design.why.defaultBatch", ""),
     ));
@@ -297,7 +292,7 @@ pub(super) fn proposal(cs: &[Sample], design: &str) -> Result<String, Outcome> {
                 .collect();
             format!(
                 "{{\"name\":{},\"replicates\":{},\"files\":{}}}",
-                jstr(&c.name),
+                quoted(&c.name),
                 c.replicates,
                 list(&files)
             )
@@ -338,7 +333,7 @@ fn validate(args: Vec<String>) -> Result<String, Outcome> {
     let sha = route("digest", &text)?;
     let head = format!(
         "{{\"schema\":\"design_check/1\",\"valid\":true,\"sha256\":{},",
-        jstr(&sha)
+        quoted(&sha)
     );
     let Some(sp) = &a.samples else {
         return Ok(format!(
@@ -402,7 +397,7 @@ fn canonical(args: Vec<String>) -> Result<String, Outcome> {
     }
     Ok(format!(
         "{{\"schema\":\"design_canonical/1\",\"sha256\":{},\"bytes\":{},\"design\":{canon}}}\n",
-        jstr(&sha),
+        quoted(&sha),
         canon.len()
     ))
 }

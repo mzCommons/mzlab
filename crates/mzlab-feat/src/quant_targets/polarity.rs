@@ -27,6 +27,12 @@ impl Sides {
         self.negative.is_some()
     }
 
+    /// Every row read, in either polarity.
+    pub fn all(&self) -> impl Iterator<Item = &Row> {
+        let negative = self.negative.iter().flatten();
+        self.rows.iter().chain(negative).flatten()
+    }
+
     /// The row of target `i` (`free`: it names no polarity) read in `pol`.
     pub fn put(&mut self, i: usize, free: bool, pol: Option<i8>, row: Row) {
         match &mut self.negative {

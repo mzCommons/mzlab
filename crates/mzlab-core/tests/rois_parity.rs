@@ -4,6 +4,10 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -17,13 +21,7 @@ fn root() -> PathBuf {
 fn close(a: f64, b: f64) -> bool {
     a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
 }
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
+
 /// ROIs with the same centre have no fixed order in numpy (`argsort` is not stable): rows are put in a canonical order, by centre and then by content.
 fn canon(mz: &[f64], x: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
     let m = mz.len();

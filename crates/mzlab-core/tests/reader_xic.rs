@@ -4,25 +4,16 @@
 #![allow(clippy::indexing_slicing)]
 #![allow(clippy::disallowed_methods)]
 
+#[path = "fake_reader/routes.rs"]
+mod routes;
+
 mod fake_reader;
 
-use std::io::Cursor;
+use routes::routes;
 
 use fake_reader::Finto;
-use mzlab_core::idxread::Index;
 use mzlab_core::readers::Reader;
 use mzlab_core::readerxic::{piece, Ask, Trace};
-use mzlab_core::routes::Routes;
-use mzlab_core::{mzidx, upload};
-
-fn routes(l: &mut Finto) -> Routes<Vec<u8>> {
-    let p = upload::prepare_reader(l, 0, &[], "x.raw").unwrap();
-    let mut out = Cursor::new(Vec::new());
-    mzidx::build_reader(&p.table, l, 0, &mut out, mzidx::DEFAULT_BUDGET).unwrap();
-    let b = out.into_inner();
-    let size = b.len() as u64;
-    Routes::new(Index::open(b, size).unwrap())
-}
 
 fn bits(v: &[f64]) -> Vec<u64> {
     v.iter().map(|x| x.to_bits()).collect()

@@ -94,8 +94,9 @@ pub fn quantum(y: &[f64]) -> Option<Quantum> {
         return None;
     }
     // with a high background no point may hold a single ion: the smallest step between distinct values is one too
+    let med = crate::signal::median_or(&pos, f64::NAN);
     let mut d = pos.clone();
-    let med = median(&mut d);
+    crate::sortc::slice_by(&mut d, f64::total_cmp);
     // values within `JITTER` of each other are one value: a sum of f32 intensities (an XIC over a window) leaves steps of 1e-3 cps that are
     // rounding, not a step of the signal
     d.dedup_by(|b, a| *b - *a <= JITTER * *b);
@@ -154,13 +155,7 @@ fn too_fine(y: &[f64]) -> bool {
 }
 
 fn median(v: &mut [f64]) -> f64 {
-    crate::sortc::slice_by(v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    crate::signal::median_or_in(v, f64::NAN)
 }
 
 /// The noise of the background points and every term behind it.

@@ -2,10 +2,11 @@
 //! quantifier of its compound, judged against the median of the standard files by the rules of the MRM ratios (`mzlab_core::ion_judge`). SIM ions and
 //! ions extracted from full scans share no precursor, so the list says which belong together: m/z and time alone would pair coeluting compounds.
 
+use mzlab_core::signal::median_opt as median;
 use std::collections::HashMap;
 
 use mzlab_core::error::Result;
-use mzlab_core::ion_judge::{median, Judged, APEX_TOL, IONRATIO_HEAD};
+use mzlab_core::ion_judge::{Judged, APEX_TOL, IONRATIO_HEAD};
 use mzlab_core::json::Out;
 
 use super::run::Row;

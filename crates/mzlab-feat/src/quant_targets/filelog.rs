@@ -4,6 +4,7 @@ use mzlab_core::quant_ions::FileScale;
 
 use super::gates;
 use super::offsets::GroupOffset;
+use super::reach::NO_SCANS;
 use super::rtref::RtShift;
 use super::run::Row;
 use super::targets::Target;
@@ -40,7 +41,7 @@ impl FileLog {
             _ => {}
         }
         if rows.iter().any(|x| x.flags.contains(&"no_scans")) {
-            out.push("warn.quant.targets.noScans");
+            out.push(NO_SCANS);
         }
         if self.scales.iter().any(|(_, s)| s.factor.is_none()) {
             out.push("warn.quant.targets.noIonScale");

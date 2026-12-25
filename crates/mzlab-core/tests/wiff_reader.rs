@@ -3,32 +3,18 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/wiff_pair.rs"]
+mod wiff_pair;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use wiff_pair::set;
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::wiff::{container, samples, Wiff};
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
-
-fn set(dir: &Path, name: &str) -> FileSet {
-    let member = |file: String| {
-        let bytes = std::fs::read(dir.join(&file)).unwrap();
-        Member {
-            name: file,
-            dim: bytes.len() as u64,
-            data: Box::new(bytes),
-            sha1: None,
-        }
-    };
-    FileSet {
-        members: vec![
-            member(format!("{name}.wiff")),
-            member(format!("{name}.wiff.scan")),
-        ],
-    }
-}
 
 fn same(dir: &Path, name: &str) -> usize {
     let mut l = readers::open(set(dir, name), &Limits::sito()).unwrap();

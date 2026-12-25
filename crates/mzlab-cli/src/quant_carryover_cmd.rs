@@ -5,6 +5,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::Out;
 use mzlab_core::samples::carryover::{carryover, plan as pairs, Report};
 
+use crate::emit::usage;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli quant carryover: how much of each ion is left in the blanks injected after a loaded sample (a measure; nothing is removed).
@@ -24,10 +25,6 @@ Output: CSV id,blank,blank_kind,position,previous,previous_area,previous_state,b
 injection order. carryover_pct = blank area / area of the previous injection x 100 (2 decimals); position 1 is the first blank after it, 2 the next...
 A row without a number says why in reason: no_previous (no injection before the blank), not_in_table, previous_absent, previous_zero, blank_absent.
 Exit codes: 0 ok; 2 usage or a parameter out of range; 3 a samples file or table that cannot be used; 4 a file missing; 6 --out cannot be written.";
-
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
 
 fn read(path: &str) -> Result<String, Outcome> {
     crate::samples_import::table_text::read_text(path)

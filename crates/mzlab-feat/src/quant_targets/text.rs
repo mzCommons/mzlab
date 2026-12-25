@@ -1,6 +1,7 @@
 //! The texts of `quant.targets`: the long table (one row per file and target, flags `;`-joined, `ok` when none), the log
 //! (`quant-targets-log/1`: parameters, the offset of every file and polarity with its evidence, the automatic choices, the warnings) and the plan.
 
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::ion_judge::{Judged, IONRATIO_HEAD};
 use mzlab_core::json::Out;
 
@@ -16,16 +17,6 @@ use super::targets::{Ion, Role, Target};
 pub const HEADER: &str = "file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da";
 /// The extra last column when `rt_ref` is on: the minutes the window of that row was moved in its file (`rt` stays the measured apex).
 pub const HEADER_RT: &str = "rt_shift_min";
-
-/// A CSV cell: quoted when it holds a comma, a quote or a line break.
-fn cell(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
 
 fn pol_text(p: Option<i8>) -> &'static str {
     match p {
@@ -89,8 +80,8 @@ pub(crate) fn table(
         };
         s.push_str(&format!(
             "{},{},{},{},{},{},{},{},{}{}{}{}\n",
-            cell(&names[r.file]),
-            cell(&targets[r.target].id),
+            csv_cell(&names[r.file], ','),
+            csv_cell(&targets[r.target].id, ','),
             nums,
             flag,
             r.state(),
@@ -150,14 +141,6 @@ fn params_json(o: &mut Out, p: &Params) {
         }
     }
     o.raw("}");
-}
-
-fn strings(o: &mut Out, list: &[String]) {
-    o.raw("[");
-    for (i, w) in list.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(w);
-    }
-    o.raw("]");
 }
 
 /// The evidence of every row that is not `detected`: a peak that missed a check (state `forced`) with each check, its value and its limit, so a
@@ -317,7 +300,7 @@ pub(crate) fn log(
     o.raw("],\"decisions\":");
     decisions(&mut o, p, rows, names, targets);
     o.raw(",\"warnings\":");
-    strings(&mut o, warnings);
+    o.strs(warnings);
     o.raw("}");
     o.0
 }

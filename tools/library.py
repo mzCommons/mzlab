@@ -6,12 +6,13 @@ of the private data repository, so any chat, cloud container or workflow can fet
     python3 tools/library.py fetch ID|NAME... [--with-conversions] [--json]   # prints the cached paths
     python3 tools/library.py verify [ID...] [--remote]                        # re-hash cached copies; --remote: check the release
     python3 tools/library.py remove ID|ASSET... [--force] [--dry-run]         # delete an incomplete item or a stray asset
-    python3 tools/library.py add PATH... --vendor V --instrument I --mode M --source S --license L [--of ID --tool T --command C --variant X] [--dry-run]
+    python3 tools/library.py add PATH... --vendor V --instrument I --mode M --source S --license L [--of ID --tool T --command C --variant X] [--link URL] [--dry-run]
     python3 tools/library.py catalog [--write FILE.md]                       # the human catalog, from the release
 
 One item = one run: its files (a .raw; a .wiff with its .wiff.scan; a whole .d folder) or one conversion of it. The item's metadata
 (`library-item/1`, with the SHA-256 and size of every original file) is the asset `<id>.json`; its bytes are the assets `<id>.00`,
-`<id>.01`, ...: the file itself cut in parts under the 2 GB asset limit, or, for several files, an uncompressed tar of them. Nothing is
+`<id>.01`, ...: the file itself cut in parts under the 2 GB asset limit, or, for several files, an uncompressed tar of them. A release
+holds at most 1000 assets: when `library` is full, `add` opens `library-2` and so on, and every command reads them all. Nothing is
 ever rewritten: a fetched copy is accepted only when every file has its catalog SHA-256. Data on stdout, progress on stderr; exit 0 ok,
 1 a hash mismatch or a failed transfer, 2 usage, 3 not found. A dev tool (standard library + the `gh` command), not part of the program.
 """
@@ -24,11 +25,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import quote
 
 REPO = os.environ.get("MZLAB_LIBRARY_REPO", "Freeesta/mzlab-dati")
 TAG = os.environ.get("MZLAB_LIBRARY_TAG", "library")
 CACHE = Path(os.environ.get("MZLAB_LIBRARY_CACHE") or Path.home() / ".cache" / "mzlab-library")
+SHELF = int(os.environ.get("MZLAB_LIBRARY_SHELF", "1000"))  # GitHub's cap of assets per release
 PART = 1_900_000_000          # under GitHub's 2 GiB per asset, with room for the request
 CHUNK = 8 << 20
 SCHEMA = "library-item/1"
@@ -135,19 +139,38 @@ def gh(*args: str, stdout=subprocess.PIPE, data: bytes | None = None) -> bytes:
     return r.stdout or b""
 
 
-def release(create: bool = False) -> dict:
-    r = subprocess.run([*gh_cmd(), "api", f"repos/{REPO}/releases/tags/{TAG}"], capture_output=True)
+def release(tag: str = TAG) -> dict | None:
+    """The release with this tag, None when there is none (another failure is an error: a full shelf must not look absent)."""
+    r = subprocess.run([*gh_cmd(), "api", f"repos/{REPO}/releases/tags/{tag}"], capture_output=True)
     if r.returncode == 0:
         return json.loads(r.stdout)
-    if not create:
-        raise Fail(f"no release {TAG} in {REPO} (or no access): {r.stderr.decode(errors='replace').strip()[:200]}", 3)
+    err = r.stderr.decode(errors="replace").strip()
+    if "404" in err:
+        return None
+    raise Fail(f"release {tag} of {REPO}: {err[:200]}")
+
+
+def shelves() -> list[dict]:
+    """The releases of the library in order: `library`, then `library-2`, `library-3`, ... opened when the one before is full."""
+    out = []
+    while (rel := release(TAG if not out else f"{TAG}-{len(out) + 1}")) is not None:
+        out.append(rel)
+    return out
+
+
+def room(need: int) -> int:
+    """The id of the last shelf, or of a new one when `need` more assets do not fit in it."""
+    have = shelves()
+    if have and len(assets_of(have[-1])) + need <= SHELF:
+        return have[-1]["id"]
+    tag = TAG if not have else f"{TAG}-{len(have) + 1}"
+    log(f"new release {tag}")
     body = "Reference library of mzLab: vendor files and their conversions, unchanged. Read with tools/library.py of mzCommons/mzlab."
-    return json.loads(gh("api", "-X", "POST", f"repos/{REPO}/releases", "-f", f"tag_name={TAG}", "-f", f"name={TAG}",
-                         "-f", f"body={body}", "-F", "prerelease=true"))
+    return json.loads(gh("api", "-X", "POST", f"repos/{REPO}/releases", "-f", f"tag_name={tag}", "-f", f"name={tag}",
+                         "-f", f"body={body}", "-F", "prerelease=true"))["id"]
 
 
-def assets() -> dict[str, dict]:
-    rel = release()
+def assets_of(rel: dict) -> dict[str, dict]:
     out, page = {}, 1
     while True:
         got = json.loads(gh("api", f"repos/{REPO}/releases/{rel['id']}/assets?per_page=100&page={page}"))
@@ -155,6 +178,14 @@ def assets() -> dict[str, dict]:
         if len(got) < 100:
             return out
         page += 1
+
+
+def assets() -> dict[str, dict]:
+    """The assets of every shelf by name."""
+    have = shelves()
+    if not have:
+        raise Fail(f"no release {TAG} in {REPO} (or no access)", 3)
+    return {n: a for rel in have for n, a in assets_of(rel).items()}
 
 
 def download(asset: dict, dst: Path) -> None:
@@ -193,19 +224,15 @@ def incomplete(item: dict, have: dict[str, dict]) -> list[str]:
 
 
 def items(have: dict[str, dict] | None = None) -> list[dict]:
-    """Every item's metadata, read from its `<id>.json` asset (kept in the cache: an id names fixed bytes)."""
+    """Every item's metadata, read from its `<id>.json` asset (kept in the cache: an id names fixed bytes), several downloads at once."""
     have = assets() if have is None else have
     meta = CACHE / "meta"
     meta.mkdir(parents=True, exist_ok=True)
-    out = []
-    for name, a in sorted(have.items()):
-        if not name.endswith(".json") or a["state"] != "uploaded":
-            continue
-        p = meta / name
-        if not p.exists() or p.stat().st_size != a["size"]:
-            download(a, p)
-        out.append(json.loads(p.read_text(encoding="utf-8")))
-    return out
+    names = [n for n, a in sorted(have.items()) if n.endswith(".json") and a["state"] == "uploaded"]
+    todo = [n for n in names if not (meta / n).exists() or (meta / n).stat().st_size != have[n]["size"]]
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda n: download(have[n], meta / n), todo))
+    return [json.loads((meta / n).read_text(encoding="utf-8")) for n in names]
 
 
 def pick(all_items: list[dict], keys: list[str]) -> list[dict]:
@@ -239,6 +266,15 @@ def check(item: dict, full: bool) -> list[str]:
     return bad
 
 
+def follow(f: dict, dst: Path) -> None:
+    """A file kept as a link: taken from its source every time; the caller checks its SHA-256."""
+    log(f"downloading {f['path']} from its source ({f['size'] / 1e6:.0f} MB)")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["curl", "-fsSL", "--retry", "3", "-A", "curl/8", "-o", str(dst), f["url"]], capture_output=True)
+    if r.returncode:
+        raise Fail(f"{f['url']}: {r.stderr.decode(errors='replace').strip()[:200]}")
+
+
 def fetch(item: dict, have: dict[str, dict]) -> Path:
     root = place(item)
     if root.exists() and not check(item, False):
@@ -258,8 +294,12 @@ def fetch(item: dict, have: dict[str, dict]) -> Path:
             if sha256_of(parts[-1]) != p["sha256"]:
                 raise Fail(f"{p['asset']}: SHA-256 differs from the catalog")
         whole = Path(tmp) / "whole"
-        join(parts, whole) if len(parts) > 1 else parts[0].rename(whole)
-        if item["packing"] == "tar":
+        if parts:
+            join(parts, whole) if len(parts) > 1 else parts[0].rename(whole)
+        if item["packing"] == "link":
+            for f in item["files"]:
+                follow(f, root / f["path"])
+        elif item["packing"] == "tar":
             with tarfile.open(whole) as t:
                 try:
                     t.extractall(root, filter="data")
@@ -286,12 +326,18 @@ def cmd_add(a) -> int:
     item = {"schema": SCHEMA, "id": iid, "kind": "conversion" if a.of else "original", "files": rows,
             "packing": "tar" if len(rows) > 1 else "none", "added": datetime.date.today().isoformat(),
             **{k: getattr(a, k) for k in FIELDS if getattr(a, k)}}
+    if a.link:  # a licence that lets us use the file but not keep a copy: only its record goes up
+        if len(rows) > 1 and not a.link.endswith("/"):
+            raise Fail("several files need the URL of their folder, ending with /", 2)
+        for f in rows:
+            f["url"] = a.link + quote(f["path"]) if a.link.endswith("/") else a.link
+        item["packing"] = "link"
     if a.of:
         item.update({"of": a.of, "tool": a.tool, "command": a.command, "variant": a.variant})
     with tempfile.TemporaryDirectory() as tmp:
-        b = blob(files, Path(tmp))
-        item["size"] = b.stat().st_size
-        parts = cut(b, iid, Path(tmp), a.part_size)
+        b = None if a.link else blob(files, Path(tmp))
+        item["size"] = b.stat().st_size if b else sum(f["size"] for f in rows)
+        parts = cut(b, iid, Path(tmp), a.part_size) if b else []
         same = len(parts) == 1 and len(rows) == 1  # the one part is the file: its hash is known
         item["parts"] = [{"asset": p.name, "size": p.stat().st_size, "sha256": rows[0]["sha256"] if same else sha256_of(p)} for p in parts]
         meta = Path(tmp) / f"{iid}.json"
@@ -299,8 +345,8 @@ def cmd_add(a) -> int:
         if a.dry_run:
             print(json.dumps({"dry_run": True, "item": item}, indent=1))
             return 0
-        rel = release(create=True)
-        have = assets()  # every page: a release holds hundreds of assets
+        have = assets() if shelves() else {}  # every page: a release holds hundreds of assets
+        rel_id = room(sum(p.name not in have for p in [*parts, meta]))
         for p in [*parts, meta]:
             a = have.get(p.name)
             if a and a["state"] == "uploaded" and a["size"] == p.stat().st_size:
@@ -310,7 +356,7 @@ def cmd_add(a) -> int:
                 log(f"{p.name}: unfinished copy in the release ({a['state']}, {a['size']} bytes): replaced")
                 drop(a)
             log(f"uploading {p.name}")
-            upload(rel["id"], p)
+            upload(rel_id, p)
         if bad := incomplete(item, assets()):
             raise Fail(f"{iid}: {', '.join(bad)} not complete in the release after the upload")
     print(json.dumps({"added": iid, "item": item}, indent=1))
@@ -441,6 +487,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--tool", default="", help="converter and version (conversion)")
     p.add_argument("--command", default="", help="the exact command line (conversion)")
     p.add_argument("--variant", default="", help="short name of the conversion: profile, vendor-centroid, ...")
+    p.add_argument("--link", default="", help="keep no copy, only the record: the URL of the file, or of the folder that holds them (ends with /)")
     p.add_argument("--part-size", type=int, default=PART)
     p.add_argument("--dry-run", action="store_true", help="hash and describe, upload nothing")
     p = sub.add_parser("catalog", help="the catalog as a Markdown table")

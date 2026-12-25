@@ -1,16 +1,13 @@
 //! The operations of the page's engine (`rpc`) on an example file: register, index, list, open the index in a slot of the session, ask a route; the files and
 //! the notebook survive a new `State` on the same folder.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::json;
 use std::path::Path;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn register_index_open_and_route() {

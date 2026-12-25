@@ -21,6 +21,9 @@ use crate::rawxic_judge::{judge_filled, step_seconds};
 mod tallest_peak;
 pub use tallest_peak::{hit_of, peaks_of, tallest, tallest_of};
 
+#[path = "rawxic_query.rs"]
+pub(crate) mod query;
+
 #[path = "rawxic_window.rs"]
 mod window;
 

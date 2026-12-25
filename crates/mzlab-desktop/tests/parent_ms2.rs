@@ -3,6 +3,10 @@
 //! and keeps the key of a scan the file does not hold. A file of the disk given by number (`fid`, as the system dialog registers it) gives the same bytes,
 //! read from the disk in blocks as `mzlab-cli mol parent-ms2` reads it.
 
+#[path = "shared/b64.rs"]
+mod b64;
+
+use b64::b64;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_desktop::rpc::Answer;
@@ -36,25 +40,6 @@ fn synthetic_ms2() -> Vec<u8> {
     }
     w.close_spectra().unwrap();
     w.finish().unwrap()
-}
-
-fn b64(bytes: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::new();
-    for c in bytes.chunks(3) {
-        let n = c
-            .iter()
-            .enumerate()
-            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
-        for k in 0..4 {
-            s.push(if k <= c.len() {
-                A[(n >> (18 - 6 * k) & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
 }
 
 #[test]

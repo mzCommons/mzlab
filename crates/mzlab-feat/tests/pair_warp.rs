@@ -2,38 +2,17 @@
 //! invented neutral masses) plus a decoy at the mass of one species, 0.05 min from its positive ion on the raw axes: without the map only the decoy
 //! pairs, with it every species pairs and the decoy does not. The committed tables and texts are the golden of the engine, the CLI and the `flowtab`
 //! `.wasm` (`tests/test_flowtab_pair_wasm.py`); `MZLAB_UPDATE_PAIR=1 cargo test -p mzlab-feat --test pair_warp` rewrites them.
+#[path = "shared/pair_table.rs"]
+mod pair_table;
+
 mod version_free;
+use pair_table::table;
 use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::pair::pair_text;
-use mzlab_feat::recipe::Recipe;
-use mzlab_feat::store::{write_table, Origin};
-use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
 const H: f64 = 1.007276;
-
-fn table(rows: &[(f64, f64)]) -> Vec<u8> {
-    let mut t = Aligned::with_capacity(2, rows.len());
-    for (mz, rt) in rows {
-        t.mz.push(*mz);
-        t.rt.push(*rt);
-        for h in [1e5, 2e5] {
-            t.area.push(h * 6.0);
-            t.height.push(h as f32);
-            t.apex_rt.push(*rt as f32);
-            t.width.push(0.08);
-            t.state.push(CELL_DETECTED);
-        }
-    }
-    let origin = Origin {
-        inputs: (0..2)
-            .map(|k| (format!("c{k}.mzML"), format!("{k:02x}").repeat(32)))
-            .collect(),
-        ..Origin::default()
-    };
-    write_table(&t, &Recipe::default(), &origin)
-}
 
 fn mass(k: usize) -> f64 {
     150.05 + 20.1 * k as f64
