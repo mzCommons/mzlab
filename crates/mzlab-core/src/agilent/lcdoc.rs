@@ -472,6 +472,7 @@ impl AgilentD {
         });
         self.traces = found.traces;
         self.notes.extend(found.notes);
+        self.traces_damaged = found.damaged;
         self.metadata.extend(meta::collect(&listed));
         self.file_sha1
             .extend(extras.iter().map(|(n, b)| (n.to_string(), hex(b))));

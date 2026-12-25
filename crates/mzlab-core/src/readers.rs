@@ -237,7 +237,7 @@ pub use outcome::{
     RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
-pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use outcome::{TRACES_ONLY, WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 

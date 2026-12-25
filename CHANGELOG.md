@@ -219,6 +219,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Studies with thousands of targets are integrated about twice as fast.
 
 ### Fixed
+- A file with one damaged chromatogram opens with its spectra and its other chromatograms, and the damage is told (exit 3 in the CLI). Before, a numpress or old draft mzML was refused whole. Lost points of an Agilent pump or oven trace (`.cg`) are told in the same way.
+- Agilent triple quadrupole `.D`: a profile scan with damaged bytes is left out and counted also when the damage changes only a few counts. Before, it was shown with wrong intensities and no warning.
 - Windows: the app can be removed without questions (`winget uninstall`, the tools of a company). Before, the window of the uninstaller opened and winget said the app was gone. The list of installed programs now shows mzCommons as its publisher.
 - Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
 - mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.

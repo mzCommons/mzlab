@@ -159,6 +159,8 @@ pub struct AgilentD {
     pub(crate) uv: Option<detector::Uv>,
     /// The detector files of a ChemStation run that do not read whole.
     pub(crate) detectors_lost: usize,
+    /// The traces of the LC modules that lost points (`module_traces`).
+    pub(crate) traces_damaged: usize,
     /// What the records are seen to state about their points (`learn`).
     pub(crate) rules: Vec<points_check::Rule>,
 }
@@ -259,6 +261,7 @@ impl AgilentD {
             traces: Vec::new(),
             uv: None,
             detectors_lost: 0,
+            traces_damaged: 0,
             rules: Vec::new(),
         }
     }

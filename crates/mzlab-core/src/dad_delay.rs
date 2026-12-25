@@ -79,16 +79,17 @@ pub fn decide(how: DadDelay, l: &mut dyn Reader, c: usize) -> Result<Option<Appl
         DadDelay::Auto => None,
     };
     let list = l.chromatograms(c)?;
-    let Some(pda) = list.iter().find(|e| e.tipo == ChromKind::Pda) else {
-        let min = given.unwrap_or(0.0);
-        let source = if given.is_some() { "given" } else { "none" };
-        return Ok(Some(Applied {
-            min,
-            source,
+    let no_uv = || {
+        Ok(Some(Applied {
+            min: given.unwrap_or(0.0),
+            source: if given.is_some() { "given" } else { "none" },
             peaks: 0,
             corr: 0.0,
             warning: Some("no_uv_trace"),
-        }));
+        }))
+    };
+    let Some(pda) = list.iter().find(|e| e.tipo == ChromKind::Pda) else {
+        return no_uv();
     };
     if let Some(min) = given {
         return Ok(Some(Applied {
@@ -99,7 +100,11 @@ pub fn decide(how: DadDelay, l: &mut dyn Reader, c: usize) -> Result<Option<Appl
             warning: None,
         }));
     }
-    let uv = l.chromatogram(c, &pda.id)?;
+    // a UV trace whose data do not decode is left out of the file, so nothing can be compared with it
+    let uv = match l.chromatogram(c, &pda.id) {
+        Err(e) if crate::readers::damages_one(&e) => return no_uv(),
+        t => t?,
+    };
     let (tb, yb) = if l.index(c)?.is_empty() {
         match list.iter().find(|e| e.tipo == ChromKind::Tic) {
             Some(e) => {

@@ -15,7 +15,8 @@ pub struct Losses {
     pub cause: &'static str,
     /// What is counted: spectra (empty), `CYCLES` for an MRM sample, which has no spectra, or `STREAMS` of a cut container.
     pub unit: &'static str,
-    /// Chromatograms of an mzML whose own data were damaged (`with_damaged`): kept with no points or with the finite points; 0 for any other read.
+    /// Chromatograms whose own data were damaged: of an mzML (`with_damaged`), kept with no points or with the finite points; of any other file
+    /// (`with_traces`), left out or kept with the points that were read.
     pub traces: usize,
     /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
     pub rewidth: usize,
@@ -87,6 +88,19 @@ impl Losses {
             ..self
         }
     }
+    /// The same read with `n` more damaged chromatograms, left out or cut: the spectra stay as counted, and the cause is `SPECTRUM_DAMAGED` when nothing
+    /// else is missing.
+    pub fn with_traces(self, n: usize) -> Losses {
+        Losses {
+            traces: self.traces + n,
+            cause: if n > 0 && self.cause.is_empty() {
+                super::SPECTRUM_DAMAGED
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
     /// The same read with `n` scans whose header lost values no instrument writes: the points are right, so `read` stays, but the read is partial
     /// (the header is data the user trusts) and, when no item is missing, its cause is `HEADER_DAMAGED`.
     pub fn with_headers(self, n: usize) -> Losses {
@@ -148,12 +162,27 @@ impl Losses {
             ..self
         }
     }
-    /// The number the page shows with the cause: the items missing, or the detectors or the MRM traces with no masses when only they are.
+    /// Only chromatograms were damaged: every spectrum is read.
+    fn only_traces(&self) -> bool {
+        self.cause == super::SPECTRUM_DAMAGED && self.lost() == 0 && self.traces > 0
+    }
+    /// The cause as the page shows it beside `shown`: `cause`, or `TRACES_ONLY` when the count is of chromatograms.
+    pub fn shown_cause(&self) -> &'static str {
+        if self.only_traces() {
+            TRACES_ONLY
+        } else {
+            self.cause
+        }
+    }
+    /// The number the page shows with the cause: the items missing, or the detectors, the damaged chromatograms or the MRM traces with no masses when
+    /// only they are.
     pub fn shown(&self) -> usize {
         if self.cause == DETECTOR_LOST {
             self.detectors
         } else if self.cause == WIFF_NO_MASSES {
             self.headers
+        } else if self.only_traces() {
+            self.traces
         } else {
             self.lost()
         }
@@ -371,6 +400,9 @@ pub(super) const NO_TIMES_TEXT: &str = "the file states no retention time";
 
 /// Cause of the scans an index lists beyond the end of its data file (`Reader::missing`).
 pub const TRUNCATED: &str = "warn.file.truncated";
+
+/// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
+pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
 
 /// Cause of the scan blocks of a `.wiff.scan` whose head disagrees with the index row (`wiff::Record::damaged`): left out, never read as other scans.
 pub const DAMAGED: &str = "warn.wiff.damaged";
