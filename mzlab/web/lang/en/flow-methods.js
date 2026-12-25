@@ -1,7 +1,7 @@
 I18N.add("en", {
   "flow.methods.title": "Parameters of the run",
   "flow.methods.save": "Save methods (Excel)",
-  "flow.methods.save.tip": "The products and their areas in time, if any, then parameters, files, libraries, versions, steps and references.",
+  "flow.methods.save.tip": "The products and their areas in time, then the methods: parameters, files, versions.",
   "flow.methods.no.record": "This result has no record of its run.",
   "flow.methods.working": "Reading the run…",
   "flow.methods.empty": "No step of this run has parameters.",
