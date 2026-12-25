@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use mzlab_core::elements::{mass, parse_formula};
+use mzlab_core::elements::{fmt, mass, parse_formula};
 
 use crate::hypo::{Counts, Rules};
 
@@ -36,6 +36,27 @@ pub fn counts(f: &str) -> Counts {
         *c.entry(e).or_insert(0) += n as i64;
     }
     c
+}
+
+/// The neutral formula of the parent from its ion: the ion changed as the first product goes from its ion to its neutral, so the adduct is the one of the run.
+/// `products` = (neutral formula, ion formula); empty when no product has both.
+pub fn parent_neutral<'a>(
+    ion: &str,
+    mut products: impl Iterator<Item = (&'a str, &'a str)>,
+) -> String {
+    let Some((neutral, own)) = products.find(|(n, i)| !n.is_empty() && !i.is_empty()) else {
+        return String::new();
+    };
+    let mut c = counts(ion);
+    for (e, n) in counts(neutral) {
+        *c.entry(e).or_insert(0) += n;
+    }
+    for (e, n) in counts(own) {
+        *c.entry(e).or_insert(0) -= n;
+    }
+    c.retain(|_, n| *n > 0);
+    let f: Vec<(String, u64)> = c.into_iter().map(|(e, n)| (e, n as u64)).collect();
+    fmt(&f)
 }
 
 /// Whether `b` is `a` plus `delta`, element by element.
@@ -89,4 +110,19 @@ pub fn best_pairs(forms: &[Counts], tmax: &[Option<f64>], rules: &Rules) -> Vec<
         }
     }
     best.into_values().map(|e| e.1).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The parent is read back in the adduct of the products, and the change to a product is the one of the neutral formulas.
+    #[test]
+    fn the_neutral_parent_follows_the_adduct_of_the_products() {
+        let of = |ion, n, i| parent_neutral(ion, [("", ""), (n, i)].into_iter());
+        assert_eq!(of("C12H16NO4", "C12H15NO5", "C12H16NO5"), "C12H15NO4");
+        assert_eq!(of("C12H14NO4", "C12H15NO5", "C12H14NO5"), "C12H15NO4");
+        assert_eq!(of("C12H15NNaO4", "C12H15NO5", "C12H15NNaO5"), "C12H15NO4");
+        assert_eq!(parent_neutral("C12H14NO4", [].into_iter()), "");
+    }
 }
