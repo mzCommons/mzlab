@@ -1,5 +1,5 @@
 //! The traces of the LC modules of an Agilent `.D` (`AcqData/<module>.cd` and `.cg`) are chromatograms after those of the scans: times from the first time and the step of the file,
-//! a pressure in pascal. A cut pair is told and the run read; a descriptor laid out in another way stays among the files not decoded. Invented values.
+//! a pressure in pascal. The spectra of the diode array (`DAD1.sd` and `.sp`) are its matrix, with their total as a trace. A cut pair is told and the run read; a descriptor laid out in another way stays among the files not decoded. Invented values.
 
 #![allow(clippy::disallowed_methods)]
 
@@ -174,4 +174,98 @@ fn the_order_of_the_files_does_not_change_the_header() {
     let (names, hashes) = sources(&files);
     assert!(names.iter().any(|n| n.ends_with("BinPump1.cg")));
     assert_eq!((names, hashes), sources(&mixed));
+}
+
+/// The two files of a diode array: a spectrum for each (time, values) at 200, 202... nm.
+fn spectra(rows: &[(f64, [f64; 3])]) -> (Vec<u8>, Vec<u8>) {
+    let (mut sd, mut sp) = (vec![0u8; 68], vec![0u8; 68]);
+    let ints = |b: &mut Vec<u8>, v: &[u32]| v.iter().for_each(|x| b.extend(x.to_le_bytes()));
+    let floats = |b: &mut Vec<u8>, v: &[f64]| v.iter().for_each(|x| b.extend(x.to_le_bytes()));
+    ints(&mut sd, &[1, 1012, 164, rows.len() as u32]);
+    floats(&mut sd, &[200.0, 204.0]);
+    ints(&mut sd, &[1, 1, 1, 2, 1, 4]);
+    floats(&mut sd, &[1.0]);
+    ints(&mut sd, &[6, 3, 2, 10]);
+    floats(&mut sd, &[1.0]);
+    ints(&mut sd, &[6, 2]);
+    for (k, (time, y)) in rows.iter().enumerate() {
+        ints(&mut sd, &[k as u32 + 1]);
+        floats(&mut sd, &[*time, y.iter().sum::<f64>() / 3.0, 2.0]);
+        ints(&mut sd, &[1, sp.len() as u32, 0, 40, 3]);
+        floats(&mut sd, &[200.0, 204.0, y[0], y[2]]);
+        floats(&mut sp, &[200.0, 2.0]);
+        floats(&mut sp, y);
+    }
+    (sd, sp)
+}
+
+const UV: [(f64, [f64; 3]); 3] = [
+    (0.25, [1.5, -2.0, 3.5]),
+    (0.5, [4.0, 8.0, 12.0]),
+    (1.0, [0.0, 0.5, 1.0]),
+];
+
+#[test]
+fn the_spectra_of_the_diode_array_are_its_matrix() {
+    let (sd, sp) = spectra(&UV);
+    let mut l = open(&[("DAD1.sd", &sd), ("DAD1.sp", &sp)]);
+    let d = l.dad_data(0).unwrap().expect("a matrix");
+    assert_eq!(d.wavelengths_nm, [200.0, 202.0, 204.0]);
+    assert_eq!((d.wl_step_nm, d.duration_min), (2.0, 0.75));
+    assert_eq!(d.time_min, [0.25, 0.5, 1.0]);
+    assert_eq!(
+        d.matrix_mau,
+        [1.5, -2.0, 3.5, 4.0, 8.0, 12.0, 0.0, 0.5, 1.0]
+    );
+    let t = l.chromatogram(0, "DAD TWC").unwrap();
+    assert_eq!((t.kind, t.unit.as_str()), (ChromKind::Pda, "mAU"));
+    assert_eq!((t.time, t.intensity), (d.time_min, vec![3.0, 24.0, 1.5]));
+    assert_eq!(d.twc_mau, [3.0, 24.0, 1.5]);
+    assert_eq!(l.losses(0).unwrap().detectors, 0);
+    let doc = l.method(0).unwrap();
+    assert!(!doc.contains("\"place\":\"AcqData/DAD1"), "{doc}");
+    let sources = l.mzml_header(0).unwrap().unwrap().sources;
+    assert!(sources.iter().any(|s| s.ends_with("DAD1.sp")));
+}
+
+#[test]
+fn a_cut_file_of_spectra_gives_those_it_holds() {
+    let (sd, sp) = spectra(&UV);
+    let mut l = open(&[("DAD1.sd", &sd), ("DAD1.sp", &sp[..sp.len() - 1])]);
+    let d = l.dad_data(0).unwrap().expect("a matrix");
+    assert_eq!((d.time_min.len(), d.matrix_mau.len()), (2, 6));
+    assert_eq!(l.losses(0).unwrap().detectors, 1);
+    let doc = l.method(0).unwrap();
+    assert!(
+        doc.contains("AcqData/DAD1.sd: 2 of 3 UV spectra read"),
+        "{doc}"
+    );
+    // two records of the index on the same values: the second is no spectrum
+    let mut twice = sd.clone();
+    let at = twice[164 + 32..164 + 40].to_vec();
+    twice[164 + 80 + 32..164 + 80 + 40].copy_from_slice(&at);
+    let mut l = open(&[("DAD1.sd", &twice), ("DAD1.sp", &sp)]);
+    assert_eq!(l.dad_data(0).unwrap().unwrap().time_min, [0.25, 1.0]);
+}
+
+#[test]
+fn spectra_laid_out_in_another_way_stay_among_the_files_not_decoded() {
+    let (sd, sp) = spectra(&UV);
+    let mut other = sd.clone();
+    other[100] = 2;
+    for files in [
+        vec![("DAD1.sd", other.as_slice()), ("DAD1.sp", &sp)],
+        vec![("DAD1.sd", &sd[..160]), ("DAD1.sp", &sp)],
+        vec![("DAD1.sd", sd.as_slice()), ("DAD1.sp", &sp[..68])],
+        vec![("DAD1.sd", sd.as_slice())],
+    ] {
+        let mut l = open(&files);
+        assert!(l.dad_data(0).unwrap().is_none());
+        assert!((l.chromatograms(0).unwrap().iter()).all(|c| c.id != "DAD TWC"));
+        let doc = l.method(0).unwrap();
+        assert!(
+            doc.contains("meta.notDecoded") && doc.contains("DAD1.sd"),
+            "{doc}"
+        );
+    }
 }

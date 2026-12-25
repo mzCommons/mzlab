@@ -97,6 +97,7 @@ impl AgilentReader {
             indice: index,
             srm: None,
             sic: None,
+            dad: None,
         }
     }
 
@@ -329,6 +330,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
     let mut l = AgilentReader::new(d, peak, peak_at.unwrap_or(0) as u16, peak_len, profile, ims);
     l.peak_sha1 = peak_sha1;
+    l.dad = lc.spectra.map(|s| s.0);
     Ok(Box::new(l))
 }
 
@@ -361,6 +363,9 @@ pub struct AgilentReader {
     srm: Option<Vec<Chromatogram>>,
     /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
     sic: Option<SicTraces>,
+    /// The spectra of the diode array of a MassHunter run (`d.uv`: of a ChemStation one).
+    #[cfg_attr(target_family = "wasm", allow(dead_code))]
+    dad: Option<super::dad_spectra::Spectra>,
 }
 
 impl Reader for AgilentReader {
@@ -436,7 +441,10 @@ impl Reader for AgilentReader {
     #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.one(c)?;
-        Ok(self.d.uv.as_ref().map(|uv| uv.matrix()))
+        match (&self.d.uv, &mut self.dad) {
+            (Some(uv), _) => Ok(Some(uv.matrix())),
+            (_, dad) => dad.as_mut().map(|s| s.matrix()).transpose(),
+        }
     }
 
     fn method(&mut self, c: usize) -> Result<String> {
