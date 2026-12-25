@@ -25,19 +25,6 @@
     ],
     "seen": 1798224456
   },
-  "HR-NEAR-CHANCE": {
-    "branch": "claude/near-chance-1798223394",
-    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
-    "created": 1798224055,
-    "expires": 1798234855,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/scantable/resolution.rs",
-      "crates/mzlab-core/src/scantable/tests_resolution.rs"
-    ],
-    "seen": 1798224055
-  },
   "RAW-SRM-WIDE-Q3": {
     "branch": "claude/raw-srm-wide-q3",
     "checkout": "2a67b3ec809240a09985b35296c4423d",
