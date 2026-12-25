@@ -1,4 +1,27 @@
 {
+  "FLOW-INPUT-ONE-NAME": {
+    "branch": "claude/flow-input-name",
+    "created": 1798218606,
+    "expires": 1798247406,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_made_from.rs",
+      "crates/mzlab-cli/src/flow_made_from_tests.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/raw_xic_direct.rs",
+      "crates/mzlab-cli/src/table_row_cmd.rs",
+      "crates/mzlab-cli/src/table_slots_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-feat/src/ms2links/mod.rs",
+      "crates/mzlab-feat/src/ms2links/slot.rs",
+      "crates/mzlab-feat/tests/data/ms2links/links.json",
+      "docs/agenti/mzfeat-table.md",
+      "docs/schemi/ms2links-1.json",
+      "docs/schemi/row-2.json"
+    ],
+    "seen": 1798218606
+  },
   "RUN-NAME-EXT": {
     "branch": "claude/run-name-extensions-179821657931480",
     "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
