@@ -430,38 +430,6 @@
     ],
     "seen": 1798234824
   },
-  "RAW-FOLDER-SET": {
-    "branch": "claude/raw-folder-of-runs-17982331235807",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798234906,
-    "expires": 1798245706,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/flow_set_tests.rs",
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-core/src/runfolder.rs",
-      "crates/mzlab-core/src/zipread/bare.rs",
-      "crates/mzlab-lettori/src/folder.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/bruker_flex.rs",
-      "crates/mzlab-lettori/tests/waters_counts.rs",
-      "docs/agenti/data-folder.md",
-      "docs/agenti/map-loading.md",
-      "docs/agenti/waters.md",
-      "docs/agenti/zip-open.md",
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/lettori-famiglie.js",
-      "mzlab/web/waters-raw.js",
-      "tests/test_cartella_puntata_d.py",
-      "tests/test_waters_raw.py"
-    ],
-    "seen": 1798234906
-  },
   "ROLE-BOTH-PARTS": {
     "branch": "claude/role-both-parts",
     "checkout": "9c7c64e7afaa4b0a95d757065109f2ab",
