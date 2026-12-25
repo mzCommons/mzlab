@@ -1,7 +1,7 @@
 //! Windows of the peak table of an index: the peaks `a..b` handed to a closure, and the per-scan sums and maxima of an XIC. Used by every extraction of the engine.
 
 use crate::error::{Error, Result};
-use crate::idxread::{index_bytes, Index, ReadAt};
+use crate::idxread::{Index, ReadAt, BLOCK};
 use crate::idxsample::OUT;
 
 impl<R: ReadAt> Index<R> {
@@ -54,13 +54,16 @@ impl<R: ReadAt> Index<R> {
             v.iter().map(at).collect()
         });
         let lut = through.as_deref().unwrap_or(lut);
+        if lut.len() < self.sections[si].stored() {
+            return Err(Error::new("error.badIndex"));
+        }
+        // a section that shares its peaks: its table, with the scans of the section alone
+        let own = self.shares(si).map(|x| (x.table, x.lut(lut)));
+        let (si, lut) = own.as_ref().map_or((si, lut), |(t, own)| (*t, own));
         let (off, f4, n_scans, b) = {
             let s = &self.sections[si];
             (s.off, s.f4, s.stored() as u64, s.n_peaks)
         };
-        if lut.len() < n_scans as usize {
-            return Err(Error::new("error.badIndex"));
-        }
         let w = if f4 { 4 } else { 8 } as u64;
         let first = b.min(STEP) as usize;
         let mut work = Vec::new();
@@ -76,12 +79,12 @@ impl<R: ReadAt> Index<R> {
             let (ib, rest) = work.split_at_mut(cw);
             let (mb, pb) = rest.split_at_mut(cw);
             let pb = &mut pb[..c * 4];
-            index_bytes(&mut self.r, off[9] + i * 4, pb)?;
+            self.bytes(off[9] + i * 4, pb)?;
             if let Some((lo, hi)) = block_span(pb, n_scans, lut)? {
                 let span = (hi - lo + 1) * w as usize;
                 let base = (i + lo as u64) * w;
-                index_bytes(&mut self.r, off[8] + base, &mut ib[..span])?;
-                index_bytes(&mut self.r, off[7] + base, &mut mb[..span])?;
+                self.bytes(off[8] + base, &mut ib[..span])?;
+                self.bytes(off[7] + base, &mut mb[..span])?;
                 decode_selected(
                     &pb[lo * 4..(hi + 1) * 4],
                     &ib[..span],
@@ -106,13 +109,45 @@ impl<R: ReadAt> Index<R> {
     ) -> Result<()> {
         let view = self.sections.get(si).and_then(|s| s.view.clone());
         let Some(view) = view else {
-            return self.walk::<MZ, INTEN>(si, a, b, f);
+            return self.of_section::<MZ, INTEN>(si, a, b, f);
         };
-        self.walk::<MZ, INTEN>(si, a, b, |p, mz, y| {
+        self.of_section::<MZ, INTEN>(si, a, b, |p, mz, y| {
             if let Some(&k) = view.get(p).filter(|k| **k != OUT) {
                 f(k as usize, mz, y);
             }
         })
+    }
+
+    /// `walk` of a section that can share its peaks: a long stretch is read from the table, without making the arrays of the section first.
+    fn of_section<const MZ: bool, const INTEN: bool>(
+        &mut self,
+        si: usize,
+        a: u64,
+        b: u64,
+        mut f: impl FnMut(usize, f64, f64),
+    ) -> Result<()> {
+        let b = b.min(self.sections[si].n_peaks);
+        let long = b.saturating_sub(a) >= 4 * BLOCK;
+        let Some(own) = self.shares(si).filter(|_| long) else {
+            return self.walk::<MZ, INTEN>(si, a, b, f);
+        };
+        let (from, to, mut skip) = own.stretch(a, b);
+        let mut left = b - a;
+        self.walk::<MZ, INTEN>(own.table, from, to, |p, mz, y| {
+            let Some(&k) = own.place.get(p).filter(|k| **k != OUT) else {
+                return;
+            };
+            if skip > 0 {
+                skip -= 1;
+            } else if left > 0 {
+                left -= 1;
+                f(k as usize, mz, y);
+            }
+        })?;
+        if left > 0 {
+            return Err(Error::new("error.badIndex")); // the table holds fewer of them than its counts say
+        }
+        Ok(())
     }
 
     /// The reading behind `each_peak` / `each_inten` / `each_mz`; unused arrays are left alone and `f` gets 0 for them. A `pos` outside the section's scans is a damaged index.
@@ -146,13 +181,13 @@ impl<R: ReadAt> Index<R> {
             let (ib, rest) = work.split_at_mut(cw);
             let (mb, pb) = rest.split_at_mut(cw);
             if INTEN {
-                index_bytes(&mut self.r, off[8] + i * w, ib)?;
+                self.bytes(off[8] + i * w, ib)?;
             }
             if MZ {
-                index_bytes(&mut self.r, off[7] + i * w, mb)?;
+                self.bytes(off[7] + i * w, mb)?;
             }
             let pb = &mut pb[..c * 4];
-            index_bytes(&mut self.r, off[9] + i * 4, pb)?;
+            self.bytes(off[9] + i * 4, pb)?;
             decode_block::<MZ, INTEN>(&pb[..c * 4], &ib[..cw], &mb[..cw], c, f4, n_scans, &mut f)?;
             i += c as u64;
         }

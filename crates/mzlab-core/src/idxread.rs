@@ -216,6 +216,7 @@ pub struct Index<R: ReadAt> {
     /// Where the joined peaks of each section are (`centroids::joined`), counted at the first ask.
     pub(crate) joined: Option<std::sync::Arc<Vec<crate::centroids::Joined>>>,
     pub(crate) part: Option<std::sync::Arc<crate::iteminfo::Part>>, // the experiment this index was narrowed to (`keep_part`)
+    pub(crate) shared: crate::idxshared::All, // the sections that read their peaks from the table of another
 }
 
 /// The `len` bytes at `off`.
@@ -351,7 +352,7 @@ impl<R: ReadAt> Index<R> {
         let layout = crate::layout::Layout::of_index(&source, &scans);
         let run = meta.get("run").cloned().unwrap_or(Value::Null);
         layout.seed(&run, nativo).ok_or_else(bad)?;
-        Ok(Index {
+        let mut index = Index {
             r,
             scans: std::sync::Arc::new(scans),
             keys,
@@ -373,7 +374,10 @@ impl<R: ReadAt> Index<R> {
             bin: None,
             joined: None,
             part: None,
-        })
+            shared: Default::default(),
+        };
+        index.find_shared(&meta, size)?;
+        Ok(index)
     }
 
     /// This index over `r`, another reader of the same bytes: the tables `open` read, with empty caches, so it is what `open` would give on
@@ -402,6 +406,7 @@ impl<R: ReadAt> Index<R> {
             bin: None,
             joined: None,
             part: self.part.clone(),
+            shared: self.shared.over(),
         }
     }
 
@@ -422,7 +427,7 @@ impl<R: ReadAt> Index<R> {
     }
 
     /// The 8-byte elements of array `k` of section `si`, as bytes, checked against the sum of the section.
-    fn read_bytes(&mut self, si: usize, k: usize) -> Result<Vec<u8>> {
+    pub(crate) fn read_bytes(&mut self, si: usize, k: usize) -> Result<Vec<u8>> {
         let (off, n) = (self.sections[si].off[k], self.sections[si].stored());
         let len = n
             .checked_mul(8)
@@ -431,7 +436,7 @@ impl<R: ReadAt> Index<R> {
         b.try_reserve_exact(len)
             .map_err(|_| Error::memory_budget())?;
         b.resize(len, 0);
-        index_bytes(&mut self.r, off, &mut b)?;
+        self.bytes(off, &mut b)?;
         crate::idxcheck::sum(&self.crcs, si, k, &b)?;
         Ok(b)
     }

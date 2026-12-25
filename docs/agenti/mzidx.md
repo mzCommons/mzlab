@@ -3,8 +3,8 @@ A `.mzidx` is written once per file (`build(run, out)`) and read in slices (`ope
 
 ## Format (all little-endian, no compression)
 ```
-0      HEADER, 64 bytes:  "MZIDX001"(8) | u32 version=4 | u32 flags=0 (bit 0 = READER_FLAG, a vendor file) | u64 meta_off | u64 meta_len | u64 scans_off | u64 scans_len | u64 total | 8 zero bytes
-64     for each section, in the order of meta.sections, seven arrays each aligned to 64 bytes (zero padding):
+0      HEADER, 64 bytes:  "MZIDX001"(8) | u32 version=5 or 6 | u32 flags=0 (bit 0 = READER_FLAG, a vendor file) | u64 meta_off | u64 meta_len | u64 scans_off | u64 scans_len | u64 total | 8 zero bytes
+64     for each section, in the order of meta.sections, arrays aligned to 64 bytes (zero padding):
          rt        n_scans × f8   minutes
          tic       n_scans × f8   TIC declared by the file
          scan_ids  n_scans × i8   index of the scan in the file
@@ -15,27 +15,28 @@ A `.mzidx` is written once per file (`build(run, out)`) and read in slices (`ope
          mz        n_peaks × T    all peaks, sorted by m/z (stable sort: on a tie, first the scan, then the order within the scan)
          inten     n_peaks × T    intensity, in the same order
          pos       n_peaks × i4   position of the owning scan inside rt/tic/scan_ids
-scans_off  JSON UTF-8 (compact separators): list of rows, one per scan, in file order, with the columns of SCAN_COLUMNS:
+         before    in place of mz, inten and pos with `shared`
+scans_off  JSON UTF-8: list of rows, one per scan, in file order, with the columns of SCAN_COLUMNS:
          start,end (mzML bytes),level,rt,polarity,tic,precursor,collision_energy,filter,profile,parent,iso,act,res,an,pint,path,precursors,charge,native[,kind[,mob[,fill[,rt_end]]]]
 meta_off   JSON UTF-8: {format:"mzidx", version, block, source:{name,size,mtime_ns,probe,sha256}, run:{nce,hr1,n_chromatograms[,scan_window][,chromatograms (mzML only)]},
-                        keys:{"<level>/<all|+|->": section index}, sections:[{level,dtype,n_scans,n_peaks,n_fence,off:{rt,tic,scan_ids,sumint,bp_mz,bp_inten,fence,mz,inten,pos},crc32?}]}
+                        keys:{"<level>/<all|+|->": section index}, sections:[{level,dtype,n_scans,n_peaks,n_fence,off:{rt,tic,scan_ids,sumint,bp_mz,bp_inten,fence,mz,inten,pos},crc32?,shared?}]}
 total      file size: a file of a different size (truncated) does not open
 ```
 - **`run.chromatograms`** (mzML index only; Rust builder and Python reference write it; empty when the file has none): the header of each `<chromatogram>` in file order, `[id, start, end, kind, q1, q3, ce, name, dwell, n]` (`start`/`end` = mzML bytes, `kind`: `tic`, `bpc`, `pda`, `pressure`, `srm`, `analog`, `other`; unknown numbers `null`).
   `chromlist.rs`: `scantable::read_in` reads them in the pass over the tail that counts them; `Index::open` seeds the `Layout`, so `lr_entry` does not scan the tail. An mzML index without a valid list is `error.badIndex`; nothing falls back to the file.
-- **Versions**: 5 for an mzML and for a vendor file (5 with `READER_FLAG`); 3 and 4 are still read by the engine, and the `fill` column is in `idx-fill-time.md`. Versions 1 and 2 are `error.badIndex`. The site makes every index older than 5 again from the source (`manifesto.js`: `CORRENTI.idx` = 5, `vecchio`), so the end-time column is there; the CLI and the app key their index cache by `idx_newer::VERSION_MAX`, so they rebuild too; no converter.
+- **Versions**: 6 with peaks shared by the polarities (`mzidx-shared.md`), else 5, for an mzML and for a vendor file (with `READER_FLAG`); 3 and 4 are still read by the engine, and the `fill` column is in `idx-fill-time.md`. Versions 1 and 2 are `error.badIndex`. The site makes every index older than 5 again from the source (`manifesto.js`: `CORRENTI.idx` = 5, `vecchio`), so the end-time column is there; the CLI and the app key their index cache by `idx_newer::VERSION_MAX`, so they rebuild too; no converter.
 - **`rt_end`** (24th column, only for a combined spectrum: a `scanList` of several scans with a combination term `MS:1000571`/`573`/`575`; the 21st to 23rd are `null` when missing): the start time of its last scan, in minutes. `idxread::Scan::rt_end` (stored as `rt_span`, the difference to `rt`, an `f32`), `/api/scans` gives `rt_end` for such a scan.
 - **`kind`** (21st column, only if the scan has a type): `PREC` (precursor ion, `MS:1000341` or `pr` of the Thermo filter), `NL` (`MS:1000326`, `cnl`), `NG` (`MS:1000325`, `cng`), `EMC` (`MS:1000789`), `TDF` (`MS:1000790`), `ER` (`MS:1000791`), only for MS2 scans or higher (`scantable::kind_of`); at every level `EPI`, `PI`, `EMS`, `Q1` from the `analyst scan type` userParam of the `.wiff` reader. `Scan::kind_name` gives the first six (a part of their own), `Scan::scan_type` the SCIEX experiments (any MS1/MS2 scan).
   An index with no types or mobility has 20 columns, as before; `idxread::Scan.kind`.
 - **`mob`** (22nd column, only if the scan has a mobility as a scan attribute; the 21st is `null` if the type is missing): `[value, unit]` with unit `k0` (`MS:1002815`, 1/K0 in V·s/cm²) or `ms` (`MS:1002476`, drift time); `idxread::Scan.mob`. Per-point mobility arrays are not in the index: they are read from the scan (`Scansioni::mobilita`).
 - **T** = `<f4` for the MS1 of a high-resolution file (`Run.hr1`), otherwise `<f8` (same rule as the in-memory table).
-- **Sections**: one for each level × polarity (`all`, `+`, `-`: `+` takes scans of polarity +1 or 0, like `Run.table(level, 1)`); groups with the same scans share the section. `keys` says which.
+- **Sections**: one for each level × polarity (`all`, `+`, `-`: `+` takes scans of polarity +1 or 0, like `Run.table(level, 1)`); groups with the same scans share it (`keys`).
 - **Validity**: `source.size` and `source.probe` (SHA-1 of size, first and last 64 KB) describe the file (`source.mtime_ns` is 0; reuse checks as in `rust-mzidx.md`); `source.sha256` is the fingerprint of the whole file (from the OPFS copy or from `upload::impronte`, same value; `.mzflow` uses it).
 - **Atomic write**: temporary file next to the destination, then rename; the header is written last.
 
 ## Index of a vendor file (version 3 with `READER_FLAG`)
 A `.raw`, a `.wiff` (one index per sample) or a `.D` folder are indexed directly from the `Lettore` (`readers.rs`), without writing and rereading an mzML. Code: `crates/mzlab-core/src/mzidx_reader.rs`, `upload::prepare_lettore`, `mzidx::build_lettore`; test: `crates/mzlab-core/tests/readers_mzidx.rs`.
-- **Head**: `u32 version = 5`, `flags` with bit 0 (`idxread::READER_FLAG`: the rows point to the members of the set, not to an mzML), other bits zero; in the meta `"version":5`. `idxread::Index::open` accepts version 3 to 5 with flags 0 (mzML) or bit 0 (vendor file), anything else is `error.badIndex`; the Python reader only 3/0.
+- **Head**: `u32 version = 5`, `flags` with bit 0 (`idxread::READER_FLAG`: the rows point to the members of the set, not to an mzML), other bits zero; in the meta `"version":5`. `idxread::Index::open` accepts version 3 to 6 with flags 0 (mzML) or bit 0 (vendor file), anything else is `error.badIndex`; the Python reader only 3/0.
 - **Rows**: the 20 columns of `SCAN_COLUMNS` except the first two: in place of `start,end` there are the position `[member,offset,length]` (`Posizione` of `Lettore::index`, `null` if the reader does not give it) and `k`, the scan number in `indice(c)`; the nativeID stays in `native`. `scanrow::scan_of_row` carries them into `posizione` and `k` of `idxread::Scan` (`start`, `end` = 0).
 - **`source`**: the mzML keys (`name` = `upload::set_name`: `X.raw`, `X.wiff`, `X.D`; `size` = sum of the members, `mtime_ns`, `probe`, `sha256`) plus `members: [{name,size,sha256,probe}]` in `FileSet` order, `reader` (`upload::READERS_GENERATION`; older or missing: `native_attach` refuses it and it is rebuilt) and `sample: {id, nome}`; `lost: {declared, read, cause}` only on partial reading (`Losses::note`).
   With one member `sha256` and `probe` are its own; with several members they are the SHA-256 (SHA-1 for `probe`) of the member values, each followed by a newline, and then of the sample `id`. Fingerprints from `upload::impronte` before `readers::open`.
