@@ -121,6 +121,7 @@
   },
   "RELEASE-NOTES-LENGTH": {
     "branch": "claude/release-notes-short",
+    "checkout": "5caa2c3e327641c083e66e7d300cde3f",
     "created": 1798163340,
     "expires": 1798174140,
     "lease": 10800,
