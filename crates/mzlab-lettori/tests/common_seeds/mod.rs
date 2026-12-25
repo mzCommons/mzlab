@@ -255,6 +255,14 @@ fn bruker() -> Named {
         pack(BRUKER, &[(name(""), table), (name("_bin"), bin)])
     };
     let one = (common_sqlite::minimal_tdf(3), common_sqlite::block2());
+    // a negative run with the mass calibration of a new control software, recalibrated twice
+    let (tdf, bin) = common_sqlite::pasef::folder_negative(1, 40, 20);
+    let recal = common_sqlite::recal::file(&[0.1, 0.2], 11);
+    let recal = [
+        ("x.d/analysis.tdf".into(), tdf),
+        ("x.d/analysis.tdf_bin".into(), bin),
+        ("x.d/calibration.sqlite".into(), recal),
+    ];
     vec![
         ("one.tdf", folder("tdf", one)),
         (
@@ -265,6 +273,7 @@ fn bruker() -> Named {
             "dia.tdf",
             folder("tdf", common_sqlite::sweep::folder(20, 25.0)),
         ),
+        ("recalibrated", pack(BRUKER, &recal)),
         ("lines.tsf", folder("tsf", tsf())),
     ]
 }
