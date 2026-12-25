@@ -1,1 +1,21 @@
-{}
+{
+  "ROLE-BOTH-PARTS": {
+    "branch": "claude/role-both-parts",
+    "created": 1798235312,
+    "expires": 1798246112,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/lista-file-menu.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/tic-provvisorio.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e_dda_two_files.py",
+      "tests_e2e/e2e_session_view.py"
+    ],
+    "seen": 1798235312
+  }
+}
