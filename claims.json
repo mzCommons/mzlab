@@ -1,6 +1,7 @@
 {
   "CLI-FIRST-SAMPLE-SILENT": {
     "branch": "claude/cli-first-sample",
+    "checkout": "68045b2b7aa04e20818944050def96b9",
     "created": 1798171993,
     "expires": 1798200793,
     "lease": 28800,
