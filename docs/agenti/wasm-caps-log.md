@@ -89,3 +89,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   Why not a module of its own: the logP is written during the run, so the table bytes of site, app and CLI are the same without a call between modules.
 - New: `flowscheme` (TP-SCHEME-FIGURE): 214,880 B, cap 225,280.
 - No cap change: `chem` 682,640 -> 575,178 B (CHEM-WASM-ROOM = #7222, 24 Dec 2026), local builds of one commit, binaryen as CI. `xtb/d4.rs` replaces the D4 code of sci-form and keeps the reference tables of the 11 accepted elements, not of Z 1-118. `embed.rs` adds up the UFF terms by itself: that call was the only one that linked `rayon` (the feature `parallel` cannot be turned off: `sci-form-qm` asks for its sisters with their defaults). Same bytes out for 28 molecules in two solvents, same time.
+- `lettori-shimadzu` (#6423): 398,989 -> 406,238 B, cap 385,024 -> 409,600.

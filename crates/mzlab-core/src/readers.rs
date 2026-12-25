@@ -253,8 +253,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
     /// Joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
     #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) }
-    /// Leaves the profile scans of a sample that has its centroid scans too out of the index and counts them as lost (`NO_ROOM`), asked before the index: the site, when the browser has no room for them. Returns how many.
-    #[rustfmt::skip]    fn leave_profiles(&mut self) -> usize { 0 }
+    #[rustfmt::skip]    fn leave_profiles(&mut self) -> usize { 0 } // leaves the profile scans out of the index, where the sample has centroid scans too, and counts them as lost (`NO_ROOM`); asked before the index by the site, when the browser has no room for them. How many
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
     #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { 0 }
