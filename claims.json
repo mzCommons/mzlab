@@ -173,24 +173,6 @@
     ],
     "seen": 1798161461
   },
-  "RELEASE-NOTES-LENGTH": {
-    "branch": "claude/release-notes-short",
-    "checkout": "5caa2c3e327641c083e66e7d300cde3f",
-    "created": 1798160612,
-    "expires": 1798182212,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "docs/release/CHECKLIST-TEMPLATE.md",
-      "docs/release/NOTES-v1.3.0.md",
-      "tests/test_changelog_prs.py",
-      "tests/test_versione.py",
-      "tools/changelog_prs.py",
-      "tools/versione.py"
-    ],
-    "seen": 1798160612
-  },
   "SESSION-REMOVED-RELOAD": {
     "branch": "claude/project-thread-078h95",
     "checkout": "786a9bdca1d1488da5a04aedaf4ba7db",
