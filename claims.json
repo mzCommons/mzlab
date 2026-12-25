@@ -42,25 +42,6 @@
     ],
     "seen": 1798205850
   },
-  "FLOW-TP-PARENT-EARLY-END": {
-    "branch": "claude/project-thread-4x0zju",
-    "checkout": "f496aa96d17e44b7bcab3b369c693943",
-    "created": 1798206110,
-    "expires": 1798220510,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/aligned.rs",
-      "crates/mzlab-feat/src/aligned_ops_tests.rs",
-      "crates/mzlab-feat/src/evid/graph.rs",
-      "crates/mzlab-feat/src/evid/rowfacts.rs",
-      "crates/mzlab-feat/src/norm.rs",
-      "crates/mzlab-feat/src/tp/gates.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs"
-    ],
-    "seen": 1798206110
-  },
   "LIB-SHELVES": {
     "branch": "claude/project-thread-bud4yb",
     "checkout": "906db0df7c41484c8682b88b7bbab937",
