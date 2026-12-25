@@ -532,7 +532,7 @@ window.MAPPA = (() => {
     const held = !!(e && e.shiftKey && !e.buttons && mirOn(p) && !s.lock);
     if (!held) s.sl = null;
     if (px < M.l || px > a.W - M.r || py < M.t || py > a.H - M.b) { s.hov = null; }
-    else { s.hov = held ? shiftSight(p, s, px, py) : xy2pt(p, px, py); s.kp = null; }
+    else { s.hov = held ? shiftSight(p, s, px, py) : xy2pt(p, px, py); s.kp = null; s.moves = (s.moves || 0) + 1; }
     s.lpx = [px, py];
     if (mirOn(p)) { p.tip.hidden = true; p.vl.hidden = true; }
     if (!s.lock) frame(p); else readout(p);
@@ -613,8 +613,9 @@ window.MAPPA = (() => {
     if (k === "Delete" && s.psel != null) { done(); delPoint(p, s.psel); return; }
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
     done();
-    const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1;
-    const set = (/** @type {Record<string, any>} */ q) => { if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
+    const cur = point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 }, nx = { ...cur }, dir = k === "ArrowRight" || k === "ArrowUp" ? 1 : -1, moves = s.moves;
+    // an arrow may wait for the XIC or the spectrum: if the pointer has moved the free sight meanwhile, or the file has changed, its answer is too late
+    const set = (/** @type {Record<string, any>} */ q) => { if ((!s.lock && s.moves !== moves) || !p._a || p._a.f !== a.f) return; if (s.lock) s.lock = q; else s.kp = q; follow(p, q); overlay(p); margins(p); if (s.said) s.said.textContent = T("mappa.live.chip", { rt: q.rt.toFixed(2), mz: q.mz.toFixed(mzd(p)) }); };
     // the locked axis keeps the other one still
     if (ASSE.fix === "x" ? k === "ArrowUp" || k === "ArrowDown" : ASSE.fix === "y" && (k === "ArrowLeft" || k === "ArrowRight")) return;
     if (k === "ArrowUp" || k === "ArrowDown") {

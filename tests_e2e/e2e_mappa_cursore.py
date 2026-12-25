@@ -81,15 +81,25 @@ try:
         def keys():
             pg.mouse.move(5, 5); wait_for_js(pg, f"{chip}.hidden")                  # the pointer is away: nothing shown
             pg.evaluate(M + ".cv.focus()"); t0 = None
-            seen = ""
+            seen = ""; at_ = f"{chip}.textContent.split(' · ').slice(0, 2).join(' · ')"      # RT and m/z only: the name of the peak comes later, with the spectrum
             for k in ("ArrowRight", "ArrowRight", "ArrowUp", "ArrowRight"):
-                pg.keyboard.press(k); wait_for_js(pg, f"!{chip}.hidden && {chip}.textContent !== {seen!r}"); seen = pg.evaluate(f"{chip}.textContent")
+                pg.keyboard.press(k); wait_for_js(pg, f"!{chip}.hidden && {at_} !== {seen!r}"); seen = pg.evaluate(at_)
             assert seen.startswith("RT ") and " min · m/z " in seen, seen
         step("the arrow keys move the chip and the dot too", keys)
         def leaves():
             hover(14.38, 200.0); pg.mouse.move(5, 5)
             wait_for_js(pg, f"{chip}.hidden && {M}._mz.live.hidden")
         step("the chip and the dot go away with the pointer", leaves)
+        def late_arrow():                                                      # the arrow waits for the XIC of a new m/z; the pointer moves on the map and leaves before the answer
+            pg.evaluate("""() => { const real = window.fetch; let go; const gate = new Promise(ok => { go = ok; }); window.__held = 0; window.__left = 0;
+              window.__go = () => { window.fetch = real; go(); };
+              window.fetch = async (u, o) => { if (!String(u && u.url || u).includes('api/xic')) return real(u, o); __held++; __left++; try { await gate; return await real(u, o); } finally { setTimeout(() => { __left--; }, 0); } }; }""")
+            pg.evaluate(M + ".cv.focus()"); pg.mouse.move(*at(14.38, 251.0)); wait_for_js(pg, f"!!{M}._mz.hov")
+            pg.keyboard.press("ArrowRight"); wait_for_js(pg, "__held > 0")
+            pg.mouse.move(*at(14.6, 300.0)); pg.mouse.move(5, 5); wait_for_js(pg, f"{chip}.hidden")
+            pg.evaluate("__go()"); wait_for_js(pg, "__left === 0"); ready(pg); frames(pg, 6)
+            assert pg.evaluate(f"{chip}.hidden && {M}._mz.live.hidden"), "the late answer of the arrow put the chip back"
+        step("an arrow answered after the pointer has moved does not bring the chip back", late_arrow)
         def segs():
             pg.evaluate(M + ".cv.focus()")
             for theme in ("light", "dark"):
