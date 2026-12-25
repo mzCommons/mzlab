@@ -108,7 +108,7 @@ def test_give_groups_the_datasets_of_a_mixed_list_and_leaves_loose_files_alone()
       global.upload=async(fs,into)=>{got.push([fs.map(f=>f.name),into])};
       const runs=(re,ext)=>fs=>{const by=new Map(),rest=[];for(const f of fs){const m=re.exec(c.dir(f));if(!m){rest.push(f);continue}by.set(m[1],[...(by.get(m[1])||[]),f])}return{runs:[...by].map(([n,l])=>({n,l})),rest}};
       const mzml=rs=>rs.map(x=>new File(['x'],x.n+'.mzML'));
-      global.WatersRaw={group:runs(/([^/]+)\.raw\//i),toMzml:async r=>mzml(r)}; global.AgilentD={group:runs(/([^/]+)\.d\//i),toMzml:async r=>mzml(r),groupMethods:rest=>({methods:[],rest}),held:[]};
+      global.WatersRaw={group:runs(/([^/]+)\.raw\//i),toMzml:async r=>mzml(r)}; global.AgilentD={group:runs(/([^/]+)\.d\//i),toMzml:async r=>mzml(r),groupMethods:rest=>({methods:[],rest}),foreignMs:async()=>false,held:[]};
       await c.give([stub('loose.mzML','',1,5),stub('MSScan.bin','A.D/AcqData/',2,5),stub('MSPeak.bin','A.D/AcqData/',3,5),stub('_FUNC001.DAT','W.raw/',4,5)],'data');
       await c.give([],'data');
       return got"""
