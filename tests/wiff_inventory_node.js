@@ -1,4 +1,4 @@
-// Runs `wiff_list` or `wiff_verify` of the `wiffwrite` module (wasm-bindgen --target nodejs) on .wiff + .wiff.scan pairs and prints the text:
+// Runs `wiff_list` or `wiff_verify` of the `sciex` module (wasm-bindgen --target nodejs) on .wiff + .wiff.scan pairs and prints the text:
 //   node wiff_inventory_node.js PKG list [--full] FILE.wiff...    |    node wiff_inventory_node.js PKG verify OUT.wiff SRC.wiff...
 // Used by tests/test_wiff_inventory_wasm.py (the same bytes as `mzlab-cli file inventory|verify`).
 const fs = require("fs");

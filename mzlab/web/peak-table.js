@@ -9,7 +9,7 @@ function facts(p) {
   const a = p._a, x = a.data[0], f = x.f || {}, d = x.d, i = p.si != null ? p.si : d.i0, ms2 = p.level >= 2;
   const rt = /** @type {HTMLElement | null} */ (p.el.querySelector(".rtl")), pol = f.polarity === "negative" ? "−" : f.polarity === "positive" ? "+" : "";
   const ce = ms2 && p.prec != null ? ((f.ms2_exps || []).find((/** @type {any} */ e) => Math.abs(e.prec - p.prec) < 0.6) || {}).ce : null;
-  /** @type {[string, string][]} */ const out = [[T("tabp.f.sample"), String(f.label || "")], [T("tabp.f.scan"), d.scans === 1 && i != null ? String(i + 1) + (d.n ? "/" + d.n : "") : T("spec.scanLine.avg", { n: d.scans })],
+  /** @type {[string, string][]} */ const out = [[T("tabp.f.sample"), String(f.label || "")], [T("tabp.f.scan"), d.scans === 1 && i != null ? (d.no != null && d.no !== i + 1 ? `${d.no} (${i + 1}${d.n ? "/" + d.n : ""})` : String(i + 1) + (d.n ? "/" + d.n : "")) : T("spec.scanLine.avg", { n: d.scans })],
     [T("tabp.f.rt"), rt ? String(rt.textContent) : ""], [T("tabp.f.level"), "MS" + (ms2 ? p.level : 1)]];
   if (ms2 && p.prec != null) out.push([T(product(p) ? "tabp.f.prod" : "tabp.f.prec"), I18N.num(p.prec, a.hrp ? a.dec : (p.dec ?? 2))]);
   if (ce != null) out.push([T("tabp.f.ce"), I18N.num(ce, 1) + " eV"]);

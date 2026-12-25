@@ -28,7 +28,7 @@ const TABELLA = (() => {
   /** @param {string} k @param {Bag} [p] */
   const t = (k, p) => I18N.t(k, p);
   const eh = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
-  const baseName = (/** @type {unknown} */ n) => (String(n || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").replace(/\.(mzml|mzxml|raw|wiff|d|dam)\b/i, "").toLowerCase().trim();
+  const baseName = (/** @type {unknown} */ n) => (String(n || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").replace(new RegExp(`\\.(${RUN_EXT})\\b(\\.gz\\b)?`, "i"), "").toLowerCase().trim();
 
   // ---------------------------------------------------------------- pure functions
   // «m/z; RT» lines (separator: ; , tab or space; decimal comma accepted when the separator is not a comma) -> {rows: [{mz, rt}], bad: [line numbers]}

@@ -7,6 +7,7 @@ use mzlab_lettori::bruker::sqlite_min::Sqlite;
 
 pub mod lc;
 pub mod pasef;
+pub mod recal;
 pub mod sweep;
 
 pub const PAG: usize = 4096;

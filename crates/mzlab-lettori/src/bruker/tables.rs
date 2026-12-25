@@ -442,6 +442,8 @@ pub struct Data {
     pub tims: Vec<(String, String)>,
     /// `TimsCalibration` by `Id`: the law of 1/K0.
     pub ramps: HashMap<i64, TimsCal>,
+    /// The state of `calibration.sqlite` whose laws are in `cal` and `ramps`, as `(column, value)`; empty for the laws of the acquisition.
+    pub recalibration: Vec<(String, String)>,
     /// Side tables found damaged: the rows before the damage are kept.
     pub damaged: Vec<&'static str>,
 }
@@ -458,7 +460,13 @@ fn side(damaged: &mut Vec<&'static str>, name: &'static str, r: Result<()>) -> R
 }
 
 /// The rows of `name` with only `colonne`, in that order (`Null` for a column the file lacks). A missing table is no rows. The other columns of a row are skipped, not decoded.
-fn rows<F>(db: &mut Sqlite, limits: &Limits, name: &str, columns: &[&str], mut f: F) -> Result<()>
+pub(super) fn rows<F>(
+    db: &mut Sqlite,
+    limits: &Limits,
+    name: &str,
+    columns: &[&str],
+    mut f: F,
+) -> Result<()>
 where
     F: FnMut(&[Val]),
 {

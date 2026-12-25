@@ -42,7 +42,14 @@ ALLOWED = {
     "tools/package_indexes.py": "example version in the usage text",
     "tests/test_bump_rehearsal.py": "names the mzML standard version 1.1.0 in STANDARD",
 }
-ALLOWED_PREFIXES = ("docs/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")
+ALLOWED_PREFIXES = (
+    "docs/",
+    "mzlab/web/vendor/",
+    "mzlab/web/esempi/",
+    "crates/mzlab-core/vendor/",
+    "vendor/",
+    "tests/data/saved_work/",  # works that past versions wrote: they keep the version that wrote them
+)
 
 
 def _tracked():

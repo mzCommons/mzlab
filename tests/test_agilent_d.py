@@ -99,6 +99,15 @@ def test_the_notice_of_a_folder_that_is_not_whole_names_the_one_missing_file():
     assert run(code) == ["err.file.agilentNoScan", "err.file.agilentNoPeaks", "err.file.notAgilentDList", ""]
 
 
+def test_a_run_in_a_folder_that_lost_its_d():
+    code = """(()=>{const g=a.group([F('MSScan.bin','t/QC 1/AcqData/'),F('MSPeak.bin','t/QC 1/AcqData/'),F('analysis.baf','t/b/'),F('Calibrator.ami','t/b/'),
+      F('analysis.tdf','t/c/'),F('analysis.tdf_bin','t/c/'),F('x.mzML','t/'),F('analysis.baf','')]);
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.name,r.bruker,Object.keys(r.files).sort(),r.missing])]})()"""
+    rest, runs = run(code)
+    assert rest == ["x.mzML", "analysis.baf"]
+    assert runs == [["QC 1.D", False, ["peak", "scan"], []], ["b.D", True, ["ami", "baf"], []], ["c.D", True, ["tdf", "tdfbin"], []]]
+
+
 def test_a_chemstation_file_outside_a_d_folder():
     """A folder of any name with DATA.MS is a run; a .ms file is told by its first bytes from the text SIRIUS reads."""
     code = """(async()=>{const g=a.group([F('DATA.MS','t/QC/'),F('acqmeth.txt','t/QC/'),F('BLANK.MS','t/'),F('data.ms','')]);

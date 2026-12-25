@@ -55,15 +55,16 @@ SCANBIN = [("/api/scanbin", q) for q in (
 
 
 def decode_bin(body: bytes) -> dict:
-    """What `App.scanbin` sends, as JSON: the header and, for every scan, its m/z (float64) and intensities (float32)."""
+    """What `App.scanbin` sends, as JSON: the header and, for every scan, its m/z and intensities (int32 of the last decimal, or float64)."""
     hl = int.from_bytes(body[:4], "little")
     head = json.loads(body[4:4 + hl])
     off, scans = 4 + hl, []
     for m in head["scans"]:
         mz = np.frombuffer(body, "<f8", m["n"], off); off += 8 * m["n"]
-        y = np.frombuffer(body, "<f4", m["n"], off); off += 4 * m["n"]
-        off += 12 * m["np"]                                          # the profile line (pmz, py) of a profile scan: Rust leaves those to Python
-        scans.append({"mz": mz.tolist(), "y": y.astype(float).tolist()})
+        w, ten = m["w"], 10 ** m["dec"] if m["w"] == 4 else 1
+        y = np.frombuffer(body, "<i4" if w == 4 else "<f8", m["n"], off) / ten; off += w * m["n"]
+        off += (8 + w) * m["np"]                                          # the profile line (pmz, py) of a profile scan: Rust leaves those to Python
+        scans.append({"mz": mz.tolist(), "y": y.tolist()})
     return {"head": head, "scans": scans}
 
 

@@ -1,8 +1,0 @@
-uscita = "wasm-feat/isofit"
-pacchetto = "mzlab-isofit-wasm"
-chiavi = { isofit = 38 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 212992
-misura = 213317
-nota = "iso-fit (`ion fit`: the isotope pattern of a formula against a measured spectrum, with its table, workbook, figure and batch); lazy, loaded by libreria-worker.js at the first comparison; it left the libraries module (no room for the workbook, the figure and the batch); new lazy module, owner decision NEW line; `spec_deconv` passed through here (PR 4720) and left for its own module `specdeconv` (here it took the module to 224,536 B in CI, over the tolerance)"

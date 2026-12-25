@@ -1,4 +1,5 @@
-"""A Bruker ion-trap run, a `.d` folder with `Analysis.yep` (invented numbers, written here), opens on the site as one native sample when its folder is picked.
+"""A Bruker ion-trap run, a `.d` folder with `Analysis.yep` (invented numbers, written here), opens on the site as one native sample when its folder is picked,
+and so does its data file alone under the name of the sample (`S1.yep`).
 Only the module `bruker` is downloaded and the spectra are read through it (agilent-d.js `BrukerD`, lettore-esterno.js; docs/agenti/bruker-yep.md).
 Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/agilent-d.js, mzlab/web/lettore-esterno.js, crates/mzlab-lettori/src/brukeryep
@@ -52,6 +53,13 @@ try:
             fams.discard("manifest"); assert fams == {"bruker"}, fams
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0
         step("only the module bruker was downloaded and no route missed", module)
+        def alone():
+            shutil.copy(run / "Analysis.yep", d / "S1.yep"); (d / "S2.yep").write_bytes(b"other bytes")
+            pg.set_input_files("#pick", [str(d / "S1.yep"), str(d / "S2.yep")])
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 2", timeout=120000)
+            f = pg.evaluate("ST.files.find(x => x.name === 'S1.mzML')"); assert f and (f.get("n_spectra") or f["scans"]) == 3, f
+            assert "Bruker .yep file" in pg.evaluate("document.body.innerText"), "the other file is refused"
+        step("the data file alone is the run with its name; the same extension with other bytes is refused", alone)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

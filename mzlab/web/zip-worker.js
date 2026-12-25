@@ -1,6 +1,6 @@
 // @ts-check
 // @ts-strict
-// The worker that opens a .zip dropped on the site (zip-open.js is the client): the .wasm `zip` (crates/mzlab-zip-wasm, `mzlab_core::zipread`) reads the archive through
+// The worker that opens a .zip dropped on the site (zip-open.js is the client): the .wasm of the key `zip` (crates/mzlab-pack-wasm, `mzlab_core::zipread`) reads the archive through
 // FileReaderSync and writes every mass-spectrometry file it holds into OPFS (mzlab/conv/gz~<tag>~<n>.zip) through sync handles, one 1 MiB block at a time, so neither the
 // archive nor a file is ever held whole. Message {id, blob, name, tag, max} is answered {id, doc, files: [[name, File]]} (doc = unzip-run/1) or {id, error: {error_key, params}}.
 import { load } from "./rust-msngrafo.js";

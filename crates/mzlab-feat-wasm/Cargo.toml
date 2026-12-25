@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 default = ["detect", "proofs", "finder_edge", "flow_ms2"]
 # `flow_ms2` = the text of `spectra.ms2` for the browser (`run_ms2.rs`); in the `hr` .wasm, not in the separate builds.
 flow_ms2 = []
-# `flow_formula` = the text of `formula.ms1` (`run_formula.rs`): a .wasm of its own, `formula` (`tools/moduli/formula.toml`), loaded only by its executor; NOT among the defaults.
+# `flow_formula` = the text of `formula.ms1` and `pfas/1` (`run_formula.rs`); in the `hr` .wasm, NOT among the defaults.
 flow_formula = ["mzlab-feat/untargeted"]
 # `flow_tab` = the steps of the Flow on tables and their reports (`run_tab.rs`, `run_stat.rs`, `run_mrm.rs`, `run_compare.rs`, `run_kinclass.rs`, `run_pillars.rs`, `run_trend.rs`, `run_scheme.rs`, `run_methods.rs`, `run_quant.rs`,
 # `run_reports.rs`, `run_package.rs`): ONE .wasm, `flowtab`, loaded at the first of them (WASM-JOIN-FLOW, `docs/agenti/wasm-join.md`); NOT among the defaults.
@@ -26,7 +26,7 @@ proofs = ["mzlab-ops/proofs"]
 finder_edge = ["mzlab-feat/chem", "mzlab-feat/legacy"]
 # `interp` = the interpretation of the rows of a table (`interp/1`, `docs/agenti/interp.md`): a .wasm of its own, loaded only when a table has its block written; NOT among the defaults.
 interp = ["mzlab-feat/interp", "mzlab-ops/table"]
-# `untargeted` = the pipeline after mzmine 3.9.0 (detect_untargeted_to, align_untargeted_to; `docs/agenti/attributio.md`): a .wasm of its own, NOT among the defaults.
+# `untargeted` = the pipeline after mzmine 3.9.0 (detect_untargeted_to, align_untargeted_to; `docs/agenti/attributio.md`); in the `hr` .wasm, whose `detect` holds most of its code; NOT among the defaults.
 untargeted = ["mzlab-feat/untargeted", "mzlab-ops/untargeted"]
 
 [dependencies]

@@ -295,6 +295,7 @@ fn the_dia_preset_names_the_rows_from_the_library() {
         windows_ok: true,
         samples: 1,
         sample: String::new(),
+        container: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,

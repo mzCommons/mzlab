@@ -262,7 +262,7 @@ impl Engine {
             .map_err(|e| error_json(&e))
     }
 
-    /// The session items of the file at `slot` for a sample (`{label, type, time, conc, cunit, rep}` as JSON, `{}` = guessed from the name):
+    /// The session items of the file at `slot` for a sample (`{label, type, time, conc, cunit, rep, sha256}` as JSON, `{}` = guessed from the name):
     /// `[{"info": Item.info(), "hr": bool}]`, one item per part of a mixed file.
     pub fn lr_items(
         &mut self,
@@ -285,6 +285,7 @@ impl Engine {
             conc: v.get("conc").and_then(Value::f64),
             cunit: s("cunit"),
             rep: s("rep"),
+            sha256: s("sha256"),
         };
         let mut m = self.nat.mzml(slot, read, size)?;
         let items = mzlab_core::lr::open_items(&mut r.idx, &mut m, name, &sample)

@@ -112,15 +112,15 @@
    * `ids` = what identifies each input (size and date of its index) @param {any} S @param {any} x */
   const build = async (S, x) => {
     // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
-    const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => n === stem || n.replace(/\.[^.]+$/, "") === stem);
-    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only || (typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []);
     const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
+    const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => { const d = F.inData(n); return d === stem || stemOf(d) === stem; });
+    const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only ? S.only.map(F.inData) : typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []; const given = [...S.only || [], ...plan.inputs.map((/** @type {any} */ i) => i.name)], called = (/** @type {string} */ file) => given.find(n => F.inData(n) === file) || F.diskOf(file);      // the name the plan has for the file
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };
     // `size`: its bytes, for the room the centroid copy needs
     const sizeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return { size: f && f.size || 0 }; };
-    const items = files.map((/** @type {any} */ f) => { const stem = f.name.replace(/\.mzidx$/, ""), input = open.find((/** @type {string} */ n) => n && (n === stem || stemOf(n) === stem)) || stem + ".mzML"; return { input, stem, idx: f, cen: f.cen || null, mode: modeOf(input), ...sizeOf(input) }; });
-    for (const stem of x.loading.keys()) if (mine(stem) && !items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
+    const items = files.map((/** @type {any} */ f) => { const stem = f.name.replace(/\.mzidx$/, ""), file = open.find((/** @type {string} */ n) => n && (n === stem || stemOf(n) === stem)) || stem + ".mzML"; return { input: called(file), file, stem, idx: f, cen: f.cen || null, mode: modeOf(file), ...sizeOf(file) }; });
+    for (const stem of x.loading.keys()) if (mine(stem) && !items.some((/** @type {any} */ i) => i.stem === stem)) items.push({ input: called(stem + ".mzML"), file: stem + ".mzML", stem, idx: null, cen: null, mode: modeOf(stem + ".mzML"), ...sizeOf(stem + ".mzML") });
     // the files in the order of the plan's scan inputs, the order `flow run` aligns them in (a file the plan does not name follows, by name: the sort is stable)
     const named = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name);
     // a file is the plan's input by its name, or by its stem (the index of a file is named after the file with or without its extension)
@@ -237,7 +237,7 @@
     for (const key of [...x.waitingInput]) { const it = x.item(jobOf(key).item); const inst = instOf(x, jobOf(key).instance); if (it && inst && (base(inst) === "features.detect" ? x.source(it) : it.idx)) { x.waitingInput.delete(key); await call(x, "unblock", { job: jobOf(key) }); } }
     for (const key of [...x.waitingProfile]) { const it = x.item(jobOf(key).item); if (!it || !x.profileHeld(it)) { x.waitingProfile.delete(key); await call(x, "unblock", { job: jobOf(key) }); } }
     for (const key of [...x.waitingSource]) {
-      const it = x.item(jobOf(key).item), rb = await G.MZLAB_RUST_READY, c = it && rb && rb.flowCentroid && rb.flowCentroid.can ? await rb.flowCentroid.can(it.input) : null;
+      const it = x.item(jobOf(key).item), rb = await G.MZLAB_RUST_READY, c = it && rb && rb.flowCentroid && rb.flowCentroid.can ? await rb.flowCentroid.can(it.file) : null;
       if (!it || (c && (c.source || c.have))) { x.waitingSource.delete(key); await call(x, "unblock", { job: jobOf(key) }); }
     }
     for (const [stem] of [...x.loading]) if (x.items.some((/** @type {any} */ i) => i.stem === stem && i.idx)) x.loading.delete(stem);

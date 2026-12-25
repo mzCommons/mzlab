@@ -33,6 +33,7 @@ pub mod embedded;
 mod experiments;
 pub mod listing;
 mod open_modes;
+mod periods;
 #[cfg(feature = "sciex")]
 mod probe;
 mod losses;
@@ -132,7 +133,7 @@ impl Wiff {
     }
 }
 
-/// One acquisition experiment of the period (the scans of a cycle alternate between them).
+/// One acquisition experiment (the scans of a cycle alternate between those of the period).
 #[derive(Debug, Clone, Default)]
 pub struct Experiment {
     pub code: Option<u32>,
@@ -243,6 +244,8 @@ pub struct Wiff {
     scan_len: u64,
     /// Index rows that place no block (`idx::place`: zeroed, or the sample has no section): counted by `losses`.
     pub(crate) unplaced: usize,
+    /// The cycle and the experiment of each index row.
+    layout: periods::Layout,
     /// Why this sample could not be opened (its method is refused): it has no records, and reading its data gives this error while the other samples stay readable.
     failure: Option<Error>,
 }
@@ -293,17 +296,6 @@ pub(crate) fn period_count(ole: &Ole, method: u32) -> usize {
     n
 }
 
-/// A method of several periods, of any scan type, is `err.file.wiffPeriods` in the engine, as the readers module refuses it (`extended::refine`): only
-/// Period0 is read, so its cycles would be laid out wrong.
-#[cfg(not(feature = "estesi"))]
-fn one_period(ole: &Ole, sample: u32) -> Result<()> {
-    let p = period_count(ole, method_no(ole, sample));
-    if p > 1 {
-        return Err(Error::new("err.file.wiffPeriods").with("periods", p));
-    }
-    Ok(())
-}
-
 fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad: bool) -> Result<Wiff> {
     let scan_len = scan_len.ok_or_else(|| Error::new("err.file.wiffNoScan").with("name", name))?;
     let table = ole
@@ -328,11 +320,10 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         experiments = extended::refine(ole, sample, experiments)?;
         extended::mark_windows(ole, sample, &mut experiments);
     }
-    #[cfg(not(feature = "estesi"))]
-    one_period(ole, sample)?;
     let ida = dependent_scans(ole, sample, &mut experiments);
     let n_exp = experiments.len().max(1);
-    let (mut records, unplaced) = idx::place(&entries, section, scan_len, n_exp, ida);
+    let layout = periods::Layout::of(ole, (sample, method_no(ole, sample)), &experiments, entries.len(), ida)?;
+    let (mut records, unplaced) = idx::place(&entries, section, scan_len, &layout, ida);
     tof::mark(ole, sample, &experiments, &mut records)?;
     let no = method_no(ole, sample);
     let no = if ole.has(&format!(
@@ -367,6 +358,7 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         inferred_from: None,
         scan_len,
         unplaced,
+        layout,
         failure: None,
     })
 }
@@ -392,6 +384,7 @@ impl Wiff {
             inferred_from: None,
             scan_len,
             unplaced: 0,
+            layout: periods::Layout::single(1),
             failure: Some(failure),
         }
     }

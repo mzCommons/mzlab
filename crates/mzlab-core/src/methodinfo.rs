@@ -63,7 +63,10 @@ pub enum Kind {
 
 #[derive(Debug, Clone)]
 pub struct Experiment {
+    /// Its number through all the periods, from 0.
     pub index: usize,
+    /// Its period, from 0.
+    pub period: usize,
     pub kind: Kind,
     /// The streams of the experiment that are damaged and so were not read (`DAMAGED_*`): counted and reported in `method/1`, never dropped silently.
     pub damaged: Vec<&'static str>,
@@ -160,12 +163,19 @@ fn find(d: &[u8], from: usize, to: usize, pat: &[u8]) -> Option<usize> {
     (from..to.saturating_sub(pat.len() - 1)).find(|&i| d[i..].starts_with(pat))
 }
 
-/// The scan-type code of experiment `i` (`ExperimentHeader` +122).
-fn scan_code(ole: &Ole, base: &str, i: usize) -> Option<u32> {
+/// The `ExperimentHeader` of experiment `i`, counted through the periods of the method.
+#[inline(never)]
+pub(crate) fn header(ole: &Ole, base: &str, i: usize) -> Option<Vec<u8>> {
     ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"
+        "{}ExperimentHeader",
+        periods::folder(ole, base, i)
     ))
-    .and_then(|h| {
+}
+
+/// The scan-type code of experiment `i` (`ExperimentHeader` +122).
+#[inline(never)]
+fn scan_code(ole: &Ole, base: &str, i: usize) -> Option<u32> {
+    header(ole, base, i).and_then(|h| {
         h.get(122..126)
             .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     })
@@ -180,9 +190,7 @@ fn fixed_mz(ole: &Ole, base: &str, i: usize) -> Option<Option<f64>> {
     if !scan_code(ole, base, i).is_some_and(|c| matches!(c, 9 | 11)) {
         return Some(None);
     }
-    let h = ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"
-    ))?;
+    let h = header(ole, base, i)?;
     let b: [u8; 8] = h.get(42..50)?.try_into().ok()?;
     let v = f64::from_le_bytes(b);
     (v.is_finite() && v > 0.0).then(|| Some(mass(v)))
@@ -190,15 +198,12 @@ fn fixed_mz(ole: &Ole, base: &str, i: usize) -> Option<Option<f64>> {
 
 /// Whether the `ExperimentHeader` of experiment `i` is there but too short to hold what is read from it.
 fn header_cut(ole: &Ole, base: &str, i: usize) -> bool {
-    ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"
-    ))
-    .is_some_and(|h| h.len() < HEADER_MIN)
+    header(ole, base, i).is_some_and(|h| h.len() < HEADER_MIN)
 }
 
 /// The transitions or the scan of the mass table of experiment `i`; `None` when the method has no such experiment. A table lost or cut goes in `damaged`.
 fn table(ole: &Ole, base: &str, i: usize, damaged: &mut Vec<&'static str>) -> Option<Kind> {
-    let key = format!("{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx");
+    let key = format!("{}MassRangeEx/MassRangeEx", periods::folder(ole, base, i));
     // MRM (4) or SIM (Q1MI 1, Q3MI 3): a row of their table may have no name
     let is_mrm = scan_code(ole, base, i).is_some_and(|c| matches!(c, 1 | 3 | 4));
     Some(
@@ -261,6 +266,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
         }
         out.push(Experiment {
             index: i,
+            period: periods::place(ole, base, i).0,
             kind,
             damaged,
             fill: fill::read(ole, base, i, scan_code(ole, base, i)),
@@ -275,6 +281,9 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
 mod guessed;
 #[path = "methodinfo/mass_range.rs"]
 pub mod mass_range;
+
+#[path = "methodinfo/periods.rs"]
+pub(crate) mod periods;
 
 #[path = "methodinfo/fill.rs"]
 pub mod fill;

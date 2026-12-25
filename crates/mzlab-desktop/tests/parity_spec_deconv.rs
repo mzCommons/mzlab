@@ -1,5 +1,5 @@
 //! `spectrum get --deconvolve` in the app (`rpc.rs` op `specdeconv`), in the CLI and in the site: the app's rpc, `mzlab_core::specdeconv::deconvolve_text` (what the
-//! lazy `.wasm` (`mzlab-specdeconv-wasm`) exports as `spec_deconv`) and the bytes of `mzlab-cli spectrum get --deconvolve` on a synthetic high-resolution mzML give the same `spec-deconv/1`
+//! lazy `.wasm` (`mzlab-spectrum-wasm`) exports as `spec_deconv`) and the bytes of `mzlab-cli spectrum get --deconvolve` on a synthetic high-resolution mzML give the same `spec-deconv/1`
 //! text and CSV, and the `.wasm` too when `MZLAB_DECONV_WASM_PKG` names its package (`tests/test_spec_deconv_wasm.py`). Masses and heights are invented.
 #[path = "shared/answer.rs"]
 mod answer;

@@ -1,5 +1,5 @@
 use super::super::lccal::{Calibration, Miss, MASS_CAL_HEAD};
-use super::super::lcprofile::{lzf, run_length};
+use super::super::lcprofile::{lzf, run_length, unpack};
 
 /// The points a QqQ profile block gives: its axis, with the runs of zeros cut.
 fn linear_points(
@@ -30,6 +30,41 @@ fn lzf_literal_and_back_reference() {
     let s = [2u8, 1, 2, 3, 2 << 5, 2];
     assert_eq!(lzf(&s, 7).unwrap(), vec![1, 2, 3, 1, 2, 3, 1]);
     assert!(lzf(&s, 9).is_err());
+}
+
+/// The raw DEFLATE stream of `s`.
+fn deflated(s: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len() + 64);
+    flate2::Compress::new(flate2::Compression::default(), false)
+        .compress_vec(s, &mut out, flate2::FlushCompress::Finish)
+        .unwrap();
+    out
+}
+
+#[test]
+fn a_profile_block_may_be_a_deflate_stream() {
+    let noise = |n: i32| -> Vec<u8> {
+        (0..n)
+            .flat_map(|i| (i.wrapping_mul(1_103_515_245) >> 16).to_le_bytes())
+            .collect()
+    };
+    // lengths that leave the end of the stream on either side of the last byte
+    for n in 1..60 {
+        let plain = noise(n * 37);
+        assert_eq!(
+            unpack(&deflated(&plain), plain.len()).unwrap(),
+            plain,
+            "{n}"
+        );
+    }
+    let plain = noise(400);
+    let s = deflated(&plain);
+    // a block cut short, and one that holds more or fewer bytes than it declares
+    assert!(unpack(&s[..s.len() - 4], plain.len()).is_err());
+    assert!(unpack(&s, plain.len() - 4).is_err());
+    assert!(unpack(&s, plain.len() + 4).is_err());
+    // an LZF stream is still read as one
+    assert_eq!(unpack(&[2, 5, 6, 7], 3).unwrap(), vec![5, 6, 7]);
 }
 
 fn mz(c: &Calibration, id: Option<i32>, i: Option<usize>, own: bool, t: f64) -> Result<f64, Miss> {

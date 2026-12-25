@@ -27,7 +27,7 @@ impl Layout {
 
     /// A record that holds several spectra: the xsd lists `SpectrumParamValues` once, the file repeats it (`record_len` of the file: `file_record_len`). The
     /// layout is widened to the size of the file and reads the spectrum whose points lie inside its data file, of `data_len` bytes (the peak list when
-    /// both are there, a hundred times smaller than the profile of `MSProfile.bin`); the others are named in `skipped`, never guessed. A layout that does not
+    /// both are there, a hundred times smaller than the profile of `MSProfile.bin`, which `profiles_of` then finds); the others are named in `skipped`, never guessed. A layout that does not
     /// repeat, or a file whose size the repeat does not explain, is returned as it is (`parse` names the numbers).
     pub fn with_spectra(
         self,
@@ -64,11 +64,7 @@ impl Layout {
             v.extend(own(b..self.fields.len()));
             Layout::new(&v, &[]).ok()
         };
-        let start = bytes
-            .get(DATA_OFFSET_AT..DATA_OFFSET_AT + 4)
-            .map(|x| i32::from_le_bytes([x[0], x[1], x[2], x[3]]))
-            .and_then(|s| usize::try_from(s).ok())
-            .unwrap_or(HEADER_LEN);
+        let start = data_start(bytes);
         let rows: Vec<&[u8]> = bytes
             .get(start..)
             .map(|r| r.chunks_exact(n).take(SAMPLE_RECORDS).collect())
@@ -80,7 +76,7 @@ impl Layout {
                 .filter(|r| r.points > 0 && r.bytes > 0 && r.offset + r.bytes as u64 <= data_len(r))
                 .count()
         };
-        let found: Vec<(usize, usize, Layout)> = (0..k)
+        let mut found: Vec<(usize, usize, Layout)> = (0..k)
             .filter_map(|j| build(j).map(|l| (fits(&l), j, l)))
             .collect();
         let most = found.iter().map(|f| f.0).max().unwrap_or(0);
@@ -93,16 +89,96 @@ impl Layout {
             .iter()
             .position(|f| most > 0 && 2 * f.0 >= most && peaks(&f.2))
             .or_else(|| found.iter().position(|f| f.0 == most));
-        let Some((_, j, mut layout)) = pick.and_then(|at| found.into_iter().nth(at)) else {
+        let format = |l: &Layout| rows.first().and_then(|r| l.int(r, "SpectrumFormatID"));
+        let Some((_, j, mut layout)) = pick.map(|at| found.swap_remove(at)) else {
             return self;
         };
-        let fid = rows.first().and_then(|r| layout.int(r, "SpectrumFormatID"));
-        let kind = fid.map_or(String::new(), |f| format!(" (SpectrumFormatID {f})"));
         layout.skipped = self.skipped;
-        layout.skipped.push(format!(
-            "MSScan.bin: each record holds {k} spectra (SpectrumParamValues repeated); spectrum {}{kind} is read, the others are not decoded",
-            j + 1
-        ));
+        // the profile beside a peak list: read on request, so only a third spectrum is left out
+        let profile = found
+            .into_iter()
+            .find(|f| f.0 > 0 && format(&f.2) == Some(1));
+        layout.profile = profile.map(|f| Box::new(f.2));
+        if k > 1 + usize::from(layout.profile.is_some()) {
+            let kind =
+                format(&layout).map_or(String::new(), |f| format!(" (SpectrumFormatID {f})"));
+            layout.skipped.push(format!(
+                "MSScan.bin: each record holds {k} spectra (SpectrumParamValues repeated); spectrum {}{kind} is read, the others are not decoded",
+                j + 1
+            ));
+        }
         layout
     }
+}
+
+/// Where the profile of a scan lies when the scan itself is the peak list of the maker (`Layout::with_spectra`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct ProfileAt {
+    format: i32,
+    offset: u64,
+    bytes: u32,
+    uncompressed: Option<u32>,
+    points: u32,
+    max_y: f64,
+}
+
+impl ProfileAt {
+    /// The record of the scan with its profile in place of its peak list.
+    pub(crate) fn of(&self, r: &ScanRec) -> ScanRec {
+        ScanRec {
+            format: self.format,
+            offset: self.offset,
+            bytes: self.bytes,
+            uncompressed: self.uncompressed,
+            points: self.points,
+            max_y: self.max_y,
+            ..r.clone()
+        }
+    }
+}
+
+/// The profile of each of the `records` (same order) in an `MSProfile.bin` of `len` bytes, `None` for a scan without one; and how many lie past its end.
+/// Empty when the records hold one spectrum.
+pub(crate) fn profiles_of(
+    bytes: &[u8],
+    layout: &Layout,
+    records: &[ScanRec],
+    len: u64,
+) -> (Vec<Option<ProfileAt>>, usize) {
+    let Some(l) = layout.profile.as_deref().filter(|_| len > 0) else {
+        return (Vec::new(), 0);
+    };
+    let start = data_start(bytes);
+    let mut cut = 0;
+    let found = records.iter().map(|r| {
+        let at = r.ordinal.checked_mul(l.record_len)?.checked_add(start)?;
+        let p = record(l, r.ordinal, bytes.get(at..at.checked_add(l.record_len)?)?);
+        if p.points == 0 || p.bytes == 0 {
+            return None;
+        }
+        let end = p.offset.checked_add(u64::from(p.bytes));
+        if end.is_none_or(|e| e > len) {
+            cut += 1;
+            return None;
+        }
+        Some(ProfileAt {
+            format: p.format,
+            offset: p.offset,
+            bytes: p.bytes,
+            uncompressed: p.uncompressed,
+            points: p.points,
+            max_y: p.max_y,
+        })
+    });
+    let found = found.collect();
+    (found, cut)
+}
+
+/// Where the records of `MSScan.bin` begin.
+fn data_start(bytes: &[u8]) -> usize {
+    bytes
+        .get(DATA_OFFSET_AT..DATA_OFFSET_AT + 4)
+        .map(|x| i32::from_le_bytes([x[0], x[1], x[2], x[3]]))
+        .and_then(|s| usize::try_from(s).ok())
+        .unwrap_or(HEADER_LEN)
 }

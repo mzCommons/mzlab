@@ -25,6 +25,7 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         windows_ok: false,
         samples: 1,
         sample: String::new(),
+        container: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,

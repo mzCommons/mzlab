@@ -83,10 +83,11 @@ async function applyWorkflow(wf, wfFileName = "") {
     info(I18N.t("workflow.needFiles") + "<br>" + missing.map(m => "• " + EH(m.name)).join("<br>"));
   }
 
-  // Check SHA-256 for open matching files
+  // Check SHA-256 for open matching files. Up to 1.2 a maker's file had the hash of its conversion, or of a folder in the order of the disk: it cannot be compared (SAVEDNAMES, file-index.js)
+  const oldIds = /^(0|1\.[0-2])\./.test(String(wf.program?.version || "")), maker = f => oldIds && !!window.MZLAB_LR?.sourceOf?.(f.file);
   for (const nf of neededFiles) {
     const of = openByName.get(nf.name);
-    if (of && of.sha256 && nf.sha256) {
+    if (of && of.sha256 && nf.sha256 && !maker(of)) {
       const act = of.sha256.trim().toLowerCase();
       const exp = nf.sha256.trim().toLowerCase();
       if (act !== exp) {

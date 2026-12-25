@@ -298,8 +298,7 @@ fn preset_decisions(
     }
 }
 
-/// The TP chain of a group, when the caller asked for one (the plan module of the page leaves the chain out: core feature `flow-tp`).
-#[cfg(feature = "flow-tp")]
+/// The TP chain of a group, when the caller asked for one.
 fn chain_of(
     tp: Option<&Parent>,
     opts: &Options,
@@ -317,17 +316,6 @@ fn chain_of(
         )),
         _ => None,
     }
-}
-
-#[cfg(not(feature = "flow-tp"))]
-fn chain_of(
-    _: Option<&Parent>,
-    _: &Options,
-    _: &[&Facts],
-    _: i8,
-    _: &[samples::Sample],
-) -> Option<auto_tp::Chain> {
-    None
 }
 
 /// The steps that read every scan, or the polarity most scans have, when the plan writes none: in a file of both they take the one of the group.

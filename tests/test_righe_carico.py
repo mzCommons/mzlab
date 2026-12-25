@@ -41,7 +41,7 @@ const row = n => kids.find(k => k.dataset.up === n);
 
 
 def run(code):
-    up = (WEB / "upload-rows.js").read_text(encoding="utf-8")
+    up = "\n".join((WEB / n).read_text(encoding="utf-8") for n in ("ordine.js", "upload-rows.js"))
     js = SETUP + f"""require("vm").runInThisContext({json.dumps(up)});
 {code}
 console.log(JSON.stringify(log));"""

@@ -206,8 +206,8 @@ const OTHERS: [&str; 10] = [
 /// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
 /// root: `AcqData/X.M/acqmeth.txt` is the saved method, `acqmeth.txt` beside it the one of the run (#7519).
 fn find(fs: &FileSet, name: &str) -> Option<usize> {
-    let tail = format!("/{}", name.to_lowercase());
-    let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
+    let tail = format!("/{}", name.to_ascii_lowercase());
+    let path = |n: &str| format!("/{}", n.to_ascii_lowercase().replace('\\', "/"));
     let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
     let named = all.filter(|(_, n)| n.ends_with(&tail));
     let best = named.min_by_key(|(_, n)| n.matches('/').count());
@@ -217,7 +217,7 @@ fn find(fs: &FileSet, name: &str) -> Option<usize> {
 
 /// One `.ms` file with any name and nothing beside it: a `data.ms` copied out of its folder.
 fn alone(fs: &FileSet) -> bool {
-    matches!(&fs.members[..], [m] if m.name.to_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_uppercase().ends_with(n)))
+    matches!(&fs.members[..], [m] if m.name.to_ascii_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_ascii_uppercase().ends_with(n)))
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
@@ -225,7 +225,7 @@ fn folder_name(fs: &FileSet) -> String {
     fs.members
         .iter()
         .flat_map(|m| m.name.split(['/', '\\']))
-        .find(|p| p.to_lowercase().ends_with(".d") && p.len() > 2)
+        .find(|p| p.to_ascii_lowercase().ends_with(".d") && p.len() > 2)
         .unwrap_or("run.D")
         .to_string()
 }
@@ -406,6 +406,17 @@ impl Reader for AgilentReader {
         Ok(self.d.spectrum_of(k, &r, mz, it))
     }
 
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        self.one(c)?;
+        let (i, r) = self.record(k)?;
+        let at = self.d.profiles.get(i).copied().flatten();
+        let Some(r) = at.filter(|_| self.ims.is_none()).map(|p| p.of(r)) else {
+            return Ok(None);
+        };
+        let (mz, it) = self.points(&r)?;
+        Ok(Some(self.d.spectrum_of(k, &r, mz, it)))
+    }
+
     // the points of a scan come from its record and its block alone, whatever was read before; the frames of an ion-mobility run and the points of
     // `data.ms`, all in memory, stay with the one reader (no room is found for another)
     #[cfg(not(target_arch = "wasm32"))]
@@ -413,7 +424,8 @@ impl Reader for AgilentReader {
         if self.ims.is_some() || self.d.inline.is_some() {
             return usize::MAX;
         }
-        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8;
+        let profile = std::mem::size_of::<Option<super::scan::ProfileAt>>();
+        let record = std::mem::size_of::<ScanRec>() + self.d.extra_names.len() * 8 + profile;
         self.d.records.len().saturating_mul(record)
     }
 

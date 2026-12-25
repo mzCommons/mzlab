@@ -1,8 +1,9 @@
-//! Which folders on the disk are one run: a name that ends in `.d` (Agilent, Bruker) or `.raw` (Waters), or a Bruker flex sample, whose name says nothing
-//! (docs/agenti/bruker-flex.md). One rule for the CLI (also built for WASI) and the app; the page has no folders to read and its own rule in `agilent-d.js` (`BrukerFlex`).
+//! Which folders on the disk are one run: a name that ends in `.d` (Agilent, Bruker) or `.raw` (Waters), the main file of a run inside (`holds_run`), or a Bruker flex
+//! sample, whose name says nothing (docs/agenti/bruker-flex.md). One rule for the CLI (also built for WASI) and the app; the page has no folders to read and its own rule in `agilent-d.js` (`BrukerFlex`).
 #![cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 
 use mzlab_core::flexname::is_spot;
+use mzlab_core::runfolder::RUN_FILES;
 use std::path::{Path, PathBuf};
 
 /// The files of a flex spectrum that the reader takes; the others (`pdata`, methods) are results of the maker.
@@ -15,7 +16,27 @@ fn lower(p: &Path) -> String {
 
 /// Is `dir` one run and not a folder to look through?
 pub fn is_run(dir: &Path) -> bool {
-    dir.is_dir() && (maker_name(dir) || is_flex(dir))
+    dir.is_dir() && (maker_name(dir) || holds_run(dir) || is_flex(dir))
+}
+
+/// A folder with the main file of a run (`runfolder::RUN_FILES`, or the index of a MassHunter one): the run, whatever the name. A folder of runs holds none itself.
+pub fn holds_run(dir: &Path) -> bool {
+    let list = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    list.into_iter().any(|e| {
+        let (p, n) = (e.path(), e.file_name().to_ascii_lowercase());
+        let is = |name: &str| n == name;
+        (RUN_FILES.iter().any(|f| is(f)) && p.is_file())
+            || (is("acqdata") && file_in(&p, "msscan.bin").is_some())
+    })
+}
+
+/// What the name of the run in `dir` lost, as the page gives it back (`agBare` of `agilent-d.js`, `WatersRaw.locate`): the readers and the mzML take the name of a run from it.
+pub fn lost_suffix(dir: &Path) -> Option<&'static str> {
+    if maker_name(dir) || !holds_run(dir) {
+        return None;
+    }
+    let waters = file_in(dir, "_func001.dat").is_some();
+    Some(if waters { ".raw" } else { ".D" })
 }
 
 /// A folder of spots, one spot, or the folder of one spectrum.

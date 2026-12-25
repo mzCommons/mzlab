@@ -7,6 +7,9 @@ mod params;
 pub mod reader;
 mod spectrum;
 
+#[cfg(feature = "tutte")]
+pub(crate) use blocks::MAGIC;
+
 use mzlab_core::error::Error;
 
 /// A part of `Analysis.yep` that is damaged or in a layout this program does not know; `detail` is for the CLI.

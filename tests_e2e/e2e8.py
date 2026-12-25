@@ -50,7 +50,12 @@ try:
             got = []
             for i in range(pg.evaluate("E.panels.length")):
                 got.append(pg.evaluate(f"plotName(E.panels[{i}])"))
-            print("names", got); assert all(n and len(n) <= 60 and " " not in n for n in got), got
+            print("names", got); assert all(n and len(n) <= 90 and " " not in n for n in got), got
+            whole, cut = pg.evaluate("""() => { const p = E.panels[0], f = imageFiles(p)[0], keep = f.label, type = f.type; f.type = "";
+                const at = t => { f.label = t; return plotName(p); }; const r = [at("2026-01-07_river_station_A_rep_02"), at("2026-01-07_river_station_A_after_filtration_and_drying_rep_02")];
+                f.label = keep; f.type = type; return r; }""")
+            assert "2026-01-07_river_station_A_rep_02" in whole, whole          # two runs of a series differ at the end of the name
+            assert "2026-01-07_river_" in cut and "rep_02" in cut and "filtration" not in cut, cut
             assert got[0].startswith("TIC_"), got
         step("plotName", names)
         def png():

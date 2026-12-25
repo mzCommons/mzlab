@@ -221,7 +221,11 @@ pub(crate) fn uv_channels(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
 }
 
 /// The A/D converter of the mass spectrometer: the volts of its inputs at the time of each scan, under the name of the instrument.
-pub(crate) fn analog_inputs(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
+/// With `axis`, a pump that writes the same layout and titles its value axis.
+pub(crate) fn analog_inputs(
+    points: &[(f64, Vec<f64>)],
+    axis: Option<&'static str>,
+) -> Channel<'static> {
     let mut c = uv_channels(points);
     for r in &mut c.rows {
         (r.kind, r.channels[0], r.even, r.rate) = (EVEN, 1, false, 0.0);
@@ -234,7 +238,7 @@ pub(crate) fn analog_inputs(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
         "rev. 1",
         "",
         "time",
-        "volts",
+        axis.unwrap_or("volts"),
         "",
     ];
     c.device = Device::Analog;

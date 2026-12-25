@@ -89,6 +89,14 @@ def choose(pg):
     # nothing open any more: the rows still wait for a tick
     pg.evaluate("removeAllFiles(E.files.filter(f => !f.gone), 'open')"); wait_for_js(pg, "ST.files.length === 49", 20000)
     saved_reload(pg); wait_for_js(pg, "ST.files.length === 49"); assert pg.evaluate(ROWS) == [49, 0, 0], pg.evaluate(ROWS)
+def added(pg):
+    # the page is built again from the stored notebook when a file comes and no panel is open: the last changes, not saved yet, must be in it
+    fs = mlm.small_files(IN / "many", 52); pg.set_input_files("#pick", fs[:2]); wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.length === 2", 60000); ready(pg)
+    pg.evaluate("setVisOf(E.files, true)"); ready(pg); wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && p._a?.sr.length === 2) && " + SAVED)
+    pg.evaluate("(() => { const p = E.panels.find(p => p.type === 'chrom'); p._a.sr.forEach(s => addInt(p, s, s.x[1], s.x[s.x.length - 2], true, true)); uiSave(); setVisOf(E.files, false); })()")
+    pg.set_input_files("#pick", fs[2:3]); wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.length === 3", 60000); ready(pg)
+    assert not pg.evaluate("E.files.slice(0, 2).some(f => f.vis)"), "the ticks of before came back"
+    pg.evaluate("setVisOf(E.files, true)"); ready(pg); n = pg.evaluate("E.panels.reduce((n, p) => n + (p.ints || []).length, 0)"); assert n == 2, f"areas: {n}, expected 2"
 with sync_playwright() as p:
     r.b = p.chromium.launch()
     step("low resolution: a ticked file always has a panel, one Undo gives the page back", case(ticked(LR)))
@@ -96,6 +104,7 @@ with sync_playwright() as p:
     step("panels moved among those of another type keep their order after a reload", case(order))
     step("a reload keeps the times over the spectra and the button of the groups", case(labels))
     step("52 files, 3 ticked: a reload opens the same 3", case(choose))
+    step("a file added just after a change, with no panel open, keeps the change", case(added))
     r.b.close()
 r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

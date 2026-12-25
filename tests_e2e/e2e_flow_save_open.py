@@ -112,6 +112,7 @@ try:
                 expect(pg.get_by_text("The raw files are not open")).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML")
                 assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), size
                 assert save(pg) == ("flow-kept.flowpkg", made["pkg"])
+                pick(pg, "flow-kept.flowpkg", made["pkg"]); rows(pg); assert save(pg)[0] == "flow-kept.flowpkg"      # the prefix once
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
