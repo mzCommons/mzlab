@@ -1,0 +1,134 @@
+"""The example story (chapter 5 of the tour): every step by name with its try-it, the files loaded once, left and resumed, back across the two resolutions,
+the keyboard, the choice at the end, and a session with a file of the student's own left as it is."""
+# covers: mzlab/web/tour-story.js, mzlab/web/tour.js, mzlab/web/tour-dopo.js, mzlab/web/shell.js, mzlab/web/help-about.js, mzlab/web/index.html
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+
+r = Run(port=8923, wd="/tmp/wd123")
+steps = []
+FULL = ["FullScan-%dmin" % t for t in (0, 5, 10, 15, 30)]
+# title of the step, files shown (None = the step does not choose them)
+STORY = [
+    ("One irradiation, four measurements", FULL),
+    ("The parent falls", FULL),
+    ("Products rise, then fall", FULL),
+    ("What are they? Ask the fragments", ["MS2-15min"]),
+    ("How much is left? Follow one transition", 9),
+    ("Measure the peaks", 9),
+    ("From areas to concentrations", 9),
+    ("High resolution: a second compound", ["HRMS-0min"]),
+    ("Its fragments, in the same run", ["HRMS-0min"]),
+    ("Before and after", ["HRMS-0min", "HRMS-10min"]),
+    ("Now with your files", None),
+]
+SHOWN = "[...new Set(E.files.filter(f => f.vis && !f.gone).map(f => f.file.split('#')[0].replace('.mzML', '')))]"
+
+
+def at(pg, i, timeout=45000):
+    """Waits for step i (from 0), checks its place, its files and its target."""
+    title, files = STORY[i]
+    pg.wait_for_function("() => { const d = document.querySelector('#tour-dialog'); return !!d && d.getAttribute('aria-busy') !== 'true' && d.querySelector('h3').innerText === %r; }" % title, timeout=timeout)
+    assert f"Step {i + 1} of {len(STORY)}" in pg.inner_text("#tour-dialog .tour-hd"), (i, pg.inner_text("#tour-dialog .tour-hd"))
+    text = pg.inner_text("#tour-dialog")
+    assert not re.search(r"\d", text.split("\n", 1)[1]), f"no value of the data in the text: {text}"
+    if files is not None:
+        got = pg.evaluate(SHOWN)
+        assert (len(got) == files if isinstance(files, int) else got == files), (title, got)
+    assert title in pg.inner_text("#tour-live"), "the step is announced"
+    assert pg.evaluate("document.querySelector('#tour-dialog').contains(document.activeElement)"), "the focus is in the bubble"
+    pg.wait_for_function("""() => { const s = document.querySelector('#tour-spotlight').getBoundingClientRect(), d = document.querySelector('#tour-dialog').getBoundingClientRect();
+        return s.width > 12 && s.height > 12 && d.left >= 0 && d.top >= 0 && d.right <= innerWidth && d.bottom <= innerHeight; }""", timeout=5000)
+
+
+def start(pg):
+    pg.click("#demobtn")
+    pg.click("#demostory")
+
+
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        asked = []
+        pg.on("request", lambda q: asked.append(q.url.rsplit("/", 1)[1]) if "/esempi/" in q.url and ".mzML" in q.url else None)
+        start(pg)
+        at(pg, 0)
+        assert pg.is_disabled("#tour-btn-back") and not pg.query_selector("#tour-invito")
+        if axe_path():
+            pg.add_script_tag(path=axe_path())
+            bad = pg.evaluate("async () => (await axe.run('#tour-dialog')).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)")
+            assert not bad, bad
+        pg.keyboard.press("ArrowRight")
+        at(pg, 1)
+        pg.keyboard.press("ArrowRight")
+        at(pg, 2)
+        steps.append(("the story starts from the examples and moves with the keyboard", "ok"))
+
+        # the steps to try go on by themselves when the thing is done
+        b = pg.locator(".pnl.chrom canvas").first.bounding_box()
+        pg.mouse.click(b["x"] + b["width"] * 0.35, b["y"] + b["height"] * 0.5)
+        at(pg, 3)
+        pg.click("#tour-btn-next")
+        at(pg, 4)
+        pg.click("#tour-btn-next")
+        at(pg, 5)
+        pg.click("#pbar .iall")
+        pg.click("[role=menuitem] >> text=Integrate every peak shown")
+        at(pg, 6)
+        pg.click("[data-qcal]")
+        pg.wait_for_selector("#qcal-h", timeout=15000)
+        assert pg.is_visible("#tour-dialog")
+        pg.click("[data-qcal-close]")
+        at(pg, 7)
+        assert pg.evaluate("BANCO.on()"), "high resolution"
+        steps.append(("the steps to try go on when the thing is done", "ok"))
+
+        # left here: the files can stay, and Info goes on from the same step
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector("#tour-scelta", timeout=5000)
+        assert "example files" in pg.inner_text("#tour-scelta-txt")
+        pg.click("#tour-sc-resta")
+        assert not pg.query_selector("#tour-dialog") and not pg.query_selector("#tour-live")
+        pg.click("button.hq[data-help=header]")
+        assert pg.inner_text("#uip-tour").strip() == "Resume the story"
+        pg.click("#uip-tour")
+        at(pg, 7)
+        steps.append(("left and resumed at the same step", "ok"))
+
+        # back to the low-resolution files and forth again: nothing is downloaded twice
+        pg.click("#tour-btn-back")
+        at(pg, 6)
+        assert not pg.evaluate("BANCO.on()")
+        pg.click("#tour-btn-next")
+        for i in (7, 8, 9, 10):
+            at(pg, i)
+            if i < 10:
+                pg.click("#tour-btn-next")
+        assert len(asked) == len(set(asked)) == 18, sorted(asked)
+        steps.append(("back across the two resolutions, each file downloaded once", "ok"))
+
+        pg.click("#tour-btn-fine")
+        pg.click("#tour-sc-via")
+        pg.wait_for_function("() => !document.querySelector('#tour-scelta') && !E.files.some(f => !f.gone) && !ST.files.length", timeout=20000)
+        assert not pg.evaluate("TOURSTORY.at")
+        steps.append(("the end takes every example file away", "ok"))
+
+        # a file of the student's own: the story does not start and the file stays on screen
+        stage(pg, [str(ROOT / "mzlab" / "web" / "esempi" / "GC-EI.mzML")])
+        pg.click("text=Load data")
+        ready(pg)
+        was = pg.evaluate(SHOWN)
+        assert was and not pg.query_selector("#tour-dialog")
+        pg.evaluate("TOUR.story()")
+        pg.wait_for_selector("text=The story needs a session without other files", timeout=5000)
+        assert not pg.evaluate("TOUR.active") and pg.evaluate(SHOWN) == was and len(asked) == 18
+        steps.append(("a file of the student's own is left as it is", "ok"))
+    r.close()
+except Exception as e:
+    import traceback
+    steps.append(("run", f"FAIL line {traceback.extract_tb(e.__traceback__)[0].lineno}: {type(e).__name__} {e}"))
+    r.close()
+
+for s in steps:
+    print(" ", s)
+r.report()

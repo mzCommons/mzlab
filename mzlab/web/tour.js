@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Guided tour of the Dati view: low-resolution (chapters 1-2), Disegno (chapter 3) and high-resolution (chapter 4, steps in tour-hr.js).
+// Guided tour of the Dati view: low-resolution (chapters 1-2), Disegno (3, tour-draw.js), high-resolution (4, tour-hr.js) and the story of the example files (5, tour-story.js).
 // Global object TOUR, no external libraries. Pure JS, accessible dialog and spotlight.
 
 function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
@@ -147,39 +147,11 @@ const TOUR = (() => {
     }
   ];
 
-  // Disegno: elements of the Ketcher iframe have no rectangle in the page, so a target can be a stand-in that adds the offset of the iframe
-  const frameBox = sels => {
-    const fr = document.getElementById("kframe"), doc = fr instanceof HTMLIFrameElement ? fr.contentDocument : null;
-    const els = doc ? sels.map(q => doc.querySelector(q)).filter(Boolean) : [];
-    if (!fr || !els.length) return null;
-    return {
-      offsetParent: fr.offsetParent,
-      scrollIntoView: () => {},
-      getBoundingClientRect: () => {
-        const o = fr.getBoundingClientRect(), r = els.map(e => e.getBoundingClientRect());
-        const l = Math.min(...r.map(x => x.left)), t = Math.min(...r.map(x => x.top)), rr = Math.max(...r.map(x => x.right)), b = Math.max(...r.map(x => x.bottom));
-        return new DOMRect(o.left + l, o.top + t, rr - l, b - t);
-      }
-    };
-  };
-  const card = (/** @type {string} */ sel) => document.querySelector(sel)?.closest(".card") || null;
-  // the right-hand panels may be hidden by the student and a card folded (disegno-riquadri.js): the step shows them and puts them back when it ends
-  const openCard = (/** @type {string} */ sel) => () => {
-    const v = document.getElementById("v-draw"), b = document.getElementById("side-toggle"), hid = !!(v && b && v.classList.contains("noside") && (b.click(), true)), c = card(sel), shut = !!(c && c.querySelector(".rq-tg[aria-expanded=false]")); if (shut) document.dispatchEvent(new CustomEvent("mzlab-card-open", { detail: c }));
-    return () => { if (shut) document.dispatchEvent(new CustomEvent("mzlab-card-fold", { detail: c })); if (hid && v && b && !v.classList.contains("noside")) b.click(); };
-  };
-  const STEPS_D = [
-    { id: "d_canvas", target: () => document.getElementById("kframe") },
-    { id: "d_zoom", target: () => frameBox(['[data-testid="zoom-in-tp"]', '[data-testid="zoom-out-tp"]', '[data-testid="zoom-reset-tp"]']) },
-    { id: "d_boxes", target: () => document.getElementById("sb-toggle") },
-    { id: "d_labels", prep: openCard("#lb-f"), target: () => card("#lb-f") },
-    { id: "d_properties", prep: openCard("#prop-body"), target: () => document.getElementById("prop-card") },
-    { id: "d_partial", target: () => document.getElementById("kframe") },
-    { id: "d_export", prep: openCard("#ex-open"), target: () => card("#ex-open") }
-  ];
   let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
+  // the chapters loaded on first use: script and global (their steps in the order of the tour)
+  const LAZY = { 3: ["tour-draw.js", "TOURDRAW"], 4: ["tour-hr.js", "TOURHR"], 5: ["tour-story.js", "TOURSTORY"] };
   let capHr = /** @type {any[]} */ ([]);
-  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? STEPS_D : cap === 4 ? capHr : cap2;
+  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? TOURDRAW.steps : cap === 4 ? capHr : cap === 5 ? TOURSTORY.steps : cap2;
 
   let active = false;
   let curCap = 1;
@@ -196,6 +168,7 @@ const TOUR = (() => {
   // A name, not the file objects: a later upload rebuilds E.files
   /** @type {string | null} */ let exampleName = null;
   const exampleLive = () => exampleName ? E.files.filter(f => !f.gone && (f.file || "").split("#")[0] === exampleName) : [];
+  let waiting = 0;      // the loading the step on screen waits for
 
   /** @returns {HTMLButtonElement | null} */
   function infoButton() { return document.querySelector("button.hq[data-help=header]"); }
@@ -435,8 +408,26 @@ const TOUR = (() => {
     provaState = null;
   };
 
-  const renderStep = () => {
+  // a step of the story whose files are not open yet: the bubble stays where it is, says so and keeps «Skip tour»; the step is shown when they are
+  const waitFiles = step => {
+    const me = ++waiting, dlg = document.getElementById("tour-dialog"), say = I18N.t("tour.story.wait");
+    getLiveEl().textContent = say;
+    if (dlg) {
+      dlg.setAttribute("aria-busy", "true");
+      dlg.querySelector("#tour-txt").textContent = say;
+      dlg.querySelectorAll(".tour-try, .tour-btns").forEach(x => x.remove());
+      dlg.querySelector("#tour-btn-skip")?.focus();
+      updatePosition();
+    }
+    step.load().catch(e => { console.error(e); }).then(ok => {
+      // the files did not open (no network, a file of the student's came in): the page has said why, and the tour does not ask for them again and again
+      if (active && me === waiting) { if (ok) renderStep(true); else TOUR.salta(); }
+    });
+  };
+
+  const renderStep = (loaded = false) => {
     stopTryTimer();
+    waiting++;
     const list = stepsOf(curCap);
     if (curStep >= list.length) {
       if (curCap === 1) {
@@ -449,6 +440,7 @@ const TOUR = (() => {
 
     let step = list[curStep];
     if (curLeave) { const f = curLeave; curLeave = null; f(); }
+    if (step.load && !loaded && !step.ready()) { waitFiles(step); return; }
     if (step.prep) { const back = step.prep(); if (typeof back === "function") curLeave = back; }
 
     let targetEl = step.target();
@@ -466,13 +458,14 @@ const TOUR = (() => {
 
     const totalSteps = list.length;
     const stepNumber = curStep + 1;
-    const chapterName = I18N.t(curCap === 1 ? "tour.cap1" : curCap === 3 ? "tour.cap3" : curCap === 4 ? "tour.cap4" : "tour.cap2");
+    const chapterName = I18N.t(`tour.cap${curCap}`);
     const headerText = I18N.t("tour.step", { n: stepNumber, tot: totalSteps, cap: chapterName });
     const titleText = I18N.t(`tour.${step.id}.title`);
     const bodyText = I18N.t(`tour.${step.id}.text` + (step.id === "keys" && document.documentElement.classList.contains("ptr-touch") ? ".touch" : ""));
     const provaText = step.prova ? I18N.t(`tour.${step.id}.try`) : "";
 
     const dlg = getDialogEl();
+    dlg.removeAttribute("aria-busy");
     const isCap1End = curCap === 1 && curStep === list.length - 1;
     const isCap2End = curCap !== 1 && curStep === list.length - 1;
 
@@ -594,6 +587,7 @@ const TOUR = (() => {
     get step() { return curStep; },
 
     offri: () => {
+      if (active) return;
       if (window.MZLAB_PHONE) return;
       if (window.BANCO && BANCO.on()) return;
       if (typeof E === "undefined" || !E.files || !E.files.length) return;
@@ -618,7 +612,7 @@ const TOUR = (() => {
 
     inizia: (cap = 1, step = 0) => {
       TOUR.chiudiInvito();
-      if (cap === 4 && !window.TOURHR) { loadScript("tour-hr.js").then(() => TOUR.inizia(cap, step)).catch(console.error); return; }
+      if (LAZY[cap] && !window[LAZY[cap][1]]) { loadScript(LAZY[cap][0]).then(() => TOUR.inizia(cap, step)).catch(console.error); return; }
       ensureStyles();
       const act = document.activeElement;
       prevFocus = (act && act !== document.body && !act.closest("#helppop")) ? act : infoButton();
@@ -684,8 +678,11 @@ const TOUR = (() => {
     disegno: () => TOUR.inizia(3, 0),
     // the tour of the high-resolution bench (tour-hr.js): its own chapter; like Disegno it leaves the Dati invitation alone
     hr: () => TOUR.inizia(4, 0),
+    // the story of the example files (tour-story.js), from the step where it was left
+    story: () => loadScript("tour-story.js").then(() => TOURSTORY.start()).catch(console.error),
 
     fine: () => {
+      if (curCap === 5) TOURSTORY.left(0);
       if (curCap < 3) saveState("done");
       TOUR.chiudiEScegli();
     },
@@ -693,13 +690,15 @@ const TOUR = (() => {
     // Esc, «Skip tour» and «Finish» all end the same way: a tour that loaded its own example file asks what to do with it
     salta: () => {
       if (curCap < 3) saveState("skipped");
+      if (curCap === 5) TOURSTORY.left(curStep);
       TOUR.chiudiEScegli();
     },
 
     chiudiEScegli: () => {
-      const ask = curCap !== 3 && exampleLive().length > 0;
+      const story = curCap === 5, ask = story ? TOURSTORY.names().length > 0 : curCap !== 3 && exampleLive().length > 0;
       TOUR.chiudi();
       if (!ask) return;
+      if (story) { loadScript("tour-dopo.js").then(() => TOURSCELTA.apri({ many: true, keep: () => {}, remove: TOURSTORY.remove })).catch(console.error); return; }
       loadScript("tour-dopo.js").then(() => TOURSCELTA.apri({ keep: () => { exampleName = null; }, remove: () => TOUR.togliEsempio() })).catch(console.error);
     },
 
@@ -719,6 +718,7 @@ const TOUR = (() => {
 
     chiudi: () => {
       stopTryTimer();
+      waiting++;
       if (curLeave) { const f = curLeave; curLeave = null; f(); }
       active = false;
       currentTargetEl = null;
