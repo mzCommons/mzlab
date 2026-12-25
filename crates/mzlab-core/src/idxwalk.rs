@@ -3,6 +3,7 @@
 use crate::error::{Error, Result};
 use crate::idxread::{Index, ReadAt, BLOCK};
 use crate::idxsample::OUT;
+use crate::idxshared::Shared;
 
 impl<R: ReadAt> Index<R> {
     /// `pos`, m/z and `inten` of the peaks `a..b`, handed to `f` in pieces of at most 64 K peaks, in table order.
@@ -131,8 +132,23 @@ impl<R: ReadAt> Index<R> {
         let Some(own) = self.shares(si).filter(|_| long) else {
             return self.walk::<MZ, INTEN>(si, a, b, f);
         };
+        self.from_table::<MZ, INTEN>(&own, a, b, &mut |some| {
+            some.iter().for_each(|&(k, mz, y)| f(k, mz, y));
+        })
+    }
+
+    /// The peaks `a..b` of a section that shares them, from its table, given in runs: one compiled copy whatever reads them, with no call for each peak.
+    fn from_table<const MZ: bool, const INTEN: bool>(
+        &mut self,
+        own: &Shared,
+        a: u64,
+        b: u64,
+        give: &mut dyn FnMut(&[(usize, f64, f64)]),
+    ) -> Result<()> {
+        const RUN: usize = 1 << 10;
         let (from, to, mut skip) = own.stretch(a, b);
         let mut left = b - a;
+        let mut run = Vec::with_capacity(RUN);
         self.walk::<MZ, INTEN>(own.table, from, to, |p, mz, y| {
             let Some(&k) = own.place.get(p).filter(|k| **k != OUT) else {
                 return;
@@ -141,9 +157,14 @@ impl<R: ReadAt> Index<R> {
                 skip -= 1;
             } else if left > 0 {
                 left -= 1;
-                f(k as usize, mz, y);
+                if run.len() == RUN {
+                    give(&run);
+                    run.clear();
+                }
+                run.push((k as usize, mz, y));
             }
         })?;
+        give(&run);
         if left > 0 {
             return Err(Error::new("error.badIndex")); // the table holds fewer of them than its counts say
         }
