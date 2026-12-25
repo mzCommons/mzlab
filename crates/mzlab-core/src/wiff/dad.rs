@@ -318,6 +318,17 @@ pub struct DdeEntry {
     pub precursor_intensity: f64,
     pub charge_state: u16,
     pub flags: u16,
+    /// Charge an enhanced resolution scan gave to the precursor (QTRAP, `candidate_charge`); `None` when the run holds none.
+    pub charge: Option<u16>,
+}
+
+/// The charge of the precursor of the `DDERealTimeData` row at `at`. An Analyst QTRAP numbers from 1 every ion its survey proposed: the row names one at +8,
+/// and `DDERealTimeDataEx` (`ex`) lists them all after 32 bytes, 76 each: number (u32), m/z (f64), time (u32, ms), charge (u16, 0 not known).
+fn candidate_charge(b: &[u8], at: usize, ex: &[u8]) -> Option<u16> {
+    let n = u32_at(b, at + 8).filter(|n| *n > 0)?;
+    let row = ex.get(32..)?.chunks_exact(76).nth(n as usize - 1)?;
+    let same = u32_at(row, 0)? == n && f64_at(row, 4)? == f64_at(b, at)?;
+    u16_at(row, 16).filter(|z| same && *z > 0)
 }
 
 /// Reads `SampleSubtree/SampleN/DDERealTimeData` (32 bytes per dependent scan slot `cycle * (n_exp - 1) + (exp - 1)`).
@@ -329,6 +340,9 @@ pub fn dde_records(ole: &Ole, sample: u32, n_exp: usize) -> Vec<DdeEntry> {
     if dep == 0 || b.len() < 32 {
         return Vec::new();
     }
+    let ex = ole
+        .read(&format!("SampleSubtree/Sample{sample}/DDERealTimeDataEx"))
+        .unwrap_or_default();
     let n = (b.len() - 32) / 32;
     (0..n)
         .map(|k| {
@@ -340,6 +354,7 @@ pub fn dde_records(ole: &Ole, sample: u32, n_exp: usize) -> Vec<DdeEntry> {
                 precursor_intensity: f64_at(&b, at + 16).unwrap_or(0.0),
                 charge_state: u16_at(&b, at + 24).unwrap_or(0),
                 flags: u16_at(&b, at + 26).unwrap_or(0),
+                charge: candidate_charge(&b, at, &ex),
             }
         })
         .collect()

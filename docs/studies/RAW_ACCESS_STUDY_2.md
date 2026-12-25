@@ -1,6 +1,6 @@
 # Raw data access for agents, part 2: the `raw` commands and the regression plan
 
-Part 1 (`RAW_ACCESS_STUDY.md`) holds the problem, the evidence, the gap table, the ion statistics (`ionstat`, §4), the cache, parity and the owner decisions. This file specifies each command (proposal, not implemented) and the regression plan (§R). Roadmap ids: AU-12..AU-19.
+Part 1 (private) holds the problem, the evidence, the gap table, the ion statistics (`ionstat`, §4), the cache, parity and the owner decisions. This file specifies each command (proposal, not implemented) and the regression plan (§R). Roadmap ids: AU-12..AU-19.
 
 ## C. Conventions shared by every `raw` command
 - **Inputs**: `FILE...` (mzML or any file the app reads, a `.mzidx`, folders as `quant targets` takes them), `--sample ID` for multi-sample files, `--samples samples.json` (`samples/1`, from `sample table` or `sample import` AU-2) for series, time and role. Without `--samples` the roles proposed from names are used and logged as a choice.
