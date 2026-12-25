@@ -433,6 +433,7 @@
   },
   "FIRST-VISIT-RELOAD": {
     "branch": "claude/project-thread-uco0p6",
+    "checkout": "ea9222105d9c4995bfefcaf6023a7713",
     "created": 1798242812,
     "expires": 1798271612,
     "lease": 28800,
