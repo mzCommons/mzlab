@@ -404,6 +404,22 @@ pub fn item_info<R: ReadAt>(
     item_of(idx, facts, meta, part, &whole)
 }
 
+/// The retention times and the m/z ranges of the survey (`r1`) and of the product ions (`r2`).
+fn write_axes(o: &mut Out, rt: (f64, f64), r1: Option<(f64, f64)>, r2: Option<(f64, f64)>) {
+    o.raw(",\"rt_min\":")
+        .num(rt.0)
+        .raw(",\"rt_max\":")
+        .num(rt.1);
+    o.raw(",\"mz_min\":")
+        .opt(r1.map(|r| r.0))
+        .raw(",\"mz_max\":")
+        .opt(r1.map(|r| r.1))
+        .raw(",\"mz2_min\":")
+        .opt(r2.map(|r| r.0))
+        .raw(",\"mz2_max\":")
+        .opt(r2.map(|r| r.1));
+}
+
 /// `item_info` of a file whose `Whole` is known: the parts of a mixed file share one.
 pub(crate) fn item_of<R: ReadAt>(
     idx: &mut Index<R>,
@@ -442,18 +458,7 @@ pub(crate) fn item_of<R: ReadAt>(
         o.raw(",\"no_times\":true");
         (rt_min, rt_max) = (f64::NAN, f64::NAN);
     }
-    o.raw(",\"rt_min\":")
-        .num(rt_min)
-        .raw(",\"rt_max\":")
-        .num(rt_max);
-    o.raw(",\"mz_min\":")
-        .opt(r1.map(|r| r.0))
-        .raw(",\"mz_max\":")
-        .opt(r1.map(|r| r.1))
-        .raw(",\"mz2_min\":")
-        .opt(r2.map(|r| r.0))
-        .raw(",\"mz2_max\":")
-        .opt(r2.map(|r| r.1));
+    write_axes(&mut o, (rt_min, rt_max), r1, r2);
     write_polarity(&mut o, &polarity, &sc);
     o.raw(",\"precursors\":")
         .floats(&precs)
