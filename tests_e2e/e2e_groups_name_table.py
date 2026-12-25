@@ -62,6 +62,15 @@ try:
             wait_for_js(pg, "E.ugNone === 'Loose'", 5000)
             assert pg.evaluate(NAMES)[-1] == "Loose" and not any(f.get("ugrp") == "Loose" for f in pg.evaluate("ST.files")), "a group was made"
         step("«Ungrouped» takes a label of its own, no group is made", none)
+        def redraw():
+            # the table is drawn again at any moment (a file that arrives, a late answer): the name being typed and the focus must survive it
+            pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("Kb"); pg.evaluate("renderFiles()"); pg.keyboard.type("d2"); pg.keyboard.press("Enter")
+            pg.focus("#colsplus")      # the user moves on at once
+            wait_for_js(pg, "ST.files.some(f => f.ugrp === 'Kbd2') && " + NAMES + "[0] === 'Kbd2'", 5000)
+            pg.wait_for_timeout(200); pg.evaluate("renderFiles()")
+            assert pg.evaluate("document.activeElement.id") == "colsplus", pg.evaluate("document.activeElement.outerHTML.slice(0, 200)")
+            pg.locator(f"{HEAD} .tg-name").first.focus(); pg.evaluate("renderFiles()"); assert pg.evaluate("document.activeElement.dataset.gn") == "Kbd2"
+        step("a repaint of the table keeps the name being typed and the focus", redraw)
         def plus():
             b = pg.locator("#colsplus"); assert b.get_attribute("aria-label") == "Add column"
             b.focus(); pg.keyboard.press("Enter"); wait_for_js(pg, "!!document.getElementById('colsdlg')", 3000)
@@ -75,7 +84,7 @@ try:
         def reload():
             wait_for_js(pg, "true"); pg.evaluate("uiSave && uiSave()"); saved(pg)
             pg.reload(); wait_for_js(pg, "typeof E !== 'undefined' && E.files && document.readyState === 'complete'", 120000)
-            wait_for_js(pg, "E.files.some(f => f.ugrp === 'Kbd') || E.ugNone === 'Loose'", 30000)
+            wait_for_js(pg, "E.files.some(f => f.ugrp === 'Kbd2') || E.ugNone === 'Loose'", 30000)
             assert pg.evaluate("E.ugNone") == "Loose", pg.evaluate("E.ugNone")
         step("the names are kept after a reload of the session", reload)
 finally:
