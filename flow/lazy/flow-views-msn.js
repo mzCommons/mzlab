@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const txt = F.plain;
+  const txt = (/** @type {any} */ v) => v === null || v === undefined ? "" : String(v);
   const fx = (/** @type {any} */ n, d = 4) => n === null || n === undefined || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
 
   /** the chosen sub-formula of a node and its error in ppm @param {any} n @returns {[string, string]} */

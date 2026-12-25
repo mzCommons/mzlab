@@ -477,7 +477,7 @@ const DDA = (() => {
   }
   // the MS2 started from the survey scans of [r0, r1] min, grouped by precursor (Rust: /api/dda_window)
   const win = (/** @type {number} */ k, /** @type {number} */ r0, /** @type {number} */ r1) => memo(`ddw|${keyOf(k)}|${r0}|${r1}|${HR.q()}`, () => J(`api/dda_window?k=${k}&r0=${r0}&r1=${r1}` + HR.q()));
-  const _in = { allIons, byId, ready, preload, tolOf, nearest, lowerBound: lowerIdx, fmt1, NEAR_MIN, win, target, selectMs2 };
+  const _in = { allIons, byId, ready, preload, tolOf, nearest, fmt1, NEAR_MIN, win, target, selectMs2 };
   return { NEAR_MIN, NEAR_MAX, trio, _in, addMs2, docked, joined, sync, make, ensure, restored, onClose, waiting, selectMs2, nearest, step, key, onTri, events, scanData: dataOf, caption, decorate, click, menu, ms2For, openMs2, menuShow, openEntry, showMs2, listMode, listBlock, openList, follow, average, dots, around, get, ready, preload, ms2Item, list };
 })();
 window.DDA = DDA;
