@@ -94,7 +94,8 @@ impl Reader for WatersReader {
             f.dat.ok_or_else(|| read_error("no DAT"))?,
         );
         let (off, len) = idx::extension(&f.righe, r, cod.width() as u64, f.dat_len)?;
-        let tar = f.tar.for_row(&f.righe[r]);
+        let row = &f.righe[r];
+        let (tar, profile) = (f.tar.for_row(row), cod.profilo(row));
         let (livello, polarity, rt, precursor) = (v.livello, v.polarita, v.rt, v.precursore);
         let id = v.id.clone();
         let filter = v.filtro.clone();
@@ -106,7 +107,7 @@ impl Reader for WatersReader {
             level: livello,
             rt,
             polarity,
-            profile: cod.profilo(),
+            profile,
             filter,
             precursor,
             mz,

@@ -6,7 +6,7 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::export_write::{collect, flush, write_fix, write_quoted, write_sig8};
+use crate::export_write::{collect, columns, flush, write_fix, write_quoted, write_sig8};
 use crate::norm::measured;
 use crate::samples::Sample;
 use crate::view::View;
@@ -158,15 +158,15 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
+    for f in columns(c.samples) {
         for col in ["area", "height", "feature_state"] {
-            head.push(format!("datafile:{}:{col}", stem(&s.file)));
+            head.push(format!("datafile:{f}:{col}"));
         }
     }
     // the table kept the S/N of its cells (`cell_snr` of `features.align`): one more column per file, after the others; empty cells: no detected peak
     if !c.table.snr.is_empty() {
-        for s in c.samples {
-            head.push(format!("datafile:{}:snr", stem(&s.file)));
+        for f in columns(c.samples) {
+            head.push(format!("datafile:{f}:snr"));
         }
     }
     if blank_fold {
@@ -381,9 +381,9 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
-    for s in c.samples {
-        head.push(format!("{} area", stem(&s.file)));
-        head.push(format!("{} state", stem(&s.file)));
+    for f in columns(c.samples) {
+        head.push(format!("{f} area"));
+        head.push(format!("{f} state"));
     }
     if qc_rsd {
         head.extend(crate::qc_rsd::head(c));

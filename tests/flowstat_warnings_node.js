@@ -1,5 +1,5 @@
-// Prints the warn.* keys the browser records for a stat/1 text: flow_stats_warnings of the flowstat .wasm; see tests/test_flowstat_zero_wasm.py.
-// usage: node flowstat_warnings_node.js <flowstat pkg dir> <stat/1 text file>
+// Prints the warn.* keys the browser records for a stat/1 text: flow_stats_warnings of the flowtab .wasm; see tests/test_flowstat_zero_wasm.py.
+// usage: node flowstat_warnings_node.js <flowtab pkg dir> <stat/1 text file>
 const fs = require("fs");
 const path = require("path");
 const w = require(path.join(process.argv[2], "mzlab_feat_wasm.js"));

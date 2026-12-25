@@ -2,7 +2,7 @@
 //! Savitzky-Golay smoothing scaled to the peak width, apexes from the prominence picking, edges walked out to the noise of the smoothed trace.
 //! The method won the benchmark of tests/integration_bench.rs (docs/agenti/data-integration.md).
 
-use crate::peakq::{detect_prominence, ProminenceParams};
+use crate::peakq::{detect_above, ProminenceParams};
 use crate::peaks::{noise_level, savgol};
 use crate::signal::asls_baseline_tall;
 use crate::sortc;
@@ -60,10 +60,16 @@ impl AutoParams {
     }
 }
 
+/// The points of a trace past which the background of `auto_integrate` keeps the stiffness it has at this length (`background`).
+const LONG: usize = 5_000;
+
 /// The background (AsLS, lambda 1e7, raised to the median of the points within 3 noise of it) and the trace above it. A point more than `tall` above
-/// the fit pulls it no harder than one at `tall` (infinite here: the edge rules of `auto_integrate` are tuned on the plain fit).
-pub(crate) fn background(y: &[f64], noise: f64, tall: f64) -> (Vec<f64>, Vec<f64>) {
-    let mut b = asls_baseline_tall(y, 1e7, 0.01, 10, 160, tall);
+/// the fit pulls it no harder than one at `tall` (infinite here: the edge rules of `auto_integrate` are tuned on the plain fit). Lambda speaks of
+/// points: with many in one peak (a UV trace at 20 Hz) the fit climbs the peak and takes its area. Past `long` points it grows with the 4th
+/// power of their number (Eilers and Boelens 2005), so the same run read twice as often has the same background.
+pub(crate) fn background(y: &[f64], noise: f64, tall: f64, long: usize) -> (Vec<f64>, Vec<f64>) {
+    let dense = (y.len() as f64 / long as f64).max(1.0);
+    let mut b = asls_baseline_tall(y, 1e7 * dense.powi(4), 0.01, 10, 160, tall);
     // the upper median in `total_cmp` order, by selection on order keys: the bits of a full sort at a fraction of its time
     let mut bg: Vec<i64> = y
         .iter()
@@ -201,6 +207,9 @@ impl Ctx<'_> {
     }
 }
 
+/// The lowest points of a noisy level lie about this many times the noise under it.
+const BELOW: f64 = 4.0;
+
 /// Every peak whose apex is between `x0` and `x1` (minutes), by RT. Neighbours share at most their valley point, so the windows never
 /// overlap. At a background or valley edge the baseline end is the background; at a slope stop it is the smoothed level of the trace.
 pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) -> Vec<AutoPeak> {
@@ -214,7 +223,10 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         min_scans: p.pick.min_scans.max(2),
         ..p.pick
     };
-    let mut apex: Vec<usize> = detect_prominence(rt, y, pick)
+    let (noise, floor) = (noise_level(y).max(1e-9), crate::baseline::floor(y));
+    // an absorbance under its own zero has its peaks there; the noise of a background at 0 goes under it too and there it is no peak
+    let zero = (floor + BELOW * noise).min(0.0);
+    let mut apex: Vec<usize> = detect_above(rt, y, pick, zero)
         .iter()
         .map(|k| k.apex_i)
         .collect();
@@ -222,8 +234,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         return Vec::new();
     }
     crate::sortc::by(&mut apex, |u, v| u.cmp(v));
-    let noise = noise_level(y).max(1e-9);
-    let (b, yc) = background(y, noise, f64::INFINITY);
+    let (b, yc) = background(y, noise, f64::INFINITY, LONG);
     let m = if p.half_window > 0 {
         p.half_window.min(n / 2 - 1).max(1)
     } else {
@@ -248,7 +259,7 @@ pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: AutoParams) ->
         thr,
         m,
         slope: p.slope,
-        floor: crate::baseline::floor(y),
+        floor,
     };
     let (lo_t, hi_t) = (x0.min(x1), x0.max(x1));
     let mut out = Vec::new();

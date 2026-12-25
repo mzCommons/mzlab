@@ -1,14 +1,14 @@
-//! wasm-bindgen bridge of `quant.calibrate@1` and `quant.curve@1`: the texts are `mzlab_ops::run::table::quant::quant_text` and `curve::curve_text`, the
-//! functions `flow run` calls, so the browser and the CLI write the same bytes. A `.wasm` of its own (`flowcal`): the `table` module has no room for them.
+//! wasm-bindgen bridge of `quant.calibrate@1`, `quant.curve@1` and `quant.kinetics@1`: the texts are `quant::quant_text`, `curve::curve_text` and
+//! `kinetics::kinetics_text` of `mzlab_ops::run::table`, the functions `flow run` calls, so the browser and the CLI write the same bytes. A `.wasm` of its own (`flowcal`): the `table` module has no room for them.
 //! Errors are JSON `{"error_key","params"}` strings.
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
-use mzlab_ops::run::table::{curve_route, quant};
+use mzlab_ops::run::table::{curve_route, kinetics, quant};
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "flowcal/2";
+const BRIDGE: &str = "flowcal/3";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -73,4 +73,21 @@ pub fn flow_curve(
 #[wasm_bindgen]
 pub fn quan_curve(body: &str) -> std::result::Result<String, JsValue> {
     curve_route::route(body).map_err(js_err)
+}
+
+/// `kinetics_text` for the browser: `uv` is empty when the step has no UV input; the answer is `{"kinetics": <kinetics-series/1 text>, "warnings": [<warn.* keys>]}`.
+#[wasm_bindgen]
+pub fn flow_kinetics(
+    params_json: &str,
+    areas: &[u8],
+    samples: &[u8],
+    uv: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let params = params_of(params_json)?;
+    let (json, warnings) = kinetics::kinetics_text(&params, areas, samples, uv).map_err(js_err)?;
+    let mut o = Out::default();
+    o.raw("{\"kinetics\":");
+    o.str(&json);
+    warnings_tail(&mut o, &warnings);
+    Ok(o.0)
 }

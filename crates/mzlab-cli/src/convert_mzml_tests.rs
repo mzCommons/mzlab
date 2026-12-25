@@ -115,3 +115,17 @@ fn links_that_go_round_give_every_file_once() {
     names.sort();
     assert_eq!(names, ["a.mzXML", "b.mzXML"], "{out:?}");
 }
+
+#[test]
+fn a_folder_with_only_an_archive_says_how_to_unpack_it() {
+    let dir = folder("only_zip");
+    std::fs::create_dir_all(dir.join("in/deep")).unwrap();
+    std::fs::write(dir.join("in/deep/runs.zip"), b"x").unwrap();
+    let o = convert(&[p(&dir.join("in")), "--out", p(&dir.join("out"))]);
+    assert_eq!(o.code, 4, "{}", o.stderr);
+    assert!(
+        o.stderr.contains("runs.zip") && o.stderr.contains("file unzip"),
+        "{}",
+        o.stderr
+    );
+}

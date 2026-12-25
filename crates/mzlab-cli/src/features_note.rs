@@ -163,3 +163,7 @@ mod tests;
 #[cfg(test)]
 #[path = "features_note_levels_tests.rs"]
 mod levels_tests;
+
+#[cfg(test)]
+#[path = "unread_file_tests.rs"]
+mod unread_file_tests;

@@ -1,5 +1,5 @@
 //! The route `flow/methods` of the app: the methods sheets of a run on the native engine, for the table and the workbook of the Flow page
-//! (`flow/lazy/flow-button-methods.js`). On the site the same two functions are exports of the `flowmethods` module.
+//! (`flow/lazy/flow-button-methods.js`). On the site the same two functions are exports of the `flowtab` module.
 
 use mzlab_core::step::json::registry_json;
 use mzlab_core::zip::unpack;

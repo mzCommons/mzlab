@@ -139,15 +139,53 @@ fn expand(a: &Args) -> mzlab_core::error::Result<(Vec<PathBuf>, Vec<String>, Str
                 crate::sample_select::members::first_sample_note(f, "note.features.firstSample")
             })
             .collect();
-        return Ok((a.files.clone(), vec![String::new(); a.files.len()], notes));
+        return Ok(twins(
+            a.files.clone(),
+            vec![String::new(); a.files.len()],
+            notes,
+        ));
     };
     let m = crate::sample_select::members::expand(&a.files, want)?;
     let notes = crate::sample_select::members::notes(&m);
-    Ok((
+    Ok(twins(
         m.iter().map(|x| x.path.clone()).collect(),
         m.into_iter().map(|x| x.label).collect(),
         notes,
     ))
+}
+
+/// Files of one name in different folders: every later one gets a label with its folder (`members::told_apart`) and a note, so no two columns share a name.
+fn twins(
+    files: Vec<PathBuf>,
+    mut labels: Vec<String>,
+    mut notes: String,
+) -> (Vec<PathBuf>, Vec<String>, String) {
+    let named: Vec<String> = files
+        .iter()
+        .zip(&labels)
+        .map(|(f, l)| match crate::flow_set::split_sample(l) {
+            (column, Some(_)) => column.to_string(),
+            _ => f
+                .file_name()
+                .map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+        })
+        .collect();
+    let apart = crate::sample_select::members::told_apart(&files, named.clone());
+    for (k, (new, old)) in apart.into_iter().zip(named).enumerate() {
+        if new == old || !labels[k].is_empty() {
+            continue;
+        }
+        let said = crate::convert::Notice {
+            key: "note.features.columnTwin",
+            params: vec![
+                ("column", new.clone()),
+                ("file", files[k].display().to_string()),
+            ],
+        };
+        notes += &format!("note: {}\n", crate::error_text::warning(&said));
+        labels[k] = new;
+    }
+    (files, labels, notes)
 }
 
 /// `params` (the JSON text of the recipe, empty for the defaults) with the string key `key` set to `mode` (`--centroid`, `--mz-offset`).

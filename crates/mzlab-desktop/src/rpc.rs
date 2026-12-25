@@ -431,6 +431,7 @@ impl State {
         }
         let mut guard = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         let eng = &mut *guard;
+        self.same_source(eng, op, p)?;
         let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 7] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab, State::op_metodo];
         for t in tries {
             match t(self, eng, op, p) {
@@ -512,4 +513,6 @@ pub struct Eng {
     pub(crate) wiff_docs: HashMap<String, crate::rpc_metodo::WiffDoc>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
+    /// slot -> the picked file its index was found to be of, with the size and date it had then (`rpc_source.rs`)
+    pub(crate) sources: HashMap<u32, (u32, (u64, u64))>,
 }

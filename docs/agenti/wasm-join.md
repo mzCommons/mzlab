@@ -118,3 +118,18 @@ Six modules on `mzlab_feat::chem` are now two: `molkit` (with `grafo` and `paren
 
   The Card button and `msn.figure` without a graph before them download 408 kB instead of 147 (0.5 s more at 4 Mbps), once.
 - A trap leaves an instance broken, and now more functions share one. In the workers the supervisor already starts a new one; on the page `draw-kit.js` does (`tests/test_draw_kit.py`).
+
+## Flow steps on tables (WASM-JOIN-FLOW)
+Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serde code, one step or report each. Now `flowtab` holds them all: `flowtab`, `flowstat`, `flowcompare`, `flowkinclass`, `flowpillars`, `flowtrend`, `flowpkg`, `flowmethods`, `flowscheme`, `flowreports`, `flowemerging`, `quanttargets` and `quantions`. The ion scale of the quant targets is no longer a build feature (`ions` is gone, and with it the error `err.quant.targets.noIonBuild`). `flowkin` moved into `flowcal`.
+- Size: 3,394,495 -> 1,578,542 B, gzip 696,889 B. (`flowmethods` and `flowscheme`, new on main on 24 Dec, joined on the last merge: +79,593 B raw, +34,309 B gzip over the eleven alone, 1,498,949 / 662,580 B; separate they were 306,474 B. The first-use times below were measured with the eleven, 5 % fewer bytes.) `flowcal` + `flowkin`: 379 kB -> 286,108 B, gzip 134,196 B. Tried: two codegen units 1,479,689 B (same gzip), `mzlab-core` at `s` (bigger), `@estesi` 1,468,157 B (bigger gzip). One unit and `@motore` stay.
+- The JS keeps its old keys: `feat-worker.js` loads one instance per file (`alias` of the keys that name the same `wasmUrl`), so the callers did not change.
+- Same answers: the parity tests of every joined step (wasm = native, 139 tests) and four Flow end-to-end tests (`e2e_flow_web_stat`, `_web_quant`, `_quant_targets`, `_button_reports`) pass on the joined module. Not run: the old-against-new comparison on private files.
+- First use, timed (Chromium, fetch + SHA-256 + compile, gzip -9, median of 9, modules built the same way before and after), ms, before -> after:
+
+  | First use | 100 Mbps | 20 Mbps | 4 Mbps |
+  |---|---|---|---|
+  | one table step (`flowtab` alone) | 67 -> 124 | 182 -> 373 | 675 -> 1,447 |
+  | one report (`flowreports` alone) | 47 -> 124 | 113 -> 372 | 390 -> 1,445 |
+  | a run of five steps (tab, stat, compare, trend, targets) | 252 -> 125 | 635 -> 372 | 2,243 -> 1,444 |
+
+  A single step is 0.2 s slower at 20 Mbps and 0.8 to 1.1 s at 4 Mbps; from the third step on the joined module is faster, and a Flow batch asks for several steps and reports. The module is lazy: nothing changes at start-up or when a file opens. Kept as one module, not split into a common and a rare half, because the steps used together are the common case.

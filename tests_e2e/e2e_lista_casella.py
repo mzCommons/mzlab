@@ -29,7 +29,7 @@ try:
             pg.evaluate("t => { document.documentElement.dataset.theme = t }", t); ready(pg)
         for t in ("light", "dark"):
             def one(t=t):
-                theme(t); pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.checked = false })"); look = pg.evaluate(LOOK)
+                theme(t); pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.checked = i.indeterminate = false })"); look = pg.evaluate(LOOK)
                 for n in ("file", "prec", "group"): assert look[n], f"no {n} box in the list"
                 for n, v in look.items():
                     assert v["app"] == "none", f"{n}: browser default appearance"
@@ -41,7 +41,7 @@ try:
                 assert gr["border"] != f["border"] and gr["border"] != pr["border"], (t, "the group box has the neutral border, file and precursor boxes the colour", f["border"], pr["border"], gr["border"])
                 assert pr["border"] == pr["fc"] and f["border"] == f["fc"], (t, "each coloured box shows its own --fc", f, pr)
                 # ticked: a file box and a precursor box are each filled with their own colour (the one of their border)
-                pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.checked = true })")
+                pg.evaluate("document.querySelectorAll('#flst input[type=checkbox]').forEach(i => { i.indeterminate = false; i.checked = true })")
                 for q, what in (("#flst .fl>input[data-k]", "file"), ("#flst .fl.pr>input[data-pr]", "precursor")):
                     fl = pg.evaluate("q => [...document.querySelectorAll(q)].map(e => { const b = getComputedStyle(e, '::before'); return [b.backgroundColor, b.borderTopColor]; })", q)
                     assert fl and all(a == b for a, b in fl), f"{t}: a ticked {what} box is not filled with its colour: {fl}"

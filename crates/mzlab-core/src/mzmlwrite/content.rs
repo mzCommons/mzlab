@@ -89,7 +89,9 @@ pub(crate) fn file_content(
     if scans.iter().any(|v| v.livello == 0) {
         add(("MS:1000294", "mass spectrum"));
     }
-    if scans.iter().any(|v| v.livello > 1) && !given.iter().any(|(a, _)| own(a)) {
+    // a type of its own stands in place of `MSn`, unless the reader says that the run has both
+    let both = given.iter().any(|(a, _)| a == "MS:1000580");
+    if scans.iter().any(|v| v.livello > 1) && (both || !given.iter().any(|(a, _)| own(a))) {
         add(("MS:1000580", "MSn spectrum"));
     }
     for (a, n) in &given {

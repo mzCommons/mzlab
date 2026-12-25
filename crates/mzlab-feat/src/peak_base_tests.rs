@@ -191,3 +191,19 @@ fn nothing_above_the_background_is_zero_and_one_scan_counts_once() {
     assert_eq!(area(&rt[..1], &[7.0], (0, 0), 0.6), 0.0);
     assert!(area(&rt, &y, (20, 20), 0.6) > 0.0);
 }
+
+/// The means taken once around the peak are those of the whole trace wherever a round reads them, also at the ends of the file.
+#[test]
+fn the_means_kept_are_those_of_the_whole_trace() {
+    let y = hiss(80, 1.0);
+    for (lo, hi) in [(0, 4), (3, 9), (14, 40), (30, 50), (60, 79), (0, 79)] {
+        let around = Around::new(&y, lo, hi, 1.0);
+        for i in lo.saturating_sub(BESIDE)..(hi + 1 + BESIDE).min(y.len()) {
+            assert_eq!(
+                around.mean(i).to_bits(),
+                mean_around(&y, i).to_bits(),
+                "{lo}..{hi} {i}"
+            );
+        }
+    }
+}

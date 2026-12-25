@@ -46,6 +46,8 @@ pub fn run_os(raw: Vec<OsString>) -> u8 {
     if let Some(i) = raw.iter().position(|a| a.to_str().is_none()) {
         return answer(&crate::error_text::not_utf8_outcome(&args, i));
     }
+    // the alignment of a Flow run holds one file per sample
+    mzlab_lettori::folder::allow_open_files();
     let mut o = crate::execute(&args);
     // the hint of a loop of calls: stderr only, never stdout or the exit code
     if let Some(h) = crate::repeat_hint::hint(&args) {

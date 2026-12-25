@@ -31,9 +31,9 @@ fn per_peak(groups: &mut [Group], sp: &mut dyn Spill) -> Result<Parts> {
         };
         next[i] += 1;
         if groups[i].f32 {
-            parts.push32(sp, mz as f32, it as f32, pos)?;
+            parts.push32(sp, (1, pos), &|_| (mz as f32, it as f32))?;
         } else {
-            parts.push(sp, mz, it, pos, groups[i].level == 1)?;
+            parts.push(sp, (1, pos, groups[i].level == 1), &|_| (mz, it))?;
         }
     }
     Ok(parts)
@@ -49,19 +49,16 @@ fn the_run_merge_writes_the_bytes_of_the_peak_merge() {
         let mut pos = 0u32;
         for s in 0..300u32 {
             let g = &mut gs[(s % 7 % 3) as usize];
-            for k in 0..(s % 50) {
-                let mz = 100.0 + f64::from((k * 7919 + s) % 90000) / 100.0;
-                g.put(
-                    true,
-                    Peak {
-                        mz,
-                        it: f64::from(k),
-                        pos,
-                    },
-                    None,
-                )
-                .unwrap();
-            }
+            let peaks = 0..(s % 50);
+            let scan = Spectrum {
+                mz: peaks
+                    .clone()
+                    .map(|k| 100.0 + f64::from((k * 7919 + s) % 90000) / 100.0)
+                    .collect(),
+                intensity: peaks.map(|k| k as f32).collect(),
+                ..Spectrum::default()
+            };
+            g.put(true, (&scan, pos), None).unwrap();
             pos += 1;
         }
         let mut a = std::io::Cursor::new(Vec::new());

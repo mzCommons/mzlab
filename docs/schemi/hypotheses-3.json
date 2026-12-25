@@ -62,12 +62,13 @@
     },
     "generations": {
       "type": "object",
-      "description": "Present only when `generation_log` is on or `max_per_generation` is above 0 (off by default, so a default registry keeps its bytes): the rules the parent could use and what each generation (one more chained reaction) formed. `formed` counts net formulas reached for the first time; `cut` those `max_per_generation` left out (best prediction level first, then label); a cut formula is not taken as new by a later generation.",
+      "description": "Present only when `generation_log` is on, `max_per_generation` is above 0 or `rule_network` is on (off by default, so a default registry keeps its bytes): the rules the parent could use and what each generation (one more chained reaction) formed. `formed` counts net formulas reached for the first time; `cut` those `max_per_generation` left out (best prediction level first, then label); a cut formula is not taken as new by a later generation.",
       "additionalProperties": false,
       "required": ["profile", "max_per_generation", "rules_skipped", "rules", "counts"],
       "properties": {
         "profile": {"type": "string", "description": "profile of the rule file that was read"},
         "max_per_generation": {"type": "integer", "description": "the cap in force, 0 = none"},
+        "rule_network": {"const": true, "description": "present only when the rules were walked as a network (`rule_network` on and the structure of the parent known): `rules_skipped` and `rules` then count the rules some step could take, not only those the parent can"},
         "rules_skipped": {"type": "integer", "description": "rules of the profile the parent cannot use (elements or functional groups it lacks)"},
         "rules": {"type": "array", "items": {"type": "string"}, "description": "ids of the rules used, in file order"},
         "counts": {

@@ -373,8 +373,23 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"     # Linux: linuxdeploy is an AppImage and the runners have no FUSE
           NO_STRIP: "true"                  # Linux: the strip of the runner does not know every section of the libraries
+          # only macOS has exceptions to catch (crates/mzlab-desktop/src/panic_exit.rs); elsewhere a panic ends the app before any unwinding
+          CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
         run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+      # the page is once in the bundle (tauri.macos.conf.json), not in each of the two programs of the universal binary
+      - name: The page of the app is one file (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d target/universal-apple-darwin/desktop/bundle/macos/*.app | head -n 1)
+          cmp crates/mzlab-desktop/web.pack "$app/Contents/Resources/web.pack"
+          ls -l "$app/Contents/MacOS" "$app/Contents/Resources" target/universal-apple-darwin/desktop/bundle/*/*.{dmg,tar.gz} || true
+      # `mzlab` and `mzlab-cli` hold the same engine: xz sees it, the gzip of Tauri does not. Before the signature and before every check that installs the package
+      - name: .deb packed with xz (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python tools/deb_xz.py target/desktop/bundle/deb/*.deb
+          rm -f target/desktop/bundle/deb/*.deb.sig     # of the package as Tauri wrote it; signed again below
       # The Mac window: Tauri skips the Finder styling on a CI runner, so the .dmg it made is a plain window with two small icons. Rebuild it from the same .app with
       # dmgbuild (no Finder, hashed in tools/requirements-ci.txt; tools/dmg_settings.py, art of tools/make_installer_art.py). If anything fails the .dmg of Tauri stays as it was.
       - name: Styled .dmg (macOS)
@@ -531,6 +546,33 @@ jobs:
         with:
           name: mzlab-desktop-${{ matrix.suffix || runner.os }}     # the ARM64 Windows build must not share the name of the x64 one
           path: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 14
+      # The installer for a PC that is never online: the same mzlab.exe, with the WebView2 runtime of Microsoft inside (about +130 MB) where the normal
+      # installer downloads it. x64 only: Tauri embeds the x86 runtime for any other processor. Last, because it takes the place of the normal
+      # installer in the bundle folder. For a release, the nightly run and a run by hand; not in latest.json, so no updater signature.
+      - name: Offline installer (Windows x64, WebView2 inside)
+        id: offline
+        if: ${{ matrix.name == 'Windows' && (inputs.store || (!inputs.published && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'))) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # `tauri bundle` packs target/release: it gets the program already built and checked above
+          mkdir -p target/release target/offline && cp target/desktop/mzlab.exe target/release/
+          rm -rf target/release/bundle
+          (cd crates/mzlab-desktop && cargo tauri bundle --features app --bundles nsis --no-binary-patching --config windows/offline.json)
+          pkg=$(ls target/release/bundle/nsis/*.exe)
+          7z l "$pkg" | grep -i 'WebView2RuntimeInstaller' || { echo "::error::no WebView2 runtime inside $pkg"; exit 1; }
+          mv "$pkg" target/offline/ && ls -l target/offline
+      - name: Offline installer installs and starts (Windows x64)
+        if: ${{ steps.offline.outcome == 'success' && !inputs.published }}
+        shell: bash
+        run: python crates/mzlab-desktop/tests/installer_check.py --installer target/offline/*.exe --no-old
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.offline.outcome == 'success' }}
+        with:
+          name: mzlab-offline-Windows           # not mzlab-desktop-*: app-main.yml downloads those by pattern
+          path: target/offline/*.exe
           if-no-files-found: error
           retention-days: 14
 

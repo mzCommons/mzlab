@@ -169,36 +169,63 @@ fn u32_at(r: &[u8], at: usize) -> u32 {
 }
 
 impl Parts {
-    /// A peak kept in 64 bits; `ms1`: of an MS1 scan.
+    /// The `n` peaks of scan `pos` (`peak(j)`: m/z and intensity) kept in 64 bits; `ms1`: of an MS1 scan.
     pub(crate) fn push(
         &mut self,
         sp: &mut dyn Spill,
-        mz: f64,
-        it: f64,
-        pos: u32,
-        ms1: bool,
+        (n, pos, ms1): (usize, u32, bool),
+        peak: &impl Fn(usize) -> (f64, f64),
     ) -> Result<()> {
-        self.ms1_larghe |= ms1;
-        let p = usize::from(self.of_bucket[bucket(mz)]);
-        let buf = self.buffer(0, p)?;
-        buf.extend_from_slice(&record::<20, 8>(mz.to_le_bytes(), it.to_le_bytes(), pos));
-        let full = buf.len() >= PER_CHUNK[0] * REC[0];
-        self.records[p] += 1;
-        if full {
-            self.flush(sp, p)?;
-        }
-        Ok(())
+        self.ms1_larghe |= ms1 && n > 0;
+        let record = |j: usize| {
+            let (mz, it) = peak(j);
+            record::<20, 8>(mz.to_le_bytes(), it.to_le_bytes(), pos)
+        };
+        self.runs(sp, (0, n), &|j| peak(j).0, &record)
     }
 
-    /// A peak of an MS1 section kept in 32 bits: the partition is the one of the rounded m/z.
-    pub(crate) fn push32(&mut self, sp: &mut dyn Spill, mz: f32, it: f32, pos: u32) -> Result<()> {
-        let p = usize::from(self.of_bucket[bucket(f64::from(mz))]);
-        let buf = self.buffer(1, p)?;
-        buf.extend_from_slice(&record::<12, 4>(mz.to_le_bytes(), it.to_le_bytes(), pos));
-        let full = buf.len() >= PER_CHUNK[1] * REC[1];
-        self.records[PARTS + p] += 1;
-        if full {
-            self.flush(sp, PARTS + p)?;
+    /// The same for the peaks of an MS1 section kept in 32 bits: the partition is the one of the rounded m/z.
+    pub(crate) fn push32(
+        &mut self,
+        sp: &mut dyn Spill,
+        (n, pos): (usize, u32),
+        peak: &impl Fn(usize) -> (f32, f32),
+    ) -> Result<()> {
+        let record = |j: usize| {
+            let (mz, it) = peak(j);
+            record::<12, 4>(mz.to_le_bytes(), it.to_le_bytes(), pos)
+        };
+        self.runs(sp, (1, n), &|j| f64::from(peak(j).0), &record)
+    }
+
+    /// `n` peaks written in order, the ones of the same partition that follow each other at once: `mz` gives the m/z
+    /// that says the partition of a peak, `record` its bytes.
+    fn runs<const R: usize>(
+        &mut self,
+        sp: &mut dyn Spill,
+        (kind, n): (usize, usize),
+        mz: &impl Fn(usize) -> f64,
+        record: &impl Fn(usize) -> [u8; R],
+    ) -> Result<()> {
+        let mut at = 0;
+        while at < n {
+            let p = usize::from(self.of_bucket[bucket(mz(at))]);
+            let (lo, hi) = (self.first[p] as f64, self.first[p + 1] as f64);
+            // an m/z out of the axis is in no range: it goes alone
+            let end = (at + 1..n).find(|&j| !(mz(j) >= lo && mz(j) < hi));
+            let buf = self.buffer(kind, p)?;
+            // a run longer than the room of the buffer goes on in the next slot
+            let (len, room) = (buf.len(), PER_CHUNK[kind] - buf.len() / R);
+            let run = (end.unwrap_or(n) - at).min(room);
+            buf.resize(len + run * R, 0);
+            for (r, j) in buf[len..].chunks_exact_mut(R).zip(at..) {
+                r.copy_from_slice(&record(j));
+            }
+            self.records[kind * PARTS + p] += run as u64;
+            if run == room {
+                self.flush(sp, kind * PARTS + p)?;
+            }
+            at += run;
         }
         Ok(())
     }
@@ -235,7 +262,30 @@ pub(crate) fn align(
     }
 }
 
-/// Calls `f(mz, intensity, scan)` for every peak of the partitions that may hold buckets `lo..hi`, partition by partition, each in the order it was
+/// Peaks of one scan that follow each other in a partition, as the scratch file holds them.
+pub(crate) struct Run<'a> {
+    kind: usize,
+    records: &'a [u8],
+    pub(crate) pos: u32,
+}
+
+impl Run<'_> {
+    pub(crate) fn len(&self) -> usize {
+        self.records.len() / REC[self.kind]
+    }
+
+    /// m/z and intensity of peak `j`.
+    #[inline]
+    pub(crate) fn peak(&self, j: usize) -> (f64, f64) {
+        let r = &self.records[j * REC[self.kind]..];
+        match self.kind {
+            0 => (f64_at(r, 0), f64_at(r, 8)),
+            _ => (f64::from(f32_at(r, 0)), f64::from(f32_at(r, 4))),
+        }
+    }
+}
+
+/// Calls `f` for every run of peaks of the partitions that may hold buckets `lo..hi`, partition by partition, each in the order it was
 /// written; `f` keeps the peaks whose bucket it wants. The 32-bit peaks are split by the bucket their section takes; a 64-bit peak of an MS1 scan
 /// rounded to 32 bits by its section can only go up one bucket (`f32` holds every integer m/z and rounding keeps the order), so bucket `lo - 1` is read too.
 pub(crate) fn read_parts(
@@ -243,7 +293,7 @@ pub(crate) fn read_parts(
     sp: &mut dyn Spill,
     lo: usize,
     hi: usize,
-    f: &mut dyn FnMut(f64, f64, u32) -> Result<()>,
+    f: &mut dyn FnMut(&Run),
 ) -> Result<()> {
     let lo0 = lo.saturating_sub(usize::from(parts.ms1_larghe));
     let mut buf = Vec::new();
@@ -264,16 +314,14 @@ pub(crate) fn read_parts(
                 let n = left.min(PER_CHUNK[kind] as u64) as usize;
                 let bytes = &mut buf[..n * REC[kind]];
                 sp.get(u64::from(slot) * CHUNK as u64, bytes)?;
-                for r in bytes.chunks_exact(REC[kind]) {
-                    if kind == 0 {
-                        f(f64_at(r, 0), f64_at(r, 8), u32_at(r, 16))?;
-                    } else {
-                        f(
-                            f64::from(f32_at(r, 0)),
-                            f64::from(f32_at(r, 4)),
-                            u32_at(r, 8),
-                        )?;
-                    }
+                let mut rest = &*bytes;
+                while !rest.is_empty() {
+                    let scan = |r: &[u8]| u32_at(r, REC[kind] - 4);
+                    let pos = scan(rest);
+                    let same = rest.chunks_exact(REC[kind]).take_while(|r| scan(r) == pos);
+                    let (records, after) = rest.split_at(same.count() * REC[kind]);
+                    f(&Run { kind, records, pos });
+                    rest = after;
                 }
                 left -= n as u64;
             }

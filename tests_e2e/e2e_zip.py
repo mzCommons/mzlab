@@ -54,6 +54,14 @@ try:
             assert "MSPeak.bin" not in pg.evaluate("(document.getElementById('unopen') || {}).textContent || ''"), "the members of the run were read as loose files"
         step("a zip of an Agilent .D run gives the run as one row, as the dropped folder does", run_zip)
 
+        def in_folder():
+            box = d / "download"; box.mkdir(); shutil.copy(mz, d / "inside.mzML")
+            with zipfile.ZipFile(box / "data.zip", "w", zipfile.ZIP_DEFLATED) as z: z.write(d / "inside.mzML", "inside.mzML")
+            (box / "photo.png").write_bytes(b"x")
+            pg.set_input_files("#pickdir", str(box))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.some(f => f.name === 'inside.mzML')", timeout=240000)
+        step("a zip in a chosen folder opens like the zip alone", in_folder)
+
         def text_zip():
             n = pg.evaluate("ST.files.length")
             pg.set_input_files("#pick", str(text))

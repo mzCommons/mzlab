@@ -79,7 +79,7 @@ eq(F.tableSummary([["id", "mz", "name"], ["1", "100.5", "a"], ["2", "", ""], ["3
   [{ name: "id", filled: 3, empty: 0, min: 1, max: 3 }, { name: "mz", filled: 2, empty: 1, min: 99, max: 100.5 }, { name: "name", filled: 2, empty: 1 }]);
 // every add-on names steps of the registry, and the Attributio steps are all reachable from «Add analysis»
 for (const a of F.ADDONS) for (const id of a.steps) assert.ok(F.NAMES[id], a.id + " " + id);
-for (const id of ["spectra.chimeric", "formula.ms1", "formula.ms2", "table.match", "spectra.insilico", "rt.predict", "annot.level", "annot.regulatory", "annot.hazard"]) assert.ok(F.ADDONS.some(a => a.steps.includes(id)), id);
+for (const id of ["spectra.chimeric", "formula.ms1", "formula.ms2", "table.match", "spectra.insilico", "rt.predict", "annot.level", "annot.regulatory"]) assert.ok(F.ADDONS.some(a => a.steps.includes(id)), id);
 assert.ok(F.viewFor("table") && F.viewFor("annot") && !F.viewFor("raw"));
 // the identification views: JSON shapes become tables, the MGF reader keeps title, precursor, RT and peaks; a file is routed to the view that accepts it
 eq(F.readCandidates({ hits: [{ query: "q1", name: "A", formula: "C2H6O", score: 0.91234, shared: 3, mass_ppm: 1.234, source: "lib", algorithm: "cosine" }] }).rows, [["q1", "A", "C2H6O", "0.9123", "3", "1.23", "lib", "cosine"]]);

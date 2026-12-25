@@ -1,6 +1,6 @@
 //! The texts of `table.compare@1` (`compare/1`) and of its plan (`compare-plan/1`, `table compare --dry-run`): a feature table (a `.mzfeat`, or the mzmine
 //! "full" CSV `features` writes) against its reference and blank columns (`mzlab_core::statcmp`). Bytes in, text out: `flow run`, `mzlab-cli table compare` and
-//! the browser module `flowstat` all call these, so they write the same bytes. A parameter that is not given takes the engine's default and says so in `choices`.
+//! the browser module `flowtab` all call these, so they write the same bytes. A parameter that is not given takes the engine's default and says so in `choices`.
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::import::read_full;

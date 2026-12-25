@@ -1,4 +1,4 @@
-"""`table.compare@1` in the `flowcompare` .wasm (mzlab-feat-wasm, feature `flow_compare`, through Node: `flow_compare`, the function the browser calls) gives the same bytes as
+"""`table.compare@1` in the `flowtab` .wasm (mzlab-feat-wasm, feature `flow_tab`, through Node: `flow_compare`, the function the browser calls) gives the same bytes as
 `mzlab-cli table compare` on the same `.mzfeat` of the synthetic unit-resolution files of `tools/lr_synthetic.py` (with and without a samples file) and as the native step of a `flow run` on them.
 The golden file `tests/golden/compare_lr.json` is checked by `table_compare_cmd_tests.rs`. A table with one name on two columns (several samples of one file under the file name) is the same error
 `err.compare.duplicate` in the wasm and the CLI (`test_a_table_with_one_name_on_two_columns_is_the_same_error_document_in_the_wasm_the_cli_and_the_flow`). Skipped on a machine without cargo, wasm-bindgen, node or numpy;
@@ -34,7 +34,7 @@ def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("compare")
     import lr_synthetic
     lr_synthetic.make(d, 1)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_compare")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     names = [str(d / n) for n in NAMES]
     (d / "samples.json").write_text(cli("sample", "table", *names).stdout, encoding="utf-8")

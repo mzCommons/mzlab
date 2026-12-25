@@ -42,6 +42,7 @@ pub mod modes;
 #[cfg(test)]
 mod modes_labels_tests;
 pub mod names;
+mod points;
 pub mod reader;
 mod reader_extra;
 mod reader_method;

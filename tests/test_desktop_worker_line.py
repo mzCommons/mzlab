@@ -68,6 +68,14 @@ def test_a_reset_is_not_overtaken_by_the_open_after_it():
     assert r == ["reset"]
 
 
+def test_the_samples_to_name_reach_the_engine():
+    """APP-SAMPLE-LABELS: without its members the engine refuses `natlabels`, and two samples of one name lose their number."""
+    r = run("""const sent = []; const f = ctx.fetch; ctx.fetch = (u, o) => { sent.push(JSON.parse(o.body)); return f(u, o); };
+      const members = [{ file: "a.wiff", id: 1, sample: "S" }, { file: "a.wiff", id: 7, sample: "S" }];
+      ctx.onmessage({ data: { id: ++id, op: "natlabels", members } }); await settle(); return sent.map(p => p.members)""")
+    assert r == [[{"file": "a.wiff", "id": 1, "sample": "S"}, {"file": "a.wiff", "id": 7, "sample": "S"}]]
+
+
 def test_the_early_tic_reaches_the_page_even_before_the_first_phase():
     # the engine hands the TIC out once: a big file gives it while the build has no phase yet
     r = run("""const said = []; ctx.postMessage = m => said.push(m);

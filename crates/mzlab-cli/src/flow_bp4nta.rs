@@ -1,5 +1,5 @@
 //! `mzlab-cli flow bp4nta RECORD [--pfas PFAS.json] [--fields FIELDS.json] [--min-fragments N] [--format json|csv] [--out PATH]`: the BP4NTA reporting
-//! sheet of a run (`bp4nta/1`, `mzlab_core::bp4nta`), the same bytes as the `.wasm` `flowstat` (`bp4nta_sheet`). Beside `flow record`: the sheet is
+//! sheet of a run (`bp4nta/1`, `mzlab_core::bp4nta`), the same bytes as the `.wasm` `flowtab` (`bp4nta_sheet`). Beside `flow record`: the sheet is
 //! built from the record, which exists only once the run has ended, so it is not a Flow step.
 
 use mzlab_core::bp4nta::{sheet_csv, sheet_text, Inputs, MIN_FRAGMENTS};

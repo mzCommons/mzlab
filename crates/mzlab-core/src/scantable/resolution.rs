@@ -16,8 +16,9 @@ pub const FROM_DATA: &str = "HRMS";
 
 /// Neighbouring scans that are looked at, from the middle of the run (neighbours share the block a reader fetches: the look costs a few blocks of 1 MB).
 const RUN: usize = 12;
-/// A larger scan of an mzML is not read.
-const SCAN_BYTES: u64 = 1 << 20;
+/// Bytes of the scans of an mzML that are looked at, all together: twelve ordinary ones, or the first few of a run whose profile scans take more
+/// than 1 MB each (a time of flight over a wide range).
+const LOOK_BYTES: u64 = 12 << 20;
 /// Only peaks up to this m/z: above it the peaks of a high-resolution scan are wide too.
 const TOP_MZ: f64 = 1000.0;
 /// Fewer gaps than this say nothing.
@@ -140,13 +141,17 @@ pub(super) fn from_data<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) {
     }
     let survey = t.rows.iter().any(|r| r.level == 1);
     let scans = t.rows.iter().filter(|r| (r.level == 1) == survey);
-    let scans: Vec<(u64, u64)> = scans
-        .map(|r| (r.start, r.end))
-        .filter(|(a, b)| b - a <= SCAN_BYTES)
-        .collect();
+    let scans: Vec<(u64, u64)> = scans.map(|r| (r.start, r.end)).collect();
     let mut look = Look::default();
+    let mut left = LOOK_BYTES;
     for (a, b) in middle(&scans) {
-        let Ok(bytes) = src.read(a, b) else { return };
+        let Some(rest) = left.checked_sub(b - a) else {
+            continue;
+        };
+        left = rest;
+        let Ok(bytes) = src.read_long(a, b) else {
+            return;
+        };
         let Ok(bytes) = crate::mzml::with_start(bytes, a, |head| src.r.read_at(0, head)) else {
             return;
         };

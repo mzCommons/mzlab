@@ -1,8 +1,7 @@
 // Ported from Attributio diagnostics/publication_table.py.
 //! The publishable inventory of the chemical identities (Levels 1-3) of a campaign: one row per identity with the exact count of the paper, its structure,
 //! the representative ion, the evidence that gave the level, the flags, the detection and the maximum area per site, and the sheet of the identities left
-//! out. The hazard columns are the record of a compound that no registry knows (the registry snapshot and the ecotoxicological data are not in the
-//! engine) and the controls (procedural blanks, control sample) are not supplied: their columns stay empty, as the reference tool does without them.
+//! out. The controls (procedural blanks, control sample) are not supplied: their columns stay empty, as the reference tool does without them.
 
 use super::cells::Sheet;
 use super::ctx::{matrix_and_sites, FRow, Loaded};
@@ -73,7 +72,6 @@ impl Build<'_> {
         let (ik, smi, basis) = structure(rep);
         let f = rep.f();
         let mut row = head_cells(it, lv, lv_sub);
-        row.extend(hazard_cells(&it.name, lv));
         row.extend([
             text(formula.unwrap_or("")),
             rounded(ion.mono, 4),

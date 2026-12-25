@@ -284,3 +284,51 @@ fn the_profile_of_the_parent_file_chooses_the_reactions() {
     file("no such set");
     assert!(run(&d, "{}").unwrap_err().contains("error.hypo.profile"));
 }
+
+#[test]
+fn the_reaction_network_is_a_parameter_and_the_step_gives_the_engine_bytes() {
+    let d = dir("net");
+    let smiles = "CSc1ccccc1";
+    std::fs::write(d.join("parent.txt"), format!("{smiles}\n")).unwrap();
+    let flat = run(&d, r#"{"max_steps":2}"#).unwrap();
+    assert!(
+        !flat.contains("desulfonylation_so2"),
+        "no sulfone in the parent"
+    );
+    let net = run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap();
+    // the sulfone made by the first step lets the second one lose SO2
+    assert!(
+        net.contains("s_oxidation_sulfone+desulfonylation_so2"),
+        "{net}"
+    );
+    assert!(net.contains("\"rule_network\":true"));
+    let p = HypoParams {
+        max_steps: 2,
+        rule_network: true,
+        ..HypoParams::default()
+    };
+    let st = Structure::parse(&analyse_json(smiles).unwrap()).unwrap();
+    let inp = Inputs {
+        parent: "C7H8S",
+        suspects: None,
+        families: &[],
+        imported: &[],
+        fragments: &st.fragments,
+        groups: st.groups.as_deref(),
+    };
+    let rules = Rules::parse(RULES).unwrap();
+    assert_eq!(net, generate(&rules, &inp, &p).unwrap().to_json());
+    assert_eq!(
+        net,
+        run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap()
+    );
+    // a formula has no structure: the network is the flat table and the bytes are the default ones plus the block
+    std::fs::write(d.join("parent.txt"), format!("{FORMULA}\n")).unwrap();
+    let off = run(&d, r#"{"max_steps":2,"rule_network":true}"#).unwrap();
+    let base = run(&d, r#"{"max_steps":2}"#).unwrap();
+    assert!(!off.contains("\"rule_network\":true"));
+    let list = |t: &str| t.split("\"hypotheses\":").nth(1).map(String::from);
+    assert!(list(&off).is_some());
+    assert_eq!(list(&off), list(&base));
+    let _ = std::fs::remove_dir_all(&d);
+}

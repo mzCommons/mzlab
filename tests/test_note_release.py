@@ -17,7 +17,7 @@ def test_names_are_uniform_and_sort_after_the_installers():
 def test_table_links_every_installer_and_keeps_the_changelog():
     t = note_release.testo("v1.0.0", "mzCommons/mzlab", "### Added\n- x\n")
     assert t.startswith("| Your computer | Download |")
-    for k in ("windows", "windows_arm", "windows_portable", "mac", "appimage", "deb"):
+    for k in ("windows", "windows_arm", "windows_offline", "windows_portable", "mac", "appimage", "deb"):
         assert f"https://github.com/mzCommons/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
     assert t.rstrip().endswith("- x")
 

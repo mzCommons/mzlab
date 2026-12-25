@@ -52,7 +52,7 @@
     const prov = await readText(g.run + "/prov.json").catch(() => "");
     if (!prov) return none;
     const made = Object.values(JSON.parse(prov).entity || {}).map((/** @type {any} */ e) => String(e.label || "")), files = [];
-    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
+    for (const name of new Set(made)) if (/\.(csv|json|mgf|txt|tsv|mzTab|html|svg)$/i.test(name)) await readText(g.run + "/" + name).then(text => files.push({ name, text }), () => { /* an input of the run, or a file that failed */ });
     return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
   };
 

@@ -69,20 +69,6 @@ pub(crate) fn regulatory_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     write_made(r, job, text, DataType::Annot)
 }
 
-pub(crate) fn hazard_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let annot = read_one(r, job, "annot")?.1;
-    let snapshots = read_all(r, job, "snapshots")?;
-    let text = mzlab_feat::flow_hazard::hazard_text(
-        &mzlab_feat::flow_hazard::Params::from_params(&job.resolved.params),
-        &annot,
-        &named(&snapshots),
-    )?;
-    write_made(r, job, text, DataType::Annot)
-}
-
-#[cfg(test)]
-#[path = "flow_hazard_tests.rs"]
-mod hazard_tests;
 #[cfg(test)]
 #[path = "flow_screen_suspects_imported_tests.rs"]
 mod imported_tests;

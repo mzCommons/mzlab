@@ -89,7 +89,7 @@ pub(super) fn halogen() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Chlorine and bromine groups and homologous series with their evidence").format("halogen/1")],
         params: params(),
         runs_in: RunsIn {
-            wasm: Some("flowstat"),
+            wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(super::FEAT_CEILING),
             native: true,
         },

@@ -101,6 +101,35 @@ pub(crate) fn expand(files: &[PathBuf], want: &[u32]) -> Result<Vec<Picked>> {
     Ok(out)
 }
 
+/// The names of the members of a series, `named[k]` the name of member `k` so far: a name an earlier member has takes the folder of its file, `NAME (FOLDER).EXT`,
+/// then a number, the rule of the page for a folder with twins (`uniqueNames` of `cartella-carica.js`). A name nobody else has stays as it is.
+pub(crate) fn told_apart(files: &[PathBuf], named: Vec<String>) -> Vec<String> {
+    let mut taken = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(named.len());
+    for (path, name) in files.iter().zip(named) {
+        let (stem, ext) = match name.rfind('.') {
+            Some(dot) if dot + 1 < name.len() => name.split_at(dot),
+            _ => (name.as_str(), ""),
+        };
+        let whole = std::path::absolute(path).unwrap_or_else(|_| path.clone());
+        let folder = whole.parent().and_then(Path::file_name);
+        let folder = folder.map_or(String::new(), |f| f.to_string_lossy().into_owned());
+        let mut free = name.clone();
+        for i in 1.. {
+            if taken.insert(free.to_lowercase()) {
+                break;
+            }
+            free = match (folder.is_empty(), i) {
+                (true, _) => format!("{stem} ({i}){ext}"),
+                (false, 1) => format!("{stem} ({folder}){ext}"),
+                (false, _) => format!("{stem} ({folder} {i}){ext}"),
+            };
+        }
+        out.push(free);
+    }
+    out
+}
+
 /// One `note:` line per chosen sample: its label and how it was made (every automatic choice is on stderr).
 pub(crate) fn notes(members: &[Picked]) -> String {
     let mut s = String::new();

@@ -1,6 +1,6 @@
 //! `quant.kinetics@1`: a first-order rate per ion and series from the areas of fixed RT windows (`quant.targets`), the times of `samples/1` and, when
 //! wired, the UV peaks of a reference (`chrom.uv_peaks`) as the injection check. The text is `mzlab_ops::run::table::kinetics::kinetics_text`, shared
-//! with the browser (`flowkin`); this file only reads and writes the files. Called by `flow.rs`.
+//! with the browser (`flowcal`); this file only reads and writes the files. Called by `flow.rs`.
 
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
@@ -68,7 +68,7 @@ pub fn kinetics_step() -> Step {
             Param::integer("seed", "Bootstrap seed").min(0.0).default_num(0.0).advanced(),
         ],
         runs_in: RunsIn {
-            wasm: Some("flowkin"),
+            wasm: Some("flowcal"),
             native: true,
             ..RunsIn::default()
         },

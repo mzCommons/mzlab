@@ -34,6 +34,7 @@ mod smoke_flow;
 mod smoke_quit;
 mod startup;
 mod update_watch;
+mod web_file_app;
 mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
@@ -403,9 +404,12 @@ fn main() {
         // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
         unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
     }
+    // an app started from the Finder may hold 256 files: a Flow run needs one per sample
+    mzlab_lettori::folder::allow_open_files();
     let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();
+    web_file_app::attach(&mut ctx);
     let builder = tauri::Builder::default()
         .plugin(open::single_instance())
         .plugin(tauri_plugin_dialog::init());

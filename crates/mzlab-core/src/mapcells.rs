@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::mapaxis::{Axis, CellMax, NO_ROW};
 use crate::mapgrid::{median_cols, Grid};
 use crate::routes::Routes;
 
@@ -89,7 +90,13 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `ionmap_region`: a region on bins of its own (RT bins of `(rt1 - rt0) / nrt`, m/z bins of `(mz1 - mz0) / nmz`).
-    pub fn region_map(&mut self, level: u8, (rt0, rt1): (f64, f64), nrt: usize, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool) -> Result<Vec<f32>> {
+    pub fn region_map(&mut self, level: u8, rt: (f64, f64), nrt: usize, mz: (f64, f64), axis: (usize, bool), mean: bool) -> Result<Vec<f32>> {
+        self.region_map_for(level, rt, nrt, mz, axis, mean, false)
+    }
+
+    /// `region_map` that, when the background of the run is asked next (`with_bg`), works it out in the same reading of the peaks and leaves it for `run_background`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn region_map_for(&mut self, level: u8, (rt0, rt1): (f64, f64), nrt: usize, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool, with_bg: bool) -> Result<Vec<f32>> {
         let size = cell_count(nrt, nmz)?;
         let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         if rt1 <= rt0 || mz1 <= mz0 {
@@ -104,9 +111,23 @@ impl<R: ReadAt> Routes<R> {
             None if !mean => self.region_from_columns(level, (mz0, mz1), (nrt, nmz, log), (a, b.max(a)), (&bins, &inside))?,
             f => f,
         };
+        let mut axis = Axis::new((mz0, mz1), (nmz, log));
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| inside[p].then(|| clipped_cell(bins[p], frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
+            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| inside[p].then(|| bins[p] * nmz + axis.cell(mz)))?,
+            None => {
+                let rows = (0..rt.len()).map(|p| if inside[p] { bins[p] as u32 } else { NO_ROW }).collect();
+                let mut maps = vec![CellMax::new(rows, nrt, nmz)?];
+                let key = background_key(level, (mz0, mz1), (nmz, log));
+                if with_bg && log && self.cells.background.as_ref().is_none_or(|b| b.0 != key) {
+                    maps.push(run_groups(rt.len(), nmz)?);
+                }
+                self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
+                if maps.len() > 1 {
+                    self.cells.background = maps.pop().map(|m| (key, m.medians()));
+                }
+                return maps[0].by_rows(nmz);
+            }
         };
         finish(acc, mean, &n_scans, nmz)
     }
@@ -126,16 +147,27 @@ impl<R: ReadAt> Routes<R> {
         if !(mz1 > mz0) || (log && mz0 <= 0.0) {
             return Ok(zeros);
         }
+        let key = background_key(level, (mz0, mz1), (nmz, log));
+        if let Some((_, b)) = self.cells.background.as_ref().filter(|b| b.0 == key && !mean && !self.cells.off) {
+            return Ok(b.clone());
+        }
         let ns = rt.len();
-        let grp = ns.div_ceil(1500).max(1);
-        let ng = ns.div_ceil(grp);
+        let (grp, ng) = scan_groups(ns);
         let size = cell_count(ng, nmz)?;
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let n_scans = counts((0..ns).map(|p| p / grp), ng);
         let from_cells = if mean || log { None } else { self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)? };
+        let mut axis = Axis::new((mz0, mz1), (nmz, log));
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| Some(clipped_cell(p / grp, frac(mz, mz0, mz1, log) * nmz as f64, nmz)))?,
+            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| Some(p / grp * nmz + axis.cell(mz)))?,
+            None => {
+                let mut maps = [run_groups(ns, nmz)?];
+                self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
+                let medians = maps[0].medians();
+                self.cells.background = Some((key, medians.clone()));
+                return Ok(medians);
+            }
         };
         Ok(median_cols(&finish(acc, mean, &n_scans, nmz)?, ng, nmz))
     }
@@ -173,20 +205,17 @@ impl<R: ReadAt> Routes<R> {
         let none = Sticks { rt: vec![], mz: vec![], inten: vec![], total: 0 };
         let Some((si, rts)) = self.map_level(level)? else { return Ok(none) };
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, true)?);
-        let mut pts: Vec<(f64, f64, f64)> = Vec::new();
+        let mut top = crate::maptop::Top::new(cap);
         self.idx.each_peak(si, a, b.max(a), |p, m, y| {
             if rts[p] >= rt0 && rts[p] <= rt1 {
-                pts.push((rts[p], m, y));
+                top.push(y, (rts[p] as f32, m));
             }
         })?;
-        let total = pts.len();
-        let keys: Vec<f64> = pts.iter().map(|p| p.2).collect();
-        let mut order = crate::specpeaks::order_by_f64(&keys, true);
-        order.truncate(cap);
+        let (total, pts) = top.done();
         Ok(Sticks {
-            rt: order.iter().map(|&i| pts[i].0 as f32).collect(),
-            mz: order.iter().map(|&i| pts[i].1).collect(),
-            inten: order.iter().map(|&i| pts[i].2 as f32).collect(),
+            rt: pts.iter().map(|p| p.1.0).collect(),
+            mz: pts.iter().map(|p| p.1.1).collect(),
+            inten: pts.iter().map(|p| p.0 as f32).collect(),
             total,
         })
     }
@@ -198,6 +227,24 @@ pub struct Sticks {
     pub mz: Vec<f64>,
     pub inten: Vec<f32>,
     pub total: usize,
+}
+
+/// The scans of a group and the number of groups of `run_background`.
+fn scan_groups(scans: usize) -> (usize, usize) {
+    let grp = scans.div_ceil(1500).max(1);
+    (grp, scans.div_ceil(grp))
+}
+
+/// The empty map of `run_background`: one row per group of scans.
+fn run_groups(scans: usize, nmz: usize) -> Result<CellMax> {
+    let (grp, ng) = scan_groups(scans);
+    cell_count(ng, nmz)?;
+    CellMax::new((0..scans).map(|p| (p / grp) as u32).collect(), ng, nmz)
+}
+
+/// The window a background of the run belongs to (it does not depend on the RT shown).
+fn background_key(level: u8, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool)) -> crate::mapzoom::Key {
+    (level, mz0.to_bits(), mz1.to_bits(), nmz, log)
 }
 
 /// Fraction of the m/z axis `[mz0, mz1]` at `mz`: linear, or by ln(m/z) for cells of equal ppm.

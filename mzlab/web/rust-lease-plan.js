@@ -6,7 +6,7 @@
 /** ops that read no leased file: they never call the engine on an open index, `lrOpen` or `ARCH.lease` (tests/test_lease_plan.py greps their case lines) */
 export const READ_FREE = new Set([
   "lr_samples", "lr_curve", "lr_kv_get", "lr_kv_set", "lr_stat", "lr_flow_command", "lr_flow_defaults", "lr_estimate", "lr_union", "lr_layout_check", "lr_flow_line", "lr_flow_sched", "lr_molecules", "lr_molecules_archive",
-  "lr_composition", "lr_isotope_fine", "lr_provenance", "lr_ricerca", "lr_read", "lr_ms2annot", "lr_querychk", "lr_cmd_fuzzy", "lr_cascade_figure", "lr_search", "lr_reflist", "lr_reflist_match", "lr_adduct_table", "lr_formula", "lr_elements", "lr_oplog", "lr_ion_pattern", "lr_cancel",
+  "lr_composition", "lr_isotope_fine", "lr_provenance", "lr_ricerca", "lr_read", "lr_ms2annot", "lr_querychk", "lr_cmd_fuzzy", "lr_cascade_figure", "lr_search", "lr_reflist", "lr_reflist_match", "lr_adduct_table", "lr_formula", "lr_elements", "lr_oplog", "lr_ion_pattern", "lr_cancel", "lr_same",
   "open", "close", "reset", "down", "budget", "natsamples", "natplan", "natdefault", "natlabels", "natsame", "natprefetch", "natunprefetch", "natstats", "nat2mzml", "natregistro", "natscan", "natsrm", "mzml2cen",
 ]);
 

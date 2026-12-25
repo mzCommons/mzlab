@@ -1,4 +1,4 @@
-"""`tp.pillars@1` in the `flowpillars` .wasm (mzlab-feat-wasm, feature `flow_pillars`, through Node: `flow_tp_pillars`, the function the browser calls) gives the same bytes as the
+"""`tp.pillars@1` in the `flowtab` .wasm (mzlab-feat-wasm, feature `flow_tab`, through Node: `flow_tp_pillars`, the function the browser calls) gives the same bytes as the
 native step of a `flow run` (its CLI route) on the `.mzfeat` that `tp.link@2` writes over the synthetic identity series of `tools/feat_synthetic.py`, with the samples file of the series
 and the bundled transformation table; the output respects `docs/schemi/pillars-1.json`, served by `mzlab-cli schema`. The pillars themselves are tested in
 `crates/mzlab-feat/tests/pillars.rs`. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI a missing tool FAILS `test_the_tools_are_there_in_ci` and numpy is required."""
@@ -53,7 +53,7 @@ def work(tmp_path_factory):
         shutil.copy2(d / "ser" / "identita" / (n + ".mzML"), d / (n + ".mzML"))
     (d / "samples.json").write_text(json.dumps({"samples": [sample(n, i) for i, n in enumerate(NAMES)], "schema": "samples/1"}), encoding="utf-8")
     (d / "parent.json").write_text(json.dumps(PARENT), encoding="utf-8")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_pillars")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
     cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "run"))

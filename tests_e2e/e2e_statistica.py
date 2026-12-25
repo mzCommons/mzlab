@@ -243,6 +243,16 @@ try:
             pg.select_option("#pca-sc", "auto"); assert pg.is_visible("#pca-scnote"), "the note on auto scaling"
             pg.click("#pca-go"); pg.wait_for_function("PCA.result.r.scaling==='auto'", timeout=30000)
         step("HR: the «?» explains the arch effect; auto scaling carries its warning", pca_help)
+        def new_table():
+            new = "TABELLA.fromText('row ID,row m/z,row retention time,' + SAMPLES.files()[0].file + ' Peak area\\n1,200.1,3,1000')"
+            need = pg.evaluate("[I18N.t('blank.err.table'), I18N.t('pca.needtable')]"); shown = lambda: pg.evaluate("['blank', 'pca'].map(s => document.querySelector(`details.stat-sec[data-s=${s}]`).textContent)")
+            assert pg.locator("#blank-kept, #pca-scores").count() == 2, "the two sections hold the results of the table before"
+            pg.evaluate(new)
+            assert pg.locator("#blank-kept, #blank-disc, #pca-scores").count() == 0, "results of the old table under the new one"
+            pg.evaluate("document.querySelector('#feat-clear').click()"); assert all(n in t for n, t in zip(need, shown())), "no table: both sections say so"
+            pg.evaluate(new)
+            assert not any(n in t for n, t in zip(need, shown())), "a table is loaded and a section still asks for it"
+        step("HR: another table clears the lists and the PCA of the old one, and the sections ask for a table only without one", new_table)
 finally:
     r3.close()
 for s in steps: print(s)

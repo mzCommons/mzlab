@@ -78,3 +78,4 @@ tools/tipi/stretto3.json
 tools/tipi/stretto3-worker.json
 crates/mzlab-desktop/updater.ci.json
 crates/mzlab-desktop/cli-bin/
+crates/mzlab-desktop/web.pack

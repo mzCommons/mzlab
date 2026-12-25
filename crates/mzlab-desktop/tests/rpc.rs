@@ -77,6 +77,28 @@ fn validate_mzml_gives_the_bytes_of_the_command_line_report() {
 }
 
 #[test]
+fn a_file_given_again_is_told_by_its_bytes() {
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
+    let data = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    // the same name and size in another folder, one byte apart near the start
+    let mut bytes = std::fs::read(&ex).unwrap();
+    let copy = data.path().join("copy.mzML");
+    std::fs::write(&copy, &bytes).unwrap();
+    bytes[600] ^= 1;
+    let other = data.path().join("other.mzML");
+    std::fs::write(&other, &bytes).unwrap();
+    let id = |p: &Path| st.pick(p.to_path_buf()).unwrap().0;
+    st.rpc("lr_put", &json!({"name": "S.mzML", "fid": id(&ex)}), &[]).unwrap();
+    st.rpc("lr_index", &json!({"name": "S.mzML"}), &[]).unwrap();
+    let same = |p: &Path| text(st.rpc("lr_same", &json!({"name": "S.mzML", "fid": id(p)}), &[]).unwrap());
+    assert_eq!(same(&copy), "{\"same\":true}");
+    assert_eq!(same(&other), "{\"same\":false}");
+}
+
+#[test]
 fn a_file_warmed_ahead_is_hidden_and_claimed_with_the_same_index() {
     let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi/FullScan-10min.mzML");
     let data = tempfile::tempdir().unwrap();
@@ -309,4 +331,39 @@ fn an_upload_piece_past_what_is_held_is_refused() {
     assert_eq!(st.upload_chunk("big.mzML", 0, 6, None, b"abc").unwrap(), None, "the first piece of two");
     assert!(st.upload_chunk("big.mzML", 1_000_000, 1_000_003, None, b"xyz").is_err(), "a piece that would leave a hole");
     assert!(st.upload_chunk("big.mzML", 3, 6, None, b"def").unwrap().is_some(), "the next piece in order closes the file");
+}
+
+/// A file replaced or removed after it was opened: the routes that read it say so, the ones of the index still answer.
+#[test]
+fn a_file_replaced_after_it_was_opened_is_not_read_as_the_one_of_the_index() {
+    let ex = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
+    let data = tempfile::tempdir().unwrap();
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    let file = data.path().join("S.mzML");
+    std::fs::copy(ex.join("FullScan-10min.mzML"), &file).unwrap();
+    let (id, _) = st.pick(file.clone()).unwrap();
+    let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]).map(text);
+    r("lr_put", json!({"name": "S.mzML", "fid": id})).unwrap();
+    r("lr_index", json!({"name": "S.mzML"})).unwrap();
+    r("idxopen", json!({"slot": 0, "name": "S.mzML"})).unwrap();
+    let info = || r("fileinfo", json!({"slot": 0, "name": "S.mzML", "fid": id}));
+    let scan = || r("scaninfo", json!({"slot": 0, "sid": 5, "fid": id}));
+    let first = info().unwrap();
+    assert!(scan().unwrap().contains("\"sid\":5"));
+
+    // the same bytes with a new date are the same file
+    std::fs::File::options().write(true).open(&file).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+    assert_eq!(info().unwrap(), first);
+
+    let gone = |e: mzlab_core::Error| assert_eq!((e.key, e.to_json().contains("S.mzML")), ("err.file.gone", true));
+    std::fs::remove_file(&file).unwrap();
+    std::fs::copy(ex.join("FullScan-30min.mzML"), &file).unwrap();
+    gone(info().unwrap_err());
+    gone(scan().unwrap_err());
+    std::fs::remove_file(&file).unwrap();
+    gone(info().unwrap_err());
+    let tic = r("route", json!({"slot": 0, "path": "/api/chrom", "query": "level=1"})).unwrap();
+    assert!(tic.contains("\"rt\""), "the traces of the index stay");
 }

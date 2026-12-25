@@ -1,5 +1,5 @@
-// Ported from Attributio chem/registry.py (load_registry, load_meta), reglists/schema.py (read_membership), ecotox/hazard.py (snapshot).
-//! Typed readers of the versioned snapshots: the compound registry, the list membership table, the ECOTOX values and the ECOSAR endpoints. Each takes the text
+// Ported from Attributio chem/registry.py (load_registry, load_meta), reglists/schema.py (read_membership).
+//! Typed readers of the versioned snapshots: the compound registry and the list membership table. Each takes the text
 //! of the file (separator «;», every cell kept as text, numbers read the way `pd.to_numeric(errors="coerce")` does); the caller decides where the text comes from.
 
 use super::vocab::canon;
@@ -7,7 +7,7 @@ use crate::attributio::error::Result;
 use crate::attributio::frame::{to_num, Frame};
 
 /// Columns of `compound_registry.csv`, in order.
-pub const REGISTRY_COLUMNS: [&str; 28] = [
+pub const REGISTRY_COLUMNS: [&str; 26] = [
     "inchikey",
     "inchikey_first_block",
     "canonical_name",
@@ -32,8 +32,6 @@ pub const REGISTRY_COLUMNS: [&str; 28] = [
     "project_category",
     "suspect_lists",
     "ik_basis",
-    "ghs_aquatic",
-    "norman_pred_acute",
     "sources",
     "updated_on",
 ];
@@ -90,8 +88,6 @@ pub struct RegistryRow {
     pub project_category: String,
     pub suspect_lists: String,
     pub ik_basis: String,
-    pub ghs_aquatic: String,
-    pub norman_pred_acute: String,
     pub sources: String,
     pub updated_on: String,
 }
@@ -117,46 +113,6 @@ pub struct MembershipRow {
     pub xlogp: String,
     pub list_version: String,
     pub resolved_by: String,
-}
-
-/// One aggregated measured value (`ecotox_values.csv`): geometric mean per (CAS, kind, taxon, species).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct EcotoxValue {
-    pub cas: String,
-    pub ik1: String,
-    pub kind: String,
-    pub taxon: String,
-    pub species: String,
-    pub endpoint: String,
-    pub duration_h: String,
-    pub op: String,
-    pub value_mg_l: Option<f64>,
-    pub n_results: String,
-    pub n_refs: String,
-    pub mean: String,
-    pub measurement: String,
-    pub result_ids: String,
-    pub reference: String,
-}
-
-/// One ECOSAR endpoint (`ecosar_endpoints.csv`; the column `ik1` is `key`).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct EcosarEndpoint {
-    pub key: String,
-    pub qsar_class: String,
-    pub alert: String,
-    pub organism: String,
-    pub endpoint: String,
-    pub duration: String,
-    pub value_mg_l: Option<f64>,
-    pub kow_cutoff: Option<f64>,
-    pub flags: String,
-    pub logkow: Option<f64>,
-    pub logkow_basis: String,
-    pub mw: Option<f64>,
-    pub water_solubility: Option<f64>,
-    pub in_domain: bool,
-    pub excluded_because: String,
 }
 
 fn text(f: &Frame, r: usize, name: &str) -> String {
@@ -200,8 +156,6 @@ pub fn read_registry(csv: &str) -> Result<Vec<RegistryRow>> {
                 project_category: t("project_category"),
                 suspect_lists: t("suspect_lists"),
                 ik_basis: t("ik_basis"),
-                ghs_aquatic: t("ghs_aquatic"),
-                norman_pred_acute: t("norman_pred_acute"),
                 sources: t("sources"),
                 updated_on: t("updated_on"),
             }
@@ -242,107 +196,6 @@ pub fn read_membership(csv: &str) -> Result<Vec<MembershipRow>> {
                 list_version: t("list_version"),
                 resolved_by: t("resolved_by"),
             }
-        })
-        .collect())
-}
-
-/// `ecotox_values.csv`.
-pub fn read_ecotox_values(csv: &str) -> Result<Vec<EcotoxValue>> {
-    let f = Frame::parse(csv, ';')?;
-    Ok((0..f.len())
-        .map(|r| {
-            let t = |n: &str| text(&f, r, n);
-            EcotoxValue {
-                cas: t("cas"),
-                ik1: t("ik1"),
-                kind: t("kind"),
-                taxon: t("taxon"),
-                species: t("species"),
-                endpoint: t("endpoint"),
-                duration_h: t("duration_h"),
-                op: t("op"),
-                value_mg_l: number(&f, r, "value_mg_L"),
-                n_results: t("n_results"),
-                n_refs: t("n_refs"),
-                mean: t("media"),
-                measurement: t("measurement"),
-                result_ids: t("result_ids"),
-                reference: t("reference"),
-            }
-        })
-        .collect())
-}
-
-/// `ecosar_endpoints.csv`: `in_domain` is true for the text «true» in any case.
-pub fn read_ecosar(csv: &str) -> Result<Vec<EcosarEndpoint>> {
-    let f = Frame::parse(csv, ';')?;
-    let key = if f.col("ik1").is_some() { "ik1" } else { "key" };
-    Ok((0..f.len())
-        .map(|r| {
-            let t = |n: &str| text(&f, r, n);
-            let n = |c: &str| number(&f, r, c);
-            EcosarEndpoint {
-                key: t(key),
-                qsar_class: t("qsar_class"),
-                alert: t("alert"),
-                organism: t("organism"),
-                endpoint: t("endpoint"),
-                duration: t("duration"),
-                value_mg_l: n("value_mg_L"),
-                kow_cutoff: n("kow_cutoff"),
-                flags: t("flags"),
-                logkow: n("logkow"),
-                logkow_basis: t("logkow_basis"),
-                mw: n("mw"),
-                water_solubility: n("water_solubility"),
-                in_domain: t("in_domain").eq_ignore_ascii_case("true"),
-                excluded_because: t("excluded_because"),
-            }
-        })
-        .collect())
-}
-
-/// `ecotox_curated.csv`: the curated hazard decisions.
-pub fn read_curated(csv: &str) -> Result<Vec<super::hazard::Curated>> {
-    let f = Frame::parse(csv, ';')?;
-    Ok((0..f.len())
-        .map(|r| {
-            let t = |n: &str| text(&f, r, n);
-            super::hazard::Curated {
-                ik1: t("ik1"),
-                label: t("label"),
-                acute: t("acute"),
-                chronic: t("chronic"),
-                basis: t("basis"),
-                tier: t("tier"),
-                note: t("note"),
-            }
-        })
-        .collect())
-}
-
-/// `ecotox_structures.csv`: structures given to identity names by a decision.
-pub fn read_overrides(csv: &str) -> Result<Vec<super::hazard::StructureOverride>> {
-    let f = Frame::parse(csv, ';')?;
-    Ok((0..f.len())
-        .map(|r| super::hazard::StructureOverride {
-            pattern: text(&f, r, "pattern"),
-            compound: text(&f, r, "compound"),
-            inchikey: text(&f, r, "inchikey"),
-        })
-        .collect())
-}
-
-/// `registry_members.csv`, identity rows only.
-pub fn read_identity_members(csv: &str) -> Result<Vec<super::hazard::IdentityMember>> {
-    let f = Frame::parse(csv, ';')?;
-    Ok((0..f.len())
-        .filter(|r| text(&f, *r, "member_type") == "identity")
-        .map(|r| super::hazard::IdentityMember {
-            campaign: text(&f, r, "campaign"),
-            name: text(&f, r, "name"),
-            formula: text(&f, r, "formula"),
-            first_block: text(&f, r, "first_block"),
         })
         .collect())
 }

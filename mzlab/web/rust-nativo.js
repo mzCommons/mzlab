@@ -154,6 +154,9 @@ async function planDi(sample_ranges, ext, members, text) {
   return dropped(members, rd => (ext.direct(names, "sample_ranges") || sample_ranges)(names, Float64Array.from(members.map(x => x.blob.size)), rd, text));
 }
 
+/** the copies a sample is read from: what the traces its builder was told go by (told-traces.js) */
+const toldKey = (/** @type {Stub} */ st) => JSON.stringify([st.ds, st.members.map(m => [m.store, m.size, m.mtime])]);
+
 /** What the page reads of a sample of a maker's file by itself: the series of the instrument log (`status:…`, `trailer:…`) and the scans with their ion mobility. One session of the module is kept for them and closed when idle (a second copy of a big file is not held longer than it is used). */
 function registroDi(stubOf, memberFiles, ext, jerr) {
   /** @type {{ name: string, s: any, c: number, timer: any } | null} */
@@ -168,7 +171,7 @@ function registroDi(stubOf, memberFiles, ext, jerr) {
       if (!st) return null;
       const files = await memberFiles(st);
       await ext.prepara(st.members.map(m => m.name), undefined, st.mod);
-      const s = await viaHandles(st, files, rd => ext.open(st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), rd));      // the session outlives the handles (idle: none held); its later reads use the Blobs
+      const s = await viaHandles(st, files, rd => ext.open(st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), Object.assign(rd, { told: toldKey(st) })));      // the session outlives the handles (idle: none held); its later reads use the Blobs
       if (!s) jerr("err.route.unavailable");
       log = { name, s, c: st.c || 0, timer: 0 };
     }
@@ -290,17 +293,18 @@ async function lateJobDi(/** @type {Map<string, Promise<string[] | null>>} */ ha
 
 /** while the builder works on `job`: the reader this worker needs for the entry of the file is opened and its header read as soon as the SHA-1 is there (a big `.raw`, about 0.7 s that the page waited for after the index).
  *  Asked once the builder reads the scans: it has its handle by then, and a browser that gives one handle a file (Firefox) sends these reads through the Blob, not the builder's.
- *  Returns what gives it back when the index does not come */
-function openAheadDi(/** @type {ReturnType<typeof createEsterno>} */ ext, /** @type {Map<string, any>} */ hashing, /** @type {Map<string, string[]>} */ taken, /** @type {{ st: Stub, files: Blob[] } | null} */ job) {
-  const st = job && job.st, m = st && st.members[0]; let close = () => {}, stop = false;
-  if (job && m && st.members.length === 1 && /\.raw$/i.test(m.name) && m.size >= BIG) (async () => {
-    const sha1 = m.sha1 || taken.get(m.store)?.[1] || await hashing.get(m.store)?.sha1;
-    if (!sha1) return;
-    await ext.prepara([m.name], [{ ...m, sha1 }], st.mod);
-    const fonte = await openSource("files", m.store, job.files[0]);
-    try { if (!stop) close = ext.ahead([m.name], Float64Array.of(m.size), [sha1], reader(job.files, undefined, [fonte]), st.c); } finally { fonte.close(); }      // read later than this, it goes on through the Blob
+ *  The others (a SCIEX pair, the folders, a `.lcd`) are opened while the index is written: before, a click on the first trace would wait for it.
+ *  Returns null when it is not the time, else what ends it: `keep` (the index is there) only opens nothing more, without it the session goes too */
+function openAheadDi(/** @type {ReturnType<typeof createEsterno>} */ ext, /** @type {Map<string, any>} */ hashing, /** @type {Map<string, string[]>} */ taken, /** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {string} */ phase) {
+  const st = job && job.st; if (phase !== "chrom" && !(phase === "scans" && st && /\.raw$/i.test(st.members[0].name) && st.members.length === 1)) return null;
+  let close = () => {}, stop = false;
+  if (job && st && st.members.reduce((a, m) => a + m.size, 0) >= BIG) (async () => {
+    const names = st.members.map(m => m.name), sums = await Promise.all(st.members.map(async m => m.sha1 || taken.get(m.store)?.[1] || await hashing.get(m.store)?.sha1));
+    if (stop || !sums.every(Boolean)) return;
+    await ext.prepara(names, st.members.map((m, i) => ({ ...m, sha1: sums[i] })), st.mod);
+    await viaHandles(st, job.files, rd => { if (!stop && !ext.has(toldKey(st))) close = ext.ahead(names, Float64Array.from(st.members, m => m.size), sums, rd, st.c); });      // read later than this, it goes on through the Blob
   })().catch(() => {});
-  return () => { stop = true; close(); };
+  return (/** @type {boolean} */ keep = false) => { stop = true; if (!keep) close(); };
 }
 
 /** @param {{ ARCH: any, readerFor: (b: Blob) => (o: number, n: number) => Uint8Array, fileOf: (n: string) => Promise<File>, jerr: (k: string) => never, native_samples: Function, sample_ranges: Function, native_to_mzml: Function, native_srm: Function, native_external: Function, parent_ms2_native?: Function, impronte?: { start: (size: number) => import("./impronta.js").Presa, free?: (size: number, source: Blob) => import("./impronta.js").Libera | null, file?: (file: Blob, onRead?: (n: number) => void) => { sha1: Promise<string | null>, all: Promise<string[] | null> } | null } }} h */
@@ -428,7 +432,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     const files = await memberFiles(st);      // the engine keeps ONE open reader per dataset key: samples copied apart (other byte ranges, other stores) need a key of their own, so it names the stores too
     await ext.prepara(st.members.map(m => m.name), st.members, st.mod);
     await Promise.all(st.members.filter(m => !posto.has(m.store)).map(m => ARCH.lease("files", m.store)));      // the reads after the index go through the read leases of the copies (parked between requests, woken by `stores`); a member read in place has none: its File answers
-    engine.native_attach(slot, st.ds + "|" + st.members.map(m => m.store).join(","), st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), reader(files, undefined, files.map((f, i) => leaseSource(ARCH, "files", st.members[i].store, f))), st.c, st.centroid);
+    engine.native_attach(slot, st.ds + "|" + st.members.map(m => m.store).join(","), st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), Object.assign(reader(files, undefined, files.map((f, i) => leaseSource(ARCH, "files", st.members[i].store, f))), { told: toldKey(st) }), st.c, st.centroid);
   }
 
   /** the members of an upload copied to OPFS (once per store name), then the stub, under the dataset lock (`put`: another tab's boot leaves them alone); `tell(frac)` 0..1 of the copy */
@@ -454,8 +458,8 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
   }
 
   /** the fingerprints that ended after the stub of `name` was written go into it: a later session opens the reader with the SHA-1 and reads no member to take it. The new File of the stub, or null */
-  async function settle(/** @type {string} */ name) {
-    const st = await stubOf(name); let n = 0;
+  async function settle(/** @type {string} */ name, /** @type {any} */ told = null) {
+    const st = await stubOf(name); let n = 0; if (st) ext.told.give(toldKey(st), st.c, told);
     for (const m of st ? st.members : []) { const o = !m.sha256 && taken.get(m.store); if (o && o.every(Boolean)) { [m.sha256, m.sha1, m.probe] = o; n++; } }
     return n ? /** @type {Promise<File>} */ (ARCH.put("files", name, new TextEncoder().encode(JSON.stringify(st)))) : null;
   }
@@ -489,5 +493,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, settle, attach, attachStub, framesOf: log.framesOf, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, openAhead: (/** @type {{ st: Stub, files: Blob[] } | null} */ job) => openAheadDi(ext, hashing, taken, job), lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, settle, attach, attachStub, framesOf: log.framesOf, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, openAhead: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {string} */ phase) => openAheadDi(ext, hashing, taken, job, phase), lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { const st = stubs.get(n); if (st) ext.told.give(toldKey(st), st.c, null); log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); ext.told.clear(); log.forgetAll(); }, registro: log.registro };
 }

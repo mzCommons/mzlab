@@ -41,6 +41,8 @@ pub struct CellStore {
     pub(crate) zoom: Option<crate::mapzoom::ZoomCols>,
     /// The last big region window asked (`mapzoom`).
     pub(crate) zoom_seen: Option<crate::mapzoom::Key>,
+    /// The background of the run in the last window that was read from the peaks (`mapcells`).
+    pub(crate) background: Option<(crate::mapzoom::Key, Vec<f32>)>,
     /// The tables being built.
     pub(crate) growing: Vec<Growing>,
     /// The cells read so far answer for the whole table (one request of the map in steps).

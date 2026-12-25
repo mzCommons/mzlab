@@ -134,6 +134,10 @@ fn locate(
     plan_dir: &Path,
 ) -> Result<HashMap<String, PathBuf>, (Error, String)> {
     let mut found = HashMap::new();
+    let apart = |name: &str| -> Vec<PathBuf> {
+        let found = ins.iter().map(|p| crate::flow_set::given_apart(p, name));
+        found.flatten().collect()
+    };
     for f in &plan.inputs {
         // `NAME@ID` is the sample ID of the dataset NAME (`convert.mzml`, `index.mzidx`): the file or folder is NAME
         let name = crate::flow_set::dataset_name(&f.name);
@@ -143,6 +147,14 @@ fn locate(
             .collect();
         if ins.is_empty() {
             hits.extend(crate::fence::below(plan_dir, name).filter(|p| p.exists()));
+        }
+        if hits.is_empty() {
+            hits = apart(name);
+        } else if hits.len() > 1 {
+            // two files of one name: the ones that are another input of the plan, `NAME (FOLDER).EXT`, are not this one
+            let others = plan.inputs.iter().filter(|o| o.name != f.name);
+            let theirs: Vec<PathBuf> = others.flat_map(|o| apart(&o.name)).collect();
+            hits.retain(|p| !theirs.contains(p));
         }
         match hits.len() {
             1 => found.insert(f.name.clone(), hits.remove(0)),

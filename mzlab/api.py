@@ -213,7 +213,7 @@ def _r_spectrum(app, q):
     bg = None
     if q.get("bgk") not in (None, ""):
         bg = {"k": int(q["bgk"]), "rt0": float(q["bgrt0"]), "rt1": float(q["bgrt1"]), "factor": float(q.get("bgf", 1.0)),
-              "tol": float(q.get("bgtol", 5.0)), "clip": q.get("bgclip", "1") == "1"}
+              "tol": float(q["bgtol"]) if "bgtol" in q else None, "clip": q.get("bgclip", "1") == "1"}
     return _json(app.spectrum(int(q["k"]), float(q["rt0"]), float(q["rt1"]), int(q.get("level", 1)),
                               float(pr) if pr not in (None, "") else None, float(q.get("bin", 0.1)), bg, _MERGE.get(q.get("merge")), q.get("hr") != "0", q.get("filt") or None))
 

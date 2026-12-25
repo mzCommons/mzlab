@@ -127,7 +127,7 @@ fn parse_ask(q: &Query, with_ref: bool) -> Option<Ask> {
 /// The map of file `k` on the grid `g` (`mz1` = end of the m/z axis), with the background taken away when asked.
 fn one_map<R: ReadAt>(r: &mut Routes<R>, a: &Ask, g: &Grid, mz1: f64) -> Result<Arc<Vec<f32>>> {
     let m = match a.region {
-        Some(_) => Arc::new(r.region_map(a.level, (g.rt0, g.rt1), g.nrt, (g.mz0, mz1), (g.nmz, a.log), a.mean)?),
+        Some(_) => Arc::new(r.region_map_for(a.level, (g.rt0, g.rt1), g.nrt, (g.mz0, mz1), (g.nmz, a.log), a.mean, a.bg && a.stretch.is_none())?),
         None => r.ion_map(a.level, g, a.mean)?,
     };
     if !(a.bg || a.stretch.is_some()) {

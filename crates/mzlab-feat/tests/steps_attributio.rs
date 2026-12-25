@@ -7,7 +7,7 @@ use mzlab_core::step::{DataType, Kind};
 use mzlab_feat::steps::records::{records, records_json};
 use mzlab_feat::steps::{attributio, registry};
 
-const IDS: [&str; 10] = [
+const IDS: [&str; 9] = [
     "spectra.chimeric",
     "formula.ms1",
     "formula.ms2",
@@ -17,7 +17,6 @@ const IDS: [&str; 10] = [
     "annot.level",
     "screen.suspects",
     "annot.regulatory",
-    "annot.hazard",
 ];
 
 fn committed(name: &str, text: &str) {
@@ -33,7 +32,7 @@ fn committed(name: &str, text: &str) {
 }
 
 #[test]
-fn registry_lists_the_ten_steps_in_the_order_of_the_chain() {
+fn registry_lists_the_nine_steps_in_the_order_of_the_chain() {
     let ids: Vec<_> = attributio().iter().map(|s| s.id).collect();
     assert_eq!(ids, IDS);
     let core: Vec<_> = registry().iter().map(|s| s.id).collect();
@@ -75,7 +74,7 @@ fn candidates_and_annot_are_passed_between_the_steps() {
             .count()
     };
     assert!(out(DataType::Candidates) >= 3);
-    assert!(out(DataType::Annot) >= 3);
+    assert!(out(DataType::Annot) >= 2);
     let rec: Vec<_> = records().iter().map(|r| r.data_type).collect();
     assert_eq!(rec, ["candidates", "annot"]);
 }

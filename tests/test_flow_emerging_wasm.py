@@ -1,4 +1,4 @@
-"""The tracks of the emerging-signals report in the browser: `flow_report_map` of the flowemerging .wasm (through Node) gives the bytes of
+"""The tracks of the emerging-signals report in the browser: `flow_report_map` of the flowtab .wasm (through Node) gives the bytes of
 `mzlab-cli flow report --inputs REQUEST --map`. Invented values only.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
 import json
@@ -31,9 +31,9 @@ REQUEST = {"files": FILES, "settings": {"campaigns": ["a", "b"]},
 
 @pytest.fixture(scope="module")
 def package(tmp_path_factory):
-    d = tmp_path_factory.mktemp("flowemerging")
+    d = tmp_path_factory.mktemp("flowtab")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"),
-        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_emerging")))
+        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     return d
 
 

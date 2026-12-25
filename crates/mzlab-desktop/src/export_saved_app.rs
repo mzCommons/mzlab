@@ -12,7 +12,8 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                if let Ok(dir) = webview.app_handle().path().download_dir() {
+                let dirs = webview.app_handle().path();
+                if let Some(dir) = ex::folder(dirs.download_dir().ok(), dirs.home_dir().ok()) {
                     *destination = ex::destination(&dir, &suggested);
                 }
                 ex::begin(url.as_str(), destination);
@@ -35,7 +36,7 @@ pub fn hook<'a>(win: WebviewWindowBuilder<'a, Wry, App>) -> WebviewWindowBuilder
 pub fn export_reveal(id: u64) -> Result<(), String> {
     let p = ex::path_of(id).ok_or("unknown export")?;
     let (prog, args) = ex::reveal_command(&p);
-    let mut c = std::process::Command::new(prog);
+    let mut c = mzlab_desktop::sys_command::system(prog);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

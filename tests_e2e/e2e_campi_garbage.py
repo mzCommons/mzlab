@@ -60,6 +60,14 @@ try:
             wait_for_js(pg, "JSON.parse(localStorage.getItem('mzlab.prefs') || '{}').hrPpm === 7", 5000)
             pg.keyboard.press("Escape")
         step("Settings: garbage refused; «7,0» ppm is taken", settings)
+        def number_type():
+            pg.evaluate("document.body.insertAdjacentHTML('beforeend', '<input type=number step=any id=e2e-num style=\"position:fixed;top:0;left:0;z-index:9999\">')")
+            box = pg.locator("#e2e-num")
+            for text, want in (("7,5", "7.5"), ("-0,1", "-0.1"), (",5", ".5"), ("7.5", "7.5"), ("12", "12")):
+                box.fill(""); box.press_sequentially(text)
+                assert box.input_value() == want, (text, box.input_value())
+            box.evaluate("e => e.remove()")
+        step("a field of type number takes the decimal comma as a point in every browser", number_type)
         def requests():
             bad = [u for u in urls if any(s in u for s in ("NaN", "Infinity", "undefined"))]
             assert not bad, bad[:3]

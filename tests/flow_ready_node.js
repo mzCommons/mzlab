@@ -28,16 +28,16 @@ same(F.ready(state(), "annot.regulatory", { libraries, given: { lists: file("l.m
 assert.strictEqual(why("features.pair"), "Needs a table of the negative mode");
 
 // each kind of list goes to its own port, whatever the order they are asked in
-const given = { suspects: file("s.csv"), lists: file("l.mzsus"), snapshots: file("one.csv", "two.csv"), structure: file("p.json"), "rt.predict.standards": file("rt.csv") };
+const given = { suspects: file("s.csv"), lists: file("l.mzsus"), structure: file("p.json"), "rt.predict.standards": file("rt.csv") };
 for (const flip of [false, true]) {
-  const S = state(), ids = ["annot.level", "table.match", "annot.hazard", "annot.regulatory", "spectra.match", "spectra.insilico", "rt.predict", "tp.network", "formula.ms2", "table.kinetic_class"];
+  const S = state(), ids = ["annot.level", "table.match", "annot.regulatory", "spectra.match", "spectra.insilico", "rt.predict", "tp.network", "formula.ms2", "table.kinetic_class"];
   const made = F.addMany(S, flip ? ids.reverse() : ids, { given, libraries });
   same(problems(S), []); assert.strictEqual(made.length, new Set(made.map(i => i.step)).size);
   same(ports(S, "table.match").library, ["file:pack.mzlib"]); same(ports(S, "spectra.match").library, ["file:pack.mzlib"]);
-  same(ports(S, "screen.suspects").suspects, ["file:s.csv"]); assert.strictEqual(ports(S, "annot.regulatory").lists, "file:l.mzsus"); same(ports(S, "annot.hazard").snapshots, ["file:one.csv", "file:two.csv"]);
+  same(ports(S, "screen.suspects").suspects, ["file:s.csv"]); assert.strictEqual(ports(S, "annot.regulatory").lists, "file:l.mzsus");
   assert.strictEqual(ports(S, "rt.predict").standards, "file:rt.csv"); assert.strictEqual(ports(S, "formula.ms1").features, "gapfill.table");
   same(ports(S, "annot.level").candidates.map(r => F.instanceOf(S.plan, r.split(".")[0]).step), ["table.match@1", "screen.suspects@1"], "library hits and suspects together");
-  assert.strictEqual(S.samplesJson["pack.mzlib"], "installed:f:1"); assert.strictEqual(S.plan.inputs.filter(f => f.type === "library").length, 5, "no empty input is left");
+  assert.strictEqual(S.samplesJson["pack.mzlib"], "installed:f:1"); assert.strictEqual(S.plan.inputs.filter(f => f.type === "library").length, 3, "no empty input is left");
 }
 // every step that says it can be added, together: a plan with nothing to fix
 for (const col of ["find", "align", "identify", "export"]) {

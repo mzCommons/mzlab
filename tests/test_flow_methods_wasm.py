@@ -1,4 +1,4 @@
-"""The methods and the results of a run in the browser: `flow_methods_sheet` and `flow_methods_tables` of the flowmethods .wasm (through Node) give the bytes of
+"""The methods and the results of a run in the browser: `flow_methods_sheet` and `flow_methods_tables` of the flowtab .wasm (through Node) give the bytes of
 `mzlab-cli flow report --sheet` and `--tables` for the same run folder, and the JSON follows `docs/schemi/methods-sheets-1.json`. A run that found transformation
 products gets the two sheets of its results in front of the methods, in the browser and in the CLI alike. Invented values only.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
@@ -26,7 +26,7 @@ SAMPLES = {"schema": "samples/1", "samples": [{"file": "q.mgf", "kind": "sample"
 def package(tmp_path_factory):
     d = tmp_path_factory.mktemp("flowmethods")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"),
-        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_methods")))
+        str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     return d / "pkg"
 
 

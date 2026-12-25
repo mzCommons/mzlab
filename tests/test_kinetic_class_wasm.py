@@ -1,4 +1,4 @@
-"""`table.kinetic_class@1` in the `flowkinclass` .wasm (mzlab-feat-wasm, feature `flow_kinclass`, through Node: `flow_kinetic_class`, the function the browser calls) gives the same bytes as
+"""`table.kinetic_class@1` in the `flowtab` .wasm (mzlab-feat-wasm, feature `flow_tab`, through Node: `flow_kinetic_class`, the function the browser calls) gives the same bytes as
 the native step of a `flow run` (the step has no command of its own: `mzlab-cli flow run` is its CLI route) on the same `.mzfeat` of the synthetic unit-resolution files of `tools/lr_synthetic.py`,
 with a samples file that gives T0, blank and one treated series. The classes themselves are tested in `crates/mzlab-feat/tests/kinetic_class.rs`. Skipped on a machine without cargo, wasm-bindgen, node
 or numpy; in CI (GITHUB_ACTIONS) a missing tool FAILS `test_the_tools_are_there_in_ci` and numpy is required, so the wasm leg never goes quiet."""
@@ -33,8 +33,7 @@ def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("kinclass")
     import lr_synthetic
     lr_synthetic.make(d, 1)
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_kinclass")))
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkgtab"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     names = [str(d / n) for n in NAMES]
     out = cli("sample", "table", *names).stdout
@@ -97,11 +96,11 @@ def test_the_same_error_key_in_the_wasm_and_the_flow(work):
     assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)
 
 
-# the browser runs two modules: flowkinclass makes the block, flowtab writes the table from it
-NODE_TABLE = """const k = require(process.argv[1] + '/mzlab_feat_wasm.js'), t = require(process.argv[2] + '/mzlab_feat_wasm.js'), fs = require('fs');
-const [d1, d2, params, name, table, samples, out] = process.argv.slice(1);
-try { const tab = fs.readFileSync(table); const kin = k.flow_kinetic_block(params, name, tab, samples ? fs.readFileSync(samples) : new Uint8Array(0));
-  fs.writeFileSync(out, t.flow_table_with_kin(tab, kin)); process.stdout.write('OK'); }
+# as the browser does it: one call makes the block, another writes the table from it
+NODE_TABLE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [dir, params, name, table, samples, out] = process.argv.slice(1);
+try { const tab = fs.readFileSync(table); const kin = w.flow_kinetic_block(params, name, tab, samples ? fs.readFileSync(samples) : new Uint8Array(0));
+  fs.writeFileSync(out, w.flow_table_with_kin(tab, kin)); process.stdout.write('OK'); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
@@ -111,7 +110,7 @@ def test_the_table_with_the_class_columns_is_the_same_bytes_in_the_flow_and_the_
     (work / "plan_cols.json").write_text(json.dumps(plan), encoding="utf-8")
     cli("flow", "run", str(work / "plan_cols.json"), "--in", str(work), "--out", str(work / "run_cols"))
     out = work / "wasm_cols.mzfeat"
-    got = run("node", "-e", NODE_TABLE, str(work / "pkg"), str(work / "pkgtab"), json.dumps({"columns": "on"}), "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "samples.json"), str(out)).stdout
+    got = run("node", "-e", NODE_TABLE, str(work / "pkg"), json.dumps({"columns": "on"}), "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "samples.json"), str(out)).stdout
     assert got == "OK", got
     native = (work / "run_cols" / "kc.features.mzfeat").read_bytes()
     assert native == out.read_bytes()

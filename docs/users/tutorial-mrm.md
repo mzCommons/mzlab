@@ -24,7 +24,7 @@ You need a recent browser and nothing else. Your files, and these, never leave y
 
 9. Compare the apex times of the standards. Inspect any large shift before accepting the integration.
 10. Click the xlsx button above the table. You get an Excel file with the areas.
-11. Click "Calibration line from the standards of the sample table". The Calibration window fits the area of the four standards against their concentration; choose the model and the weight. Report the equation and R². Look at the accuracy of each standard before you trust the line: at the lowest standard a curve can bend. You can also fit the line in Excel, R or Python from the file of step 10.
+11. Click "Calibration" above the table. Its window fits the area of the four standards against their concentration; choose the model and the weight. Report the equation and R². Look at the accuracy of each standard before you trust the line: at the lowest standard a curve can bend. You can also fit the line in Excel, R or Python from the file of step 10.
 12. Read the amount in each sample in the same window. Keep only results inside the range of the standards (0.6 to 18 ppm here) and say so in the report.
 13. Write down what a reader needs to repeat the work: the mzLab version (the "i" button), the transitions, the integration window, the S/N definition, and that areas come from the raw signal, whatever smoothing you chose for the drawing.
 14. [Cite mzLab](../manual/about/cite.md).

@@ -66,6 +66,23 @@ impl Mol {
         if self.sp3_c(i) && a.h > 0 && nb.iter().any(|(j, _)| self.hetero_alpha(*j)) {
             g.insert("alpha_ch_hetero");
         }
+        if self.is_methylenedioxy(i) {
+            g.insert("methylenedioxy");
+        }
+    }
+
+    /// The -O-CH2-O- bridge of a methylenedioxy ring: the carbon that the O-demethylenation takes away, leaving two hydroxyls.
+    fn is_methylenedioxy(&self, i: usize) -> bool {
+        let nb = &self.adj[i];
+        self.sp3_c(i)
+            && self.atoms[i].h == 2
+            && nb.len() == 2
+            && nb.iter().all(|(j, k)| {
+                self.el(*j) == "O"
+                    && self.bonds[*k].order == 1.0
+                    && self.atoms[*j].h == 0
+                    && self.heavy(*j) == 2
+            })
     }
 
     fn groups_n(&self, i: usize, g: &mut BTreeSet<&'static str>) {

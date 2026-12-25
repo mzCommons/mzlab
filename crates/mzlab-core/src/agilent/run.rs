@@ -8,11 +8,12 @@ use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::method::{self, Source, SrcFile};
 use crate::mzml::{ChromKind, Chromatogram, Run, Spectrum};
-use crate::mzmlwrite::{Header, Precursore, SpectrumExtra};
+use crate::mzmlwrite::{CvPar, Header, Precursore, SpectrumExtra};
 use crate::readers::sim::sim_ions;
 
 /// The highest charge a record may state: a larger number is not a charge.
 const MAX_CHARGE: i32 = 200;
+const LOSS_SPECTRUM: (&str, &str) = ("MS:1000326", "constant neutral loss spectrum");
 
 impl AgilentD {
     /// Spectra and the TIC.
@@ -166,6 +167,26 @@ impl AgilentD {
         })
     }
 
+    /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
+    fn content(&self) -> Vec<(String, String)> {
+        let mut content = vec![
+            ("MS:1000127".into(), "centroid spectrum".into()),
+            ("MS:1000235".into(), "total ion current chromatogram".into()),
+            ("MS:1000628".into(), "basepeak chromatogram".into()),
+        ];
+        if self.records.iter().any(Self::is_profile) {
+            content[0] = ("MS:1000128".into(), "profile spectrum".into());
+        }
+        let loss = |r: &ScanRec| r.scan_type == super::lcms::SCAN_LOSS;
+        if self.records.iter().any(loss) {
+            content.push((LOSS_SPECTRUM.0.into(), LOSS_SPECTRUM.1.into()));
+            if self.records.iter().any(|r| r.level > 1 && !loss(r)) {
+                content.push(("MS:1000580".into(), "MSn spectrum".into()));
+            }
+        }
+        content
+    }
+
     pub(crate) fn header(&self, peak_sha1: &str, profile_sha1: &str) -> Header {
         let base = self
             .name
@@ -203,14 +224,6 @@ impl AgilentD {
             sources.insert(at, (member.into(), peak_sha1.into()));
         }
         let document = self.document(&sources);
-        let mut content = vec![
-            ("MS:1000127".into(), "centroid spectrum".into()),
-            ("MS:1000235".into(), "total ion current chromatogram".into()),
-            ("MS:1000628".into(), "basepeak chromatogram".into()),
-        ];
-        if self.records.iter().any(Self::is_profile) {
-            content[0] = ("MS:1000128".into(), "profile spectrum".into());
-        }
         Header {
             run: base.to_string(),
             sources: sources.iter().map(|s| s.0.clone()).collect(),
@@ -223,7 +236,7 @@ impl AgilentD {
                 ),
             ],
             acquired: self.acquired(),
-            content,
+            content: self.content(),
             extra_software: self.acquisition_software().into_iter().collect(),
             serial: dev.map(|d| d.serial.clone()).filter(|s| !s.is_empty()),
             sample: self
@@ -293,6 +306,7 @@ impl AgilentD {
     pub(crate) fn extra_of(&self, s: &Spectrum) -> SpectrumExtra {
         let sim = s.filter.contains("SIM");
         let r = super::scan::record_of(&self.records, &s.id);
+        let loss = r.is_some_and(|r| r.scan_type == super::lcms::SCAN_LOSS);
         SpectrumExtra {
             sim,
             observed: true,
@@ -301,12 +315,17 @@ impl AgilentD {
             ce: self.ce_of(s),
             beam: s.precursor.is_some(),
             // the ion of a neutral-loss scan is its loss: nothing was isolated there
-            no_window: r.is_some_and(|r| r.scan_type == super::lcms::SCAN_LOSS),
+            no_window: loss,
             precursors: r
                 .and_then(|r| {
                     self.all_ions_record(s, r)
                         .or_else(|| self.precursor_record(s, r))
                 })
+                .into_iter()
+                .collect(),
+            // the type msconvert leaves unsaid: without it the scan reads as a fragmentation of the loss
+            cv_params: loss
+                .then(|| CvPar::new(LOSS_SPECTRUM.0, LOSS_SPECTRUM.1, ""))
                 .into_iter()
                 .collect(),
             ..SpectrumExtra::default()

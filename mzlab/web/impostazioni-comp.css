@@ -18,6 +18,8 @@
 .impset .imp-solo{margin-top:10px}
 .impset .ic{display:inline-flex;vertical-align:middle;margin-right:6px;color:var(--accent)}
 .impset .hint{margin:4px 0 0;font-size:calc(13px*var(--tz,1));color:var(--muted)}
+/* a status line with nothing to say (the file association) is no box */
+.impset .hint:empty{display:none}
 .impset .imp-fld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
 .impset .imp-pal>label{flex:none;cursor:pointer}.impset .imp-pal select{min-width:0;flex:0 1 auto;max-width:100%;text-overflow:ellipsis}
 .impset .imp-ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}   /* an icon-only button (the update arrow) */

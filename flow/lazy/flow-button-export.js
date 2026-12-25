@@ -40,7 +40,9 @@
     const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === f.name.split(".")[0] && p.step.startsWith("export.annotations@")));
     // the CSV of the table on the page is the last one: with the products of a molecule the plain table is a file of a step
     const csvs = steps.filter(p => p.step.startsWith("export.table_csv@")).map(p => p.id + ".csv").filter(n => all.some((/** @type {any} */ f) => f.name === n)), plain = csvs.slice(0, -1);
-    const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
+    // the table of a step that another step of the plan reads is a work file: it waits with the files of the steps
+    const fed = new Set(steps.flatMap(p => Object.values(p.in || {}).map(v => String(v).replace(/^\?/, "").split(".")[0]))), work = (/** @type {string} */ name) => { const [stem] = name.split("."), step = steps.find(p => p.id === stem)?.step; return !!step && !step.startsWith("export.") && fed.has(stem); };
+    const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name) && !work(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
     for (const f of tables) list.append(tableLine(F, f, steps, prefix));
     if (!rest.length) return [list];
     const more = node("details");
@@ -52,6 +54,7 @@
     const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
+    if (step === "tp.scheme") return line(press(I18N.t("flow.export.scheme")), I18N.t("flow.export.scheme.why"));
     if (!step || step.startsWith("export.")) return line(press(I18N.t("flow.outputs.table", { name })), name === "CSV" ? I18N.t("flow.export.table.why") : I18N.t("flow.export.mztab.why"));
     return line(press(I18N.t("flow.outputs.step", { step: F.nameOf(step)[0], name })));
   }

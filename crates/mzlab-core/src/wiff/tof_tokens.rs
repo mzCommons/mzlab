@@ -8,31 +8,50 @@ use crate::error::Result;
 /// Verifies the `0xffffffff` marker. A bin is `step` TDC ticks wide (`tof_bin_step`); the point `k` of the block (empty bins counted) sits at
 /// `first_bin + step * (k + 1)` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
 pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
-    if block.len() < 9 || block.get(..4) != Some(&[0xff; 4][..]) {
-        return Err(bad("not a TOF 0xffffffff block"));
-    }
-    let first = u32_at(block, 4).unwrap_or(0);
-    tof_tokens(block, 9, 0xff, |k| {
-        first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)))
-    })
+    let first = first_bin(block)?;
+    // about one byte in two is a point on real files
+    let mut pts = Vec::with_capacity(block.len() / 2);
+    tof_tokens(block, 9, 0xff, |k, count| {
+        let tick = first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
+        pts.push((tick, count));
+    })?;
+    Ok(pts)
 }
 
 /// A TOF block of a file with long headers (`Ole::long_heads`): the same tokens from the first byte, with no marker and no first bin, so the bins are counted
 /// from the pulse. Zeros fill the block up to a multiple of four bytes.
 pub fn decode_old_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
-    tof_tokens(block, 0, 0, |k| step.wrapping_mul(k))
+    let mut pts = Vec::with_capacity(block.len() / 2);
+    tof_tokens(block, 0, 0, |k, count| {
+        pts.push((step.wrapping_mul(k), count));
+    })?;
+    Ok(pts)
 }
 
-/// The points of the tokens of `block` from byte `from` up to the token `end` (what follows a 0 is filling, all zeros).
-fn tof_tokens(
-    block: &[u8],
-    from: usize,
-    end: u8,
-    tick: impl Fn(u32) -> u32,
-) -> Result<Vec<(u32, u32)>> {
+/// How many points `decode_tof_block` gives (`decode_old_tof_block` when `old`), with the same checks and no vector.
+pub(super) fn count_tof_block(block: &[u8], old: bool) -> Result<usize> {
+    let mut n = 0;
+    if old {
+        tof_tokens(block, 0, 0, |_, _| n += 1)?;
+    } else {
+        first_bin(block)?;
+        tof_tokens(block, 9, 0xff, |_, _| n += 1)?;
+    }
+    Ok(n)
+}
+
+/// The first bin of a block with the `0xffffffff` marker.
+fn first_bin(block: &[u8]) -> Result<u32> {
+    if block.len() < 9 || block.get(..4) != Some(&[0xff; 4][..]) {
+        return Err(bad("not a TOF 0xffffffff block"));
+    }
+    Ok(u32_at(block, 4).unwrap_or(0))
+}
+
+/// Gives `point` the bin and the count of every token of `block` from byte `from` up to the token `end` (what follows a 0 is filling, all zeros).
+fn tof_tokens(block: &[u8], from: usize, end: u8, mut point: impl FnMut(u32, u32)) -> Result<()> {
     let mut k = 0u32;
     let mut pos = from;
-    let mut pts = Vec::new();
     while let Some(b) = u8_at(block, pos) {
         let cut = || bad("truncated TOF token");
         let (skip, count, len) = match b {
@@ -57,7 +76,7 @@ fn tof_tokens(
         };
         k = k.wrapping_add(skip);
         if let Some(c) = count {
-            pts.push((tick(k), c));
+            point(k, c);
             k = k.wrapping_add(1);
         }
         pos += len;
@@ -65,5 +84,5 @@ fn tof_tokens(
     if end == 0 && block.iter().skip(pos).any(|b| *b != 0) {
         return Err(bad("bytes after the end of a TOF block"));
     }
-    Ok(pts)
+    Ok(())
 }

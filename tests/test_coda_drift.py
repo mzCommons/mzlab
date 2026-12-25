@@ -1,4 +1,8 @@
 """GitHub backlog checks with offline issue and PR snapshots."""
+from pathlib import Path
+
+import pytest
+
 from tools import coda_drift as d
 from tools import queue_issues as q
 
@@ -104,16 +108,16 @@ def test_legacy_queue_sections_match_active_and_historical_issue_ids():
     assert "has no issue" in d.findings([pr(2, BODY, merged=False)], q.Queue())[0]
 
 
-def test_only_the_drift_report_can_be_updated(monkeypatch):
-    calls = []
-    monkeypatch.setattr(d, "gh", lambda *args: calls.append(args))
-    issues = [issue(1, "[Queue] Group"), issue(2, "Queue drift", "report")]
-    d.sync_issue("report", issues)
-    assert not calls
-    d.sync_issue("change", issues)
-    d.sync_issue("", issues)
-    assert len(calls) == 2 and all(call[2].endswith("/2") for call in calls)
-    assert calls[-1][-1] == "state=closed"
+def test_the_report_is_only_printed(tmp_path, monkeypatch, capsys):
+    prs, issues = tmp_path / "prs.json", tmp_path / "issues.json"
+    prs.write_text("[]")
+    issues.write_text("[]")
+    monkeypatch.setattr(d, "gh", lambda *args: pytest.fail(f"wrote or read GitHub: {args}"))
+    monkeypatch.setattr("sys.argv", ["coda_drift.py", "--prs-json", str(prs), "--issues-json", str(issues)])
+    d.main()
+    assert capsys.readouterr().out.strip() == "queue in step"
+    wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "coda-drift.yml").read_text(encoding="utf-8")
+    assert "issues: read" in wf and "issues: write" not in wf and "GITHUB_STEP_SUMMARY" in wf
 
 
 def test_task_lists_stop_before_prompt_text_and_paths():

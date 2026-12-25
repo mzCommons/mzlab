@@ -11,7 +11,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 use mzlab_core::{readers_centroids, Error, Result};
 
-use crate::mapped::{Held, Mapped};
+use crate::mapped::{Held, Mapped, Way};
 use crate::rpc::MapAt;
 
 #[path = "natives_warm.rs"]
@@ -53,17 +53,24 @@ fn known_sha1(path: &std::path::Path, dim: u64) -> Option<String> {
 
 /// The members of a dataset mapped from the disk.
 pub(crate) fn fileset(members: &[(String, PathBuf)]) -> Result<FileSet> {
-    Ok(fileset_maps(members)?.0)
+    Ok(fileset_maps(members, None)?.0)
 }
 
 /// `fileset` and the maps its members read from.
-fn fileset_maps(members: &[(String, PathBuf)]) -> Result<(FileSet, Vec<Arc<Mapped>>)> {
+fn fileset_maps(
+    members: &[(String, PathBuf)],
+    way: Option<Way>,
+) -> Result<(FileSet, Vec<Arc<Mapped>>)> {
     if members.len() > 64 {
         mzlab_lettori::folder::allow_open_files();
     }
     let (mut out, mut maps) = (Vec::new(), Vec::new());
     for (name, path) in members {
-        let map = Arc::new(Mapped::open_reads(path).map_err(|e| crate::rpc::io_error(&e))?);
+        let map = match way {
+            Some(w) => Mapped::open_way(path, w),
+            None => Mapped::open_reads(path),
+        };
+        let map = Arc::new(map.map_err(|e| crate::rpc::io_error(&e))?);
         let dim = map.len();
         maps.push(map.clone());
         out.push(Member {
@@ -83,8 +90,13 @@ pub(super) struct Open {
 }
 
 impl Open {
-    pub(super) fn new(members: &[(String, PathBuf)], centroid: bool) -> Result<Open> {
-        let (set, maps) = fileset_maps(members)?;
+    /// The members mapped, or read as `way` says.
+    pub(super) fn new(
+        members: &[(String, PathBuf)],
+        centroid: bool,
+        way: Option<Way>,
+    ) -> Result<Open> {
+        let (set, maps) = fileset_maps(members, way)?;
         let l = Held(shaped(
             mzlab_lettori::open(set, &Limits::desktop())?,
             centroid,

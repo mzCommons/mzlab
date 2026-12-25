@@ -87,8 +87,6 @@ mod flow_scheme_react;
 mod flow_scheme_svg;
 mod flow_scheme_tree;
 #[cfg(feature = "attributio")]
-pub mod flow_hazard;
-#[cfg(feature = "attributio")]
 pub mod flow_regulatory;
 #[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
 pub mod flow_rtpredict;

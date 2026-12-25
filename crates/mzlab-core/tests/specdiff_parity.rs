@@ -1,5 +1,5 @@
 //! `/api/spectrum` with a background (`bgk`) from the index(es) answers like `api.dispatch` (`tools/background_reference.py`: synthetic low-resolution
-//! centroid, low-resolution profile and high-resolution sessions): same lines, numbers within 1e-9; a request Python refuses is left to Python.
+//! centroid, low-resolution profile, high-resolution centroid and profile sessions): same lines, numbers within 1e-9; a request Python refuses is left to Python.
 //! Skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead). `MZLAB_FONDO_DIR` = a folder already written by the script.
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
@@ -39,7 +39,10 @@ fn same(path: &str, got: &Value, want: &Value, bad: &mut Vec<String>) -> usize {
 
 fn open(out: &Path, name: &str) -> Routes<std::fs::File> {
     let p = out.join(Path::new(name).with_extension("mzidx"));
-    Routes::new(Index::open(std::fs::File::open(&p).unwrap(), std::fs::metadata(&p).unwrap().len()).unwrap())
+    let mut r = Routes::new(Index::open(std::fs::File::open(&p).unwrap(), std::fs::metadata(&p).unwrap().len()).unwrap());
+    // the step of a high-resolution profile is not in its index
+    r.prime_steps(&mut std::fs::File::open(out.join(name)).unwrap()).unwrap();
+    r
 }
 
 #[test]

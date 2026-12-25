@@ -54,7 +54,7 @@ export function createIndexAhead({ ARCH, pool, conf, taken, lateJob, storeOf, pr
       stats.built++;
       // open it in the engine now (the dialog never waits: this runs in the copy-gate slot of the sample); a refusal (memory) leaves the file and the opening does what it always did
       if (slots && !row.cut) { try { if (await slots.open(name, st, f)) { row.opened = true; stats.opened++; } } catch (_) { await slots.close(name); } }
-      return { missing: (res.stats && res.stats.missing) || 0, cause: (res.stats && res.stats.cause) || "" };
+      return { missing: (res.stats && res.stats.missing) || 0, cause: (res.stats && res.stats.cause) || "", told: res.told };
     })().catch(async () => { await gone(name); return null; }));
     return !!(await row.job);
   }

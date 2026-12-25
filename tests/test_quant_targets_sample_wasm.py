@@ -1,4 +1,4 @@
-"""`quant targets --sample LIST` on a multi-sample `.wiff`: the table and the log of the CLI, of a `flow run` over `NAME@ID` inputs and of the `quanttargets` .wasm
+"""`quant targets --sample LIST` on a multi-sample `.wiff`: the table and the log of the CLI, of a `flow run` over `NAME@ID` inputs and of the `flowtab` .wasm
 (`flow_quant_targets`, through Node, the function the browser calls over the indexes of OPFS) are the same bytes. The wasm is given the names the CLI's `--dry-run` says
 (`members[].name`, the label rule `mzlab_core::readers::label`), also for two samples of one name (the tie-break `NAME (FILE #ID)`). Synthetic files of `tools/wiff_grande.py`.
 Skipped only on a machine without cargo, wasm-bindgen, node or python3; in CI (GITHUB_ACTIONS) those are required and a missing one fails the run, never skips it."""
@@ -26,7 +26,7 @@ TARGETS = "id,mz,rt_min,rt_max\nT1,229.1,0.2,1.0\nAway,555.5,0.2,1.0\n"
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("quant_sample_pkg")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "quant_targets")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     return d
 

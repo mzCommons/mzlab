@@ -1,5 +1,4 @@
-//! `screen.suspects` in the browser: the export of the `attributio-all` .wasm that runs the function `flow run` runs, beside `annot.regulatory` and
-//! `annot.hazard`, which read the same lists.
+//! `screen.suspects` in the browser: the export of the `attributio-all` .wasm that runs the function `flow run` runs, beside `annot.regulatory`.
 
 use mzlab_core::json::{self, Value};
 use wasm_bindgen::prelude::*;

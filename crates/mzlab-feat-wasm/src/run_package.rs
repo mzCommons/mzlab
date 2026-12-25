@@ -1,5 +1,5 @@
-//! The Flow package and the long CSV of the attribution table in the browser (`.wasm` `flowpkg`): `mzlab_ops::flowpkg::route`, the function the app's
-//! `flow/package` calls. Loaded by the page only when a package is saved or opened.
+//! The Flow package and the long CSV of the attribution table in the browser (`.wasm` `flowtab`): `mzlab_ops::flowpkg::route`, the function the app's
+//! `flow/package` calls.
 
 use js_sys::{Function, Uint8Array};
 use mzlab_core::error::Error;

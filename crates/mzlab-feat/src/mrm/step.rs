@@ -1,5 +1,5 @@
 //! The table of the step `features.mrm@1`: the MRM files of a series (mzML, or the chromatograms a reader took out of a vendor file) to one `.mzfeat`, with no list of transitions asked: the
-//! transitions are the ones the files hold. `flow run` and the browser module `flowstat` both call `mrm_table`, so they write the same bytes.
+//! transitions are the ones the files hold. `flow run` and the browser module `flowtab` both call `mrm_table`, so they write the same bytes.
 //!
 //! Transitions are matched by Q1 and Q3 (`key`). A method can acquire the same Q1 > Q3 twice (two collision energies, two time segments, both
 //! polarities): each acquisition is a layer of its own (`layers`), aligned and filled apart, so its peaks are never merged into the row of another.

@@ -9,7 +9,7 @@ Two names appear in the panels:
 
 ## Which files
 
-mzLab reads the full UV spectra of SCIEX `.wiff` files with a DAD, Thermo `.raw` files, Waters `.raw` folders, Shimadzu `.lcd` files with a PDA and mzML files that contain them. It does not read the UV data of Agilent `.D` folders yet. Some mzML files hold only single UV traces: without the spectra there is no XWC, UV spectrum or map.
+mzLab reads the full UV spectra of SCIEX `.wiff` files with a DAD, Thermo `.raw` files, Waters `.raw` folders, Shimadzu `.lcd` files with a PDA, Agilent ChemStation `.D` folders (`dad1.uv`) and mzML files that contain them. From Agilent MassHunter `.d` folders it reads the single wavelengths the instrument saved, not the spectra. Some mzML files hold only single UV traces: without the spectra there is no XWC, UV spectrum or map.
 
 ## Open the UV trace
 

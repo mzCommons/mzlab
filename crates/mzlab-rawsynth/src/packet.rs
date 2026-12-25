@@ -44,7 +44,8 @@ pub struct FtPacket {
     pub centroids: Vec<(f32, f32)>,
     /// (m/z, intensity) with `f64` m/z: when not empty, the packet is wide and these replace `centroids`.
     pub wide_centroids: Vec<(f64, f32)>,
-    /// The windows after the first (a SIM scan of several ranges).
+    /// The windows after the first (a SIM scan of several ranges). msconvert reads such a packet only without labels, resolutions and noise; with them it
+    /// stops, and no instrument file at hand shows how they are laid out, so [`crate::set`] leaves them out.
     pub windows: Vec<Window>,
     /// Only the header: peak-list size 0, no peak list, no resolutions, no noise (an MS2 without peaks of an Astral DIA file).
     pub header_only: bool,
@@ -98,11 +99,16 @@ impl FtPacket {
                 .map(|c| 3 + c.values.len() as u32)
                 .sum::<u32>()
         });
-        let layout = self.profile.as_ref().map_or(LAYOUT, |p| p.layout)
-            | if self.wide() { WIDE_MZ } else { 0 };
         // an ion-trap packet has no labels, resolutions or noise
         let trap =
             self.resolutions.is_empty() && self.noise.is_empty() && self.descriptors.is_empty();
+        let plain = if trap && !self.windows.is_empty() {
+            0 // with the Orbitrap bit msconvert looks for the labels of each window
+        } else {
+            LAYOUT
+        };
+        let layout = self.profile.as_ref().map_or(plain, |p| p.layout)
+            | if self.wide() { WIDE_MZ } else { 0 };
         let (labels, res_words, noise_words) = if self.header_only || trap {
             (0, 0, 0)
         } else {

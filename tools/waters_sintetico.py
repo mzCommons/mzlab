@@ -125,8 +125,8 @@ def write_uv(root: Path, name: str = "uv.raw", scans: int = 4, uv_scans: int = 1
 
 
 def write_continuum(root: Path, name: str = "continuum.raw", n: int = 12) -> Path:
-    """Continuum scans of a tandem quadrupole (as `folder` of crates/mzlab-lettori/tests/waters_six_bytes.rs): 6-byte records whose ion count is a number of 15 bits
-    times a power of 4, with counts above 65535."""
+    """Continuum product ion scans of a tandem quadrupole (as `folder` of crates/mzlab-lettori/tests/waters_six_bytes.rs): 6-byte records whose ion count is a number
+    of 15 bits times a power of 4, with counts above 65535. The precursor (m/z 320.5) is in the function record, the calibration a polynomial of the m/z (`T0`)."""
     d = root / name
     d.mkdir(parents=True, exist_ok=True)
     dat, idx = bytearray(), bytearray()
@@ -139,7 +139,9 @@ def write_continuum(root: Path, name: str = "continuum.raw", n: int = 12) -> Pat
                 count, power = count >> 2, power + 1
             dat += uv_record(mz, count, power)
     head = "$$ Acquired Name: SCAN_001\r\n$$ Instrument: XEVO-TQS#SYN0003\r\n$$ Cal Function 1: 0.01,1.0007,T0\r\n"
-    for f, b in (("_FUNCTNS.INF", func_record(0x06, 0x25, 1.0, [(50.0, 850.0, 0.0)])), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx), ("_HEADER.TXT", head.encode())):
+    function = bytearray(func_record(0x06, 0x25, 1.0, [(50.0, 850.0, 0.0)]))
+    function[0x18:0x1C] = struct.pack("<f", 320.5)
+    for f, b in (("_FUNCTNS.INF", function), ("_FUNC001.DAT", dat), ("_FUNC001.IDX", idx), ("_HEADER.TXT", head.encode())):
         (d / f).write_bytes(bytes(b))
     return d
 

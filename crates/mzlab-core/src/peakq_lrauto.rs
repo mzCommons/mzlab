@@ -19,6 +19,12 @@ pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
 pub use noise::AUTO_FRAC;
 use noise::{auto_half, ground, sg_variance};
 
+/// A trace above the background under its peaks, and its noise, as `lr_auto_integrate` reads them.
+pub(crate) fn level_and_noise(y: &[f64]) -> (Vec<f64>, f64) {
+    let g = ground(y);
+    (g.above, g.noise)
+}
+
 /// How two touching peaks share their valley.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Split {

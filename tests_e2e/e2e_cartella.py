@@ -36,6 +36,20 @@ try:
             n = names(pg); assert len(set(x.lower() for x in n)) == 4, n
             assert sum(1 for x in n if x.startswith("a")) == 2 and any("(" in x for x in n), n
         step("two files named a.mzML in different folders both appear, told apart", dup)
+        def again():
+            n = names(pg); pg.set_input_files("#pickdir", str(top))
+            pg.wait_for_function("document.getElementById('cartinfo').textContent.includes('already loaded')", timeout=60000)
+            assert names(pg) == n, names(pg)
+        step("the same folder given again adds no row and says the files are loaded", again)
+        def same_size():
+            # another run with the name and the size of a row (one digit of a value changed near the start) is another file
+            i = next(k for k in range(200, len(src)) if src[k:k + 14] == b'defaultArrayLe'); k = src.rindex(b"value=\"", 0, i) + 7
+            while not chr(src[k]).isdigit(): k = src.rindex(b"value=\"", 0, k - 7) + 7
+            other = src[:k] + (b"1" if src[k:k + 1] != b"1" else b"2") + src[k + 1:]; assert len(other) == len(src) and k < 65536, k
+            before = count(pg); f = D / "a.mzML"; f.write_bytes(other); pg.set_input_files("#pick", str(f))
+            pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length=={before + 1}", timeout=60000)
+            assert "a_2.mzML" in names(pg), names(pg)
+        step("a different file with the name and the size of a row enters under a free name", same_size)
         def drop():
             before = count(pg)
             b64 = base64.b64encode(src).decode()

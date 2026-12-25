@@ -184,6 +184,14 @@
     const { name } = d.name(r), seen = new Set([d.info.status, ...d.info.rivals.map((/** @type {any} */ x) => [x.name, x.entry, x.score != null && I18N.t("flow.start.score") + x.score, x.why === "lower_score" ? I18N.t("flow.start.lowerScore") : x.why === "gates" && I18N.t("flow.start.failedGates") + (x.failed?.join(", ") || "\u2014")].filter(Boolean).join(", ")), ...(r.alternatives || []).filter((/** @type {string} */ x) => !d.info.rivals.some((/** @type {any} */ v) => v.name === x))].filter(x => x && x !== name));
     more(host, t("candidates"), seen.size, seen.size ? [items([...seen].map(x => [x]))] : []);
     if (d.info.said) { const box = node("div"); U.programs.detail(box, d.info.said); more(host, I18N.t("flow.programs.title"), 0, [box]); }
+    if (d.scheme && r.tp && r.tp !== "none") {
+      const svg = document.importNode(new DOMParser().parseFromString(d.scheme, "image/svg+xml").documentElement, true), box = el("div", "flow-scheme");
+      box.style.cssText = "background:#fff;border-radius:6px;padding:.4rem";
+      svg.setAttribute("aria-label", t("scheme"));
+      svg.style.cssText = "display:block;width:100%;height:auto";
+      box.append(svg);
+      more(host, t("scheme"), 0, [box]);
+    }
     if (p.formula && r.tp !== "parent") known(p.formula).then(found => more(host, t("known"), found.length, found.length ? [items(found.map(x => [x.name]))] : []), () => {});
   }
   /** @param {string} smiles */

@@ -1,4 +1,4 @@
-//! Native reference of the `flowpkg` `.wasm` export `flow_package` and of the app's `flow/package`: one operation of `mzlab_ops::flowpkg::native`, its bytes
+//! Native reference of the `flowtab` `.wasm` export `flow_package` and of the app's `flow/package`: one operation of `mzlab_ops::flowpkg::native`, its bytes
 //! on stdout (`tests/test_flow_package_wasm.py`). usage: flow_package <save|write|read|info|long> <params json> <body file>
 use std::io::Write;
 

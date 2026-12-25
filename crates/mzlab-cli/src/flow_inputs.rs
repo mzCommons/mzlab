@@ -11,7 +11,7 @@ use mzlab_core::Result;
 /// held back 4 files on 4 cores took two rounds; the desktop window is another process the system still schedules); one file is read in place,
 /// and 1 where the platform gives no count of its cores (WASI). At most `MAX_READERS`: past a few readers one disk only seeks between the files and
 /// each reader holds its own buffers.
-fn threads(files: usize) -> usize {
+pub(crate) fn threads(files: usize) -> usize {
     std::thread::available_parallelism()
         .map_or(1, |n| n.get())
         .min(files)

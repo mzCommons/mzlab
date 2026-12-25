@@ -1,6 +1,6 @@
 # Speed measurements of the vendor readers
 
-One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open, decode, reads of the members), in the order they were made; same columns and rules as `measurements-speed.md`, which holds the other measurements. Abandoned routes go in `optimizations-tried.md`.
+One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open, decode, reads of the members), in the order they were made; same columns and rules as `measurements-speed.md`, which holds the other measurements. The latest rows of the `.wiff` are in `measurements-speed-wiff.md`. Abandoned routes go in `optimizations-tried.md`.
 
 | Step | Before | After | % |
 |---|---|---|---|
@@ -43,7 +43,6 @@ One row per speed change of a vendor reader (Thermo `.raw`, `.wiff`, `.D`: open,
 | Same runs: from the end of the copy to the start of the index (the disk; more on a slower one) | 0.76 s | 0.19 s | −75 % |
 | Same change, four public `.raw` of 140-220 MB, 3 runs each, median | 5.04; 5.09; 3.87; 7.41 s | 4.45; 4.43; 3.81; 6.39 s | −12 %; −13 %; −2 %; −14 % |
 | App, the 1.5 GB file (`entry_times`, 3 runs): `lr_index` 3.85 s, `lr_entry` 0.48 s; it has none of the three waits (read in place, light header, `natives_warm.rs`) | 4.3 s | not changed | |
-| `probe` of the `sciex` module from the block heads (WIFF-PROBE-LIGHT), headless Chromium, `File` reads, N=10 interleaved, median; synthetic 32 MB survey run (on real TOF and QTRAP pairs, known from their method, about −90 % and at most 1 MB of the `.wiff.scan` read) | 225 ms | 93 ms | −59 % |
 
 ## Parent-scan lookup (synthetic, 50,000 scans, all MS2)
 

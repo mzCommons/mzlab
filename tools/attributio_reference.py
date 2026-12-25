@@ -625,31 +625,23 @@ def stage_schymanski(src):
     return {"sheets": hojas}
 
 
-def _without_hazard_data(pt):
-    """Stand-in of the hazard record without snapshot data: the record of a name that the registry does not know."""
-    from attributio.ecotox import hazard as hz
+HAZARD_COLUMNS = ("Acute aquatic hazard", "Acute hazard tier", "Acute hazard basis", "Chronic aquatic hazard", "Chronic hazard tier",
+                  "Chronic hazard basis", "Hazard caveat", "Hazard cross-check")
 
-    def record(name, campaign_id=None, level=None):
-        rec = hz.HazardRecord(identity=name)
-        caveats = []
-        if hz.ISOMER.search(name):
-            caveats.append("RT isomer: hazard of the named structure, the peak may be another isomer")
-        if level == 3:
-            caveats.append("Level 3: hazard of the CSI:FingerID candidate structure")
-        caveats.append("no structure in the registry")
-        rec.caveat = "; ".join(caveats)
-        return rec
-    pt._hazard.record = record
+
+def _without_hazard(res, readme):
+    """The publication table of the port has no aquatic hazard columns: the reference tool's ones are dropped from the table and from its README."""
+    res["Identities"] = res["Identities"].drop(columns=[c for c in HAZARD_COLUMNS if c in res["Identities"].columns])
+    return readme[~readme.iloc[:, 0].isin(HAZARD_COLUMNS)]
 
 
 def stage_publication(src):
     import pandas as pd
     from attributio.diagnostics import publication_table as pt
     C, _ = campaign_export(src)
-    _without_hazard_data(pt)
     empty = (pd.DataFrame(columns=["inchikey_first_block"]), pd.DataFrame(columns=["name", "first_block", "campaign"]))
     res = pt.build(C, "all", registry=empty)
-    rd = pt.readme(res, "Title", "Description", {})
+    rd = _without_hazard(res, pt.readme(res, "Title", "Description", {}))
     return {"identities": sheet("Identities", res["Identities"]), "excluded": sheet("Excluded", res["Excluded"]),
             "readme": sheet("README", rd), "counts": res["counts"], "sites": res["sites"], "short": res["short"],
             "csv": res["Identities"].to_csv(sep=";", decimal=".", index=False, encoding="utf-8")}

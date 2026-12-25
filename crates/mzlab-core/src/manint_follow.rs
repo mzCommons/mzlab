@@ -4,11 +4,13 @@
 //! the source's (`Found::shape`), so an interference that keeps the apex in place still shows.
 
 use super::{
-    channel_of, edges_area, key_of, level::baseline_on, parse, peak_area, samples_and_keys,
-    Baseline, Error, Item, Key, Result, Sample, Trace, Value, FOLLOW_SN, SN_POINTS, SN_SMOOTH,
+    channel_of, edges_area, key_of,
+    level::baseline_on,
+    parse, peak_area, samples_and_keys,
+    snr::{drifting, peak_near},
+    Baseline, Error, Item, Key, Result, Sample, Trace, Value,
 };
 use crate::json::{each_element, Out};
-use crate::peak1d::find_peak;
 use crate::peakq_lr::near_idx;
 
 /// The points under which `Found::shape` is left empty (the count is still given).
@@ -62,7 +64,7 @@ fn shape_of(
 }
 
 /// The window `a..b` of the channel `src` applied to the same channel `dst` of another sample: the apex is searched within the window's width on each
-/// side (`peak1d::find_peak`, S/N ≥ `FOLLOW_SN`); an apex inside the window keeps its edges (`applied`), one outside moves the window by the apex's offset
+/// side (`snr::peak_near`, S/N ≥ `FOLLOW_SN`); an apex inside the window keeps its edges (`applied`), one outside moves the window by the apex's offset
 /// from the source's (`shifted`), none leaves it where it was (`no_peak`). With `max_shift` a move longer than it is refused: the window stays where it was
 /// (`too_far`, rigid mode at 0). `off` (min) is what the internal RT reference already explains (target shift - source shift, `manint_rtref`): the
 /// search starts from the edges moved by it and the shift found, the one `max_shift` judges, is only the rest. Returns the shift applied (min, `off`
@@ -75,9 +77,10 @@ fn follow(
     max_shift: Option<f64>,
 ) -> (f64, Option<Found>, &'static str) {
     let width = b0 - a0;
+    let sy = drifting(src).map_or(&src.y, |d| &d.above);
     let sa = (near_idx(&src.t, a0)..=near_idx(&src.t, b0))
         .fold(None::<usize>, |m, j| match m {
-            Some(k) if src.y[k] >= src.y[j] => Some(k),
+            Some(k) if sy[k] >= sy[j] => Some(k),
             _ => Some(j),
         })
         .map_or((a0 + b0) / 2.0, |k| src.t[k]);
@@ -92,16 +95,7 @@ fn follow(
             points,
         })
     };
-    let found = find_peak(
-        &dst.t,
-        &dst.y,
-        Some((a + b) / 2.0),
-        width / 2.0 + width,
-        SN_SMOOTH,
-        SN_POINTS,
-    )
-    .filter(|f| f.ok && f.snr.is_finite() && f.snr >= FOLLOW_SN);
-    match found {
+    match peak_near(dst, (a + b) / 2.0, width / 2.0 + width) {
         None => (off, None, "no_peak"),
         Some(f) if f.apex_rt >= a && f.apex_rt <= b => (
             off,

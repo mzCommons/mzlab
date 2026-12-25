@@ -9,6 +9,7 @@ pub(crate) const FILE: &str = "last-session.json";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Last {
+    #[serde(with = "crate::path_text::list")]
     pub paths: Vec<PathBuf>,
 }
 

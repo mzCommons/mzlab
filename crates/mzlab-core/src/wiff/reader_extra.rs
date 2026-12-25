@@ -51,6 +51,30 @@ impl WiffReader {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+impl WiffReader {
+    /// What each reader of the pair keeps for its samples (`Reader::worker_cache_bytes`): the rows of the index, the entries of the scans and, at
+    /// most as large as the container, the DAD stream with its matrix.
+    pub(super) fn held_bytes(&self) -> usize {
+        // the id of a scan names its sample, cycle and experiment
+        const ID: usize = 64;
+        let row = size_of::<super::Record>() + size_of::<Option<u32>>();
+        let entry = size_of::<crate::readers::ScanEntry>() + ID + size_of::<usize>();
+        let of = |p: &super::reader::Part| p.w.records.len() * row + p.scans.len() * entry;
+        let dad = usize::try_from(self.ole.byte_len()).map_or(usize::MAX, |n| n.saturating_mul(2));
+        dad.saturating_add(self.parts.iter().map(of).sum())
+    }
+
+    /// Scan `k` of injection `c` holds at most `limit` points, as the opening counted them.
+    pub(super) fn points_within(&self, c: usize, k: usize, limit: usize) -> bool {
+        let n = self
+            .parts
+            .get(c)
+            .and_then(|p| *p.counts.get(*p.scans.get(k)?)?);
+        n.is_some_and(|n| n as usize <= limit)
+    }
+}
+
 /// The fill time (ms) of the trap for the scan of `s`, when `Reader::scan` read one.
 fn fill_time(l: &WiffReader, s: &Spectrum) -> Option<f64> {
     let p = l

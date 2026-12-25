@@ -53,9 +53,8 @@ impl Nativi {
         *self = Nativi::default();
     }
 
-    /// The open reader of dataset `ds` (opened again when it was closed; the least used ones are closed beyond `OPEN`).
-    pub(super) fn reader(&mut self, ds: &str) -> Result<&mut dyn Reader> {
-        self.clock += 1;
+    /// Closes the least used reader when `OPEN` are open and `ds` has none.
+    fn make_room(&mut self, ds: &str) {
         let open_now = self.sets.values().filter(|d| d.l.is_some()).count();
         if open_now >= OPEN
             && self.sets.get(ds).is_some_and(|d| d.l.is_none())
@@ -67,6 +66,12 @@ impl Nativi {
         {
             old.l = None;
         }
+    }
+
+    /// The open reader of dataset `ds` (opened again when it was closed; the least used ones are closed beyond `OPEN`).
+    pub(super) fn reader(&mut self, ds: &str) -> Result<&mut dyn Reader> {
+        self.clock += 1;
+        self.make_room(ds);
         let d = self
             .sets
             .get_mut(ds)
@@ -78,7 +83,7 @@ impl Nativi {
             d.l = None;
         }
         if d.l.is_none() {
-            d.l = Some(Open::new(&d.members, d.centroid).map_err(|e| lost.unwrap_or(e))?);
+            d.l = Some(Open::new(&d.members, d.centroid, None).map_err(|e| lost.unwrap_or(e))?);
         }
         match d.l.as_mut() {
             Some(o) => Ok(&mut *o.l.0),
@@ -86,16 +91,23 @@ impl Nativi {
         }
     }
 
-    /// The `guscio` its index build made ready for a sample of `ds` (`natives_warm.rs`).
+    /// The `guscio` and the reader its index build made ready for a sample of `ds` (`natives_warm.rs`).
     fn adopt_warm(&mut self, ds: &str) {
         let Some(d) = self.sets.get(ds) else {
             return;
         };
-        if let Some((c, g)) = crate::natives::warm::take(&d.members, d.centroid) {
-            let key = (ds.to_string(), c);
-            if !self.shells.contains_key(&key) {
-                self.shells.insert(key.clone(), g);
-                self.order.push_back(key);
+        let Some((c, g, l)) = crate::natives::warm::WARM.take(&d.members, d.centroid) else {
+            return;
+        };
+        let key = (ds.to_string(), c);
+        if !self.shells.contains_key(&key) {
+            self.shells.insert(key.clone(), g);
+            self.order.push_back(key);
+        }
+        if l.is_some() {
+            self.make_room(ds);
+            if let Some(d) = self.sets.get_mut(ds).filter(|d| d.l.is_none()) {
+                d.l = l;
             }
         }
     }

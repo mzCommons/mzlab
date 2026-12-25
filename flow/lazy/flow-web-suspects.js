@@ -1,14 +1,14 @@
 // @ts-check
-// Flow (administrator mode): screen.suspects, annot.regulatory and annot.hazard in this browser. The alignment is read from OPFS and, with the suspect lists of the plan (a .mzsus or a CSV the user gave; nothing is bundled or fetched) and the optional
+// Flow (administrator mode): screen.suspects and annot.regulatory in this browser. The alignment is read from OPFS and, with the suspect lists of the plan (a .mzsus or a CSV the user gave; nothing is bundled or fetched) and the optional
 // MGF and candidate formulas of steps of this plan, handed to `flow_screen_suspects` of the `attributio` .wasm: the Rust function is the one `flow run` calls, so the screen/1 text is the same byte for byte.
 // annot.regulatory hands the annot/1 text of a step of this plan and the regulatory package (a .mzsus with the listings extension the user gave) to `flow_regulatory` of the `attributio` .wasm, the function
 // `flow run` calls. A .mzsus is binary; the page keeps it in S.samplesJson as "b64:" + base64, a CSV as its text. Results are kept in OPFS under the key of the job (flow-live-jobs.js). English only.
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const STEPS = ["screen.suspects", "annot.regulatory", "annot.hazard"];
+  const STEPS = ["screen.suspects", "annot.regulatory"];
   /** the file ports of each step that take a suspect list, a regulatory package or the lists the user imported */
-  const PORTS = /** @type {Record<string, string[]>} */ ({ "screen.suspects": ["suspects", "imported_lists"], "annot.regulatory": ["lists", "imported_lists"], "annot.hazard": ["snapshots"] });
+  const PORTS = /** @type {Record<string, string[]>} */ ({ "screen.suspects": ["suspects", "imported_lists"], "annot.regulatory": ["lists", "imported_lists"] });
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const hex = (/** @type {ArrayBuffer} */ b) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -85,26 +85,6 @@
     });
   };
 
-  /** annot.hazard (tiers): the annot/1 text of a step of this plan against the hazard snapshots (CSV files of the campaign folder, named as the step says) @param {any} x @param {any} spec @param {any} inst */
-  const hazard = async (x, spec, inst) => {
-    const j = J().job(spec), p = await kit().getPool(), snaps = lists(x, inst, "snapshots"), annot = await F.webIdent.textOf(x, p, inst, "annot");
-    if (!snaps || !annot) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha([spec.key, await J().sha(annot.text), ...await Promise.all(snaps.map(async f => f.name + ":" + await J().sha(f.text)))].join("\n")), hit = await J().recall(p, key, inst.id);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
-    await x.call("started", { job: j });
-    const t0 = performance.now();
-    return J().detached(x, spec, inst, async () => {
-      const params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
-      const more = pack(snaps);
-      let text;
-      try { text = await p.ident("attributio_ms2", "flow_hazard", { params, annot: enc(annot.text), names: more.names, snapshots: more.packed }); } catch (e) { throw asError(e); }
-      const r = { name: inst.id + ".json", text };
-      await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
-      x.files.set(inst.id, { id: inst.id, ...r });
-      await x.call("finished", { job: J().job(spec), result: { ms: performance.now() - t0 } });
-    });
-  };
-
   // a suspect list per file input of the plan: a .mzsus or a CSV (name, InChIKey or SMILES, formula or neutral mass, optional RT and fragments), kept in S.samplesJson with the SHA-256 of its bytes
   F.extraResults.push((/** @type {any} */ S, /** @type {any} */ node) => {
     const insts = (node.ids || []).map((/** @type {string} */ id) => F.instanceOf(S.plan, id)).filter((/** @type {any} */ i) => i && PORTS[base(i)]);
@@ -125,5 +105,5 @@
     return el("div", { class: "fl-results" }, ...row, say);
   });
 
-  F.webSuspects = { run, regulatory, hazard, STEPS, bytesOf };
+  F.webSuspects = { run, regulatory, STEPS, bytesOf };
 })();

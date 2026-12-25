@@ -88,8 +88,8 @@ pub fn flex_takes(name: &str) -> bool {
     FLEX_FILES.iter().any(|f| file.eq_ignore_ascii_case(f))
 }
 
-/// Lets this process hold open every file of a run: a flex sample has hundreds, and macOS starts a process with 256. Where the system refuses, the opening of the
-/// file says so.
+/// Lets this process hold open every file of a run: a flex sample has hundreds, the alignment of a Flow run holds one per sample, and macOS starts a process with
+/// 256. Where the system refuses, the opening of the file says so.
 pub fn allow_open_files() {
     #[cfg(unix)]
     {

@@ -26,6 +26,17 @@ impl<R: ReadAt> Source<'_, R> {
         Ok(v)
     }
 
+    /// `read` in pieces of 1 MB: how a page reads a file.
+    pub(super) fn read_long(&mut self, a: u64, b: u64) -> Result<Vec<u8>> {
+        let mut all = Vec::new();
+        for at in (a..b).step_by(1 << 20) {
+            let piece = self.read(at, b.min(at + (1 << 20)))?;
+            all.extend_from_slice(&piece);
+            self.give(piece);
+        }
+        Ok(all)
+    }
+
     /// Only a short count needs this pass over the tail. Use the same XML-aware
     /// search as the walk, including when a comment or the end tag spans blocks.
     pub(super) fn mzml_closed(&mut self, from: u64) -> Result<bool> {

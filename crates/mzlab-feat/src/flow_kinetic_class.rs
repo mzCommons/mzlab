@@ -1,6 +1,6 @@
 //! The text of `table.kinetic_class@1` (`kinetic-class/1`): one class per feature and condition (bell, rising, decreasing, background) and the numbers behind
 //! it (Max/T0, Max/blank, treated/dark, tmax, t1/2 with its interval). It reads the shapes of `kinetic::FormBank` (AICc) and the first-order fit of
-//! `mzlab_core::kinetics::fit_decay`, and sorts: no row is removed. Bytes in, text out, so `flow run` and the browser module `flowcompare` write the same bytes.
+//! `mzlab_core::kinetics::fit_decay`, and sorts: no row is removed. Bytes in, text out, so `flow run` and the browser module `flowtab` write the same bytes.
 
 use crate::flow_compare::{load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{

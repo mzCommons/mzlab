@@ -1,5 +1,5 @@
-"""A file with "#" in its name (synthetic: a Full Scan mzML and a .wiff pair of tools/wiff_cromatogrammi.py, loaded with two files without one): "#" separates a
-file from its items in the list, so it enters with "_" (hashFree, conversione.js), the notice names the old and the new name once per file, and every file
+"""A file with "#" or another sign the list cannot hold in its name (synthetic: a Full Scan mzML and a .wiff pair of tools/wiff_cromatogrammi.py, loaded with two files without one): "#" separates a
+file from its items in the list, the engine takes no `: ? * < > | "`, so it enters with "_" (signFree, conversione.js), the notice names the old and the new name once per file, and every file
 opens, also after a reload (it used to stay listed but never open once another file was there). Needs the site and the .wasm (python3 tools/prepara_sito.py).
 Run from the repo root: python3 tests_e2e/e2e_nome_cancelletto.py"""
 # covers: mzlab/web/conversione.js
@@ -18,10 +18,11 @@ D = Path(tempfile.mkdtemp(prefix="cancelletto_"))
 W = D / "w"
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_cromatogrammi.py"), str(W)], check=True, capture_output=True)
 synth.write_full(D / "P#1.mzML", 0, seed=1); synth.write_full(D / "Q.mzML", 10, seed=2)
+ODD = 'R 1:2?"<*>|.mzML'; synth.write_full(D / "R.mzML", 20, seed=3); (D / "R.mzML").rename(D / ODD); synth.write_full(D / " S.mzML", 30, seed=4)
 for x in ("", ".scan"):
     shutil.copy(W / f"fsmrm.wiff{x}", D / f"A#1.wiff{x}"); shutil.copy(W / f"duemrm.wiff{x}", D / f"B.wiff{x}")
-FILES = [str(D / n) for n in ("P#1.mzML", "Q.mzML", "A#1.wiff", "A#1.wiff.scan", "B.wiff", "B.wiff.scan")]
-WANT = ["A_1.mzML", "B.mzML", "P_1.mzML", "Q.mzML"]
+FILES = [str(D / n) for n in ("P#1.mzML", "Q.mzML", "A#1.wiff", "A#1.wiff.scan", "B.wiff", "B.wiff.scan", ODD, " S.mzML")]
+WANT = ["A_1.mzML", "B.mzML", "P_1.mzML", "Q.mzML", "R 1_2______.mzML", "S.mzML"]
 INIT = "try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 DONE = f"ST.files.length === {len(WANT)} && ST.files.every(f => f.kind) && UPBUSY === 0 && OPENNOW.busy() === 0"
 LISTED = "ST.files.map(f => f.name).sort()"
@@ -41,13 +42,17 @@ try:
         step("the files with # enter with _", listed)
         def notice():
             t = A.evaluate("document.getElementById('unopen').textContent")
-            for old, new in (("P#1.mzML", "P_1.mzML"), ("A#1.wiff", "A_1.wiff")):
+            for old, new in (("P#1.mzML", "P_1.mzML"), ("A#1.wiff", "A_1.wiff"), (ODD, "R 1_2______.mzML")):
                 assert t.count(old) == 1 and new in t, t
-            assert "A#1.wiff.scan" not in t, t
+            assert "A#1.wiff.scan" not in t and "S.mzML" not in t, t      # spaces at the ends go without a word
         step("the notice names the old and the new name, once per .wiff pair", notice)
         def every_open():
             wait_for_js(A, f"{json.dumps(WANT)}.every(n => E.files.some(f => !f.gone && String(f.file).split('#')[0] === n))", timeout=60000)
         step("every file opens", every_open)
+        def again():
+            A.set_input_files("#pick", [str(D / ODD), str(D / " S.mzML")]); wait_for_js(A, "!!document.getElementById('cartinfo').textContent", timeout=60000); wait_for_js(A, DONE, timeout=60000)
+            listed()
+        step("the same files given again add no row", again)
         A.close(); B = opened(c.new_page())
         def after_reload():
             wait_for_js(B, DONE, timeout=120000)

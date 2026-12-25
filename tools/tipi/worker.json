@@ -40,6 +40,7 @@
     "../../mzlab/web/rust-querychk.js",
     "../../mzlab/web/rust-scalda.js",
     "../../mzlab/web/sw.js",
+    "../../mzlab/web/sw-packs.js",
     "../../TP_Mine/files/feat-run.js",
     "../../TP_Mine/files/feat-worker.js",
     "../../TP_Mine/files/feat-write.js",

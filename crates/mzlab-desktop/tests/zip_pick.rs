@@ -29,3 +29,38 @@ fn a_zip_with_only_text_is_refused_by_name() {
     let e = State::new().pick_zip(&p).unwrap_err();
     assert_eq!(e.key, "err.zip.noKnown");
 }
+
+#[test]
+fn the_archives_of_a_folder_open_like_the_files_they_hold() {
+    let t = tempfile::tempdir().unwrap();
+    let dir = t.path().join("download");
+    std::fs::create_dir_all(dir.join("S2.d")).unwrap();
+    let good = zip_stored(&[("a.mzML", b"<mzML></mzML>"), ("S1.d/x.bin", b"scan")]).unwrap();
+    for (name, bytes) in [
+        ("data.zip", good.as_slice()),
+        ("b.mzML", b"<mzML/>"),
+        ("bad.zip", b"no archive"),
+        // a file of a run, and what macOS leaves beside a file
+        ("S2.d/method.zip", &good),
+        ("._data.zip", b"fork"),
+    ] {
+        std::fs::write(dir.join(name), bytes).unwrap();
+    }
+    let got = State::new().pick_tree(&dir).unwrap();
+    let names: Vec<String> = got
+        .into_iter()
+        .map(|r| match r {
+            Ok((_, n, _)) => n,
+            Err((p, e)) => format!("{} {}", p.file_name().unwrap().to_string_lossy(), e.key),
+        })
+        .collect();
+    let want = [
+        "download/._data.zip",
+        "download/S2.d/method.zip",
+        "download/b.mzML",
+        "bad.zip err.zip.bad",
+        "a.mzML",
+        "S1.d/x.bin",
+    ];
+    assert_eq!(names, want);
+}

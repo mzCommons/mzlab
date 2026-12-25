@@ -1,6 +1,6 @@
 //! The sources of hypotheses: (a) the rules, (a') cleavage formulas, (b) the suspect index, (c) families already found, (d) imported lists.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mzlab_core::elements::{self, ion_mz, mass_of};
 use mzlab_core::error::{Error, Result};
@@ -11,6 +11,8 @@ use super::{
     SRC_IMPORTED, SRC_RULE, SRC_SUSPECT,
 };
 use crate::suspects::{Suspects, SRC_TRANSPUBCHEM};
+
+mod network;
 
 /// A family base found in a file: its ion m/z, RT (min) and charge sign (+1 for [M+H]+, -1 for [M-H]-).
 #[derive(Debug, Clone, Copy)]
@@ -144,6 +146,8 @@ pub struct GenLog {
     pub rules: Vec<String>,
     pub skipped: u32,
     pub cap: u32,
+    /// The rules were walked as a network (`HypoParams::rule_network`, with the structure known).
+    pub network: bool,
     pub counts: Vec<GenCount>,
     /// Formulas formed that no molecule can have: not searched.
     pub impossible: u32,
@@ -188,43 +192,21 @@ pub fn from_rules_log(
         .iter()
         .filter(|r| rules.applies(r, parent, groups))
         .collect();
-    let mut best: BTreeMap<Counts, Path> = BTreeMap::new();
-    let mut seen: BTreeSet<Counts> = BTreeSet::new();
-    let mut counts = Vec::new();
-    for k in 1..=(p.max_steps as usize).min(4) {
-        let mut fresh: BTreeMap<Counts, Path> = BTreeMap::new();
-        combos(ok.len(), k, 0, &mut Vec::new(), &mut |c| {
-            let Some((net, path)) = path_of(&ok, c) else {
-                return;
-            };
-            if net.is_empty() {
-                return;
-            }
-            match fresh.get_mut(&net) {
-                None if !seen.contains(&net) => {
-                    fresh.insert(net, path);
-                }
-                Some(b) if path.label != b.label && !b.alts.contains(&path.label) => {
-                    b.alts.push(path.label)
-                }
-                _ => {}
-            }
-        });
-        let formed = fresh.len() as u32;
-        seen.extend(fresh.keys().cloned());
-        let (fresh, cut) = cap_generation(fresh, p.max_per_generation);
-        best.extend(fresh);
-        counts.push(GenCount {
-            generation: k as u8,
-            formed,
-            cut,
-        });
-    }
+    // the network needs the structure: without groups there is nothing a step could make
+    let mut walk = groups
+        .filter(|_| p.rule_network)
+        .map(|g| network::Walk::new(rules, parent, g));
+    let (best, counts) = network::generations(&ok, walk.as_mut(), p);
+    let used: Vec<&Rule> = match &walk {
+        Some(w) => w.used.iter().map(|&i| &rules.rules[i]).collect(),
+        None => ok,
+    };
     let mut log = GenLog {
         profile: rules.profile.clone(),
-        rules: ok.iter().map(|r| r.id.clone()).collect(),
-        skipped: (rules.rules.len() - ok.len()) as u32,
+        rules: used.iter().map(|r| r.id.clone()).collect(),
+        skipped: (rules.rules.len() - used.len()) as u32,
         cap: p.max_per_generation as u32,
+        network: walk.is_some(),
         counts,
         impossible: 0,
     };

@@ -7,7 +7,9 @@ use mzlab_core::mzml::{self, Item, Mobility, Spectrum};
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 
 mod common_ims;
+mod common_shell;
 use common_ims::*;
+use common_shell::mobility_units;
 
 fn try_open(m: &Members) -> Result<Box<dyn Reader>, Error> {
     let member = |(name, b): &(String, Vec<u8>)| Member {
@@ -271,4 +273,10 @@ fn a_missing_file_is_named() {
             e.params
         );
     }
+}
+
+#[test]
+fn the_file_list_says_the_mobility_as_for_the_mzml() {
+    let mut l = open(&folder(&frames(), 1));
+    assert_eq!(mobility_units(&mut *l), [Some("ms"); 2]);
 }

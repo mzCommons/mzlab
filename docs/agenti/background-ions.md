@@ -1,5 +1,5 @@
 # Known background ions in a feature table (`table.background`, `background/1`)
-Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step `table.background@1` (descriptor `steps/background.rs`); native executor `flow_background.rs`; site `.wasm` `flowstat`, `flow_background` (`flow-web-stat.js`); schema `docs/schemi/background-1.json`. Issue #6139; the column in the table view is #6140 (done, below), spectrum evidence #6141, more negative ions #6142.
+Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step `table.background@1` (descriptor `steps/background.rs`); native executor `flow_background.rs`; site `.wasm` `flowtab`, `flow_background` (`flow-web-stat.js`); schema `docs/schemi/background-1.json`. Issue #6139; the column in the table view is #6140 (done, below), spectrum evidence #6141, more negative ions #6142.
 
 ## What it does
 - Input: a `.mzfeat`, an optional `samples/1` (blank files give the blank fold) and the built-in lists (`mzlab/web/contaminanti.json`: Keller 2008, additives, environment; a list marked `background: false`, like the pesticides, is never searched, even when chosen in `lists`; the choices say so).
@@ -17,7 +17,7 @@ Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step
 `crates/mzlab-feat/tests/background.rs` (levels, unit resolution, refused values, reversed `samples/1` order, a chosen non-background list), `background_guard.rs` (constant area, identities), `flow_background_tests.rs` (plan = engine called by hand, same bytes twice, optional `samples`). Invented rows only, placed on ions of the lists.
 
 ## In the feature table (#6140)
-- `FLOW.bgTag(session)` (`flow/lazy/flow-bg-tag.js`) asks the verdict once when the table view opens: `flow_background` of the `flowstat` `.wasm` in the page, `feat/table` `background` (`feat_background.rs`) in the app. No worker: a search per row.
+- `FLOW.bgTag(session)` (`flow/lazy/flow-bg-tag.js`) asks the verdict once when the table view opens: `flow_background` of the `flowtab` `.wasm` in the page, `feat/table` `background` (`feat_background.rs`) in the app. No worker: a search per row.
 - `PIPEBG` (`TP_Mine/js/37_feature_bg.js`) draws it: column «Background» (possible, likely, spectrum matches; class, list, error and reason in the tooltip, lines of 60 characters) and a tab «Background» in the open row.
 - Chip «Known background ions»: hides likely and spectrum, keeps possible; the count stays under the table. Grey with its reason while the call runs or after an error. The switch is `featF.kbg` of the map options, shared.
 - Test `e2e_tabui_background` (stub verdict, 5,000 rows, four sizes).

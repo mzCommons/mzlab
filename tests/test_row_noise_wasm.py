@@ -1,5 +1,5 @@
-"""Presence judged against the noise of the row window (`row-noise/1`) on the site: `flow_row_noise` of the hr .wasm over the .mzidx of the time-0 file, then `flow_compare` of the
-`flowcompare` .wasm (and `flow_kinetic_class` of `flowkinclass`) with the text as `row_noise`, as the page does through Node, give the bytes of `mzlab-cli table compare --index` and of the native
+"""Presence judged against the noise of the row window (`row-noise/1`) on the site: `flow_row_noise` of the hr .wasm over the .mzidx of the time-0 file, then `flow_compare` (and `flow_kinetic_class`) of the
+`flowtab` .wasm with the text as `row_noise`, as the page does through Node, give the bytes of `mzlab-cli table compare --index` and of the native
 step of `flow run` with the `index` port, on the synthetic unit-resolution files of `tools/lr_synthetic.py` (no blank). Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI a
 missing tool FAILS `test_the_tools_are_there_in_ci`, so the wasm leg never goes quiet."""
 import json
@@ -29,7 +29,7 @@ def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("rownoise")
     import lr_synthetic
     lr_synthetic.make(d, 1)
-    for out, feature in (("hr", HR), ("flowcompare", "flow_compare"), ("flowkinclass", "flow_kinclass")):
+    for out, feature in (("hr", HR), ("flowtab", "flow_tab")):
         run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / out), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", feature)))
     build("-p", "mzlab-cli")
     (d / "samples.json").write_text(cli("sample", "table", *[str(d / n) for n in NAMES]).stdout, encoding="utf-8")
@@ -48,8 +48,7 @@ def index_of(work):
 
 
 def wasm(work, kind, params, samples=None):
-    step = "flowkinclass" if kind == "kinetic_class" else "flowcompare"
-    return run("node", str(ROOT / "tests" / "row_noise_node.js"), str(work / "hr"), str(work / step), kind, json.dumps(params), str(work / "run" / "gap.mzfeat"),
+    return run("node", str(ROOT / "tests" / "row_noise_node.js"), str(work / "hr"), str(work / "flowtab"), kind, json.dumps(params), str(work / "run" / "gap.mzfeat"),
                str(samples) if samples else "-", f"LR_bench-noise-s1.mzML={index_of(work)}").stdout
 
 

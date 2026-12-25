@@ -453,7 +453,11 @@ pub fn info_run(args: Vec<String>) -> Outcome {
             Err(e) if whole_run(&e) => return crate::sample_select::fail(&e),
             Err(e) => {
                 bad = true;
-                notes += &format!("error: {}\n", crate::error_text::human_error(&e));
+                notes += &format!(
+                    "error: {}: {}\n",
+                    f.display(),
+                    crate::error_text::human_error(&e)
+                );
                 entries.push(error_entry(f, &e, "raw info"));
             }
         }

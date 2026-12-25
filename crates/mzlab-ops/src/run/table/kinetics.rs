@@ -1,7 +1,7 @@
 //! The text of `quant.kinetics@1`: the areas of a time series (fixed RT windows, from `quant.targets`) joined to the times of `samples/1`, divided by the
 //! UV area of a reference peak per file when a UV table is wired (the injection check), and a first-order decay `y = A exp(-k t)` fitted per ion and
 //! series with its bootstrap interval (`mzlab_core::kinetics::fit_decay`). Every choice is logged; nothing is left out silently. Bytes in, text out:
-//! `flow run` (`mzlab-cli`) and the browser module `flowkin` both call it, so they write the same bytes.
+//! `flow run` (`mzlab-cli`) and the browser module `flowcal` both call it, so they write the same bytes.
 
 use std::collections::{BTreeMap, BTreeSet};
 

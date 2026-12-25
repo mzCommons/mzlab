@@ -81,6 +81,16 @@ pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
         .unwrap_or(name)
 }
 
+/// The folder of the exports: the Downloads folder the system names, else (Linux without `user-dirs.dirs`) `Downloads` in the home folder, else the home folder.
+/// Without an answer the webview would write in the folder the app was started from.
+pub fn folder(named: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
+    named.or_else(|| {
+        let home = home?;
+        let downloads = home.join("Downloads");
+        Some(if downloads.is_dir() { downloads } else { home })
+    })
+}
+
 /// The path an export goes to in `dir`: free on the disk and not promised to a download that has not written its file yet (two exports in a row).
 pub fn destination(dir: &Path, suggested: &str) -> PathBuf {
     let promised = |p: &Path| {

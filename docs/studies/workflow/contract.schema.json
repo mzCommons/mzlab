@@ -322,7 +322,7 @@
       "attributio",
       "tabui"
      ],
-     "description": "module family of the Flow palette: core (reading, features, table), attributio (identification, regulatory lists, ecotox), tabui (transformation products, positions, drawing); a family groups steps on the palette, it is not a separate app"
+     "description": "module family of the Flow palette: core (reading, features, table), attributio (identification, regulatory lists), tabui (transformation products, positions, drawing); a family groups steps on the palette, it is not a separate app"
     },
     "in": {
      "type": "object",

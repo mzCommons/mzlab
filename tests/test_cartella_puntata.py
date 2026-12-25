@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 
 
 def run(code):
-    prelude = "const c=require(%r);" % str(JS) + """
+    prelude = "global.plainName=require(%r).plainName;const c=require(%r);" % (str(JS.with_name("conversione.js")), str(JS)) + """
 const fileH=n=>({kind:'file',name:n});
 const dirH=(n,kids)=>({kind:'directory',name:n,async*entries(){for(const k of kids)yield [k.name,k]}});
 """

@@ -77,7 +77,7 @@ pub(super) fn background() -> Step {
         outs: vec![Port::new("report", DataType::Report, "Rows that match a known background ion, with level and reason").format("background/1")],
         params: params(),
         runs_in: RunsIn {
-            wasm: Some("flowstat"),
+            wasm: Some("flowtab"),
             wasm_ceiling_bytes: Some(super::FEAT_CEILING),
             native: true,
         },

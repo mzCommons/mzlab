@@ -1,5 +1,4 @@
-//! `annot.level`, `annot.regulatory` and `annot.hazard`: the identification level of each row and the records of the regulatory lists and of the aquatic
-//! hazard attached to it. The level parameters are the fields of `annotate::AnnotationSettings` (the keys of `[annotation]` in `campaign.toml`).
+//! `annot.level` and `annot.regulatory`: the identification level of each row and the records of the regulatory lists attached to it. The level parameters are the fields of `annotate::AnnotationSettings` (the keys of `[annotation]` in `campaign.toml`).
 
 use mzlab_core::step::{Algorithm, Applicability, DataType, Param, Port, Reference, Status, Step};
 
@@ -195,34 +194,4 @@ fn ms2_confirm() -> Algorithm {
             Status::Available,
         )
     }
-}
-
-/// `annot.hazard`: the aquatic hazard record (acute and chronic) of each identity.
-pub(super) fn hazard() -> Step {
-    Step {
-        ins: vec![
-            Port::new("annot", DataType::Annot, "Annotated rows").requires(hr()),
-            Port::new("snapshots", DataType::Library, "Hazard snapshots from the campaign folder, CSV files by name: compound_registry.csv and registry_members.csv (required), ecotox_curated.csv, ecotox_structures.csv, ecotox_values.csv, ecosar_endpoints.csv").many(),
-        ],
-        outs: vec![Port::new("annot", DataType::Annot, "Rows with the aquatic hazard record")],
-        params: vec![Param::text("campaign", "Campaign").doc("Campaign whose registry members name the identities; empty: every campaign")],
-        algorithms: vec![tiers()],
-        default_algorithm: Some("tiers"),
-        per_item: false,
-        errors: vec!["err.flow.hazard.annot", "err.flow.hazard.missing", "err.flow.hazard.snapshot"],
-        ..attributio_step(
-            "annot.hazard",
-            "Aquatic hazard",
-            "One acute and one chronic aquatic hazard category per chemical identity, from versioned snapshots read from the campaign folder with their hash, no network. A hazard class is a property of a structure, not a risk: no concentration, no PNEC. A Level 3 identity carries the caveat of its candidate structure.",
-        )
-    }
-}
-
-fn tiers() -> Algorithm {
-    algorithm(
-        "tiers",
-        "Tiers T1 to T5",
-        "The first tier with a category wins, acute and chronic separately: T1 regulatory (CLP harmonised, curated), T2 measured (ECOTOX), T3 notified (PubChem GHS H-statements), T4 predicted (curated judgement, then ECOSAR 2.2), T5 not assessable. Degradability is unknown for almost every compound, so every chronic category assumes not rapidly degradable and says so (record in crates/mzlab-feat/src/attributio/tox/hazard.rs).",
-        Status::Available,
-    )
 }

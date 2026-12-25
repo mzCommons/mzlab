@@ -87,11 +87,11 @@ async ([source,files,rows,cancel,block]) => {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--flowreports", type=Path, required=True)
+    parser.add_argument("--flowtab", type=Path, required=True)
     parser.add_argument("--chromium")
     parser.add_argument("--chunked", action="store_true", help="also simulate 50 independent coverage calls")
     args = parser.parse_args()
-    assets = {f"https://reports.invalid/{k}": args.flowreports.resolve() / k
+    assets = {f"https://reports.invalid/{k}": args.flowtab.resolve() / k
               for k in ("mzlab_feat_wasm.js", "mzlab_feat_wasm_bg.wasm")}
 
     def serve(route):

@@ -90,6 +90,9 @@ const ID_FORMATS: [(&str, &str); 9] = [
 
 /// The format an id is written in.
 fn id_format(id: &str) -> &'static str {
+    if id.contains(" frameType=") {
+        return "1002532, UIMF";
+    }
     let of = ID_FORMATS.iter().find(|f| id.starts_with(f.0));
     of.map_or("", |f| f.1)
 }

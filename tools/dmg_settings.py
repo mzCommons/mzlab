@@ -10,7 +10,7 @@ app = defines["app"]                                  # noqa: F821 (dmgbuild put
 background = defines["background"]                    # noqa: F821  a .tiff with the 1x and 2x art (tiffutil -cathidpicheck)
 name = os.path.basename(app)
 
-format = "UDZO"
+format = "ULMO"                                       # lzma, read since macOS 10.15 (the app asks for 11); zlib (UDZO) is about a tenth heavier
 files = [app]
 symlinks = {"Applications": "/Applications"}
 background = background

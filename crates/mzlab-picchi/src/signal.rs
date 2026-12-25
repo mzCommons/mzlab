@@ -357,13 +357,17 @@ pub fn fwhm_walk(x: &[f64], y: &[f64], apex: usize) -> f64 {
     x[hi] - x[lo]
 }
 
-/// Asymmetric least squares baseline: `iters` weighted smoothing solves of a pentadiagonal system. More than `max_n` points are averaged down first.
+/// Asymmetric least squares baseline: `iters` weighted smoothing solves of a pentadiagonal system. More than `max_n` points are averaged down first;
+/// past 20000 it is SNIP over 20 points, as in the Python reference: fit for a trace whose peaks have fewer points than that, not for areas.
 pub fn asls_baseline(y: &[f64], lam: f64, p: f64, iters: usize, max_n: usize) -> Vec<f64> {
+    if y.len() > 20000 {
+        return snip_baseline(y, 20);
+    }
     asls_baseline_tall(y, lam, p, iters, max_n, f64::INFINITY)
 }
 
 /// `asls_baseline` where a point more than `tall` above the fit pulls it no harder than one at `tall`: with the constant weight `p` the pull
-/// grows with the height, so one very tall peak bends the baseline of the whole trace. `tall` infinite: `asls_baseline`, same bits.
+/// grows with the height, so one very tall peak bends the baseline of the whole trace. `tall` infinite: the plain fit, whatever the length.
 pub fn asls_baseline_tall(
     y: &[f64],
     lam: f64,
@@ -376,9 +380,6 @@ pub fn asls_baseline_tall(
     if n < 5 {
         let m = y.iter().copied().fold(f64::INFINITY, f64::min);
         return vec![if n == 0 { 0.0 } else { m }; n];
-    }
-    if n > 20000 {
-        return snip_baseline(y, 20);
     }
     let k = n.div_ceil(max_n).max(1);
     if k > 1 {
@@ -451,11 +452,34 @@ pub fn ricker(width: f64, n: usize) -> Vec<f64> {
         .collect()
 }
 
+/// One scale far wider than the step of the points, on the means of groups that leave 16 of them to the width: the wavelet has 10 widths of points,
+/// so at full density the time grows with the square of the points of a peak.
+fn cwt_wide(y: &[f64], w: f64) -> Vec<f64> {
+    let g = (w / 16.0) as usize;
+    let means: Vec<f64> = y
+        .chunks(g)
+        .map(|c| c.iter().sum::<f64>() / c.len() as f64)
+        .collect();
+    let c = cwt_ricker(&means, &[w / g as f64]).remove(0);
+    let (last, up) = (c.len() - 1, (g as f64).sqrt());
+    (0..y.len())
+        .map(|i| {
+            let x = ((i as f64 + 0.5) / g as f64 - 0.5).clamp(0.0, last as f64);
+            let j = (x as usize).min(last.saturating_sub(1));
+            let next = c[(j + 1).min(last)];
+            (c[j] + (next - c[j]) * (x - j as f64)) * up
+        })
+        .collect()
+}
+
 pub fn cwt_ricker(y: &[f64], widths: &[f64]) -> Vec<Vec<f64>> {
     let n = y.len();
     widths
         .iter()
         .map(|&w| {
+            if w > 64.0 {
+                return cwt_wide(y, w);
+            }
             let k = ((10.0 * w).min(n as f64 - 1.0) as usize) | 1;
             let wv = ricker(w, k);
             let h = (k / 2) as i64;

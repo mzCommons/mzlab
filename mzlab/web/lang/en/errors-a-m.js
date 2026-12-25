@@ -435,6 +435,7 @@ I18N.add("en", {
   "note.features.column": "Column {column} is sample {id} ({sample}) of {file}: a sample of a file with several is named by its own name, with the extension of the file.",
   "note.features.columnTie": "Column {column} is sample {id} ({sample}) of {file}: two samples have the same name, so the column also carries the file and the sample id.",
   "note.features.columnNumbered": "Column {column} is sample {id} ({sample}) of {file}: another column has the same name (the same sample twice, or two files of one name), so this one is numbered [2], [3], ... in the order given.",
+  "note.features.columnTwin": "Column {column} is the file {file}: another file of the series has the same name, so this one also carries the name of its folder.",
   "note.features.firstSample": "{file} holds {count} samples and only the first one is read: choose with mzlab-cli features {file} --sample LIST (the ids come from mzlab-cli sample list {file}).",
   "note.quant.firstSample": "{file} holds {count} samples and only the first one is integrated: choose with mzlab-cli quant targets ... --sample LIST (the ids come from mzlab-cli sample list {file}).",
   "note.features.binsJoined": "The {scans} MS1 scans keep one point per bin of the detector, so the points of each peak were joined before detection: one ion is one feature, not one per bin. Nothing to fix; --centroid off keeps the points as they are.",

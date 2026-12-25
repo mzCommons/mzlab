@@ -65,6 +65,8 @@ pub(super) struct Part {
     other_version: bool,
     /// The highest scan block version no real file verified that was read with the nearest layout (0: none): told in `method/1.warnings`.
     pub(super) guessed: usize,
+    /// What `losses` told: fixed once the blocks were read, asked again after every scan a worker decodes (`mzidx_par`).
+    pub(super) lost: Option<crate::readers::Losses>,
     /// `scans` and `indice` are built (`open_solo` builds only the injection it is asked for; the others on their first use).
     ready: bool,
 }
@@ -86,6 +88,7 @@ impl Part {
             guessed: 0,
             #[cfg(feature = "sciex")]
             other_version: false,
+            lost: None,
             ready: false,
         }
     }
@@ -196,7 +199,7 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
     Ok((p, r))
 }
 
-#[rustfmt::skip] impl Reader for WiffReader { #[cfg(feature = "sciex")] fn variant(&mut self, c: usize) -> bool { variant_of(&self.parts, c) } fn extra_mzml(&self, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { extra_of(self, s) } fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { self.losses_of(c) } fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { self.watch(c, k, s); extra_of(self, s) } #[cfg(feature = "mappa-dad")] fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { Ok(self.dad_part(c)?.w.dad.as_ref().and_then(|d| super::dad_uv::dad_propose_json(d, rt0, rt1))) }
+#[rustfmt::skip] impl Reader for WiffReader { #[cfg(feature = "sciex")] fn variant(&mut self, c: usize) -> bool { variant_of(&self.parts, c) } fn extra_mzml(&self, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { extra_of(self, s) } fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> { self.losses_kept(c) } fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> crate::mzmlwrite::SpectrumExtra { self.watch(c, k, s); extra_of(self, s) } #[cfg(feature = "mappa-dad")] fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> { Ok(self.dad_part(c)?.w.dad.as_ref().and_then(|d| super::dad_uv::dad_propose_json(d, rt0, rt1))) }
     fn format(&self) -> Format { Format::SciexWiff }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use crate::conv::{IDENTITY, NOT_DECODED};
@@ -218,6 +221,12 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
         self.note_fill(c, k, fill);
         Ok(s)
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_cache_bytes(&self) -> usize { self.held_bytes() }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.watch(c, k, s); Ok(()) }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn worker_scan(&mut self, c: usize, k: usize, limit: usize) -> Option<Spectrum> { self.points_within(c, k, limit).then(|| Reader::scan(self, c, k).ok())? }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.ready(c)?;
         let (p, r) = row(&self.parts, c, k)?;

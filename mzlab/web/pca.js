@@ -152,7 +152,7 @@ const PCA = (() => {
   }
   let curBox = null;
   // another table: the old result no longer belongs to it
-  document.addEventListener("tabella", () => { res = null; sel = null; const r = curBox && curBox.querySelector("#pca-res"); if (r) r.innerHTML = ""; });
+  document.addEventListener("tabella", () => { res = null; sel = null; if (curBox && curBox.isConnected) paint(curBox); });
   function select(i, box) {
     sel = i;
     const ft = res.feats[i];

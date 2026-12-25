@@ -92,16 +92,15 @@ pub(crate) fn open_all(
         let method = m.method(&name, doc_max)?;
         return Ok((items, method, String::new()));
     }
-    let mut l = mzlab_lettori::open(
+    let l = mzlab_lettori::open(
         crate::flow_set::file_set(file)?,
         &mzlab_core::readers::Limits::desktop(),
     )?;
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
     let k = crate::dad_cmd::sample_at(&ids, id)?;
     let sample_name = l.samples().get(k).map_or(String::new(), |s| s.name.clone());
-    let shell = mzlab_core::readers_mzml::guscio(l.as_mut(), k)?;
-    let size = shell.len() as u64;
-    let mut m = Mzml::new(shell, size);
+    // with the reader behind the shell, as on the site: the shell alone does not say the mobility of the points
+    let mut m = crate::extract::shell_of(l, k)?;
     let items = mzlab_core::lr::open_items(&mut r.idx, &mut m, &name, &sample)?;
     let method = m.method(&name, doc_max)?;
     Ok((items, method, sample_name))

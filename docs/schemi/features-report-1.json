@@ -17,7 +17,7 @@
         "additionalProperties": false,
         "properties": {
           "member": { "type": "string", "description": "the path as given, or FILE@ID for a sample selected with --sample" },
-          "column": { "type": "string", "description": "the label of the column of the table, the sample name (with the extension of its file; NAME (FILE #ID) when two names collide); present only for a sample selected with --sample" },
+          "column": { "type": "string", "description": "the label of the column of the table, the sample name (with the extension of its file; NAME (FILE #ID) when two names collide); or NAME (FOLDER).EXT for a file whose name an earlier file has; present only in these two cases" },
           "unit": { "type": "boolean", "description": "unit resolution (the 1 Da axis)" },
           "profile_fraction": { "type": "number", "minimum": 0, "maximum": 1, "description": "share of the MS1 scans in profile mode" },
           "centroided": { "type": "boolean", "description": "the profile scans were centroided before detection" },

@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): quant.calibrate, quant.curve and quant.kinetics in this browser (kinetics is `flow_kinetics` of the `flowkin` .wasm, `kinetics::kinetics_text`). Applying the imported calibration curves to the areas is `flow_quant` of the `flowcal` .wasm (`mzlab_ops::run::table::quant::quant_text`,
+// Flow (administrator mode): quant.calibrate, quant.curve and quant.kinetics in this browser (kinetics is `flow_kinetics` of the `flowcal` .wasm, `kinetics::kinetics_text`). Applying the imported calibration curves to the areas is `flow_quant` of the `flowcal` .wasm (`mzlab_ops::run::table::quant::quant_text`,
 // the function `flow run` calls), so the concentrations CSV is the same bytes. The table is the alignment (or gap filling) of the same plan kept in OPFS, or the table a `table.filter` view of it
 // stands for (`F.liveJobs.tableOf`); `curves` and `samples` are files of the plan (their text in S.samplesJson). quant.curve is `flow_curve` of the same module (`curve::curve_text`): its responses are a file of the plan or the
 // text an earlier step of the plan kept (chrom.transitions), its standards too; both outputs (`<id>.json`, `<id>.csv`) are kept, the CSV also under `<id>.concentrations` for a later step wired to that port. The warnings go to the card of the step. The text is kept under the key of the job. English only.
@@ -79,7 +79,7 @@
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
       let made;
-      try { made = JSON.parse(await p.ident("flowkin", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) })); } catch (e) { throw asError(e); }
+      try { made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) })); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: made.kinetics }, warnings = made.warnings || [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
       x.files.set(inst.id, { id: inst.id, ...r, warnings });

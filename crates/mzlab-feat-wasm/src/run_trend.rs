@@ -1,5 +1,4 @@
-//! `table.trend` in the browser (`.wasm` `flowtrend`): the `trend/1` text of `mzlab_feat::flow_trend`, the function `flow run` calls.
-//! A module of its own: inside `flowcompare` the series, the rank correlation and the fit took it past its cap (+15.6 %); loaded only when the step runs.
+//! `table.trend` in the browser (`.wasm` `flowtab`): the `trend/1` text of `mzlab_feat::flow_trend`, the function `flow run` calls.
 
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;

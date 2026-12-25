@@ -163,6 +163,9 @@ fn an_energy_has_no_sign_and_a_neutral_loss_no_isolation_window() {
     assert_eq!(value(&v[1], "MS:1000744"), Some("305.5"));
     assert!(!v[1].contains("<isolationWindow>"));
     assert!(v[1].contains("value=\"Neutral loss\""));
+    // its own type, or the scan reads as the fragments of an ion as heavy as the loss
+    assert!(v[1].contains("MS:1000326") && !v[1].contains("MS:1000580"));
+    assert!(v[0].contains("MS:1000580") && !v[0].contains("MS:1000326"));
 }
 
 /// `AcqMethod.xml` with the parameters `(name, value)` of one segment.

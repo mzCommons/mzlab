@@ -149,10 +149,13 @@ def check_offline(pg, area, data):
     area.locator("button[data-row]").first.click()
     expect(area.get_by_role("alert")).to_have_count(2)
     pg.context.unroute("**/lazy/flow-evidence.js*")
+    # Safari keeps the failure of a preload for its address until the page is reloaded: the retry needs another address
+    pg.context.route("**/lazy/flow-evidence.js", lambda r: r.abort())
     for left in (1, 0):
         area.get_by_role("button", name="Try again").first.click()
         expect(area.get_by_role("alert")).to_have_count(left)
     expect(area.locator("summary", has_text="Sample and blank areas")).to_be_visible()
+    pg.context.unroute("**/lazy/flow-evidence.js")
 
 
 def check_transition(pg, area):

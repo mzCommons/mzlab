@@ -1,4 +1,4 @@
-"""table.stats@1 on a table with one row no file detects (5 files against 10, default options): `flow_stats` of the flowstat .wasm (through Node, as the page calls it) gives the bytes of
+"""table.stats@1 on a table with one row no file detects (5 files against 10, default options): `flow_stats` of the flowtab .wasm (through Node, as the page calls it) gives the bytes of
 `mzlab-cli flow run` and the golden of the engine test (crates/mzlab-feat/tests/data/stats_zero): t 0 and p 1 for the absent row, no F, the same text on both sides, and the same error key.
 Skipped without cargo, wasm-bindgen or node on a local machine; in CI it fails instead."""
 import json
@@ -16,8 +16,8 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
-    d = tmp_path_factory.mktemp("flowstat")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_stat")))
+    d = tmp_path_factory.mktemp("flowtab")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     return d
 
 

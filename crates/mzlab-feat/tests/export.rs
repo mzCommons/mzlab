@@ -55,6 +55,31 @@ fn samples() -> Vec<Sample> {
 }
 
 #[test]
+fn two_files_that_differ_by_the_extension_keep_it_in_the_header() {
+    let t = table();
+    let f = ["S1.mzML", "S1.raw", "t20.mzML"].map(|n| (n.to_string(), "00".repeat(32)));
+    let s = propose(&f);
+    let c = Ctx {
+        table: &t,
+        samples: &s,
+        view: None,
+        table_sha256: "ab",
+        polarity: 1,
+    };
+    let csv = csv_full(&c, false);
+    let areas: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
+    let areas: Vec<&str> = areas.into_iter().filter(|h| h.ends_with(":area")).collect();
+    assert_eq!(
+        areas,
+        [
+            "datafile:S1.mzML:area",
+            "datafile:S1.raw:area",
+            "datafile:t20:area"
+        ]
+    );
+}
+
+#[test]
 fn csv_full_writes_the_exact_state_of_every_cell() {
     let (t, s) = (table(), samples());
     let c = Ctx {

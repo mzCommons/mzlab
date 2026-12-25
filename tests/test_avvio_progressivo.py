@@ -355,7 +355,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     }};
     const $ = s => document.querySelector(s);
     const ST = {{ files: [] }};
-    const CartCarica = {{ note: () => {{}} }};
+    const CartCarica = {{ note: () => {{}} }}, plainName = n => n;
     let UPBUSY = 0;
     const CONVROWS = {{ clearDone: () => {{}}, paint: () => {{}}, onCancel: null, find: () => null, add: () => {{}}, set: () => {{}}, drop: () => {{}}, finish: () => {{}}, ready: () => "", skip: new Set() }};
     const FILETAB = {{ flush: () => {{}} }};

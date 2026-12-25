@@ -1,6 +1,8 @@
 //! `_FUNCTNS.INF`: one 416-byte record per acquisition function (scan time, dwell times, the acquisition range or the 32 slots of channels).
 
+use super::chroms::decimal;
 use super::folder::{f32_at, u16_at};
+use super::inf::{FunctionExt, Mode};
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
 
@@ -16,6 +18,8 @@ pub(super) struct Function {
     /// Seconds per scan cycle (`+0x002`).
     pub(super) cycle_s: f32,
     pub(super) tof_depth: u16,
+    /// The ion a triple quadrupole isolates in a product ion scan (`+0x018`); another value in the functions of other types.
+    set_mass: f32,
     /// Slots of channels: Q1 (`+0xA0`), Q3 (`+0x120`) and dwell time in seconds (`+0x20`); only the slots with Q1 > 0 are channels.
     pub(super) q1: Vec<f32>,
     pub(super) q3: Vec<f32>,
@@ -38,6 +42,11 @@ impl Function {
         !self.mirato() && !self.optical()
     }
 
+    /// A full or product ion scan of a time of flight (types 16 and 18).
+    pub(super) fn flight(&self) -> bool {
+        matches!(self.kind & 0x1F, 16 | 18)
+    }
+
     /// Bit 7 of the subtype marks the function of the lock mass (the reference).
     pub(super) fn riferimento(&self) -> bool {
         self.scanning() && self.below & 0x80 != 0
@@ -50,6 +59,24 @@ impl Function {
         match mode {
             1..=13 if !self.optical() => Some(if mode.is_multiple_of(2) { 1 } else { -1 }),
             _ => None,
+        }
+    }
+
+    /// What the type says of a scan of a quadrupole when `_extern.inf` has no title for the function (a triple or single quadrupole writes none):
+    /// 0 is a full scan, 6 a product ion scan, whose precursor stands only in this record. The titles of a TOF run say more than its type.
+    pub(super) fn complete(&self, x: &mut FunctionExt) {
+        if !x.label.is_empty() || self.riferimento() {
+            return;
+        }
+        match self.kind & 0x1F {
+            0 => x.mode = Mode::Ms,
+            6 => {
+                x.mode = Mode::Figlie;
+                let mass = Some(decimal(self.set_mass)).filter(|m| m.is_finite() && *m > 0.0);
+                x.set_mass = x.set_mass.or(mass);
+                x.ce = x.ce_msms.or(x.ce);
+            }
+            _ => {}
         }
     }
 
@@ -87,6 +114,7 @@ pub(super) fn read(b: &[u8], limits: &Limits) -> Result<Option<Vec<Function>>> {
                     below: r[1],
                     cycle_s: f32_at(r, 2),
                     tof_depth: u16_at(r, 0x10),
+                    set_mass: f32_at(r, 0x18),
                     q1: slot(0xA0),
                     q3: slot(0x120),
                     dwell_s: slot(0x20),

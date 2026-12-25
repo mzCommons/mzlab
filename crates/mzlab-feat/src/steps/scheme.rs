@@ -1,6 +1,6 @@
-//! The descriptor of `tp.scheme@1` (`flow_scheme`): the transformation scheme of a run as a table of arcs and a figure. It runs natively and in the `.wasm` `flowscheme`.
+//! The descriptor of `tp.scheme@1` (`flow_scheme`): the transformation scheme of a run as a table of arcs and a figure. It runs natively and in the `.wasm` `flowtab`.
 
-use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
+use mzlab_core::step::{DataType, Facets, Param, Port, Step};
 
 /// `tp.scheme`: columns by reactions from the parent, one box per product, arrows with the reaction, dashed where only the network has the arc.
 pub(super) fn scheme() -> Step {
@@ -21,10 +21,7 @@ pub(super) fn scheme() -> Step {
         params: vec![
             Param::choice("arcs", "Arcs drawn", &["main", "all"]).default_str("main").doc("main: the best supported arrow into each product; all: the others too, thin and with no words"),
         ],
-        runs_in: RunsIn {
-            wasm: Some("flowscheme"),
-            ..super::stats::flowpillars()
-        },
+        runs_in: super::stats::flowtab(),
         errors: vec!["error.tpNoBlock", "error.rete.noInterp", "err.compare.input", "err.compare.param"],
         ..Step::core(
             "tp.scheme",

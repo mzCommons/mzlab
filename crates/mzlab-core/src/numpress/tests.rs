@@ -97,6 +97,16 @@ fn hostile_streams_are_errors() {
 }
 
 #[test]
+fn a_zero_fixed_point_alone_is_an_array_without_values() {
+    for np in [Np::Linear, Np::Slof] {
+        assert!(decode(np, &[0; 8], 0).unwrap().is_empty());
+        // values are declared, or follow: damaged
+        assert!(decode(np, &[0; 8], 3).is_err());
+        assert!(decode(np, &[0; 10], 0).is_err());
+    }
+}
+
+#[test]
 fn a_tiny_fixed_point_is_an_error_not_infinity() {
     // the fixed point of a damaged array: finite and not zero (subnormal), but it divides (linear) or scales the exponent (slof) into infinity
     let tiny = 1e-320f64.to_be_bytes();

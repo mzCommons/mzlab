@@ -108,7 +108,38 @@ pub(crate) fn is_unpacked(p: &Path, temp: &Path) -> bool {
         .is_some_and(|c| c.as_os_str().to_string_lossy().starts_with(ZIP_DIR))
 }
 
+/// A file of a folder (`(number, name, size)`), or a `.zip` in it that could not be opened.
+pub type Listed = std::result::Result<(u32, String, u64), (PathBuf, Error)>;
+
+/// Is the `.zip` of this name (its path from the picked folder, with `/`) one to open? Not inside a dataset folder (`x.d`, `x.raw`), whose files stay
+/// together, nor a hidden one (`._x.zip`, `__MACOSX/`).
+fn opens(name: &str) -> bool {
+    let (folders, base) = name.rsplit_once('/').unwrap_or(("", name));
+    let shut = |f: &str| {
+        let f = f.to_lowercase();
+        f.ends_with(".d") || f.ends_with(".raw") || f.starts_with('.') || f == "__macosx"
+    };
+    base.to_lowercase().ends_with(".zip") && !base.starts_with('.') && !folders.split('/').any(shut)
+}
+
 impl State {
+    /// `pick_folder` with every `.zip` of the folder replaced by the files it holds, as when it is picked alone.
+    pub fn pick_tree(&self, dir: &Path) -> Result<Vec<Listed>> {
+        let mut all = Vec::new();
+        for (id, name, size) in self.pick_folder(dir)? {
+            if !opens(&name) {
+                all.push(Ok((id, name, size)));
+                continue;
+            }
+            let zip = dir.parent().unwrap_or(dir).join(&name);
+            match self.pick_zip(&zip) {
+                Ok(v) => all.extend(v.into_iter().map(Ok)),
+                Err(e) => all.push(Err((zip, e))),
+            }
+        }
+        Ok(all)
+    }
+
     /// Inflates the `.zip` at `zip` and registers its files: `(number, name, size)`, each named as `zipread::display_name` says (a file of a `.d` folder
     /// from the folder on, any other by its own name). Errors are the `err.zip.*` keys.
     pub fn pick_zip(&self, zip: &Path) -> Result<Vec<(u32, String, u64)>> {

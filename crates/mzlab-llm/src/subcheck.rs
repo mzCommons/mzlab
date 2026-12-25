@@ -43,7 +43,7 @@ fn format(schema: &str) -> Option<String> {
 }
 
 /// Every closed answer schema a request may force (`output_config.format.schema`), by name: the router's and the readers'. The proxy allow-list
-/// (`proxy/build-allowlist.mjs`) hashes them, so no other schema passes the proxy.
+/// (`mzlab/proxy/build-allowlist.mjs`) hashes them, so no other schema passes the proxy.
 pub fn closed_schemas() -> Vec<(&'static str, String)> {
     let mut v = vec![("router/1", crate::router::SCHEMA.to_string())];
     for name in ["reading/1", "param-choices/1", "structure-answer/1"] {

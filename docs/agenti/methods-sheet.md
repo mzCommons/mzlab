@@ -10,7 +10,7 @@ at its byte cap, and a run already writes the record the workbook is made from. 
 ## Site, app and CLI
 - `--tables` (instead of `--sheet`) gives the same sheets as JSON, `methods-sheets/1` (`docs/schemi/`): `sheets` with `name` and
   `rows`, the first row being the header. A number stays a number, an empty cell is `null`.
-- Site: `flow_methods_sheet` and `flow_methods_tables` of the `.wasm` `flowmethods` (`run_methods.rs`, feature `flow_methods`), called by
+- Site: `flow_methods_sheet` and `flow_methods_tables` of the `.wasm` `flowtab` (`run_methods.rs`, feature `flow_methods`), called by
   `worker-flow-package.js`. A module of its own: inside `flowtab` it goes over the cap (+7.4 %), inside `flowpkg` it is +31 %.
 - App: route `flow/methods?op=sheet|tables` (`crates/mzlab-desktop/src/flow_methods.rs`), body = the packed `report.json` and `samples.json`.
 - Page: `flow-button-methods.js`, in Export of a finished run, one block for each group. The table is the first sheet: a line for each

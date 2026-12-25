@@ -174,7 +174,14 @@ pub(crate) fn with_row(p: SpectrumPoints, sc: &Scan) -> Option<SpectrumPoints> {
 /// The unit of the mobility of the points of a reader, from its first scan that has points (among the first ones), `None` when they have none.
 #[cfg(feature = "mobility")]
 pub(crate) fn point_mobility(l: &mut dyn Reader, c: usize) -> Result<Option<&'static str>> {
-    for k in 0..l.index(c)?.len().min(8) {
+    // a run may start with empty scans: the first ones with ions, or the very first ones when no total is known
+    let index = l.index(c)?;
+    let known = index.iter().any(|e| e.tic > 0.0);
+    let first: Vec<usize> = (0..index.len())
+        .filter(|&k| !known || index[k].tic > 0.0)
+        .take(8)
+        .collect();
+    for k in first {
         let p = frame_points(l, c, k)?;
         if !p.mz.is_empty() {
             return Ok((!p.mob.is_empty()).then_some(p.unit));

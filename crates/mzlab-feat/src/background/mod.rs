@@ -300,7 +300,7 @@ pub fn find<'a>(
 }
 
 /// The `background/1` text of the `.mzfeat` bytes `table` under the parameters of the plan, with its `samples/1` (empty = no blank rule) and the bytes of
-/// `contaminanti.json`: what `flow run` and the `flowstat` `.wasm` both call.
+/// `contaminanti.json`: what `flow run` and the `flowtab` `.wasm` both call.
 pub fn background_text(
     params: &[(String, Value)],
     table: &[u8],

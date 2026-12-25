@@ -1,6 +1,5 @@
-//! The statistics steps of the Flow in the browser (`.wasm` `flowstat`): `table.stats`, `table.pca` and `table.kmd`, the texts of `mzlab_feat::flow_stat`, the functions `flow run` calls;
-//! also the BP4NTA sheet of a run record (`bp4nta_sheet`, `mzlab_core::bp4nta`), small enough to share the module.
-//! A module of its own (the PCA engine and Welch/ANOVA do not fit `flowtab`), loaded by the page only when one of these steps runs.
+//! The statistics steps of the Flow in the browser (`.wasm` `flowtab`): `table.stats`, `table.pca` and `table.kmd`, the texts of `mzlab_feat::flow_stat`, the functions `flow run` calls;
+//! also the BP4NTA sheet of a run record (`bp4nta_sheet`, `mzlab_core::bp4nta`).
 
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;

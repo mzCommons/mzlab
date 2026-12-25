@@ -8,6 +8,7 @@ From the [Releases](https://github.com/mzCommons/mzlab/releases) page of the rep
 ## Installing
 - **Windows**: open the `.exe` and follow the steps. If "Windows protected your PC" (SmartScreen) appears, choose **More info → Run anyway**, only if the file comes from the Releases page of the official repository.
 - **macOS**: open the `.dmg` and drag mzlab into Applications. If the Mac blocks the first start or says the app is damaged, follow the [steps for the Mac](../../DOWNLOAD.md#open-the-app-on-a-mac-unsigned).
+- The app asks if a double click on a data file should open mzLab. To change it later, use **"Open data files with mzLab"** in the settings (gear icon).
 - Check that the file matches the `SHA256SUMS` of the release, if present.
 
 ## Updating

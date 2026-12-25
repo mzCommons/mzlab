@@ -5,7 +5,7 @@ use mzlab_core::ion_judge::{Judged, IONRATIO_HEAD};
 use mzlab_core::json::Out;
 
 use super::gates;
-use super::ions::{self, HEADER_IONS};
+use super::ions::HEADER_IONS;
 use super::params::{Params, RtRef};
 use super::ratio;
 use super::rtref::RtShift;
@@ -275,7 +275,7 @@ fn file_json(o: &mut Out, p: &Params, f: &FileLog) {
                 .raw("{\"polarity\":")
                 .str(pol_text(*pol))
                 .raw(",")
-                .raw(&ions::members(s))
+                .raw(&s.members())
                 .raw("}");
         }
         o.raw("]");

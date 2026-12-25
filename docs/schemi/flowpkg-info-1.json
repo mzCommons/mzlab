@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "flowpkg-info/1",
   "title": "flowpkg-info/1: what a saved Flow result holds",
-  "description": "The answer of `mzlab-cli flow save --json` and `flow open --json`, of `info` of the `flowpkg` .wasm and of the app route `flow/package`: the members of a `flowpkg/1` package, the number of decisions, and the inputs of the run with whether each is at hand. Code: crates/mzlab-ops/src/flowpkg.rs, docs/agenti/flow-package.md.",
+  "description": "The answer of `mzlab-cli flow save --json` and `flow open --json`, of `info` of the `flowtab` .wasm and of the app route `flow/package`: the members of a `flowpkg/1` package, the number of decisions, and the inputs of the run with whether each is at hand. Code: crates/mzlab-ops/src/flowpkg.rs, docs/agenti/flow-package.md.",
   "type": "object",
   "required": ["schema", "files", "decisions", "inputs", "traces", "shown", "problem"],
   "additionalProperties": false,

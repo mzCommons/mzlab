@@ -344,7 +344,11 @@ fn render(p: &Parsed, a: &CompAsk, command: &[String], mut g: Gathered) -> Outco
         g.choices.push(choice(
             "mz_range",
             &format!("[{},{}]", a.ask.lo, a.ask.hi),
-            "no --mz-range was given: M - 100 to 2M + 50 (whole masses), the dimers of M included",
+            if a.ask.dimers() {
+                "no --mz-range was given: M - 100 to 2M + 50 (whole masses), the dimers of M included"
+            } else {
+                "no --mz-range was given: the 1500 whole masses from M - 100, the dimers of M are beyond them"
+            },
         ));
     }
     g.choices.push(choice(

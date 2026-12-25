@@ -78,7 +78,7 @@ def plan():
            {"id": "cu", "step": "quant.curve@1", "in": {"responses": "file:responses.csv", "standards": "file:standards.csv"}, "params": CURVE_PARAMS},
            # wired to the second port of cu: the browser must pass the concentrations CSV (read here as a standards table), as native does with Made.extra
            {"id": "cu2", "step": "quant.curve@1", "in": {"responses": "file:responses.csv", "standards": "cu.concentrations"}, "params": CURVE_PARAMS},
-           # quant.kinetics (module flowkin) on the committed synthetic series of flow_kinetics_tests.rs: a known k, with the UV injection check
+           # quant.kinetics (module flowcal) on the committed synthetic series of flow_kinetics_tests.rs: a known k, with the UV injection check
            {"id": "kn", "step": "quant.kinetics@1", "in": {"areas": "file:kin_areas.csv", "samples": "file:kin_samples.json", "uv": "file:kin_uv.csv"}, "params": KIN_PARAMS}]
     return {"format": "mzflow/2", "inputs": inputs, "steps": st}
 
@@ -128,7 +128,7 @@ KEPT = """async () => {
 }"""
 PORT = lib.free_port()
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-errs = []; asked = []; asked_kin = []
+errs = []; asked = []
 URL = f"http://127.0.0.1:{PORT}/"
 for _ in range(100):
     try: urllib.request.urlopen(URL, timeout=2); break
@@ -140,7 +140,6 @@ try:
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
         pg.on("request", lambda r: asked.append(r.url) if "/flowcal/" in r.url else None)
-        pg.on("request", lambda r: asked_kin.append(r.url) if "/flowkin/" in r.url else None)
         pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
         pg.wait_for_function("window.QTOOLS", timeout=120000)
         pg.wait_for_selector('#nav button[data-v="flow"]', timeout=120000); pg.click('#nav button[data-v="flow"]')
@@ -181,7 +180,6 @@ try:
 
         def kinetics():
             assert any(e["passo"] == "kn" and e["stato"] in ("done", "reused") and e["via"] == "browser" for e in seen), ("kn", seen[-6:])
-            assert asked_kin, "the flowkin module was not fetched when quant.kinetics ran"
             web = pg.evaluate(KEPT).get("kn.json"); assert web is not None
             at = next((j for j, (x, y) in enumerate(zip(NATIVE_KIN.decode(), web)) if x != y), 0)
             assert web.encode() == NATIVE_KIN, ("first difference at", at, NATIVE_KIN.decode()[max(0, at - 80):at + 80], web[max(0, at - 80):at + 80])

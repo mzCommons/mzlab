@@ -41,7 +41,7 @@ pub(crate) fn keep(dir: &Path, paths: &[std::path::PathBuf]) -> std::io::Result<
     write_whole(
         dir,
         FILE,
-        &json!({ "paths": paths, "files": object(dir, FILES)?, "kv": object(dir, KV)? }),
+        &json!({ "paths": crate::path_text::texts(paths), "files": object(dir, FILES)?, "kv": object(dir, KV)? }),
     )
 }
 

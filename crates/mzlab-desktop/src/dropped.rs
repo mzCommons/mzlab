@@ -2,6 +2,7 @@
 //! path found here, once: a script in the window cannot register a path of its choosing and read it through `mzlab://localhost/file` (S1 of the
 //! security study). Tests of the real window give their files with `MZLAB_TEST_DROPPED` (paths split like `PATH`), as if dropped at start.
 
+use crate::path_text::real;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -24,7 +25,7 @@ impl Dropped {
         self.0
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .extend(paths);
+            .extend(paths.into_iter().map(real));
     }
 
     /// The asked paths that were dropped, each removed from the set; any other is left out.
@@ -32,8 +33,11 @@ impl Dropped {
         let mut set = self.0.lock().unwrap_or_else(|e| e.into_inner());
         asked
             .into_iter()
-            .map(PathBuf::from)
-            .filter(|p| set.remove(p))
+            .filter_map(|a| {
+                // the page has the text of the path
+                let p = set.iter().find(|p| p.to_string_lossy() == *a)?.clone();
+                set.take(&p)
+            })
             .collect()
     }
 }

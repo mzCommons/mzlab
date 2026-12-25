@@ -142,6 +142,21 @@
     } finally { batch.free(); }
     return plans;
   }
+  /** Ends the edit of the field in use, if text was typed in it (formBox, flow-button-steps.js). */
+  const entered = () => { const at = /** @type {HTMLElement | null} */ (document.activeElement); if (at?.matches("[data-typed]")) at.blur(); };
+  /** Start is off while the plan is checked. Pressed with a value just typed, it ends that edit first, and the run begins when the plan with the value is checked. */
+  function starter() {
+    const start = button(I18N.t("flow.start.start"), () => {});
+    let pressed = false, go = false;
+    start.className = "primary";
+    start.onpointerdown = () => { pressed = true; entered(); pressed = false; };
+    return {
+      start,
+      checking() { start.disabled = !pressed; if (pressed) start.onclick = () => { go = start.disabled = true; }; },
+      /** @param {boolean} ok */
+      checked(ok) { const now = go && ok; go = false; if (now) start.click(); },
+    };
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
@@ -156,8 +171,7 @@
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
-      const start = button(I18N.t("flow.start.start"), () => {});
-      start.className = "primary";
+      const { start, checking, checked } = starter();
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
         link.clear();
@@ -186,14 +200,16 @@
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
       const form = { preset, list, settings, sets, libs, suspects, installed, molecule, dialog, link, sign };
-      recall(q, form); U.leave = () => keep(q, form);
+      recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
       async function update() {
         const turn = ++revision;
-        start.disabled = true;
+        checking();
         status.replaceChildren(node("p", I18N.t("flow.start.checking.the.plan")));
         try {
+          await new Promise(done => setTimeout(done));      // an edit ended by Tab: the focus moves first, so the new forms keep it
+          if (turn !== revision || !dialog.open) return;
           const files = sign.given(q.files.filter(list.on)), lists = await suspects.ask();
           const lines = [...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
           const own = await Promise.all(Array.from(libs.files || [], library)), libraries = [...own, ...await installed.ask(files, own.length), ...lists];
@@ -212,8 +228,9 @@
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
+          checked(true);
         } catch (error) {
-          if (turn === revision) status.textContent = U.reason(error);
+          if (turn === revision) { checked(false); status.textContent = U.reason(error); }
         }
       }
       body.oninput = update;

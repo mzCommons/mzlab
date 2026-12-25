@@ -121,7 +121,7 @@ pub struct Found {
     pub short_chains: usize,
 }
 
-/// The `halogen/1` text of the `.mzfeat` bytes `table` under the parameters of the plan: what `flow run` and the `flowstat` `.wasm` both call.
+/// The `halogen/1` text of the `.mzfeat` bytes `table` under the parameters of the plan: what `flow run` and the `flowtab` `.wasm` both call.
 pub fn halogen_text(params: &[(String, Value)], table: &[u8]) -> Result<String> {
     let (t, _) = read_table(table)?;
     let p = params_of(params)?;

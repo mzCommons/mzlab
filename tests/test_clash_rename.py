@@ -13,10 +13,11 @@ def run_node(code: str):
     const fs = require('fs');
     global.I18N = {{ t: (k, p) => k + ':' + p.from + '>' + p.to }};
     global.CartCarica = require({cart});
+    global.plainName = require({json.dumps(str(WEB / "conversione.js"))}).plainName;
     global.window = {{}};
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
-    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups;');
+    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups; global.givenRows = givenRows;');
     {code}
     """
     r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, encoding="utf-8")
@@ -43,6 +44,35 @@ def test_a_file_read_only_in_part_is_no_duplicate_and_says_why_it_has_a_new_name
       const rep = { notes: [] }, out = clashRename(dropDups([f('Q.mzML'), f('R.mzML'), f('S.raw')]), rep);
       console.log(JSON.stringify({ names: out.map(x => x.name), notes: rep.notes, dups: notes.length })); process.exit(0);""")
     assert got == {"names": ["Q_2.mzML"], "notes": ["load.note.partAgain:Q.mzML>Q_2.mzML"], "dups": 1}
+
+
+def test_a_file_whose_name_was_cleaned_is_known_when_it_is_given_again():
+    """The row has the name the list can hold (`a_1.mzML`), the file on the disk its own (`a:1.mzML`)."""
+    got = run_node("""
+      const told = [];
+      Object.assign(global, { INFLIGHT: new Set(), fkey: x => x.name, GORD: { full: 0 }, OPENNOW: { isOpen: () => true, coming: () => false }, document: { querySelectorAll: () => [] }, $: () => null });
+      ST.files = [{ name: 'a_1.mzML', size: 0, kind: 'full' }]; CartCarica.note = m => told.push(m);
+      const out = dropDups([f('a:1.mzML'), f(' a_1.mzML'), f('a:2.mzML')]);
+      console.log(JSON.stringify({ names: out.map(x => x.name), told: told.length })); process.exit(0);""")
+    assert got == {"names": ["a:2.mzML"], "told": 1}
+
+
+def test_a_file_given_again_is_told_by_its_bytes_not_by_its_name_and_size():
+    """`lr_same` compares a given file with the index of a row: the same bytes under another list name are that row, other bytes under the same name are not."""
+    got = run_node("""
+      const asked = [], sized = (n, tag) => { const x = f(n); Object.defineProperty(x, 'size', { value: 70 }); x.tag = tag; return x; };
+      const made = { 'S.mzML': 'one', 'S (day2).mzML': 'two', 'S_2.mzML': 'three', 'Sa.mzML': 'four', 'T.mzML': 'five' };
+      ST.files = Object.keys(made).map(name => ({ name, size: 70, kind: 'full' }));
+      window.MZLAB_RUST = { rpc: async m => { asked.push(m.name); if (m.blob.tag === 'five') throw new Error('no index'); return { info: JSON.stringify({ same: made[m.name] === m.blob.tag }) }; } };
+      Object.assign(global, { INFLIGHT: new Set(), fkey: x => x.name + x.tag, GORD: { full: 0 }, OPENNOW: { isOpen: () => true, coming: () => false }, document: { querySelectorAll: () => [] }, $: () => null }); CartCarica.note = () => {};
+      (async () => {
+        const given = [sized('S.mzML', 'one'), sized('S.mzML', 'two'), sized('S.mzML', 'three'), sized('S.mzML', 'four'), sized('T.mzML', 'five'), sized('U.mzML', 'one'), sized('S.dam', 'one')];
+        const known = await givenRows(given), names = CartCarica.uniqueNames(given, ST.files.map(x => x.name), known).map(x => x.name);
+        console.log(JSON.stringify({ known: given.map(x => known.has(x) ? known.get(x) : 0), names, asked: asked.length, left: dropDups(given, known).map(x => x.name + ':' + x.tag) })); process.exit(0);
+      })();""")
+    assert got["known"] == ["S.mzML", "S (day2).mzML", "S_2.mzML", None, 0, 0, 0]
+    assert got["names"][:3] == ["S.mzML"] * 3      # a row already: dropDups says so
+    assert got["left"] == ["S.mzML:four", "U.mzML:one", "S.dam:one"]
 
 
 def test_native_files_and_free_names_pass_through_untouched():

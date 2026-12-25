@@ -82,7 +82,7 @@ pub fn unknown_names(t: &Table) -> Vec<String> {
 }
 
 /// The names of `Mol::groups()` (listed in `docs/agenti/mzfeat-tp.md`).
-const BASE_GROUPS: [&str; 31] = [
+pub const BASE_GROUPS: [&str; 31] = [
     "halogen",
     "fluoro",
     "chloro",

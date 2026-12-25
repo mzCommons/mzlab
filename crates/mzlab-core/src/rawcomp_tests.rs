@@ -273,3 +273,11 @@ fn the_relations_are_those_of_the_ions_of_the_file() {
         assert!(pol == "+" && table.contains("adduct_na") && table.contains("dimer_2m_h"));
     }
 }
+
+#[test]
+fn the_default_range_of_a_heavy_ion_is_cut_to_what_is_allowed() {
+    let ask = |q: &str| Ask::of(&Query::parse(q)).map(|a| (a.lo, a.hi, a.dimers()));
+    assert_eq!(ask("mz=700.2&rt=1,2").unwrap(), (600, 1450, true));
+    assert_eq!(ask("mz=1800.4&rt=1,2").unwrap(), (1700, 3199, false));
+    assert!(ask("mz=1800.4&rt=1,2&mz_range=1700,3650").is_err());
+}

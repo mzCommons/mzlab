@@ -16,31 +16,9 @@ default = ["detect", "proofs", "finder", "finder_msn", "finder_edge", "flow_ms2"
 flow_ms2 = []
 # `flow_formula` = the text of `formula.ms1` (`run_formula.rs`): a .wasm of its own, `formula` (`tools/moduli/formula.toml`), loaded only by its executor; NOT among the defaults.
 flow_formula = ["mzlab-feat/untargeted"]
-# `flow_tab` = the Flow table steps that do not fit `table` (`run_tab.rs`: `table.drift`): a .wasm of its own, `flowtab`, loaded only by their executors; NOT among the defaults.
+# `flow_tab` = the steps of the Flow on tables and their reports (`run_tab.rs`, `run_stat.rs`, `run_mrm.rs`, `run_compare.rs`, `run_kinclass.rs`, `run_pillars.rs`, `run_trend.rs`, `run_scheme.rs`, `run_methods.rs`, `run_quant.rs`,
+# `run_reports.rs`, `run_package.rs`): ONE .wasm, `flowtab`, loaded at the first of them (WASM-JOIN-FLOW, `docs/agenti/wasm-join.md`); NOT among the defaults.
 flow_tab = []
-flow_reports = []
-# `flow_stat` = `table.stats`, `table.pca`, `table.kmd` of the Flow (`run_stat.rs`): a .wasm of its own, `flowstat`, loaded only by their executor (`flow-web-stat.js`); NOT among the defaults.
-flow_stat = []
-# `flow_compare` = `table.compare` of the Flow (`run_compare.rs`): a .wasm of its own, `flowcompare`, loaded only by its executor (`flow-web-stat.js`); NOT among the defaults.
-flow_compare = []
-# `flow_kinclass` = `table.kinetic_class` of the Flow (`run_kinclass.rs`): a .wasm of its own, `flowkinclass`, loaded only by its executor (`flow-web-stat.js`); NOT among the defaults.
-flow_kinclass = []
-# `flow_pillars` = `tp.pillars` of the Flow (`run_pillars.rs`): a .wasm of its own, `flowpillars`, loaded only by its executor (`flow-web-tp.js`); inside `flowkinclass` it took that module +27 % (216,570 to 275,831 B); NOT among the defaults.
-flow_pillars = []
-# `flow_scheme` = `tp.scheme` of the Flow (`run_scheme.rs`): a .wasm of its own, `flowscheme`, loaded only by its executor (`flow-web-tp.js`); the modules it could share with (`table`, `flowpillars`) are at their caps; NOT among the defaults.
-flow_scheme = []
-# `flow_trend` = `table.trend` of the Flow (`run_trend.rs`): a .wasm of its own, `flowtrend`, loaded only by its executor (`flow-web-stat.js`); inside `flowcompare` it took that module past its cap (+15.6 %); NOT among the defaults.
-flow_trend = []
-# `flow_package` = the Flow package and the long CSV of the attribution table (`run_package.rs`): a .wasm of its own, `flowpkg`, loaded only when a package is saved or opened; inside `flowtab` it took that module past its cap (+9.4 %); NOT among the defaults.
-flow_package = []
-# `flow_methods` = the methods of a finished run as a workbook and as tables (`run_methods.rs`): a .wasm of its own, `flowmethods`, loaded only when Export of a finished run opens; inside `flowtab` it took that module past its cap (+7.4 %), inside `flowpkg` +31 %; NOT among the defaults.
-flow_methods = []
-# `flow_emerging` = the tracks the emerging-signals report reads (`run_emerging.rs`): a .wasm of its own, `flowemerging`, loaded only when that report is opened (it compiles `run_reports.rs` with the report engines left out); kept out of `flowreports`, which is near its cap; NOT among the defaults.
-flow_emerging = ["flow_reports"]
-# `quant_targets` = `quant.targets` of the Flow (`run_quant.rs`): a .wasm of its own, `quanttargets`, loaded only by its executor (`flow-web-quanttargets.js`); NOT among the defaults.
-quant_targets = []
-# `quant_ions` = the same `quant.targets` with the opt-in ion scale (`mzlab-feat/ions`): a .wasm of its own, `quantions`, loaded instead of `quanttargets` only when a run turns `ions` on (`flow-web-quanttargets.js`), so the ion engine does not grow the module of every run. NOT among the defaults.
-quant_ions = ["quant_targets", "mzlab-feat/ions"]
 # `detect` carries `mzlab-feat/untargeted` for what `features.detect` and `features.align` reach of it: the isotope finder (`flow_isofinder`, `isofinder`), the algorithm
 # `adap_localmin` (`flow`, `adap`, `resolve`, `arpls`, `smooth`, `pipeline_stream`) and the table algorithm `align_mzmine` (`flow_align`, `join`, `gapfill`); about 136 KB of `hr` before wasm-opt.
 detect = ["mzlab-feat/untargeted", "mzlab-ops/detect"]

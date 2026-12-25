@@ -145,12 +145,13 @@ impl Loading<'_> {
 
     /// The `_extern.inf` section of function `f` and its polarity: the text's, else the one of the function record (UNIFI writes no polarity line).
     fn ext_of(&self, f: &Function) -> (FunctionExt, i8) {
-        let x = self
+        let mut x = self
             .ext
             .funzioni
             .get(&f.indice)
             .cloned()
             .unwrap_or_default();
+        f.complete(&mut x);
         let text = x.polarita.or(self.ext.polarita);
         let polarity = text.or_else(|| f.polarity()).unwrap_or(0);
         (x, polarity)

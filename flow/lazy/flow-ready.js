@@ -107,7 +107,7 @@
   };
   /** the inputs without content that only waited for `key` and are read by nothing now @param {any} S @param {string} key */
   const dropEmpty = (S, key) => {
-    const kind = /** @type {any} */ ({ library: "library", suspects: "library", lists: "library", snapshots: "library", structure: "structure", design: "design" })[key];
+    const kind = /** @type {any} */ ({ library: "library", suspects: "library", lists: "library", structure: "structure", design: "design" })[key];
     for (const f of [...S.plan.inputs]) if (f.type === kind && !F.held(S, f.name) && !F.usesOf(S.plan, S.reg, f.name).length) F.removeInput(S.plan, f.name);
   };
   /** the installed libraries (`installed:ID`, read when the step runs) as inputs of the plan @param {any} S @param {any[]} libraries @returns {string[]} the references */

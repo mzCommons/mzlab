@@ -1,4 +1,4 @@
-"""Full report parity. Build the CLI, flowtab and flowreports from the same checkout.
+"""Full report parity. Build the CLI and flowtab from the same checkout.
 
 Set MZLAB_PARITY_CLI to the CLI path and MZLAB_PARITY_WASM to the wasm-feat
 directory. MZLAB_CHROMIUM can select a local Chromium executable.
@@ -32,7 +32,7 @@ def request_for(audit, partial):
 
 def test_full_and_partial_reports(tmp_path, monkeypatch):
     if not os.getenv("MZLAB_PARITY_CLI") and not os.getenv("MZLAB_PARITY_WASM"):
-        pytest.skip("needs CLI and both Flow WASM modules")
+        pytest.skip("needs CLI and the Flow WASM module")
     root = Path(__file__).resolve().parents[1]
     monkeypatch.syspath_prepend(str(root / "tools"))
     import check_flow_report_engines as audit
@@ -54,8 +54,8 @@ def test_full_and_partial_reports(tmp_path, monkeypatch):
         (tmp_path / f"{case}.output").write_bytes(answer.encode())
         requests.append(data)
         expected.append(answer)
-    parity.browser(wasm / "flowtab", os.getenv("MZLAB_CHROMIUM"), requests, expected, wasm / "flowreports")
-    parity.follow_list(cli, wasm / "flowreports", os.getenv("MZLAB_CHROMIUM"))
+    parity.browser(wasm / "flowtab", os.getenv("MZLAB_CHROMIUM"), requests, expected)
+    parity.follow_list(cli, wasm / "flowtab", os.getenv("MZLAB_CHROMIUM"))
     for count in ("1", "4"):
         subprocess.run(
             ["cargo", "test", "--locked", "-p", "mzlab-desktop", "--test", "parity_flow_reports"],

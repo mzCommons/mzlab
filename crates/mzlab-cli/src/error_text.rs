@@ -196,6 +196,15 @@ pub(crate) fn with_job_file(
     with_file(e, &file)
 }
 
+/// The error of one file of several, with `file` added unless it names its file already: the text of a reader says what is wrong, not where.
+pub(crate) fn of_file(e: mzlab_core::Error, file: impl std::fmt::Display) -> mzlab_core::Error {
+    let named = |k: &str| ["file", "name", "path"].contains(&k);
+    if e.params.iter().any(|(k, _)| named(k)) {
+        return e;
+    }
+    e.with("file", file)
+}
+
 /// A damaged index names the file the caller was reading; the engine does not know it. Other errors and an error that has a `file` pass unchanged.
 fn with_file(e: mzlab_core::Error, file: &str) -> mzlab_core::Error {
     if e.key != "error.badIndex" || file.is_empty() || e.params.iter().any(|(k, _)| *k == "file") {

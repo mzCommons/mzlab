@@ -4,6 +4,7 @@
 
 use super::{early_then_open, StopAt, PIECE};
 use crate::idx_progress::Board;
+use crate::natives::warm::WARM;
 use crate::natives_tests::agilent_synth;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{tic_ms1, FileSet, Limits, Member};
@@ -12,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
-mod thermo;
+pub(crate) mod thermo;
 
 fn set(bytes: &[u8]) -> FileSet {
     FileSet {
@@ -101,15 +102,20 @@ fn indexed(dir: &std::path::Path, path: &std::path::Path) -> (crate::State, bool
     .unwrap();
     st.rpc("lr_index", &serde_json::json!({"name": "w.raw"}), &[])
         .unwrap();
+    let members = [("w.raw".to_string(), path.to_path_buf())];
     let ready = (0..2000).any(|_| {
         std::thread::sleep(std::time::Duration::from_millis(10));
-        crate::natives::warm::ready()
+        WARM.ready(&members).is_some()
     });
     (st, ready)
 }
 
+/// The warm source is one for the whole process: the tests that look at it go one at a time.
+static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn the_warm_source_is_the_one_the_route_opens() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let d = tempfile::tempdir().unwrap();
     let path = d.path().join("w.raw");
     std::fs::write(&path, thermo::Raw::tsq(63, 40).bytes()).unwrap();
@@ -118,7 +124,7 @@ fn the_warm_source_is_the_one_the_route_opens() {
     // the guscio made during the build, against one made now from a reader opened now
     let (_st, ready) = indexed(&d.path().join("a"), &path);
     assert!(ready, "the build left no warm source");
-    let (c, g) = crate::natives::warm::take(&members, false).unwrap();
+    let (c, g, _) = WARM.take(&members, false).unwrap();
     let mut l = crate::natives::open(&members, false).unwrap();
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
 
@@ -130,12 +136,12 @@ fn the_warm_source_is_the_one_the_route_opens() {
             .unwrap(),
     );
     assert!(
-        !crate::natives::warm::ready(),
+        WARM.ready(&members).is_none(),
         "lr_entry did not take the warm source"
     );
     let (st, ready) = indexed(&d.path().join("c"), &path);
     assert!(ready);
-    assert!(crate::natives::warm::take(&members, false).is_some());
+    assert!(WARM.take(&members, false).is_some());
     let cold = text(
         st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
             .unwrap(),
@@ -144,6 +150,23 @@ fn the_warm_source_is_the_one_the_route_opens() {
     assert!(v.is_object());
     assert_eq!(v["source"], "w.raw"); // the file the user opened, for the integration table (`source` of manint.rs)
     assert_eq!(warm, cold);
+}
+
+/// The reader kept for the entry is closed with its file: the file can be written again, on Windows too.
+#[test]
+fn a_file_that_leaves_the_list_is_closed() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("w.raw");
+    let bytes = thermo::Raw::tsq(63, 40).bytes();
+    std::fs::write(&path, &bytes).unwrap();
+    let members = vec![("w.raw".to_string(), path.clone())];
+    let (st, ready) = indexed(&d.path().join("a"), &path);
+    assert!(ready);
+    st.rpc("lr_remove", &serde_json::json!({"name": "w.raw"}), &[])
+        .unwrap();
+    assert_ne!(WARM.ready(&members), Some(true));
+    std::fs::write(&path, &bytes).unwrap();
 }
 
 /// Bytes of a member that count the reads and raise the stop flag at read `at`, as «Cancel» does while a reader opens.

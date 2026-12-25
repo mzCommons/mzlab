@@ -42,7 +42,7 @@ fn channel_id(
 }
 
 /// The `f32` of `_FUNCTNS.INF` as the decimal its label shows (`200.1`, not `200.10000610351562`), so the target m/z and the id agree.
-fn decimal(x: f32) -> f64 {
+pub(super) fn decimal(x: f32) -> f64 {
     x.to_string().parse().unwrap_or(f64::from(x))
 }
 

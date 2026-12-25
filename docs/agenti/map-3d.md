@@ -19,4 +19,21 @@ Viewer of the Data view: opening errors, controls, preload, drawing cost. The 2D
   Entries: Extract XIC/spectrum/both (the viewer closes and the extract appears in the page's XIC and spectrum panels; the file is the one chosen in the viewer), Lock/Unlock, Reset zoom = camera (35°, 32°), Top view / RT side / m/z side (keys 1-3), Copy coordinates, Gestures (sheet `mapnav.h.3d.*`). One finger rotates, two fingers pan and pinch, wheel = zoom, + / − zoom. The Ctrl/⌘K palette does not open above the modal dialog: the 3D commands are in the menu and the bar.
 - **3D preload**: at the first `init` of a 2D map (`preload3d` in `mappa.js`) `static/mappa3d.js` is downloaded in the background (`modulepreload` in idle, not with `saveData` or 2g/3g), so `open3d` finds it already ready.
 - **3D drawing cost**: the waterfall (`fall`) draws all rows with two `drawArraysInstanced` (the row is `uRow + gl_InstanceID * uStep` in `ROW_VS`); the `pal` palette is loaded only when it changes (`V.palTab`); picking (`pick`) with a free mouse runs at most once per frame (`hoverPick`).
+  The surface is one triangle strip per pair of RT rows (`drawArraysInstanced`, no buffer). The floor image and the contour lines are made by the first frame that shows them (`V.floorOld`, `V.lines`), the percentile, maximum and histogram once per grid (`signals`, `signalBins`), the smoothing once per frame of the slider (`V.again`).
+  A cursor move redraws only the overlay (`V.moved`); the scene is drawn again when the time plane is on. A new thing drawn in WebGL at the cursor must set `V.dirty`.
+- **3D engine cost**: the region and the background of the run come from one reading of the peaks (`region_map_for`), the logarithm is taken once per m/z cell (`mapaxis.rs`), and the background stays for the next region of the same m/z window (`CellStore.background`: it does not depend on the RT shown). The sticks keep at most twice the points asked for (`maptop.rs`).
 - PNG (`mappa3d-png.js`): always on white, with the caption of the 2D figures and the name of the file shown in the viewer.
+
+## Speed of large files, measured (3D-MAP-SPEED)
+Invented mzML of 500-600 MB: 13,234 scans of 3,000 centroids and 978 scans of 60,000 profile points. 4 vCPU.
+
+| what | before | after | |
+|---|---|---|---|
+| 3D map, native `api/map` with 1.2 M logarithmic cells and the background removed (`mapaxis.rs`, one reading of the peaks; invented files, 40 M centroids / 59 M profile points, 4 vCPU, two alternated runs; same bytes) | 2.6-3.8 / 5.2-5.3 s | 0.2-0.3 / 0.3-0.6 s | −90 % |
+| 3D map, 200,000 sticks out of all the points (`maptop.rs`; same files; same bytes): time, and peak memory of the process | 1.0-1.2 / 1.4-1.5 s, 619 / 926 MB | 0.3 / 0.4-0.5 s, 95 / 40 MB | −70 %, −85 % or more |
+| site, click on 3D to the drawn surface (same files as mzML, Chromium with software WebGL, one run each) | 6.6 / 8.6 s | 1.9 / 2.1 s | −72 / −75 % |
+| site, 20 pointer moves over the 3D surface, longest block of the page (software WebGL: a real GPU draws the scene faster) | 0.8 / 1.2 s | none over 50 ms | |
+| site, script time of a new 3D threshold (floor image and contour lines only when shown; median of 8, two alternated runs) | 62 ms | 8-13 ms | −80 % |
+
+The other charts of the same files needed nothing: trace zoom, click to spectrum, next scan and spectrum zoom take 6-100 ms (213 ms for a profile spectrum of 60,000 points), an XIC over 153,000 scans 215 ms.
+The surface as strips has a third of the vertex work and the same pixels in 19 settings of the viewer, but with software WebGL a frame stays at 0.4-0.5 s, inside the noise: the time is in the pixels. Measure on a real GPU before going further.

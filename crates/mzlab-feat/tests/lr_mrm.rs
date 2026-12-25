@@ -244,11 +244,11 @@ fn each_precursor_has_its_own_quantifier_and_time() {
 
 #[test]
 fn the_verdict_of_each_qualifier_is_decided_on_the_unrounded_ratio() {
-    // reference ratio 0.4025; the sample is a hair inside the fixed ±30 %: its ratio is 0.5233 once rounded, which would fail against 0.4025
+    // reference ratio 0.4003; the sample is a hair inside the fixed ±30 %: its ratio is 0.5204 once rounded, which would fail against 0.4003
     let files = [
         file3("s1", "standard", [Some(1000.0), Some(400.0), Some(150.0)]),
         file3("s2", "standard", [Some(2000.0), Some(800.0), Some(300.0)]),
-        file3("x", "sample", [Some(1000.0), Some(518.92459), Some(150.0)]),
+        file3("x", "sample", [Some(1000.0), Some(517.7), Some(150.0)]),
     ];
     let v = json::parse(analyse(&files, 0.25).unwrap().as_bytes()).unwrap();
     let rf = v

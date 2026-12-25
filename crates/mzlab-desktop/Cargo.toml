@@ -42,6 +42,8 @@ sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
 # the zlib pieces of the regulatory-list package (`normative.rs`); the same crate and features as mzlab-core
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# the page of the Mac app, one zstd file for both processors (`web_file.rs`); the decoder the readers already use
+ruzstd = { version = "0.9", default-features = false, features = ["std"] }
 # the only network code of the program: web-part updates from freeesta.github.io (pure Rust TLS; never in the WASM graph)
 ureq = { version = "2", default-features = false, features = ["tls"] }
 # the signature of the web-part manifest (`update_sign.rs`): the minisign check of the updater, and the base64 of its key and signature files
