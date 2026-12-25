@@ -1,8 +1,10 @@
 //! wasm-bindgen bridge of the figure files (`mzlab_core::figure_scene` as PDF and SVG, `figure_tiff`), the bytes `mzlab-cli figure` writes. A `.wasm` of its own:
-//! exporting a figure is rare, and its short-lived worker (`mzlab/web/figure-scene.js`) needs nothing else of `rotte`. Errors are JSON `{"error_key", "params"}` strings.
+//! exporting a figure is rare, and its short-lived worker (`mzlab/web/figure-scene.js`) needs nothing else of `rotte`. `cascade` is the figure of the cascade. Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
 use mzlab_bridge::error_json;
 use wasm_bindgen::prelude::*;
+
+mod cascade;
 
 mzlab_bridge::bridge!("figure/1");
 

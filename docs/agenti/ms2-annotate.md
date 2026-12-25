@@ -1,6 +1,6 @@
 # MS2 peak formulas (`ms2-annot/1`)
 
-Engine: `crates/mzlab-core/src/composition/annot.rs` (search) and `composition/annot_route.rs` (request, JSON). CLI `mzlab-cli ms2 annotate` (`ms2_annotate_cmd.rs`), site `.wasm` `ms2annot` (`crates/mzlab-ms2annot-wasm`, lazy, loaded by `rust-ms2annot.js`), app op `lr_ms2annot`. One function (`composition::annot_route::route`) answers all three: same bytes. Everything is candidates and evidence; nothing here identifies a compound.
+Engine: `crates/mzlab-core/src/composition/annot.rs` (search) and `composition/annot_route.rs` (request, JSON). CLI `mzlab-cli ms2 annotate` (`ms2_annotate_cmd.rs`), site `.wasm` `spectrum` (`crates/mzlab-spectrum-wasm`, manifest key `ms2annot`, lazy, loaded by `rust-ms2annot.js`), app op `lr_ms2annot`. One function (`composition::annot_route::route`) answers all three: same bytes. Everything is candidates and evidence; nothing here identifies a compound.
 
 ## What it computes
 - Every fragment is a sub-formula of the precursor ion (its elements and counts: a fragment never uses an atom the precursor lacks). The ion is the neutral formula plus the adduct (`[M+H]+`, `[M-H]-`, `[M+zH]z+`, ...); fragments carry the precursor's charge.

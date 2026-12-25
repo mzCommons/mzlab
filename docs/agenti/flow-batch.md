@@ -23,7 +23,7 @@ The `flow batch` command of `crates/mzlab-cli` (next to `flow auto` and `flow ru
   On the site `flow-web-batch.js` asks `FlowBatch.twins()` for the tables and calls `flow_pair` of the `flowtab` `.wasm`: the same bytes.
 
 ## Core and site
-Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core::flow::batch` (`batch.rs`, `batch_json.rs`). The CLI runs the steps with `flow run`; the page runs them in the live session of the Flow page and reports each run to `FlowBatch` of the `flowplan` `.wasm`; with the TP option it is `FlowBatch.with_tp(..., tp_json)` of the `flowtp` module, whose `group(k)` also gives `parent` (the text of `parent.json`, written next to `samples.json`).
+Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core::flow::batch` (`batch.rs`, `batch_json.rs`). The CLI runs the steps with `flow run`; the page runs them in the live session of the Flow page and reports each run to `FlowBatch` of the `flowplan` `.wasm`; with the TP option it is `FlowBatch.with_tp(..., tp_json)` of the same module, whose `group(k)` also gives `parent` (the text of `parent.json`, written next to `samples.json`).
 
 `flow/lazy/flow-web-batch.js` gives the Flow button (#6269) functions and no UI:
 - `FLOW.batch.fromData(names?)`: the files open in Data with their facts, `{ files, unreadable }`. The name, SHA-256 and size come from the index in OPFS.

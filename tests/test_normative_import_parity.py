@@ -1,4 +1,4 @@
-"""Importing your own official list gives the same bytes in the browser (`mzlab-normative-wasm`, run under node) as in `mzlab-cli db normative import-official` (the engine
+"""Importing your own official list gives the same bytes in the browser (`mzlab-attributio-wasm`, run under node) as in `mzlab-cli db normative import-official` (the engine
 of the app route too): the `.mzsus`, the summary and the lists read back by `lists_of`. Invented fixtures only. Skipped without cargo, wasm-bindgen or node."""
 import json
 import struct
@@ -33,11 +33,11 @@ def run(*a, check=True):
 def built(tmp_path_factory):
     root = tmp_path_factory.mktemp("impwasm")
     build("-p", "mzlab-cli", runner=run)
-    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-normative-wasm", runner=run)
+    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-attributio-wasm", "--features", "all", runner=run)
     pkg = root / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), "target/wasm32-unknown-unknown/release/mzlab_normative_wasm.wasm")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), "target/wasm32-unknown-unknown/release/mzlab_attributio_wasm.wasm")
     (root / "run.js").write_text(NODE)
-    return root, pkg / "mzlab_normative_wasm.js"
+    return root, pkg / "mzlab_attributio_wasm.js"
 
 
 def test_import_is_the_same_in_wasm_and_native(built):

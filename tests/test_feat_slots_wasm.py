@@ -1,4 +1,4 @@
-"""`feature-slots/1`, `kin-series/1` and the `feature-card/1` page of a row in the site: the lazy .wasm `slots` (mzlab-feat-slots-wasm, through Node: `table_slots(read, size, samples, id, output, links, pillars)`, the call
+"""`feature-slots/1`, `kin-series/1` and the `feature-card/1` page of a row in the site: the lazy .wasm `slots` (mzlab-feat-table-wasm, through Node: `table_slots(read, size, samples, id, output, links, pillars)`, the call
 TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `slots` (the app function) and as `mzlab-cli table slots`, on the synthetic series of
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 NODE = """const [dir, table, samples, id, output, fn] = process.argv.slice(2);
-const { table_slots, table_kinetics } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
+const { table_slots, table_kinetics } = require(dir + '/mzlab_feat_table_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table);
 let out; try { out = { s: (fn === 'kinetics' ? table_kinetics : table_slots)((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id), output) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
 
 NODE_UV = """const [dir, table, samples, id] = process.argv.slice(2);
-const { table_uv_query } = require(dir + '/mzlab_feat_slots_wasm.js'), fs = require('fs');
+const { table_uv_query } = require(dir + '/mzlab_feat_table_wasm.js'), fs = require('fs');
 const bytes = fs.readFileSync(table);
 let out; try { out = { s: table_uv_query((_, off, len) => bytes.subarray(off, off + len), bytes.length, fs.readFileSync(samples, 'utf8'), Number(id)) }; } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));"""
@@ -44,10 +44,10 @@ def built(tmp_path_factory):
     run("python3", "tools/feat_mirato.py", "--seed", "2", "--profile", "piccolo", "--scale", "1.0", "--out", str(ser))
     idx = sorted(str(p) for p in ser.glob("*.mzidx"))
     build("-p", "mzlab-feat-wasm", "--example", "native")
-    build("-p", "mzlab-feat-slots-wasm", "--example", "slots")
-    build("-p", "mzlab-feat-slots-wasm", "--example", "kinetics")
+    build("-p", "mzlab-feat-table-wasm", "--example", "slots")
+    build("-p", "mzlab-feat-table-wasm", "--example", "kinetics")
     pkg = root / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-slots-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm")))
     series = root / "series"
     series.mkdir()
     run("target/release/examples/native", str(series), *idx)
@@ -60,7 +60,7 @@ def built(tmp_path_factory):
 def test_cli_table_slots_gives_the_bytes_of_the_app_and_of_the_wasm(built):
     """FEATURE-DETAIL: `mzlab-cli table slots` prints feature-slots/1 with the bytes of the native example (the app function) and of the .wasm (`table_slots`)."""
     root, pkg, table = built
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "3", "table.mzfeat").stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "3", "table.mzfeat").stdout
     got = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "3", "table.mzfeat"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert got["s"] == nat
     out = cli("table", "slots", str(table), "--id", "3", "--samples", str(root / "samples.json")).stdout
@@ -84,7 +84,7 @@ def test_an_id_the_table_does_not_have_is_the_same_error_everywhere(built):
 def test_cli_table_kinetics_gives_the_bytes_of_the_app_and_of_the_wasm(built):
     """FEATURE-KINETICS: `mzlab-cli table kinetics` prints kin-series/1 with the bytes of the native example (the app function) and of the .wasm (`table_kinetics`)."""
     root, pkg, table = built
-    nat = example("mzlab-feat-slots-wasm", "kinetics", str(table), str(root / "samples.json"), "3", "table.mzfeat").stdout
+    nat = example("mzlab-feat-table-wasm", "kinetics", str(table), str(root / "samples.json"), "3", "table.mzfeat").stdout
     got = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "3", "table.mzfeat", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert got["s"] == nat
     out = cli("table", "kinetics", str(table), "--id", "3", "--samples", str(root / "samples.json")).stdout
@@ -121,7 +121,7 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     for op, rid, word in [("add", 3, "check"), ("add", 3, "TP?"), ("add", 5, "IS"), ("remove", 3, "check"), ("undo", None, None)]:
         req = {"doc": doc, "op": op, "actor": "agent", **({"id": rid, "word": word} if rid else {})}
         (root / "req.json").write_text(json.dumps(req))
-        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "tags", str(root / "req.json")).stdout
+        nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "tags", str(root / "req.json")).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_tags.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat
         args = ["table", "tag", str(table), "--tags", str(tags), "--samples", str(root / "samples.json"), "--actor", "agent"]
@@ -150,7 +150,7 @@ def test_the_mobility_of_the_rows_is_the_same_bytes_in_the_wasm_and_the_app_func
 
     def both(req):
         (root / "req.json").write_text(json.dumps(req))
-        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "mobility", str(root / "req.json")).stdout
+        nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "mobility", str(root / "req.json")).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_mob.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat
         return json.loads(nat)
@@ -164,7 +164,7 @@ def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_func
     """FEATURE-UV: the table's side of the UV-Vis slot (`table_uv_query`) gives the bytes of the native example (the app's `feat/table` `uv_query`); `item_pda_uv`, `lr_pda_uv` and
     `mzlab-cli table uv` run the one `uvfeat` function on it (tests `parity_dad_uv.rs`, `table_uv_cmd_tests.rs`)."""
     root, pkg, table = built
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "3", "table.mzfeat", "uv_query").stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "3", "table.mzfeat", "uv_query").stdout
     got = json.loads(subprocess.run(["node", str(root / "run_uv.js"), str(pkg), str(table), str(root / "samples.json"), "3"], capture_output=True, encoding="utf-8", check=True).stdout)
     assert got["s"] == nat
     doc = json.loads(nat)
@@ -179,10 +179,10 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     from test_feat_table_wasm import links_text
     root, pkg, table = built
     s = str(root / "samples.json")
-    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    plain = json.loads(example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
     links = root / "links.json"
     links.write_text(links_text(plain))
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "links", str(links)).stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat", "links", str(links)).stdout
     js = NODE.replace("Number(id), output)", "Number(id), output, fn === 'links' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
     (root / "run_links.js").write_text(js, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(root / "run_links.js"), str(pkg), str(table), s, "3", "table.mzfeat", "links", str(links)], capture_output=True, encoding="utf-8", check=True).stdout)
@@ -191,7 +191,7 @@ def test_the_ms2_slot_reads_the_links_with_the_same_bytes_in_the_wasm_the_app_an
     assert out.replace(f'"output":"{table.name}"', '"output":"table.mzfeat"') == nat + "\n"
     ms2 = next(x for x in json.loads(nat)["slots"] if x["slot"] == "ms2")
     assert ms2["state"] == "filled" and ms2["evidence"]["links"][0]["sha256"] == "ef" * 32 and ms2["source"]["step"] == "features.ms2_link"
-    row = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "-", "row", str(links)).stdout
+    row = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "-", "row", str(links)).stdout
     assert cli("table", "row", str(table), "--id", "3", "--samples", s, "--links", str(links)).stdout == row + "\n"
 
 
@@ -202,7 +202,7 @@ def cli_build(monkeypatch):
 
 
 NODE_CARD = """const [dir, fig, table, samples, id, output, traces, uv, dec, mol] = process.argv.slice(2);
-const { table_card_docs } = require(dir + '/mzlab_feat_slots_wasm.js'), { card_page } = require(fig + '/mzlab_msngrafo_wasm.js'), fs = require('fs');
+const { table_card_docs } = require(dir + '/mzlab_feat_table_wasm.js'), { card_page } = require(fig + '/mzlab_msngrafo_wasm.js'), fs = require('fs');
 // the user's feature-decisions/1, its structure drawn by molkit as 36_feature_qc.js does
 const drawn = dec && dec !== '-' ? require(mol + '/mzlab_mol_wasm.js').card_decisions(fs.readFileSync(dec, 'utf8')) : undefined;
 const bytes = fs.readFileSync(table), sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
@@ -234,9 +234,9 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
     row = cli("table", "row", str(table), "--id", "3", "--samples", s, "--traces", "--index", ser).stdout
     traces = root / "traces.json"
     traces.write_text(row.splitlines()[1], encoding="utf-8")
-    docs = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card_docs").stdout
+    docs = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", table.name, "card_docs").stdout
     for tr, index in (("-", []), (str(traces), ["--index", ser])):
-        nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
+        nat = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["d"] == docs and got["s"] == nat
         assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index).stdout == nat
@@ -246,12 +246,12 @@ def test_the_feature_card_is_the_same_page_in_the_wasm_the_app_and_the_cli(built
     uv = root / "uv.json"
     uv.write_text(UV_ANSWER, encoding="utf-8")
     for tr in ("-", str(traces)):
-        nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr, str(uv)).stdout
+        nat = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", table.name, "card", tr, str(uv)).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, tr, str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat and 'data-slot="uv" data-state="filled"' in nat and "λ max 254.0 nm" in nat
         index = [] if tr == "-" else ["--index", ser]
         assert cli("table", "card", str(table), "--id", "3", "--samples", s, *index, "--uv", str(uv)).stdout == nat
-        plain = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
+        plain = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", table.name, "card", tr).stdout
         assert without_uv(nat) == without_uv(plain)
     uv.write_text(UV_ANSWER.replace('"id":3', '"id":4'), encoding="utf-8")
     bad = json.loads(subprocess.run(["node", str(root / "run_card.js"), str(pkg), str(fig), str(table), s, "3", table.name, "-", str(uv)], capture_output=True, encoding="utf-8", check=True).stdout)
@@ -278,7 +278,7 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     --pillars F`) the link slot holds the three pillars of the row, the same bytes in the three; without it the slot is empty and names tp.pillars."""
     root, pkg, table = built
     s = str(root / "samples.json")
-    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    plain = json.loads(example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
     link0 = next(x for x in plain["slots"] if x["slot"] == "link")
     assert link0["state"] == "empty" and link0["fill"]["step"] == "tp.pillars"
     folder = tmp_path / "t"
@@ -287,7 +287,7 @@ def test_the_link_slot_reads_the_pillars_with_the_same_bytes_in_the_wasm_the_app
     rows = json.loads(cli("flow", "tables", str(folder / "series.mzfeat"), "--json").stdout)["tables"][0]["rows"]
     pil = root / "pillars.json"
     pil.write_text(pillars_text(plain, rows))
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "pillars", str(pil)).stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat", "pillars", str(pil)).stdout
     js = NODE.replace("Number(id), output)", "Number(id), output, undefined, fn === 'pillars' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
     (root / "run_pillars.js").write_text(js, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(root / "run_pillars.js"), str(pkg), str(table), s, "3", "table.mzfeat", "pillars", str(pil)], capture_output=True, encoding="utf-8", check=True).stdout)
@@ -317,7 +317,7 @@ def test_the_semi_slot_reads_the_estimates_with_the_same_bytes_in_the_wasm_the_a
     --estimates F`) the semi slot holds the estimate of the row with its 90 % interval and `calibrated: false`, the same bytes in the three; without it the slot is empty with `no_standards`."""
     root, pkg, table = built
     s = str(root / "samples.json")
-    plain = json.loads(example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
+    plain = json.loads(example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat").stdout)
     semi0 = next(x for x in plain["slots"] if x["slot"] == "semi")
     assert semi0["state"] == "empty" and semi0["reason"] == "no_standards" and semi0["fill"]["step"] == "quant.semi_estimate"
     folder = tmp_path / "t"
@@ -326,7 +326,7 @@ def test_the_semi_slot_reads_the_estimates_with_the_same_bytes_in_the_wasm_the_a
     rows = json.loads(cli("flow", "tables", str(folder / "series.mzfeat"), "--json").stdout)["tables"][0]["rows"]
     csv = root / "semi.csv"
     csv.write_text(semi_text(table, s, rows))
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), s, "3", "table.mzfeat", "semi", str(csv)).stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), s, "3", "table.mzfeat", "semi", str(csv)).stdout
     js = NODE.replace("Number(id), output)", "Number(id), output, undefined, undefined, fn === 'semi' ? fs.readFileSync(process.argv[8], 'utf8') : undefined)")
     (root / "run_semi.js").write_text(js, encoding="utf-8")
     node = lambda: json.loads(subprocess.run(["node", str(root / "run_semi.js"), str(pkg), str(table), s, "3", "table.mzfeat", "semi", str(csv)], capture_output=True, encoding="utf-8", check=True).stdout)
@@ -399,7 +399,7 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_and_the_app_functio
     for op, rid, level in [("build", None, None), ("decide", 3, "L2"), ("decide", 5, "L3"), ("clear", 3, None)]:
         req = {"op": op, "decisions": doc, "actor": "agent", **({"id": rid} if rid else {}), **({"level": level, "reason": "RT", "date": "2026-12-21"} if level else {})}
         (root / "req.json").write_text(json.dumps(req))
-        nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+        nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
         got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
         assert got["s"] == nat
         doc = json.dumps(json.loads(nat)["decisions"], separators=(",", ":"))
@@ -412,7 +412,7 @@ def test_the_attribution_table_is_the_same_bytes_in_the_wasm_and_the_app_functio
     sirius = "mappingFeatureId\treferenceName\tsimilarity\tsharedPeaks\n1\tAlpha ref\t0.8\t5\n99999999\tNobody\t0.9\t3\n"
     gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n1\tMoNA:Alpha ref_CE10\t0.9\t6\t0.0001\t150.0\n"
     (root / "req.json").write_text(json.dumps({"op": "return", "files": [sirius, gnps]}))
-    nat = example("mzlab-feat-slots-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
+    nat = example("mzlab-feat-table-wasm", "slots", str(table), str(root / "samples.json"), "0", "table.mzfeat", "attrib", str(root / "req.json")).stdout
     got = json.loads(subprocess.run(["node", str(root / "run_attrib.js"), str(tpkg), str(table), str(root / "samples.json"), str(root / "req.json")], capture_output=True, encoding="utf-8", check=True).stdout)
     assert got["s"] == nat and json.loads(nat)["format"] == "candidates/1"
     assert json.loads(nat)["report"][0]["unknown"] == 1

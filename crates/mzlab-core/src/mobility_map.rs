@@ -1,5 +1,5 @@
 //! The ion mobility of a file (`docs/agenti/mobility-map.md`): the map of m/z against mobility over a time window (`mobility-map/1`) and the
-//! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-mobility-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
+//! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-raw-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
 
 #[path = "mobility_rows.rs"]
 mod rows;

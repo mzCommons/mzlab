@@ -49,3 +49,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - No cap change: `chem` 682,640 -> 575,178 B (CHEM-WASM-ROOM = #7222, 24 Dec 2026), local builds of one commit, binaryen as CI. `xtb/d4.rs` replaces the D4 code of sci-form and keeps the reference tables of the 11 accepted elements, not of Z 1-118. `embed.rs` adds up the UFF terms by itself: that call was the only one that linked `rayon` (the feature `parallel` cannot be turned off: `sci-form-qm` asks for its sisters with their defaults). Same bytes out for 28 molecules in two solvents, same time.
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
+- Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
+  - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,110,016. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,069,056.
+  - `isofit`, `specdeconv`, `ms2annot` and `querychk` into the new `spectrum`: 286,720. `normative` into `attributio-all`: 1,536,000 -> 1,622,016. `flowtp` into `flowplan`: 339,968 -> 380,928.
+  - `lettori-wiffwrite` into `lettori-sciex`: 647,168 -> 716,800. `zip` into `pack`: 147,456 -> 167,936. `cascadefig` into `figure`: 114,688 -> 131,072.

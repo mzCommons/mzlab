@@ -84,7 +84,7 @@ def test_text_travels_by_the_moment_the_page_takes_it(tmp_path):
 def test_the_page_asks_by_itself_for_the_modules_no_pack_holds():
     lazy = (ROOT / "flow" / "lazy" / "flowplan-wasm.js").read_text(encoding="utf-8")
     assert "flowplan-wasm.js" in (ROOT / "flow" / "js" / "flow-tool.js").read_text(encoding="utf-8")
-    assert all(re.search(rf'"{w.split("/")[-2]}"', lazy) for w in site_packs.WARM)
+    assert all(f'man.{w.split("/")[-2]}.wasm' in lazy for w in site_packs.WARM)
 
 
 @pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")

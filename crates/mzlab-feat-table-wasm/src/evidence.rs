@@ -1,0 +1,75 @@
+//! The mzTab-M of a Flow plan with the library hits and the levels of the plan (`export.mztab` with its ports `annot` and `candidates`); without them the page
+//! calls `export_table_auto`.
+use crate::{core, js_err, pol, sink, JsReader, JsSink};
+use js_sys::Function;
+use mzlab_core::error::Error;
+use mzlab_core::idxread::Index;
+use mzlab_feat::export_mztab_evidence::Files;
+use mzlab_feat::flow_export_annot::unpack;
+use mzlab_feat::store::Slice;
+use mzlab_ops::run::table::mztab::mztab_file_to;
+use wasm_bindgen::prelude::*;
+
+/// The arguments and the answer of `export_table_auto` (`kind` is `mztab` or `mztab_state`), and the files of the two ports as `manifest` and `blob`
+/// (`flow_export_annot::unpack`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn export_mztab_evidence(
+    table: &[u8],
+    samples_json: &str,
+    table_sha256: &str,
+    kind: &str,
+    view_json: &str,
+    index_read: Function,
+    index_sizes: Vec<f64>,
+    manifest: &str,
+    blob: &[u8],
+    write: Function,
+) -> std::result::Result<String, JsValue> {
+    let mut spec = String::new();
+    if !view_json.trim().is_empty() {
+        let (sha, of_view) = core::view_origin(view_json).map_err(js_err)?;
+        if sha != table_sha256 {
+            return Err(js_err(Error::new("err.flow.export.view")));
+        }
+        spec = of_view;
+    }
+    let open = |(k, size): (usize, &f64)| {
+        Index::open(
+            JsReader {
+                read: index_read.clone(),
+                k: k as u32,
+            },
+            *size as u64,
+        )
+        .ok()
+    };
+    let indexes: Vec<_> = index_sizes.iter().enumerate().filter_map(open).collect();
+    let size = table.len() as u64;
+    let pol = pol::of_table(&mut Slice(table), size, &indexes).map_err(js_err)?;
+    let packed = unpack(manifest, blob).map_err(js_err)?;
+    let of = |port: &str| -> Vec<&[u8]> {
+        let mine = packed.iter().filter(|f| f.0 == port);
+        mine.map(|f| f.2).collect()
+    };
+    let hits = of("candidates");
+    let files = Files {
+        annot: of("annot").first().copied(),
+        candidates: &hits,
+    };
+    let r = &mut Slice(table);
+    sink::write_to_sink(&mut JsSink(write), |emit| {
+        mztab_file_to(
+            r,
+            size,
+            samples_json,
+            &spec,
+            table_sha256,
+            pol,
+            kind,
+            &files,
+            emit,
+        )
+    })
+    .map_err(js_err)
+}
