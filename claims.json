@@ -21,32 +21,6 @@
     ],
     "seen": 1798158736
   },
-  "ESTIMATE-PROFILE-POINTS": {
-    "branch": "claude/estimate-centroids-17981536827717",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798158819,
-    "expires": 1798187619,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/estimate_cmd_tests.rs",
-      "crates/mzlab-cli/src/estimate_profile_tests.rs",
-      "crates/mzlab-cli/src/features_note.rs",
-      "crates/mzlab-cli/src/features_note_levels_tests.rs",
-      "crates/mzlab-cli/src/features_note_tests.rs",
-      "crates/mzlab-feat/src/params.rs",
-      "crates/mzlab-feat/src/params_height.rs",
-      "crates/mzlab-ops/src/run/feat/lr_note.rs",
-      "crates/mzlab-ops/src/run/feat/mod.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run_estimate.rs",
-      "crates/mzlab-ops/src/run/feat/run_preview.rs",
-      "docs/agenti/estimate.md",
-      "docs/agenti/flow-hr-levels.md",
-      "tests/data/llm/fatti/proposal_estimate.json"
-    ],
-    "seen": 1798158819
-  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
