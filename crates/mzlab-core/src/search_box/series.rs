@@ -3,7 +3,8 @@
 //! is any formula. Series found over a whole table are the Statistics panel's work, not this one's.
 
 use super::calc::{row, Tok};
-use super::row::{fixed, jn};
+use super::jn;
+use super::row::fixed;
 use super::{table_rows, Answer, Ask, Req, Row};
 use crate::elements::{mass, parse_formula};
 use crate::error::Result;

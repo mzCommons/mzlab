@@ -96,3 +96,16 @@ fn precursors_isolated_together_are_not_written_as_steps() {
     let labels: Vec<&str> = ms2(&c).iter().map(|x| x.1).collect();
     assert_eq!(labels, ["MS² 300+412 @CID28", "MS² 300 @CID28"]);
 }
+
+/// A full-scan run whose lock-mass function is stated as MS2 (a Waters file through msconvert) opens as a full scan, one with a target beside it does not.
+#[test]
+fn the_lock_mass_function_is_no_targeted_experiment() {
+    let mut v = list(20, &[(775.0, 5.0)]);
+    let lock = crate::idxread::KINDS.len();
+    for s in v.iter_mut().filter(|s| s.level == 2) {
+        s.kind = lock as _;
+    }
+    assert_eq!(da(&v).experiment.proposed, "lc-full");
+    v.extend(list(20, &[(412.2, 28.0)]));
+    assert_eq!(da(&v).experiment.proposed, "lc-ms2-targeted");
+}

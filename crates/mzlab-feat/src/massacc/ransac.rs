@@ -4,25 +4,13 @@
 
 use super::fit::{Fit, Model, Obs};
 use super::ols::{mad_scale, residuals, wls};
+use mzlab_core::rng::SplitMix64;
 
 /// Subsets tried at most.
 const MAX_SUBSETS: usize = 500;
 /// An observation within this many ppm of the model (or three robust standard deviations of the errors, if more) is an inlier.
 const MIN_TOL: f64 = 1.0;
 const ROUNDS: usize = 5;
-
-/// SplitMix64: a fixed, portable generator.
-struct Rng(u64);
-
-impl Rng {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-}
 
 /// How many subsets of `p` among `n` there are, capped just above `MAX_SUBSETS`.
 fn count(n: usize, p: usize) -> usize {
@@ -53,7 +41,7 @@ fn subsets(n: usize, p: usize) -> Vec<Vec<usize>> {
         }
         return out;
     }
-    let mut rng = Rng(0x5EED ^ (n as u64) << 8 ^ p as u64);
+    let mut rng = SplitMix64(0x5EED ^ (n as u64) << 8 ^ p as u64);
     (0..MAX_SUBSETS)
         .map(|_| {
             let mut pool: Vec<usize> = (0..n).collect();

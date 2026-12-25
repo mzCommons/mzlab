@@ -1,16 +1,12 @@
 //! The route `feat/grafo` with `kind: "reactivity"` gives the same `reatt/1` as `mzlab_chem::reactivity_json` (the function of the `.wasm` `chem`),
 //! with the options as an object or as text, and keeps the key of an error.
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn reactivity_route_equals_the_function() {

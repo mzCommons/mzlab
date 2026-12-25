@@ -141,14 +141,6 @@ fn regions(peaks: &[Peak], n: usize) -> Regions {
     }
 }
 
-fn ints(o: &mut Out, a: &[usize]) {
-    o.raw("[");
-    for (k, x) in a.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" }).int(*x as i64);
-    }
-    o.raw("]");
-}
-
 fn write_peak(o: &mut Out, p: &Peak) {
     o.raw("{\"mz\":").num(p.mz);
     o.raw(",\"kind\":")
@@ -156,14 +148,12 @@ fn write_peak(o: &mut Out, p: &Peak) {
     o.raw(",\"explanations\":[");
     for (k, e) in p.found.iter().enumerate() {
         o.raw(if k > 0 { ",{\"atoms\":" } else { "{\"atoms\":" });
-        ints(o, &e.atoms);
+        o.indices(&e.atoms);
         o.raw(",\"bond\":");
         match e.bond {
-            Some((a, b)) => ints(o, &[a, b]),
-            None => {
-                o.raw("null");
-            }
-        }
+            Some((a, b)) => o.indices(&[a, b]),
+            None => o.raw("null"),
+        };
         o.raw(",\"formula\":").str(&e.m.formula);
         o.raw(",\"variant\":").str(e.m.var);
         o.raw(",\"theoretical_mz\":").num(e.m.mz_th);
@@ -229,11 +219,11 @@ pub fn frag_atoms_json(request: &str) -> Result<String> {
         }
         Some(r) => {
             o.raw("{\"kept\":");
-            ints(&mut o, &r.kept);
+            o.indices(&r.kept);
             o.raw(",\"changed\":");
-            ints(&mut o, &r.changed);
+            o.indices(&r.changed);
             o.raw(",\"undecided\":");
-            ints(&mut o, &r.undecided);
+            o.indices(&r.undecided);
             o.raw("}");
         }
     }

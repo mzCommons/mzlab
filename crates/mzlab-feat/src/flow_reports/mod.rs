@@ -78,6 +78,13 @@ fn array<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
         _ => Err(bad()),
     }
 }
+/// A positive number of the settings, `default` when it is not written.
+fn setting(s: &Value, k: &str, default: f64) -> Result<f64> {
+    match s.get(k) {
+        None | Some(Value::Null) => Ok(default),
+        Some(v) => v.f64().filter(|x| x.is_finite() && *x > 0.).ok_or_else(bad),
+    }
+}
 fn comma(o: &mut Out, i: usize) {
     if i > 0 {
         o.raw(",");

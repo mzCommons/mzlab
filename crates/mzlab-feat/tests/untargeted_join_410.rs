@@ -2,49 +2,18 @@
 //! (`tests/data/untargeted/mzmine410/`, synthetic files) the same features are in the same rows and the row m/z and RT agree within the print precision of
 //! the CSV (m/z 5 decimals, RT 4). Then the cases made by hand: tie, out of tolerance, the base list chosen by size, two features of one file.
 
+#[path = "untargeted_common/mzmine.rs"]
+mod mzmine;
+
+use mzmine::{csv, need_gold, num};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use mzlab_feat::untargeted::join::{align, JoinParams};
 use mzlab_feat::untargeted::Feature;
 
-fn csv(name: &str) -> Vec<BTreeMap<String, String>> {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/data/untargeted/mzmine410")
-        .join(name);
-    let text = std::fs::read_to_string(p).unwrap();
-    let mut lines = text.lines();
-    let head: Vec<&str> = lines.next().unwrap().split(',').collect();
-    lines
-        .map(|l| {
-            head.iter()
-                .map(|h| h.to_string())
-                .zip(l.split(',').map(str::to_string))
-                .collect()
-        })
-        .collect()
-}
-
-fn num(r: &BTreeMap<String, String>, k: &str) -> f64 {
-    r[k].parse().unwrap()
-}
-
 /// Identity of a feature across the two tables: file, m/z (5 decimals) and RT (3 decimals) as written by mzmine.
 fn key(file: &str, mz: f64, rt: f64) -> String {
     format!("{file}|{mz:.5}|{rt:.3}")
-}
-
-/// `Some(())` when the 4.10 gold data are there; otherwise says why the test is skipped.
-fn need_gold(test: &str) -> Option<()> {
-    let dir = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/data/untargeted/mzmine410"
-    );
-    if std::path::Path::new(dir).exists() {
-        return Some(());
-    }
-    eprintln!("SKIP {test}: tests/data/untargeted/mzmine410 is missing (the 4.10 gold data need an mzmine account: tools/bench/oro_mzmine410.py)");
-    None
 }
 
 #[test]
@@ -52,7 +21,7 @@ fn rows_like_mzmine() {
     let Some(()) = need_gold("rows_like_mzmine") else {
         return;
     };
-    let resolved = csv("resolved.csv");
+    let resolved = csv("mzmine410", "resolved.csv");
     let files: Vec<String> = resolved
         .iter()
         .map(|r| r["file"].clone())
@@ -92,7 +61,7 @@ fn rows_like_mzmine() {
         })
         .collect();
     let mut gold: BTreeMap<String, (BTreeSet<String>, f64, f64)> = BTreeMap::new();
-    for r in csv("aligned.csv") {
+    for r in csv("mzmine410", "aligned.csv") {
         let e =
             gold.entry(r["row"].clone())
                 .or_insert((BTreeSet::new(), num(&r, "mz"), num(&r, "rt")));

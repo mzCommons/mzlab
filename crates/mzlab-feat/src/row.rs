@@ -282,7 +282,7 @@ fn window(t: &Aligned, r: usize, k: usize, q: Option<&RowQ>) -> (f64, f64, f64) 
 }
 
 /// The scans of section `si` of one file inside `(from, to)` with the summed intensity within `tol` of `mz`: `(rt of every scan, rt kept, intensity kept)`.
-fn xic_of<R: ReadAt>(
+pub(crate) fn xic_of<R: ReadAt>(
     index: &mut Index<R>,
     si: usize,
     mz: f64,

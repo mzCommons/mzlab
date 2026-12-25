@@ -56,21 +56,6 @@ pub fn level_keys(o: &mut Out, e: &Entry) {
         .str(evidence(e).1);
 }
 
-pub fn opt_str(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(s) => o.str(s),
-        None => o.raw("null"),
-    };
-}
-
-pub fn strs(o: &mut Out, v: &[String]) {
-    o.raw("[");
-    for (i, s) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 pub fn criteria(o: &mut Out, c: &[Crit]) {
     o.raw("[");
     for (i, x) in c.iter().enumerate() {
@@ -139,7 +124,7 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"status\":").str(status);
     names::words_json(o, e, parent_formula);
     o.raw(",\"alternatives\":");
-    strs(o, &e.alternatives);
+    o.strs(&e.alternatives);
     o.raw(",\"formula\":")
         .str(&e.formula)
         .raw(",\"delta\":")
@@ -172,7 +157,7 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"isotope_of\":")
         .opt(e.isotope_of.map(|v| v as f64));
     o.raw(",\"generation\":");
-    opt_str(o, e.generation);
+    o.opt_str(e.generation);
     o.raw(",\"delta_mz\":").num(round(e.mz - p_mz, 2));
     o.raw(",\"isf\":");
     match r.isf {

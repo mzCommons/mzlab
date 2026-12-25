@@ -2,6 +2,9 @@
 //! Library read from GNPS-JSON text built from the golden; scores equal within 1e-6 (float32 peaks), hit sets equal.
 #![cfg(feature = "attributio")]
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 #[macro_use]
 mod attributio_common;
 use attributio_common::*;
@@ -10,6 +13,7 @@ use mzlab_feat::attributio::campaign::Env;
 use mzlab_feat::attributio::io::Io;
 use mzlab_feat::attributio::sources::load_sources;
 use mzlab_feat::attributio::Campaign;
+use nums::nums;
 
 use mzlab_feat::attributio::ms2_engine::matcher::{Query, SearchOpts};
 use mzlab_feat::attributio::ms2_engine::rearrange::attribute;
@@ -22,14 +26,6 @@ fn golden() -> Value {
         "/../../tests/data/attributio/ms2_engine/golden.json"
     );
     serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
-}
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
 }
 
 #[test]

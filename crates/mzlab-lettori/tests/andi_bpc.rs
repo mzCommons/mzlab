@@ -79,9 +79,9 @@ fn one_pass(points: fn(usize) -> Vec<(f64, f64)>, n: usize) -> u64 {
     read_items.get()
 }
 
-/// A file that names no analyzer has 12 scans looked at for its resolution (`scantable::resolution`), whatever its length.
+/// A file that names no analyzer has 120 scans looked at for its resolution when 12 have too few points (`scantable::resolution`), whatever its length.
 fn look(pass: u64, n: usize) -> u64 {
-    12 * pass / n as u64
+    120 * pass / n as u64
 }
 
 fn bits(v: &[f64]) -> Vec<u64> {

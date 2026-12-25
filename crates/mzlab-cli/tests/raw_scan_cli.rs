@@ -4,8 +4,11 @@
 //! (`MZLAB_DATI`), at the apex of every `.raw` it holds.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+#[path = "shared/cli.rs"]
+mod cli;
+
+use cli::cli;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
 use mzlab_core::early_scan;
 use mzlab_core::readers::{self, tic_ms1, FileSet, Limits, Member};
@@ -14,13 +17,6 @@ use mzlab_core::readers::{self, tic_ms1, FileSet, Limits, Member};
 mod dati_percorsi;
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
-
-fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .output()
-        .unwrap()
-}
 
 fn set(p: &Path) -> FileSet {
     FileSet {

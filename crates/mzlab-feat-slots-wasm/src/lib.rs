@@ -2,9 +2,8 @@
 //! of its own (inside the table module it took +1.4 % over its cap); fetched by `TP_Mine/js/36_feature_qc.js` on the first row whose Slots tab is opened.
 //! The `.mzfeat` is read by offsets (`read(0, offset, length) -> Uint8Array`), the `samples/1` comes as JSON text. Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
-use js_sys::{Function, Uint8Array};
-use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::ReadAt;
+use js_sys::Function;
+use mzlab_bridge::JsSeriesReader;
 use mzlab_ops::run::table::core;
 use wasm_bindgen::prelude::*;
 
@@ -16,28 +15,9 @@ pub fn version() -> String {
     BRIDGE.to_string()
 }
 
-/// The bytes of the `.mzfeat` held by JavaScript: `read(0, offset, length) -> Uint8Array`.
-struct JsReader(Function);
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        let io = || Error::new("error.io");
-        let v = self
-            .0
-            .call3(
-                &JsValue::NULL,
-                &0u32.into(),
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| io())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| io())?;
-        if a.length() as usize != buf.len() {
-            return Err(Error::new("error.badIndex"));
-        }
-        a.copy_to(buf);
-        Ok(())
-    }
+/// The `.mzfeat`, file 0 of the page's reader.
+fn table_of(read: Function) -> JsSeriesReader {
+    JsSeriesReader { read, k: 0 }
 }
 
 /// The `kin-series/1` of the row with `id`; `output` names the table (empty: none).
@@ -50,7 +30,7 @@ pub fn table_kinetics(
     output: &str,
 ) -> std::result::Result<String, JsValue> {
     core::kinetics_json(
-        &mut JsReader(table_read),
+        &mut table_of(table_read),
         size as u64,
         samples_json,
         id,
@@ -74,7 +54,7 @@ pub fn table_slots(
     semi: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     core::slots_json(
-        &mut JsReader(table_read),
+        &mut table_of(table_read),
         size as u64,
         samples_json,
         id,
@@ -98,7 +78,7 @@ pub fn table_card_docs(
     links: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     core::card_docs(
-        &mut JsReader(table_read),
+        &mut table_of(table_read),
         size as u64,
         samples_json,
         id,
@@ -117,7 +97,7 @@ pub fn table_uv_query(
     id: u32,
 ) -> std::result::Result<String, JsValue> {
     mzlab_ops::run::table::uv::uv_query_json(
-        &mut JsReader(table_read),
+        &mut table_of(table_read),
         size as u64,
         samples_json,
         id,

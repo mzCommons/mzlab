@@ -21,7 +21,7 @@ pub struct Sample {
     /// One of `KINDS`.
     pub kind: String,
     pub time_min: Option<f64>,
-    /// 1-based among the files with the same type, time and concentration.
+    /// 1-based among the files with the same type, time and concentration (with its unit: 1 ppb and 1 ppm are two levels).
     pub replicate: u32,
     pub group: String,
     /// The group the user gave the file, else its series: with the role, the concentration and the time, the condition whose files are replicates.
@@ -37,6 +37,13 @@ pub struct Sample {
     pub reinjection: bool,
     /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
     pub sample_id: String,
+}
+
+impl Sample {
+    /// The unit of the concentration, none without one.
+    pub fn conc_unit(&self) -> Option<&str> {
+        self.conc.and(self.unit.as_deref())
+    }
 }
 
 /// The metadata proposed for `files` (`(name, SHA-256)` in the order of injection, as in the table): the roles and times of
@@ -58,7 +65,12 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
         };
         let replicate = 1 + out
             .iter()
-            .filter(|s| s.kind == kind && s.time_min == time_min && s.conc == c.conc)
+            .filter(|s| {
+                s.kind == kind
+                    && s.time_min == time_min
+                    && s.conc == c.conc
+                    && s.conc_unit() == c.conc_unit()
+            })
             .count() as u32;
         let group = if matches!(kind, "sample" | "std" | "calibration") {
             ""
@@ -104,6 +116,31 @@ fn core_of(s: &Sample) -> samples::Sample {
 /// The canonical `samples/1` of the samples (the group is derived from the type when read back, so it is not written).
 pub fn to_json(samples: &[Sample]) -> String {
     samples::to_json(&samples.iter().map(core_of).collect::<Vec<_>>())
+}
+
+/// The `samples/1` proposed for `files`: `propose`, with the series the names tell when the samples are of two or more. Without it the files of two
+/// series at the same time would count as replicates. One series, or none, is written as `propose` gives it.
+pub fn propose_json(files: &[(String, String)]) -> String {
+    let mut list: Vec<_> = propose(files).iter().map(core_of).collect();
+    let named: Vec<_> = files
+        .iter()
+        .map(|(n, s)| (n.clone(), s.clone(), String::new()))
+        .collect();
+    let told = samples::propose(&named);
+    let series: std::collections::BTreeSet<&str> = told
+        .iter()
+        .filter(|c| c.role() == "sample" && c.time_min.is_some())
+        .map(|c| c.series.as_str())
+        .collect();
+    if series.len() > 1 {
+        for (c, t) in list.iter_mut().zip(&told) {
+            if series.contains(t.series.as_str()) {
+                c.series.clone_from(&t.series);
+            }
+        }
+        samples::number_replicates(&mut list);
+    }
+    samples::to_json(&list)
 }
 
 /// SHA-256 of the canonical JSON: what the `samples` operation of the `.mzflow` records and what the identities (L8) are tied to.
@@ -296,7 +333,7 @@ pub fn row_of<'a>(
         let named = all.iter().filter(|s| like(s)).collect();
         rows = not_of_other(named, |s| &s.sha256, inputs, k)?;
     }
-    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc);
+    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc, s.conc_unit());
     if rows.iter().any(|s| what(s) != what(rows[0])) {
         return Err(Doubt::Ambiguous);
     }

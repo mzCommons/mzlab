@@ -2,18 +2,19 @@
 //! through the index, the sweep, the binary route and the scans read before the index exists. Their channel still shows them. Invented values.
 #![allow(clippy::indexing_slicing)]
 
+#[path = "fake_reader/routes.rs"]
+mod routes;
+
 #[path = "fake_reader/mod.rs"]
 mod finto;
 
-use std::io::Cursor;
+use routes::routes;
 
 use finto::{Card, Finto};
-use mzlab_core::idxread::Index;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::readers::Reader;
 use mzlab_core::readerxic::{piece, Ask, Trace};
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::{mzidx, upload};
 
 const ION: f64 = 310.25;
 const REFERENCE: f64 = 455.5;
@@ -58,15 +59,6 @@ fn run(level: u8, lock: Lock) -> Finto {
         }
     }
     Finto::from_sheets(cards)
-}
-
-fn routes(l: &mut Finto) -> Routes<Vec<u8>> {
-    let p = upload::prepare_reader(l, 0, &[], "x.raw").unwrap();
-    let mut out = Cursor::new(Vec::new());
-    mzidx::build_reader(&p.table, l, 0, &mut out, mzidx::DEFAULT_BUDGET).unwrap();
-    let b = out.into_inner();
-    let size = b.len() as u64;
-    Routes::new(Index::open(b, size).unwrap())
 }
 
 fn get(r: &mut Routes<Vec<u8>>, path: &str, q: &str) -> String {

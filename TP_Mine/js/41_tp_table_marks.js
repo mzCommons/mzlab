@@ -5,13 +5,16 @@
   const G = /** @type {any} */ (window);
   const STATES = /** @type {Record<string, [string, string]>} */ ({ detected: ["●", "detected"], filled: ["◐", "filled"], targeted: ["◌", "targeted"], absent: ["○", "absent"], na: ["–", "n/a"] });
   const tt = (/** @type {string | undefined} */ k) => k && G.TPHELP ? ` data-tt="${k}"` : "";
-  /** a small line chart of the areas along the treatment, readable for a screen reader (values in the label); the data are also in the row and in the sheet
-   * @param {number[]} series @param {string} [what] */
-  function spark(series, what) {
-    const mx = Math.max(...series) || 1, w = 70, ht = 18;
-    const pts = series.map((v, i) => `${(i / Math.max(1, series.length - 1) * (w - 4) + 2).toFixed(1)},${(ht - 2 - v / mx * (ht - 4)).toFixed(1)}`).join(" ");
-    const lab = `${what || "area"} along the treatment, from 0 to ${Math.round(mx)}: ${series.map(v => Math.round(v)).join(", ")}`;
-    return `<svg width="${w}" height="${ht}" role="img" aria-label="${lab}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`;
+  /** a small line chart of the areas along the treatment, one line per series (dashed from the second on), readable for a screen reader (values in the label); the data are also in the row and in the sheet
+   * @param {{ name: string, areas: number[] }[]} lines @param {string} [what] */
+  function spark(lines, what) {
+    const mx = Math.max(...lines.flatMap(l => l.areas)) || 1, w = 70, ht = 18;
+    const pts = (/** @type {number[]} */ a) => a.map((v, i) => `${(i / Math.max(1, a.length - 1) * (w - 4) + 2).toFixed(1)},${(ht - 2 - v / mx * (ht - 4)).toFixed(1)}`).join(" ");
+    const esc = (/** @type {string} */ t) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const lab = `${what || "area"} along the treatment, from 0 to ${Math.round(mx)}: ${lines.map(l => (lines.length > 1 ? esc(l.name) + " " : "") + l.areas.map(v => Math.round(v)).join(", ")).join("; ")}`;
+    const dash = (/** @type {number} */ k) => (k ? ` stroke-dasharray="${k === 1 ? "3 2" : "1 2"}"` : "");
+    const drawn = lines.map((l, k) => `<polyline points="${pts(l.areas)}" fill="none" stroke="currentColor" stroke-width="1.3"${dash(k)}></polyline>`).join("");
+    return `<svg width="${w}" height="${ht}" role="img" aria-label="${lab}">${drawn}</svg>`;
   }
 
   /** the symbol of the state of an area: ● detected, ◐ filled, ◌ targeted, ○ absent, – n/a (the shape says it, not the colour)

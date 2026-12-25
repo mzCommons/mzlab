@@ -18,7 +18,7 @@ usage: mzlab-cli table card TABLE.mzfeat --id N [--samples FILE.json] [--links M
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): kinds and times of the files (blank dashed, dark dotted, kinetics); without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the MS2 slot lists the links of the row
-  --index DIR   the folder with the `.mzidx` of each file (`file index`): draws the XIC of every file on one scale, the MS1 at the apex and the MS2 (row_traces/2 of `table row --traces`); without it the page holds the table's facts and says so
+  --index DIR   the folder with the `.mzidx` of each file (`file index`, or the --out folder of `flow run`): draws the XIC of every file on one scale, the MS1 at the apex and the MS2 (row_traces/2 of `table row --traces`); without it the page holds the table's facts and says so
   --ppm P       with --index: the XIC window, as in `table row` (default: the window of the table)
   --decisions F the user's feature-decisions/1 of this row {schema, id, level, note, by, structure: {smiles, drawing, by}, accepted: {smiles, name, by, from}}:
                 the decided level and the note in the header, each with its actor, and the drawing of interp/1 on the parent (drawn as by `mol draw`) in

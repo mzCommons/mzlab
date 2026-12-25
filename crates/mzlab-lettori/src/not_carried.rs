@@ -71,7 +71,7 @@ pub const BRUKER: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        "chromatography-data.sqlite, .mcf and .baf next to the data",
+        "chromatography-data-pre.sqlite, .mcf and .baf next to the data",
         OUT_OF_MODEL,
     ),
 ];
@@ -84,7 +84,7 @@ pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        "chromatography-data.sqlite, .mcf and .baf next to the data",
+        "chromatography-data-pre.sqlite, .mcf and .baf next to the data",
         OUT_OF_MODEL,
     ),
 ];

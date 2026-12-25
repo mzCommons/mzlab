@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzml::{self, Item};
-use mzlab_core::mzmlwrite::Options;
 use mzlab_core::readers::Limits;
 use mzlab_core::readers_mzml::Conversion;
 

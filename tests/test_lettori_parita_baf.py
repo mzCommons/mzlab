@@ -14,6 +14,18 @@ def test_a_bruker_baf_equals_cli(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_what_the_lc_measured_equals_cli(tools):
+    """The same run with a `chromatography-data.sqlite` that has one damaged trace and one damaged spectrum: the same traces and matrix, and the same warning."""
+    base = tools["tmp"] / "in_bruker_lc"
+    synthetic(base)
+    ds = base / "synthetic/bruker_lc/lc.d"
+    cli = da_cli(tools, "bruker_lc", ds, "--set", "conv.dad=true", code=3)
+    wasm = da_wasm(tools, "brukerbaf", ds)
+    for part in (b'id="UV 254 nm"', b'id="Pressure #4"', b'id="DAD TWC"', b"warn.raw.detectorLost", b"MS:1000804"):
+        assert part in cli, part
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_a_recalibration_cut_short_is_said_by_both_faces(tools):
     """The same run with half of its `Calibrator.ami`: every spectrum with the masses of the acquisition, exit 3, and conversion/1 of both names the cause."""
     base = tools["tmp"] / "in_bruker_baf_cut"

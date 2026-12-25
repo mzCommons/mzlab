@@ -33,6 +33,10 @@ const COMP = (() => {
       w: [s.w0 ?? 1, s.w1 ?? 2, s.w2 ?? 1].join(","), spec: d && d.mz ? specText(d) : "", ms2: ms2 || "", cent: s.cent === "max" ? "max" : "", sn: s.sn > 0 ? s.sn : "", minfit: s.minfit > 0 ? s.minfit : "" });
     return q;
   }
+  // the place of the results in the window and whether an answer for it came late: the window was opened again for another ion or file, or Calculate was pressed again
+  let turn = 0;
+  /** @returns {[HTMLElement, () => boolean]} */
+  const output = (/** @type {string} */ sel) => { const out = Q(sel), mine = ++turn; return [out, () => mine !== turn || !out.isConnected]; };
   const DEF = { ithr: 0.1, sint: 30, minfit: 0, sn: 0, ftol: 5, norm: "fit", cent: "file", rep: false };
   function open(o = {}) {
     const st = { ...DEF, ...rd() }, pol = o.polarity === "negative" ? "-" : "+", presets = { ...BUILTIN, ...(st.presets || {}) };
@@ -88,6 +92,7 @@ const COMP = (() => {
       // «representative elements»: the usual set of organic molecules
       $("#cmp-rep").onchange = () => { if ($("#cmp-rep").checked) { $("#cmp-els").value = presets[P_CHNO]; $("#cmp-els").dispatchEvent(new Event("input")); } };
       const go = async () => {
+        const [out, late] = output("#cmp-out");
         const rules = [...document.querySelectorAll("#bigbody [data-r]")].filter(x => x.checked).map(x => x.dataset.r);
         const q = { mz: num($("#cmp-mz").value), ion: $("#cmp-ion").value, tol: num($("#cmp-tol").value) ?? 5, unit: $("#cmp-unit").value, max: parseInt($("#cmp-max").value) || 10,
           n: $("#cmp-n").value, rdb: `${num($("#cmp-r0").value) ?? -1},${num($("#cmp-r1").value) ?? 100}`, elements: $("#cmp-els").value.replace(/\s+/g, ""), rules: rules.join(","), parent: $("#cmp-par").value.trim(), m1: num($("#cmp-m1").value), m2: num($("#cmp-m2").value) };
@@ -96,37 +101,39 @@ const COMP = (() => {
         const sc = { r200: sNow.r200, sppm: sNow.sppm, sint: sNow.sint / 100 };
         scoreParams(q, o.spec, $("#cmp-ms2").value, sNow);
         if (o.spec) q.isoc = 1;
-        if (q.mz == null) { $("#cmp-out").innerHTML = `<span class="fail">${I18N.t("comp.typeMz")}</span>`; return; }
+        if (q.mz == null) { out.innerHTML = `<span class="fail">${I18N.t("comp.typeMz")}</span>`; return; }
         if (window.LISTE) await LISTE.ready();
+        if (late()) return;
         { const kn = window.LISTE && o.polarity ? LISTE.textFor(q.mz, o.polarity, UIP.hrPpm) : ""; $("#cmp-known").innerHTML = kn ? `<b>${I18N.t("comp.known")}</b> ${EH(kn)} <span class="muted">${I18N.t("comp.known.note")}</span>` : ""; }
         wr({ ...sNow, tol: q.tol, unit: q.unit, max: q.max, n: q.n, r0: num($("#cmp-r0").value), r1: num($("#cmp-r1").value), els: $("#cmp-els").value, rules, ["ion" + (o.polarity === "negative" ? "-" : "+")]: q.ion });
-        $("#cmp-out").textContent = I18N.t("comp.calculating");
+        out.textContent = I18N.t("comp.calculating");
         try {
           const j = await J("api/composition?" + qs(q));
+          if (late()) return;
           if (j.prep) { $("#cmp-m1").placeholder = f4(j.prep.m1); $("#cmp-m2").placeholder = f4(j.prep.m2); if (o.spec) $("#cmp-nobs").textContent = I18N.t("comp.sc.obs", { n: j.prep.n_obs }); }
-          if (!j.results.length) { $("#cmp-out").innerHTML = `<div class="muted">${I18N.t("comp.none")}</div>`; return; }
+          if (!j.results.length) { out.innerHTML = `<div class="muted">${I18N.t("comp.none")}</div>`; return; }
           const hasIso = j.results.some(r => r.iso && r.iso.ok != null), hasSc = j.results.some(r => r.score), hasFr = j.results.some(r => r.frag);
-          $("#cmp-out").innerHTML = `<div class="bar"><button id="cmp-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div><div class="muted sm">${I18N.t("comp.count", { n: j.n_candidates })}${j.n_candidates > j.results.length ? " " + I18N.t("comp.first", { n: j.results.length }) : ""}. ${j.scored ? I18N.t("comp.scored", { n: j.scored, m: j.n_candidates }) + " " : ""}${I18N.t("comp.confidence")}</div>
+          out.innerHTML = `<div class="bar"><button id="cmp-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div><div class="muted sm">${I18N.t("comp.count", { n: j.n_candidates })}${j.n_candidates > j.results.length ? " " + I18N.t("comp.first", { n: j.results.length }) : ""}. ${j.scored ? I18N.t("comp.scored", { n: j.scored, m: j.n_candidates }) + " " : ""}${I18N.t("comp.confidence")}</div>
             <table class="lct"><tr><th>#</th><th>${I18N.t("comp.col.ion")}</th><th>${I18N.t("comp.col.neutral")}</th><th class="num">${I18N.t("comp.col.rdb")}</th><th class="num">Δ mDa</th><th class="num">Δ ppm</th><th>${I18N.t("comp.col.iso12")}</th>${hasIso ? "<th>" + I18N.t("comp.col.iso") + "</th>" : ""}<th>${I18N.t("comp.col.hal")}</th>${hasSc ? `<th class="num">${I18N.t("comp.col.score")}</th><th>${I18N.t("comp.col.terms")}</th>` : ""}${hasFr ? `<th class="num">${I18N.t("comp.col.frag")}</th>` : ""}<th>${I18N.t("comp.col.rules")}</th></tr>
             ${j.results.map((r, i) => `<tr data-i="${i}"${hasSc ? ' style="cursor:pointer" tabindex="0"' : ""}><td>${i + 1}</td><td><b>${fmtFormula(r.formula)}</b></td><td>${r.neutral ? fmtFormula(r.neutral) : ""}</td><td class="num">${r.rdb}</td><td class="num">${r.delta_mda}</td><td class="num">${r.delta_ppm}</td>
               <td class="num">${(r.iso.m1 * 100).toFixed(1)}% / ${(r.iso.m2 * 100).toFixed(1)}%</td>${hasIso ? `<td>${r.iso.ok == null ? "" : r.iso.ok ? I18N.t("comp.compatible") : I18N.t("comp.incompatible")}</td>` : ""}<td><b>${EH(halo(r.formula))}</b></td>${hasSc ? `<td class="num"><b>${f2(r.score && r.score.total)}</b></td><td class="sm">${r.score ? I18N.t("comp.terms", { m: f2(r.score.mass), i: f2(r.score.iso), f: f2(r.score.frag) }) : ""}</td>` : ""}${hasFr ? `<td class="num">${r.frag && r.frag.explained != null ? `${(r.frag.explained * 100).toFixed(0)} % (${r.frag.n_explained}/${r.frag.n_peaks})` : "–"}</td>` : ""}<td>${r.rules_failed.length ? I18N.t("comp.fails") + " " + r.rules_failed.join(", ") : I18N.t("comp.allPass")}</td></tr>`).join("")}</table><div id="cmp-det" style="margin-top:8px"></div>`;
           if (hasSc) {
             const det = i => {
               const r = j.results[i], pk = r.iso.peaks || [];
-              $("#cmp-out").querySelectorAll("tr[data-i]").forEach(t => { t.style.background = +t.dataset.i === i ? "var(--sel, rgba(120,160,255,.2))" : ""; });
+              out.querySelectorAll("tr[data-i]").forEach(t => { t.style.background = +t.dataset.i === i ? "var(--sel, rgba(120,160,255,.2))" : ""; });
               $("#cmp-det").innerHTML = `<div><b>${fmtFormula(r.formula)}</b>: ${I18N.t("comp.det.title")}</div><div class="muted sm">${I18N.t("comp.det.limits", { r: sc.r200, p: sc.sppm, s: Math.round(sc.sint * 100), mn: 1, w: q.w || "1,2,1" })}</div>
                 <table class="lct"><tr><th class="num">m/z</th><th class="num">${I18N.t("comp.det.th")}</th><th class="num">${I18N.t("comp.det.obs")}</th><th class="num">Δ ppm</th><th class="num">${I18N.t("comp.det.tm")}</th><th class="num">${I18N.t("comp.det.ti")}</th><th class="num">${I18N.t("comp.det.w")}</th><th class="num">${I18N.t("comp.det.contrib")}</th></tr>
                 ${pk.map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">${x.rel.toFixed(1)}</td><td class="num">${x.obs_rel == null ? I18N.t("comp.det.missing") : x.obs_rel.toFixed(1)}</td><td class="num">${x.d_ppm == null ? "" : x.d_ppm.toFixed(1)}</td><td class="num">${f2(x.t_mass)}</td><td class="num">${f2(x.t_int)}</td><td class="num">${f2(x.w)}</td><td class="num">${f2(x.w * x.t)}</td></tr>`).join("")}
                 ${(r.iso.extra || []).map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">–</td><td class="num">${x.rel.toFixed(1)}</td><td></td><td colspan="3" class="muted sm">${I18N.t("comp.det.extra")}</td><td class="num">${f2(x.w)}</td></tr>`).join("")}</table>`;
             };
-            $("#cmp-out").querySelectorAll("tr[data-i]").forEach(t => { t.onclick = () => det(+t.dataset.i); t.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); det(+t.dataset.i); } }; });
+            out.querySelectorAll("tr[data-i]").forEach(t => { t.onclick = () => det(+t.dataset.i); t.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); det(+t.dataset.i); } }; });
             det(0);
           }
           $("#cmp-xlsx").onclick = () => dlx(I18N.t("comp.xlsx.prefix") + (+q.mz).toFixed(4) + ".xlsx", [{ name: I18N.t("comp.xlsx.sheet"), head: ["#", I18N.t("comp.col.ion"), I18N.t("comp.col.neutral"), I18N.t("comp.col.rdb"), "Δ mDa", "Δ ppm", "M+1/M (%)", "M+2/M (%)", I18N.t("comp.col.iso"), I18N.t("comp.col.score"), I18N.t("comp.sc.wm"), I18N.t("comp.sc.wi"), I18N.t("comp.sc.wf"), I18N.t("comp.col.frag"), I18N.t("comp.col.failed")],
             rows: j.results.map((r, i) => [i + 1, r.formula, r.neutral || "", r.rdb, r.delta_mda, r.delta_ppm, +(r.iso.m1 * 100).toFixed(2), +(r.iso.m2 * 100).toFixed(2), r.iso.ok == null ? "" : r.iso.ok ? I18N.t("comp.compatible") : I18N.t("comp.incompatible"),
               r.score ? r.score.total : "", r.score ? r.score.mass : "", r.score && r.score.iso != null ? r.score.iso : "", r.score && r.score.frag != null ? r.score.frag : "", r.frag && r.frag.explained != null ? `${(r.frag.explained * 100).toFixed(0)} % (${r.frag.n_explained}/${r.frag.n_peaks})` : "", r.rules_failed.join(", ")]), widths: [5, 24, 22, 8, 10, 10, 12, 12, 16, 10, 8, 8, 8, 14, 30] },
             { name: I18N.t("lib.all.sheetPar"), head: [I18N.t("lib.all.parameter"), I18N.t("lib.all.value")], rows: [["m/z", q.mz], [I18N.t("comp.ion"), q.ion], [I18N.t("comp.tol"), `${q.tol} ${q.unit}`], [I18N.t("comp.xlsx.elements"), q.elements], [I18N.t("comp.col.rdb"), q.rdb], [I18N.t("comp.nitrogen"), q.n], [I18N.t("comp.filters"), q.rules || ""], [I18N.t("comp.parent"), q.parent || ""], [I18N.t("lib.all.level"), I18N.t("comp.xlsx.level")]], widths: [28, 60] }], { table: "composition" });
-        } catch (e_) { const e = /** @type {Lanciato} */ (e_); $("#cmp-out").innerHTML = `<span class="fail">${EH(e.message)}</span>`; }
+        } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!late()) out.innerHTML = `<span class="fail">${EH(e.message)}</span>`; }
       };
       $("#cmp-go").onclick = go;
       if (o.mz != null) go();
@@ -139,12 +146,13 @@ const COMP = (() => {
       <div class="cmp-grid"><label>${I18N.t("tree.formula")} <input id="mt-f" value="${EH(formula || "")}" placeholder="${I18N.t("tree.formula.ph")}" style="width:200px"></label>
         <button id="mt-go" type="button" class="go">${I18N.t("comp.go")}</button></div><div id="mt-out" style="margin-top:8px"></div></div>`, () => {
       const go = async () => {
-        const fm = Q("#mt-f").value.replace(/\s+/g, "");
-        Q("#mt-out").textContent = I18N.t("comp.calculating");
+        const [out, late] = output("#mt-out"), fm = Q("#mt-f").value.replace(/\s+/g, "");
+        out.textContent = I18N.t("comp.calculating");
         try {
           const j = await J(`api/msntree?k=${k}${fm ? "&formula=" + encodeURIComponent(fm) : ""}`);
+          if (late()) return;
           const nd = j.nodes, depth = n => (n.parent == null ? 0 : 1 + depth(nd[n.parent]));
-          Q("#mt-out").innerHTML = `<div class="bar"><button id="mt-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div>${j.formula_given ? "" : `<div class="muted sm">${I18N.t("tree.noFormula")}${j.root_candidates.length ? `: ${j.root_candidates.slice(0, 6).map(x => `<a href="#" data-rf="${EH(x)}">${fmtFormula(x)}</a>`).join(", ")}` : ""} ${I18N.t("tree.clickFix")}</div>`}
+          out.innerHTML = `<div class="bar"><button id="mt-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div>${j.formula_given ? "" : `<div class="muted sm">${I18N.t("tree.noFormula")}${j.root_candidates.length ? `: ${j.root_candidates.slice(0, 6).map(x => `<a href="#" data-rf="${EH(x)}">${fmtFormula(x)}</a>`).join(", ")}` : ""} ${I18N.t("tree.clickFix")}</div>`}
             <div style="display:flex;gap:10px;flex-wrap:wrap"><div tabindex="0" role="region" aria-label="${I18N.t("tree.tbl.aria")}" style="flex:1 1 380px;max-height:360px;overflow:auto"><table class="lct" id="mt-tbl"><tr><th>${I18N.t("tree.col.path")}</th><th>MS</th><th class="num">${I18N.t("lib.all.scans")}</th><th class="num">${I18N.t("tree.col.prec")}</th><th>${I18N.t("comp.col.ion")}</th><th class="num">ppm</th><th></th></tr>
             ${nd.map(n => `<tr data-n="${n.id}" style="cursor:pointer"><td style="padding-left:${6 + 14 * depth(n)}px">${EH(n.path[n.path.length - 1].join("@").replace(/@([A-Za-z]+)@/, "@$1"))}</td><td>${n.level}</td><td class="num">${n.scans}</td>
               <td class="num">${n.prec == null ? "" : n.prec.toFixed(4)}</td><td>${n.formula ? fmtFormula(n.formula) : "–"}</td><td class="num">${n.ppm == null ? "" : n.ppm.toFixed(1)}</td><td class="muted sm">${n.empty ? I18N.t("tree.empty") : ""}</td></tr>`).join("")}</table></div>
@@ -152,7 +160,7 @@ const COMP = (() => {
           Q("#mt-xlsx").onclick = () => dlx(I18N.t("tree.xlsx.prefix") + (f ? String(f.label || "file").replace(/[^\w.-]+/g, "_") : "file") + ".xlsx", [
             { name: I18N.t("tree.xlsx.paths"), head: [I18N.t("tree.col.path"), "MS", I18N.t("lib.all.scans"), I18N.t("tree.xlsx.peaks"), I18N.t("tree.col.prec"), I18N.t("comp.col.ion"), "Δ ppm", I18N.t("lst.col.note")], rows: nd.map(n => [n.label, n.level, n.scans, n.n_peaks, n.prec == null ? "" : +n.prec.toFixed(5), n.formula || "", n.ppm == null ? "" : +n.ppm.toFixed(2), n.empty ? I18N.t("tree.empty") : ""]), widths: [40, 6, 10, 8, 14, 20, 8, 14] },
             { name: I18N.t("tree.xlsx.peaks"), head: [I18N.t("tree.col.path"), "m/z", I18N.t("tree.pct"), I18N.t("comp.col.ion"), "Δ ppm", I18N.t("lst.col.note")], rows: nd.flatMap(n => n.peaks.slice().sort((a, b) => b.rel - a.rel).map(p => [n.label, +p.mz.toFixed(5), p.rel, p.formula || "", p.ppm == null ? "" : +p.ppm.toFixed(2), p.contam ? I18N.t("tree.contam") : ""])), widths: [40, 12, 12, 20, 8, 16] }], { table: "msn-tree", file: f ? String(f.label || "file") : "" });
-          Q("#mt-out").querySelectorAll("[data-rf]").forEach(a => { a.onclick = ev => { ev.preventDefault(); Q("#mt-f").value = a.dataset.rf; go(); }; });
+          out.querySelectorAll("[data-rf]").forEach(a => { a.onclick = ev => { ev.preventDefault(); Q("#mt-f").value = a.dataset.rf; go(); }; });
           Q("#mt-tbl").querySelectorAll("tr[data-n]").forEach(tr => {
             tr.onclick = () => {
               const n = nd[+tr.dataset.n];
@@ -166,7 +174,7 @@ const COMP = (() => {
               Q("#mt-pk").querySelectorAll("tr[data-mz]").forEach(r => { r.onclick = () => open({ mz: +r.dataset.mz, parent: n.formula || "", polarity: f && f.polarity, ion: j.ion }); });
             };
           });
-        } catch (e_) { const e = /** @type {Lanciato} */ (e_); Q("#mt-out").innerHTML = `<span class="fail">${EH(e.message)}</span>`; }
+        } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!late()) out.innerHTML = `<span class="fail">${EH(e.message)}</span>`; }
       };
       Q("#mt-go").onclick = go;
       // a data-dependent file opens on the list of its MSn experiments (msn-elenco.js, loaded on first use); the tree is one tab away

@@ -233,7 +233,7 @@ fn row(parts: &[Part], c: usize, k: usize) -> Result<(&Part, &Record)> {
         Ok(vec![field("sample", p.w.sample), field("cycle", r.cycle + 1), field("experiment", r.experiment + 1)])
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
-        let mut v: Vec<ChromatogramEntry> = self.chromatograms(c)?.iter().map(|h| ChromatogramEntry { id: h.id.clone(), tipo: h.kind, unita: h.unit.clone() }).collect();
+        let mut v: Vec<ChromatogramEntry> = self.chromatograms(c)?.iter().map(|h| ChromatogramEntry { id: h.id.clone(), tipo: h.kind, unita: h.unit.clone(), terms: Default::default() }).collect();
         self.list_bpc(c, &mut v)?;
         Ok(v)
     }

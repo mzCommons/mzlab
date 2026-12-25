@@ -4,6 +4,7 @@
 //! requests (`rust-filemethod.js`, `rust-metodo.js`, `rust-worker-lab.js`, `rust-functions.js`, `rust-worker.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
 use js_sys::{Function, Uint8Array};
+use mzlab_bridge::{error_json, JsReader};
 use mzlab_core::functions;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::mzidx::Output;
@@ -11,29 +12,7 @@ use wasm_bindgen::prelude::*;
 
 mod labs;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "filemethod/3";
-
-fn error_json(e: &mzlab_core::Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = js_sys::Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
+mzlab_bridge::bridge!("filemethod/3");
 
 /// `file_method/1` of sample `sample` (negative: an mzML, no sample id) the bytes `mzlab-cli file method` prints;
 /// `method` is the `method/1` text, empty when the file carries none.
@@ -79,24 +58,13 @@ pub fn estimate_set(body: &str) -> Result<String, JsValue> {
 
 /// An index file held by JS: `read(offset, length) -> Uint8Array` and `write(offset, Uint8Array)`, which throws when not every byte was kept.
 struct JsFile {
-    read: Function,
+    read: JsReader,
     write: Option<Function>,
 }
 
 impl ReadAt for JsFile {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> mzlab_core::Result<()> {
-        let bad = || mzlab_core::idxread::read_error(off, buf.len());
-        let (at, len) = ((off as f64).into(), (buf.len() as f64).into());
-        let v = self
-            .read
-            .call2(&JsValue::NULL, &at, &len)
-            .map_err(|_| bad())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| bad())?;
-        if a.length() as usize != buf.len() {
-            return Err(bad());
-        }
-        a.copy_to(buf);
-        Ok(())
+        self.read.read_at(off, buf)
     }
 }
 
@@ -118,7 +86,10 @@ impl Output for JsFile {
 /// The `functions/1` text of the index of `size` bytes: each function that can be corrected, its automatic reading and the one in use.
 #[wasm_bindgen]
 pub fn functions_list(size: f64, read: Function) -> Result<String, JsValue> {
-    let file = JsFile { read, write: None };
+    let file = JsFile {
+        read: JsReader(read),
+        write: None,
+    };
     let ix = Index::open(file, size as u64).map_err(|e| error_json(&e))?;
     Ok(functions::list_json(&functions::list(&ix.scans, &ix.run)))
 }
@@ -133,7 +104,7 @@ pub fn functions_apply(
     text: &str,
 ) -> Result<f64, JsValue> {
     let mut file = JsFile {
-        read,
+        read: JsReader(read),
         write: Some(write),
     };
     functions::parse(text)

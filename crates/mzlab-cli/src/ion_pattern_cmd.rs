@@ -1,8 +1,7 @@
 //! `mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]`: the unit-resolution isotope pattern of an ion, the JSON of `api/ion_pattern`
 //! (`mzlab_core::ionpattern`), byte for byte what the page and the app show. With `--mass` the formula is the known part of a heavier ion.
 
-use std::path::PathBuf;
-
+use crate::argv::split;
 use crate::Outcome;
 
 // `ion fit` (the pattern against a measured spectrum) is declared here: `lib.rs` is at its line limit
@@ -23,28 +22,15 @@ The answer is {\"n\": element counts of the ion, \"z\": charge, \"peaks\": [{\"o
 with --mass also \"mass\" and \"rest\" (the atoms filled in, counted in \"n\" too).";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut mass) = (Vec::new(), None, String::new());
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            "--mass" => match it.next() {
-                Some(m) => mass = m,
-                None => return Outcome::fail("--mass needs an m/z"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [formula, adduct] = pos.as_slice() else {
+    let a = match split(args, HELP, &[("--mass", "an m/z")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let [formula, adduct] = a.pos.as_slice() else {
         return Outcome::fail("ion pattern needs a formula and an adduct");
     };
-    match mzlab_core::ionpattern::route_mass(formula, adduct, &mass) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
+    match mzlab_core::ionpattern::route_mass(formula, adduct, a.last("--mass").unwrap_or("")) {
+        Ok(j) => crate::emit(format!("{j}\n"), &a.out),
         Err(e) => Outcome::fail_error(&e),
     }
 }

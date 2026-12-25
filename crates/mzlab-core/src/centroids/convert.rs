@@ -7,6 +7,7 @@ use super::head::{head_text, header_of};
 use super::{centroids, estimate_run, Buf, Estimate, Params, MERGED, SATURATED};
 use crate::error::Result;
 use crate::mzml::{self, Item};
+use crate::mzmlsrm::ChromTerms;
 use crate::mzmlwrite::{Header, MzmlWriter, Options, SpectrumExtra};
 use crate::scantable::Sharp;
 
@@ -125,6 +126,7 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     let mut w = MzmlWriter::indicizzato(out, &original.header, Options::default())?;
     let mut buf = Buf::default();
     let mut chroms = Vec::new();
+    let mut terms = ChromTerms::default();
     let mut done = 0;
     let mut failed = None;
     progress(0, count);
@@ -157,7 +159,8 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
                     progress(done, count);
                 }
             }
-            Item::Chromatogram(c) => chroms.push(c),
+            Item::Terms(t) => terms = t,
+            Item::Chromatogram(c) => chroms.push((c, std::mem::take(&mut terms))),
             Item::Extra(e) => extras.push(e),
             Item::Header(h) => {
                 said = h.extra;
@@ -173,13 +176,7 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     if count > 0 {
         w.close_spectra()?;
     }
-    if !chroms.is_empty() {
-        w.open_chromatograms(chroms.len())?;
-        for c in &chroms {
-            w.chromatogram(c)?;
-        }
-        w.close_chromatograms()?;
-    }
+    w.chromatogram_list(&chroms)?;
     w.finish()?;
     Ok(Some(Estimate {
         merged: flagged.0,

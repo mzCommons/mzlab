@@ -37,7 +37,7 @@ def test_table_links_the_compressed_cli_of_every_binary():
     import package_indexes as pk
     n = note_release.nomi("1.0.0")
     t = note_release.testo("v1.0.0", "mzCommons/mzlab", "x\n")
-    packed = {n[k] for k in n if k.startswith("cli_") and k.endswith(("_gz", "_zip"))}
+    packed = {n[k] for k in n if k.startswith("cli_") and k.endswith(("_xz", "_zip"))}
     assert packed == {pk.packed_name(c) for c in pk.CLI}
     assert all(f"/releases/download/v1.0.0/{p})" in t for p in packed)
 

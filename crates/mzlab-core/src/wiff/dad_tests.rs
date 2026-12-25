@@ -127,6 +127,40 @@ fn every_tdc_token_moves_the_bin_and_keeps_its_count() {
 }
 
 #[test]
+fn a_block_whose_first_bins_are_a_run_has_its_first_token_at_byte_8() {
+    let block = |tokens: &[u8]| {
+        let mut b = vec![0xff, 0xff, 0xff, 0xff, 40, 0, 0, 0];
+        b.extend_from_slice(tokens);
+        b
+    };
+    // a run of 0x0181 empty bins: from byte 9 its bytes would be a run of one bin and a count of 1
+    let long = block(&[0xfd, 0x81, 0x01, 0x05, 0x82, 0x06, 0xff, 0xff]);
+    assert_eq!(
+        decode_tof_block(&long, 10).unwrap(),
+        vec![(40 + 10 * 385, 5), (40 + 10 * 388, 6)]
+    );
+    assert_eq!(count_tof_block(&long, false).unwrap(), 2);
+    // the second byte of a run is no token: 0x7e would take the next four bytes for one count of billions
+    let short = block(&[0xfd, 0x7e, 0x00, 0x02, 0x03, 0x84, 0x04, 0xff]);
+    assert_eq!(
+        decode_tof_block(&short, 1).unwrap(),
+        vec![(40 + 126, 2), (40 + 127, 3), (40 + 132, 4)]
+    );
+    // a run in one byte, a count at the first bin, and no ion at all
+    assert_eq!(
+        decode_tof_block(&block(&[0x83, 0x07, 0xff]), 1).unwrap(),
+        vec![(43, 7)]
+    );
+    assert_eq!(
+        decode_tof_block(&block(&[0x07, 0xff]), 1).unwrap(),
+        vec![(40, 7)]
+    );
+    assert!(decode_tof_block(&block(&[0xff, 0xff]), 1)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
 fn an_old_tdc_block_is_counted_as_it_is_decoded() {
     // no marker and no first bin; zeros fill the last bytes
     let b = [0x01, 0xfc, 3, 0x02, 0x83, 0x03, 0, 0];

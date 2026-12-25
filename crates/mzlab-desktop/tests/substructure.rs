@@ -2,16 +2,12 @@
 //! `mzlab-cli mol search --sub`), with the request as an object or as text, and keeps the key of an error; a structure list (`db`) gives the
 //! `substructure_db/1` answers of `tests/dati/sub_db.json`, the same bytes as the molkit `.wasm` and the CLI.
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn substructure_route_equals_the_function() {

@@ -19,6 +19,17 @@ fn the_mobility_falls_along_the_ramp() {
 }
 
 #[test]
+fn a_negative_run_has_the_mobility_of_its_absolute_voltages() {
+    let mut minus = law();
+    minus.c[2] = -200.0;
+    minus.c[3] = -100.0;
+    for n in [0.0, 2.0, 102.0] {
+        assert_eq!(minus.k0(n), law().k0(n));
+    }
+    assert_eq!(minus.k0(300.0), None);
+}
+
+#[test]
 fn unusable_constants_give_no_mobility() {
     let mut other = law();
     other.model = 1;

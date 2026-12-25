@@ -67,7 +67,7 @@ impl Last {
         let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
         View {
             n: here.len(),
-            missing: gone.iter().map(|p| name(p)).collect(),
+            missing: gone.iter().map(|p| last_name(p)).collect(),
         }
     }
 
@@ -83,7 +83,8 @@ pub(crate) fn write_whole(dir: &Path, name: &str, what: &impl Serialize) -> std:
     crate::store::write_synced(dir, name, &bytes)
 }
 
-fn name(p: &Path) -> String {
+/// The name of a file or folder without its path, the only part the page may see.
+pub fn last_name(p: &Path) -> String {
     p.file_name().map_or_else(
         || p.to_string_lossy().into_owned(),
         |n| n.to_string_lossy().into_owned(),

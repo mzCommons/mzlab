@@ -40,6 +40,7 @@ const CartPP = (() => {
   async function bundleOf(name, h) {
     if (/\.d$/i.test(name) && name.length > 2) return "d";
     if (/\.raw$/i.test(name) && name.length > 4) { for await (const [n] of h.entries()) if (/^_func001\.dat$/i.test(n)) return "waters-raw"; return null; }
+    for await (const [n] of h.entries()) if (/^(data|msd1)\.ms$/i.test(n)) return "d";      // a ChemStation run in a folder of any name
     return flexOf(name, h);
   }
   // the name a loaded run has in the list (x.D -> x.mzML as AgilentD.mzmlName / WatersRaw.mzmlName)
@@ -65,7 +66,7 @@ const CartPP = (() => {
         continue;
       }
       const t = kindOf(name);
-      if (t) out.push({ path: base + name, name, dir: base, kind: t, h: e });
+      if (t && !(/\.ms$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
       else if (/\.wiff\.scan$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
     }
     return out;

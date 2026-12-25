@@ -1,6 +1,23 @@
 //! A small XML tree reader, enough for the method XML that Analyst stores in a `.dam` (`xml.etree.ElementTree` in `mzlab/reader/methodinfo.py`):
 //! elements, text before the first child, entities, CDATA, comments and declarations. Anything ill-formed is `None`, like a `ParseError`.
 
+/// `s` with `&`, `<`, `>` and `"` escaped, for the text and the attributes of an SVG or XML mzLab writes from its own strings. The texts of a vendor file go
+/// through `mzmlwrite`, which also replaces the characters XML does not allow.
+#[inline(never)]
+pub fn markup(s: &str) -> String {
+    let mut o = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => o.push_str("&amp;"),
+            '<' => o.push_str("&lt;"),
+            '>' => o.push_str("&gt;"),
+            '"' => o.push_str("&quot;"),
+            _ => o.push(c),
+        }
+    }
+    o
+}
+
 impl El {
     /// `findtext(name)` of the first direct child, "" when it has no text.
     pub fn findtext(&self, name: &str) -> Option<&str> {

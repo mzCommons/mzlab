@@ -176,7 +176,7 @@ fn courier_gives_the_same_index() {
     let b = file(false);
     let mut v = b.clone();
     let p = crate::upload::prepare(&mut v, b.len() as u64, "x.mzML").unwrap();
-    for budget in [64 << 20, 1 << 20] {
+    for budget in [64 << 20, 1 << 19] {
         let (want, st) = mzidx::build_mzml_to_vec(&p.table, &b, budget).unwrap();
         for spill in [false, true] {
             for window in [1, 4] {
@@ -201,7 +201,7 @@ fn courier_gives_the_same_index() {
                 }
             }
         }
-        if budget == 1 << 20 {
+        if budget == 1 << 19 {
             assert!(st.passes > 1, "the small budget must decode again");
         }
     }

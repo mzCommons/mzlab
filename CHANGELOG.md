@@ -10,6 +10,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
 - **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+- **Course and evidence in the results of Flow**: with a molecule and confirmed times, the table says for each signal whether it rises, falls or does both, and what supports each product (MS², retention time, kinetics) or speaks against it. Identify has two more boxes, for the rising and falling signals and for the values to check (`flow batch --set trd.min_fold=2 --set pls.width_max=30`).
+- **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
+
+### Fixed
+- The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
+
+### Fixed
+- Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
 
 ## [1.3.0] - on hold, not published
 
@@ -34,7 +42,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - each release ships MCP bundles of the command-line server, ready for MCP clients.
 - SCIEX TOF `.wiff` files (TripleTOF, ZenoTOF, X500) now open: TOF MS and TOF MS/MS scans.
 - SCIEX TOF `.wiff` files give a TIC and a BPC chromatogram.
-- the libraries you have are updated by themselves once a week, with a switch to turn it off.
+- the libraries you have are updated by themselves once a week.
 - SCIEX TripleTOF and ZenoTOF SWATH MS/MS scans carry their precursor window.
 - `mzlab-cli mol fukui` gives Fukui indices of a 3D structure.
 - SCIEX ZenoTOF targeted (MRM-HR) MS/MS scans carry their selected ion, and TOF MS/MS scans carry an isolation window.
@@ -224,6 +232,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Studies with thousands of targets are integrated about twice as fast.
 
 ### Fixed
+- Conversion to mzML: SRM and SIM chromatograms of mzML, mzMLb, mz5 and mzPeak files keep their polarity, collision energy, dwell time and isolation window offsets. Before, only the two m/z values were kept.
 - A file with one damaged chromatogram opens with its spectra and its other chromatograms, and the damage is told (exit 3 in the CLI). Before, a numpress or old draft mzML was refused whole. Lost points of an Agilent pump or oven trace (`.cg`) are told in the same way.
 - Agilent triple quadrupole `.D`: a profile scan with damaged bytes is left out and counted also when the damage changes only a few counts. Before, it was shown with wrong intensities and no warning.
 - SCIEX `.wiff`: an enhanced resolution or product-ion scan whose mass windows overlap (4000 QTRAP, Analyst 1.4) no longer lists the same m/z two or three times. It has one point there with the mean, as MSConvert writes it.

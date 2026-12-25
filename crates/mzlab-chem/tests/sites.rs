@@ -1,10 +1,14 @@
 //! First C–H site of f(−) (mean over symmetry classes, ties within 0.005) on the 10 molecules of the CC-05 draft: the same class as
 //! tblite 0.7.0 on the reference geometry, the experimental site in at least 9 of 10, and the same class on the ETKDG geometry of `embed`.
 
+#[path = "shared/reference.rs"]
+mod reference;
+
 use mzlab_chem::fukui::{ch_sites, Site};
 use mzlab_chem::react::gfn2;
 use mzlab_chem::{embed, Mol3d, DEFAULT_CONFORMERS};
 use mzlab_feat::chem::graph::Mol;
+use reference::reference;
 
 /// (name in `cc_ref.json`, heavy atoms of the experimental site of •OH attack, draft CC-05 §2.1).
 const DRAFT: [(&str, &[usize]); 10] = [
@@ -19,15 +23,6 @@ const DRAFT: [(&str, &[usize]); 10] = [
     ("carbamazepine", &[10, 11]),
     ("paracetamol", &[6, 9]),
 ];
-
-fn reference() -> serde_json::Value {
-    let text = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/data/cc_ref.json"
-    ))
-    .unwrap();
-    serde_json::from_str(&text).unwrap()
-}
 
 fn vec(v: &serde_json::Value) -> Vec<f64> {
     v.as_array()
