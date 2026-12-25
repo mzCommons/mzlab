@@ -293,6 +293,8 @@ pub(super) struct Inlet {
     pub(super) entries: Vec<Entry>,
     /// The rows of the first gradient table.
     pub(super) gradiente: Vec<GradientRow>,
+    /// The name of each solvent the pump gives: channel, name.
+    pub(super) solvents: Vec<(String, String)>,
     pub(super) duration_min: Option<f64>,
     pub(super) oven_c: Option<f64>,
 }
@@ -362,6 +364,14 @@ pub(super) fn inlet(t: &str) -> Inlet {
             "Run Time" if l.duration_min.is_none() => l.duration_min = number(v),
             "Target Column Temperature" if l.oven_c.is_none() => l.oven_c = number(v),
             _ => {}
+        }
+        // `Solvent A Name: …` of the first pump that names its solvents
+        let channel = k
+            .strip_prefix("Solvent ")
+            .and_then(|c| c.strip_suffix(" Name"));
+        let given = channel.filter(|c| !v.is_empty() && matches!(*c, "A" | "B" | "C" | "D"));
+        if let Some(c) = given.filter(|c| l.solvents.iter().all(|s| s.0 != *c)) {
+            l.solvents.push((c.to_string(), v.to_string()));
         }
         if l.entries.len() < ENTRIES_MAX {
             l.entries.push(Entry {

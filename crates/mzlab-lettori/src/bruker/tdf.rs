@@ -69,8 +69,7 @@ impl BrukerReader {
         let lc = Lc::take(&mut fs, limits);
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;
         let wal = take(&mut fs, &format!("{base}-wal")).map(|m| (m.data, m.dim));
-        let db = Sqlite::open(db_m.data, db_m.dim, wal, limits);
-        let mut db = db?;
+        let mut db = Sqlite::open(db_m.data, db_m.dim, wal, limits)?;
         // a damaged page or record of a table is left out and counted (`Sqlite::left_out`), the rest of the run is read
         db.tolerant = true;
         let mut data = Data::read(&mut db, limits)?;
@@ -96,6 +95,7 @@ impl BrukerReader {
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
         };
         let newer = (!tsf).then(|| guess::schema(&data)).flatten();
+        header.program = super::hystar::read(&mut fs.members);
         header.guesses = newer.into_iter().chain(guessed).collect();
         // how the database of an unverified version is made, for the user who wants to share it
         for g in &mut header.guesses {
