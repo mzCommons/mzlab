@@ -1,6 +1,7 @@
 // @ts-strict
-// Panels closed because their files were hidden in the file list (not removed): they wait here with their integrations, zoom and settings,
-// and open again when the files are shown. They are saved with the session (NB.ui.hidden). Classic script, loaded after lista-file.js.
+// Panels closed because their files were hidden in the file list: they wait here with their integrations, zoom and settings, and open again
+// when the files are shown. The removal of the last shown file closes panels too: they wait for the hidden files that stay in the list.
+// They are saved with the session (NB.ui.hidden). Classic script, loaded after lista-file.js.
 /** @typedef {{ id: number, rec: Record<string, any>, saved: Record<string, any>, off?: any[], drew?: string[], places: any[][] }} HiddenPanel  rec: the record to open; saved: the one for the notebook; off: integrations of a batch that is not here; drew: the files that had the transitions or ions chosen in it */
 const HIDDEN = (() => {
   /** @type {HiddenPanel[]} */ let list = [];
@@ -29,13 +30,39 @@ const HIDDEN = (() => {
   /** Panels an undo opened meanwhile do not wait any more. */
   const prune = () => { list = list.filter(h => !live(h.id)); };
 
-  /** Runs a change of the ticks; the panels it closes wait. @param {() => void} fn */
-  function keep(fn) {
+  /** The open panels as they are, for `wait`. @returns {HiddenPanel[]} */
+  function snap() {
     prune();      // before the closes: a panel an undo opened again must not wait twice
-    const places = placesNow(), before = E.panels.filter((/** @type {any} */ p) => !p._pre).map((/** @type {any} */ p) =>
+    const places = placesNow();
+    return E.panels.filter((/** @type {any} */ p) => !p._pre).map((/** @type {any} */ p) =>
       ({ id: p.id, rec: JSON.parse(JSON.stringify(panelRec(p))), saved: JSON.parse(JSON.stringify(panelRec(p, true))), off: offlineBatch.get(p), drew: drewOf(p), places }));
-    fn();
-    list.push(...before.filter((/** @type {HiddenPanel} */ h) => !live(h.id)));
+  }
+  /** The panels of `before` closed since then wait, if a file they can open on is still in the list. @param {HiddenPanel[]} before */
+  function wait(before) {
+    list.push(...before.filter(h => {
+      if (live(h.id)) return false;
+      const { type, tab, k, names, dda } = h.rec, own = E.files.filter((/** @type {any} */ f) => f.kind === tab && !f.gone && (h.drew || names).includes(f.file));
+      if (!own.length) return false;
+      if ((type === "spec" || type === "map") && !E.files.some((/** @type {any} */ f) => f.file === k && !f.gone)) {
+        // the file was removed: it moves to another one, as it does when that one is shown (cleanupOrphanPanels); the MS2 panel of a DDA file waits for a new scan
+        for (const r of [h.rec, h.saved]) Object.assign(r, { k: own[0].file }, dda == null ? {} : { sid: undefined, ion: undefined, avg: undefined, title: "MS2" });
+      }
+      return true;
+    }));
+  }
+  /** Runs a change of the ticks; the panels it closes wait. @param {() => void} fn */
+  function keep(fn) { const before = snap(); fn(); wait(before); }
+  /** Files removed for good: nothing waits for them, and a later file with the same name does not take their integrations. @param {Set<string>} out */
+  function freed(out) {
+    list = list.filter(({ rec, saved, drew }) => {
+      const names = rec.names, stays = (/** @type {any} */ x) => !out.has(names[FILEKEY.place(x)]);
+      for (const r of [rec, saved]) {
+        if (r.ints) r.ints = r.ints.filter(stays);
+        if (r.hid) r.hid = Object.fromEntries(Object.entries(r.hid).filter(([key]) => stays({ key })));
+        if (r.away) r.away = r.away.filter((/** @type {any} */ a) => !out.has(a.file));
+      }
+      return !out.has(rec.k) && (drew || names).some((/** @type {string} */ n) => !out.has(n));
+    });
   }
   /** Opens again the waiting panels whose files are shown. */
   function back() {
@@ -75,7 +102,7 @@ const HIDDEN = (() => {
       return { id: first - i, rec: { names: [], ...NBP.restoreSpectrum({ ...sp, ints }) }, saved: sp, off: off.length ? off : undefined, drew: Array.isArray(sp.drew) ? sp.drew : undefined, places };
     });
   }
-  return { keep, back, prune, save, load, all: () => list, clear: () => { list = []; } };
+  return { snap, wait, keep, freed, back, prune, save, load, all: () => list, clear: () => { list = []; } };
 })();
 // Keep one snapshot per removal, including a batch: after its first file leaves,
 // a spectrum can temporarily move to a different file before it closes.
@@ -94,7 +121,8 @@ function filePanelUndo() {
     restore() {
       if (--pending || live.size === before.length) return;
       if (filled) E.panels.slice().forEach(q => closePanel(q));
-      for (const {id, rec} of before) if (!live.has(id)) reopenAs(id, rec);
+      const open = (/** @type {number} */ id) => E.panels.some(q => q.id === (HISTORY ? HISTORY.idNow(id) : id));      // back with a hidden file shown meanwhile
+      for (const {id, rec} of before) if (!live.has(id) && !open(id)) reopenAs(id, rec);
       placesBack(places);
       relayout(); fitHost();
     }
