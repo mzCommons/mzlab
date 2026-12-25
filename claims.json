@@ -35,5 +35,20 @@
       "tests_e2e/e2e_spazio_lavoro.py"
     ],
     "seen": 1798200996
+  },
+  "FORMULA-TAB-SERIES": {
+    "branch": "claude/formula-tab-series",
+    "created": 1798202859,
+    "expires": 1798231659,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/37_feature_table.js",
+      "TP_Mine/js/40_tabui_testi.js",
+      "TP_Mine/js/41_tp_table_marks.js",
+      "flow/lazy/flow-groups.js",
+      "tests_e2e/e2e_flow_two_series.py"
+    ],
+    "seen": 1798202859
   }
 }
