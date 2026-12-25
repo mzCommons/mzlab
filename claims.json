@@ -142,5 +142,20 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798164878
+  },
+  "TRACE-LATE-ANSWER": {
+    "branch": "claude/trace-late-answer",
+    "created": 1798165347,
+    "expires": 1798194147,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/grafici.js",
+      "mzlab/web/mappa-estrai.js",
+      "mzlab/web/mappa-tabella.js",
+      "mzlab/web/mappa.js",
+      "tests_e2e/e2e_late_answer.py"
+    ],
+    "seen": 1798165347
   }
 }
