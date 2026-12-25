@@ -489,6 +489,7 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
         Ok((t, files)) => {
             let mut o = crate::emit(t, &a.out);
             o.stdout.extend(files.into_bytes());
+            o.stderr += &crate::sample_select::members::only_first_hint(&a.file, "msn graph");
             o
         }
     }
