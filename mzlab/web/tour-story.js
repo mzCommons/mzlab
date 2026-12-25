@@ -60,9 +60,9 @@ const TOURSTORY = (() => {
       return true;
     }
   });
-  const mrm = () => E.panels.find(p => p.type === "mrm");
-  const panelOf = async (/** @type {string} */ type) => { for (let i = 0; i < 50; i++) { const p = E.panels.find(q => q.type === type); if (p) return p; await new Promise(ok => setTimeout(ok, 100)); } };
-  const integrated = () => mrm()?.ints?.length || 0;
+  const now = (/** @type {string} */ type) => E.panels.find(q => q.type === type);
+  const panelOf = async (/** @type {string} */ type) => { for (let i = 0; i < 50 && !now(type); i++) await new Promise(ok => setTimeout(ok, 100)); return now(type); };
+  const integrated = () => now("mrm")?.ints?.length || 0;
   // the Calibration windows closed so far (the event does not bubble: caught on its way down)
   let closed = 0;
   document.addEventListener("close", e => { if (/** @type {HTMLElement} */ (e.target).querySelector?.("#qcal-h")) closed++; }, true);
@@ -78,8 +78,8 @@ const TOURSTORY = (() => {
     on("full", { id: "st_parent", target: panel(".pnl.chrom") }),
     on("full", {
       id: "st_products", target: chrom, prova: true,
-      initProva: () => E.panels.find(p => p.type === "chrom")?.cur,
-      attesa: (/** @type {any} */ was) => { const p = E.panels.find(q => q.type === "chrom"); return !!p && p.cur !== was; }
+      initProva: () => now("chrom")?.cur,
+      attesa: (/** @type {any} */ was) => { const p = now("chrom"); return !!p && p.cur !== was; }
     }),
     on("ms2", { id: "st_ms2", first: true, target: panel(".pnl.ms2c") }),
     on("mrm", { id: "st_mrm", target: panel(".pnl.mrm") }),
