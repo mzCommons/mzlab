@@ -36,7 +36,7 @@ const NEAR: f64 = 0.09;
 const NEAR_SHARE: f64 = 0.0015;
 const MIN_NEAR: usize = 3;
 /// Points thrown at random (noise) have near gaps too, as many as their mean gap says: a share under `NEAR_CLEAR` that lies within these times of that
-/// number says nothing. A centroider keeps far fewer, or ions crowd at the same nominal mass and there are far more.
+/// number, or within chance of it, says nothing. A centroider keeps far fewer, or ions crowd at the same nominal mass and there are far more.
 const RANDOM: std::ops::Range<f64> = 0.6..3.0;
 const NEAR_CLEAR: f64 = 0.025;
 /// Gaps after which the scans around the middle are left alone: enough to see the lowest share of near gaps.
@@ -145,8 +145,11 @@ impl Look {
     fn high(mut self) -> bool {
         let share = |n: usize| n as f64 / self.gaps.max(1) as f64;
         let near = self.near >= MIN_NEAR && share(self.near) >= NEAR_SHARE && {
-            let expected = NEAR * self.gaps as f64 / self.span.max(NEAR);
-            share(self.near) >= NEAR_CLEAR || !RANDOM.contains(&(share(self.near) / expected))
+            // the near gaps of as many points at random, and how far chance takes them from it
+            let expected = NEAR * (self.gaps * self.gaps) as f64 / self.span.max(NEAR);
+            let near = self.near as f64;
+            let chance = (near - expected).abs() <= 3.0 * expected.sqrt();
+            share(self.near) >= NEAR_CLEAR || !(chance || RANDOM.contains(&(near / expected)))
         };
         if self.gaps >= MIN_GAPS && (near || SHARE.contains(&share(self.close))) {
             return true;
