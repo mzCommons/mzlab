@@ -1,6 +1,7 @@
 {
   "CONC-UNIT-UNKNOWN": {
     "branch": "claude/project-thread-k3ka7l",
+    "checkout": "8e3fabd0be894c1b834a85255f7306f3",
     "created": 1798166268,
     "expires": 1798195068,
     "lease": 28800,
