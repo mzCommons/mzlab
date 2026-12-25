@@ -61,6 +61,22 @@ pub fn table_json(t: &Aligned, s: &[Sample], rows: Option<&[usize]>) -> Result<S
     table_json_cond(t, s, rows, None)
 }
 
+/// The treated files with their times (in time order), the t0 files and the blank files, from the roles of the samples.
+fn files_by_role(roles: &[Role]) -> (Vec<(f64, usize)>, Vec<usize>, Vec<usize>) {
+    let mut treated: Vec<(f64, usize)> = roles
+        .iter()
+        .enumerate()
+        .filter_map(|(k, r)| match *r {
+            Role::Treated(m) => Some((m, k)),
+            _ => None,
+        })
+        .collect();
+    crate::sortc::by(&mut treated, |a, b| a.0.total_cmp(&b.0));
+    let files_of =
+        |want: Role| -> Vec<usize> { (0..roles.len()).filter(|&k| roles[k] == want).collect() };
+    (treated, files_of(Role::T0), files_of(Role::Blank))
+}
+
 /// The rows of status product, formed and not explained, or parent, in the order of the table.
 fn default_rows(t: &Aligned) -> Vec<usize> {
     (0..t.len())
@@ -106,21 +122,7 @@ pub fn table_json_with(
         return Err(Error::new("error.badView"));
     }
     let roles: Vec<Role> = s.iter().map(role_of).collect();
-    let mut treated: Vec<(f64, usize)> = roles
-        .iter()
-        .enumerate()
-        .filter_map(|(k, r)| {
-            if let Role::Treated(m) = *r {
-                Some((m, k))
-            } else {
-                None
-            }
-        })
-        .collect();
-    crate::sortc::by(&mut treated, |a, b| a.0.total_cmp(&b.0));
-    let files_of =
-        |want: Role| -> Vec<usize> { (0..roles.len()).filter(|&k| roles[k] == want).collect() };
-    let (t0, blank) = (files_of(Role::T0), files_of(Role::Blank));
+    let (treated, t0, blank) = files_by_role(&roles);
     let tr_files: Vec<usize> = treated.iter().map(|x| x.1).collect();
     let mut o = Out::default();
     o.raw("{\"schema\":").str(TABLE_SCHEMA).raw(",\"parent\":");
@@ -139,6 +141,11 @@ pub fn table_json_with(
     let mut first = true;
     let all = rows.is_none().then(|| default_rows(t));
     let list = rows.or(all.as_deref()).unwrap_or(&[]);
+    let fgroups = if has_block {
+        super::table_groups::formula_groups(t, list)
+    } else {
+        Vec::new()
+    };
     let conds = match cond {
         Some((cs, _)) if cs.len() == t.n_files => cond_cx(cs, &roles),
         Some(_) => return Err(Error::new("error.badView")),
@@ -154,6 +161,7 @@ pub fn table_json_with(
             keep: None,
             changes,
             courses: &courses,
+            fgroup: super::table_groups::group_of(&fgroups, r),
         };
         if let Some(c) = strongest(t, r, &conds) {
             (cx.keep, cx.t0, cx.blank) = (Some(c.keep.as_slice()), &c.t0, &c.blank);
@@ -162,6 +170,9 @@ pub fn table_json_with(
         first = false;
     }
     o.raw("]");
+    if has_block {
+        super::table_groups::groups_json(&mut o, t, &fgroups, &treated);
+    }
     if let Some((cs, infos)) = cond.filter(|_| !conds.is_empty()) {
         let g = super::groups_json(t, cs, list, infos)?;
         o.raw(",\"groups\":").raw(g.as_deref().unwrap_or("null"));
@@ -245,6 +256,8 @@ struct Cx<'a> {
     changes: &'a [(u32, String)],
     /// The series where the parent has a half-life; empty = the rows have no `tmax_over_half_life`.
     courses: &'a [super::tmax::Course],
+    /// The group of the row's formula (`formula_groups`), 0 for none.
+    fgroup: u32,
 }
 
 fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
@@ -257,6 +270,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         keep,
         changes,
         courses,
+        fgroup,
     } = *cx;
     let kept = |k: usize| keep.is_none_or(|v| v[k]);
     let series: Vec<f64> = tr_files
@@ -276,14 +290,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
             tmax = Some(treated[i].0);
         }
     }
-    let max_h = tr_files.iter().fold(0.0f64, |m, &k| {
-        let c = t.cell(r, k);
-        if no_peak(t.state[c]) || !kept(k) {
-            m
-        } else {
-            m.max(f64::from(t.height[c]))
-        }
-    });
+    let max_h = max_height(t, r, tr_files, &kept);
     let (m_t0, m_bl) = (largest(t, r, t0), largest(t, r, blank));
     let n_det = (0..t.n_files).filter(|&k| measured(t, r, k) > 0.0).count();
     o.raw(if first { "{" } else { ",{" });
@@ -325,8 +332,21 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
     }
     o.raw(",\"series\":").floats(&series);
     if has_block {
+        o.raw(",\"formula_group\":").int(i64::from(fgroup));
         o.raw(",\"fit_candidates\":");
         super::candidates::candidates_json(o, t.tp.fit_of(r));
     }
     o.raw("}");
+}
+
+/// The largest height of the row among the treated files that count.
+fn max_height(t: &Aligned, r: usize, tr_files: &[usize], kept: &dyn Fn(usize) -> bool) -> f64 {
+    tr_files.iter().fold(0.0f64, |m, &k| {
+        let c = t.cell(r, k);
+        if no_peak(t.state[c]) || !kept(k) {
+            m
+        } else {
+            m.max(f64::from(t.height[c]))
+        }
+    })
 }

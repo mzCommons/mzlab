@@ -180,6 +180,67 @@
       "items": {
        "type": "object"
       }
+     },
+     "formula_group": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "number (from 1) of the entry of `formula_groups` the row belongs to; 0 when it is in none (not a product, or no candidate formula). Present when the table has the block `tp/2`"
+     }
+    }
+   }
+  },
+  "formula_groups": {
+   "type": "array",
+   "description": "the shown products with the same neutral formula (the best candidate of the row) as one entry, with every member inside; no row is dropped from `rows`. Present when the table has the block `tp/2`",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "formula",
+     "rows",
+     "rt",
+     "series",
+     "max_area",
+     "tmax"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "formula": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "`id` of each member row, in the order of the table"
+     },
+     "rt": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "retention time of each member, minutes, in the order of `rows`"
+     },
+     "series": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "areas along `times`: the sum of the members, so peaks that elute apart add up"
+     },
+     "max_area": {
+      "type": "number"
+     },
+     "tmax": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "time of the largest value of `series`"
      }
     }
    }
