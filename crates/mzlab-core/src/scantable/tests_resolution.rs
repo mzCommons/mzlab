@@ -184,10 +184,11 @@ fn points_at_random_do_not_say_high_resolution() {
             .wrapping_add(1442695040888963407);
         (seed >> 33) as f64 / (1u64 << 31) as f64
     };
-    for n in [30, 45, 60] {
+    // the last one is dense: a few points in a narrow range have more near gaps than `NEAR_CLEAR`
+    for (n, wide) in [(30, 360.0), (45, 360.0), (60, 360.0), (15, 60.0)] {
         let mut look = Look::default();
         for _ in 0..40 {
-            let mut mz: Vec<f64> = (0..n).map(|_| 120.0 + 360.0 * any()).collect();
+            let mut mz: Vec<f64> = (0..n).map(|_| 120.0 + wide * any()).collect();
             mz.sort_by(f64::total_cmp);
             look.add(&Spectrum {
                 intensity: vec![1.0; mz.len()],
