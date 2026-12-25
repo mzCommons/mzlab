@@ -74,8 +74,10 @@ def order(pg):
     assert pg.evaluate("Math.max(...E.panels.filter(p => p.tab === 'full').map(p => p.y + p.h)) <= Math.min(...E.panels.filter(p => p.tab === 'ms2').map(p => p.y))"), "blocks that cover each other"
 def labels(pg):
     # the third file waits in the list, not open: its name still gives «Groups» a use. The product spectrum of a DDA file follows the Full Scan: it is not «held»
+    # (set aside while it loads, as the × of its progress row does. Unticking an open file is a removal: a reload must not bring that one back)
+    pg.evaluate("(() => { const g = OPENNOW.given; OPENNOW.given = names => { g(names); OPENNOW.hold(['C-t0.mzML']); OPENNOW.given = g; }; })()")
     pg.set_input_files("#pick", [str(f) for f in DDA]); wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 3", 60000); ready(pg)
-    pg.evaluate("OPENNOW.tick(ST.files.find(f => f.name === 'C-t0.mzML'), false); renderFiles()"); ready(pg); wait_for_js(pg, "!document.querySelector('#sb-by').hidden")
+    assert not pg.evaluate("OPENNOW.isOpen('C-t0.mzML')"); wait_for_js(pg, "!document.querySelector('#sb-by').hidden")
     times = "[...document.querySelectorAll('#dpanels .rtl')].map(e => e.textContent).filter(Boolean)"; was = pg.evaluate(times); assert len(was) == 2, was
     saved_reload(pg); wait_for_js(pg, "ST.files.length === 3"); assert pg.evaluate(times) == was, (pg.evaluate(times), was)
     assert not pg.evaluate("OPENNOW.isOpen('C-t0.mzML')"); wait_for_js(pg, "!document.querySelector('#sb-by').hidden", 5000)
