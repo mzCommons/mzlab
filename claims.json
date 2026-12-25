@@ -141,6 +141,25 @@
     ],
     "seen": 1798160612
   },
+  "SESSION-REMOVED-RELOAD": {
+    "branch": "claude/project-thread-078h95",
+    "created": 1798161305,
+    "expires": 1798190105,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/history-removed.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/history.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr-sessione.js",
+      "mzlab/web/lr.js",
+      "tests/lr_sessione_node.mjs",
+      "tests_e2e/e2e_removed_reload.py",
+      "tests_e2e/e2e_tolto_annulla.py"
+    ],
+    "seen": 1798161305
+  },
   "WINGET-FIRST-PR": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "292e4aa6416841bfb0461456f823b0cc",
