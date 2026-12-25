@@ -1,6 +1,7 @@
 {
   "BRUKER-ANY-FOLDER": {
     "branch": "claude/bruker-any-folder-17982141353053",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798215823,
     "expires": 1798237423,
     "lease": 21600,
