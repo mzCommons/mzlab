@@ -9,6 +9,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::Limits;
+use mzlab_feat::attributio::frame::csv_field;
 use mzlab_feat::legacy::lr::{mrm, plan::FileLr};
 
 use crate::Outcome;
@@ -70,9 +71,9 @@ fn csv(doc: &Value) -> String {
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
             s += &format!(
                 "{},{},{},{},{},{},{},{},{}\n",
-                name.replace(',', " "),
+                csv_field(name, ','),
                 r.get("type").and_then(Value::str).unwrap_or(""),
-                q,
+                csv_field(q, ','),
                 n(ratio),
                 n(reference),
                 n(t),

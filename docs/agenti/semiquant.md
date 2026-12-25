@@ -3,7 +3,7 @@
 Tier 2 of `docs/studies/SEMIQUANT_STUDY.md`: a rough concentration with an interval for every feature, anchored on standards the user measured. Never a calibrated value.
 
 - Engine: `crates/mzlab-feat/src/flow_semi.rs` (`estimate`, `estimate_json`). One function for the CLI (`quant_semi_cmd.rs`, `flow_semi.rs`), the site (`flow_semi` of the `flowtab` module, `flow/lazy/flow-web-semi.js`) and the app. Tests: `flow_semi_tests.rs`, `quant_semi_cmd_tests.rs`, `test_flowtab_semi_wasm.py`.
-- Inputs: the `.mzfeat` table (area of a row = mean of its measured files) and a CSV `id,conc` (the row that is the standard, its concentration, > 0; at least 2 with a peak). Parameter `unit`: a label only.
+- Inputs: the `.mzfeat` table (area of a row = mean of its measured files) and a CSV `id,conc` (`,`, `;` or tab; decimal comma with the last two; the row that is the standard, its concentration, > 0; at least 2 with a peak). Parameter `unit`: a label only.
 - Model: `ln(area / conc)` of each standard against the retention time. A straight line from 5 standards on, the median below (warning `warn.flow.semi.few`). Estimate = `area / factor`. Interval: 90 % prediction interval with Student t (`conc_estimate_low/high`, `conc_estimate_factor` = high / estimate).
 - Domain: `conc_estimate_domain` is `outside` when the retention time is out of the range of the standards. The estimate is still written.
 - Columns: `conc_estimate`, `conc_estimate_low`, `conc_estimate_high`, `conc_estimate_factor`, `conc_estimate_model` (`rt-line`, `median`, `standard`), `conc_estimate_domain`, `conc_estimate_unit`. Standard rows have no estimate.

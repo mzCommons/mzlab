@@ -118,6 +118,21 @@ fn noisy_standards_give_an_interval_that_covers_most_held_out_standards() {
     assert!(m.csv.lines().nth(1).unwrap().ends_with(",ug/L"));
 }
 
+/// The CSV of a spreadsheet in Italian or German: `;` between the cells and a decimal comma.
+#[test]
+fn a_semicolon_list_with_a_decimal_comma_reads_like_the_plain_one() {
+    let t = table(&rows(&[1.0; 6]));
+    let list = |d: &str, c: &str| {
+        let r: String = (1..=6)
+            .map(|k| format!("\"X{d} {k}\"{d}{k}{d}2{c}5\n"))
+            .collect();
+        estimate(&t, format!("name{d}id{d}conc\n{r}").as_bytes(), "").unwrap()
+    };
+    let plain = list(",", ".");
+    assert_eq!(list(";", ",").csv, plain.csv);
+    assert_eq!(list("\t", ",").csv, plain.csv);
+}
+
 #[test]
 fn bad_inputs_are_refused() {
     let t = table(&rows(&[1.0; 6]));

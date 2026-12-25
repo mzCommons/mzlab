@@ -5,6 +5,7 @@
 //! Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) call the same function.
 
 use crate::export::sig8;
+use crate::lists::csv::{delimiter, split};
 use crate::sortc::SortC;
 use crate::store_read::read_table;
 use mzlab_core::error::{Error, Result};
@@ -132,31 +133,16 @@ fn predict(f: &Fit, area: f64, rt: f64) -> (f64, f64) {
     (libm::exp(libm::log(area) - (f.a + f.b * rt)), hw)
 }
 
-/// The standards file: `id` and `conc` columns (a `name` column is ignored), one standard per line, a positive concentration.
+/// The standards file: `id` and `conc` columns (a `name` column is ignored), one standard per line, a positive concentration. The separator is the one of
+/// the lists (`,`, `;` or tab); with `;` or tab a decimal comma is read.
 fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let bad = || Error::new(ERR_STANDARDS);
     let text = String::from_utf8_lossy(bytes);
     let text = text.trim_start_matches('\u{feff}'); // Excel starts a UTF-8 CSV with it
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
-    // a quoted field may hold a comma: the ignored `name` column must not shift `id` and `conc`
-    let split = |l: &str| -> Vec<String> {
-        let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-        let mut it = l.chars().peekable();
-        while let Some(c) = it.next() {
-            match c {
-                '"' if quoted && it.peek() == Some(&'"') => {
-                    cur.push('"');
-                    it.next();
-                }
-                '"' => quoted = !quoted,
-                ',' if !quoted => out.push(std::mem::take(&mut cur).trim().to_string()),
-                _ => cur.push(c),
-            }
-        }
-        out.push(cur.trim().to_string());
-        out
-    };
-    let head: Vec<String> = split(lines.next().ok_or_else(bad)?)
+    let first = lines.next().ok_or_else(bad)?;
+    let d = delimiter(first);
+    let head: Vec<String> = split(first, d)
         .into_iter()
         .map(|h| h.to_lowercase())
         .collect();
@@ -164,14 +150,17 @@ fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let (ci, cc) = (col("id").ok_or_else(bad)?, col("conc").ok_or_else(bad)?);
     let mut out = Vec::new();
     for l in lines {
-        let c = split(l);
+        let c = split(l, d);
         let id = c
             .get(ci)
             .and_then(|v| v.parse::<u32>().ok())
             .ok_or_else(bad)?;
         let conc = c
             .get(cc)
-            .and_then(|v| v.parse::<f64>().ok())
+            .and_then(|v| match d {
+                ',' => v.parse::<f64>().ok(),
+                _ => v.replace(',', ".").parse().ok(),
+            })
             .filter(|v| v.is_finite() && *v > 0.0)
             .ok_or_else(bad)?;
         out.push((id, conc));
