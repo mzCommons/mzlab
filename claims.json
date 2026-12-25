@@ -1,4 +1,30 @@
 {
+  "BAF-GOLOMB-WHOLE": {
+    "branch": "claude/baf-golomb-whole-1798219665",
+    "created": 1798221793,
+    "expires": 1798232593,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/detector.rs",
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-core/src/agilent/meta.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
+      "crates/mzlab-lettori/src/brukerbaf/blocks_tests.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib_tests.rs",
+      "crates/mzlab-lettori/src/textcopy.rs",
+      "crates/mzlab-lettori/tests/bruker_baf.rs",
+      "crates/mzlab-lettori/tests/common_baf/mod.rs",
+      "docs/agenti/bruker-baf.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798221793
+  },
   "PUBLISH-AUTO": {
     "branch": "claude/publish-auto",
     "checkout": "4965f31fc434419592e633015a244a87",
