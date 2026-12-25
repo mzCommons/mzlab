@@ -73,14 +73,11 @@ struct Changed {
 impl ReadAt for Changed {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
         let end = off + buf.len() as u64;
-        let src = self
-            .bytes
-            .get(off as usize..end as usize)
-            .ok_or_else(|| {
-                Error::new("err.file.read")
-                    .with("offset", off)
-                    .with("length", buf.len())
-            })?;
+        let src = self.bytes.get(off as usize..end as usize).ok_or_else(|| {
+            Error::new("err.file.read")
+                .with("offset", off)
+                .with("length", buf.len())
+        })?;
         buf.copy_from_slice(src);
         if let Some(a) = &self.asked {
             a.lock().unwrap().push((off, end));

@@ -63,7 +63,9 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
         );
     }
     // %A is what the others leave: it is written, with %C and %D, only for a pump that mixes more than two solvents.
-    let more = points.iter().any(|p| p.pct[2..].iter().flatten().any(|v| *v > 0.0));
+    let more = points
+        .iter()
+        .any(|p| p.pct[2..].iter().flatten().any(|v| *v > 0.0));
     let of = |p: &Point, i: usize| num(p.pct[i]).filter(|_| more);
     points
         .iter()
