@@ -1,18 +1,4 @@
 {
-  "IDX-LATE-PRINTS": {
-    "branch": "claude/hash-read-ahead",
-    "checkout": "a8c0e1ba3252457c9faef84c0fe07d6c",
-    "created": 1798167012,
-    "expires": 1798181412,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/native-reading.md",
-      "mzlab/web/impronta-worker.js",
-      "tests_e2e/e2e_impronta_file.py"
-    ],
-    "seen": 1798167012
-  },
   "MZML-WIDE-RULE": {
     "branch": "claude/one-wide-rule",
     "checkout": "cd04ecf8ed20485480fb56dcfdeb3349",
