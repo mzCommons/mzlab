@@ -1,4 +1,4 @@
-//! Speed study of a targeted extraction (`docs/studies/SPEED_STUDY.md`, driven by `tools/bench/speed_study.py`): N targets x M files, `peak auto-lr` each.
+//! Speed study of a targeted extraction (driven by `tools/bench/speed_study.py`): N targets x M files, `peak auto-lr` each.
 //! Modes: `calls` (per-call route in-process), `list` (one `trace xic --mz LIST` per file), `onepass` (one decode per file, threads over files), `phases`.
 //! Each writes the `peak auto-lr` JSON of every (file, target) to OUT so the harness compares them byte for byte.
 //! `cargo run --profile cli -p mzlab-cli --example speed_targets -- MODE TARGETS.csv OUT THREADS FILE...`
