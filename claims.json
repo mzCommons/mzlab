@@ -1,6 +1,7 @@
 {
   "IDX-POLARITY-TWICE": {
     "branch": "claude/idx-polarity-once",
+    "checkout": "53648d77e41240a09aea49bb3cd51627",
     "created": 1798171851,
     "expires": 1798186251,
     "lease": 14400,
