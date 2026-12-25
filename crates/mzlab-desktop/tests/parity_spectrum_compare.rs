@@ -1,7 +1,10 @@
 //! `spectrum compare` in the app (`rpc.rs` op `speccompare`), in the CLI and in the site: the page asks the engine for the `rebin=nominal` spectrum of each side and hands the
 //! two answers to the function; the app's rpc, `mzlab_lib::speccmp` (what the library `.wasm` exports) and the bytes of `mzlab-cli spectrum compare` give the same text, and
 //! the `.wasm` too when `MZLAB_SPECCMP_WASM_PKG` names its package (`tests/test_spectrum_compare_wasm.py`). A request the function refuses has the same error key everywhere.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -72,13 +75,6 @@ fn setup() -> Setup {
             .unwrap();
     }
     Setup { dir, files, st }
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 /// The request the page builds: each side's name, route query, precursor, collision energies and the route's own answer.

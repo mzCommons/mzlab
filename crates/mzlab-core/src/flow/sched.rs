@@ -20,6 +20,7 @@ mod graph;
 mod view;
 
 pub use events::{NodeView, State};
+pub(super) use graph::refs_of;
 pub use graph::JobId;
 
 impl Sched {

@@ -37,7 +37,7 @@ impl Warning {
 }
 
 /// Sum of bond orders of every atom.
-fn bond_sums(m: &Mol) -> Vec<u32> {
+pub(super) fn bond_sums(m: &Mol) -> Vec<u32> {
     let mut s = vec![0u32; m.atoms.len()];
     for b in &m.bonds {
         s[b.a as usize] += u32::from(b.o);

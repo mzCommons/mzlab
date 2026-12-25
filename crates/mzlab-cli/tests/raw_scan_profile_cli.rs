@@ -3,22 +3,18 @@
 //! starting with a centroid scan must succeed under `--peaks mzlab` and refuse under `--peaks profile`.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use mzlab_core::mzml::{self, Item, Spectrum};
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
-}
 
 fn json_out(o: &Output) -> serde_json::Value {
     serde_json::from_slice(&o.stdout)

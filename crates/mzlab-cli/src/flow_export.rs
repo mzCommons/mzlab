@@ -154,30 +154,14 @@ fn export_job(r: &FileRunner, job: &Job, kind: &str, ext: &str) -> Result<Artifa
 
 /// `export.table_csv`: the file of the parameter `kind` (`full` when it is left out).
 pub(crate) fn csv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let kind = job
-        .resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == "kind")
-        .and_then(|(_, v)| v.str());
+    let kind = job.param("kind").and_then(|v| v.str());
     let na = job
-        .resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == "na_state")
-        .is_some_and(|(_, v)| v.bool() == Some(true));
+        .param("na_state")
+        .is_some_and(|v| v.bool() == Some(true));
     let fold = job
-        .resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == "blank_fold")
-        .is_some_and(|(_, v)| v.bool() == Some(true));
-    let qc = job
-        .resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == "qc_rsd")
-        .is_some_and(|(_, v)| v.bool() == Some(true));
+        .param("blank_fold")
+        .is_some_and(|v| v.bool() == Some(true));
+    let qc = job.param("qc_rsd").is_some_and(|v| v.bool() == Some(true));
     let kind = match (kind.unwrap_or("full"), na) {
         ("full", true) => "full_na",
         ("full_mzmine", true) => "full_mzmine_na",
@@ -198,11 +182,8 @@ pub(crate) fn csv_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
 /// `export.mztab`: the table as mzTab-M 2.0.
 pub(crate) fn mztab_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let states = job
-        .resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == "cell_state")
-        .is_some_and(|(_, v)| v.bool() == Some(true));
+        .param("cell_state")
+        .is_some_and(|v| v.bool() == Some(true));
     export_job(
         r,
         job,

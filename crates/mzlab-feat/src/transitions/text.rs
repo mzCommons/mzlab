@@ -5,6 +5,7 @@
 
 use crate::flow_src::{Data, Source};
 use mzlab_core::baseline::Baseline;
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::mzml_estimate;
@@ -215,16 +216,6 @@ fn base_cell(s: &Settings) -> String {
     format!(",{}", s.baseline.name())
 }
 
-/// A CSV field: quoted when it holds a comma, a quote or a line break.
-fn field(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 fn opt(v: Option<f64>, digits: usize) -> String {
     v.map_or(String::new(), |x| format!("{x:.digits$}"))
 }
@@ -234,8 +225,8 @@ fn row_cells(r: &Row) -> String {
     let pol = if r.polarity < 0 { "-" } else { "+" };
     format!(
         "{},{},{:.4},{},{pol},{},{}",
-        field(&r.name),
-        field(&r.isomer_group),
+        csv_cell(&r.name, ','),
+        csv_cell(&r.isomer_group, ','),
         r.q1,
         opt(r.q3, 4),
         opt(r.rt, 3),
@@ -255,7 +246,7 @@ fn peaks_text(rows: &[Row], cells: &[(String, Vec<Cell>)], s: &Settings) -> Stri
             let f = c.found.as_ref();
             out += &format!(
                 "{},{},{},{},{},{},{},{}",
-                field(sample),
+                csv_cell(sample, ','),
                 row_cells(r),
                 opt(f.map(|f| f.apex_rt), 3),
                 opt(f.map(|f| f.area), 1),
@@ -280,10 +271,10 @@ fn peaks_text(rows: &[Row], cells: &[(String, Vec<Cell>)], s: &Settings) -> Stri
 fn table_text(rows: &[Row], cells: &[(String, Vec<Cell>)], s: &Settings) -> String {
     let mut out = ROW_HEAD.to_string();
     for (sample, _) in cells {
-        out += &format!(",{}", field(&format!("area {sample}")));
+        out += &format!(",{}", csv_cell(&format!("area {sample}"), ','));
     }
     for (sample, _) in cells {
-        out += &format!(",{}", field(&format!("apex_rt {sample}")));
+        out += &format!(",{}", csv_cell(&format!("apex_rt {sample}"), ','));
     }
     out += &format!(",n_peaks,rt_mean,rt_sd{}\n", BASE_HEAD);
     for (k, r) in rows.iter().enumerate() {

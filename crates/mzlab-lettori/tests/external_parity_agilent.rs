@@ -4,11 +4,15 @@
 //! Synthetic runs of `tools/agilent_sintetico.py write_lcms` and `write_lcmsd_uv` (invented numbers, an MRM run, a Q-TOF profile run with MS2 and an LC/MSD run with its diode array), so it runs in CI. Needs python3.
 #![allow(clippy::indexing_slicing)]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
+use reader_text::{rows, traces};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
-use mzlab_core::{mzidx_reader, readers_mzml, Result};
+use mzlab_core::{readers_mzml, Result};
 use mzlab_lettori_wasm::session::Sessions;
 use mzlab_wasm::external::{ExternalReader, Module};
 
@@ -97,29 +101,6 @@ fn mzml(l: &mut dyn Reader) -> String {
     let mut o = Vec::new();
     readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
     String::from_utf8(o).unwrap()
-}
-
-fn rows(l: &mut dyn Reader) -> String {
-    let mut t = mzidx_reader::righe(l, 0).unwrap();
-    let index = l.index(0).unwrap().to_vec();
-    mzidx_reader::rows_json(&mut t, &index)
-}
-
-/// Every chromatogram (id, times and intensities) as text.
-fn traces(l: &mut dyn Reader) -> String {
-    let ids: Vec<String> = l
-        .chromatograms(0)
-        .unwrap()
-        .iter()
-        .map(|c| c.id.clone())
-        .collect();
-    ids.iter()
-        .map(|id| {
-            let c = l.chromatogram(0, id).unwrap();
-            format!("{id} {:?} {:?}", c.time, c.intensity)
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// The mzML, the rows and the traces of the run, through the session and from the linked reader: equal; returns the traces text and the mzML.

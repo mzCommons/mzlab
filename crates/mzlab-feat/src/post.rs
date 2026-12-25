@@ -196,13 +196,7 @@ pub(crate) fn median_interval(rt: &[f64]) -> f64 {
         return 1.0;
     }
     let mut d: Vec<f64> = rt.windows(2).map(|w| w[1] - w[0]).collect();
-    sortc::by(&mut d, |a, b| a.total_cmp(b));
-    let n = d.len();
-    let med = if n % 2 == 1 {
-        d[n / 2]
-    } else {
-        (d[n / 2 - 1] + d[n / 2]) / 2.0
-    };
+    let med = mzlab_core::signal::median_or_in(&mut d, f64::NAN);
     med * 60.0
 }
 

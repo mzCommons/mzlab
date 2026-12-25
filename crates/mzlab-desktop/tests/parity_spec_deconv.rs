@@ -1,8 +1,11 @@
 //! `spectrum get --deconvolve` in the app (`rpc.rs` op `specdeconv`), in the CLI and in the site: the app's rpc, `mzlab_core::specdeconv::deconvolve_text` (what the
 //! lazy `.wasm` (`mzlab-specdeconv-wasm`) exports as `spec_deconv`) and the bytes of `mzlab-cli spectrum get --deconvolve` on a synthetic high-resolution mzML give the same `spec-deconv/1`
 //! text and CSV, and the `.wasm` too when `MZLAB_DECONV_WASM_PKG` names its package (`tests/test_spec_deconv_wasm.py`). Masses and heights are invented.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::isogroup::{averagine_nominal, D_13C, ELECTRON_PROTON};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -14,13 +17,6 @@ const IONS: [(f64, i32, f64); 3] = [
     (1488.72110, 2, 4.0e5),
     (2933.40260, 3, 2.5e5),
 ];
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn points() -> Vec<(f64, f64)> {
     let mut pts = vec![(355.06912, 1.5e4)];

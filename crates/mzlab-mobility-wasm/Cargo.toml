@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 # `mobility` is what reads the points of a scan before their sum over the ramp: without it every answer is `err.mobility.none`
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti", "mobility"] }
 wasm-bindgen = "0.2"

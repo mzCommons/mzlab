@@ -8,6 +8,7 @@ use mzlab_core::json::{parse, write_value, Out, Value};
 use mzlab_core::routes::Query;
 
 use crate::extract::{self, Parsed, Sample};
+use crate::trace_cmd::{finish, one_file};
 use crate::Outcome;
 
 #[path = "spectrum_bins.rs"]
@@ -51,19 +52,6 @@ pub use ions_cmd::ions;
 pub use list_cmd::list;
 pub use match_cmd::run as match_run;
 pub use residual_cmd::residual;
-fn finish(r: Result<(String, String)>, out: &Option<PathBuf>) -> Outcome {
-    match r {
-        Err(e) => crate::sample_select::fail(&e),
-        Ok((t, note)) => {
-            let mut o = crate::emit(t, out);
-            if o.code == 0 {
-                o.stderr = note;
-            }
-            o
-        }
-    }
-}
-
 pub(crate) fn query(pairs: &[(&str, String)]) -> Query {
     Query(
         pairs
@@ -399,7 +387,7 @@ pub fn get(args: Vec<String>) -> Outcome {
         let profile = profile_of(
             &p,
             &at,
-            (blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some()),
+            blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some(),
         )?;
         Ok(Ok(Ok((
             p.sample(&file)?,
@@ -472,14 +460,6 @@ fn blank_of(
     let window = p.get("--minus-rt").map(minus::windows).transpose()?;
     let id = p.sample_of("--minus-sample", &blank)?;
     Ok(Some((blank, id, window)))
-}
-
-fn one_file(p: &Parsed, what: &str) -> std::result::Result<PathBuf, String> {
-    match p.pos.as_slice() {
-        [f] => Ok(PathBuf::from(f)),
-        [] => Err(format!("{what} needs a file")),
-        _ => Err(format!("{what} takes one file")),
-    }
 }
 
 #[cfg(test)]

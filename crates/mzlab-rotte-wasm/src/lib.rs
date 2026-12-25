@@ -2,31 +2,10 @@
 //! `samples/1` (the Data view), the manual integrations (`api/manint`, `api/manvalley`) and the Flow's command, line, scheduler and the recipe and lineage of a job. A `.wasm` of its own, fetched by the worker of the engine on the
 //! first request of one of them (`load("rotte")` of `mzlab/web/rust-msngrafo.js`, called by `rust-worker.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
+use mzlab_bridge::error_json;
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "rotte/1";
-
-fn error_json(e: &mzlab_core::Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine, so the supervisor can keep it.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = js_sys::Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
+mzlab_bridge::bridge!("rotte/1");
 
 /// `mzlab-core::statroute`: the JSON answer, prefixed with `E` for an error (status 400); empty when `path` is not one of the routes.
 #[wasm_bindgen]

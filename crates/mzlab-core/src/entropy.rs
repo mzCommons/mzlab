@@ -1,6 +1,7 @@
 //! Spectral entropy similarity (Li & Fiehn, Nat. Methods 2021), computed in `f64`; reference: `tools/golden.py`.
 
-fn entropy(p: &[f64]) -> f64 {
+/// Shannon entropy (natural log) of intensities that sum to 1.
+pub fn entropy(p: &[f64]) -> f64 {
     -p.iter()
         .filter(|&&v| v > 0.0)
         .map(|&v| v * libm::log(v))

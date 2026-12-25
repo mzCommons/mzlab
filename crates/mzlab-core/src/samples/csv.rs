@@ -102,7 +102,8 @@ pub(super) fn detect(text: &str) -> char {
     }
 }
 
-fn num(v: &str) -> Option<f64> {
+/// A number written with a point or a comma.
+pub(super) fn num(v: &str) -> Option<f64> {
     v.trim()
         .replace(',', ".")
         .parse::<f64>()

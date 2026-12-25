@@ -4,25 +4,7 @@
 #![forbid(unsafe_code)]
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "ms2annot/1";
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = js_sys::Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
+mzlab_bridge::bridge!("ms2annot/1");
 
 /// The `ms2-annot/1` document of `request` (the JSON object the contract of `docs/agenti/ms2-annotate.md` names).
 #[wasm_bindgen]

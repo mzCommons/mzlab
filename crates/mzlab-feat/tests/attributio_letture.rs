@@ -2,9 +2,13 @@
 //! Parity of the Attributio readers with the golden data of the reference tool (`tools/attributio_reference.py`, Attributio 1.12.0) on the synthetic
 //! campaigns, the hand cases, and a read of the real campaigns when `MZLAB_DATI` points at the private data (skipped without).
 
+#[path = "shared/campaigns.rs"]
+mod campaigns;
+
 #[macro_use]
 mod attributio_common;
 use attributio_common::*;
+use campaigns::find_campaigns;
 use mzlab_feat::attributio::campaign::{Campaign, Env};
 use mzlab_feat::attributio::detection::detection_table;
 use mzlab_feat::attributio::io::{Entry, Io};
@@ -408,29 +412,6 @@ fn library_names_are_cleaned_like_attributio() {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ real data
-fn find_campaigns(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    if dir.join("campaign.toml").is_file() {
-        out.push(dir.to_path_buf());
-        return;
-    }
-    if depth == 0 {
-        return;
-    }
-    if let Ok(rd) = std::fs::read_dir(dir) {
-        let mut subs: Vec<PathBuf> = rd
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.is_dir()
-                    && !p
-                        .file_name()
-                        .is_some_and(|n| n.to_string_lossy().starts_with('.'))
-            })
-            .collect();
-        subs.sort();
-        subs.iter().for_each(|s| find_campaigns(s, depth - 1, out));
-    }
-}
 
 #[test]
 fn real_campaigns_are_read_without_errors() {

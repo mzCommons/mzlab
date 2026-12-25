@@ -59,8 +59,7 @@ pub fn centroid_step() -> Step {
 }
 
 fn number(job: &Job, name: &str) -> Option<f64> {
-    let found = job.resolved.params.iter().find(|(k, _)| k == name);
-    found.and_then(|(_, v)| v.f64())
+    job.param(name).and_then(|v| v.f64())
 }
 
 /// `spectra.centroid`: the centroid mzML of one file, named after the file for the steps that follow.

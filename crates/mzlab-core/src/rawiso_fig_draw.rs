@@ -2,6 +2,7 @@
 //! integers, SVG elements from their attributes, and the palette (Okabe-Ito on white, as the other static figures).
 
 use crate::rawiso_found::Test;
+pub(crate) use crate::xmltree::markup as esc;
 
 pub(crate) const CATALOG: &str = include_str!("../../../mzlab/web/lang/en/figure-raw.js");
 
@@ -52,21 +53,6 @@ pub(crate) fn tx(key: &str, args: &[(&str, String)]) -> String {
         }
     }
     out + rest
-}
-
-#[inline(never)]
-pub(crate) fn esc(s: &str) -> String {
-    let mut o = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => o.push_str("&amp;"),
-            '<' => o.push_str("&lt;"),
-            '>' => o.push_str("&gt;"),
-            '"' => o.push_str("&quot;"),
-            _ => o.push(c),
-        }
-    }
-    o
 }
 
 /// `v` rounded to `d` decimals, written from integers (no float formatter is linked into the `.wasm`), trailing zeros dropped, never `-0`.

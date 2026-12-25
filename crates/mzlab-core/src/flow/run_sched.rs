@@ -6,8 +6,8 @@
 use super::{file_artifact, Artifact, Job, Outcome, Runner};
 use crate::budget::sha256_hex;
 use crate::error::{Error, Result};
-use crate::flow::sched::{Done, JobId, Landed, Limits, Sched};
-use crate::flow::{canonical, Instance, Plan, Ref, Resolved};
+use crate::flow::sched::{refs_of, Done, JobId, Landed, Limits, Sched};
+use crate::flow::{canonical, Plan, Ref, Resolved};
 use crate::step::Step;
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -295,13 +295,6 @@ pub fn file_roots(plan: &Plan) -> Vec<String> {
             }
         })
         .collect()
-}
-
-fn refs_of<'a>(inst: &'a Instance, port: &str) -> &'a [Ref] {
-    inst.ins
-        .iter()
-        .find(|(p, _)| p == port)
-        .map_or(&[][..], |(_, r)| r.as_slice())
 }
 
 /// Runs every job of `plan` that can run; returns the jobs of each instance and what they made or how they failed.

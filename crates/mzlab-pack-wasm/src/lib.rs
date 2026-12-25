@@ -5,49 +5,19 @@
 use std::io::{self, Read};
 
 use js_sys::{Function, Reflect, Uint8Array};
+use mzlab_bridge::{error_json, thrown};
 use mzlab_core::pack::{self, Manifest, Options, PartSink};
 use mzlab_core::pack_read::{self, FileSink, PartSource, PartState};
 use mzlab_core::{zipstream, Error, Result};
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "pack/1";
-
-fn error_json(e: &Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
+mzlab_bridge::bridge!("pack/1");
 
 fn input(e: impl ToString) -> Error {
     Error::new("err.run.input").with("detail", e)
 }
 fn output(e: impl ToString) -> Error {
     Error::new("err.run.output").with("detail", e)
-}
-fn what(v: &JsValue) -> String {
-    v.as_string()
-        .or_else(|| {
-            Reflect::get(v, &"message".into())
-                .ok()
-                .and_then(|m| m.as_string())
-        })
-        .unwrap_or_else(|| "callback failed".into())
 }
 
 /// Bytes `read(index, offset, length)` gives, as a stream; an empty answer is the end.
@@ -67,7 +37,7 @@ impl Read for JsRead {
                 &(self.pos as f64).into(),
                 &(buf.len() as f64).into(),
             )
-            .map_err(|e| io::Error::other(what(&e)))?;
+            .map_err(|e| io::Error::other(thrown(&e)))?;
         let a: Uint8Array = v
             .dyn_into()
             .map_err(|_| io::Error::other("read did not give a Uint8Array"))?;
@@ -90,7 +60,7 @@ impl PartSource for JsParts {
         let v = self
             .size
             .call1(&JsValue::NULL, &(part as f64).into())
-            .map_err(|e| input(what(&e)))?;
+            .map_err(|e| input(thrown(&e)))?;
         Ok(v.as_f64().filter(|n| *n >= 0.0).map(|n| n as u64))
     }
     fn open(&mut self, part: usize, from: u64) -> Result<Box<dyn Read>> {
@@ -115,7 +85,7 @@ impl PartSink for JsPartSink {
                 &Uint8Array::from(bytes),
             )
             .map(|_| ())
-            .map_err(|e| output(what(&e)))
+            .map_err(|e| output(thrown(&e)))
     }
 }
 
@@ -125,14 +95,14 @@ struct JsFiles(JsValue);
 impl JsFiles {
     fn call(&self, name: &str, args: &[JsValue]) -> Result<JsValue> {
         let f: Function = Reflect::get(&self.0, &name.into())
-            .map_err(|e| output(what(&e)))?
+            .map_err(|e| output(thrown(&e)))?
             .dyn_into()
             .map_err(|_| output(format!("no {name} callback")))?;
         let a = js_sys::Array::new();
         for x in args {
             a.push(x);
         }
-        f.apply(&self.0, &a).map_err(|e| output(what(&e)))
+        f.apply(&self.0, &a).map_err(|e| output(thrown(&e)))
     }
 }
 

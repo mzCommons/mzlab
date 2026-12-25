@@ -1,17 +1,12 @@
 //! Atom numbering of `Mol3d::from_mol`: heavy atoms in the order of `grafo::Mol`, then the hydrogens of each heavy atom in turn;
 //! same elements and bonds as the RDKit reference (`tests/data/cc_ref.json`) for the 20 molecules.
 
+#[path = "shared/reference.rs"]
+mod reference;
+
 use mzlab_chem::mol3d::{atomic_number, Mol3d};
 use mzlab_feat::chem::graph::Mol;
-
-fn reference() -> serde_json::Value {
-    let text = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/data/cc_ref.json"
-    ))
-    .unwrap();
-    serde_json::from_str(&text).unwrap()
-}
+use reference::reference;
 
 #[test]
 fn heavy_atoms_keep_the_graph_order() {

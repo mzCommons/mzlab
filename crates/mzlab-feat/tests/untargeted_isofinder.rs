@@ -1,6 +1,10 @@
 //! Isotope finder (one charge): candidates and score on synthetic spectra with an exact binomial 13C envelope (`tools/isofinder_reference.py`).
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_feat::untargeted::isofinder::{Config, Engine, Tol};
+use nums::nums;
 use serde_json::Value;
 
 fn cases() -> Vec<Value> {
@@ -11,19 +15,11 @@ fn cases() -> Vec<Value> {
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn vec_of(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
-
 fn case(name: &str) -> (Vec<f64>, Vec<f64>, f64, i32) {
     let c = cases().into_iter().find(|c| c["name"] == name).unwrap();
     (
-        vec_of(&c["mz"]),
-        vec_of(&c["y"]),
+        nums(&c["mz"]),
+        nums(&c["y"]),
         c["mz0"].as_f64().unwrap(),
         c["z"].as_i64().unwrap() as i32,
     )

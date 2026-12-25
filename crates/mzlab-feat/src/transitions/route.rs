@@ -3,6 +3,7 @@
 //! order of the outputs.
 
 use mzlab_core::budget::sha256_hex;
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::json::{Out, Value};
 
 use super::table::{parse, to_csv, Row, HEADER};
@@ -15,19 +16,10 @@ fn cell(r: &Value, k: &str) -> String {
     }
 }
 
-fn quote(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([';', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 fn csv_from_rows(rows: &[Value]) -> String {
     let mut out = HEADER.join(";") + "\n";
     for r in rows {
-        let line: Vec<String> = HEADER.iter().map(|k| quote(&cell(r, k))).collect();
+        let line: Vec<String> = HEADER.iter().map(|k| csv_cell(&cell(r, k), ';')).collect();
         out += &(line.join(";") + "\n");
     }
     out

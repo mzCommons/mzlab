@@ -1,22 +1,19 @@
 //! Indexes kept between runs, samples of a maker's file (`kept_nat.rs`): after a cold start a `.raw`, a `.wiff` pair and a `.D` folder take their kept
 //! index back when every member is unchanged and the sample and centroid choice match, with the `missing` and `cause` of a build; a changed member,
 //! another sample or another centroid choice under the same name builds again.
+#[path = "shared/app_state.rs"]
+mod app_state;
+
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
 
+use app_state::state;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-
-fn state(data: &Path) -> State {
-    let st = State::new();
-    st.set_data_folder(data.join("app"));
-    st.set_index_folder(data.join("idx")).unwrap();
-    st
-}
 
 fn rpc(st: &State, op: &str, p: Value) -> Value {
     match st.rpc(op, &p, &[]).unwrap() {

@@ -1,5 +1,6 @@
-//! The name of a library record as a key. Twin of `mzlab-lib` `compound.rs`, which this module cannot call (`flow_level` is built without the library engine):
-//! `tests/compound_names.json` runs the same names through both and through the two JS copies.
+//! The name of a library record as a key: the appended adduct, the case and the punctuation do not tell two compounds apart. Used by the libraries
+//! (`mzlab-lib`, `compound.rs`) and by the levels of the Flow (`mzlab-feat`, `flow_level`, built without the library engine). Twins: `nameKey` of `livelli.js`
+//! and `libreria-worker.js`; `tests/compound_names.json` runs the same names through all of them.
 
 /// Names of adduct parts that are not formulas.
 const PARTS: [&str; 8] = ["FA", "HAc", "Hac", "Ac", "ACN", "MeOH", "DMSO", "TFA"];
@@ -28,7 +29,7 @@ fn part(s: &str) -> Option<&str> {
 }
 
 /// Whether a word is an adduct («[M+H]+», «M+Na», «[2M-H]-») and not the end of a name («m-toluate», «M-CRESOL»).
-fn is_adduct_word(word: &str) -> bool {
+pub fn is_adduct_word(word: &str) -> bool {
     if let Some(t) = word.strip_prefix('[') {
         return digits(t)
             .strip_prefix(['M', 'm'])
@@ -49,7 +50,7 @@ fn is_adduct_word(word: &str) -> bool {
 }
 
 /// The name without the appended adduct, case and punctuation; empty for a record with no real name («unknown…», «NA», «null»).
-pub(super) fn name_key(name: &str) -> String {
+pub fn name_key(name: &str) -> String {
     let mut w: Vec<&str> = name.split_whitespace().collect();
     if w.len() > 1 && w.last().is_some_and(|t| is_adduct_word(t)) {
         w.pop();
@@ -65,11 +66,11 @@ pub(super) fn name_key(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::name_key;
-    use mzlab_core::json::{self, Value};
+    use crate::json::{self, Value};
 
     #[test]
     fn the_shared_names_give_the_same_answer_as_the_other_copies() {
-        let v = json::parse(include_bytes!("../../../../tests/compound_names.json")).unwrap();
+        let v = json::parse(include_bytes!("../../../tests/compound_names.json")).unwrap();
         for c in v.get("cases").unwrap().arr() {
             let s = |k: &str| name_key(c.get(k).and_then(Value::str).unwrap());
             let same = !s("a").is_empty() && s("a") == s("b");

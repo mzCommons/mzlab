@@ -1,6 +1,7 @@
 //! The CSV of `manint::table_text`: one block per channel, the optional `sum` row, and the five columns after `origin` for page-supplied traces.
 
 use super::*;
+use crate::csv_out::csv_cell;
 
 /// The columns appended after `origin` when a trace names its panel (`Trace::panel`): the panel, the concentration of the sample and its unit, the
 /// correction note of the window, the part of the area under the baseline (counts x s; empty for `edges`), the unit of the area.
@@ -42,16 +43,16 @@ impl Extra for NoExtra {
 fn channel_field(keys: &[Channel], ch: usize) -> String {
     let (key, label, _) = &keys[ch];
     if key.0 == i64::MIN {
-        return field(label); // supplied traces already carry the panel and label
+        return csv_cell(label, ','); // supplied traces already carry the panel and label
     }
     let peers = keys
         .iter()
         .filter(|(k, l, _)| k.0 != i64::MIN && l == label);
     if peers.clone().nth(1).is_none() {
-        return field(label);
+        return csv_cell(label, ',');
     }
     let rank = 1 + peers.filter(|(k, _, _)| k < key).count();
-    field(&format!("{label} #{rank}"))
+    csv_cell(&format!("{label} #{rank}"), ',')
 }
 
 /// The CSV: the header, then for each channel (in the order of `keys`) its rows, and the `sum` row after them when `sums`.
@@ -133,9 +134,9 @@ pub(super) fn csv_text(
 fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> String {
     format!(
         "{head},{},{},{},{:.3},{},{},{},{},{},{},{},{},{},{},{},{}\n",
-        field(&samples[r.file].0),
+        csv_cell(&samples[r.file].0, ','),
         minutes_text(samples[r.file].2),
-        field(&labels[r.label]),
+        csv_cell(&labels[r.label], ','),
         r.apex,
         sci(r.area, 5),
         r.a,
@@ -147,7 +148,7 @@ fn row_line(head: &str, r: &Row, samples: &[Sample], labels: &[String]) -> Strin
         r.pv.map_or(String::new(), |v| format!("{v:.1}")),
         r.origin,
         r.file,
-        field(&samples[r.file].3),
+        csv_cell(&samples[r.file].3, ','),
         r.found.map_or(String::new(), |d| format!("{:.3}", d.shift))
     )
 }
@@ -172,11 +173,11 @@ fn shape_cells(r: &Row) -> String {
 fn ext_cells(t: &Trace, r: &Row, corr: &str) -> String {
     format!(
         ",{},{},{},{},{},{}\n",
-        field(t.panel.as_deref().unwrap_or("")),
+        csv_cell(t.panel.as_deref().unwrap_or(""), ','),
         t.conc.map_or(String::new(), |c| format!("{c}")),
-        field(if t.conc.is_some() { &t.conc_unit } else { "" }),
-        field(corr),
+        csv_cell(if t.conc.is_some() { &t.conc_unit } else { "" }, ','),
+        csv_cell(corr, ','),
         r.below.map_or(String::new(), |v| sci(v, 5)),
-        field(&t.unit)
+        csv_cell(&t.unit, ',')
     )
 }

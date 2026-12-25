@@ -1,28 +1,15 @@
 //! The fused `.wasm` (feature `all`): its `export_with` serves both the spreadsheet exports (the cascade of `attributio-export`) and the evidence export (the review of
 //! `attributio-rev`), and an unknown kind is an error, as in the separate modules.
 #![cfg(feature = "all")]
+#[path = "shared/walk.rs"]
+mod walk;
+
 use mzlab_attributio_wasm::{export_with, Files};
 use std::path::{Path, PathBuf};
+use walk::walk;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/attributio")
-}
-
-fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-    for e in std::fs::read_dir(dir).expect("folder") {
-        let p = e.expect("entry").path();
-        if p.is_dir() {
-            walk(base, &p, out);
-        } else {
-            let rel = p
-                .strip_prefix(base)
-                .expect("inside")
-                .to_string_lossy()
-                .replace('\\', "/");
-            out.retain(|(r, _)| *r != rel);
-            out.push((rel, std::fs::read(&p).expect("file")));
-        }
-    }
 }
 
 #[test]
