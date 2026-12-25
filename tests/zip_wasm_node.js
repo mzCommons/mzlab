@@ -15,5 +15,5 @@ const sink = {
   end: keep => { fs.closeSync(cur.fd); if (!keep) fs.unlinkSync(cur.to); cur = null; },
 };
 const out = {};
-try { out.doc = mod.unzip(len, read, sink, job.max_bytes ?? 2 ** 40, !!job.force, !!job.dry_run); } catch (e) { out.error = typeof e === "string" ? e : String(e && e.message || e); }
+try { out.doc = mod.unzip(len, path.basename(job.zip), read, sink, job.max_bytes ?? 2 ** 40, !!job.force, !!job.dry_run); } catch (e) { out.error = typeof e === "string" ? e : String(e && e.message || e); }
 process.stdout.write(JSON.stringify(out));

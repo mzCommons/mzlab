@@ -3,8 +3,11 @@
 //! The reference CSV keeps 5 decimals of m/z and 4 significant digits of height, so those are compared at the precision they have.
 #![cfg(feature = "untargeted")]
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+#[path = "untargeted_common/mzmine.rs"]
+mod mzmine;
+
+use mzmine::generate;
+use std::path::Path;
 
 use mzlab_feat::untargeted::adap::{
     build, build_slabs, slab_count, AdapParams, Ms1Scan, SlabStream,
@@ -18,20 +21,6 @@ const GOLD: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../tests/data/untargeted/mzmine39/adap.csv"
 );
-
-/// The mzML of the gold run, or `None` when python3 or numpy are missing.
-fn generate() -> Option<PathBuf> {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("untargeted_oro");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let ok = Command::new("python3")
-        .arg(root.join("tools/bench/oro_mzmine.py"))
-        .arg("--generate")
-        .arg(&dir)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-    ok.then_some(dir)
-}
 
 #[test]
 fn parity_with_mzmine39() {

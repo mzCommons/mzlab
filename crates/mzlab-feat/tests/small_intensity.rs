@@ -2,6 +2,10 @@
 //! heights multiplied by that number. A file scaled to 1 or written in volts has values far below one count: no digit, noise or threshold may be in counts there.
 //! Invented runs with random peaks (fixed seeds).
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzidx::build_mzml_to_vec;
@@ -17,17 +21,6 @@ use mzlab_feat::series::analyse_file;
 const SCALES: [f64; 2] = [1e-5, 1e-9];
 const SCANS: usize = 300;
 const STEP: f64 = 0.02;
-
-struct Lcg(u64);
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
 
 /// Four ions (m/z, apex, height) of the seed: heights from 1e5 to 2e6, so the measured minimum height is under all of them.
 fn ions(seed: u64) -> Vec<(f64, f64, f64)> {

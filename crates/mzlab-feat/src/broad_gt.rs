@@ -4,7 +4,6 @@
 //! by the collectors of `trace` and `untargeted`.
 //! Sums run in a fixed order and no transcendental is used: native and WASM give the same bits.
 
-use crate::sortc::SortC;
 use std::fmt;
 use std::sync::Arc;
 
@@ -209,16 +208,7 @@ pub fn share(cm: Option<CommonMode>) -> Option<Arc<CommonMode>> {
 }
 
 pub(crate) fn median(v: &mut [f64]) -> f64 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    v.sortc_by(|a, b| a.total_cmp(b));
-    let m = v.len() / 2;
-    if v.len() % 2 == 1 {
-        v[m]
-    } else {
-        (v[m - 1] + v[m]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, 0.0)
 }
 
 /// Blocks of `k` consecutive points: mean RT, mean intensity and m/z weighted by intensity (plain mean of the block when all weights are 0).

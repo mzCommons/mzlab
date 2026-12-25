@@ -3,6 +3,7 @@
 //! Every coordinate comes from the scheme, so the bytes are the same on every platform.
 
 use mzlab_core::cite::svg_metadata;
+use mzlab_core::xmltree::markup as esc;
 
 use crate::flow_scheme::{Arc, Product, Scheme};
 use crate::sortc::SortC;
@@ -21,13 +22,6 @@ const WRAP: usize = 26;
 const INK: &str = "#1a1a1a";
 const MUTED: &str = "#595959";
 const EXTRA: &str = "#9a9a9a";
-
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
 
 /// A coordinate with one decimal at most.
 fn c(v: f64) -> String {

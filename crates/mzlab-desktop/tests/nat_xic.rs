@@ -1,22 +1,19 @@
 //! `natxic` in the app (`nat_xic.rs`): the XIC of a sample of a maker's file read from its scans before its index exists is, byte for byte, what
 //! `idxxicbin` answers once the index is built, also when several windows are asked in one pass; a file that is not a maker's sample, or one
 //! whose index is built, answers no bytes.
+#[path = "shared/app_state.rs"]
+mod app_state;
+
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
 
+use app_state::state;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-
-fn state(data: &Path) -> State {
-    let st = State::new();
-    st.set_data_folder(data.join("app"));
-    st.set_index_folder(data.join("idx")).unwrap();
-    st
-}
 
 fn bytes(st: &State, op: &str, p: Value) -> Vec<u8> {
     match st.rpc(op, &p, &[]).unwrap() {

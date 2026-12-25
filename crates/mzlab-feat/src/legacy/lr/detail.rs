@@ -8,7 +8,7 @@ use mzlab_core::smallint::rounded_or;
 use super::labels::Cell;
 use super::ms2;
 use super::spec;
-use super::summary::{criteria, level_keys, strs};
+use super::summary::{criteria, level_keys};
 use super::{Entry, LrDig};
 use crate::legacy::Res;
 
@@ -221,7 +221,7 @@ struct Cand {
 
 fn candidates_json(o: &mut Out, e: &Entry, adduct: &str) {
     o.raw(",\"delta\":").str(&e.delta).raw(",\"alternatives\":");
-    strs(o, &e.alternatives);
+    o.strs(&e.alternatives);
     let drift = e.observed.map(|v| v - e.mz_x);
     let mut list: Vec<(String, String, bool)> = vec![(e.name.clone(), e.formula.clone(), true)];
     for a in &e.alternatives {

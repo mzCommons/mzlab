@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 
+use crate::argv::split;
 use crate::Outcome;
 
 /// Writes `bytes` whole or not at all: a temporary file of the same folder, then a rename, so a failed write leaves the old file as it was. A
@@ -103,6 +104,26 @@ pub(crate) fn emit(t: impl Into<Vec<u8>>, out: &Option<PathBuf>) -> Outcome {
     }
 }
 
+/// The refusal of a badly written command line, in the words of the catalogue.
+pub(crate) fn usage(msg: &str) -> Outcome {
+    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
+}
+
+/// The refusal of an `--out` that names one of the inputs `ins`; `None` when it names none.
+pub(crate) fn over_input<'a>(
+    out: &Option<PathBuf>,
+    ins: impl IntoIterator<Item = &'a str>,
+) -> Option<Outcome> {
+    let o = out.as_ref()?.to_string_lossy();
+    let mut ins = ins.into_iter();
+    ins.any(|i| crate::samples_import::same_file(i, &o))
+        .then(|| {
+            usage(&format!(
+                "--out {o} is also an input: an input is never overwritten"
+            ))
+        })
+}
+
 /// A command that takes one request and `--out` only (`NAME REQUEST.json|- [--out PATH]`): `answer` turns the text of the request into the
 /// JSON of the answer, written as one line. `name` is the command in the error for a missing or extra request.
 pub(crate) fn request(
@@ -111,20 +132,11 @@ pub(crate) fn request(
     name: &str,
     answer: impl FnOnce(&str) -> Result<String, Outcome>,
 ) -> Outcome {
-    let (mut pos, mut out) = (Vec::new(), None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{help}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
+    let a = match split(args, help, &[]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let [src] = a.pos.as_slice() else {
         return Outcome::fail(&format!(
             "{name} needs one request file (or - for the standard input)"
         ));
@@ -134,7 +146,7 @@ pub(crate) fn request(
         Err(e) => return Outcome::fail(&e),
     };
     match answer(&text) {
-        Ok(j) => emit(format!("{j}\n"), &out),
+        Ok(j) => emit(format!("{j}\n"), &a.out),
         Err(o) => o,
     }
 }

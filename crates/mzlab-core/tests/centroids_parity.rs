@@ -3,6 +3,10 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -12,13 +16,7 @@ use serde_json::Value;
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
+
 fn close(a: f64, b: f64) -> bool {
     a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
 }

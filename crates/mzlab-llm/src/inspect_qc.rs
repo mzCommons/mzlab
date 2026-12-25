@@ -3,9 +3,10 @@
 //! arithmetic on the strongest traces the engine already found; the model reads these numbers and never computes them. Used by `inspect`.
 
 use mzlab_core::json::Value;
+use mzlab_core::signal::median_opt as median;
 use mzlab_core::sortc;
 
-use crate::inspect::{median, n};
+use crate::inspect::n;
 
 /// RT window (min) in which a signal of one QC is looked for in the next.
 const QC_RT_WINDOW: f64 = 0.5;

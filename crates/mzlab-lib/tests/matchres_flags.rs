@@ -1,31 +1,14 @@
 //! `flags` of `libmatch/1` (LIB-RED-FLAGS): the warnings under the best candidate, from the search itself and from the survey scan and the blank of the request.
 
+#[path = "shared/spectra.rs"]
+mod spectra;
+
 use mzlab_lib::build::{build_in_memory, BuildOpts};
 use mzlab_lib::libmatch_req::match_text;
 use mzlab_lib::libset::LibSet;
 use mzlab_lib::read::{Library, CACHE_BYTES};
-use mzlab_lib::spec::{Meta, Spectrum};
 use serde_json::{json, Value};
-
-fn spec(name: &str, mz: Vec<f64>) -> Spectrum {
-    let it = (0..mz.len()).map(|i| 100.0 + 50.0 * i as f64).collect();
-    Spectrum {
-        prec: 300.2,
-        pol: 1,
-        mz,
-        it,
-        meta: Meta {
-            name: name.into(),
-            inchikey: format!("{name:A<14}-BBBBBBBBBB-N"),
-            accession: format!("ACC-{name}"),
-            adduct: "[M+H]+".into(),
-            ..Meta::default()
-        },
-        rt: None,
-        ri: None,
-        ei: false,
-    }
-}
+use spectra::spec;
 
 fn set() -> LibSet<Vec<u8>> {
     let v = vec![

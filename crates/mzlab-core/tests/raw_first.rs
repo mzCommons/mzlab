@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::early_scan;
 use mzlab_core::rawreader::{early_tic, first, Warm, Which};
-use mzlab_core::readers::{self, tic_ms1, FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{self, tic_ms1, FileSet, Limits, Member};
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;

@@ -494,7 +494,7 @@ I18N.add("en", {
   "flow.outputs.steps": "Files of the single steps ({n})",
   "flow.start.signal": "Signal",
   "flow.start.level": "Level",
-  "flow.start.retention.time": "Retention time (min)",
+  "flow.start.retention.time": "RT (min)",
   "flow.start.area": "Largest area",
   "flow.start.detected": "Detected",
   "flow.start.tp": "TP",

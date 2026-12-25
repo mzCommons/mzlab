@@ -7,17 +7,7 @@ pub(super) const SIGMA_FLOOR: f64 = 0.05;
 
 /// Median of the values (sorted by `total_cmp`; 0 for none).
 pub(super) fn median(v: &[f64]) -> f64 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    let mut s = v.to_vec();
-    crate::sortc::by(&mut s, f64::total_cmp);
-    let n = s.len();
-    if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or(v, 0.0)
 }
 
 /// The standard deviation a normal sample would have given this median absolute deviation about its median.

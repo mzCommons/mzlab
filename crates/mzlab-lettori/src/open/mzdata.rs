@@ -319,6 +319,7 @@ impl Reader for MzdataReader {
                 id: id.into(),
                 tipo,
                 unita: UNITS.into(),
+                terms: Default::default(),
             })
             .collect())
     }

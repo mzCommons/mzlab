@@ -491,9 +491,3 @@ fn ions_of(sum: &str) -> String {
         .and_then(|v| v.get("ions").and_then(crate::json::Value::f64))
         .map_or("null".to_string(), |v| format!("{v}"))
 }
-
-fn quote(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
-}

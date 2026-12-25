@@ -155,7 +155,7 @@ fn a_rule_alone_is_not_enough_and_an_imported_compound_always_is() {
 fn a_conjugate_is_found_without_a_rule_and_says_which_group_it_took() {
     // the parent plus C6H8O6: more carbons than the parent has, so no formula within its elements fits
     let gluc = "C20H26N2O9S";
-    let mut c = Case::new(&[gluc]);
+    let c = Case::new(&[gluc]);
     let mut b = block(&[ST_UNEXPLAINED]);
     c.rank(&mut b, -2.0);
     let best = &b.fit_of(0)[0];

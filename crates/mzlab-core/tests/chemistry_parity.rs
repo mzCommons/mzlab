@@ -3,6 +3,10 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/json_same.rs"]
+mod json_same;
+
+use json_same::same;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -12,34 +16,6 @@ use serde_json::Value;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-fn close(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
-}
-fn same(path: &str, got: &Value, want: &Value) {
-    match (got, want) {
-        (Value::Number(a), Value::Number(b)) => assert!(
-            close(a.as_f64().unwrap(), b.as_f64().unwrap()),
-            "{path}: {a} against {b}"
-        ),
-        (Value::Array(a), Value::Array(b)) => {
-            assert_eq!(a.len(), b.len(), "{path}: length");
-            for (i, (x, y)) in a.iter().zip(b).enumerate() {
-                same(&format!("{path}[{i}]"), x, y);
-            }
-        }
-        (Value::Object(a), Value::Object(b)) => {
-            assert_eq!(
-                a.keys().collect::<Vec<_>>(),
-                b.keys().collect::<Vec<_>>(),
-                "{path}: keys"
-            );
-            for (k, y) in b {
-                same(&format!("{path}.{k}"), &a[k], y);
-            }
-        }
-        (a, b) => assert_eq!(a, b, "{path}"),
-    }
 }
 
 #[test]

@@ -3,7 +3,7 @@
 //! SMILES that explain a node, `interpret=1` the interpretation of the losses, `expectations` the structure rules of a SMILES; `figure.rs` draws the graph.
 //! One `.wasm` (`docs/agenti/wasm-join.md`), loaded by the worker of the engine on the first request of the graph. Memory: the index is read once for its SHA-256 and
 //! once to open it; the output is one JSON string, no offsets (`docs/agenti/memory.md`). Errors are JSON `{"error_key", "params"}` strings.
-use js_sys::{Function, Uint8Array};
+use js_sys::Function;
 use mzlab_core::budget::{sha256_hex_at, MemBudget};
 use mzlab_core::error::Error;
 use mzlab_core::idxread::{Index, ReadAt};
@@ -30,20 +30,12 @@ struct JsReader {
 impl ReadAt for JsReader {
     fn read_at(&mut self, off: u64, buf: &mut [u8]) -> mzlab_core::Result<()> {
         let bad = || Error::new("error.badIndex");
-        let v = self
-            .read
-            .call2(
-                &JsValue::NULL,
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| bad())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| bad())?;
-        if a.length() as usize != buf.len() {
-            return Err(bad());
-        }
-        a.copy_to(buf);
-        Ok(())
+        let answer = self.read.call2(
+            &JsValue::NULL,
+            &(off as f64).into(),
+            &(buf.len() as f64).into(),
+        );
+        mzlab_bridge::fill(answer, buf, bad, bad)
     }
 }
 

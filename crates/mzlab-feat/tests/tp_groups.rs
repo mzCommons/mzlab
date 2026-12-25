@@ -209,6 +209,9 @@ fn the_time_of_the_maximum_is_the_one_of_the_strongest_condition() {
     assert_eq!(row.get("tmax").and_then(|x| x.f64()), Some(30.0));
     assert!(text.contains("\"series\":[100000,600000,600000,200000]"));
     assert_eq!(texts(&v, "time_series"), ["A", "B", "A", "B"]);
+    // the t0 is no treated file: its area has a key of its own
+    assert!(text.contains("\"t0_areas\":[0]"), "{text}");
+    assert_eq!(texts(&v, "t0_series").len(), 1);
 }
 
 #[test]

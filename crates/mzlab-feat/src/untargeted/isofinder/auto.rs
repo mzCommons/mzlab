@@ -148,16 +148,6 @@ fn strongest_m1_heavy(
     }
 }
 
-/// Median as mzmine takes it: the mean of the two middle values; 0 for none.
-fn median(values: &[f64]) -> f64 {
-    let mut v = values.to_vec();
-    v.sortc_by(f64::total_cmp);
-    match v.len() {
-        0 => 0.0,
-        n => (v[(n - 1) / 2] + v[n / 2]) / 2.0,
-    }
-}
-
 /// Population standard deviation (not the sample form).
 fn std_dev(values: &[f64]) -> f64 {
     if values.len() < 2 {
@@ -230,7 +220,7 @@ pub fn detect(signals: &[Pt], charge: i32, tol: &Tol, candidates: &[&str]) -> Co
         .collect();
     let count_sigma = tol_neutral / (strong.len().max(1) as f64).sqrt();
     let ev = Evidence {
-        med_delta: median(&strong),
+        med_delta: mzlab_core::signal::median_or(&strong, 0.0),
         max_ratio: max_heavy / base,
         m1_ratio: strongest_m1_heavy(&sorted, z, min_peak, base, tol_neutral, &el),
         defect_sigma: MIN_DEFECT_SIGMA.max((1.5 * std_dev(&strong)).max(count_sigma)),

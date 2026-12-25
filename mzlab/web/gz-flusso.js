@@ -32,9 +32,9 @@ export const GZFLUSSO = {
   async numpress(/** @type {File} */ f) {
     const M = W.LETTORI_MOD;
     if (!M) return false;
-    // 1 MB of the inflated head is enough unless the first spectrum is longer (then up to the 16 MB `variante` reads)
+    // 1 MB of the inflated head is enough unless the first spectrum with points enough ends later (then up to the 16 MB `variante` reads)
     let t = await head(f, 1 << 20);
-    if (t.includes("<mzML") && !t.includes("</spectrum>") && t.length >= 1 << 20) t = await head(f, 16 << 20);
+    if (t.includes("<mzML") && !M.longSpectrum(t) && t.length >= 1 << 20) t = await head(f, 16 << 20);
     return (await M.variante(new File([t], f.name.replace(/\.gz$/i, "")))) === "aperti";
   },
   /** the File the upload sends for a .mzML.gz: named as its mzML, its bytes are the gzip; lr.js passes `gz` to the worker */

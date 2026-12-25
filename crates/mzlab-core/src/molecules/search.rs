@@ -6,7 +6,7 @@ use crate::elements::fmt;
 use crate::formula_any::parse_formula_any;
 
 /// Text score of `w` (lower case) in one name, as the Tabui box gave it: 0 equal, 1 starts with, 2 starts a word, 3 contains; None when absent.
-fn score(name: &str, w: &str) -> Option<u8> {
+pub fn text_score(name: &str, w: &str) -> Option<u8> {
     let i = name.find(w)?;
     Some(if name == w {
         0
@@ -28,7 +28,7 @@ fn by_text(ms: &[Molecule], w: &str) -> Vec<(usize, u8)> {
     for (k, m) in ms.iter().enumerate() {
         let best = std::iter::once(&m.name)
             .chain(&m.synonyms)
-            .filter_map(|n| score(&n.to_lowercase(), w))
+            .filter_map(|n| text_score(&n.to_lowercase(), w))
             .min();
         if let Some(b) = best {
             hits.push((k, b, m.name.encode_utf16().count()));

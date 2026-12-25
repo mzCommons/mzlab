@@ -67,10 +67,11 @@ function ensureBlocks() {
     if (!shift() && t === "mrm") { let i = 0; const iv = setInterval(() => { if (shift() || ++i > 80) clearInterval(iv); }, 150); }
   });
 }
-// The blocks of the types one under the other, in the order of the types. Panels of a session saved when only one type was shown at a time share the same space: if the blocks overlap they are moved down here.
+// The blocks of the types one under the other, in the order of the types. Panels of a session saved when only one type was shown at a time share the same space: if two panels of different types cover each other the blocks are moved down here.
+// Panels moved by the user among those of another type cover nothing: they stay where they are.
 function stackBlocks() {
-  const rg = ESP.ids.map((/** @type {string} */ t) => { const ps = E.panels.filter((/** @type {Pannello} */ p) => p.tab === t); return ps.length ? [minOf(ps.map((/** @type {Pannello} */ p) => p.y)), maxOf(ps.map((/** @type {Pannello} */ p) => p.y + p.h))] : null; }).filter(Boolean);
-  if (!rg.some((/** @type {number[]} */ r, /** @type {number} */ i) => rg.some((/** @type {number[]} */ u, /** @type {number} */ j) => j > i && r[0] < u[1] && u[0] < r[1]))) return;
+  const over = (/** @type {Pannello} */ a, /** @type {Pannello} */ b) => a.tab !== b.tab && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1 && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1;
+  if (!E.panels.some((/** @type {Pannello} */ a, /** @type {number} */ i) => E.panels.some((/** @type {Pannello} */ b, /** @type {number} */ j) => j > i && over(a, b)))) return;
   /** @type {number | null} */
   let y = null;
   ESP.ids.forEach((/** @type {string} */ t) => {
@@ -191,13 +192,12 @@ function defaultLayoutTab(/** @type {string} */ t) {
   } else if (t === "mrm") {
     if (E._mrmLoading) return; E._mrmLoading = true;
     calLoad().catch(() => {}).then(async () => {
-      if (tabPanels("mrm").length) { E._mrmLoading = false; return; }
-      const mfs = tabFiles("mrm");
-      // the whole series is shown (up to MRM_SHOW_MAX files, so the chart stays readable): "integrate all" covers every visible file
-      if (!mfs.some((/** @type {MzFile} */ f) => f.vis)) mfs.forEach((/** @type {MzFile} */ f, /** @type {number} */ i) => { f.vis = i < MRM_SHOW_MAX; });
-      if (typeof renderFileList === "function") renderFileList();
-      const shown = await mrmShownKeys(mfs.filter((/** @type {MzFile} */ f) => f.vis)).catch(() => /** @type {string[]} */ ([]));
+      const ticked = () => tabFiles("mrm").filter((/** @type {MzFile} */ f) => f.vis), files = ticked();
+      const shown = tabPanels("mrm").length || !files.length ? [] : await mrmShownKeys(files).catch(() => /** @type {string[]} */ ([]));
       E._mrmLoading = false; if (tabPanels("mrm").length) return;
+      // the ticks changed while the channels were read: nothing for files no longer shown, the layout again for the ones shown now
+      const now = ticked(); if (!now.length) return;
+      if (now.length !== files.length || now.some((/** @type {MzFile} */ f, /** @type {number} */ i) => f !== files[i])) { ensureLayout(); return; }
       // the student's last choice of channels when the samples shown have some of them, otherwise the quantifier / qualifier
       const w2 = hostWidth(), keys = [CAL.quant, CAL.qual].filter(Boolean), mem = mrmRecall(shown);
       const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: 0, w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });
@@ -227,8 +227,6 @@ function mrmRecall(/** @type {string[]} */ keys) {
 async function mrmShownKeys(/** @type {MzFile[]} */ fs) {
   return [...new Set((await Promise.all(fs.map(f => getMrm(f.k)))).flat().map((/** @type {Bag} */ t) => trKey(t)))];
 }
-// The cap only picks which files are drawn at the first opening (readable chart); it never hides a file the user ticked, so it has no notice.
-const MRM_SHOW_MAX = 12;
 
 // one MS2 experiment = precursor chromatogram (above) + product-ion spectrum (below, linked); the sidebar opens the chromatogram alone (addMs2Chrom), the spectrum comes on a double click
 function addMs2Chrom(/** @type {Bag} */ e, /** @type {number} */ y) {

@@ -2,7 +2,7 @@
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::plausible::{self, Limits, IDS};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_NA};
 
 /// Rows `(mz, rt)` with two files; every cell is a detected peak of area 1000 and width 0.1 min.
 fn table(rows: &[(f64, f64)]) -> Aligned {
@@ -218,4 +218,14 @@ fn plausible_text_of_the_step_parameters_is_the_engine_text() {
         tight,
         plausible::plausible_text(&params(r#"{"mz_max":300,"mz_tol_da":0.005}"#), &bytes).unwrap()
     );
+}
+
+/// A file that does not cover the RT of a row has no value there (area NaN, state `CELL_NA`): the row is as good as the others.
+#[test]
+fn a_cell_that_was_not_measured_is_no_wrong_value() {
+    let mut t = table(&[(200.0, 5.0), (300.0, 6.0)]);
+    t.state[1] = CELL_NA;
+    t.area[1] = f64::NAN;
+    t.height[1] = f32::NAN;
+    assert!(read(&t, 0.005).iter().all(|(_, n, _)| *n == 0));
 }

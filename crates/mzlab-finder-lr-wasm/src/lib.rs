@@ -2,9 +2,9 @@
 //! `api.detail` of a series of unit-resolution full-scan files. A `.wasm` of its own (`wasm-feat/finder-lr/`), loaded by the worker of mzFinder
 //! only for a low-resolution series. Errors are JavaScript `Error`s with the English text of the Python engine.
 
-use js_sys::{Function, Uint8Array};
-use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::{Index, ReadAt};
+use js_sys::Function;
+use mzlab_bridge::JsSeriesReader;
+use mzlab_core::idxread::Index;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_feat::legacy::lr::{self, LrDig};
 use wasm_bindgen::prelude::*;
@@ -14,39 +14,16 @@ fn user(e: String) -> JsValue {
     js_sys::Error::new(&e).into()
 }
 
-/// `read(k, offset, length)` of the worker: the bytes of the `.mzidx` (or the mzML) of file `k`.
-struct JsReader {
-    read: Function,
-    k: u32,
-}
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        let io = || Error::new("error.io");
-        let v = self
-            .read
-            .call3(
-                &JsValue::NULL,
-                &self.k.into(),
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| io())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| io())?;
-        if a.length() as usize != buf.len() {
-            return Err(Error::new("error.badIndex"));
-        }
-        a.copy_to(buf);
-        Ok(())
-    }
-}
-
-fn open(read: &Function, k: usize, size: f64) -> std::result::Result<Index<JsReader>, String> {
+fn open(
+    read: &Function,
+    k: usize,
+    size: f64,
+) -> std::result::Result<Index<JsSeriesReader>, String> {
     if size.is_nan() || size < 0.0 {
         return Err("no index of the file: open it again".into());
     }
     Index::open(
-        JsReader {
+        JsSeriesReader {
             read: read.clone(),
             k: k as u32,
         },
@@ -80,7 +57,7 @@ pub fn finder_lr_mrm(
         if size.is_nan() || size < 0.0 {
             return Err(user("no mzML of the file: open it again".into()));
         }
-        let r = JsReader {
+        let r = JsSeriesReader {
             read: read.clone(),
             k: k as u32,
         };

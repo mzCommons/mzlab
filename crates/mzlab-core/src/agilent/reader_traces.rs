@@ -8,6 +8,7 @@ fn entries(to: &mut Vec<ChromatogramEntry>, of: &[Chromatogram]) {
         id: h.id.clone(),
         tipo: h.kind,
         unita: h.unit.clone(),
+        terms: Default::default(),
     }));
 }
 
@@ -19,6 +20,7 @@ pub(super) fn listed(l: &mut AgilentReader) -> Result<Vec<ChromatogramEntry>> {
         id: format!("SIC {:.2}", key as f64 / 100.0),
         tipo: ChromKind::Sic,
         unita: "number of detector counts".into(),
+        terms: Default::default(),
     }));
     entries(&mut v, l.srm()?);
     entries(&mut v, &l.d.traces);

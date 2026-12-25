@@ -1,23 +1,13 @@
 //! Do the spectra that came with the rows of one track agree? Entropy similarity of the supplied
 //! peak lists (`settings.spectra[row_uid].spectrum.peaks`), the smallest value over the pairs.
 //! Spectra that differ do not count as evidence; one spectrum alone is only "supplied".
-use super::{Result, Value};
+use super::{setting, Result, Value};
 use mzlab_core::entropy::entropy_similarity;
 
 /// The result for one track: `agree`, `differ`, `single` (one spectrum, nothing to compare) or `none`.
 pub struct Check {
     pub verdict: &'static str,
     pub similarity: Option<f64>,
-}
-
-fn setting(s: &Value, k: &str, default: f64) -> Result<f64> {
-    match s.get(k) {
-        None | Some(Value::Null) => Ok(default),
-        Some(v) => v
-            .f64()
-            .filter(|x| x.is_finite() && *x > 0.)
-            .ok_or_else(super::bad),
-    }
 }
 
 /// The peaks (m/z and intensity) of the spectrum given for a row, if any.

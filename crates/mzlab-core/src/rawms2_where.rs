@@ -66,7 +66,7 @@ impl<R: ReadAt> Routes<R> {
             .copied()
             .filter(|v| *v > 0.0 && *v <= max / 2.0)
             .collect();
-        let noise = crate::rawinfo::median(&mut base).unwrap_or(max);
+        let noise = crate::signal::median_opt(&mut base).unwrap_or(max);
         let threshold = noise * NOISE_FACTOR;
         let top = y
             .iter()

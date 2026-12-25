@@ -41,13 +41,7 @@ pub const SNR_ESTIMATOR: &str =
     "smoothed height over 1.4826 MAD of the raw trace far from the peak";
 
 fn median(v: &[f64]) -> f64 {
-    let mut s = v.to_vec();
-    crate::sortc::by(&mut s, |a, b| a.total_cmp(b));
-    match s.len() {
-        0 => 0.0,
-        n if n % 2 == 1 => s[n / 2],
-        n => (s[n / 2 - 1] + s[n / 2]) / 2.0,
-    }
+    crate::signal::median_or(v, 0.0)
 }
 
 /// 1-2-1 (k = 3) or 1-4-6-4-1 (k = 5) smoothing; the edges keep the weight of the points they have.

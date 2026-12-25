@@ -1,6 +1,10 @@
 //! Cells outside the RT a file acquired: files cut at 1.8 and 15.5 min (valve to the MS) give `CELL_NA` (not measured, NaN area) where the expected apex lies outside, never a false
 //! zero; `rt_range` keeps only the rows inside. The mzML are synthetic (one Gaussian trace per ion), built here.
 
+#[path = "shared/b64.rs"]
+mod b64;
+
+use b64::b64;
 use mzlab_core::idxread::Index;
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::upload::prepare;
@@ -11,24 +15,6 @@ use mzlab_feat::trace::Params;
 
 const IONS: [(f64, f64); 3] = [(200.1, 1.2), (300.2, 8.0), (400.3, 17.0)];
 const STEP: f64 = 0.05;
-
-fn b64(data: &[u8]) -> String {
-    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::new();
-    for c in data.chunks(3) {
-        let n = (u32::from(c[0]) << 16)
-            | (u32::from(*c.get(1).unwrap_or(&0)) << 8)
-            | u32::from(*c.get(2).unwrap_or(&0));
-        for i in 0..4 {
-            s.push(if i <= c.len() {
-                T[(n >> (18 - 6 * i) & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
-}
 
 fn array(acc: &str, v: &[f64]) -> String {
     let raw: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();

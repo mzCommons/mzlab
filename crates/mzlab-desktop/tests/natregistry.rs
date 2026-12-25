@@ -3,11 +3,14 @@
 //! `mzlab-lettori-wasm` calls), byte for byte. The synthetic `.raw` (`comune/thermo.rs`, invented numbers) has no status log: the TIC id walks the same
 //! path (`rawreader::cromatogramma_di`), an id the file lacks gives the reader's error, a name that is not a maker's sample `err.session.fileNotFound`.
 //! `mzlab-cli raw log` on the same file is the CLI leg (the site leg is `tests/test_raw_log_wasm.py`).
+#[path = "shared/answer.rs"]
+mod answer;
+
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
 
+use answer::text;
 use mzlab_core::readers::{FileSet, Limits, Member};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 
@@ -31,13 +34,6 @@ fn cli_answer(path: &std::path::Path, id: &str) -> Result<String, String> {
             .as_str()
             .unwrap()
             .to_string()),
-    }
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
     }
 }
 

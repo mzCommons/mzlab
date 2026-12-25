@@ -1,5 +1,5 @@
 // @ts-strict
-// Two helpers of lr.js about the list of the files of a session.
+// Helpers of lr.js about the list of the files of a session.
 
 const BASE = { sample: "sample", t0: "sample", blank: "blank", dark: "sample", infusion: "sample", std: "standard", calibration: "standard", qc: "sample" };
 
@@ -11,6 +11,20 @@ export function sessionFiles(items, ok, labels = []) {
     .map(x => (x.kind ? { file: x.file, label: lab.get(x.file) ?? null, type: BASE[x.kind] || "sample", time: x.time_min, conc: x.concentration, cunit: x.concentration_unit ?? "mg/L", rep: x.rep, sha256: x.sha256 } : x))
     .map(x => (String(x.file).includes("#") ? { ...x, file: String(x.file).split("#")[0], label: null } : x))
     .filter(x => ok(x.file) && !seen.has(x.file) && seen.add(x.file));
+}
+
+/** Ends the removals whose page went away before the copy was freed (the 6 s of the undo, lista-file.js). Without this the next save forgets that the file was removed and the file is back.
+ *  A file with a part still in the session stays, and so does one whose undo another tab still offers: that tab holds the lock `mzlab-undo:<name>`.
+ *  @param {any} nb the saved notebook @param {string[]} names the stored files @param {(name: string) => Promise<any>} free @returns {Promise<string[]>} the files freed */
+export async function endRemovals(nb, names, free) {
+  const src = (/** @type {any} */ l) => (Array.isArray(l) ? l : []).filter(x => x && x.file).map(x => String(x.file).split("#")[0]), all = Array.isArray(nb.ui?.files) ? nb.ui.files : [];
+  const gone = new Set(src(all.filter((/** @type {any} */ x) => x && x.gone))), live = new Set([...src(nb.session), ...src(all.filter((/** @type {any} */ x) => x && !x.gone))]);
+  const L = typeof navigator !== "undefined" && navigator.locks, /** @type {string[]} */ out = [];
+  for (const n of names) if (gone.has(n) && !live.has(n)) {
+    const go = async () => { try { await free(n); out.push(n); } catch (_) { /* in use: the row shows it, unticked */ } };
+    if (L) await L.request("mzlab-undo:" + n, { ifAvailable: true }, l => l ? go() : undefined); else await go();
+  }
+  return out;
 }
 
 /** The items the engine makes of a file. `sha256`: the content a saved work knew; when another file has the name now, what the work says is not about it and the file is read as a new one.

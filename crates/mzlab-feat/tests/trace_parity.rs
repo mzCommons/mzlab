@@ -2,6 +2,10 @@
 //! `tools/feat_synthetic.py`: same number of features, same apex and edge scans, m/z within 1e-6 and areas within 1e-4 (relative), same flags. Also
 //! with a small slab (tiny memory budget). Skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -19,14 +23,6 @@ fn run_detect(idx: &Path, p: &Params) -> FileFeatures {
     let size = f.metadata().unwrap().len();
     let mut ix = Index::open(f, size).unwrap();
     detect(&mut ix, p).unwrap()
-}
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
 }
 
 fn rel(a: f64, b: f64, tol: f64) -> bool {

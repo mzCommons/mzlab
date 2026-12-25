@@ -3,6 +3,7 @@
 //! (`pd.to_numeric(..., errors="coerce")`). The cells live in one text buffer with an offset pair each (a merged mzMine table has hundreds of columns).
 
 use super::error::{CampaignError, Result};
+use mzlab_core::csv_out::csv_cell;
 use std::collections::HashMap;
 
 impl Frame {
@@ -289,22 +290,12 @@ fn quoted(text: &str, mut pos: usize) -> (String, usize) {
     }
 }
 
-/// A field as `DataFrame.to_csv` writes it (minimal quoting).
-pub fn csv_field(v: &str, sep: char) -> String {
-    let v = &*mzlab_core::csv_safe::safe_cell(v);
-    if v.contains(sep) || v.contains('"') || v.contains('\n') || v.contains('\r') {
-        format!("\"{}\"", v.replace('"', "\"\""))
-    } else {
-        v.to_string()
-    }
-}
-
 /// Rows as a delimited text with a header and «\n» line ends.
 pub fn to_csv(columns: &[String], rows: &[Vec<String>], sep: char) -> String {
     let line = |cells: &[String]| {
         cells
             .iter()
-            .map(|c| csv_field(c, sep))
+            .map(|c| csv_cell(c, sep))
             .collect::<Vec<_>>()
             .join(&sep.to_string())
     };

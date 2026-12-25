@@ -6,8 +6,8 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-# `flow`: the text of `spectra.match` / `table.match` (`flowmatch`), the one implementation of `flow run` and of the browser. Off by default: it needs `mzlab-core` (json, score terms).
-flow = ["dep:mzlab-core"]
+# `flow`: the text of `spectra.match` / `table.match` (`flowmatch`), the one implementation of `flow run` and of the browser. Off by default: only the CLI, the app and the `.wasm` that match in a Flow need it.
+flow = []
 
 [dependencies]
 ruzstd = "0.9"
@@ -15,7 +15,7 @@ ruzstd = "0.9"
 libm = "0.2"
 # `float_roundtrip` as in every other crate: without it the page read the m/z of a query one last bit away from the app and the CLI
 serde_json = { version = "1", features = ["float_roundtrip"] }
-mzlab-core = { path = "../mzlab-core", default-features = false, optional = true }
+mzlab-core = { path = "../mzlab-core", default-features = false }
 mzlab-picchi = { path = "../mzlab-picchi" }
 
 [dev-dependencies]

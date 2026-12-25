@@ -2,10 +2,14 @@
 //! Invented numbers only; the mutations are in `robustness_bruker_keys.rs`.
 #![cfg(feature = "brukerbaf")]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
 mod common_baf;
 
 use common_baf::*;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use reader_text::mzml;
 
 type Members = Vec<(String, Vec<u8>)>;
 
@@ -27,12 +31,6 @@ fn folder(baf: Vec<u8>) -> Members {
 
 fn open(m: &Members) -> Box<dyn Reader> {
     mzlab_lettori::open(fileset(m), &Limits::desktop()).unwrap()
-}
-
-fn mzml(l: &mut dyn Reader) -> String {
-    let mut o = Vec::new();
-    mzlab_core::readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
-    String::from_utf8(o).unwrap()
 }
 
 /// The mzML element of spectrum `id`.

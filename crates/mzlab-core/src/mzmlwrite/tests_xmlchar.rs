@@ -115,3 +115,19 @@ fn line_breaks_and_tabs_of_a_text_survive_the_attribute() {
         Some("line 1\nline 2\t(tab)\r\nline 3")
     );
 }
+
+/// The bare term says no model: the instrument stays empty, it is not called "instrument model".
+#[test]
+fn the_bare_model_term_is_no_name() {
+    let of = |name: &str| {
+        let h = Header {
+            instrument: Some(("MS:1000031".into(), name.into())),
+            ..Default::default()
+        };
+        let b = written(&h);
+        let n = b.len() as u64;
+        Mzml::new(b, n).metadata().unwrap().instrument
+    };
+    assert_eq!(of("instrument model"), "");
+    assert_eq!(of("Model 7"), "Model 7");
+}

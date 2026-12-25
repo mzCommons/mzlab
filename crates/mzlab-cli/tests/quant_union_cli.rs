@@ -2,8 +2,11 @@
 //! a bad table (3), usage (2), a missing file (4) and an unwritable output (6) apart, and the list feeds `quant targets`: every cell of a series equals the pass of
 //! that series alone, and a target that a file does not hold is an explicit `absent` row.
 
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
 #[path = "../../mzlab-feat/tests/common_quant/mod.rs"]
 #[allow(dead_code)]
@@ -29,14 +32,6 @@ fn dir(tag: &str) -> PathBuf {
     std::fs::write(d.join("A.mzML"), mzml(&a, 1)).unwrap();
     std::fs::write(d.join("B.mzML"), mzml(&b, 2)).unwrap();
     d
-}
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
 }
 
 fn text(b: &[u8]) -> String {

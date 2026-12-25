@@ -97,5 +97,7 @@ def test_the_products_of_a_run_are_the_same_sheets_in_the_browser_and_in_the_cli
     header, *rows = doc["sheets"][0]["rows"]
     assert len(rows) >= 2    # the parent and its product
     assert "+O" in {r[header.index("change")] for r in rows}
-    # the areas are those of the treated times: the t0 is a control, it is not a time of the course
-    assert doc["sheets"][1]["rows"][0][2:] == ["t = 30 min"]
+    # the course starts at the time 0, from the t0 of the run: the parent is there at its largest, the product is not
+    kinetics = doc["sheets"][1]["rows"]
+    assert kinetics[0][2:] == ["t = 0 min", "t = 30 min"]
+    assert any(r[2] > r[3] for r in kinetics[1:]) and any((r[2] or 0) < r[3] for r in kinetics[1:]), kinetics

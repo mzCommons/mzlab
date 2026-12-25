@@ -332,3 +332,32 @@ fn an_electron_ionisation_run_says_ei_in_its_filter() {
     let gc = ("test_separation_type", "Gas-Liquid Chromatography");
     assert_eq!(filter(false, &[gc]), "EI Scan");
 }
+
+/// Exporters fill the instrument variables in their own way: the model in the name, a kind of machine in the name, or bytes nobody wrote.
+#[test]
+fn the_model_is_the_one_the_exporter_wrote() {
+    let model = |edits: &[(&str, &[u8])]| {
+        let b = andi_ms_edited(&FLAT_RUN, SCANS, points, true, |vars| {
+            for (name, text) in edits {
+                let v = vars.iter_mut().find(|v| v.name == *name).unwrap();
+                v.text = text.to_vec();
+                v.text.resize(32, 0);
+            }
+        });
+        let h = open_andi(b).mzml_header(0).unwrap().unwrap();
+        h.instrument.map(|i| i.1)
+    };
+    let (name, model_7) = ("instrument_name", "instrument_model");
+    assert_eq!(model(&[]).as_deref(), Some("Model 7"));
+    let tof = [(name, &b"testTOF\0left over"[..]), (model_7, b"")];
+    assert_eq!(model(&tof).as_deref(), Some("testTOF"));
+    for none in [&b"Gas Chromatograph"[..], b"LCQ"] {
+        assert_eq!(model(&[(name, none), (model_7, b"")]), None);
+    }
+    let junk = &b"\xe8\x9b\xe5\x04\xd8\x9c\xe5\x04\x94\xf8\x18"[..];
+    assert_eq!(model(&[(name, junk), (model_7, junk)]), None);
+    assert_eq!(
+        model(&[(model_7, b"\xc5ngstr\xf6m")]).as_deref(),
+        Some("Ångström")
+    );
+}
