@@ -383,3 +383,21 @@ def prepare_lc(cache: Path, fetch, local: list[Path] | None = None) -> dict:
     if packages and local is None:
         mark.write_text(pin_lc() + "\n", encoding="utf-8")
     return packages
+
+
+def build_lc(p: dict | None, cache: Path | None, builder, completer, work: Path, version: str, out_dir: Path, transport: bool, libs: list[dict]) -> None:
+    """The LC-MS/MS records of MoNA as one optional package of both polarities, added to `libs`; never in the default pick."""
+    if not p or not p["records"]:
+        return
+    import librerie_extra as extra
+    import librerie_pacchetti as lp                      # it imports this module: only here, not at the start
+    print(f"mzLab MoNA LC-MS/MS: {p['records']} records")
+    part = {"source": "MoNA", "records": p["records"], "attribution": extra.MONA_LC_ATTRIBUTION}
+    slim, full, rep = lp.build_package(builder, completer, [(cache / p["file"], None)], work, "mzlab-mona")
+    part["kept"] = rep["inputs"][0]["kept"]
+    digest = hashlib.sha256(" ".join([pin_lc(), lp.sha256_file(cache / p["file"])]).encode()).hexdigest()[:8]
+    libs.append(lp.merged_entry("mzlab-mona", "mzLab MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
+    if transport:
+        lp.wire.attach(libs[-1], slim, work, out_dir, lp.example, lp.split, lp.sha256_file)
+    for f in (slim, full):
+        f.unlink()

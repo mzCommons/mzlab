@@ -23,12 +23,9 @@ fn upper_limit(
     o.raw(",\"ul_counts\":");
     opt3(o, ul);
     o.raw(",\"ul_area\":");
-    opt3(
-        o,
-        ul.zip(q)
-            .zip(c)
-            .map(|((u, q), c)| u * q * dt_s / c.exposure),
-    );
+    let area = ul.zip(q).zip(c);
+    let area = area.map(|((u, q), c)| u * q * dt_s / c.exposure);
+    o.opt(area.map(|v| crate::smallint::rounded_or(v, 3)));
 }
 
 /// The window a question with no `da` took from a high-resolution analyzer (`tolerance`, as `raw ms2`); nothing in any other case.

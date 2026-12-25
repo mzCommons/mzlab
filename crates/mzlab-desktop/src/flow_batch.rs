@@ -106,13 +106,19 @@ impl State {
         let _end = Ends;
         let _busy = crate::busy::hold(crate::busy::Kind::Flow);
         let root = self.flow_root();
-        let given = |suspects: bool| -> Vec<Value> {
+        let given = |kind: &str, folder: &str| {
             let list = p["libraries"].as_array().into_iter().flatten();
-            let of = |l: &&Value| (l["kind"] == "suspects") == suspects;
-            list.filter(of).cloned().collect()
+            // a library has no kind, or one this engine does not know
+            let of = |l: &&Value| match l["kind"].as_str() {
+                Some(k @ ("suspects" | "lists")) => k == kind,
+                _ => kind.is_empty(),
+            };
+            let list: Vec<Value> = list.filter(of).cloned().collect();
+            libraries(&root.join(folder), &list, &self.libs)
         };
-        let libs = libraries(&root.join("batch-lib"), &given(false), &self.libs)?;
-        let suspects = libraries(&root.join("batch-suspects"), &given(true), &self.libs)?;
+        let libs = given("", "batch-lib")?;
+        let suspects = given("suspects", "batch-suspects")?;
+        let lists = given("lists", "batch-lists")?;
         let plans = plans(&root.join("batch-plans"), &p["plans"], &self.libs)?;
         forget_hits(&out);
         let sets: Vec<&str> = p["sets"]
@@ -140,6 +146,7 @@ impl State {
             opts,
             libs,
             suspects,
+            lists,
             plans,
             out,
         };

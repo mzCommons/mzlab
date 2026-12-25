@@ -98,7 +98,7 @@ def test_an_id_the_table_does_not_have_is_the_same_error_for_kinetics(built):
     root, pkg, table = built
     bad = subprocess.run([*cli_argv("table", "kinetics", str(table), "--id", "99999999")], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
-    w = json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", "", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
+    json.loads(subprocess.run(["node", str(root / "run.js"), str(pkg), str(table), str(root / "samples.json"), "99999999", "", "kinetics"], capture_output=True, encoding="utf-8", check=True).stdout)
 
 
 NODE_TAGS = """const [dir, table, samples, request] = process.argv.slice(2);

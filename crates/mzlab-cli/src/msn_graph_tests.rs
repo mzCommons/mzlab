@@ -310,3 +310,61 @@ fn the_msn_json_outputs_hold_no_italian_word() {
     assert_english("msn rules sum", &sum.stdout);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A file whose scans carry no path of precursors has no graph: the error says it, the library stays without an entry of nothing.
+#[test]
+fn a_file_without_the_path_of_its_scans_is_an_error_not_an_empty_graph() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_msn_nopath_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = std::fs::read_to_string(msn()).unwrap();
+    let (file, lib) = (dir.join("plain.mzML"), dir.join("lib.json"));
+    // the same length: the offsets of the index stay
+    let bare = [
+        ("@cid", "#cid"),
+        ("MS:1000827", "MS:9000827"),
+        ("MS:1000744", "MS:9000744"),
+    ];
+    let bare = bare.iter().fold(text, |t, (a, b)| t.replace(a, b));
+    std::fs::write(&file, bare).unwrap();
+    let (f, l) = (file.display().to_string(), lib.display().to_string());
+    let ion = "C14H15N3O5+";
+    for a in [
+        &["msn", "graph", &f][..],
+        &["msn", "graph", &f, "--summary"],
+        &["msn", "lib", "add", &l, &f, "--id", "x", "--formula", ion],
+    ] {
+        let o = run(a);
+        assert_eq!(o.code, 1, "{a:?}: {}", o.stderr);
+        assert!(o.stderr.contains("err.tree.noPath"), "{a:?}: {}", o.stderr);
+    }
+    assert!(!lib.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `nan` as a window matched nothing: the graph came out with half of its nodes and exit 0.
+#[test]
+fn a_window_that_is_no_number_is_refused() {
+    let f = msn();
+    let ask = |option: &str, value: &str| {
+        let f = f.to_str().unwrap();
+        run(&["msn", "graph", f, "--formula", "C14H15N3O5+", option, value])
+    };
+    for option in [
+        "--ppm-formula",
+        "--low-mz",
+        "--wide-ppm",
+        "--struct-ppm",
+        "--loss-ppm",
+        "--cutoff-q",
+        "--loss-tol-mda",
+        "--min-evidence",
+    ] {
+        for bad in ["nan", "inf", "-5", "x"] {
+            let o = ask(option, bad);
+            assert_eq!(o.code, 2, "{option} {bad}");
+            let said = format!("{option} needs a number from 0 up");
+            assert!(o.stderr.contains(&said), "{}", o.stderr);
+        }
+    }
+    assert_eq!(ask("--ppm-formula", "0").code, 0);
+}

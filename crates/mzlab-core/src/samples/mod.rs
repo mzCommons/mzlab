@@ -201,11 +201,19 @@ type NumberKey<'a> = (
     &'a str,
     Option<u64>,
     Option<u64>,
+    Option<&'a str>,
     Option<i8>,
     &'a str,
 );
 
-/// The replicates counted again: 1-based among the files with the same series, role, minutes, concentration, polarity and matrix.
+impl Sample {
+    /// The unit of the concentration, none without one: 1 ppb and 1 ppm are two levels.
+    pub fn conc_unit(&self) -> Option<&str> {
+        self.conc.and(self.unit.as_deref())
+    }
+}
+
+/// The replicates counted again: 1-based among the files with the same series, role, minutes, concentration with its unit, polarity and matrix.
 pub fn number_replicates(cs: &mut [Sample]) {
     // NaN never equals itself, so those files keep the pairwise comparison
     if cs
@@ -227,6 +235,7 @@ pub fn number_replicates(cs: &mut [Sample]) {
                 c.role(),
                 bits(c.time_min),
                 bits(c.conc),
+                c.conc_unit(),
                 c.polarity,
                 c.matrix.as_str(),
             );
@@ -250,6 +259,7 @@ fn number_replicates_pairwise(cs: &mut [Sample]) {
                     && o.role() == c.role()
                     && o.time_min == c.time_min
                     && o.conc == c.conc
+                    && o.conc_unit() == c.conc_unit()
                     && o.polarity == c.polarity
                     && o.matrix == c.matrix
             })

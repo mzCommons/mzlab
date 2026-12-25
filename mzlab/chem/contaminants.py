@@ -11,7 +11,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from .elements import ADDUCT_SHIFT, ELECTRON, MASS, fmt, mass, parse_formula
+from .elements import ADDUCT_SHIFT, ELECTRON, fmt, mass, parse_formula
 from ..i18n import UserError
 
 # adducts that elements.py does not have: ions of this list only. shift = mass added to the neutral, z = charge; mz = (M + shift) / z

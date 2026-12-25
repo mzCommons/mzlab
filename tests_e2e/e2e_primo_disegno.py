@@ -8,7 +8,7 @@ Runs across matrix: 1300x900 and 1000x700, cold and warm cache.
 """
 from io import BytesIO
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json, os, sys, threading, urllib.error, urllib.request
+import json, sys, threading, urllib.error, urllib.request
 from pathlib import Path
 from PIL import Image
 import numpy as np

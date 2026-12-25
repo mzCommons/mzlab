@@ -1,7 +1,6 @@
 """Noise readout hardening (INT-NOISE-HARDEN, #5171): the real `noiseZone` (picchi.js) and the menu entry of noise-info.js run in Node with stubs.
 A follower of a window whose region is its own sample's draws no region; the share entry acts on the selected window only."""
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path

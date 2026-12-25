@@ -28,7 +28,6 @@ def tree():
 def test_chain_to_ms8(tree):
     assert max(n["level"] for n in tree["nodes"]) == 8
     assert tree["formula_given"] and tree["n_nodes"] >= 19
-    by = {(n["path"][-1][0], n["level"]): n for n in tree["nodes"]}
     for nominal, level, f in ((317, 2, "C13H25N4O3S"), (261, 3, "C9H17N4O3S"), (244, 5, "C9H14N3O3S"), (200, 6, "C7H10N3O2S"), (172, 7, "C6H10N3OS"), (145, 8, "C5H9N2OS")):
         n = next((x for x in tree["nodes"] if x["path"][-1][0] == nominal and x["formula"] == f), None)
         assert n is not None, (nominal, f)

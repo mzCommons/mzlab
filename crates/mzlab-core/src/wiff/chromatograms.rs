@@ -143,7 +143,7 @@ pub(super) fn total(
 }
 
 /// The cycles of one MRM experiment: their times (min) and widths (transitions in the block), once for all the transitions, and per transition the
-/// cycles that measured something with their cps. A cycle that is not in a transition's list measured zero there.
+/// cycles that measured something with their cps (a written zero of a Triple Quad 7500 too). A cycle that is not in a transition's list is a zero there.
 #[derive(Default)]
 pub(super) struct Experiment {
     time: Vec<f64>,

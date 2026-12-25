@@ -58,7 +58,8 @@ pub struct MrmParams {
     /// difference of two noisy points (x 1.4) picked as the extremes among the thousands of windows of a chromatogram, and with a few counts per window
     /// the Poisson tail is longer than the Gaussian one: 10 keeps that noise out.
     pub snr: f64,
-    /// Lowest height of a peak, counts; the noise of the chromatogram sets the real threshold above it.
+    /// Lowest height of a peak, counts; the noise of the chromatogram sets the real threshold above it. In a file written in fractions of a count the
+    /// default is that many times its smallest value (`lowest`).
     pub min_height: f64,
     /// Shortest LC peak at its base, seconds: the chromatogram is smoothed over half of it and a peak spans at least all of it. A peak of liquid
     /// chromatography lasts seconds (a few in UHPLC, tens in HPLC) while an MRM chromatogram has a point every few hundredths of a second: a width in
@@ -106,6 +107,16 @@ fn smoothed(s: &Srm, p: &MrmParams) -> (Vec<f64>, Vec<f64>, f64) {
     (ys, zs, st.sigma)
 }
 
+/// The lowest height of a peak of this file. Ten counts are above everything in a file scaled to 1, whose table would be empty: when the smallest positive
+/// value is under one count, the default counts that value. A height the user chose holds as it is.
+fn lowest(traces: &[Srm], p: &MrmParams) -> f64 {
+    if p.min_height != MrmParams::default().min_height {
+        return p.min_height;
+    }
+    let all = traces.iter().flat_map(|s| &s.y).copied();
+    p.min_height * all.filter(|&v| v > 0.0).fold(1.0, f64::min)
+}
+
 /// The peaks of every transition of a file, ordered by Q1, Q3 and RT. Area in counts x seconds. The chromatogram is averaged over half the shortest
 /// peak (`MrmParams.min_width_s`) and stabilised (`Stabilise`); a peak rises `MrmParams.snr` standard deviations over its valleys and spans at least
 /// `min_width_s`. Height and area are taken on the averaged chromatogram (the moving average keeps the area); a peak without area is dropped.
@@ -114,6 +125,7 @@ pub fn detect(traces: &[Srm], p: &MrmParams) -> FileFeatures {
         dt: traces.first().map_or(0.0, |s| interval(&s.t)),
         ..FileFeatures::default()
     };
+    let min_height = lowest(traces, p);
     for s in traces {
         let dt = interval(&s.t);
         let (ys, zs, sigma) = smoothed(s, p);
@@ -125,7 +137,7 @@ pub fn detect(traces: &[Srm], p: &MrmParams) -> FileFeatures {
         .max(3);
         for k in resolve(&zs, p.snr, min_pts) {
             let area = area_above(&s.t, &ys, k.lo, k.hi) * 60.0;
-            if ys[k.apex] < p.min_height || area <= 0.0 {
+            if ys[k.apex] < min_height || area <= 0.0 {
                 continue;
             }
             let q = quality(&s.t, &ys, k.lo, k.hi, sigma);

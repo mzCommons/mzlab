@@ -80,7 +80,7 @@ try:
         step("the chip flips to the other side near the edges", flips)
         def keys():
             pg.mouse.move(5, 5); wait_for_js(pg, f"{chip}.hidden")                  # the pointer is away: nothing shown
-            pg.evaluate(M + ".cv.focus()"); t0 = None
+            pg.evaluate(M + ".cv.focus()")
             seen = ""; at_ = f"{chip}.textContent.split(' · ').slice(0, 2).join(' · ')"      # RT and m/z only: the name of the peak comes later, with the spectrum
             for k in ("ArrowRight", "ArrowRight", "ArrowUp", "ArrowRight"):
                 pg.keyboard.press(k); wait_for_js(pg, f"!{chip}.hidden && {at_} !== {seen!r}"); seen = pg.evaluate(at_)

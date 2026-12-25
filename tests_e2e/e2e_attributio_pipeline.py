@@ -2,7 +2,7 @@
 mode. Part 2: the engine runs on a synthetic series in the browser (detect + align in the worker) and the table enters the panel (rows, cells per file). Part 3: the table has the SHA-256
 of the example `untargeted` (crates/mzlab-feat-wasm/examples/untargeted.rs) on the same indexes, if cargo can build it. Builds the site and the .wasm (SKIP without cargo, wasm-bindgen, numpy).
 MZLAB_PIPE_SITE=<built site with static/wasm-feat> reuses a site. Run from the repo root: python3 tests_e2e/e2e_attributio_pipeline.py"""
-import json, os, shutil, subprocess, sys, tempfile, time
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

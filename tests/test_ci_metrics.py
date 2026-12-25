@@ -1,6 +1,4 @@
 """tools/ci_metrics.py with synthetic events and a fake API: failed run, PR events, push to main with two dirty PRs, summary."""
-import pytest
-import json
 import sys
 from pathlib import Path
 

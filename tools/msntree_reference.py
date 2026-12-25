@@ -12,7 +12,7 @@ from types import SimpleNamespace as NS
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from mzlab.chem.elements import ELECTRON, MASS, fmt, parse_formula  # noqa: E402
+from mzlab.chem.elements import ELECTRON, MASS, parse_formula  # noqa: E402
 from mzlab.chem.msntree import msn_tree  # noqa: E402
 from mzlab.i18n import UserError  # noqa: E402
 

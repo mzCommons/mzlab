@@ -197,3 +197,31 @@ fn the_packed_text_is_the_same_text() {
         export_made(&Params::from_params(&[]), &inputs).unwrap().csv
     );
 }
+
+#[test]
+fn the_lists_of_a_name_are_on_the_rows_of_that_name_only() {
+    let member =
+        |l: &str| format!("{{\"match\":\"InChIKey\",\"membership\":{{\"list\":\"{l}\"}}}}");
+    let with = |entry: &str| {
+        let row = format!(
+            "{{\"id\":\"1\",\"level\":\"2a\",\"why\":\"2a\",\"entry\":\"{entry}\",\"regulatory\":[{},{},{}]}}",
+            member("L1"),
+            member("L2"),
+            member("L1")
+        );
+        let (table, lib, sil) = (table(), library(), silico());
+        let annot = format!("{{\"format\":\"annot/1\",\"rows\":[{row}]}}");
+        let inp = Inputs {
+            table: &table,
+            candidates: &[("lib.json", lib.as_bytes()), ("sil.json", sil.as_bytes())],
+            screen: &[],
+            formulas: &[],
+            annot: Some(("reg.json", annot.as_bytes())),
+        };
+        export_made(&params(1, "", ','), &inp).unwrap().csv
+    };
+    let listed = |csv: &str| csv.lines().filter(|l| l.contains(",L1|L2,")).count();
+    // the best library hit and the best in silico one of feature 1 have the key of the name
+    assert_eq!(listed(&with("AAAAAAAAAAAAAA-BBBBBBBBBB-N")), 2);
+    assert_eq!(listed(&with("CCCCCCCCCCCCCC-DDDDDDDDDD-N")), 0);
+}

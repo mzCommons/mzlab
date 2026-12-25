@@ -169,9 +169,12 @@ fn csv(_table: &[u8], _name: &str) -> Result<Loaded> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn csv(table: &[u8], name: &str) -> Result<Loaded> {
-    let text = std::str::from_utf8(table)
-        .map_err(|_| unreadable("the table is neither a .mzfeat nor a text CSV"))?;
-    let t = read_full(text, name, 0, 0).map_err(|e| unreadable(e.msg))?;
+    let text = mzlab_core::csv_safe::decoded(table);
+    if text.contains(char::REPLACEMENT_CHARACTER) {
+        return Err(unreadable("the table is neither a .mzfeat nor a text CSV"));
+    }
+    let text = mzlab_core::csv_safe::sheet(&text);
+    let t = read_full(text.trim_start(), name, 0, 0).map_err(|e| unreadable(e.msg))?;
     if t.samples.is_empty() {
         return Err(unreadable("no datafile:<name>:area column"));
     }
@@ -299,6 +302,9 @@ fn with_inputs<T>(
         rho_min: number(params, "rho_min"),
         response_band: number(params, "response_band"),
         row_noise: None,
+        // a table with cell states knows a detected peak from none; `median` asks for the time-0 median rule of a table of windows
+        detected: table.starts_with(b"MZFEAT")
+            && param(params, "pseudocount_rule").and_then(Value::str) != Some("median"),
     };
     opts.row_noise = crate::presence_noise::from_params(params)?.filter(|_| opts.pseudo.is_none());
     let states = area_states(params).map_err(|w| {

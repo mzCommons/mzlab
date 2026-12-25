@@ -124,6 +124,14 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
             None => activation_in_filter(filt),
         };
     }
+    if m.path.is_none() && sp.level > 2 {
+        let first = extra
+            .params
+            .iter()
+            .find(|(k, _)| k == crate::wiff::modes::PARENT_PARAM);
+        let first = first.and_then(|(_, v)| float(v));
+        m.path = stages::listed(&m.precs, first, sp.level, &Default::default());
+    }
     m
 }
 

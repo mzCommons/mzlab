@@ -53,7 +53,8 @@ fn median(v: &[f64]) -> f64 {
     percentile(v, 50.0)
 }
 
-/// The files of `samples/1`: sample and t0 files with a time are used (t0 files join every series), the others are listed with the reason.
+/// The files of `samples/1`: sample and t0 files with a time are used, the others are listed with the reason. A t0 file with the series of some sample
+/// files stays in that series; one with no such series (empty here) joins every series.
 fn files_of(samples: &[u8], areas: &[Area], set: &Set, log: &mut Vec<Choice>) -> Result<Vec<File>> {
     let mut out = Vec::new();
     for s in samples_of(samples)? {
@@ -72,7 +73,7 @@ fn files_of(samples: &[u8], areas: &[Area], set: &Set, log: &mut Vec<Choice>) ->
                         "t0 file with no time in samples",
                     );
                 }
-                (Some(s.time_min.unwrap_or(0.0)), String::new(), None)
+                (Some(s.time_min.unwrap_or(0.0)), s.group.clone(), None)
             }
             _ => (s.time_min, String::new(), Some("role_not_used")),
         };
@@ -87,6 +88,14 @@ fn files_of(samples: &[u8], areas: &[Area], set: &Set, log: &mut Vec<Choice>) ->
             factor: None,
             out: why,
         });
+    }
+    let own: BTreeSet<String> = out
+        .iter()
+        .filter(|f| f.kind == "sample")
+        .map(|f| f.series.clone())
+        .collect();
+    for f in out.iter_mut().filter(|f| !own.contains(&f.series)) {
+        f.series.clear();
     }
     Ok(out)
 }
@@ -180,7 +189,8 @@ fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set
     for id in ids {
         for sr in series {
             for (k, f) in files.iter().enumerate().filter(|(_, f)| {
-                f.series == *sr || (f.kind == "t0" && f.out != Some("t0_not_used"))
+                f.series == *sr
+                    || (f.kind == "t0" && f.series.is_empty() && f.out != Some("t0_not_used"))
             }) {
                 if f.kind != "sample" && f.kind != "t0" {
                     continue;

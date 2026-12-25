@@ -453,10 +453,18 @@ fn a_stamped_count_is_a_damaged_file() {
     }
 }
 
-/// TH-02: a TSQ run without scan events does not say its polarity, so its scans have none (not positive) and the module's index row has 0.
+/// A TSQ run without scan events takes the ones of its method (#8214). TH-02: without those too it does not say its polarity, so its scans have none (not
+/// positive) and the module's index row has 0.
 #[test]
 fn an_srm_run_without_events_has_no_polarity() {
-    let b = Raw::tsq(63, 4).bytes();
+    let mut b = Raw::tsq(63, 4).bytes();
+    let r = open(&b).unwrap();
+    let m = opentfraw::scan_metadata(&r, &mut Cursor::new(b.clone()), 1).unwrap();
+    let positive = Some(opentfraw::Polarity::Positive);
+    assert_eq!((m.ms_level, m.polarity), (Some(2), positive));
+    // the count of the segments of the method, after the empty error log
+    let at = r.run_header.error_log_addr as usize + 4;
+    b[at..at + 4].fill(0);
     let r = open(&b).unwrap();
     let m = opentfraw::scan_metadata(&r, &mut Cursor::new(b.clone()), 1).unwrap();
     assert_eq!((m.ms_level, m.polarity), (Some(2), None));

@@ -32,6 +32,8 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
     }
 }
 
+#[path = "flow_batch_lists_tests.rs"]
+mod lists;
 #[path = "flow_batch_mrm_tests.rs"]
 mod mrm;
 #[path = "flow_batch_origin_tests.rs"]
