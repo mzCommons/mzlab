@@ -15,10 +15,7 @@ import json, re, subprocess, urllib.request
 sys.path.insert(0, str(ROOT / "tools"))
 import build_site
 r = Run(port=8877, wd="/tmp/wd_llm")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 AXE = axe_path()
 TAB = '#nav button[data-v="flow"]'
 # the demo turns the subagents on: the router's answer comes first in the recording, then the orchestrator's

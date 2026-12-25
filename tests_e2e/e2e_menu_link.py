@@ -7,10 +7,7 @@ import sys, os
 from urllib.parse import quote, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=9141, wd="/tmp/wd_menu_link")
 try:
     with sync_playwright() as p:

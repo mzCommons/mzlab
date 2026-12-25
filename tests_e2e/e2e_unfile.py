@@ -1,12 +1,7 @@
 """With a single file in the tab, the controls about showing several files are hidden (picker, overlay box) or disabled (layout, difference); with two they are back."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_unfile.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8832, wd="/tmp/wd_unf")
 try:
     with sync_playwright() as p:

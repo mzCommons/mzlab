@@ -3,10 +3,7 @@
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:500]))
+step = steps = Steps()
 # __hold(k, what): the requests of file k with `what` in their name wait for __go(); __left: how many still wait or are being answered
 HOLD = """(() => { const real = window.fetch; let k = null, what = '', go = () => {}, gate = null; window.__left = 0; window.__held = 0;
   window.__hold = (n, w) => { k = String(n); what = w; window.__held = 0; gate = new Promise(ok => { go = ok; }); }; window.__go = () => { k = null; go(); };

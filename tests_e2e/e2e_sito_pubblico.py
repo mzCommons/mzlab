@@ -3,12 +3,7 @@ help carry no link to releases or installers, no Teoria, and #/theory, #/practic
 import sys, os, urllib.request; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["MZLAB_SITO_PRODUZIONE"] = "1"      # lib.py then leaves the values of sito.js alone (the other tests turn it on)
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_sito_pubblico.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8931, wd="/tmp/wd_sito")
 U = f"http://127.0.0.1:{r.port}/"
 try:

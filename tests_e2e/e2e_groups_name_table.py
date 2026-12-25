@@ -4,10 +4,7 @@ F2/Enter on the focused name starts it, a double click does not fold the group);
 the «+» at the end of the header row opens the «Columns» chooser, a column added there appears in the table."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 HEAD = ".ldtab tr.tg-head"
 NAMES = "[...document.querySelectorAll('.ldtab tr.tg-head .tg-name')].map(b => b.textContent.trim())"
 r = Run(port=8967, wd="/tmp/wd_gruppi_tabella_nome")

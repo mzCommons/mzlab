@@ -10,12 +10,7 @@ tmp = Path(tempfile.mkdtemp(prefix="synth_ms2_"))
 NAMES = ["cbz_a.mzML", "cbz_b.mzML", "cbz_c.mzML"]
 for i, n in enumerate(NAMES): ds.ms2(tmp / n, np.random.default_rng(10 + i), t=5 + 10 * i)
 ds.full_scan(tmp / "uv_d.mzML", 0, np.random.default_rng(3), dad=True)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_togli_tabella.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 WORK = "document.getElementById('v-workspace').dataset.work"
 live = "E.files.filter(f => !f.gone)"
 r = Run(port=8968, wd="/tmp/wd_togli_tabella")

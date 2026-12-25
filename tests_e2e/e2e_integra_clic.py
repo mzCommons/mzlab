@@ -10,12 +10,7 @@ from pathlib import Path
 from lib import *
 sys.path.insert(0, str(ROOT / "tests"))
 from cargo_util import cli_argv
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_integra_clic.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="integra_clic_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], check=True, capture_output=True)
 (D / "sim3.wiff.log").write_text("msconvert log (synthetic)\n")

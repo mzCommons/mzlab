@@ -4,10 +4,7 @@
 # covers: mzlab/web/browser, mzlab/web/rust-bridge
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 # the engine .wasm held back `ms` (what a 1.6 Mbit/s link does to it), and every text of the loading phase kept in window.__fasi
 SLOW = """(() => { const ms = %d, f = window.fetch.bind(window); window.__fasi = [];
   window.fetch = (u, i) => { const s = typeof u === "string" ? u : (u && u.url) || String(u); return /mzlab_wasm_bg\\.wasm/.test(s) ? new Promise(r => setTimeout(r, ms)).then(() => f(u, i)) : f(u, i); };

@@ -7,10 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 
 D = Path(tempfile.mkdtemp(prefix="fuori_"))
 synth.write_full(D / "P.mzML", 0, seed=1)

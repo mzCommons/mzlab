@@ -6,15 +6,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, frames, wait_for_js; PORT = free_port()
+from lib import free_port, frames, wait_for_js, Steps; PORT = free_port()
 TAB = '#nav button[data-v="flow"]'
 VIEWPORTS = [(1000, 570), (1440, 900), (390, 844)]
 SHIFT_BUDGET = 0.005        # a whole page of layout-shift score, counted from the click on the tab (the tab bar of the header is not in it: it is there before)
 MOVE_BUDGET = 1             # px a card may move between its first frame and the settled page
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+step = steps = Steps()
 # every shift is kept with `ri` (Chrome's hadRecentInput: true for about 500 ms after the click) and `flow` (a moved node is inside the Flow section): a shift inside Flow counts
 # whenever it happens, so a fast machine (the late modules land inside those 500 ms) and a slow one (they land after) are judged alike
 OBSERVE = """() => { window.__ls = []; const t0 = performance.now(); new PerformanceObserver(l => { const sec = document.querySelector('#v-flow'); for (const e of l.getEntries()) window.__ls.push({v: e.value, t: Math.round(e.startTime - t0), ri: e.hadRecentInput, flow: e.sources.some(s => s.node && sec && sec.contains(s.node)), n: e.sources.map(s => s.node && (s.node.id || s.node.className || s.node.nodeName)).join(',')}); }).observe({type: 'layout-shift', buffered: false});

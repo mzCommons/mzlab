@@ -6,12 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from pathlib import Path
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds; import numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tooltip_un_file.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "tooltip_un_file_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.full_scan(D / "un_a.mzML", 5, np.random.default_rng(1)); ds.full_scan(D / "un_b.mzML", 15, np.random.default_rng(2))
 r = Run(port=8919, wd="/tmp/wd_tooltip_un_file")

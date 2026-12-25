@@ -6,14 +6,12 @@ Needs the site: python tools/build_site.py (and cargo, to build mzlab-cli once);
 import socket, hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port
+from lib import ROOT, free_port, Steps
 from lib_copie import copy_site_file
 
 PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:500]))
+step = Steps(show=True)
 
 if not (ROOT / "site" / "index.html").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/build_site.py")); sys.exit(0)

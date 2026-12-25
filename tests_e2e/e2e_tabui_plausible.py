@@ -7,15 +7,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder  # noqa: E402
+from lib import open_mzfinder, Steps  # noqa: E402
 from lib import axe_path  # noqa: E402
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tabui_plausible.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:900]))
+step = steps = Steps()
 
 def check(cid, flag="ok", count=0, limit=(), rows=(), missing=None): return {"id": cid, "flag": flag, "count": count, "limit": list(limit), "rows": list(rows), "missing": missing}
 # every check of the engine, in its order; the suspect text flags five of them and cannot read the ppm error

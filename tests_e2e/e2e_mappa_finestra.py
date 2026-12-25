@@ -6,10 +6,7 @@ import numpy as np
 sys.path.insert(0, str(ROOT))
 from mzlab import demo
 M = "E.panels.find(q=>q.type==='map')"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 WIN = ('<scanWindowList count="1"><scanWindow><cvParam cvRef="MS" accession="MS:1000501" name="scan window lower limit" value="125.0"/>'
        '<cvParam cvRef="MS" accession="MS:1000500" name="scan window upper limit" value="360.0"/></scanWindow></scanWindowList>')
 def write(path, t0, t1, m0, m1):

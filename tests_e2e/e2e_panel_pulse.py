@@ -7,10 +7,7 @@ import numpy as np
 from pathlib import Path
 D = HERE / "shots" / "panel_pulse_tmp"; D.mkdir(parents=True, exist_ok=True)
 for t in (0, 60): ds.full_scan(D / f"B_FullMass-t{t}.mzML", t, np.random.default_rng(2026 + t))
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8897, wd="/tmp/wd97")
 try:
     with sync_playwright() as p:

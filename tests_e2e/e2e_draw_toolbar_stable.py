@@ -2,10 +2,7 @@
 # covers: mzlab/web/draw.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 # size of the top bar, of one of its buttons and of the side toolbars, inside Ketcher's frame
 KET = """() => { const d = document.querySelector('#kframe').contentDocument, box = q => { const e = [...d.querySelectorAll(q)].find(x => x.getClientRects().length), r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };   // Ketcher keeps a second, hidden copy of its toolbars: the one with a box
   return { w: d.defaultView.innerWidth, top: box('[class*="App-module_top"]').slice(1), btn: box('[data-testid="open-file-button"]'), left: box('[class*="LeftToolbar-module_root"]'), right: box('[class*="RightToolbar-module_root"]') }; }"""

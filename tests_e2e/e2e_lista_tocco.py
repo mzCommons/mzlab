@@ -49,10 +49,7 @@ PITCH = """() => { const rows = [...document.querySelectorAll('#flst .fl:not(.pr
 FOCUS = """() => { const out = {}; for (const [n, q] of Object.entries({ cb: '#flst .fl > input[data-k]', x: '#flst .fl-x', by: '#sb-by', gall: '#flst .fgh > input' })) {
   const e = document.querySelector(q); if (!e || !e.getBoundingClientRect().width) { out[n] = null; continue; } e.focus({ focusVisible: true });
   const c = getComputedStyle(e); out[n] = { ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, name: e.getAttribute('aria-label') || e.getAttribute('title') || (e.textContent || '').trim() }; } return out; }"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 def theme(pg, t):
     pg.evaluate("t => { document.documentElement.dataset.theme = t }", t); ready(pg)
 def load(pg, files):

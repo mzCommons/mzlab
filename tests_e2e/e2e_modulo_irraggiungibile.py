@@ -7,10 +7,7 @@ from pathlib import Path
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="modirr_")); top = D / "cartella"; top.mkdir()
 agilent_sintetico.write_lcms(top, "perfil.D", "profile", n=200)
 NOTE = "[...document.querySelectorAll('[role=alert],[role=status],.note,.toast,.fail')].map(n => n.innerText).join(' | ')"

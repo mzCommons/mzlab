@@ -3,12 +3,7 @@ with no data file: the mouse shows it after the rest delay, a long touch press s
 # covers: mzlab/web/tooltip.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tip_calcolatore.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # the visible controls of a panel and the tooltip the program would show for each (the nearest title / data-tip inside the panel, as eventi.js looks it up)
 CTRLS = """root => { const R = document.querySelector(root);
   return [...R.querySelectorAll('button, input, select, textarea, summary, a[href]')].filter(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')

@@ -3,10 +3,7 @@
 # covers: mzlab/web/arrange.js, mzlab/web/arrange-tasti.js, mzlab/web/arrange-edge.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 SHOTS = os.environ.get("MZLAB_SHOT_DIR")
 r = Run(port=8881, wd="/tmp/wd_affianca_vivo")
 try:

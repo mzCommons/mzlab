@@ -4,12 +4,7 @@ import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__f
 import lib
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_taccuino_flush.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 tmp = Path(tempfile.mkdtemp(prefix="tf_"))
 mzf = tmp / "X_t000min.mzML"; synth.write_full(mzf, 0, blank=False, seed=1)
 r = Run(port=8830 + 160, wd="/tmp/wd_taccuino_flush")

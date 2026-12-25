@@ -6,12 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, hr_variants
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_mappa_mirino.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 COUNT = ("(()=>{window.__rq=[];window.__fl=0;window.__flMax=0;const f=window.fetch;window.fetch=function(u,...a){const m=/api\\/([a-z_]+)/.exec(String(u));"
          "if(!m)return f.call(this,u,...a);window.__rq.push(m[1]);window.__fl++;window.__flMax=Math.max(window.__flMax,window.__fl);"
          "const d=()=>{window.__fl--};return f.call(this,u,...a).then(x=>{d();return x},e=>{d();throw e})}})()")

@@ -1,10 +1,7 @@
 # e2e_doppio_clic: double click on a graph: zoomed = whole view (undoable), not zoomed = the main action (cases D of the shortcuts matrix); on an axis: that axis alone goes back
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8869, wd="/tmp/wd_doppio")
 try:
     with sync_playwright() as p:

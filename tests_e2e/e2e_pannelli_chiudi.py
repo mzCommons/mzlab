@@ -4,10 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).strip().split("\n")[0][:300]))
+step = steps = Steps()
 # the X of every panel: its box lies inside the panel box (a clipped X is outside it), then a real click removes the panel
 OUT = """() => E.panels.map(p => { const x = p.el.querySelector('.hd .x'); if (!x) return [p.id, p.type, 'no X']; const a = x.getBoundingClientRect(), b = p.el.getBoundingClientRect();
   return a.width > 0 && a.left >= b.left && a.right <= b.right + 1 ? null : [p.id, p.type, 'X outside the panel by ' + Math.round(a.right - b.right) + ' px'] }).filter(Boolean)"""

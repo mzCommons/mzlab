@@ -6,14 +6,12 @@ Needs the site: python tools/build_site.py; the .wasm is built here when cargo a
 import shutil, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, mz
+from lib import ROOT, mz, Steps
 from golden_ref import PyRef, with_lines
 
 from lib import free_port; PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+step = Steps(show=True)
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists():

@@ -9,12 +9,7 @@ from lib import *
 
 EX = ROOT / "mzlab" / "web" / "esempi"
 SRC = ["FullScan-0min", "FullScan-5min", "FullScan-10min", "FullScan-15min", "FullScan-30min"]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_panel_file_chooser.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 
 # 8 distinct names from the 5 anonymous example files (the file names carry the time, so each copy gets its own)
 TMP = Path(tempfile.mkdtemp(prefix="fchooser_"))

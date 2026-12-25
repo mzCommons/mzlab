@@ -2,10 +2,7 @@
 # `valida` module (never the readers), misses no engine route and has no accessibility violation. Needs the site and the module: tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static
 import os, re, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # the public example passes validation (#4390): a copy that lost its index list gives the findings to show
 import tempfile
 fixture = tempfile.TemporaryDirectory(prefix="valida_")

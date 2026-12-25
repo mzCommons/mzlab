@@ -3,12 +3,7 @@ every setting of the dialog really changes the result, stored keys outside the d
 # covers: mzlab/web/grafici.js, mzlab/web/picchi.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_picchi.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 SER = """const mk=(n,dt,f)=>{const x=[],y=[];for(let i=0;i<n;i++){x.push(i*dt);y.push(f(i*dt,i))}return {x,y}};
  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5};
  const g=(t,c,s,h)=>h*Math.exp(-0.5*((t-c)/s)**2);

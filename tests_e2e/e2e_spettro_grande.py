@@ -4,12 +4,7 @@ Drawn as bars, many more peaks than pixels draw the tallest of each pixel column
 # covers: mzlab/web/grafici.js, mzlab/web/picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_spettro_grande.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 # api/spectrum answers with the real keys of the engine, the arrays replaced by synthetic ones (window.__SYN.shuffle = 1: the centroids are not in m/z order)
 SYN = """
 (() => {

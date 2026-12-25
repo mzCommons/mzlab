@@ -6,10 +6,7 @@
 # Synthetic Thermo .raw (crates/mzlab-lettori/examples/thermo_synthetic), no laboratory data. Needs the site with the .wasm and the readers modules (python3 tools/prepara_sito.py).
 import os, subprocess, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 d = tempfile.mkdtemp(prefix="xicprov_"); f = os.path.join(d, "xic_first.raw")
 subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", f, "--scans", "1500", "--peaks", "400"], cwd=ROOT, check=True, capture_output=True)
 # the index waits for `__go`; at the first frame with the field shown the m/z is typed and Enter pressed; every frame after that notes how far the XIC panel is

@@ -6,12 +6,7 @@ import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 FILES = [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_aggiungi_togli.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 WORK = "document.getElementById('v-workspace').dataset.work"
 r = Run(port=8967, wd="/tmp/wd_aggiungi_togli")
 try:

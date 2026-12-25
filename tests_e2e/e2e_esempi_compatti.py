@@ -3,12 +3,7 @@ inside the window), an info button on a touch screen that does not load the exam
 # covers: mzlab/web/esempi-tip.js, mzlab/web/app-examples.css, mzlab/web/index.html
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_esempi_compatti.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 OUT = os.environ.get("SHOTS")
 r = Run(port=8891, wd="/tmp/wd_esempi_compatti")
 try:

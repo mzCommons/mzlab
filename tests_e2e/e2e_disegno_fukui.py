@@ -4,16 +4,13 @@ and an empty canvas; the tab fits the side panel at desktop and tablet widths. R
 # covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js, mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-riquadri.js
 import os, struct, sys, tempfile
 from pathlib import Path
-from lib import ROOT, Run, free_port, sync_playwright, wait_for_js
+from lib import ROOT, Run, free_port, sync_playwright, wait_for_js, Steps
 
 if not (ROOT / "site" / "static" / "wasm-feat" / "chem").is_dir():
     print("SKIP the built site with wasm-feat/chem is needed"); sys.exit(0)
 WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"
 FLAT = WATER.replace("0.1193", "0.0000").replace("-0.4770", " 0.0000")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 
 DONE = "!document.querySelector('#fk-out').hidden"
 tmp = Path(tempfile.mkdtemp(prefix="fukui_tab_"))

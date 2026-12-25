@@ -24,10 +24,7 @@ TARGET = """async ([text]) => {
     const el = document.getElementById("dfiles"); el.dispatchEvent(ev("dragover")); el.dispatchEvent(ev("drop"));
 }"""
 NAMES = "LIB.call('list').then(r => [...(r.voci || []).map(v => v.nome), ...r.libs.map(l => l.file || l.name)])"
-steps = []
-def step(n, f):
-    try: f(); steps.append((n, "ok"))
-    except Exception as e: steps.append((n, "FAIL " + " ".join(str(e).split("\n")[:6])[:400]))
+step = steps = Steps()
 r = Run(port=8967, wd="/tmp/wd_drop_libreria")
 try:
     with sync_playwright() as p:

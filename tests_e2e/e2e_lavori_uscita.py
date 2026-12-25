@@ -4,10 +4,7 @@
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:260]))
+step = steps = Steps()
 D = tempfile.mkdtemp(prefix="lavori_e2e_")
 FILES = synth.make_series(D, [0, 5, 10], False, False)
 r = Run(port=8873, wd="/tmp/wd_lavori")

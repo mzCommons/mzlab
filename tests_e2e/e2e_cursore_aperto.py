@@ -4,10 +4,7 @@ linked spectrum, never for one that merely sits where a panel appears. Example f
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:300]))
+step = steps = Steps()
 CH = "E.panels.find(p => p.type === 'chrom')"; SP = "E.panels.find(p => p.type === 'spec')"
 r = Run(port=8879, wd="/tmp/wd_cursore_aperto")
 try:

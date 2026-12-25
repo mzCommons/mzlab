@@ -6,13 +6,11 @@ module: python3 tools/prepara_sito.py, tools/build_lettori_wasm.sh site/static."
 import os, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, PICK_AUTO
+from lib import ROOT, free_port, PICK_AUTO, Steps
 
 PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+step = Steps(show=True)
 
 if not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists() or not (ROOT / "site" / "static" / "wasm-lettori" / "manifest.json").exists():
     print("  ", ("site", "FAIL site/, its engine or the readers modules not built: python3 tools/prepara_sito.py; tools/build_lettori_wasm.sh site/static")); sys.exit(0)

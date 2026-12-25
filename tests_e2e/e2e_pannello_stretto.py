@@ -1,10 +1,7 @@
 """A narrow window hides the side panel first (the charts keep their room); a tool button brings it back; widening restores it."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8852, wd="/tmp/wd_stretto")
 try:
     with sync_playwright() as p:

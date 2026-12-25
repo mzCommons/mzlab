@@ -6,13 +6,11 @@ import http.server, shutil, socketserver, subprocess, sys, tempfile, threading
 from functools import partial
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT
+from lib import ROOT, Steps
 
 BROWSER = sys.argv[sys.argv.index("--browser") + 1] if "--browser" in sys.argv else "chromium"
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600])); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>idx</title><script type="module">
 window.R = { runs: [] };

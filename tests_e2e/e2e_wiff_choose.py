@@ -5,13 +5,9 @@ phone width, the old setting gone (a stored value is ignored); the ticked sample
 import os, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, Run
+from lib import ROOT, Run, Steps
 
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_wiff_choose.py")][-1]      # the line of a bare assert is the only clue of a red CI run
-        print("  ", (name, "FAIL line %d: " % ln + str(e)[:1500]))
+step = Steps(show=True)
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists() or not wasm.exists():

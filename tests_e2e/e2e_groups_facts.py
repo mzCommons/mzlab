@@ -29,12 +29,7 @@ def prm(path, rng):
             specs.append(ds._spec(i, rt + 0.004 * (k + 1), np.sort(rng.uniform(60, m, 6)), rng.lognormal(7.6, 0.6, 6), level=2, prec=m, ce=25.0, iso=(m - 0.5, m + 0.5))); i += 1
     ds._write(path, specs, [ds._chrom(0, "TIC", rts, tic)])
 prm(D / "hr/prm_c.mzML", np.random.default_rng(69))
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_groups_facts.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 LABELS = "Object.fromEntries(E.files.filter(f => !f.gone).map(f => [fileBase(f.file).replace(/\\.mzML$/, ''), f.ugrp || null]))"
 HEADS = "[...document.querySelectorAll('#flst .fgh[data-ug]')].map(g => g.dataset.ug)"
 ITEM = "document.querySelectorAll('.gby-menu [role=menuitemradio]')"

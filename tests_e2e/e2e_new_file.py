@@ -4,10 +4,7 @@ The engine's answer is a stand-in (the fields of `method/1.warnings[].version`, 
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # the method of every open file says `found`; the POSTs to the Worker are kept, and answered with `status`
 STAND_IN = """(found) => { window.__nf = { found, head: "", status: 500, sent: [], opened: [] }; const f = window.fetch;
   const json = (x, status = 200) => Promise.resolve(new Response(JSON.stringify(x), { status, headers: { "content-type": "application/json" } }));

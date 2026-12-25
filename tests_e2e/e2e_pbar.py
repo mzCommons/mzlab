@@ -4,10 +4,7 @@ the common buttons (fit, download, expand, ruler, log, smoothing, zoom link) wor
 # covers: mzlab/web/pbar.js, mzlab/web/azioni-barra.js, tests_e2e/lib.py, mzlab/web/settings.js, mzlab/web/explore.js, mzlab/web/pannelli.js
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=9150, wd="/tmp/wd_pbar")
 try:
     with sync_playwright() as p:

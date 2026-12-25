@@ -5,10 +5,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 D = synth("barrasopra")
 # What is on top at the centre of a box: the box itself or something inside it (not a panel drawn over it).
 TOP = """sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect();

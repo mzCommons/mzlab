@@ -4,10 +4,7 @@ its ion selected; New session stops a loading under way, after it the next file 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 S1 = "E.panels.find(p=>p.type==='spec'&&p.duo!=null)"
 # every pixel of the survey scan near a peak that is seen: `unseen` = the nearest centroid there is lower than one pixel, `wrong` = the answer is one of those
 SNAP = """()=>{const a=%s._a,d=a.data[0].d,px=[...d.mz].map(m=>a.X(m)),seen=[...d.y].map(v=>Math.abs(a.Y(v)-a.Y(0))>=1);let unseen=0,wrong=0,top=0;

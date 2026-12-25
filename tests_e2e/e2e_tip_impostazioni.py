@@ -3,12 +3,7 @@ file and with a high-resolution one: the mouse shows it after the rest delay, a 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tip_impostazioni.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # the visible controls of a panel and the tooltip the program would show for each (the nearest title / data-tip inside the panel, as eventi.js looks it up)
 CTRLS = """root => { const R = document.querySelector(root), own = e => e.matches('input[type=radio],input[type=checkbox]') && e.closest('label') ? e.closest('label') : e;
   return [...R.querySelectorAll('button, input, select, textarea, summary, a[href]')].filter(e => { const t = own(e); return t.getClientRects().length > 0 && getComputedStyle(t).visibility !== 'hidden'; })

@@ -1,10 +1,7 @@
 """The full-screen / exit arrow is centred in its button, in both states and in both themes."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8854, wd="/tmp/wd_fs")
 try:
     with sync_playwright() as p:

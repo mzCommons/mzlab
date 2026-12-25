@@ -13,10 +13,7 @@ import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 D = synth("flowrawfiles")
 INF = write_msn(D / "MSn_synth_t01.mzML", caffeine_nodes(), n_scans=12)

@@ -8,12 +8,7 @@ from lib import *
 AXE = axe_path()
 if not AXE:
     print("SKIP axe-core not available (pip install axe-playwright-python)"); sys.exit(0)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_axe_grafici.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+step = steps = Steps()
 r = Run(port=8867, wd="/tmp/wd_axe")
 RUN = "axe.run(%s, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => [v.id, v.impact, v.nodes.length, v.nodes.slice(0,3).map(n => n.target.join(' ') + ' :: ' + (n.failureSummary||'').split('\\n').slice(0,3).join(' | '))]))"
 try:

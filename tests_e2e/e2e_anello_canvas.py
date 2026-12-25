@@ -2,10 +2,7 @@
 # covers: mzlab/web/eventi.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 OUT = "(sel)=>{const c=document.querySelector(sel),s=getComputedStyle(c);return {st:s.outlineStyle,w:parseFloat(s.outlineWidth)||0,col:s.outlineColor,fv:c.matches(':focus-visible'),ptr:c.dataset.ptr||''}}"
 r = Run(port=8981, wd="/tmp/wd_anello_canvas")
 try:

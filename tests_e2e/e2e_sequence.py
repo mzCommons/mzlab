@@ -2,10 +2,7 @@
 # the module `sequence` of the wasm families, misses no engine route, and a file that is not a sequence says so in the window. Needs the site: tools/prepara_sito.py
 import base64, os, re, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 SLD = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "sequence" / "synthetic-v66.sld"
 fixture = tempfile.TemporaryDirectory(prefix="sequence_")
 JUNK = Path(fixture.name) / "not_a_sequence.sld"

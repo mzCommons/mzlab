@@ -5,10 +5,7 @@ path does not drop it either. A finger (a tap is a move, then a click) on a tria
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = synth("ddahover")
 r = Run(port=8982, wd="/tmp/wdddahover")
 TRIO = "(()=>{const s=E.panels.find(p=>p.type==='spec'&&p.duo!=null),c=s&&E.panels.find(p=>p.id===s.link);return {c,s1:s}})()"

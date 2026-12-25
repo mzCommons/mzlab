@@ -13,10 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from cli_cmd import cli_command
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 
 if not shutil.which("cargo"):
     print("SKIP cargo is needed for mzlab-cli peak table"); sys.exit(0)

@@ -6,7 +6,7 @@ import os, re, socket, subprocess, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import ROOT, free_port, wait_for_js, frames  # noqa: E402  (lib also patches wait_for_function for the CSP)
+from lib import ROOT, free_port, wait_for_js, frames, Steps  # noqa: E402  (lib also patches wait_for_function for the CSP)
 sys.path.insert(0, str(ROOT / "tools")); import lang_catalog  # noqa: E402
 
 PORT = free_port()
@@ -30,10 +30,7 @@ STATIC = """() => { const P = { app: window.APP_NAME || '' }, bad = [];
   return bad.slice(0, 10); }"""
 SIZES = {"desktop": dict(viewport={"width": 1440, "height": 900}), "ipad": dict(viewport={"width": 820, "height": 1180}, has_touch=True, is_mobile=True),
          "phone": dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)}
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:600]))
+step = steps = Steps()
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()

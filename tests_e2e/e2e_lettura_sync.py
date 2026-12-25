@@ -3,12 +3,7 @@ WebAssembly.Memory, and the Blob fallback when the file is taken (a writer holds
 # covers: mzlab/web/lettura-sync.js, mzlab/web/idx-worker.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_lettura_sync.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 WORKER = """
 import { openSource } from %r;
 const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);

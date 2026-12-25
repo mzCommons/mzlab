@@ -7,12 +7,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js; PORT = free_port()
+from lib import free_port, wait_for_js, Steps; PORT = free_port()
 TAB = '#nav button[data-v="flow"]'
-steps = []; errs = []; reqs = []; CON = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:700]))
+step = steps = Steps(); errs = []; reqs = []; CON = []
 
 RECORDING = (ROOT / "tests" / "data" / "assist" / "reg" / "fs_pos.jsonl").read_text()
 FILES = ["B_FullMass-t0.mzML", "B_FullMass-t5.mzML", "B_FullMass-t10.mzML", "B_FullMass-t15.mzML", "B_FullMass-t30 (2).mzML", "B_FullMass-t45.mzML", "B_FullMass-t60.mzML"]

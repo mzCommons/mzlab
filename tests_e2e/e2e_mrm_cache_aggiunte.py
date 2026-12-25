@@ -8,10 +8,7 @@ import numpy as np
 import dati_sintetici as ds
 from pathlib import Path
 N = 8
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # every api/mrm request of the page, by its query (fetch is what J of explore.js calls)
 COUNT = """() => { window.__mrm = {}; const f = window.fetch; window.fetch = (u, o) => { const s = String(u); if (s.includes('api/mrm?')) window.__mrm[s] = (window.__mrm[s] || 0) + 1; return f(u, o); }; }"""
 d = Path(tempfile.mkdtemp(prefix="mrmcache_"))

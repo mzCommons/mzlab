@@ -2,10 +2,7 @@
 groups for 214 / 30 / 18 / 100+114 / 21.98, resolution detected from the number (no switch), polarity, no observed field, no layout jump, cross-links, keystroke time, no engine miss; the contaminant list is read in the idle time after load."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 SHOTS = os.environ.get("MZLAB_SHOTS", "")
 r = Run(port=8886, wd="/tmp/wd86")
 try:

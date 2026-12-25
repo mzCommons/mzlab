@@ -9,15 +9,8 @@ from lib import *
 
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
-steps = []
+step = steps = Steps()
 r = Run(port=8909, wd="/tmp/wd_mapali_e2e")
-
-def step(name, fn):
-    try:
-        fn()
-        steps.append((name, "ok"))
-    except Exception as e:
-        steps.append((name, "FAIL " + repr(e)[:600]))
 
 try:
     with sync_playwright() as p:

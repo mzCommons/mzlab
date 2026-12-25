@@ -1,10 +1,7 @@
 # e2e_apri_uno: a mixed low-resolution load (Full Scan + MS2 + MRM) opens only the first file of the list; the others stay in the list and a click opens them
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8845, wd="/tmp/wd_apri_uno")
 try:
     with sync_playwright() as p:

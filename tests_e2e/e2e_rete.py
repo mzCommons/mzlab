@@ -8,15 +8,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder  # noqa: E402
+from lib import open_mzfinder, Steps  # noqa: E402
 from lib import axe_path  # noqa: E402
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_rete.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:900]))
+step = steps = Steps()
 
 FX = json.loads((ROOT / "TP_Mine" / "tests" / "rete_fixture.json").read_text(encoding="utf-8"))
 tmp = Path(tempfile.mkdtemp(prefix="tabui_rete_"))

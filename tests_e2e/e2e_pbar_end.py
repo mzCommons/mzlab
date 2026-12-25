@@ -5,15 +5,12 @@ Run from the repo root: python3 tests_e2e/e2e_pbar_end.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
+step = steps = Steps()
 SKIP_TOUR = "['lr','hr'].forEach(k => localStorage.setItem('mzlab.tour.' + k, JSON.stringify({state: 'skipped'})))"
 FREE = "const free = e => { const r = e.getBoundingClientRect(); return [.2, .5, .8].every(f => e.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))); };"
 SEEN = "() => { " + FREE + " return [...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(e => e.checkVisibility() && free(e)).map(e => e.dataset.a); }"
 ALL = "() => [...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(e => e.checkVisibility()).map(e => e.dataset.a)"
 END = "() => { const e = document.querySelector('#pbar .pbend'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, d: e.dataset.d, right: r.right}; }"
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 r = Run(port=9282, wd="/tmp/wd_pbar_end")
 try:
     with sync_playwright() as p:

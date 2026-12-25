@@ -2,10 +2,7 @@
 # covers: mzlab/web/arrange.js, mzlab/web/layout.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8874, wd="/tmp/wd_righe")
 try:
     with sync_playwright() as p:

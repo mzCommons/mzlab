@@ -10,10 +10,7 @@ import lib_msngrafo
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 lib_msngrafo.prepare()
 tmp = Path(tempfile.mkdtemp(prefix="msnnat_"))

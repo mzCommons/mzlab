@@ -1,10 +1,7 @@
 """Disegno on a 768 px tablet: Quick draw leaves the canvas in view, the header buttons and the side-panel controls are at least 24 px, and an empty canvas exports nothing."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=8996, wd="/tmp/wd_disegno_tablet")
 try:
     with sync_playwright() as p:

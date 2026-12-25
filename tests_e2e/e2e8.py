@@ -3,10 +3,7 @@ PNG/CSV names and PNG metadata, right-click menu above panels after many clicks.
 # covers: mzlab/web/scroll.js, mzlab/web/xlsx.js
 import sys, os, struct, zlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:200]))
+step = steps = Steps()
 def pt(pg, idx, x=None):
     return pg.evaluate("""([i,x])=>{const p=E.panels[i],r=p.cv.getBoundingClientRect(),a=p._a;
         return {px:r.left+(x==null?(M.l+(a.W-M.r))/2:a.X(x)), py:r.top+r.height/2}}""", [idx, x])

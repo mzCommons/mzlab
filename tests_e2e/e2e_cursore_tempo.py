@@ -1,12 +1,7 @@
 """Chromatogram cursor: the mouse box, the pass-over line and the handle say only the time («14.33 min»), the peak labels the number alone («14.33»), never the m/z (it is in the title and the legend). TIC and XIC."""
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_cursore_tempo.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 TIME = re.compile(r"^\d+\.\d{2} min$")
 def probe(pg, sel):
     P = f"E.panels.find(p=>p.type==='{sel}')"

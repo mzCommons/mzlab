@@ -5,10 +5,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = HERE / "shots" / "gradiente_metodo_tmp"; D.mkdir(parents=True, exist_ok=True)
 F = D / "GRADM_t0.mzML"; ds.full_scan(F, 0, np.random.default_rng(3))
 # api/metodo feeds GRADIENTE.get (the overlay); api/filemethod feeds the Method window (its `lc` view is made in Rust: the real chain is tested in e2e_metodo_onesto)

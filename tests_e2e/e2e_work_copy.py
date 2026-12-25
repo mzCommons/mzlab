@@ -4,12 +4,7 @@ a missing part or a full disk never costs anything in silence. Also the passage 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import json, tempfile, zipfile
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_work_copy.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " | ".join(l.strip() for l in str(e).split("\n") if l.strip())[:600]))
+step = steps = Steps()
 r = Run(port=8893, wd="/tmp/wd_workcopy")
 tmp = Path(tempfile.mkdtemp(prefix="workcopy"))
 OPEN = """const open = (n, v, up) => new Promise((ok, no) => { const q = indexedDB.open(n, v); q.onupgradeneeded = () => up && up(q.result); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });

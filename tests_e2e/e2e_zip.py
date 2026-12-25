@@ -7,10 +7,7 @@ import os, shutil, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name lives
 from lib import *
 import agilent_sintetico
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 TEMPS = """async () => { try { const c = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("conv");
   const out = []; for await (const [n] of c.entries()) if (/^gz~.*\\.zip$/.test(n)) out.push(n); return out; } catch (_) { return []; } }"""
