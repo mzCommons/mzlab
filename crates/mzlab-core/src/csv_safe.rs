@@ -1,6 +1,8 @@
 //! Spreadsheet-formula guard for the text cells of CSV/TSV exports. A cell that starts with `= + - @`, a tab or a carriage return runs as a
 //! formula in Excel or LibreOffice (CSV injection), and names come from files and libraries a stranger can share. The writer puts one `'`
 //! before such a cell; the reader of mzLab's own CSV takes it off again, so a round trip keeps the name. Numbers never pass through here.
+mod sheet;
+pub use sheet::{decoded, sheet};
 use std::borrow::Cow;
 
 const TRIGGERS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
