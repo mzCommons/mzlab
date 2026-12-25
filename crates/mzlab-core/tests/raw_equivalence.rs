@@ -202,7 +202,14 @@ fn scan_data_and_transport_give_the_same_scan() {
         let step = (index.len() / 300).max(1);
         for k in (0..index.len()).step_by(step) {
             let a = l.scan(0, k).unwrap();
+            let after_scan = format!("{:?}", l.row_extra(0, k, &a));
             let b = l.scan_data(0, k).unwrap();
+            // the site asks for the text of a row after the points alone: a shorter way to the same answer
+            assert_eq!(
+                format!("{:?}", l.row_extra(0, k, &b)),
+                after_scan,
+                "{case}: row extra {k}"
+            );
             assert_eq!(
                 (
                     a.index,

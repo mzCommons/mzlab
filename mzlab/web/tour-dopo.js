@@ -113,17 +113,18 @@ const TOURINVITO = (() => {
 // The question at the end of a tour that loaded the example file itself: keep playing with it, or close it and start fresh.
 const TOURSCELTA = (() => {
   /** Opens the modal question. `keep` and `remove` run after the dialog is gone; Esc (or a click outside) is «Keep exploring», the choice that destroys nothing.
-   * @param {{ keep: () => void, remove: () => Promise<void> | void }} o @returns {() => void} closes it without choosing */
+   `many`: the example is a set of files.
+   * @param {{ many?: boolean, keep: () => void, remove: () => Promise<void> | void }} o @returns {() => void} closes it without choosing */
   function apri(o) {
     const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const wrap = document.createElement("div");
     wrap.id = "tour-scelta";
     wrap.style.cssText = "position:fixed;inset:0;z-index:7100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);padding:12px;box-sizing:border-box";
     const bs = "box-sizing:border-box;width:100%;max-width:260px;text-align:center;border-radius:5px;padding:6px 12px;cursor:pointer;font:inherit;border:1px solid var(--line,#e2e5ea);background:var(--panel,#fff);color:var(--ink,#25282c)";
-    const T = (/** @type {string} */ k) => I18N.t(k);
+    const T = (/** @type {string} */ k) => I18N.t(o.many ? k.replace("tour.choice.", "tour.choice.many.") : k);
     const esc = (/** @type {string} */ s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     wrap.innerHTML = `<div id="tour-scelta-dlg" role="dialog" aria-modal="true" aria-labelledby="tour-scelta-ttl" aria-describedby="tour-scelta-txt" style="width:340px;max-width:100%;background:var(--panel,#fff);color:var(--ink,#25282c);border:1px solid var(--line,#e2e5ea);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,0.3);padding:16px 18px;box-sizing:border-box;font:13px/1.45 system-ui,-apple-system,sans-serif">
-      <h3 id="tour-scelta-ttl" style="margin:0 0 6px;font-size:calc(15px*var(--tz,1))">${T("tour.choice.title")}</h3>
+      <h3 id="tour-scelta-ttl" style="margin:0 0 6px;font-size:calc(15px*var(--tz,1))">${I18N.t("tour.choice.title")}</h3>
       <p id="tour-scelta-txt" style="margin:0 0 14px">${T("tour.choice.text")}</p>
       <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
         <button type="button" id="tour-sc-via" style="${bs}" title="${esc(T("tour.choice.leave.tip"))}">${T("tour.choice.leave")}</button>

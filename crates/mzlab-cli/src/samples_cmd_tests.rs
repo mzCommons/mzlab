@@ -474,3 +474,17 @@ fn table_takes_the_folder_of_a_maker() {
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("\"kind\":\"std\""), "{out}");
 }
+
+/// Only the `.wiff` reader measures its own files: the listing of any other format must not say 0 bytes.
+#[test]
+fn list_gives_the_size_of_a_file_whose_reader_does_not_measure_it() {
+    let raw = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/data/thermo_uv/uv_field.raw"
+    );
+    let size = std::fs::metadata(raw).unwrap().len();
+    let (code, out, err) = run(&["sample", "list", raw, "--json"]);
+    assert_eq!(code, 0, "{err}");
+    let want = format!("\"format\":\"ThermoRaw\",\"bytes\":{size},\"samples\"");
+    assert!(out.contains(&want), "{out}");
+}

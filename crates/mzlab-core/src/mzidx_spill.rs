@@ -12,6 +12,10 @@ use crate::mzidx::{bucket, NB};
 pub trait Spill {
     fn put(&mut self, offset: u64, data: &[u8]) -> Result<()>;
     fn get(&mut self, offset: u64, buf: &mut [u8]) -> Result<()>;
+    /// Who orders the rounds read from here on other instances (`mzidx/rounds.rs`); `None`: the builder does.
+    fn rounds(&mut self) -> Option<&mut dyn crate::mzml::Corriere> {
+        None
+    }
 }
 
 fn io_error(e: std::io::Error) -> Error {
@@ -286,14 +290,45 @@ impl Run<'_> {
 }
 
 /// Calls `f` for every run of peaks of the partitions that may hold buckets `lo..hi`, partition by partition, each in the order it was
-/// written; `f` keeps the peaks whose bucket it wants. The 32-bit peaks are split by the bucket their section takes; a 64-bit peak of an MS1 scan
-/// rounded to 32 bits by its section can only go up one bucket (`f32` holds every integer m/z and rounding keeps the order), so bucket `lo - 1` is read too.
+/// written; `f` keeps the peaks whose bucket it wants.
 pub(crate) fn read_parts(
     parts: &Parts,
     sp: &mut dyn Spill,
     lo: usize,
     hi: usize,
     f: &mut dyn FnMut(&Run),
+) -> Result<()> {
+    each_slot(parts, sp, lo, hi, &mut |kind, bytes| {
+        runs_of(kind, bytes, f);
+        Ok(())
+    })
+}
+
+/// The runs of peaks of the records of a slot.
+pub(crate) fn runs_of(kind: usize, bytes: &[u8], f: &mut dyn FnMut(&Run)) {
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        let scan = |r: &[u8]| u32_at(r, REC[kind] - 4);
+        let pos = scan(rest);
+        let same = rest.chunks_exact(REC[kind]).take_while(|r| scan(r) == pos);
+        // a tail shorter than a record (never written) ends the slot
+        let n = same.count().max(1) * REC[kind];
+        let Some((records, after)) = rest.split_at_checked(n) else {
+            return;
+        };
+        f(&Run { kind, records, pos });
+        rest = after;
+    }
+}
+
+/// The records (kind, bytes) of every slot of the partitions that may hold buckets `lo..hi`. The 32-bit peaks are split by the bucket their section takes; a 64-bit peak of an MS1 scan
+/// rounded to 32 bits by its section can only go up one bucket (`f32` holds every integer m/z and rounding keeps the order), so bucket `lo - 1` is read too.
+pub(crate) fn each_slot(
+    parts: &Parts,
+    sp: &mut dyn Spill,
+    lo: usize,
+    hi: usize,
+    f: &mut dyn FnMut(usize, &[u8]) -> Result<()>,
 ) -> Result<()> {
     let lo0 = lo.saturating_sub(usize::from(parts.ms1_larghe));
     let mut buf = Vec::new();
@@ -314,15 +349,7 @@ pub(crate) fn read_parts(
                 let n = left.min(PER_CHUNK[kind] as u64) as usize;
                 let bytes = &mut buf[..n * REC[kind]];
                 sp.get(u64::from(slot) * CHUNK as u64, bytes)?;
-                let mut rest = &*bytes;
-                while !rest.is_empty() {
-                    let scan = |r: &[u8]| u32_at(r, REC[kind] - 4);
-                    let pos = scan(rest);
-                    let same = rest.chunks_exact(REC[kind]).take_while(|r| scan(r) == pos);
-                    let (records, after) = rest.split_at(same.count() * REC[kind]);
-                    f(&Run { kind, records, pos });
-                    rest = after;
-                }
+                f(kind, bytes)?;
                 left -= n as u64;
             }
         }
