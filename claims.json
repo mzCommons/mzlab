@@ -1,17 +1,4 @@
 {
-  "LIB-TAR-REPEAT": {
-    "branch": "claude/library-tar-repeat-1798223050",
-    "checkout": "a41acf59d0a041b6acac478b28deb963",
-    "created": 1798223143,
-    "expires": 1798237543,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_library.py",
-      "tools/library.py"
-    ],
-    "seen": 1798223143
-  },
   "OPEN-BY-CONTENT": {
     "branch": "claude/open-by-content-1798221959",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
