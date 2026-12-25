@@ -1,6 +1,7 @@
 {
   "READ-MSCONVERT-GAPS": {
     "branch": "claude/project-thread-o4ktfx",
+    "checkout": "6ddc5b838a384adca4a885c0b02bc911",
     "created": 1798158069,
     "expires": 1798172469,
     "lease": 14400,
