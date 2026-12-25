@@ -60,6 +60,17 @@
     ],
     "seen": 1798223722
   },
+  "SCAN-REFUSAL-TEST": {
+    "branch": "claude/scan-refusal-test",
+    "created": 1798224529,
+    "expires": 1798228129,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_scansione_fuori.py"
+    ],
+    "seen": 1798224529
+  },
   "SCIEX-WASM-ROOM": {
     "branch": "claude/sciex-module-weight-1798222256",
     "checkout": "463e02303f674bda97aca5823a6c220b",
