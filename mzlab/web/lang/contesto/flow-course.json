@@ -1,0 +1,5 @@
+{
+  "flow.course.cosine": "{v} = the modified cosine of the two MS2 spectra, from 0 to 1.",
+  "flow.course.not": "{name} = a piece of evidence (MS², RT, kinetics) that speaks against the link.",
+  "flow.course.shared": "{n} = peaks that the two MS2 spectra share."
+}

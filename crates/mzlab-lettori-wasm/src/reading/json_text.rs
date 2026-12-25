@@ -63,7 +63,7 @@ pub fn fields_json(fields: &[Field]) -> String {
     o.0
 }
 
-/// `[{id,kind,unit}]`.
+/// `[{id,kind,unit}]`, with `terms` (`ChromTerms::json`) where the file has some.
 pub fn chromatograms_json(v: &[ChromatogramEntry]) -> String {
     let mut o = Out::default();
     o.raw("[");
@@ -73,8 +73,11 @@ pub fn chromatograms_json(v: &[ChromatogramEntry]) -> String {
             .raw(",\"kind\":")
             .str(&format!("{:?}", x.tipo))
             .raw(",\"unit\":")
-            .str(&x.unita)
-            .raw("}");
+            .str(&x.unita);
+        if !x.terms.is_empty() {
+            x.terms.json(o.raw(",\"terms\":"));
+        }
+        o.raw("}");
     }
     o.raw("]");
     o.0

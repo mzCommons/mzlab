@@ -28,13 +28,13 @@ const HEAD: [&str; 18] = [
     "kinship with the parent",
     "explained by",
     "files with a peak",
-    "largest area",
-    "largest height",
+    "largest area (treated files)",
+    "largest height (treated files)",
     "time of the maximum (min)",
     "time of the maximum / parent half-life",
     "still rising at the last time",
     "in the t0",
-    "in the blank",
+    "in the blank or the dark control",
 ];
 
 fn number(v: &Value, key: &str) -> Option<f64> {
@@ -141,12 +141,17 @@ fn product_row(row: &Value) -> Vec<Cell> {
     ]
 }
 
-/// The title of each treated file: its time, its series when the run has two or more, and the number of the replicate when that is not enough.
-fn time_heads(doc: &Value) -> Vec<String> {
+/// The title of each file at time 0, then of each treated file: its time, its series when the run has two or more, and the number of the replicate
+/// when that is not enough.
+fn time_heads(doc: &Value, t0: usize) -> Vec<String> {
     let list = |key: &str| doc.get(key).map(|v| v.arr().to_vec()).unwrap_or_default();
-    let series = list("time_series");
+    let mut series = list("t0_series");
+    series.resize(t0, Value::Null);
+    series.extend(list("time_series"));
     let mut heads: Vec<String> = Vec::new();
-    for (i, t) in list("times").iter().filter_map(Value::f64).enumerate() {
+    let times = list("times");
+    let times = std::iter::repeat_n(0.0, t0).chain(times.iter().filter_map(Value::f64));
+    for (i, t) in times.enumerate() {
         let mut head = format!("t = {t} min");
         if let Some(s) = series.get(i).and_then(Value::str).filter(|s| !s.is_empty()) {
             head = format!("{head}, {s}");
@@ -162,15 +167,17 @@ fn time_heads(doc: &Value) -> Vec<String> {
         .collect()
 }
 
-/// The areas of every row in every treated file of the run: one column per file, in the order of the record.
+/// The areas of every row in the files at time 0 and in every treated file of the run: one column per file, in the order of the record.
 fn kinetic_rows(doc: &Value, rows: &[Value]) -> Vec<Vec<Cell>> {
     let mut head = vec![word("feature"), word("change")];
-    head.extend(time_heads(doc).iter().map(|h| text(h)));
+    let areas = |row: &Value, key: &str| row.get(key).map(|v| v.arr().to_vec()).unwrap_or_default();
+    let t0 = rows.first().map_or(0, |r| areas(r, "t0_areas").len());
+    head.extend(time_heads(doc, t0).iter().map(|h| text(h)));
     let mut out = vec![head];
     for row in rows {
         let mut line = vec![num(number(row, "id"), usize::MAX), changed(row, "delta")];
-        if let Some(v) = row.get("series") {
-            line.extend(v.arr().iter().map(|a| intensity(a.f64())));
+        for key in ["t0_areas", "series"] {
+            line.extend(areas(row, key).iter().map(|a| intensity(a.f64())));
         }
         out.push(line);
     }

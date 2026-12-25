@@ -394,6 +394,33 @@ fn a_window_the_run_did_not_reach_is_not_measured_and_never_absent() {
 }
 
 #[test]
+fn a_target_searched_in_the_whole_run_is_absent_when_no_file_has_it() {
+    // a suspect with no RT of its own is asked from 0 to 60 min: a short run read all of it
+    let t = "id,mz,rt_min,rt_max\nany_time,333,0,60\nlate,333,20,60\nion,200,0,60\n";
+    let o = run_table(&[("s1.mzML", mzml(&sample(), 7))], t, &[("da", "0.2")]);
+    let r = rows(&o.csv);
+    for (id, flag, state) in [
+        ("any_time", "no_peak", "absent"),
+        ("late", "no_scans", "na"),
+        ("ion", "ok", "detected"),
+    ] {
+        let c = get(&r, &format!("s1.mzML|{id}"));
+        assert_eq!((c[6].as_str(), c[7].as_str()), (flag, state), "{c:?}");
+    }
+    let t = "id,mz,rt_min,rt_max\nany_time,333,0,60\n";
+    let o = run_table(&[("s1.mzML", mzml(&sample(), 7))], t, &[("da", "0.2")]);
+    assert!(o.warnings.is_empty(), "{:?}", o.warnings);
+    // a run that stopped before half of the other one did not measure it
+    let cut = vec![(vec![200.0], vec![100.0]); SCANS / 3];
+    let files = [("cut.mzML", mzml_of(&cut)), ("s1.mzML", mzml(&sample(), 7))];
+    let o = run_table(&files, t, &[("da", "0.2")]);
+    let r = rows(&o.csv);
+    assert_eq!(get(&r, "cut.mzML|any_time")[7], "na", "{}", o.csv);
+    assert_eq!(get(&r, "s1.mzML|any_time")[7], "absent", "{}", o.csv);
+    assert_eq!(o.warnings, vec!["warn.quant.targets.noScans".to_string()]);
+}
+
+#[test]
 fn an_apex_on_either_window_edge_is_flagged_and_ids_are_quoted() {
     // the clean ion (apex 5.0 min) on rt_min, on rt_max, and inside; the two edge rows read the same trace and keep their own window
     let t = "id,mz,rt_min,rt_max\non_min,200,5,7\non_max,200,3,5\n\"a, \"\"b\"\"\",200,4,6\n";

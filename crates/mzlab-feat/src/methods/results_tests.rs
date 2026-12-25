@@ -136,3 +136,20 @@ fn two_series_and_replicates_have_a_title_each_and_small_areas_keep_their_figure
     assert_eq!(cell(&s[0], 1, 11), "0.0123456");
     assert_eq!(cell(&s[0], 1, 12), "0.004");
 }
+
+#[test]
+fn the_time_0_of_each_series_comes_before_the_treated_times() {
+    let doc = r#"{"schema":"tptab/1","parent":2,"times":[5,5],"time_series":["A","B"],"t0_series":["A","B"],"controls":{"t0":2,"blank":0},
+      "rows":[{"row":0,"id":2,"mz":275.0863,"rt":5.004,"status":4,"max_area":80000,"max_height":9000,"series":[80000,60000],"t0_areas":[90400,90100]}]}"#;
+    let s = result_sheets(Some(doc.as_bytes())).unwrap();
+    let line = |r: usize| -> Vec<String> { (2..6).map(|c| cell(&s[1], r, c)).collect() };
+    let heads = [
+        "t = 0 min, A",
+        "t = 0 min, B",
+        "t = 5 min, A",
+        "t = 5 min, B",
+    ];
+    assert_eq!(line(0), heads);
+    assert_eq!(line(1), ["90400", "90100", "80000", "60000"]);
+    assert_eq!(s[1].rows[0].len(), 6);
+}

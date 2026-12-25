@@ -22,4 +22,12 @@ The first byte is the length of the version, then the version as text. Heads and
 - A MassHunter GC writes the same trace in `AcqData/FID1.cg` too. The two are equal point by point: only that one is kept, with the unit of the `.ch`.
 - A cut or damaged file never stops the read. A `.uv` and a 179 keep what reads; a 130 or 181 cut short has no length to place its points on, so it is left out. The row says `warn.raw.detectorLost`, the method document says which file and how much.
 
-Tests: `detector_tests.rs`, `tests/agilent_datams.rs`, `external_parity_agilent.rs`, `e2e_agilent_gc_datams.py` (`write_lcmsd_uv` of `tools/agilent_sintetico.py`).
+## MassHunter: `AcqData/DAD1.sd` and `DAD1.sp` (`dad_spectra.rs`)
+Little-endian, 68 bytes of head each.
+- `.sd`: at 68 u32 1, a number of the module, 164 (where the records begin), the count; f64 first and last wavelength; 64 bytes that say how axis and values are stored (always the same, another layout is not decoded).
+- A record of the `.sd` is 80 bytes: u32 number, f64 minutes, f64 mean of the values, f64 step (nm), u32 1, u64 offset in the `.sp`, u32 bytes, u32 points, f64 first and last wavelength, f64 first and last value.
+- A spectrum of the `.sp`: f64 first wavelength, f64 step, then the values (f64, mAU).
+- The matrix and the trace `DAD TWC` are as for `dad1.uv`; the total is the mean by the points. The `.sp` is read when the matrix is asked for. A cut pair gives the spectra it holds, with `warn.raw.detectorLost`.
+- Checked on three public runs against the MSConvert mzML: times, wavelengths and values of every spectrum.
+
+Tests: `detector_tests.rs`, `tests/agilent_module_traces.rs`, `tests/agilent_datams.rs`, `external_parity_agilent.rs`, `e2e_agilent_gc_datams.py` (`write_lcmsd_uv` of `tools/agilent_sintetico.py`).

@@ -71,6 +71,15 @@ def test_the_site_and_the_app_write_the_same_files_and_document(pkg, tmp_path, m
     assert [f["name"] for f in d["files"]] == ["a.mzML", "S1.d/AcqData/MSScan.bin", "S1.d/sample.xml"] and d["ignored"] == 2
 
 
+def test_the_content_of_a_vendor_folder_gets_its_folder_back(pkg, tmp_path):
+    z = make(tmp_path / "S1.d.zip", [("AcqData/MSScan.bin", data(900, 1)), ("AcqData/m.m/a.xml", data(70, 3))])
+    app, site = tmp_path / "app", tmp_path / "site"
+    doc_app, _ = cli("file", "unzip", str(z), "--out", str(app), "--json")
+    assert wasm(pkg, tmp_path, zip=str(z), out=str(site))["doc"] == doc_app
+    assert tree(app) == tree(site)
+    assert set(tree(app)) == {"S1.d/AcqData/MSScan.bin", "S1.d/AcqData/m.m/a.xml"}
+
+
 def test_the_dry_run_lists_the_same_files_and_writes_nothing(pkg, tmp_path):
     z = make(tmp_path / "c.zip", CAMPAIGN)
     doc_app, _ = cli("file", "unzip", str(z), "--out", str(tmp_path / "none"), "--dry-run", "--json")

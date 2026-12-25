@@ -5,6 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::mzmlsrm::ChromTerms;
 use crate::spechead::Stage;
 
 pub mod chromid;
@@ -173,7 +174,8 @@ pub fn srm_id(id: &str) -> (Option<f64>, Option<f64>, Option<f64>, String) {
         .find("name=")
         .map(|p| id[p + 5..].lines().next().unwrap_or("").trim().to_string())
         .unwrap_or_default();
-    (after(id, "Q1="), after(id, "Q3="), after(id, "ce="), name)
+    let ce = after(id, "ce=").or_else(|| after(id, "ce=-").map(|v| -v));
+    (after(id, "Q1="), after(id, "Q3="), ce, name)
 }
 
 pub struct Mzml<R: ReadAt> {
@@ -250,10 +252,15 @@ impl<R: ReadAt> Mzml<R> {
 
     /// The unit of a chromatogram, or "": the terms of its own header and of the file's param groups, as the parse reads them (`mzml::unit_of`).
     pub fn chromatogram_unit(&mut self, c: &Chrom) -> Result<String> {
+        Ok(self.chromatogram_says(c)?.0)
+    }
+
+    /// The unit and the terms (`ChromTerms`) of a chromatogram, read from its header: a list that comes from the index has neither.
+    pub fn chromatogram_says(&mut self, c: &Chrom) -> Result<(String, ChromTerms)> {
         let chunk = self.read(c.start, c.end)?;
         let groups = self.groups_of(&chunk)?;
         let head = crate::spechead::parse(&text(&chunk), &groups).unwrap_or_default();
-        Ok(crate::mzml::unit_of(&head))
+        Ok((crate::mzml::unit_of(&head), ChromTerms::of(&head)))
     }
 
     /// The start of the file, read in blocks until `<run ` and `extra` more bytes are in (the whole file when there is no `<run `).
@@ -357,7 +364,8 @@ impl<R: ReadAt> Mzml<R> {
             }
             rest = t;
         }
-        pool.retain(|n| n != "instrument serial number");
+        // the bare term says only that the file names no instrument
+        pool.retain(|n| n != "instrument serial number" && n != "instrument model");
         let mut src = vec![];
         let mut rest = head.as_str();
         while let Some(p) = rest.find("<sourceFile id=\"") {

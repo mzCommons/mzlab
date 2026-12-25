@@ -231,7 +231,7 @@ impl ScanEventPreamble {
             .and_then(|&b| crate::ScanType::from_byte(b))
     }
 
-    /// The segment and the number of the event, bytes 28 to 31, when the event carries them (an ISQ does): Xcalibur opens the filter with them.
+    /// The segment and the number of the event, bytes 28 to 31, when the event carries them (an ISQ and the first Exactive do, the others write -1): Xcalibur writes them after the analyzer.
     pub fn method_place(&self) -> Option<(i16, i16)> {
         let at = |k: usize| {
             Some(i16::from_le_bytes([
@@ -240,7 +240,8 @@ impl ScanEventPreamble {
             ]))
         };
         let place = (at(28)?, at(30)?);
-        (place.0 >= 0 && place.1 >= 0).then_some(place)
+        // the short preamble of the first LCQ files has something else there
+        (self.bytes.len() >= 80 && place.0 >= 0 && place.1 >= 0).then_some(place)
     }
 
     /// Dependent scan flag: byte 10.

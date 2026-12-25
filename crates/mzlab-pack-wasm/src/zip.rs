@@ -67,11 +67,12 @@ impl FileSink for JsFiles {
     }
 }
 
-/// `unzip-run/1` (`file unzip`): the mass-spectrometry files of a `.zip` of `len` bytes are written through `files` (`{exists, begin, write, end}`);
+/// `unzip-run/1` (`file unzip`): the mass-spectrometry files of a `.zip` of `len` bytes named `archive` are written through `files` (`{exists, begin, write, end}`);
 /// `max_bytes` caps what they inflate to; without `force` an existing file is `err.pack.exists`; `dry_run` writes nothing.
 #[wasm_bindgen]
 pub fn unzip(
     len: f64,
+    archive: &str,
     read: Function,
     files: JsValue,
     max_bytes: f64,
@@ -81,6 +82,7 @@ pub fn unzip(
     let (e, p) = zipread::unzip(
         &mut JsZip(read),
         len as u64,
+        archive,
         &mut JsFiles(files),
         zipread::Limit::Usual(max_bytes as u64),
         force,

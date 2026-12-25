@@ -6,7 +6,7 @@ use mzlab_core::elements;
 use mzlab_core::error::Result;
 use mzlab_core::json::{Out, Value};
 
-use crate::aligned::{no_peak, Aligned, CELL_DETECTED};
+use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_NA};
 use crate::recipe::is_unit_text;
 use crate::store::read_table;
 
@@ -147,6 +147,9 @@ fn checks(t: &Aligned, unit: bool, l: &Limits) -> Vec<Check> {
         let mut finite = !bad_value(mz) && !bad_value(rt);
         let (mut neg, mut shape, mut seen) = (false, false, false);
         for c in cells {
+            if t.state[c] == CELL_NA {
+                continue; // not measured: the area is NaN by definition
+            }
             let (a, h) = (t.area[c], f64::from(t.height[c]));
             if bad_value(a) || bad_value(h) {
                 finite = false;
