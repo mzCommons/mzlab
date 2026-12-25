@@ -82,6 +82,17 @@ try:
             lines = [l for l in text.splitlines() if l and not l.startswith("#")]
             assert len(lines) == 1 + 4, lines
         step("the export keeps one row per peak while the view shows one per formula", export)
+        def series():
+            # two series at the same times: each line names its own, the time 0 comes first, a small area is not 0
+            got = pg.evaluate("""async () => {
+              await window.TPLAZY.load("flow-groups.js");
+              const F = window.FLOW, g = F.formulaGroups({ times: [5, 5], time_series: ["A", "B"], t0_series: ["A", "B"], formula_groups: [{ id: 1, formula: "C7H8N4O2", rows: [1, 2], rt: [5, 6] }],
+                rows: [{ id: 1, series: [1000, 0.2], t0_areas: [10, 0] }, { id: 2, series: [500, 0.05], t0_areas: [0, 0] }] })[0];
+              const box = document.createElement("div"); F.formulaHooks().extraTabs[0].fill(box, { fdoc: g, fmembers: [] });
+              return [...[...box.querySelectorAll("table")].pop().rows].map(r => [...r.cells].map(c => c.textContent).join("|"));
+            }""")
+            assert got == ["Time (min)|Series|Area", "0|A|10", "0|B|0", "5|A|1500", "5|B|0.25"], got
+        step("with two series each summed area names its series", series)
         step("no page error", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         b.close()
 finally:
