@@ -140,20 +140,6 @@
     ],
     "seen": 1798207651
   },
-  "LIB-SHELVES": {
-    "branch": "claude/project-thread-bud4yb",
-    "checkout": "906db0df7c41484c8682b88b7bbab937",
-    "created": 1798206730,
-    "expires": 1798221130,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reference-library.md",
-      "tests/test_library.py",
-      "tools/library.py"
-    ],
-    "seen": 1798206730
-  },
   "QUANT-WHOLE-RUN-ABSENT": {
     "branch": "claude/exports-third-round",
     "checkout": "b294cd2fa03a4bd394a388f6cdb1658d",
