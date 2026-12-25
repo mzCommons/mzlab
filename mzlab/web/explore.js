@@ -307,7 +307,7 @@ const batchTarget = (/** @type {Bag} */ it) => it && Object.prototype.hasOwnProp
 function panelRec(p, notebook = false) {
   const ints = window.INTCMP?.committed(p) ?? p.ints;
   return {
-    type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
+    type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.type === "map" ? Math.max(200, p.h - MAPPA.extra(p)) : p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
     traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
     k: E.files[p.k]?.file ?? null, names: notebook ? undefined : E.files.map((/** @type {FileAperto} */ f) => f.file), away: p.away?.length ? p.away : undefined, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
