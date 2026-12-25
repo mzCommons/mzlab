@@ -1,4 +1,4 @@
-//! `mzlab-cli flow why-missing RUNDIR`: why an ion the user expects is not in the results of a run (`why-missing/1`, `mzlab_feat::why`). It reads the
+//! `mzlab-cli flow missing RUNDIR`: why an ion the user expects is not in the results of a run (`why-missing/1`, `mzlab_feat::why`). It reads the
 //! table, the index and the detection of each file, the estimates, `flt.json` and `tpg.json` the run kept, and runs nothing again. The bytes are those of the
 //! browser (`table_why` of `table`) and of the app (`feat/table` `why`): one engine, `mzlab_ops::run::table::core::why_json`.
 
@@ -14,9 +14,9 @@ use crate::cmd::features::samples_of;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli flow why-missing: why an ion is not in the results of a run (why-missing/1).
+pub const HELP: &str = "mzlab-cli flow missing: why an ion is not in the results of a run (why-missing/1).
 
-usage: mzlab-cli flow why-missing RUNDIR (--mz M | --formula F [--adduct A]) [--ppm P] [--rt MIN] [--table NAME] [--samples FILE.json] [--parent FILE] [--json] [--out PATH]
+usage: mzlab-cli flow missing RUNDIR (--mz M | --formula F [--adduct A]) [--ppm P] [--rt MIN] [--table NAME] [--samples FILE.json] [--parent FILE] [--json] [--out PATH]
 
 It reads what the run kept (the table, the index and detection of each file, est-*.json, flt.json, tpg.json) and runs nothing again. The answer names the first step where the signal stops, with the number that decided it and its limit: no signal, under the noise floor or the minimum height, not taken for a peak, a peak the table has no row for, an ion of another group, a row a filter hides, a row that is not a candidate product. A file the run did not keep is said (`missing`), never guessed.
 
@@ -83,7 +83,7 @@ fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<Stri
     match (p.num("--mz")?, p.get("--formula")) {
         (Some(mz), _) => o.raw("\"mz\":").num(mz),
         (None, Some(f)) => o.raw("\"formula\":").str(f).raw(",\"adduct\":").str(p.get("--adduct").unwrap_or("[M+H]+")),
-        _ => return Err("flow why-missing needs --mz, or --formula".into()),
+        _ => return Err("flow missing needs --mz, or --formula".into()),
     };
     o.raw(",\"ppm\":").opt(p.num("--ppm")?).raw(",\"rt\":").opt(p.num("--rt")?);
     o.raw(",\"estimates\":[");
@@ -105,7 +105,7 @@ fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<Stri
 
 fn answer(p: &Parsed) -> Result<String> {
     let [dir] = p.pos.as_slice() else {
-        return Err(Error::new("err.cli.usage").with("detail", "flow why-missing takes one run folder"));
+        return Err(Error::new("err.cli.usage").with("detail", "flow missing takes one run folder"));
     };
     let dir = Path::new(dir);
     let table = read(&table_of(dir, p.get("--table"))?)?;
@@ -144,7 +144,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(&e),
     };
     match answer(&p) {
-        Err(e) if e.key == "err.cli.usage" => Outcome::fail(&format!("flow why-missing: {}", e.params.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>().join(" "))),
+        Err(e) if e.key == "err.cli.usage" => Outcome::fail(&format!("flow missing: {}", e.params.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>().join(" "))),
         Err(e) => Outcome::fail_error(&e),
         Ok(text) if json => crate::emit(text + "\n", &p.out()),
         Ok(text) => {

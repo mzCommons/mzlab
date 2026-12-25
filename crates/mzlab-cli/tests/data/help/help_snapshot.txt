@@ -43,6 +43,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
@@ -51,7 +52,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
-       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table
+       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -248,6 +249,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
@@ -256,7 +258,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
-       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table
+       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -453,6 +455,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
@@ -461,7 +464,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
-       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table
+       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -649,6 +652,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
@@ -657,7 +661,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
-       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table
+       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -674,6 +678,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
+       mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   signals of a file
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
@@ -682,7 +687,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
-       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL table
+       mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
        mzlab-cli flow verify RECORD [OTHER]   check hashes
        mzlab-cli flow recipe [FILE] [--json]   worked plans
        mzlab-cli flow command PLAN.json [--json]   rerun script
@@ -695,7 +700,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
-hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow signals, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
+hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow missing, flow signals, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help

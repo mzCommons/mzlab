@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "why-missing/1",
+  "title": "why-missing/1: why an expected ion is not in the results of a run",
+  "description": "The answer of `mzlab-cli flow missing RUNDIR --mz M --json`, of the search box of the Flow results and of the app: the FIRST step where the signal of an ion stops, read only from the files the run kept (index, detections, aligned table, `flt.json`, `tpg.json`). Nothing runs again and no row changes. `message` is the one sentence the page shows. A case that the kept files cannot decide is `undecided`, with the kept files it lacked under `missing`. Code: crates/mzlab-feat/src/why/.",
+  "type": "object",
+  "required": ["schema", "query", "files", "case", "message", "row", "group_row", "file", "value", "limit", "setting", "planned", "missing"],
+  "properties": {
+    "schema": {"const": "why-missing/1"},
+    "query": {
+      "type": "object",
+      "required": ["mz", "ppm", "rt"],
+      "properties": {
+        "mz": {"type": "number"},
+        "ppm": {"type": "number", "description": "tolerance of the search"},
+        "rt": {"type": ["number", "null"], "description": "minutes, when the search was narrowed in time"}
+      }
+    },
+    "files": {"type": "integer", "description": "files of the table"},
+    "case": {
+      "enum": ["no_signal", "below_floor", "not_a_peak", "not_aligned", "other_group", "filtered", "not_candidate", "present", "undecided"],
+      "description": "no_signal: nothing at this m/z; below_floor: a signal under the noise floor or the minimum height; not_a_peak: a trace that is not a peak; not_aligned: a peak that alignment did not keep; other_group: an ion of another row (adduct, isotope or fragment); filtered: a row a filter took out; not_candidate: a row of All that is not a candidate product; present: a row nothing hides; undecided: the kept files do not tell"
+    },
+    "message": {"type": "string", "description": "one sentence, in English, with the deciding number and its limit"},
+    "row": {"type": ["integer", "null"], "description": "the row the sentence is about (Row ID, from 1)"},
+    "group_row": {"type": ["integer", "null"], "description": "the row of the group the ion belongs to"},
+    "file": {"type": ["string", "null"], "description": "the file where the signal was seen"},
+    "value": {"type": ["number", "null"], "description": "the deciding number"},
+    "limit": {"type": ["number", "null"], "description": "its limit"},
+    "setting": {
+      "type": ["object", "null"],
+      "description": "the setting that decided, when there is one",
+      "required": ["step", "param"],
+      "properties": {"step": {"type": "string"}, "param": {"type": "string"}}
+    },
+    "planned": {"type": ["boolean", "null"], "description": "whether the plan looked for this mass; null when the run kept no list of hypotheses"},
+    "missing": {"type": "array", "items": {"enum": ["index", "detections"]}}
+  }
+}

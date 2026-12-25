@@ -78,7 +78,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow check", "mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity", crate::flow_json::check).schema("flowcheck/1"),
     Entry::new("flow steps", "mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps", crate::steps_cmd::run),
     Entry::new("flow tables", "mzlab-cli flow tables RUNDIR [--json]   feature tables of a run", crate::flow_report::tables::run).schema("tables/1").exits(&[0, 1, 2, 4]),
-    Entry::new("flow why-missing", "mzlab-cli flow why-missing RUNDIR --mz M|--formula F [--adduct A] [--ppm P] [--rt MIN] [--json]   why an ion is not in the results", flow_why::run).schema("why-missing/1").exits(&[0, 2, 4, 6]),
+    Entry::new("flow missing", "mzlab-cli flow missing RUNDIR (--mz M | --formula F) [--adduct A] [--ppm P] [--rt MIN]   why ion is missing", flow_why::run).schema("why-missing/1").exits(&[0, 2, 4, 6]),
     Entry::new("flow signals", flow_signals_cmd::USAGE, flow_signals_cmd::run).schema("signals/1").exits(&[0, 2, 4, 6]),
     Entry::new("flow defaults", "mzlab-cli flow defaults STEP[@V] [--json]   parameters", crate::flow_defaults::run).schema("step-params/1").exits(&[0, 2, 5]),
     Entry::new("flow report", "mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report", report).exits(&[0, 2, 3, 4, 6]).schema("run-report/2"),

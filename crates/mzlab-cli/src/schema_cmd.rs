@@ -228,6 +228,7 @@ embed!(
     "tools-compact-1.json",
     "tools-schema-1.json",
     "tp-2.json",
+    "why-missing-1.json",
     "tp-pairing-1.json",
     "trace-1.json",
     "trace-set-1.json",
