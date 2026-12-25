@@ -18,11 +18,11 @@ values in `intensity`, in `unit`. The bytes the site and the app give for the \"
 
 usage: mzlab-cli raw log FILE --series ID [--out PATH]
 
-  FILE         a .raw (any file the app reads answers TIC and its analog channels the same way)
+  FILE         a .raw (another vendor file answers TIC and its analog channels the same way; an mzML and the other open formats: `trace chrom FILE --id ID`)
   --series ID  status:<section>/<label>, device:<controller>/<label> or trailer:<label>, as in method/1 `log_series`; TIC is always there
   --out PATH   write there instead of the standard output
 a series the file does not have: the error names the series it has (hint, stderr and error/1);
-exit 0 answered, 1 the reader failed on the series (a damaged stream), 2 usage, 4 the file is missing or not a file the app reads, 5 unknown series,
+exit 0 answered, 1 the reader failed on the series (a damaged stream), 2 usage (also an open format), 4 the file is missing or not a file the app reads, 5 unknown series,
 6 --out not writable";
 
 /// The reader of the file, as the app opens it for each request (`natives::open_one`): the first sample, as the site asks (`chromatogram(0, id)`).
@@ -59,6 +59,17 @@ fn listed(f: &Path) -> String {
     }
 }
 
+/// Whether the name is of an open format, whose chromatograms `trace chrom` reads.
+fn open_format(f: &Path) -> bool {
+    let name = f.to_string_lossy().to_lowercase();
+    let name = name.strip_suffix(".gz").unwrap_or(&name);
+    [
+        ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".xml", ".cdf",
+    ]
+    .iter()
+    .any(|x| name.ends_with(x))
+}
+
 /// The failure of a series the reader does not find: a selector (exit 5) with the file's list.
 fn unknown(e: &Error, f: &Path) -> Outcome {
     let mut o = Outcome::fail_error(e);
@@ -87,6 +98,10 @@ pub fn run(args: Vec<String>) -> Outcome {
     match series(&f, id) {
         Ok(json) => crate::emit(json, &p.out()),
         Err(e) if e.key == "err.channel.unknown" => unknown(&e, &f),
+        Err(e) if e.key == "err.file.notAccepted" && open_format(&f) => Outcome::fail(&format!(
+            "raw log reads vendor files; {file} is an open format: mzlab-cli trace chrom {} --id tic",
+            crate::cmd::mcp::quote(file)
+        )),
         Err(e) => crate::sample_select::fail(&e),
     }
 }
