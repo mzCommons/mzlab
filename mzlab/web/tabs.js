@@ -191,13 +191,12 @@ function defaultLayoutTab(/** @type {string} */ t) {
   } else if (t === "mrm") {
     if (E._mrmLoading) return; E._mrmLoading = true;
     calLoad().catch(() => {}).then(async () => {
-      if (tabPanels("mrm").length) { E._mrmLoading = false; return; }
-      const mfs = tabFiles("mrm");
-      // the whole series is shown (up to MRM_SHOW_MAX files, so the chart stays readable): "integrate all" covers every visible file
-      if (!mfs.some((/** @type {MzFile} */ f) => f.vis)) mfs.forEach((/** @type {MzFile} */ f, /** @type {number} */ i) => { f.vis = i < MRM_SHOW_MAX; });
-      if (typeof renderFileList === "function") renderFileList();
-      const shown = await mrmShownKeys(mfs.filter((/** @type {MzFile} */ f) => f.vis)).catch(() => /** @type {string[]} */ ([]));
+      const ticked = () => tabFiles("mrm").filter((/** @type {MzFile} */ f) => f.vis), files = ticked();
+      const shown = tabPanels("mrm").length || !files.length ? [] : await mrmShownKeys(files).catch(() => /** @type {string[]} */ ([]));
       E._mrmLoading = false; if (tabPanels("mrm").length) return;
+      // the ticks changed while the channels were read: nothing for files no longer shown, the layout again for the ones shown now
+      const now = ticked(); if (!now.length) return;
+      if (now.length !== files.length || now.some((/** @type {MzFile} */ f, /** @type {number} */ i) => f !== files[i])) { ensureLayout(); return; }
       // the student's last choice of channels when the samples shown have some of them, otherwise the quantifier / qualifier
       const w2 = hostWidth(), keys = [CAL.quant, CAL.qual].filter(Boolean), mem = mrmRecall(shown);
       const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: 0, w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });
@@ -227,8 +226,6 @@ function mrmRecall(/** @type {string[]} */ keys) {
 async function mrmShownKeys(/** @type {MzFile[]} */ fs) {
   return [...new Set((await Promise.all(fs.map(f => getMrm(f.k)))).flat().map((/** @type {Bag} */ t) => trKey(t)))];
 }
-// The cap only picks which files are drawn at the first opening (readable chart); it never hides a file the user ticked, so it has no notice.
-const MRM_SHOW_MAX = 12;
 
 // one MS2 experiment = precursor chromatogram (above) + product-ion spectrum (below, linked); the sidebar opens the chromatogram alone (addMs2Chrom), the spectrum comes on a double click
 function addMs2Chrom(/** @type {Bag} */ e, /** @type {number} */ y) {
