@@ -242,6 +242,7 @@
   },
   "QUANT-SHEET-FORMS": {
     "branch": "claude/quant-sheet-forms",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798200370,
     "expires": 1798207570,
     "lease": 7200,
