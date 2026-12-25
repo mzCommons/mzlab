@@ -92,6 +92,7 @@
   },
   "SMALL-LATE-FIXES": {
     "branch": "claude/small-late-fixes",
+    "checkout": "0f570821096f4dc89d0b39faee49f9b3",
     "created": 1798208543,
     "expires": 1798215743,
     "lease": 7200,
