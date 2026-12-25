@@ -263,3 +263,27 @@ fn a_file_cut_short_does_not_say_absent_for_what_was_lost() {
     );
     assert!(t.area[3].is_nan());
 }
+
+#[test]
+fn a_file_in_fractions_of_a_count_has_the_peaks_of_the_same_file_in_counts() {
+    // a peak of 5000 counts and one of 40 on a ripple of 0, 1 and 2 counts
+    let of = |k: f64| {
+        let t: Vec<f64> = (0..1000).map(|i| f64::from(i) * 0.01).collect();
+        let bell = |t: f64, c: f64, h: f64| h * (-((t - c) / 0.05).powi(2) / 2.0).exp();
+        let y = t
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| (bell(t, 3.0, 5e3) + bell(t, 7.0, 40.0)).round() + (i % 3) as f64);
+        let y = y.map(|v| v * k).collect();
+        let (q1, q3, name) = (300.1, 100.1, String::new());
+        [Srm { q1, q3, name, t, y }]
+    };
+    let p = MrmParams::default();
+    let (counts, small) = (detect(&of(1.0), &p), detect(&of(1e-6), &p));
+    assert_eq!((counts.len(), &counts.rt), (2, &small.rt));
+    for (a, b) in counts.area.iter().zip(&small.area) {
+        assert!((b * 1e6 / a - 1.0).abs() < 1e-6, "{a} {b}");
+    }
+    let min_height = 1.0;
+    assert_eq!(detect(&of(1e-6), &MrmParams { min_height, ..p }).len(), 0);
+}

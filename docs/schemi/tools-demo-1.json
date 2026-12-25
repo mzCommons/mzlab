@@ -1405,7 +1405,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":10,
-                    "description":"A peak lower than this on the averaged chromatogram is not kept"
+                    "description":"A peak lower than this on the averaged chromatogram is not kept. In a file with values under one count the default is ten times its smallest value"
                   },
                   {
                     "type":"number",

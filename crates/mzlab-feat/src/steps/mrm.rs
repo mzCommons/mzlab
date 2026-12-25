@@ -16,7 +16,7 @@ fn params(d: &MrmParams) -> Vec<Param> {
             .min(0.0)
             .default_num(d.min_height)
             .unit("counts")
-            .doc("A peak lower than this on the averaged chromatogram is not kept"),
+            .doc("A peak lower than this on the averaged chromatogram is not kept. In a file with values under one count the default is ten times its smallest value"),
         Param::number("min_width", "Min. peak width")
             .min(0.0)
             .default_num(d.min_width_s)
