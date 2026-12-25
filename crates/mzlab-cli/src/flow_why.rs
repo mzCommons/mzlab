@@ -137,14 +137,17 @@ fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<Stri
 
 fn answer(p: &Parsed) -> Result<String> {
     let [dir] = p.pos.as_slice() else {
-        return Err(Error::new("err.cli.usage").with("message", "flow missing takes one run folder"));
+        return Err(
+            Error::new("err.cli.usage").with("message", "flow missing takes one run folder")
+        );
     };
     let dir = Path::new(dir);
     let table = read(&table_of(dir, p.get("--table"))?)?;
     let given = p.get("--samples").map(PathBuf::from);
     let (samples, _) = samples_of(given.as_deref(), &table)?;
     let names = series_names(&table, &samples)?;
-    let req = request(p, dir, &names).map_err(|d| Error::new("err.cli.usage").with("message", d))?;
+    let req =
+        request(p, dir, &names).map_err(|d| Error::new("err.cli.usage").with("message", d))?;
     let index = |k: usize| -> Result<Option<Index<std::fs::File>>> {
         let s = stem(names.get(k).map_or("", String::as_str));
         let Some(path) = first(dir, &[format!("idx-{s}.mzidx"), format!("{s}.mzidx")]) else {
