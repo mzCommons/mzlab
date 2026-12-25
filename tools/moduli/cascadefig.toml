@@ -1,8 +1,0 @@
-uscita = "wasm-feat/cascadefig"
-pacchetto = "mzlab-cascadefig-wasm"
-chiavi = { cascadefig = 9 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 69632
-misura = 65071
-nota = "the SVG figure of the RT x m/z cascade (MAP-CASCADE-FIGURE-SITE): `mapcascade::figure_json::from_answer` on the answer the page already holds; lazy, loaded by rust-worker.js when the figure is saved; a module of its own because linked into the engine the figure code grew it past its cap"

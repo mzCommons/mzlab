@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-feat-table-wasm"
-description = "wasm-bindgen bridge of the views, report and exports of the feature table of mzlab-feat; a .wasm of its own, loaded by mzFinder only when a table is shown or exported"
+description = "wasm-bindgen bridge of the feature table of mzlab-feat: views, report, exports, the slots of a row and the readers of the tables of other programs; a .wasm of its own, loaded by mzFinder only when a table is shown, exported or imported"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "precursori", "statcmp"] }
 # `interp`: only to read the rows of the block `interp/1` for the network of the products (`rete`); no default features, so not `legacy`
 mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["interp"] }

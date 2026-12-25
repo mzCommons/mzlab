@@ -186,6 +186,43 @@ fn both_analog_inputs_of_the_mass_spectrometer_are_traces_in_volts() {
     }
 }
 
+/// A pump writes the same two values per sample and titles its axis: a pressure in that unit, not volts; the channel it never wrote is not a trace.
+#[test]
+fn a_pump_with_the_layout_of_the_inputs_is_a_pressure() {
+    let ids = |second: f64, axis: &'static str| {
+        let points: Vec<(f64, Vec<f64>)> = (0..4)
+            .map(f64::from)
+            .map(|k| (0.1 * k, vec![150.0 + k, second * k]))
+            .collect();
+        let mut f = RawWriter::memory(66, "synthetic");
+        ms_run(&mut f, 3);
+        f.pump_inputs(&points, axis).unwrap();
+        let raw = f.bytes_with(None, Checksum::Right);
+        let mut r = reader(&raw).unwrap();
+        r.chromatograms(0)
+            .unwrap()
+            .iter()
+            .filter(|c| {
+                c.id.contains("Pressure") || c.id.contains("Input") || c.id.contains("Flow")
+            })
+            .map(|c| c.id.clone())
+            .map(|id| {
+                let c = r.chromatogram(0, &id).unwrap();
+                (id, c.unit, c.intensity[3])
+            })
+            .collect::<Vec<_>>()
+    };
+    let row = |id: &str, unit: &str, y: f64| (id.to_string(), unit.to_string(), y);
+    assert_eq!(
+        ids(0.0, "Pressure (bar)"),
+        [row("Pump Pressure 1", "pascal", 153.0 * 1e5)]
+    );
+    assert_eq!(ids(1.0, "Pressure (bar)").len(), 2);
+    assert_eq!(ids(0.0, "Flow (mL/min)"), [row("Flow 1", "mL/min", 153.0)]);
+    // no unit in brackets: the volts of the converter, both inputs
+    assert_eq!(ids(0.0, "volts").len(), 2);
+}
+
 #[test]
 fn a_file_whose_ms_run_has_no_scan_opens_with_its_traces() {
     let specs = [spec("Sampler_Pressure", "bar"), spec("Pump_A", "bar")];

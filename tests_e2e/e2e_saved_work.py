@@ -1,4 +1,4 @@
-"""A work saved by a published version opens again: every tests/data/saved_work/VERSION.zip is the copy that version wrote with one file of each maker open (tools/saved_work.py), with types,
+"""A work saved by a published version opens again: every tests/data/saved_work/VERSION.zip is the copy that version wrote with one file of each maker open, VERSION-hr.zip the same with a timsTOF run (tools/saved_work.py), with types,
 times, concentrations, a label, the peaks of the program and windows drawn by hand. A new browser restores the copy, the files are opened again from the disk, and every value is back on its
 file; saved again, the work names the files as this version does. A file with the same name and other content still takes nothing from a work of now. Add the work of each release, never change one."""
 # covers: mzlab/web/file-index.js, mzlab/web/samples.js, mzlab/web/samples-doc.js, mzlab/web/session-away.js, mzlab/web/lr-sessione.js, mzlab/web/importa-dati.js, tools/saved_work.py
@@ -21,14 +21,15 @@ def saved(z):
     return ({e["file"]: [e["kind"], e["time_min"], e["concentration"], e["concentration_unit"]] for e in nb["session"]},
             [[p["type"], i["file"], i["ion"], i["a"], i["b"], i["area"]] for p in nb["ui"]["panels"] for i in p.get("ints") or []], nb["ui"]["files"][0]["label"], nb["memo"])
 def reopened(b, base, copy, tmp):
+    hr = "-hr" if copy.stem.endswith("-hr") else ""      # the runs of high resolution are a work of their own
     files, ints, label, memo = saved(zipfile.ZipFile(copy))
-    assert len(files) >= 7 and len(ints) >= 9, "the copy holds too little to prove anything"
+    assert len(files) >= (2 if hr else 7) and len(ints) >= (2 if hr else 9), "the copy holds too little to prove anything"
     pg = b.new_context(locale="en-US", viewport={"width": 1280, "height": 900}, service_workers="block").new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(base); wait_for_js(pg, "window.qqReady && window.MZLAB_RUST", 60000)
     pg.set_input_files("#pick", str(copy)); pg.wait_for_selector("#impdlg[open]"); pg.wait_for_selector("#uip-import-go", state="visible")
     with pg.expect_navigation(timeout=60000): pg.click("#uip-import-go")
     wait_for_js(pg, "window.qqReady && window.MZLAB_RUST", 60000)
-    sw.give(pg, sw.unpack(tmp))
+    sw.give(pg, sw.unpack(tmp, hr))
     try: wait_for_js(pg, f"E.panels.flatMap(p => p.ints || []).filter(i => Number.isFinite(i.area)).length === {len(ints)}", 30000)
     except TimeoutError: raise AssertionError(f"integrations back: {pg.evaluate('E.panels.map(p => [p.type, (p.ints || []).length])')} of {len(ints)}; files {pg.evaluate('E.files.map(f => [f.file, f.time, f.conc])')}")
     pg.evaluate("async () => { uiSave(true); await nbSave(true); }")
@@ -40,7 +41,7 @@ def reopened(b, base, copy, tmp):
     assert pg.evaluate("[E.files.some(f => f.label === %s), NB.memo]" % json.dumps(label)) == [True, memo]
     old = pg.evaluate("[NB.session.filter(e => e.sha256 !== E.files.find(f => f.file === e.file).sha256).map(e => e.file), E.panels.flatMap(p => p.ints || []).filter(i => i.peakHistory && i.peakHistory.source !== E.files[i.k].sha256).map(i => i.file)]")
     assert old == [[], []], f"still under the identity of the old version: {old}"
-    replaced = "() => { const f = E.files.find(x => x.file === 'liquid.mzML'), e = { ...SAMPLES_DOC.session([f])[0], sha256: 'f'.repeat(64) }; return [e, { ...e, oldId: 1 }].map(s => matchSavedSamples([f], [s]).pairs.size); }"
+    replaced = "() => { const f = E.files.find(x => x.file === %s), e = { ...SAMPLES_DOC.session([f])[0], sha256: 'f'.repeat(64) }; return [e, { ...e, oldId: 1 }].map(s => matchSavedSamples([f], [s]).pairs.size); }" % json.dumps("bruker.mzML#MS1" if hr else "liquid.mzML")
     assert pg.evaluate(replaced) == [0, 1], "a replaced file is refused, one of an old work goes by its name"
     assert not errs, errs; pg.context.close()
 r = Run(port=free_port(), wd="/tmp/wd_saved_work")

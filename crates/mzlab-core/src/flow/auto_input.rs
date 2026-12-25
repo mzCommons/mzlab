@@ -74,7 +74,6 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
 }
 
 /// The TP option of the dialog (`flow_auto_tp`).
-#[cfg(feature = "flow-tp")]
 pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
     use super::auto_tp::{Candidate, TpRequest};
     let doc = json::parse(tp_json.as_bytes())?;
@@ -120,7 +119,6 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
 
 /// The `profile` of the TP option: the name of a set of reactions, or nothing. Only the shape is checked here: the rule file says which names it has, and
 /// `tp.generate` refuses the others (`error.hypo.profile`).
-#[cfg(feature = "flow-tp")]
 fn profile_of(doc: &Value) -> Result<String> {
     let name = doc.get("profile").and_then(Value::str).unwrap_or("");
     if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && name.len() <= 64 {

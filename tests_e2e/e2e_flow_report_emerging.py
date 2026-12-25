@@ -20,6 +20,7 @@ def mount(page, files):
     page.goto("https://example.test/?flow=1")
     page.add_script_tag(content=WORKER)
     page.evaluate("""([answer, proposal, doc, files]) => { window.answer = answer; window.proposal = proposal; window.calls = []; QTOOLS.ctx ??= {base: location.href};
+      (window.FLOW ??= {}).inData ??= name => name;      // flow-fix.js, loaded before any result is drawn
       E.files = files.map((file, i) => ({file, k: i + 1, vis: true})); E.panels = [];
       window.setView = () => {}; window.soloFile = f => calls.push(["qc", f.file]);
       window.openXic = async (_, o) => { calls.push(["xic", o.mz, o.diretto, o.file]); E.panels.push({_a: true}); };

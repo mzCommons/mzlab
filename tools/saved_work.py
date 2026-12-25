@@ -1,9 +1,9 @@
 """Saves a work with the site of a published version, for tests_e2e/e2e_saved_work.py: every later version must open it again.
 
-    python3 tools/saved_work.py SITE VERSION      (SITE: the unpacked site of the release; writes tests/data/saved_work/VERSION.zip)
+    python3 tools/saved_work.py SITE VERSION      (SITE: the unpacked site of the release; writes VERSION.zip and VERSION-hr.zip in tests/data/saved_work)
 
 The work holds one file of each maker of tests/data/saved_work/files.zip (invented numbers: the generators tools/*_sintetico.py, tools/wiff_grande.py, crates/mzlab-rawsynth), with types, times,
-concentrations, a label, the peaks the program integrates and one window drawn by hand on every trace. The archive is the copy the page itself writes («Save a copy»). Run it once for each
+concentrations, a label, the peaks the program integrates and one window drawn by hand on every trace. `-hr` is the same with the runs of high resolution (files-hr.zip: a Bruker timsTOF folder with its HyStar method): the page keeps them apart from the others. The archive is the copy the page itself writes («Save a copy»). Run it once for each
 release, never again for an old one: what counts is what that version wrote."""
 import subprocess
 import sys
@@ -34,9 +34,9 @@ FILL = """async () => {
 }"""
 
 
-def unpack(folder: Path) -> list[Path]:
-    """The files of the makers, unpacked in `folder`: what a person drops, a folder as one."""
-    with zipfile.ZipFile(DATA / "files.zip") as z:
+def unpack(folder: Path, group: str = "") -> list[Path]:
+    """The files of the makers, unpacked in `folder`: what a person drops, a folder as one. `group`: "" or "-hr"."""
+    with zipfile.ZipFile(DATA / f"files{group}.zip") as z:
         z.extractall(folder)
     return sorted(folder.iterdir())
 
@@ -60,16 +60,19 @@ def main() -> None:
     site, version, port = Path(sys.argv[1]), sys.argv[2], free_port()
     srv = subprocess.Popen([sys.executable, str(ROOT / "tests_e2e" / "servi.py"), str(port), str(site)], stderr=subprocess.DEVNULL)
     try:
-        with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
-            pg = p.chromium.launch().new_context(accept_downloads=True, service_workers="block").new_page()
-            pg.goto(f"http://127.0.0.1:{port}/index.html")
-            pg.wait_for_function("window.MZLAB_RUST && window.qqReady", timeout=60000)
-            give(pg, unpack(Path(tmp)))
-            pg.evaluate(FILL)
-            with pg.expect_download() as d:
-                pg.evaluate("async () => (await import(new URL('static/esporta-dati.js', document.baseURI).href)).run()")
-            d.value.save_as(DATA / f"{version}.zip")
-            print(version, pg.evaluate("[MZLAB_VERSION, E.files.map(f => f.file), E.panels.map(p => [p.type, (p.ints || []).length])]"))
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            for group in ("", "-hr"):
+                with tempfile.TemporaryDirectory() as tmp:
+                    pg = b.new_context(accept_downloads=True, service_workers="block").new_page()
+                    pg.goto(f"http://127.0.0.1:{port}/index.html")
+                    pg.wait_for_function("window.MZLAB_RUST && window.qqReady", timeout=60000)
+                    give(pg, unpack(Path(tmp), group))
+                    pg.evaluate(FILL)
+                    with pg.expect_download() as d:
+                        pg.evaluate("async () => (await import(new URL('static/esporta-dati.js', document.baseURI).href)).run()")
+                    d.value.save_as(DATA / f"{version}{group}.zip")
+                    print(version + group, pg.evaluate("[MZLAB_VERSION, E.files.map(f => f.file), E.panels.map(p => [p.type, (p.ints || []).length])]"))
     finally:
         srv.terminate()
 
