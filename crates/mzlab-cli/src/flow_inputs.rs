@@ -98,10 +98,8 @@ pub fn fill_inputs(plan: &mut Plan, locate: impl Fn(&str) -> PathBuf + Sync) -> 
     let mut facts = Vec::with_capacity(read.len());
     for ((f, (dig, fa)), path) in plan.inputs.iter_mut().zip(read).zip(&paths) {
         let (bytes, sha) = dig.map_err(|e| e.with("input", &f.name))?;
-        if !crate::flow_set::is_named(path, &f.sha256, &sha) {
-            return Err(mzlab_core::Error::new("err.flow.input.sha").with("input", &f.name));
-        }
-        f.sha256 = sha;
+        f.sha256 = crate::flow_set::kept_sha(path, &f.name, &f.sha256, &sha)
+            .ok_or_else(|| mzlab_core::Error::new("err.flow.input.sha").with("input", &f.name))?;
         f.bytes = Some(bytes);
         facts.push((f.name.clone(), fa));
     }

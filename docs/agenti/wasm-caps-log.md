@@ -53,6 +53,10 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
   at every call: `#[inline(never)]` keeps one copy of each.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
+- Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
+  - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,114,112. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,073,152.
+  - `isofit`, `specdeconv`, `ms2annot` and `querychk` into the new `spectrum`: 290,816. `normative` into `attributio-all`: 1,536,000 -> 1,622,016. `flowtp` into `flowplan`: 339,968 -> 380,928.
+  - `lettori-wiffwrite` into `lettori-sciex`: 647,168 -> 737,280. `zip` into `pack`: 147,456 -> 167,936. `cascadefig` into `figure`: 114,688 -> 131,072.
 - `lettori-shimadzu` (TEXT-MODE-COPY = #8238, 25 Dec 2026): a new function, the view over a binary file copied in text mode, 399,540 -> 403,604 B (+4,064, +1.0 %, local builds of one main). It is in every module of the
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.

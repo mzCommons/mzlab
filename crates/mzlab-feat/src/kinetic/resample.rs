@@ -1,6 +1,7 @@
 //! Stability of the chosen shape under resampling: leave one point out (no replicates) or bootstrap (replicates). The proof counts only if the
 //! same shape wins in at least 80 % of the fits. The random generator is `SplitMix64`: the same seed gives the same bytes everywhere.
 
+use super::bank::known;
 use super::forms::{Form, FormBank};
 pub use mzlab_core::rng::SplitMix64;
 
@@ -36,11 +37,11 @@ impl Stability {
 impl FormBank {
     /// Shape of the full fit and of the resampled ones. `None` under 4 points (a point left out would leave fewer than 3).
     pub fn stability(&self, y: &[f64], mode: Resample) -> Option<Stability> {
-        let m = y.len();
-        if m < 4 || m != self.n_times() {
+        let all = known(y);
+        let m = all.len();
+        if m < 4 || y.len() != self.n_times() {
             return None;
         }
-        let all: Vec<usize> = (0..m).collect();
         let best = self.fit_cols(y, &all).first()?.form;
         let mut st = Stability {
             best,
@@ -58,10 +59,10 @@ impl FormBank {
         };
         for r in 0..runs as usize {
             let cols: Vec<usize> = match mode {
-                Resample::LeaveOneOut => all.iter().copied().filter(|&j| j != r).collect(),
-                Resample::Bootstrap { .. } => {
-                    (0..m).map(|_| (rng.next() % m as u64) as usize).collect()
-                }
+                Resample::LeaveOneOut => all.iter().copied().filter(|&j| j != all[r]).collect(),
+                Resample::Bootstrap { .. } => (0..m)
+                    .map(|_| all[(rng.next() % m as u64) as usize])
+                    .collect(),
             };
             if let Some(f) = self.fit_cols(y, &cols).first() {
                 st.n += 1;

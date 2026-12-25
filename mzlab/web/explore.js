@@ -411,7 +411,8 @@ const earlyTicFor = (/** @type {string | null} */ name, /** @type {number} */ lv
   const url = `api/chrom?k=${k}&kind=${kind}&level=${lv}` + (mz0 != null ? `&mz0=${mz0}` : "") + (mz1 != null ? `&mz1=${mz1}` : "") + (prec ? `&prec=${prec}` + (ptol ? `&ptol=${ptol}` : "") : "") + FT(filt);
   if (early && !CACHE.has(key)) {
     CHROM1.once(key, () => J(url).then(res => {
-      if (f) delete f._provisional; if (E.files[k] !== f) return;      // moved meanwhile: this place is another file's
+      if (f) delete f._provisional; E.earlyTic?.delete(fileBase(name));      // the real one is here: when the places change and CACHE is empty, it is asked again
+      if (E.files[k] !== f) return;      // moved meanwhile: this place is another file's
       CACHE.set(key, Promise.resolve(res));
       redrawAll();
     }).catch(() => {}));
@@ -496,6 +497,7 @@ async function bootSession0() {
     return; }
   const key = JSON.stringify(j.session.map((/** @type {Bag} */ s) => s.file));
   if (key === E.key) return; if (E.files[0]?._pre) E.files = [];      // the entries of the file being indexed (tic-provvisorio.js) give way to the session's
+  if (nbEverLoaded && E.files.length && !E.panels.length) { uiSave(true); await nbFlight; }      // with no panel the page is built again from the stored notebook (nbLoad below): the last changes go there first
   const oldNames = E.files.map((/** @type {FileAperto} */ f) => f.file), mem = E._mem || {};
   // a list reopened file by file: the files not back yet keep their state (visibility, label, role) until they return
   E.files.forEach((/** @type {FileAperto} */ f) => { mem[f.file] = f; });

@@ -3,7 +3,7 @@
 
 use super::{Ctx, GroupOpts, GroupTable, ParentOut};
 use crate::kin_decay::{decay, Point};
-use crate::table::{CELL_DETECTED, CELL_TARGETED};
+use crate::table::{CELL_DETECTED, CELL_NA, CELL_TARGETED};
 use mzlab_core::json::round;
 use mzlab_core::samples::Sample;
 
@@ -42,6 +42,7 @@ impl CondModel {
 #[derive(Debug, Clone)]
 pub(crate) struct GStat {
     pub t: Option<f64>,
+    /// Replicates that measured the row (a file that ends before it did not).
     pub n: usize,
     pub n_det: usize,
     /// Replicates averaged: the detected ones, else the filled ones.
@@ -151,6 +152,11 @@ fn mean_sd(v: &[f64]) -> (f64, Option<f64>) {
     (m, sd)
 }
 
+/// Whether a file of `files` measured the row: a time where none did is no point of its course, and never an area of 0.
+pub(crate) fn any_measured(state: &[u8], files: &[usize]) -> bool {
+    files.iter().any(|&f| state[f] != CELL_NA)
+}
+
 /// The areas of one row that stand for the replicates `files`: the detected ones (and how many they are), else the filled ones (to show how absent "absent" is).
 pub(crate) fn areas(area: &[f64], state: &[u8], files: &[usize]) -> (usize, Vec<f64>) {
     let pick = |keep: &dyn Fn(u8) -> bool| -> Vec<f64> {
@@ -168,7 +174,8 @@ pub(crate) fn areas(area: &[f64], state: &[u8], files: &[usize]) -> (usize, Vec<
 /// Mean area of the replicates as `areas` picks them; 0 without any.
 pub(crate) fn group_stat(tb: &GroupTable, r: usize, g: &Group) -> GStat {
     let row = r * tb.n_files..(r + 1) * tb.n_files;
-    let (n_det, used) = areas(&tb.area[row.clone()], &tb.state[row], &g.files);
+    let state = &tb.state[row.clone()];
+    let (n_det, used) = areas(&tb.area[row], state, &g.files);
     let (mean, sd) = if used.is_empty() {
         (0.0, None)
     } else {
@@ -176,7 +183,7 @@ pub(crate) fn group_stat(tb: &GroupTable, r: usize, g: &Group) -> GStat {
     };
     GStat {
         t: g.t,
-        n: g.files.len(),
+        n: g.files.iter().filter(|&&f| state[f] != CELL_NA).count(),
         n_det,
         n_used: used.len(),
         mean,
@@ -184,12 +191,17 @@ pub(crate) fn group_stat(tb: &GroupTable, r: usize, g: &Group) -> GStat {
     }
 }
 
+/// `group_stat` of the groups where a file measured the row, in the order of the times.
+pub(crate) fn course(cx: &Ctx, r: usize, groups: &[Group]) -> Vec<GStat> {
+    let stats = groups.iter().map(|g| group_stat(cx.tb, r, g));
+    stats.filter(|s| s.n > 0).collect()
+}
+
 /// The mean area of the dark controls at each of their known times.
 pub(crate) fn dark_course(cx: &Ctx, r: usize, c: &CondModel) -> Vec<super::KinPt> {
-    c.dark
+    course(cx, r, &c.dark)
         .iter()
-        .filter_map(|g| {
-            let s = group_stat(cx.tb, r, g);
+        .filter_map(|s| {
             s.t.map(|t| super::KinPt {
                 t,
                 area: s.mean,
@@ -212,9 +224,9 @@ pub(crate) fn is_present(stats: &[GStat], o: &GroupOpts) -> bool {
         .any(|s| s.n_det > 0 && s.n_det >= need(s.n, o.min_rep_frac) && s.mean >= o.min_area)
 }
 
-/// Decay of the parent in a condition and the fraction left at its last time compared with the time zero of the condition.
+/// Decay of the parent in a condition and the fraction left at its last measured time compared with the time zero of the condition.
 pub(crate) fn parent(cx: &Ctx, p: usize, c: &CondModel) -> ParentOut {
-    let stats: Vec<GStat> = c.groups.iter().map(|g| group_stat(cx.tb, p, g)).collect();
+    let stats = course(cx, p, &c.groups);
     let pts: Vec<Point> = stats
         .iter()
         .filter_map(|s| {

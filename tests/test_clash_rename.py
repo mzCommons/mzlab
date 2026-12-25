@@ -102,3 +102,14 @@ def test_an_open_format_under_the_name_of_a_vendor_takes_the_name_of_what_it_hol
         console.log(JSON.stringify(out.map(x => [x.name, x.mzlabFrom || '']))));""")
     assert got == [["a.mzXML", "a.raw"], ["b.mzML", "b.lcd"], ["c.CDF", "c.raw"], ["d.mzML", "d"], ["e.nc", ""],
                    ["f.mzXML", ""], ["g.raw", ""], ["h.mzXML", "h.cdf"], ["i.mzML", ""], ["j.k.CDF", "j.k.d"]]
+
+
+def test_the_data_file_of_a_bruker_run_alone_is_the_run_with_its_name():
+    """Its first bytes decide, as in `renamed.rs`; a file of the disk in the app has none here, so there the extension does and the native side checks."""
+    got = run_node("""
+      const g = (n, b, o) => new File([new Uint8Array(b)], n, o), yep = [89, 101, 108, 108, 111, 112, 49], baf = [0, 0, 0, 0, 9, 0, 160, 191, 1];
+      global.AgilentD = { toMzml: async runs => runs.map(r => ({ name: r.name, root: r.root, of: Object.keys(r.files) + ":" + Object.values(r.files)[0].name })) };
+      const c = CartCarica.setDir(g('S.3.baf', baf), 'lab/');
+      openFormats([g('S1.yep', yep), g('S2.BAF', baf), c, g('no.yep', baf), g('app.yep', [], { type: 'application/x-mzlab-file;id=4' })]).then(out =>
+        console.log(JSON.stringify(out.map(x => [x.name, x.root || '', x.of || '']))));""")
+    assert got == [["S1.d", "S1.d/", "yep:S1.yep"], ["S2.d", "S2.d/", "baf:S2.BAF"], ["S.3.d", "lab/S.3.d/", "baf:S.3.baf"], ["no.yep", "", ""], ["app.d", "app.d/", "yep:app.yep"]]

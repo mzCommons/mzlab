@@ -16,10 +16,11 @@ from pathlib import Path
 
 import build_site
 import ci_toolchain
+import moduli
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "ticfondo", "mobility", "dad", "isofit", "pack", "raw", "filemethod", "figure", "zip", "search", "cascadefig", "specdeconv")
+ROUTES = ("rotte", "flowcal", "spectrum", "pack", "raw", "filemethod", "figure", "search")     # names of tools/moduli
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -64,14 +65,16 @@ def up_to_date() -> bool:
 
 
 def add_routes() -> None:
-    """The lazy modules `rotte` (statistics, molecules, Data and Flow routes, crates/mzlab-rotte-wasm), `flowcal` (api/curve) and `ticfondo` (api/tic_background) and `mobility` (api/mobility) and `isofit` (the isotope comparison, iso-fit/1) and `pack` (file pack/unpack/verify-pack) and `zip` (file unzip) and `raw` (api/rawinfo, api/rawxic and the other reads of a raw file) and `filemethod` (the method of a file, its ion-scale values, Agilent `.m` folders, Waters functions, estimate/1) and `specdeconv` (spec-deconv/1) and `search` (the search box, typed text, reference ions, sample names and sequences) into
-    site/static/wasm-feat with their manifest entries; the rest of the manifest is the CI's."""
+    """The lazy modules of ROUTES (the routes of the page the engine does not carry) into site/static/wasm-feat, with a manifest entry for each key of
+    their tools/moduli file; the rest of the manifest is the CI's."""
     mp = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     m = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
-    for key in ROUTES:
-        mod = mp.parent / key
-        run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(mod), str(WASM.with_name(f"mzlab_{key}_wasm.wasm"))])
-        m[key] = {"js": f"{key}/mzlab_{key}_wasm.js", "wasm": f"{key}/mzlab_{key}_wasm_bg.wasm", "sha256": hashlib.sha256((mod / f"mzlab_{key}_wasm_bg.wasm").read_bytes()).hexdigest()}
+    data = moduli.load_manifests()
+    for name in ROUTES:
+        mod = mp.parent / name
+        run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(mod), str(WASM.with_name(f"mzlab_{name}_wasm.wasm"))])
+        entry = {"js": f"{name}/mzlab_{name}_wasm.js", "wasm": f"{name}/mzlab_{name}_wasm_bg.wasm", "sha256": hashlib.sha256((mod / f"mzlab_{name}_wasm_bg.wasm").read_bytes()).hexdigest()}
+        m |= dict.fromkeys(data[name]["chiavi"], entry)
     mp.write_text(json.dumps(m, indent=1), encoding="utf-8")
 
 
@@ -88,9 +91,9 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-ticfondo-wasm", "-p", "mzlab-mobility-wasm", "-p", "mzlab-dad-wasm", "-p", "mzlab-isofit-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-figure-wasm", "-p", "mzlab-zip-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-specdeconv-wasm"], build_env("wasm32-unknown-unknown", commit=False))
-    # cascadefig enables mzlab-core/cascade-figure, which the engine leaves off for size: a build of its own, like flowcal.
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-cascadefig-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-search-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    # figure and spectrum enable features of mzlab-core the engine leaves off for size (cascade-figure, ms2annot): a build of their own, like flowcal.
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm", "-p", "mzlab-spectrum-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed

@@ -19,7 +19,7 @@ def names() -> list[str]:
              "10mgL", "5_ug-L", "2 mg/L", "3p5ppb", "1ng/mL", "1,5 ppt", "5 g/l", "2mg/l-1", "4 mgml", "9µg/L", "8μg/l", "1d2", "t5m", "5ms", "20 xyz", "", "12", "3.", "3,",
              "01_30h", "2_65h", "01_7h (2)", "5pg_mL", "10ug mL-1", "5ngL-1", "2_5ng/uL", "10nM", "5 mg_kg", "1_10nmol", "5_ppq", "3 mm_x", "2%"]
     tails = ["", "_1", "-2", " rep", "_t3", "ppm", "_A", "5", "mgL", "_24h"]
-    exts = ["", ".mzML", ".MZML", ".raw", ".d", ".wiff"]
+    exts = ["", ".mzML", ".MZML", ".raw", ".d", ".wiff", ".lcd", ".mzML.gz"]
     out = []
     for h, c, t, e in itertools.product(heads, cores, tails, exts):
         out.append(h + c + t + e)

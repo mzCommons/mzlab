@@ -373,12 +373,39 @@ fn complete_library(path: &Path) -> Option<(u64, String)> {
     Some((full.len() as u64, sha256_hex(&full)))
 }
 
-/// Is `named`, the SHA-256 a plan gives, the one of `path`? `sha` is what `digest_for` answered; a plan made before 1.3 names a slim library by its own bytes.
-pub(crate) fn is_named(path: &Path, named: &str, sha: &str) -> bool {
-    named.is_empty()
-        || named == sha
-        || (complete_library(path).is_some()
-            && hash_file(path, false).is_ok_and(|(_, own)| own == named))
+/// The SHA-256 the run keeps for the input `label` of a plan, that is `path` and that the plan names by `named`; `None` when it is another file. `sha` is
+/// what `digest_for` answered. A plan made before 1.3 names a slim library by its own bytes. The site names a dataset of several files by its identity
+/// (`file info`): that name stays, as the samples and the annotations saved with the plan lean on it.
+pub(crate) fn kept_sha(path: &Path, label: &str, named: &str, sha: &str) -> Option<String> {
+    let slim = || {
+        complete_library(path).is_some()
+            && hash_file(path, false).is_ok_and(|(_, own)| own == named)
+    };
+    if named.is_empty() || named == sha || slim() {
+        return Some(sha.to_string());
+    }
+    is_identity(path, label, named).then(|| named.to_string())
+}
+
+/// Is `named` the identity of the sample `label` names in the dataset of several files at `path`? The members are not read again when `hash_file` has
+/// just read them.
+fn is_identity(path: &Path, label: &str, named: &str) -> bool {
+    let several = path.is_dir() || members(path).is_ok_and(|m| m.len() > 1);
+    let sample = || match split_sample(label).1 {
+        Some(id) => Some(id),
+        None => crate::sample_select::named(path).ok()?.first().map(|s| s.0),
+    };
+    several && sample().is_some_and(|id| identity(path, id).is_ok_and(|own| own == named))
+}
+
+/// The SHA-256 that names sample `sample` of the dataset at `path` in its index, in `file info` and in the site, from the fingerprints already taken or
+/// else one read of every member.
+pub(crate) fn identity(path: &Path, sample: u32) -> Result<String> {
+    let prints = match known_prints(path)? {
+        Some(p) => p,
+        None => mzlab_core::upload::impronte(&mut file_set(path)?)?,
+    };
+    Ok(mzlab_core::upload::set_sha256(&prints, sample))
 }
 
 /// The sample a plan input names: `NAME@ID` is the sample `ID` of the dataset `NAME`, a name without that ending is the first sample.

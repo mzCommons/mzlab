@@ -1,17 +1,17 @@
-//! Peaks of one UV/PDA trace: the narrow peaks of `peaks::detect_peaks` (unchanged) plus, when asked, the broad bands (FWHM up to ~240 s) that its
+//! Peaks of one UV/PDA trace: the narrow peaks of `peaks::detect_beside_bands` plus, when asked, the broad bands (FWHM up to ~240 s) that its
 //! CWT scales and its AsLS baseline lose. The bands come from `broad::detect_broad` run on the single trace. Used by the step `chrom.uv_peaks`.
 //! Pure functions, fixed order of sums.
 
 use crate::sortc::SortC;
 use mzlab_core::error::Result;
-use mzlab_core::peaks::{detect_peaks, Params, Peak};
+use mzlab_core::peaks::{detect_beside_bands, Peak};
 
 use crate::broad::{detect_broad, inpaint_linear, is_broad_ridge, BroadParams, BroadPeak};
 
 /// Seconds per block of the decimated residue that `detect_broad` searches.
 const BLOCK_S: f64 = 3.0;
 
-/// What to look for. `broad` off = exactly the narrow peaks of `detect_peaks`.
+/// What to look for. `broad` off = exactly the narrow peaks of `detect_beside_bands`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UvParams {
     pub broad: bool,
@@ -57,13 +57,7 @@ pub fn uv_peaks(rt_min: &[f64], y: &[f64], p: &UvParams) -> Result<Vec<UvPeak>> 
     if rt_min.len() != y.len() || y.len() < 2 {
         return Ok(Vec::new());
     }
-    // the narrow finder looks for sharp peaks beside broad bands (`detect_broad` takes the bands): the width of the tallest peak, which is a
-    // band here, must not rescale it, so the fixed widths stay
-    let fixed = Params {
-        scale_to_width: false,
-        ..Params::default()
-    };
-    let narrow = detect_peaks(rt_min, y, fixed);
+    let narrow = detect_beside_bands(rt_min, y);
     let rt_s: Vec<f64> = rt_min.iter().map(|t| t * 60.0).collect();
     let mut out: Vec<UvPeak> = one_per_apex(&narrow)
         .into_iter()
@@ -97,7 +91,7 @@ pub fn uv_peaks(rt_min: &[f64], y: &[f64], p: &UvParams) -> Result<Vec<UvPeak>> 
     Ok(out)
 }
 
-/// The narrow peaks without the pieces of a taller one: `detect_peaks` returns nested ranges for one peak on a fast run. The tallest come first
+/// The narrow peaks without the pieces of a taller one: `detect_beside_bands` returns nested ranges for one peak on a fast run. The tallest come first
 /// (the widest of equal ones); a lower peak that overlaps a kept one goes when its apex is on its own edge, or when its range holds the kept apex.
 /// Two peaks with a valley between them each keep their row.
 fn one_per_apex(narrow: &[Peak]) -> Vec<&Peak> {
@@ -121,7 +115,7 @@ fn one_per_apex(narrow: &[Peak]) -> Vec<&Peak> {
     kept
 }
 
-/// The scan ranges with those that overlap or touch joined: `detect_peaks` splits one peak into several nested ranges on a fast run, and a part of a
+/// The scan ranges with those that overlap or touch joined: `detect_beside_bands` splits one peak into several nested ranges on a fast run, and a part of a
 /// peak left in the trace would pass for a band.
 fn merged(r: Vec<(usize, usize)>, len: usize) -> Vec<(usize, usize)> {
     let mut r: Vec<(usize, usize)> = r
@@ -286,12 +280,12 @@ fn fwhm(rt_s: &[f64], y: &[f64], apex: usize, lo: usize, hi: usize) -> f64 {
     let t_l = if net(l) > half {
         rt_s[l]
     } else {
-        cross(l, l + 1)
+        cross(l, (l + 1).min(rt_s.len() - 1))
     };
     let t_r = if net(r) > half {
         rt_s[r]
     } else {
-        cross(r, r - 1)
+        cross(r, r.saturating_sub(1))
     };
     (t_r - t_l).max(0.0)
 }

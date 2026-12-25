@@ -15,7 +15,7 @@ os.environ.setdefault("MZLAB_CACHE", tempfile.mkdtemp(prefix="mzlab-cache-"))
 os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f" --require={Path(__file__).with_name('node_i18n.js')}").strip()
 
 
-# ------------------------------------------------------------ the readers of the untargeted tables are Rust (crates/mzlab-feat-import-wasm): the node tests that read a table load them
+# ------------------------------------------------------------ the readers of the untargeted tables are Rust (crates/mzlab-feat-table-wasm): the node tests that read a table load them
 import pytest  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -31,8 +31,8 @@ def _import_pkg(tmp_path_factory):
     if tools_missing() and not CI:
         return None
     out = tmp_path_factory.mktemp("import-wasm")
-    for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-import-wasm"],
-                ["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_feat_import_wasm.wasm"]):
+    for cmd in (None if installed("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm") else ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-table-wasm"],
+                ["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), "target/wasm32-unknown-unknown/release/mzlab_feat_table_wasm.wasm"]):
         if cmd:
             run(*cmd)
     return out

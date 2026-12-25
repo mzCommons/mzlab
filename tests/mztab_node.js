@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const [pkg, out, table, samples, kind, ...idx] = process.argv.slice(2);
-const w = require(path.join(pkg, "mzlab_feat_import_wasm.js"));
+const w = require(path.join(pkg, "mzlab_feat_table_wasm.js"));
 const bytes = fs.readFileSync(table), sha = crypto.createHash("sha256").update(bytes).digest("hex");
 const fds = idx.map(f => fs.openSync(f, "r"));
 const read = (k, off, len) => { const b = new Uint8Array(len); fs.readSync(fds[k], b, 0, len, off); return b; };

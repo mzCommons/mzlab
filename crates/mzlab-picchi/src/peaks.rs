@@ -446,6 +446,7 @@ fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
 /// The averaging of a dense trace before the search.
 #[path = "peaks_group.rs"]
 mod group;
+pub use group::detect_beside_bands;
 use group::{detect_grouped, group_of};
 
 #[cfg(test)]

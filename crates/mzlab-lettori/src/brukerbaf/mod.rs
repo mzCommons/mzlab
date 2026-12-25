@@ -13,6 +13,9 @@ pub mod reader;
 mod records;
 mod row;
 
+#[cfg(feature = "tutte")]
+pub(crate) use records::POINTERS;
+
 use mzlab_core::error::Error;
 
 /// A part of `analysis.baf` that is damaged or in a layout this program does not know; `detail` is for the CLI.

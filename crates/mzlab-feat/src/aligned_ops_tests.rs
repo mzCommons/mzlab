@@ -358,6 +358,8 @@ fn a_cell_says_what_its_number_stands_for() {
     for (k, s) in states.iter().enumerate() {
         assert_eq!(t.look(0, k), s.2);
         assert_eq!(t.measured(0, k), (k < 3).then_some(7.0));
+        let point = [7.0, 7.0, 7.0, f64::NAN, f64::NAN, 0.0, f64::NAN][k];
+        assert_eq!(t.point(0, k).to_bits(), point.to_bits());
     }
     assert_eq!((t.largest(0, 0..7), t.largest(0, 3..7)), (7.0, 0.0));
 }

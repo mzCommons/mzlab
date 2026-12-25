@@ -2,7 +2,7 @@
 
 One function, `mzlab_core::specdeconv::deconvolve_text(request)`, answers the same bytes in the three places (as `ion fit`, `isotope-fit.md`):
 - CLI: `spectrum get FILE (--rt A[,B] | --scan N) --deconvolve [--set max_charge=6,tol_ppm=5,min_rel=0.5,min_peaks=2,polarity=pos|neg] [--format csv]` (`spectrum_deconv.rs`). The lines are the ones `spectrum get` reads (`mzml_route` first, then the index), `mode` is the file's (`iteminfo::hr_profile`), `polarity` the level's scans unless `--set`. A flag of `spectrum get`, not a command of its own: the compact `commands --json` is at its byte guard. Not with `--minus`, `--bin`, `--peak`, `--sum`, `--id`.
-- app: rpc op `specdeconv` (`request`). Site: `spec_deconv` of its lazy `.wasm` (module `specdeconv`, `crates/mzlab-specdeconv-wasm`, loaded at the first use), op `specdeconv` of `libreria-worker.js`.
+- app: rpc op `specdeconv` (`request`). Site: `spec_deconv` of the lazy `.wasm` `spectrum` (`crates/mzlab-spectrum-wasm`, manifest key `specdeconv`, loaded at the first use), op `specdeconv` of `libreria-worker.js`.
 - Interface: spectrum right click «Deconvolve charges» (`spec.deconv`, only on a high-resolution spectrum), `spec-deconv.js` (`SPECDC`): the table under the header (click a row: zoom on the cluster), «Labels» writes `z=2 · M …` notes on the monoisotopic peaks (ordinary notes, `dc: true`, one undo step), «Download CSV» is the engine's `"format":"csv"`.
 - Parity: `crates/mzlab-desktop/tests/parity_spec_deconv.rs` (app = function = CLI on a synthetic FTMS mzML, the `.wasm` through `tests/test_spec_deconv_wasm.py` and `tests/specdeconv_wasm_node.js`); engine tests `crates/mzlab-core/tests/specdeconv.rs` (z = 1, 2, 3 within 2 ppm, both polarities). Schema `docs/schemi/spec-deconv-1.json`.
 

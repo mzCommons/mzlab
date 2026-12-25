@@ -232,8 +232,17 @@ impl Batch {
 
     fn preflight_json(&self, o: &mut Out, k: usize, room: Room) {
         let g = &self.auto.groups[k];
-        let mine = self.facts.iter().filter(|f| g.files.contains(&f.name));
-        let bytes: u64 = mine.map(|f| f.bytes.unwrap_or(0)).sum();
+        let mut files: Vec<(&str, u64)> = Vec::new();
+        for f in self.facts.iter().filter(|f| g.files.contains(&f.name)) {
+            let known = [&f.container, &f.sha256, &f.name];
+            let of = known.into_iter().find(|k| !k.is_empty());
+            let file = (of.map_or("", |k| k), f.bytes.unwrap_or(0));
+            // the samples of one file each have its size: it counts once
+            if !files.contains(&file) {
+                files.push(file);
+            }
+        }
+        let bytes: u64 = files.iter().map(|f| f.1).sum();
         let tenth = |mb: f64| (mb * 10.0).round() / 10.0;
         o.raw(",\"preflight\":{\"files\":")
             .int(g.files.len() as i64);
