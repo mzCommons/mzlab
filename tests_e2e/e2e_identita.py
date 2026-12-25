@@ -5,7 +5,7 @@ Needs the built site (python3 tools/build_site.py). Run from the repo root: pyth
 import os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import open_mzfinder, ROOT, wait_for_js
+from lib import open_mzfinder, one_load, ROOT, wait_for_js
 from lib_copie import copy_site_file, list_scripts
 
 from lib import free_port; PORT = free_port()
@@ -38,7 +38,7 @@ try:
         pg.on("response", lambda r: errs.append(("http%d" % r.status, r.url)) if r.status >= 400 and "logo.svg" not in r.url and "/contaminanti/chiavi.json" not in r.url and "/vendor/" not in r.url else None)
         def boot():
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")      # Tabui exists only in the administrator mode
-            pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
+            one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
             open_mzfinder(pg)
             wait_for_js(pg, "!!window.UNTUI", 120000); pg.evaluate("() => window.UNTUI.open()"); pg.wait_for_selector("#unt[open]", timeout=10000)      # the button does nothing until the table module is registered
             pg.set_input_files("#unt-in", [str(tmp / "tabella_pos.csv")]); pg.wait_for_function("document.querySelector('#unt-sum').textContent.includes('7 features')", timeout=20000)

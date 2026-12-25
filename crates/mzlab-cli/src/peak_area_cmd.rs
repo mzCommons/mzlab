@@ -5,7 +5,7 @@
 use mzlab_core::baseline::{peak_area_json, Baseline};
 use mzlab_core::manint::edges_json;
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::{finite, trace};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak area: the area of a peak between two boundaries, above the line between them, from zero or from a line you set, as JSON.
@@ -30,7 +30,7 @@ Many traces or files: `peak table FILE... --windows PATH` integrates the same fi
 /// The `--set` names of a baseline (`Baseline::from_params`) from a list of `NAME=VALUE`.
 pub(crate) fn baseline_of(sets: &[(String, String)]) -> Result<Baseline, String> {
     for (k, v) in sets {
-        if k.starts_with("base_") && v.parse::<f64>().is_err() {
+        if k.starts_with("base_") && finite(v).is_none() {
             return Err(format!("{k} needs a number"));
         }
     }
@@ -56,7 +56,7 @@ pub(crate) fn is_base(name: &str) -> bool {
 }
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
-    v.and_then(|s| s.parse::<f64>().ok())
+    v.and_then(|s| finite(&s))
         .ok_or_else(|| format!("{flag} needs a number"))
 }
 

@@ -296,6 +296,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if p.flag("--optimize") {
         return opt::run_optimize(&p, files, as_json);
     }
+    if let Some(o) = (["--files", "--budget", "--weights"].iter()).find(|o| p.get(o).is_some()) {
+        return Outcome::fail(&format!("{o} goes with --optimize"));
+    }
     let given = match given_of(&p) {
         Ok(g) => g,
         Err(e) => return Outcome::fail_error(&e),

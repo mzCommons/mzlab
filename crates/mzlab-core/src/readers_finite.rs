@@ -2,7 +2,7 @@
 //! modules): a retention time, TIC, m/z, intensity or chromatogram point that is NaN or infinite is a damaged file
 //! (`err.file.nonFinite`, `err.file.nonFiniteTrace`, with the scan or trace and what is wrong), never a number passed on to the index, the charts or the mzML. The exception is a row of the index whose RT or TIC alone is not finite while other rows are: it stays in place with no TIC, counts as a damaged scan and its scan is not read (`check_rows`). A finite but odd value (negative RT, RT out
 //! of order) is the file's own and goes through. A scan whose data do not decode, or decode to an implausible array (`readers::plausible`), is noted
-//! and counted in `losses` (`readers::Skips` leaves it out).
+//! and counted in `losses` (`readers::Skips` leaves it out), and so is a chromatogram (`readers_mzml::chromatograms` leaves it out).
 use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
@@ -17,6 +17,8 @@ pub struct Finished {
     seen: Vec<bool>,
     /// (sample, scan) whose data did not decode (`readers::damages_one`): left out of a whole-sample read, counted in `losses`.
     damaged: Vec<(usize, usize)>,
+    /// (sample, id) of the chromatograms whose data did not decode, counted in `losses` as well.
+    bad_traces: Vec<(usize, String)>,
     /// The index of a sample with a row whose RT or TIC is NaN or infinite, as it is given on (the row left in place with a usable RT and a TIC of 0).
     fixed: Vec<Option<Vec<ScanEntry>>>,
     /// (sample, row, what, value) of those rows: the scan of such a row is not read (`err.file.nonFinite`), so it counts as damaged like any other.
@@ -31,6 +33,7 @@ impl Finished {
             inner,
             seen: Vec::new(),
             damaged: Vec::new(),
+            bad_traces: Vec::new(),
             fixed: Vec::new(),
             bad_rows: Vec::new(),
             bytes: 0,
@@ -133,6 +136,16 @@ fn broken(location: &str, who: &str, what: &str, v: f64) -> Error {
         .with("value", v)
 }
 
+/// The chromatogram `id` when all its points are finite.
+fn finite(t: Chromatogram, id: &str) -> Result<Chromatogram> {
+    for (what, v) in [("time", &t.time), ("intensity", &t.intensity)] {
+        if let Some(v) = v.iter().find(|x| !x.is_finite()) {
+            return Err(broken("trace", id, what, *v));
+        }
+    }
+    Ok(t)
+}
+
 /// The checks of a scan, whose intensities stay 64-bit only when they need it (`Spectrum::narrow`).
 /// `open`: a format whose arrays the file names and counts (`Finished::open_arrays`).
 fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
@@ -208,6 +221,11 @@ impl Reader for Finished {
         }
         Ok(joined)
     }
+    fn leave_profiles(&mut self) -> usize {
+        self.seen.clear();
+        self.fixed.clear();
+        self.inner.leave_profiles()
+    }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
     }
@@ -254,14 +272,13 @@ impl Reader for Finished {
         self.inner.chromatograms(c)
     }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
-        let t = self.inner.chromatogram(c, id)?;
-        if let Some(v) = t.time.iter().find(|x| !x.is_finite()) {
-            return Err(broken("trace", id, "time", *v));
+        let t = self.inner.chromatogram(c, id).and_then(|t| finite(t, id));
+        if t.as_ref().err().is_some_and(damages_one)
+            && !self.bad_traces.iter().any(|b| b.0 == c && b.1 == id)
+        {
+            self.bad_traces.push((c, id.to_string()));
         }
-        if let Some(v) = t.intensity.iter().find(|x| !x.is_finite()) {
-            return Err(broken("trace", id, "intensity", *v));
-        }
-        Ok(t)
+        t
     }
     fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
         self.inner.dad_map(c)
@@ -314,7 +331,7 @@ impl Reader for Finished {
     fn refused(&mut self, c: usize) -> Option<crate::Error> {
         self.inner.refused(c)
     }
-    // the spectra left out because their data do not decode count as not read; a cut file keeps its own cause
+    // the spectra left out because their data do not decode count as not read, the chromatograms as damaged; a cut file keeps its own cause
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let mut l = self.inner.losses(c)?;
         let bad = self.damaged.iter().filter(|d| d.0 == c).count();
@@ -322,7 +339,7 @@ impl Reader for Finished {
             l.cause = SPECTRUM_DAMAGED;
         }
         l.read = l.read.saturating_sub(bad);
-        Ok(l)
+        Ok(l.with_traces(self.bad_traces.iter().filter(|b| b.0 == c).count()))
     }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

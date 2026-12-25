@@ -1,11 +1,11 @@
 """Path filters of the `changes` jobs of rust.yml and sito-rust.yml and of the `plan` job of desktop.yml, derived from the code so a file a check depends on can never leave it out.
-`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... jobs BASE HEAD` prints `feat=` and `det=`, `... site BASE HEAD` prints `run=`, `... shim BASE HEAD` prints `shim=` (true|false);
+`python3 tools/ci_inputs.py rust BASE HEAD` prints `rust=` and `core=`, `... jobs BASE HEAD` prints `feat=`, `... site BASE HEAD` prints `run=`, `... shim BASE HEAD` prints `shim=` (true|false);
 the workflows append the lines to $GITHUB_OUTPUT. `jobs`, the desktop exception of `site` and `shim` narrow a pull request only: any other event prints true (main and the night run everything).
 A git failure or any error prints every flag true (the check runs). The diff uses --no-renames, so a moved file counts at its old and its new path.
 Rust inputs: the crates, lockfile, toolchain, vendor, cargo config, a few tools, the files the crates embed (include_str!/include_bytes!/include!) and every repository path a crate source
 names in a string literal (tests/golden, tests/dati, tests/data, mzlab/web, docs/schemi, tools/...). `core` is the same for the crates that rust-core tests only.
-`feat` is the same for mzlab-feat with the crates it depends on (the job `rust`): a change no such crate can see skips the job. `det` (the job `rust-det`) is false on every pull request:
-main runs it (2 red runs alone in 883, 19 Nov-9 Dec 2026, stat-ci; owner's choice). Shim (the page against the native engine): on a pull request only when the app's own crate, desktop.yml or a page script its tests read by name changed.
+`feat` is the same for mzlab-feat with the crates it depends on (the job `rust`): a change no such crate can see skips the job.
+Shim (the page against the native engine): on a pull request only when the app's own crate, desktop.yml or a page script its tests read by name changed.
 Site inputs: the crates (they become .wasm; the native sources of the desktop app do not: no crate depends on it and the site steps read none of them), the web interface and its data, the tools the sito-wasm-* and sito-e2e steps call (read from sito-rust.yml, then their imports and script
 calls), tools/moduli/, the toolchain files, docs/schemi/ (build_site.py copies it) and the same crate inputs."""
 import os
@@ -22,8 +22,7 @@ CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-r
 BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|vendor/|\.cargo/"
 RUST_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
-    r"|tools/(controlla_rust|ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$"
-    r"|tests/(test_feat_wasm\.py|feat_wasm_node\.js|test_guardie_memoria\.py)$)"
+    r"|tools/(controlla_rust|ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$)"
 )
 CORE_STATIC = re.compile(
     r"(crates/(" + "|".join(c.replace("-", r"\-") for c in CORE_CRATES) + r")/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$"
@@ -123,11 +122,11 @@ def crates_static(crates: tuple[str, ...]) -> re.Pattern:
 
 
 def job_flags(files: list[str], pr: bool) -> dict[str, str]:
-    """`feat`: the job `rust` (tests of mzlab-feat) runs when the diff reaches its crates; `det`: the job `rust-det` never runs on a pull request. Outside a pull request both run."""
+    """`feat`: the job `rust` (tests of mzlab-feat) runs on a pull request when the diff reaches its crates, and always outside one."""
     emb, reads = crate_inputs(FEAT_CRATES)
     static = crates_static(FEAT_CRATES)
     feat = not pr or any(static.match(f) or hits(f, emb, reads) for f in files)
-    return {"feat": str(feat).lower(), "det": str(not pr).lower()}
+    return {"feat": str(feat).lower()}
 
 
 def reaches(files: list[str], packages: tuple[str, ...], test: str) -> bool:
@@ -169,7 +168,7 @@ def changed(base: str, head: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     kind = argv[0] if argv else ""
-    flags = {"rust": {"rust": "true", "core": "true"}, "jobs": {"feat": "true", "det": "true"}, "site": {"run": "true"}, "shim": {"shim": "true"}}.get(kind)
+    flags = {"rust": {"rust": "true", "core": "true"}, "jobs": {"feat": "true"}, "site": {"run": "true"}, "shim": {"shim": "true"}}.get(kind)
     if flags is None:
         print("usage: ci_inputs.py rust|jobs|site|shim BASE HEAD", file=sys.stderr)
         return 2

@@ -95,5 +95,11 @@ I18N.add("en", {
 "flow.cal.why.istd": "internal standard",
 "flow.cal.why.lowest": "lowest non-zero standard",
 "flow.cal.why.noDof": "no degrees of freedom",
-"flow.cal.why.slopeNotPositive": "slope not positive"
+"flow.cal.why.slopeNotPositive": "slope not positive",
+"flow.cal.why.unmatchedPeak": "peak found in one sample alone",
+"flow.cal.why.severalPeaks": "several peaks in one sample",
+"flow.cal.why.dilution": "dilution factor",
+"flow.cal.why.missingConcentration": "standard without a concentration",
+"flow.cal.why.ambiguousRoot": "two concentrations match",
+"flow.cal.why.unitConverted": "unit converted to the line's"
 });

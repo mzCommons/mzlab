@@ -33,11 +33,7 @@
     // With one file loaded the chip leaves the name out (the panel has no other file to be told from); the accessible name keeps it.
     return { n: String(p.num || ""), kind: ptitleP(p), file, shown: fs.length > 1 || E.files.filter((/** @type {{ gone?: boolean }} */ f) => !f.gone).length > 1 ? file : "" };
   };
-  const live = (/** @type {string} */ msg) => {
-    let a = document.getElementById("sb-live");
-    if (!a) { a = document.createElement("div"); a.id = "sb-live"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite"); a.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"; document.body.appendChild(a); }
-    a.textContent = ""; setTimeout(() => { if (a) a.textContent = msg; }, 30);
-  };
+  const live = (/** @type {string} */ m) => { if (window.BARRA) BARRA.announce(m); };
   /** a group with no visible tool is not drawn; the phone row and sheet follow @param {Pannello} p */
   function paint(p) {
     const b = host(); if (!b) return;

@@ -35,7 +35,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 .fl.up{align-items:flex-start}.fl.up .fi{flex:1;min-width:0}.fl.up .fi>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl.up .fi>small{flex:none}.fl.up>button{flex:none}.fl.up .prog{margin-top:2px}.fl.up .diag{display:block}
 
 /* landing: a big central drop zone; the empty side list says a plain sentence; the toolbar buttons that wait for data are plainly grey */
-#start{max-width:none}#backwork{margin-bottom:12px}#start #drop{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:baseline;gap:6px .35em;box-sizing:border-box}#start #drop b{font-size:calc(1.25em + 2px)}#start #drop .fmts{flex:0 0 100%;margin-top:14px}
+#start{max-width:none}#backwork{margin-bottom:12px}#start #drop{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:baseline;gap:6px .35em;box-sizing:border-box}#start #drop b{font-size:calc(1.25em + 2px)}
 #fl-hint{position:relative;margin:-4px -6px 14px;padding-top:112px;min-height:4.5em;width:0;min-width:calc(100% + 12px);box-sizing:border-box;text-align:center;line-height:1.5}#fl-hint[hidden]{display:none}
 #tools :is(button,select):disabled,#g-add [data-why]{color:var(--muted);background:var(--soft);border-color:var(--line);cursor:default;opacity:1;box-shadow:none}#tools :is(button,select):disabled:hover,#g-add [data-why]:hover{border-color:var(--line);background:var(--soft)}
 /* landing: the progress box floats over the gap above the drop zone, so the zone never moves or resizes when it appears */
