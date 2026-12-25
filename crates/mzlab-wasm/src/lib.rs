@@ -501,7 +501,7 @@ pub fn build_mzidx(
     // every call of `write` is an OPFS write and a read-back in the worker: contiguous writes go in blocks of 1 MiB (`accorpa`), same bytes
     let mut out = Accorpa::flussi(natives::JsOutput { write });
     // peaks that do not fit in the budget go to a scratch file (a second file of OPFS) instead of being decoded again by every round
-    let mut spill = spill_put.zip(spill_get).map(|(put, get)| Accorpa::new(natives::JsSpill { put, get }));
+    let mut spill = spill_put.zip(spill_get).map(|(put, get)| Accorpa::new(natives::JsSpill { put, get, rounds: courier::JsCorriere::rounds(&aiuti) }));
     let st = mzidx::build_mzml_corriere(
         &table,
         js_blocks(read, size as u64),

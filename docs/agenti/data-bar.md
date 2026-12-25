@@ -62,21 +62,7 @@ Part of the Data view (`docs/agenti/data.md`).
   Then the tour button `#uip-tour`, the "Report a bug" button `#uip-bugbtn` (opens `#uip-bug`, the form is downloaded at first click), and only with administrator mode the dropdown groups `details.imp-g` (state in `mzlab.set.<id>`) Assistant `uip-g-llm` and Diagnostics `uip-g-diag`.
   The theme change (`TEMASOFT.run` in `tema-morbido.js`, used by the `uip-th` radio and by `uipSetTheme`) lasts about 700 ms (variable `--tema-durata` in `transizioni.css`, ease-in-out): view transition (canvases too) or, without the API, class `html.tema-tr` with color transition (`transizioni.css`); with reduced motion it is immediate. Test: `e2e_tema_morbido`.
   At the bottom "Restore defaults" (`uipRestore`: does not touch files or sessions). No preview, no archive section.
-- **Guided tour** (`tour.js`, `TOUR`): two-chapter LR tour (Your data, Tools and movements) with spotlight and accessible label, plus the HR chapter 4 (`tour-hr.js`, `TOUR.hr()`, test `e2e_tour_hr`); `#uip-tour` starts the one of the open files' world (HR if `BANCO.on()`), invitation at the bottom, as wide as the side panel with equal margins (`TOURDOPO.centra`, non-modal dialog).
-  "Not now" or Esc make a bubble appear under the gear (`TOURDOPO.mostra`, `#tour-later`, `aria-live` polite) saying where to redo the tour: it disappears by itself after 10 s, on click or with Esc at the first load and ONCE only per browser (`mzlab.tour.lr`, in memory if localStorage is missing; cleared by "New session"), repeatable from the gear (from Draw the button starts the Draw tour instead, see `drawing.md`).
-  The invitation closes by itself after 30 s (`INVITO_MS` in `tour-dopo.js`) like "Not now", bubble included but without moving the focus; the count stops with the pointer over it or with the focus moved inside and resumes from where it was on exit; it resets if the tour starts or the invitation closes (`TOUR.chiudiInvito`); no duration in the text.
-  **End of the tour with the example file** (`TOURSCELTA` in `tour-dopo.js`, `TOUR.chiudiEScegli`/`togliEsempio`
-  in `tour.js`, `e2e_tour_scelta`): only if the tour itself loaded the example (`caricaEsempio`, which remembers the
-  saved NAME in `exampleName`, not the objects: a new load rebuilds `E.files`), "Finish",
-  "Skip the tour" and Esc open a modal dialog (`role=dialog`, `aria-modal`, focus on "Keep exploring with
-  this file", Tab stays between the two buttons, Esc = keep). "Remove it and start fresh" removes only that file with
-  `fileRemoval` (take + free + `reindexAfterFree`, immediately and without Undo): panels, rows, engine session
-  and `mzlab.nbpending` no longer name it, the view goes back to `landing`; saved settings do not change. With
-  own files already loaded the tour has loaded nothing: no question, no file touched. A reload
-  mid-tour leaves the example as a normal file and no overlay (the tour state is only in
-  memory). `TOUR.chiudi` also removes `#tour-live`. Page only: no CLI command.
-  The "file" step opens the File side panel and closes it again at the end of the step (`prep` returns the function that undoes it); the "bar" step points to `#stbar`; `e2e_tour` checks that every step finds its visible target.
-  The bubble tip (`--ta`) is computed in `updatePosition` from the target's rectangle; geometric test: `e2e_tour_ancoraggio` (1280, 1440, 1024).
+- **Guided tour** (`tour.js`, `TOUR`, button `#uip-tour`): see `docs/agenti/tour.md`.
 - **Do not exist (do not reintroduce)**: Attributions and Suggestions tabs, calibration line, simulated spectrum and silhouette, automatic captions, Isotopes tab, "?" in the chart panels (the general guide stays), "Where does it come from?" in the menus, "Meanwhile read the Theory" during loading.
 - **Adducts and losses**: a single button `data-cmd=addloss`, two tabs `#al-t-adducts` / `#al-t-losses` (bodies `#sb-panel-adducts` / `#sb-panel-losses`); the last used is in `mzlab.bar.lr` as `sub`; `BARRA.setTab('adducts'|'losses')` opens the tab. Test `e2e_addperd`.
 - Panel header, correction and reference, reference lists, workflow, QA/QC, Statistics, Profile over time, Study report: `docs/agenti/data-tools.md`. Facts about the 3200 data, addresses, stacked chromatograms, analog traces, gradient, adducts, periodic table, data tables, reset, theme, transitions: `docs/agenti/data-3200.md`.
