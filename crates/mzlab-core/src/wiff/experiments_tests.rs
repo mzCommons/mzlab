@@ -9,6 +9,7 @@ fn a_scan_experiment_takes_the_range_of_its_method_and_an_mrm_one_none() {
         kind,
         damaged: Vec::new(),
         fill: None,
+        q1_resolution: None,
     };
     let scan = methodinfo::Kind::Scan {
         range: Some([110.0, 640.5]),

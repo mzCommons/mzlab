@@ -41,7 +41,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
         );
     }
     if kind == "find_mass" {
-        use mzlab_ops::run::table::find_mass::{search, Query, DEFAULT_PPM};
+        use mzlab_ops::run::table::find_mass::{default_ppm, search, Query};
         let number = |key: &str| {
             p[key]
                 .as_f64()
@@ -49,7 +49,7 @@ pub(crate) fn text<R: ReadAt>(kind: &str, at: &mut R, size: u64, p: &Value) -> R
         };
         let mz = number("mz")?;
         let ppm = if p["ppm"].is_null() {
-            DEFAULT_PPM
+            default_ppm(at, size, mz)
         } else {
             number("ppm")?
         };

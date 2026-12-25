@@ -28,7 +28,7 @@ fn partial_of(stdout: &[u8]) -> Option<(f64, f64, String)> {
     Some((n("declared"), n("read"), p.get("cause")?.str()?.to_string()))
 }
 
-/// Lost detectors come back from the sidecar, alone and beside damaged headers.
+/// Lost detectors and damaged chromatograms come back from the sidecar, alone and beside other losses.
 #[test]
 fn lost_detectors_come_back_from_the_cache_sidecar() {
     use crate::partial_read::{from_text, to_text, Partial};
@@ -37,6 +37,9 @@ fn lost_detectors_come_back_from_the_cache_sidecar() {
         Losses::complete(400).with_detectors(2),
         Losses::complete(400).with_headers(7).with_detectors(1),
         Losses::of(400, 390, "warn.file.truncated").with_detectors(1),
+        Losses::complete(400).with_traces(3),
+        Losses::complete(400).with_cut_end(true),
+        Losses::of(400, 399, "warn.agilent.damaged").with_traces(1),
     ] {
         let p = Partial {
             declared: lost.declared,

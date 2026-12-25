@@ -323,7 +323,7 @@ fn the_notes_of_a_series_hold_one_entry_per_file_in_the_given_order() {
             )
         })
         .collect();
-    // `tests/test_features_notes_schema.py` checks these two documents against their schemas
+    // `tests/test_cli_json.py` checks these two documents against their schemas
     if let Some(dir) = std::env::var_os("MZLAB_JSON_SAMPLES") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::copy(tmp.join("0.notes.json"), dir.join("features-notes.json")).unwrap();

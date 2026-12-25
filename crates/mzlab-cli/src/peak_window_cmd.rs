@@ -3,7 +3,7 @@
 
 use mzlab_core::intwin::move_end_json;
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::{finite, trace};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak window: where one end of an integration window goes when it is dragged along the trace, as JSON.
@@ -17,7 +17,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
   output       {\"t\":MIN,\"i\":INDEX}: a point of the trace, at least one point before (or after) --other";
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
-    v.and_then(|s| s.parse::<f64>().ok())
+    v.and_then(|s| finite(&s))
         .filter(|v| v.is_finite())
         .ok_or_else(|| format!("{flag} needs a number"))
 }

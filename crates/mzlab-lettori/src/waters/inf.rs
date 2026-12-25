@@ -291,14 +291,22 @@ pub(super) fn extern_inf(t: &str) -> Extern {
 #[derive(Debug, Default)]
 pub(super) struct Inlet {
     pub(super) entries: Vec<Entry>,
-    /// (time min, flow mL/min, %B) of the first gradient table.
-    pub(super) gradiente: Vec<(f64, Option<f64>, Option<f64>)>,
+    /// The rows of the first gradient table.
+    pub(super) gradiente: Vec<GradientRow>,
     pub(super) duration_min: Option<f64>,
     pub(super) oven_c: Option<f64>,
 }
 
-/// A row «1. Initial 0.250 65.0 35.0 Initial» or «2. 1.00 0.250 60.0 40.0 6».
-fn gradient_row(r: &str) -> Option<(f64, Option<f64>, Option<f64>)> {
+/// Minutes, mL/min and the percentage of each channel (A, B, and C and D of a pump with four solvents).
+#[derive(Debug, PartialEq)]
+pub(super) struct GradientRow {
+    pub(super) t: f64,
+    pub(super) flow: Option<f64>,
+    pub(super) pct: [Option<f64>; 4],
+}
+
+/// A row «1. Initial 0.250 65.0 35.0 Initial» or «2. 1.00 0.250 60.0 40.0 6»; four percentages from a pump with four solvents.
+fn gradient_row(r: &str) -> Option<GradientRow> {
     let t: Vec<&str> = r.split_whitespace().collect();
     if t.len() < 5 || !t[0].ends_with('.') || t[0].trim_end_matches('.').parse::<u32>().is_err() {
         return None;
@@ -308,7 +316,14 @@ fn gradient_row(r: &str) -> Option<(f64, Option<f64>, Option<f64>)> {
     } else {
         t[1].parse().ok()?
     };
-    Some((moment, t[2].parse().ok(), t[4].parse().ok()))
+    let at = |i: usize| t.get(i).and_then(|v| v.parse().ok());
+    let four = t.len() >= 8;
+    let more = |i: usize| at(i).filter(|_| four);
+    Some(GradientRow {
+        t: moment,
+        flow: at(2),
+        pct: [at(3), at(4), more(5), more(6)],
+    })
 }
 
 pub(super) fn inlet(t: &str) -> Inlet {

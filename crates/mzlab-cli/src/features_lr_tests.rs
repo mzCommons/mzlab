@@ -276,7 +276,7 @@ fn the_report_says_what_each_file_went_through_and_the_table_is_the_one_without_
         "{choices:?}"
     );
     assert!(doc.get("merged").is_some());
-    // `tests/test_features_report_schema.py` checks the two documents against their schemas
+    // `tests/test_cli_json.py` checks the two documents against their schemas
     if let Some(to) = std::env::var_os("MZLAB_JSON_SAMPLES") {
         std::fs::copy(&path, Path::new(&to).join("features-report.json")).unwrap();
     }

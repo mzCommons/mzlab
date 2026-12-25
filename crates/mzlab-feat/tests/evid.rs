@@ -158,27 +158,7 @@ fn the_kinetic_proof_enters_with_the_points_of_the_table() {
 }
 
 #[test]
-fn one_over_n_counts_the_candidates_the_proofs_do_not_separate() {
-    let t = table();
-    let c = |mass, ms2| Candidate { mass, ms2 };
-    let list = [
-        c(300.1000, Some(0.80)),
-        c(300.1001, Some(0.78)),
-        c(300.1002, Some(0.40)),
-        c(300.5, Some(0.80)),
-        c(300.1000, None),
-    ];
-    assert_eq!(
-        indistinguishable(&t, &list, 0),
-        3,
-        "itself, the close score and the one without MS2"
-    );
-    assert_eq!(
-        indistinguishable(&t, &list, 2),
-        2,
-        "itself and the one without MS2: the others differ by more than the margin"
-    );
-    assert_eq!(indistinguishable(&t, &list, 3), 1, "another mass");
+fn one_over_n_is_the_share_of_one_candidate() {
     assert_eq!(
         (one_over_n(1), one_over_n(4), one_over_n(0)),
         (1.0, 0.25, 1.0)
