@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs mzlab-cli from a GitHub release of mzCommons/mzlab: picks the binary of this OS and CPU, checks it
 # against the release's SHA256SUMS and copies it into a user-writable folder (no sudo). It takes the compressed file
-# (NAME.gz, less than half the download) when the release has one and gzip is here, and checks it before and after
+# (NAME.tar.xz, a third of the download) when the release has one and xz is here (a Mac's tar reads it alone), and checks it before and after
 # unpacking. No telemetry: the only requests are SHA256SUMS and the binary. POSIX sh; tested by tests/test_install_sh.py against a local server.
 #   curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh
 #   sh install.sh [--version X.Y.Z] [--dir DIR] [--dry-run]
@@ -84,6 +84,21 @@ sha256() {
 	fi
 }
 
+# can_unxz: a tar that reads .xz by itself (macOS), or xz next to tar (GNU, BusyBox).
+can_unxz() {
+	command -v tar >/dev/null 2>&1 || return 1
+	command -v xzcat >/dev/null 2>&1 || [ "${plat%%-*}" = macos ]
+}
+
+# unpack FILE: writes its one member, mzlab-cli, into $tmp.
+unpack() {
+	if command -v xzcat >/dev/null 2>&1; then
+		xzcat <"$1" 2>"$tmp/err" | (cd "$tmp" && tar -xf - mzlab-cli) 2>>"$tmp/err"
+	else
+		(cd "$tmp" && tar -xf "$1" mzlab-cli) 2>"$tmp/err"
+	fi
+}
+
 # listed NAME: the SHA-256 that SHA256SUMS gives for NAME, or nothing.
 listed() {
 	awk -v n="$1" '{ f = $2; sub(/^\*/, "", f) } f == n { print tolower($1); exit }' "$tmp/SHA256SUMS"
@@ -149,14 +164,15 @@ main() {
 	sums=$(fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS")
 	[ "$sums" = 404 ] || failed "$sums" "$base/SHA256SUMS"
 	file=$asset
-	if [ "$sums" = 200 ] && [ -n "$(listed "$asset.gz")" ] && command -v gzip >/dev/null 2>&1; then file=$asset.gz; fi
+	if [ "$sums" = 200 ] && [ -n "$(listed "$asset.tar.xz")" ] && can_unxz; then file=$asset.tar.xz; fi
 	code=$(fetch "$base/$file" "$tmp/$file")
 	[ "$code" != 404 ] || die 5 "the release has no asset $file ($base/$file: HTTP 404); a draft or unpublished release is not reachable at releases/latest; $FALLBACK"
 	failed "$code" "$base/$file"
 	[ "$sums" != 404 ] || die 7 "the release has no SHA256SUMS ($base/SHA256SUMS: HTTP 404): $asset cannot be verified, nothing installed"
 	verify "$file"
 	if [ "$file" != "$asset" ]; then
-		gzip -dc <"$tmp/$file" >"$tmp/$asset" 2>"$tmp/err" || die 8 "cannot unpack $file: $(head -n 1 "$tmp/err")"
+		unpack "$tmp/$file" || die 8 "cannot unpack $file: $(head -n 1 "$tmp/err")"
+		mv "$tmp/mzlab-cli" "$tmp/$asset"
 		verify "$asset"
 	fi
 
