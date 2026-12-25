@@ -46,6 +46,12 @@ def test_a_baf_beside_timstof_data_is_not_the_run():
     assert run(code) == [["tdf", "tdfbin"]]
 
 
+def test_the_lc_method_of_a_timstof_run_is_taken_from_its_method_folder():
+    code = """(()=>a.group([F('analysis.tdf','t/s.d/'),F('analysis.tdf_bin','t/s.d/'),F('hystar.method','t/s.d/9.m/'),F('hystar.method','t/s.d/12.m/'),F('other.method','t/s.d/12.m/'),F('analysis.baf','t/b.d/'),F('hystar.method','t/b.d/3.m/')])
+      .runs.map(r=>[a.BrukerD.taken(r),r.hystar]))()"""
+    assert run(code) == [[["tdf", "tdfbin", "hystar"], "12.m/hystar.method"], [["baf"], "3.m/hystar.method"]]
+
+
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]

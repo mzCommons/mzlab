@@ -6,6 +6,7 @@ use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
 use mzlab_core::ole::Ole;
 
+use super::lc_program;
 use super::load::{Data, Fam};
 use super::prop;
 
@@ -25,6 +26,7 @@ pub(super) struct Meta {
     pub vial: Option<String>,
     pub injection_ul: Option<f64>,
     pub method_file: Option<String>,
+    pub program: Option<lc_program::Program>,
     pub fields: Vec<Field>,
     /// The parts of the file that are not decoded (`meta.notDecoded`).
     pub warnings: Vec<String>,
@@ -140,6 +142,18 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
         }
         _ => lc(ole, &mut m),
     }
+    m.program = lc_program::read(ole);
+    if let Some(p) = &m.program {
+        // a valve, or an event whose code is not known: told as it is
+        for (t, code, v) in &p.others {
+            let (o, k) = (
+                format!("shimadzu:{}", p.at),
+                format!("event {code} at {t} min"),
+            );
+            m.fields.push(Field::new(&o, &k, v));
+        }
+    }
+    let read = m.program.as_ref().map_or("", |p| p.at.as_str()).to_string();
     for g in [
         "GC-2010 Instrument Parameters",
         "GC17A Instrument Parameters",
@@ -149,7 +163,7 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
     ] {
         let n: u64 = ole
             .paths_list()
-            .filter(|p| p.starts_with(g))
+            .filter(|p| p.starts_with(g) && *p != read)
             .filter_map(|p| Some(ole.read(p)?.len() as u64))
             .sum();
         if n > 0 {
@@ -389,6 +403,7 @@ pub(super) fn document(
                 None
             },
         ),
+        ("lc", m.program.as_ref().and_then(lc_program::section)),
         (
             "ms",
             obj(vec![

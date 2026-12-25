@@ -9,6 +9,8 @@ pub mod guess;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod header;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
+mod hystar;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod spectra;
