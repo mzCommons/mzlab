@@ -1,6 +1,7 @@
 {
   "RUN13-TEST-REDS": {
     "branch": "claude/first-run-13-reds",
+    "checkout": "23a331d01e034f6b9c5a7bed0f6f53b2",
     "created": 1798238355,
     "expires": 1798241955,
     "lease": 3600,
