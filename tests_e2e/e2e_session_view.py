@@ -63,6 +63,17 @@ def ticked(files):
         assert pg.evaluate(f"{SHOWN}.length") == 1 and pg.evaluate("E.panels.length"), "a removal and an empty page"
         pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(f"[{PANELS}, {SHOWN}]") == before, ("undo of the removal", pg.evaluate(PANELS), before)
     return go
+def two_parts(pg):
+    # a DDA file is open as two parts and the sample table lists it once: the choice made there holds for both parts and for the row of the loading table
+    said = "[...E.files.filter(f => !f.gone && f.file.startsWith('A-')).map(f => [f.type, f.time ?? null, f.color]), [RUOLI.roleOf(ST.files[0]), ST.files[0].time ?? null]]"
+    add(pg, DDA[:1]); first = pg.evaluate(said); assert len(first) == 3 and all(x[:2] == ["sample", 30] for x in first[:2]), first
+    drawer(pg, "stat"); wait_for_js(pg, "!!document.querySelector('#cmp-tab select[data-m=type]')", 8000)
+    pg.select_option("#cmp-tab select[data-m=type]", "blank"); ready(pg)
+    blank = pg.evaluate(said); assert blank[0] == blank[1] and blank[0][:2] == ["blank", None] and blank[2] == ["blank", None], blank
+    pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(said) == first, ("undo", pg.evaluate(said), first)
+    pg.evaluate("HISTORY.redo()"); ready(pg); assert pg.evaluate(said) == blank, ("redo", pg.evaluate(said), blank)
+    saved_reload(pg); assert pg.evaluate(said) == blank, ("reload", pg.evaluate(said), blank)
+    add(pg, DDA[1:2]); wait_for_js(pg, "E.files.length === 4"); assert pg.evaluate(said) == blank, ("a file added", pg.evaluate(said), blank)
 def order(pg):
     add(pg, [LR[0], EX / "MS2-15min.mzML"]); pg.evaluate("setVisOf(E.files, true)"); ready(pg)
     wait_for_js(pg, "['full', 'ms2'].every(t => E.panels.some(p => p.tab === t))")
@@ -89,25 +100,14 @@ def choose(pg):
     # nothing open any more: the rows still wait for a tick
     pg.evaluate("removeAllFiles(E.files.filter(f => !f.gone), 'open')"); wait_for_js(pg, "ST.files.length === 49", 20000)
     saved_reload(pg); wait_for_js(pg, "ST.files.length === 49"); assert pg.evaluate(ROWS) == [49, 0, 0], pg.evaluate(ROWS)
-def two_parts(pg):
-    # a DDA file is open as two parts and the sample table lists it once: the choice made there holds for both parts and for the row of the loading table
-    said = "[...E.files.filter(f => !f.gone && f.file.startsWith('A-')).map(f => [f.type, f.time ?? null, f.color]), [RUOLI.roleOf(ST.files[0]), ST.files[0].time ?? null]]"
-    add(pg, DDA[:1]); first = pg.evaluate(said); assert len(first) == 3 and all(x[:2] == ["sample", 30] for x in first[:2]), first
-    drawer(pg, "stat"); wait_for_js(pg, "!!document.querySelector('#cmp-tab select[data-m=type]')", 8000)
-    pg.select_option("#cmp-tab select[data-m=type]", "blank"); ready(pg)
-    blank = pg.evaluate(said); assert blank[0] == blank[1] and blank[0][:2] == ["blank", None] and blank[2] == ["blank", None], blank
-    pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(said) == first, ("undo", pg.evaluate(said), first)
-    pg.evaluate("HISTORY.redo()"); ready(pg); assert pg.evaluate(said) == blank, ("redo", pg.evaluate(said), blank)
-    saved_reload(pg); assert pg.evaluate(said) == blank, ("reload", pg.evaluate(said), blank)
-    add(pg, DDA[1:2]); wait_for_js(pg, "E.files.length === 4"); assert pg.evaluate(said) == blank, ("a file added", pg.evaluate(said), blank)
 with sync_playwright() as p:
     r.b = p.chromium.launch()
     step("low resolution: a ticked file always has a panel, one Undo gives the page back", case(ticked(LR)))
     step("high resolution: a ticked file always has a panel, one Undo gives the page back", case(ticked(HR)))
+    step("a role chosen for a file with MS1 and MS2 holds for both parts", case(two_parts))
     step("panels moved among those of another type keep their order after a reload", case(order))
     step("a reload keeps the times over the spectra and the button of the groups", case(labels))
     step("52 files, 3 ticked: a reload opens the same 3", case(choose))
-    step("a role chosen for a file with MS1 and MS2 holds for both parts", case(two_parts))
     r.b.close()
 r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
