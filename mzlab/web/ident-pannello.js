@@ -258,8 +258,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   const prof = q && q.ei ? { hr: false, v: EI_FRAG, unit: "Da" } : q ? (q.prof || LIBS.profOf(q.f)) : { hr: false, v: 0.5, unit: "Da" };
   let libs = [];
   try { libs = (await LIBS.call("list")).libs || []; } catch (e) { libs = []; }
-  if (stale()) return;
-  Object.assign(b, { _idnP: sp, _idnD: sp?._a?.data?.[0]?.d });      // the spectrum of this search: banco.js draws the tab again when it shows another scan
+  if (stale()) return; Object.assign(b, { _idnP: sp, _idnD: sp?._a?.data?.[0]?.d });      // the spectrum of this search: banco.js draws the tab again when it shows another scan
   const key = keyOfQ(q);
   const ids = () => libs.filter((/** @type {any} */ l) => q && isOn(l, q)).map((/** @type {any} */ l) => l.id);
   const draw = () => {

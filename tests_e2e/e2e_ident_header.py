@@ -42,7 +42,7 @@ def no_library(page):
 def first_answer(page):
     asked = []
     page.on("request", lambda q: asked.append(q.url) if "contaminanti" in q.url else None)
-    page.set_viewport_size({"width": 1440, "height": 900}); ready(page)
+    page.set_viewport_size({"width": 1440, "height": 900}); page.mouse.move(5, 5); ready(page)      # a pointer on the button would hold its title as an open tooltip
     # a library made of this very spectrum: the best candidate must be it, with an entropy score near 1
     page.evaluate("""async () => {
         const p = _ms2, d = p._a.data[0].d, y = d.y0 || d.y, prec = LIB.queryOf(p).prec;
