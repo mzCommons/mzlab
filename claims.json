@@ -1,4 +1,29 @@
 {
+  "CLI-RAW-PARTIAL": {
+    "branch": "claude/cli-raw-partial",
+    "created": 1798163219,
+    "expires": 1798192019,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "crates/mzlab-cli/src/raw_cache_cmd.rs",
+      "crates/mzlab-cli/src/raw_cmd.rs",
+      "crates/mzlab-cli/src/raw_comp_cmd.rs",
+      "crates/mzlab-cli/src/raw_iso_cmd.rs",
+      "crates/mzlab-cli/src/raw_mdf_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_scan_cmd.rs",
+      "crates/mzlab-cli/src/raw_where_cmd.rs",
+      "crates/mzlab-cli/src/raw_xic_cmd.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/readerxic_par.rs",
+      "docs/agenti/xic-before-index.md"
+    ],
+    "seen": 1798163219
+  },
   "DRAW-FAILED-START-ONCE": {
     "branch": "claude/draw-failed-start-once",
     "checkout": "a5e8b522b47441639198d3a51ac7adb3",
