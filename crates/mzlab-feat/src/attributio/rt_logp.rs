@@ -1,10 +1,10 @@
 // Ported from Attributio diagnostics/rt_logp.py.
 //! The isotonic fit of RT against the XLogP of the CSI:FingerID structures of a campaign (pool-adjacent-violators), with the robust z-score of the residuals:
-//! the reference against which the check `xlogp_rt` judges the retention time of an identity.
+//! an identity whose retention time lies above `Z_FLAG` is an outlier.
 
-/// Z-score above which a retention time is an outlier of the fit.
 use crate::sortc::SortC;
 
+/// Z-score above which a retention time is an outlier of the fit.
 pub const Z_FLAG: f64 = 3.5;
 /// Minimum number of valid candidates per polarity to trust the fit.
 pub const MIN_N: usize = 15;
@@ -132,42 +132,4 @@ pub fn build_batch_fit(rows: &[FitInput]) -> Vec<Fitted> {
     pols.into_iter()
         .flat_map(|p| fit_polarity(&rows.iter().filter(|r| r.pol == p).collect::<Vec<_>>()))
         .collect()
-}
-
-/// `(RT expected by the batch fit for this XLogP, robust z of the observed RT)`: the expected RT is the fit at the nearest XLogP of the batch (same
-/// polarity); the z uses the median and MAD of the batch residuals. `None` when the batch is too small.
-pub fn rt_vs_batch(
-    fitted: &[Fitted],
-    pol: &str,
-    xlogp: f64,
-    rt: Option<f64>,
-) -> (Option<f64>, Option<f64>) {
-    let bf: Vec<&Fitted> = fitted.iter().filter(|f| f.pol == pol).collect();
-    if bf.iter().filter(|f| f.xlogp.is_some()).count() < MIN_N || xlogp.is_nan() {
-        return (None, None);
-    }
-    let bfx: Vec<&Fitted> = bf
-        .into_iter()
-        .filter(|f| f.xlogp.is_some() && f.rt_pred.is_some())
-        .collect();
-    let mut best: Option<(&Fitted, f64)> = None;
-    for f in &bfx {
-        let d = (f.xlogp.unwrap_or(f64::NAN) - xlogp).abs();
-        if best.is_none_or(|b| d < b.1) {
-            best = Some((f, d));
-        }
-    }
-    let Some((near, _)) = best else {
-        return (None, None);
-    };
-    let rt_pred = near.rt_pred;
-    let resid = rt.zip(rt_pred).map(|(r, p)| r - p);
-    let resids: Vec<f64> = bfx.iter().filter_map(|f| f.resid).collect();
-    let med = median(&resids);
-    let mad = median(&resids.iter().map(|r| (r - med).abs()).collect::<Vec<_>>());
-    let z = match resid {
-        Some(r) if mad != 0.0 && !mad.is_nan() => Some(0.6745 * (r - med) / mad),
-        _ => None,
-    };
-    (rt_pred, z)
 }

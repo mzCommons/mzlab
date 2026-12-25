@@ -25,8 +25,8 @@ Attributio lives inside Flow (`flow/`), which registers in `QTOOLS` unconditiona
 - **Registry data and lists**: `crates/mzlab-feat/src/attributio/tox/`, text snapshots, no network:
   - `vocab.rs`: English words, Italian aliases read-only.
   - `snapshot.rs`: typed readers of `compound_registry.csv`, `reglist_membership.csv`.
-  - `reglists/` (regulatory lists): `catalog.rs` (list of lists and their order, generated), `b1.rs` (`match_campaign`: B1 by full InChIKey, first flagged block; tables `ident`, `long`, `summary`, `coverage`), `p3.rs` (`cross_table`: comparison between campaigns).
-  - `reglists/` (continued): `schema.rs` (20-column A1 schema: `read_list`/`write_list`, `collapse_by_skeleton`, long and wide membership tables).
+  - `reglists/` (regulatory lists): `catalog.rs` (list of lists and their order, generated), `b1.rs` (`match_campaign`: B1 by full InChIKey, first flagged block; tables `ident`, `long`, `summary`, `coverage`).
+  - `reglists/` (continued): `schema.rs` (20-column A1 schema: `read_list`/`write_list`, long membership table).
   - `reglists/` (continued): `screen.rs` and `screen_types.rs` (B2: `screen_campaign` on plain rows of suspects, features and evidence; 5 adducts, 5 ppm, classes A-D and X, robust RT~logP line; logP is XLogP3 and, for a suspect with SMILES but no XLogP, our own Crippen (`fill_logp`, source «Crippen (own)», with the `record` or `crippen` features); without logP the RT is «n.a.»).
   - `reglists/` (continued): `confirm.rs` (B3: `evaluate` with the level 3 / 2a rules on SIRIUS tables, MetFrag summary and chemist's decisions; `prepare`, which writes the files for SIRIUS and MetFrag, belongs to the native builders).
   - `reglists/` (continued): the lists are built with `mzlab-cli db normative build` (`crates/mzlab-cli/src/normative/`, native only; sources with SHA-256 pins in `data/regulatory/sources.json`; A1 CSV plus `entry_ref;ec;dtxsid;form;status`, `provenance.json`, `unresolved.tsv`): `docs/agenti/normative.md`.

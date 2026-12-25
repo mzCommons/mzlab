@@ -274,6 +274,20 @@ fn a_blank_keeps_the_rule_of_the_blank_even_with_indexes() {
         "table", "compare", &t, "--ref", "s_t0", "--blank", "s_t5", "--index", &i,
     ]);
     assert_eq!(a, b);
+    // the index is not read for this rule, but a wrong path is still said
+    let (code, _, err) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--blank",
+        "s_t5",
+        "--index",
+        "/no/x.mzidx",
+    ]);
+    assert_eq!(code, 4);
+    assert!(err.contains("/no/x.mzidx"), "{err}");
 }
 
 #[test]

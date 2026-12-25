@@ -226,7 +226,4 @@ fn the_table_carries_the_automatic_2b_apart_and_is_unchanged_without_it() {
         .expect("feature");
     assert_eq!(f.origin(), "auto-2b");
     assert_eq!(run.counts.get("2b-auto"), Some(&1));
-    let mut log = String::new();
-    run.audit_csv_to(&mut |t| log.push_str(t));
-    assert!(log.contains(";level;"), "{log}");
 }

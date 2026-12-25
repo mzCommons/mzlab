@@ -254,45 +254,6 @@ impl TableCuration {
             .find(|(k, _, _)| low.contains(k.as_str()))
             .map(|(_, l, c)| (l.clone(), c.clone()))
     }
-
-    /// Static audit of the name map: duplicate patterns, patterns outside the dialect, and order conflicts (an EARLIER pattern that also matches the trigger
-    /// of a LATER pattern mapping to another contaminant, which then never fires).
-    pub fn audit_name_map(&self) -> NameMapAudit {
-        let mut a = NameMapAudit::default();
-        let mut seen: Vec<&str> = Vec::new();
-        for (p, _, _) in &self.name_map {
-            if seen.contains(&p.text()) {
-                a.duplicates.push(p.text().to_string());
-            }
-            seen.push(p.text());
-            if !p.is_valid() {
-                a.invalid.push(p.text().to_string());
-            }
-        }
-        for (j, (pj, nj, _)) in self.name_map.iter().enumerate() {
-            let hay = pj.text().replace('\\', "").to_lowercase();
-            for (pi, ni, _) in &self.name_map[..j] {
-                if ni != nj && pi.search(&hay) {
-                    a.shadows.push((
-                        pi.text().to_string(),
-                        ni.clone(),
-                        pj.text().to_string(),
-                        nj.clone(),
-                    ));
-                }
-            }
-        }
-        a
-    }
-}
-
-/// What `TableCuration::audit_name_map` finds.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct NameMapAudit {
-    pub duplicates: Vec<String>,
-    pub invalid: Vec<String>,
-    /// `(earlier pattern, its contaminant, later pattern, its contaminant)`.
-    pub shadows: Vec<(String, String, String, String)>,
 }
 
 impl Curation for TableCuration {
