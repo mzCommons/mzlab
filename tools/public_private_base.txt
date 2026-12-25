@@ -1,4 +1,5 @@
 study docs/studies/COMPETITORS_2026_12.md
+study docs/studies/RAW_ACCESS_STUDY.md
 study docs/studies/RAW_ACCESS_STUDY_2.md
 study docs/studies/ROSINA.md
 study docs/studies/SEMIQUANT_STUDY.md
