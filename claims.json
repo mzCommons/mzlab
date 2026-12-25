@@ -44,6 +44,7 @@
   },
   "MOL-DRAW-EZ-IN-LINE": {
     "branch": "claude/mol-ez-in-line",
+    "checkout": "83e6fe2eb8804a3188e6b96a8c214265",
     "created": 1798173571,
     "expires": 1798202371,
     "lease": 28800,
