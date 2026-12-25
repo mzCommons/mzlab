@@ -302,7 +302,9 @@ impl<T: Num> Sec<T> {
                 self.totals.add(p.pos as usize, p.mz.to64(), p.it.to64());
             }
             out.write_at(off.pos + at * 4, b)?;
-            self.shared.iter_mut().for_each(|s| s.see(at, chunk));
+            for s in &mut self.shared {
+                s.see(at, chunk.iter().map(|p| (p.mz, p.pos)));
+            }
             self.done += chunk.len() as u64;
         }
         Ok(())

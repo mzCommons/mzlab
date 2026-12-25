@@ -2,7 +2,7 @@
 //! section of all has too. It keeps its arrays per scan and its fence, and for the peaks only how many of its own come before each block of that table: the
 //! reader takes them from there (`idxshared.rs`). Told to the table as it writes its peaks.
 
-use super::{Num, Offsets, Output, Peak, Totals, BLOCK};
+use super::{Num, Offsets, Output, Totals, BLOCK};
 use crate::error::Result;
 
 /// The place of a scan that the section does not hold.
@@ -41,15 +41,15 @@ impl<T: Num> Shared<T> {
         }
     }
 
-    /// The peaks of the table from the one at `at`.
-    pub(super) fn see(&mut self, at: u64, peaks: &[Peak<T>]) {
-        for (i, p) in (at..).zip(peaks) {
+    /// The m/z and the scan of the peaks of the table from the one at `at`.
+    pub(super) fn see(&mut self, at: u64, peaks: impl Iterator<Item = (T, u32)>) {
+        for (i, (mz, pos)) in (at..).zip(peaks) {
             if i.is_multiple_of(BLOCK) {
                 self.before.push(self.n);
             }
-            if self.place.get(p.pos as usize).is_some_and(|k| *k != OUT) {
+            if self.place.get(pos as usize).is_some_and(|k| *k != OUT) {
                 if self.n.is_multiple_of(BLOCK) {
-                    self.fence.push(p.mz);
+                    self.fence.push(mz);
                 }
                 self.n += 1;
             }
