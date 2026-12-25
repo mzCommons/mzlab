@@ -254,7 +254,7 @@ fn a_refused_wiff_is_told_with_the_text_of_the_site() {
         ),
         (
             "periods",
-            "The method of this .wiff has 2 periods and this program reads one-period methods only",
+            "The method of this .wiff has 2 periods and this program cannot tell which scans belong to each",
         ),
     ] {
         let o = convert(&[

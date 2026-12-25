@@ -16,4 +16,6 @@ def own_windows(out, Writer, mrm_method, blocks, method):
     # and with the times (ms) each transition was really acquired: the second one had less time than its window
     adw = "SampleSubtree/Sample1/SampleDAM/sMRMPro_adw2/sMRMPro_adw_"
     w.streams |= {adw + "Info": bytes(36) + struct.pack("<I", 3), adw + "Times": bytes(32) + struct.pack("<6I", 12000, 175000, 58000, 118000, 121000, 180000)}
+    # the dwell (ms) that the acquisition computed for each transition
+    w.streams["SampleSubtree/Sample1/SampleDAMEx/sMRM2/sMRM_CalcDwells"] = bytes(32) + struct.pack("<ddd", 4.25, 3.0, 12.3456789)
     w.save(out, "programmati_prolungati")

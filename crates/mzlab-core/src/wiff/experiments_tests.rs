@@ -6,6 +6,7 @@ use super::*;
 fn a_scan_experiment_takes_the_range_of_its_method_and_an_mrm_one_none() {
     let experiment = |index, kind| methodinfo::Experiment {
         index,
+        period: 0,
         kind,
         damaged: Vec::new(),
         fill: None,

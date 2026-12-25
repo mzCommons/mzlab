@@ -280,7 +280,9 @@ def index_and_data(m: Map, h: dict, own: int, tag: str, detail: int) -> None:
         ft_packet(m, at, length, i < detail)
         end = at + length
     if n:
-        m.mark("after the packets", end, own - end)
+        # another detector may keep its samples here
+        stop = min((a for a in h.get("others", []) if a >= end), default=own)
+        m.mark("after the packets", end, min(stop, own) - end)
     m.at = after
 
 
@@ -336,6 +338,7 @@ def parts(data: bytes, detail: int = 200) -> dict[tuple[str, str], list[tuple[in
         run_header(m, own, device, tag)
         strings_and_logs(m, h, tag)
         if device == 0:
+            h["others"] = [o["data_at"] for o in headers if o is not h and o["data_at"]]
             ms_run(m, h, own, detail)
         else:
             detector(m, h, own, tag, ends)

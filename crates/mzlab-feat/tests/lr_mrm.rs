@@ -124,6 +124,24 @@ fn tables_of_three_files() {
         .unwrap());
 }
 
+/// Many methods write the compound before the word: the qualifier has the lower Q3 here and must not be the quantifier.
+#[test]
+fn the_quantifier_is_named_after_its_compound() {
+    for (qual, quant) in [
+        ("Alphazine qualifier", "Alphazine quantifier"),
+        ("Alphazine confirm", "Alphazine"),
+    ] {
+        let mut f = file("s1", "standard", None, [500.0, 1000.0]);
+        f.traces[0].name = quant.into();
+        f.traces[1].name = qual.into();
+        let v = json::parse(analyse(&[f], 0.25).unwrap().as_bytes()).unwrap();
+        assert_eq!(v.get("quantifier").and_then(Value::str), Some("300>200"));
+        let ratio = v.get("ratio_ref").and_then(|r| r.get("300>150"));
+        let ratio = ratio.and_then(Value::f64).unwrap();
+        assert!((ratio - 0.5).abs() < 0.05, "{ratio}");
+    }
+}
+
 /// A file with the quantifier and two qualifiers; `None` for a qualifier means a flat trace (no peak).
 fn file3(name: &str, kind: &str, h: [Option<f64>; 3]) -> MrmFile {
     let tr = |q3: f64, name: &str, h: Option<f64>| Trace {

@@ -5,7 +5,21 @@ use super::{Losses, DETECTOR_LOST, SPECTRUM_DAMAGED, WIFF_NO_MASSES};
 /// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
 pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
 
+/// Cause of a binary file that was copied in text mode and is read whole, as its original (`Losses::with_text_copy`): a notice, nothing is missing.
+pub const TEXT_COPY: &str = "warn.file.textCopy";
+
 impl Losses {
+    /// The same read of a file `copied` in text mode: it stays complete, and `TEXT_COPY` is its cause when it has no other.
+    pub fn with_text_copy(self, copied: bool) -> Losses {
+        Losses {
+            cause: if copied && self.cause.is_empty() {
+                TEXT_COPY
+            } else {
+                self.cause
+            },
+            ..self
+        }
+    }
     /// The same read with `n` more damaged chromatograms, left out or cut: the spectra stay as counted, and the cause is `SPECTRUM_DAMAGED` when nothing
     /// else is missing.
     pub fn with_traces(self, n: usize) -> Losses {

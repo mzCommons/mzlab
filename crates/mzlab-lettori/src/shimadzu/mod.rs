@@ -4,6 +4,7 @@
 
 mod dir;
 mod ittof;
+mod lc_program;
 mod load;
 mod meta;
 mod mrm;

@@ -101,6 +101,17 @@ _MRM = re.compile(rb"(.{4})\x00{4}(.{4})(.{4})\x00{4}(.)\x00((?:[\x20-\x7e]\x00)
 _CE = re.compile(rb"\x04\x00C\x00E\x00(.{4})", re.S)
 
 
+def _folder(ole: Ole, base: str, i: int) -> str:
+    """The folder of experiment `i`, counted through the periods of the method (`methodinfo/periods.rs`)."""
+    def has(p, e):
+        return f"{base}DeviceMethod0/Period{p}/Experiment{e}/ExperimentHeader" in ole.streams
+    period = 0
+    while not has(period, i) and has(period + 1, 0):
+        i -= next(e for e in range(i + 1) if e == i or not has(period, e))
+        period += 1
+    return f"{base}DeviceMethod0/Period{period}/Experiment{i}/"
+
+
 def _experiments(ole: Ole, base: str) -> list[dict]:
     """What each experiment of the method scans: MRM transitions, or the start/stop m/z of a scan.
 
@@ -110,14 +121,15 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
     """
     out = []
     for i in itertools.count():  # every experiment the method stores, sixteen or more
-        key = f"{base}DeviceMethod0/Period0/Experiment{i}/MassRangeEx/MassRangeEx"
+        exp = _folder(ole, base, i)
+        key = exp + "MassRangeEx/MassRangeEx"
         if key not in ole.streams:
-            older = _older(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/")
+            older = _older(ole, exp)
             if older is None:
                 if not _table_after(ole, base, i):
                     break
                 # the table of this experiment only is lost: no value is invented, the ones after it are read
-                mrm = _code(ole, f"{base}DeviceMethod0/Period0/Experiment{i}/") in (1, 3, 4)
+                mrm = _code(ole, exp) in (1, 3, 4)
                 older = {"kind": "mrm", "transitions": []} if mrm else {"kind": "scan", "range": None, "ce": []}
             out.append({"index": i, **older})
             continue
@@ -140,7 +152,6 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
             b = struct.unpack_from("<f", d, 240 if len(d) == 432 else 44)[0] if len(d) in (432, 236) else None
             if b is not None and 10 <= a < b <= 3000:
                 rng = [round(a, 2), round(b, 2)]
-        exp = f"{base}DeviceMethod0/Period0/Experiment{i}/"
         if _code(ole, exp) in (8, 9):
             rng = _tof_range(ole, exp)
         out.append({"index": i, "kind": "scan", "range": rng, "ce": ces})
@@ -150,7 +161,7 @@ def _experiments(ole: Ole, base: str) -> list[dict]:
 def _table_after(ole: Ole, base: str, i: int) -> bool:
     """Whether an experiment after `i` (their headers follow each other) has a mass table."""
     for k in itertools.count(i):
-        exp = f"{base}DeviceMethod0/Period0/Experiment{k}/"
+        exp = _folder(ole, base, k)
         if exp + "ExperimentHeader" not in ole.streams:
             return False
         if exp + "MassRangeEx/MassRangeEx" in ole.streams:

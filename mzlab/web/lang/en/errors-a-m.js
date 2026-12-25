@@ -262,6 +262,7 @@ I18N.add("en", {
   "err.conv.mzlabNoProfile": "This file has only the instrument's centroids and no profile data, so mzLab cannot compute its own centroids. Convert with peaks = file to keep the instrument's centroids.",
   "err.run_report.prov": "The provenance record of this run is missing or has an unknown format: run the analysis again.",
   "meta.missing": "Not in the file: {place}.",
+  "meta.textCopy": "{place} was copied in text mode (FTP in ASCII mode, or a tool that converts line ends), which adds a byte before every line feed. It is read as the original, without those bytes. The file on the disk does not change.",
   "meta.damaged": "Damaged in the file and left out: {place}. What was read before the damage is kept, the rest of the file is read.",
   "meta.noPeaks": "Scans with no peaks, not written as spectra: {place}. The file lists them; the time and total ion current of those scans are in the TIC only.",
   "meta.ionDiscarded": "Selected ion not taken from the trailer: {place}. The isolation target is the selected ion of those scans.",

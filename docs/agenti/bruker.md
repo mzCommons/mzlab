@@ -41,6 +41,7 @@ correction is `P(edge)·exp(−d²)`, `d` the distance in m/z: the residual of a
 
 ## Intensity
 They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity` of the `Frames` table are normalized to 100 ms: the TIC of the index is `SummedIntensities·AccumulationTime/100`. Equal TOF indices in the same spectrum are summed (msconvert leaves them as separate points: same sums).
+- LC program (`hystar.rs`): `lc` of the `method/1` from `*.m/hystar.method`, XML as text inside XML. Read: `GradientItem` (seconds, µL/min, share of B from 0 to 1) and `OvenTemperature` of a nanoElute. The page passes the file under its own path (`BrukerD.HYSTAR` in `agilent-d.js`).
 - Chromatograms: TIC (MS1 from `Frames`, MS2 summed from the points at the first call of `indice`; probe, mzML, `conversion/1` and the SRM test ask for `index_without_tic`, without decoding frames: `crates/mzlab-lettori/tests/bruker_without_tic.rs`) and BPC, the maximum of the 32-bit intensities of every survey spectrum; the reader keeps the maximum of every spectrum already decoded (`maxima`, `traces.rs`), so the BPC after a full round (`.mzidx` index, mzML) decodes no frame again. Test: `bpc_equal_before_and_after_the_round_trip` (`tests/robustness_bruker.rs`).
 
 ## Spectra
@@ -93,6 +94,7 @@ HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, 
 - Ion mobility: other `ModelType` values of `TimsCalibration` (none seen), and any correction by `Frames.Pressure`, which is not applied.
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
+- A folder of any name with `analysis.tdf`/`.tsf`/`.baf`/`.yep` is a run too, called `NAME.D`: `runfolder::RUN_FILES`, `folder::holds_run` and `lost_suffix` (app, CLI), `agMain` (site).
 - Site: a `.d` folder with `analysis.tdf`/`.tsf` is a native sample (`BrukerD.toModulo` in `agilent-d.js`, `famigliaEsterna` names `bruker`).
   Its members are copied into OPFS as they are and the engine reads them through the module: no mzML in OPFS, it is written on "Download .mzML". Without the engine the module converts as before.
   Parity: `external_parity_bruker.rs` (mzML, index rows, chromatograms through the session = linked reader, synthetic PASEF folder).

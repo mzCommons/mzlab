@@ -7,7 +7,7 @@ use crate::famrecord::role_name;
 use crate::filters::{self, Rule};
 use crate::norm::{decides, measured};
 use crate::samples::Sample;
-use crate::tp::{ST_CONTROL, ST_ISF, ST_UNEXPLAINED};
+use crate::tp::{NOTE_BLANK, NOTE_DARK, NOTE_T0, ST_CONTROL, ST_ISF, ST_UNEXPLAINED};
 use mzlab_core::json::{parse, Value};
 
 /// A row, or an ion of the family of a row, at the ion of the query.
@@ -75,14 +75,23 @@ fn rules_of(filter: &Value) -> Option<Vec<Rule>> {
     filters::from_json(spec.get("filter")?).ok()
 }
 
-fn kept_by_filter(docs: &Docs, id: u32) -> bool {
-    let rows = docs.filter.as_ref().and_then(|f| f.get("rows"));
+/// The view of the filter that fits the table: the products step numbers the rows again, so its table has a view of its own.
+fn view_of<'a>(t: &Aligned, docs: &'a Docs) -> Option<&'a Value> {
+    if t.tp.status.is_empty() {
+        docs.filter.as_ref()
+    } else {
+        docs.filter_products.as_ref()
+    }
+}
+
+fn kept_by_filter(t: &Aligned, docs: &Docs, id: u32) -> bool {
+    let rows = view_of(t, docs).and_then(|f| f.get("rows"));
     rows.is_none_or(|a| a.arr().iter().any(|v| v.f64() == Some(f64::from(id))))
 }
 
 /// The first rule of the filter that rejects row `r`, with its number and limit.
 fn rejecting(t: &Aligned, samples: &[Sample], docs: &Docs, r: usize) -> Option<Verdict> {
-    let rules = rules_of(docs.filter.as_ref()?)?;
+    let rules = rules_of(view_of(t, docs)?)?;
     let id = t.id(r);
     rules.iter().find_map(|rule| {
         let verdict = filters::apply(t, samples, std::slice::from_ref(rule)).ok()?;
@@ -91,10 +100,40 @@ fn rejecting(t: &Aligned, samples: &[Sample], docs: &Docs, r: usize) -> Option<V
 }
 
 /// The products steps: a control as strong as the treated files, an in-source fragment, a row no formula explains.
-fn not_a_product(t: &Aligned, docs: &Docs, r: usize) -> Option<Verdict> {
+/// How the treated files compare with the reference that took row `r` out: its name, and the ratio of the largest areas.
+fn against(t: &Aligned, samples: &[Sample], r: usize) -> Option<(&'static str, f64)> {
+    let notes = *t.tp.notes.get(r)?;
+    let (kind, name) = [
+        (NOTE_BLANK, "blank", "the blank"),
+        (NOTE_T0, "t0", "the one at time 0"),
+        (NOTE_DARK, "dark", "the one in the dark"),
+    ]
+    .into_iter()
+    .find_map(|(bit, kind, name)| (notes & bit != 0).then_some((kind, name)))?;
+    let timed = samples
+        .iter()
+        .any(|s| s.kind == "sample" && s.time_min.is_some());
+    let top = |of: &str| {
+        (0..t.n_files)
+            .filter(|&k| samples[k].kind == of)
+            .filter(|&k| of != "sample" || !timed || samples[k].time_min.is_some())
+            .filter_map(|k| measured(t, r, k))
+            .fold(0.0, f64::max)
+    };
+    let reference = top(kind);
+    (reference > 0.0).then(|| (name, top("sample") / reference))
+}
+
+fn not_a_product(
+    t: &Aligned,
+    samples: &[Sample],
+    q: &Query,
+    docs: &Docs,
+    r: usize,
+) -> Option<Verdict> {
     let id = t.id(r);
     match *t.tp.status.get(r)? {
-        ST_CONTROL => Some(say::control(id, t.tp.params.ratio)),
+        ST_CONTROL => Some(say::control(id, t.tp.params.ratio, against(t, samples, r))),
         ST_ISF => Some(say::fragment(id)),
         ST_UNEXPLAINED => {
             let best =
@@ -110,7 +149,7 @@ fn not_a_product(t: &Aligned, docs: &Docs, r: usize) -> Option<Verdict> {
                 id,
                 best,
                 crate::tp::SCORE_MIN,
-                say::planned(docs, t.mz[r]),
+                say::planned(docs, t.mz[r], q),
             ))
         }
         _ => None,
@@ -121,7 +160,7 @@ fn not_a_product(t: &Aligned, docs: &Docs, r: usize) -> Option<Verdict> {
 pub(super) fn judge(
     t: &Aligned,
     samples: &[Sample],
-    _q: &Query,
+    q: &Query,
     docs: &Docs,
     found: &[Hit],
 ) -> Verdict {
@@ -149,8 +188,8 @@ pub(super) fn judge(
             (t.mz[head], t.rt[head]),
         );
     }
-    if !kept_by_filter(docs, id) {
+    if !kept_by_filter(t, docs, id) {
         return rejecting(t, samples, docs, r).unwrap_or_else(|| say::filtered_unknown(id));
     }
-    not_a_product(t, docs, r).unwrap_or_else(|| say::present(id))
+    not_a_product(t, samples, q, docs, r).unwrap_or_else(|| say::present(id))
 }
