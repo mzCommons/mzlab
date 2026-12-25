@@ -1,6 +1,7 @@
 {
   "CENTROID-HR-FALLBACK": {
     "branch": "claude/centroid-hr-fallback-179815997930336",
+    "checkout": "637bcf6b98594ec5b22263d445976e88",
     "created": 1798160078,
     "expires": 1798188878,
     "lease": 28800,
