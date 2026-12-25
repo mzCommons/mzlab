@@ -140,6 +140,15 @@ fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
 }
 
 #[test]
+fn an_older_triple_quadrupole_takes_its_name_from_the_usb_port() {
+    for (port, name) in [("LCMS-8040", "LCMS-8040"), ("CBM-20A", "Shimadzu")] {
+        let mut l = open("q.lcd", lcd_tlm_named(port)).unwrap();
+        let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
+        assert!(x.contains(&format!("value=\"{name}\"")), "{port}: {name}");
+    }
+}
+
+#[test]
 fn pda_only_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");

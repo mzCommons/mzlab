@@ -275,6 +275,35 @@ fn tlm_record(event: u32, neg: bool, pts: &[(u32, u32, u32)]) -> Vec<u8> {
 
 /// A triple-quadrupole `.lcd`: `n` records with two MRM transitions (m/z 176.1 > 159.1 and 200.5 > 100.2).
 pub fn lcd_tlm(n: usize) -> Vec<u8> {
+    lcd_tlm_more(n, &[])
+}
+
+/// The same with the configuration of an LCMS-8040: the family in `GUM.CONFIG`, `port` as the name of what is on the USB port.
+pub fn lcd_tlm_named(port: &str) -> Vec<u8> {
+    let wide = |t: &str| {
+        t.encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<u8>>()
+    };
+    let system = format!(
+        "<IN>LCMS-8000-lab</IN>&lt;USBSN&gt;1&lt;/USBSN&gt;&lt;USBPN&gt;{port}&lt;/USBPN&gt;"
+    );
+    lcd_tlm_more(
+        2,
+        &[
+            (
+                "GUMM_Information/ShimadzuLCMS3030.1/GUM.CONFIG",
+                wide("<SN>LCMS-3030</SN>"),
+            ),
+            (
+                "GUMM_Information/GUMMSubStg/SystemInformation",
+                wide(&system),
+            ),
+        ],
+    )
+}
+
+fn lcd_tlm_more(n: usize, more: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut raw = Vec::new();
     let mut idx = Vec::new();
     for i in 0..n {
@@ -285,7 +314,7 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
             &[(17610, 15910, 50 + i as u32), (20050, 10020, 7)],
         ));
     }
-    ole(&[
+    let mut streams = vec![
         ("TLM Raw Data/MS Raw Data", raw),
         ("TLM Raw Data/Spectrum Index", idx),
         (
@@ -293,7 +322,9 @@ pub fn lcd_tlm(n: usize) -> Vec<u8> {
             u32s(&(0..n as u32).map(|i| 600 * i).collect::<Vec<_>>()),
         ),
         ("TLM Raw Data/TIC Data", u64s(&vec![57u64; n])),
-    ])
+    ];
+    streams.extend(more.iter().cloned());
+    ole(&streams)
 }
 
 /// A triple-quadrupole `.lcd` of three records with two transitions, the second record at the ceiling of the detector: the instrument sets the top bit of
