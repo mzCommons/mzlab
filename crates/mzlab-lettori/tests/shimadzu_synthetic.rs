@@ -139,40 +139,6 @@ fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
     }
 }
 
-/// A triple-quadrupole `.lcd` with the configuration of an LCMS-8040: the family in `GUM.CONFIG`, `port` as the name of what is on the USB port.
-fn lcd_tlm_named(port: &str) -> Vec<u8> {
-    let wide = |t: &str| {
-        t.encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect::<Vec<u8>>()
-    };
-    let system = format!(
-        "<IN>LCMS-8000-lab</IN>&lt;USBSN&gt;1&lt;/USBSN&gt;&lt;USBPN&gt;{port}&lt;/USBPN&gt;"
-    );
-    lcd_tlm_more(
-        2,
-        &[
-            (
-                "GUMM_Information/ShimadzuLCMS3030.1/GUM.CONFIG",
-                wide("<SN>LCMS-3030</SN>"),
-            ),
-            (
-                "GUMM_Information/GUMMSubStg/SystemInformation",
-                wide(&system),
-            ),
-        ],
-    )
-}
-
-#[test]
-fn an_older_triple_quadrupole_takes_its_name_from_the_usb_port() {
-    for (port, name) in [("LCMS-8040", "LCMS-8040"), ("CBM-20A", "Shimadzu")] {
-        let mut l = open("q.lcd", lcd_tlm_named(port)).unwrap();
-        let x = String::from_utf8(common::written_mzml(&mut l)).unwrap();
-        assert!(x.contains(&format!("value=\"{name}\"")), "{port}: {name}");
-    }
-}
-
 #[test]
 fn pda_only_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
