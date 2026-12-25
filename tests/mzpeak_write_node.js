@@ -1,0 +1,21 @@
+// Runs `write_mzpeak` of the `valida` module (wasm-bindgen --target nodejs) on each mzML and writes NAME.mzpeak in a folder: node mzpeak_write_node.js PKG OUT FILE...
+// `--zstd PKG` before them installs the decoder of the module `zstd`, as lettori-worker.js does. An error of the module is printed as it is.
+// Used by tests/test_mzpeak_write_wasm.py (the same bytes as `mzlab-cli file mzpeak`).
+const fs = require("fs");
+const path = require("path");
+const args = process.argv.slice(2);
+if (args[0] === "--zstd") {
+  const z = require(path.resolve(args[1]));
+  globalThis.mzlabZstd = (b, cap) => z.zstd_decode(b, cap);
+  args.splice(0, 2);
+}
+const [pkg, out, ...files] = args;
+const m = require(path.resolve(pkg));
+for (const f of files) {
+  const fd = fs.openSync(f, "r"), size = fs.fstatSync(fd).size, name = path.basename(f);
+  const read = (i, off, n) => { const b = Buffer.alloc(n); return new Uint8Array(b.buffer, b.byteOffset, fs.readSync(fd, b, 0, n, off)); };
+  const to = fs.openSync(path.join(out, name.replace(/\.mzML$/i, "") + ".mzpeak"), "w");
+  try { console.log(m.write_mzpeak(name, size, read, b => { fs.writeSync(to, b); }, () => {})); }
+  catch (e) { console.log(String(e)); }
+  fs.closeSync(to); fs.closeSync(fd);
+}

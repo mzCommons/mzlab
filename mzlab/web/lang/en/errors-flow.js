@@ -178,6 +178,7 @@ I18N.add("en", {
   "warn.flow.kinetics.uvTrend": "The UV reference rises or falls with time: it may be reacting, not only showing injection differences.",
   "warn.flow.handoff.memory": "{file} needs about {need} MB to find its signals, and this browser gives at most {high} MB.",
   "warn.flow.handoff.app": "The desktop app uses the memory of the computer and reads the files where they are: open the same files there and choose Flow.",
+  "warn.flow.filter.istdFilled": "The internal standard was not detected in some files: gap filling gave its area, and it scales the whole file. The view lists each file under istd_filled with the ratio of that area to the median. Check the ones far from 1.",
   "warn.flow.quant.negative": "Some concentrations came out negative: they are kept and flagged.",
   "warn.flow.quant.noRow": "A calibration curve has no matching row in the table: it was not applied.",
   "warn.flow.quant.range": "Some concentrations fall outside the range of their curve: they are flagged.",

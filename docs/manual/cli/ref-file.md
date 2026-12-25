@@ -367,6 +367,38 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 See also: `sample list`, `sample select`, [`file validate`](#file-validate), `convert.mzml`, `dad delay`.
 
+## `file mzpeak`
+
+Files to mzPeak.
+
+```
+mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+| `--force` | bool | replace |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--name` | file\|sample | name; convert: file/sample |
+| `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
+| `--spectrum` | string | peaks file |
+| `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
+| `--workers` | string | files at once |
+| `--keep-origin` | bool | keeps the folder, computer and user names of the file |
+| `--dry-run` | bool | check only |
+
+Output: Text, schema `mzpeak-write/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`file info`](#file-info).
+
 ## `file figure`
 
 Frozen figure file.

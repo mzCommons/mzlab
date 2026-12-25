@@ -14,6 +14,18 @@ const WANTED: [&str; 4] = [
     "FileSystemWritableStream",
 ];
 
+/// The NVIDIA driver and WebKitGTK disagree on explicit sync: an empty window, or an end at the start on Wayland. This switch of the driver costs nothing;
+/// a value of the user stands. The slower ones wait for a page that really ended (`view_lost_app.rs`). In `main`, before any thread.
+pub fn before_window() {
+    const SWITCH: &str = "__NV_DISABLE_EXPLICIT_SYNC";
+    if std::env::var_os(SWITCH).is_none()
+        && std::path::Path::new("/proc/driver/nvidia/version").exists()
+    {
+        // SAFETY: called while the program is still single-threaded
+        unsafe { std::env::set_var(SWITCH, "1") };
+    }
+}
+
 unsafe extern "C" {
     fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
 }

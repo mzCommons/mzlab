@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- the reason that macOS shows when it asks for a protected folder; Tauri adds these to the Info.plist of the bundle -->
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>mzLab opens the data files that you keep on the Desktop. They stay on this Mac.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>mzLab opens the data files that you keep in Documents. They stay on this Mac.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>mzLab opens data files from Downloads and saves its exports there. They stay on this Mac.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>mzLab opens the data files that you keep on this disk. They are not copied to other computers.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>mzLab opens the data files that you keep on this network folder. They are not sent anywhere else.</string>
+</dict>
+</plist>

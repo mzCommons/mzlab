@@ -7,7 +7,7 @@ use modes::{CODE_PRODUCT, CODE_PRODUCT_ION, CODE_TOF_MSMS};
 
 /// Offsets inside `ExperimentHeader`: the precursor m/z (f64), the Q1 resolution (u16), the scan-type code (u32) and the polarity (u32).
 pub(super) const HEADER_PRECURSOR: usize = 42;
-const HEADER_Q1: usize = 58;
+const HEADER_Q1: usize = crate::methodinfo::q1::OFFSET;
 const HEADER_CODE: usize = 122;
 const HEADER_POLARITY: usize = 86;
 

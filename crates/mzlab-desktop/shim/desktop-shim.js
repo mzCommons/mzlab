@@ -56,6 +56,7 @@
   }
 
   import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ }); import("./drop-hint.js").then(m => m.mount(T)).catch(() => { /* only the drag overlay is lost */ });          // every export says where the file went
+  import("./view-back.js").then(m => m.mount(T)).catch(() => { /* only the notice is lost */ });
   import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
 
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never

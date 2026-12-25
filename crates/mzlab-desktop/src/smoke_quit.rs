@@ -1,5 +1,5 @@
 //! Check of the question about unsaved work, for CI on every system (tests/e2e_quit.py): with MZLAB_SMOKE_QUIT=<file> the page takes the state of a
-//! notebook that no store accepted, and each step goes to the file, one per line: `armed`, then `asked` for every question, which the page answers
+//! notebook that no store accepted, and each step goes to the file, one per line: `armed` (`back` on a page that says it was lost and loaded again), then `asked` for every question, which the page answers
 //! by itself: the first time «Cancel» (the app must stay), the second time «Don't save» (it must end). The quit itself comes from the driver.
 //! Without the variable nothing here runs and `smoke_quit` does nothing.
 
@@ -14,7 +14,7 @@ const PROBE: &str = r#"(() => {
     if (!window.MZLAB_RUST || !window.NBL || !document.querySelector('#drop')) return;
     window.__quit = 0;
     window.NBL.lost(JSON.stringify({ _t: 9e15 }));
-    setTimeout(() => say('armed'), 1000);
+    setTimeout(() => say(document.body.innerText.includes(I18N.t('view.back')) ? 'back' : 'armed'), 1000);
     return;
   }
   const box = document.getElementById('quit-areas');

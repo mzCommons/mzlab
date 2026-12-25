@@ -168,6 +168,7 @@ embed!(
     "mz-match-1.json",
     "mzflow-2.json",
     "mzml-validation-1.json",
+    "mzpeak-write-1.json",
     "mzrun-2.json",
     "noise-floor-1.json",
     "qaqc-1.json",

@@ -1,5 +1,5 @@
 # e2e_samples_table: the sample table of Data (synthetic data) - headers with room (Time + its unit select, Size), file names not underlined, a header with only the count,
-# ONE toolbar row (count, Columns, Groups, download, Remove all), the last column always in view (also in a narrow window), the download icon with a menu of the two formats,
+# ONE toolbar row (count, Columns, Groups, download, Remove all), the last column always in view (also in a narrow window), the download icon with a menu of the three formats,
 # «Remove all files» with a confirmation, and «Back to work!» right under the toolbar of the work area (no blank band, desktop and narrow)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -60,11 +60,11 @@ try:
         def menu():
             b = pg.locator("#flist [data-dl]").first; assert b.inner_text().strip() == "" and b.get_attribute("aria-label"), "icon only, with a name"
             b.click(); frames(pg, 2)
-            assert pg.locator(".dlmenu button").all_inner_texts() == ["mzML", "mzML + Numpress"], pg.locator(".dlmenu button").all_inner_texts()
+            assert pg.locator(".dlmenu button").all_inner_texts() == ["mzML", "mzML + Numpress", "mzPeak"], pg.locator(".dlmenu button").all_inner_texts()
             pg.keyboard.press("Escape"); frames(pg, 2); assert pg.locator(".dlmenu").count() == 0
-            pg.click("#dlall"); frames(pg, 2); assert pg.locator(".dlmenu button").count() == 2
+            pg.click("#dlall"); frames(pg, 2); assert pg.locator(".dlmenu button").count() == 3
             pg.keyboard.press("Escape"); frames(pg, 2)
-        step("the download icons open a menu with mzML and mzML + Numpress", menu)
+        step("the download icons open a menu with mzML, mzML + Numpress and mzPeak", menu)
         def pick_numpress():
             pg.locator("#flist [data-dl]").first.click()
             with pg.expect_download(timeout=30000): pg.click(".dlmenu [data-dlfmt=smallest]")
