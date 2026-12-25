@@ -19,35 +19,6 @@
     ],
     "seen": 1798160078
   },
-  "EXAMPLES-TOUR": {
-    "branch": "claude/project-thread-h843es",
-    "checkout": "906410dc5c0f4a7c81e2ad93df5bd866",
-    "created": 1798160234,
-    "expires": 1798189034,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-bar.md",
-      "docs/agenti/drawing.md",
-      "docs/agenti/index/tour.md",
-      "docs/agenti/tour.md",
-      "docs/manual/start/open.md",
-      "mzlab/web/app-examples.css",
-      "mzlab/web/help-about.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/lang/en/tour.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/tour-dopo.js",
-      "mzlab/web/tour-draw.js",
-      "mzlab/web/tour-story.js",
-      "mzlab/web/tour.js",
-      "tests/test_tour.py",
-      "tests_e2e/e2e_tour_story.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1798160234
-  },
   "IDX-HELPERS-RAW": {
     "branch": "claude/project-thread-4r5ovh",
     "checkout": "c51a95759ad244a1af2b9190433c1b65",
