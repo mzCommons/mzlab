@@ -358,7 +358,8 @@ impl<R: ReadAt> Mzml<R> {
             }
             rest = t;
         }
-        pool.retain(|n| n != "instrument serial number");
+        // the bare term says only that the file names no instrument
+        pool.retain(|n| n != "instrument serial number" && n != "instrument model");
         let mut src = vec![];
         let mut rest = head.as_str();
         while let Some(p) = rest.find("<sourceFile id=\"") {

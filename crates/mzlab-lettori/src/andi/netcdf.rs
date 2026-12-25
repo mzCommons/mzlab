@@ -156,11 +156,7 @@ impl Cur<'_> {
             let b = self.bytes(byte)?;
             self.fill(byte)?;
             let val = if kind == Kind::Char {
-                Val::Testo(
-                    String::from_utf8_lossy(&b)
-                        .trim_end_matches('\0')
-                        .to_string(),
-                )
+                Val::Testo(text_of(&b).trim_end_matches('\0').to_string())
             } else {
                 let w = kind.width() as usize;
                 Val::Num(b.chunks_exact(w).map(|x| kind.value(x)).collect())
@@ -357,13 +353,26 @@ impl Cdf {
         let b = self.raw_values(data, limits, v, 0, n)?;
         Ok(b.chunks(row as usize)
             .map(|r| {
-                String::from_utf8_lossy(r)
-                    .trim_end_matches(['\0', ' '])
-                    .trim()
-                    .to_string()
+                // the text ends at its first zero: past it, or without one that was ever written, lie the bytes the exporter had in memory
+                let s = text_of(r.split(|&c| c == 0).next().unwrap_or_default());
+                let s = s.trim();
+                let junk = s.contains(|c: char| c.is_control() && !c.is_whitespace());
+                if junk {
+                    String::new()
+                } else {
+                    s.to_string()
+                }
             })
             .collect())
     }
+}
+
+/// The text of a file older than UTF-8: Latin-1 when it is not UTF-8.
+fn text_of(b: &[u8]) -> String {
+    std::str::from_utf8(b).map_or_else(
+        |_| b.iter().map(|&c| char::from(c)).collect(),
+        str::to_string,
+    )
 }
 
 impl Var {
