@@ -53,25 +53,5 @@
       "tests/test_waters_raw.py"
     ],
     "seen": 1798215823
-  },
-  "SCAN-DIGITS-ONE": {
-    "branch": "claude/scan-digits",
-    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
-    "created": 1798215979,
-    "expires": 1798244779,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/hrscanbin.rs",
-      "crates/mzlab-core/tests/hr_parity.rs",
-      "mzlab/api.py",
-      "mzlab/app.py",
-      "mzlab/web/scroll.js",
-      "tests/test_scanbin.py",
-      "tests_e2e/e2e_hr_rust.py",
-      "tests_e2e/e2e_hr_scanbin.py",
-      "tools/hr_reference.py"
-    ],
-    "seen": 1798215979
   }
 }
