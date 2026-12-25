@@ -103,5 +103,19 @@
       "docs/agenti/wasm-caps-log.md"
     ],
     "seen": 1798224026
+  },
+  "UV-PEAKS-DENSE": {
+    "branch": "claude/uv-peak-edges",
+    "created": 1798224169,
+    "expires": 1798231369,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peak1d.rs",
+      "crates/mzlab-core/src/wiff/dad_peaks.rs",
+      "crates/mzlab-core/src/wiff/dad_peaks_tests.rs",
+      "docs/agenti/dad.md"
+    ],
+    "seen": 1798224169
   }
 }
