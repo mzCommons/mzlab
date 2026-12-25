@@ -1,23 +1,24 @@
 // @ts-strict
 "use strict";
-// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that is called *.raw and holds _FUNC001.DAT is one run. The engine reads it as it is
+// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that holds _FUNC001.DAT is one run, also when it lost its .raw. The engine reads it as it is
 // through the readers module `waters` (lettore-esterno.js, docs/agenti/native-reading.md): one native sample per run, no mzML in OPFS. A Thermo .raw is a FILE and never matches.
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_waters_raw.py).
 
 const WatersRaw = (() => {
   const dirOf = (/** @type {File} */ f) => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : ((/** @type {any} */ (f)).webkitRelativePath || "").replace(/[^/]*$/, ""));
 
-  // where a file lies in a MassLynx folder: { root: "a/x.raw/", name: "x.raw", rel: "_FUNC001.DAT" } for a file directly inside a folder called *.raw, else null
-  function locate(/** @type {File} */ f) {
+  // where a file lies in a MassLynx folder: { root: "a/x.raw/", name: "x.raw", rel: "_FUNC001.DAT" } for a file directly inside a folder called *.raw or one of the folders `bare`, else null
+  function locate(/** @type {File} */ f, /** @type {Set<string> | undefined} */ bare) {
     const parts = (dirOf(f) + f.name).split("/"), i = parts.length - 2;
+    if (i >= 0 && bare?.has(dirOf(f)) && !/\.raw$/i.test(parts[i])) return { root: dirOf(f), name: parts[i] + ".raw", rel: parts[i + 1] };
     return i >= 0 && /\.raw$/i.test(parts[i]) && parts[i].length > 4 ? { root: parts.slice(0, i + 1).join("/") + "/", name: parts[i], rel: parts[i + 1] } : null;
   }
 
   // the runs among the files (the *.raw folders with a _FUNC001.DAT: { name, root, files: [{ rel, file }] }, hidden files left out) and the other files; the files of a *.raw folder without _FUNC001.DAT pass
   function group(/** @type {File[]} */ files) {
-    const found = new Map(), rest = /** @type {File[]} */ ([]);
+    const found = new Map(), rest = /** @type {File[]} */ ([]), bare = new Set(files.filter(f => /^_func001\.dat$/i.test(f.name)).map(dirOf));
     for (const f of files) {
-      const loc = locate(f);
+      const loc = locate(f, bare);
       if (!loc) { rest.push(f); continue; }
       const w = found.get(loc.root) || { name: loc.name, root: loc.root, files: [] };
       found.set(loc.root, w);
