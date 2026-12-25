@@ -407,34 +407,6 @@ pub fn prep_ms2(
     )
 }
 
-/// `(index in the input, why)` for every peak `prep_ms2` drops, by index.
-pub fn removed_reasons(mz: &[f64], it: &[f64], prec: f64, rel_min: f64) -> Vec<(usize, Removed)> {
-    let kept = prep_ms2(mz, it, prec, rel_min).2;
-    let base = max_of((0..mz.len()).filter(|&i| mz[i] < prec - 0.5).map(|i| it[i])).unwrap_or(0.0);
-    let mut out = Vec::new();
-    for i in 0..mz.len() {
-        if kept.contains(&i) {
-            continue;
-        }
-        let why = if mz[i] >= prec - 0.5 {
-            Removed::Precursor
-        } else if it[i] < rel_min * base {
-            Removed::Below1Percent
-        } else if (0.40..=0.60).contains(&frac(mz[i])) && mz[i] < 350.0 {
-            Removed::MassDefect
-        } else if mz
-            .iter()
-            .any(|&x| (x - (mz[i] - C13)).abs() <= mz[i] * 5e-6 + 0.0005)
-        {
-            Removed::Isotope13C
-        } else {
-            Removed::MergeSatellite
-        };
-        out.push((i, why));
-    }
-    out
-}
-
 // ------------------------------------------------------------------------------ the explanation
 
 /// A peak assigned to a sub-formula of the ion.
