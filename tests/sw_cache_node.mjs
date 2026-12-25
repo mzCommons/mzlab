@@ -22,7 +22,7 @@ const FILES = { "index.html": "<html>", "static/app.js": "app()", "static/lazy.j
 const manifest = (over = {}) => JSON.stringify({ app: "abc", files: Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, sha(v)])), nofill: ["static/esempi/a.mzML"], ...over });
 
 /** Runs sw.js; `net` maps a path to its body (undefined: 404, "throw": offline). */
-function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc") {
+function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc", early = null) {
   const listeners = {}, timers = [], stores = new Map(), st = { fetches: [], updates: 0, waits: 0, offline: false, net, skew: 0, preload: [], posted: [], skip: 0 };
   const key = (r, o) => { const u = new URL(typeof r === "string" ? r : r.url); if (o?.ignoreSearch) u.search = ""; return u.href; };
   const open = async name => {
@@ -51,7 +51,8 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc
       return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200 });
     },
   };
-  vm.runInNewContext(src.replace('APPV = "abc"', `APPV = "${app}"`), ctx);
+  if (early) ctx.self.SWPACKS = () => ({ llenarPacks: async () => {}, delDraw: async () => undefined, texto: (p, t) => new Response(t, { headers: { "X-From": "pack" } }) });
+  vm.runInNewContext(src.replace('APPV = "abc"', `APPV = "${app}"`).replace("const EARLY = {}", `const EARLY = ${JSON.stringify(early || {})}`), ctx);
   const get = async (p, extra = {}, preloadResponse = undefined, ids = {}) => {
     let out; const later = [];
     const e = { request: { method: "GET", url: O + p, headers: new Headers(), cache: "default", mode: "same-origin", ...extra }, preloadResponse, clientId: "", resultingClientId: "", ...ids, respondWith: x => { out = x; }, waitUntil(x) { later.push(x); st.waits++; } };
@@ -593,5 +594,28 @@ const opened = async () => {
     assert.equal(await res.text(), "older()");
     assert.deepEqual(asked, known ? [304, "reload", 304, "reload"] : [304, "reload"]);
   }
+}
+{ // a first visit: the worker takes the files of the start while the page reloads; the small ones come out of one pack, and nothing waits for the manifest
+  const PACK = "static/startup-pack-first-0123456789abcdef.json", net = { ...FILES, [PACK]: JSON.stringify([["static/lazy.js", "lazy()"]]) };
+  const early = Object.fromEntries(["index.html", "static/app.js", "static/big.wasm", PACK].map(p => [p, sha(net[p])]));
+  const start = (over = null, isolates = true, active = null) => {
+    const w = mondo({ ...net, ...over }, manifest(), isolates, "abc", early);
+    w.sw.registration.active = active; w.st.hang = !over;               // the manifest is still on its way
+    const e = w.ev(); w.listeners.install(e);
+    return Promise.all(e.later).then(() => w);
+  };
+  const w = await start();
+  assert.deepEqual([...w.st.fetches].sort(), ["static/app.js", "static/big.wasm", PACK, "static/sw-manifest.json"].sort(), "asked for at install, before any page");
+  const lazy = await w.get("static/lazy.js");
+  assert.deepEqual([await lazy.text(), lazy.headers.get("X-From")], ["lazy()", "pack"]);
+  assert.equal(await (await w.get("static/big.wasm")).text(), "wasm");
+  assert.equal(await (await w.get("static/app.js")).text(), "app()");
+  assert.deepEqual(["static/lazy.js", "static/big.wasm", "static/app.js"].map(w.netCount), [0, 1, 1], "nothing is downloaded twice");
+  const bad = await start({ [PACK]: "[[\"static/lazy.js\", \"other()\"]]", "static/app.js": "other()" });
+  assert.equal(await (await bad.get("static/lazy.js")).text(), "lazy()", "a pack that is not the one of the build is not used");
+  assert.equal(await (await bad.get("static/app.js")).text(), "other()");
+  const kept = [...bad.stores.get("mzlab-app-abc")?.keys() || []];
+  assert.ok(!kept.includes(O + "static/app.js"), "a wrong file is never stored " + kept);
+  for (const x of [await start(null, false), await start(null, true, {})]) assert.equal(x.netCount(PACK), 0, "no reload to come (WebKit), or a worker before this one: nothing ahead");
 }
 console.log("sw_cache_node ok");
