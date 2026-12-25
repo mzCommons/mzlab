@@ -1,25 +1,4 @@
 {
-  "READ-MSCONVERT-GAPS": {
-    "branch": "claude/project-thread-o4ktfx",
-    "checkout": "6ddc5b838a384adca4a885c0b02bc911",
-    "created": 1798158069,
-    "expires": 1798172469,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/numpress.rs",
-      "crates/mzlab-core/src/numpress/tests.rs",
-      "crates/mzlab-lettori/src/brukerflex/calib.rs",
-      "crates/mzlab-lettori/src/brukerflex/calib_tests.rs",
-      "crates/mzlab-lettori/src/open/mzxml_scan.rs",
-      "crates/mzlab-lettori/tests/open_mzxml_hostile.rs",
-      "crates/mzlab-rawsynth/src/packet.rs",
-      "crates/mzlab-rawsynth/src/set.rs",
-      "docs/agenti/bruker-flex.md"
-    ],
-    "seen": 1798158069
-  },
   "SEC-DRAW-FRAME-ORIGIN": {
     "branch": "claude/draw-frame-policy-4860",
     "checkout": "c89555777ae64f26a5b12f0b9b87c197",
