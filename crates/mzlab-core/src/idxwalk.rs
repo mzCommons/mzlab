@@ -5,6 +5,9 @@ use crate::idxread::{Index, ReadAt, BLOCK};
 use crate::idxsample::OUT;
 use crate::idxshared::Shared;
 
+/// Takes a run of peaks: position, m/z and intensity of each.
+type Runs<'a> = &'a mut dyn FnMut(&[(usize, f64, f64)]);
+
 impl<R: ReadAt> Index<R> {
     /// `pos`, m/z and `inten` of the peaks `a..b`, handed to `f` in pieces of at most 64 K peaks, in table order.
     pub fn each_peak(
@@ -132,18 +135,18 @@ impl<R: ReadAt> Index<R> {
         let Some(own) = self.shares(si).filter(|_| long) else {
             return self.walk::<MZ, INTEN>(si, a, b, f);
         };
-        self.from_table::<MZ, INTEN>(&own, a, b, &mut |some| {
+        self.walk_table::<MZ, INTEN>(&own, a, b, &mut |some| {
             some.iter().for_each(|&(k, mz, y)| f(k, mz, y));
         })
     }
 
     /// The peaks `a..b` of a section that shares them, from its table, given in runs: one compiled copy whatever reads them, with no call for each peak.
-    fn from_table<const MZ: bool, const INTEN: bool>(
+    fn walk_table<const MZ: bool, const INTEN: bool>(
         &mut self,
         own: &Shared,
         a: u64,
         b: u64,
-        give: &mut dyn FnMut(&[(usize, f64, f64)]),
+        give: Runs<'_>,
     ) -> Result<()> {
         const RUN: usize = 1 << 10;
         let (from, to, mut skip) = own.stretch(a, b);
