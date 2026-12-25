@@ -22,5 +22,21 @@
       "tools/soglie_base.json"
     ],
     "seen": 1798239821
+  },
+  "CLI-RUN-DOT": {
+    "branch": "claude/cli-run-dot-17982393701309",
+    "created": 1798239970,
+    "expires": 1798250770,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
+      "crates/mzlab-cli/src/cmd/mcp/paths.rs",
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/folder_cmd_tests.rs",
+      "crates/mzlab-cli/tests/named_run.rs"
+    ],
+    "seen": 1798239970
   }
 }
