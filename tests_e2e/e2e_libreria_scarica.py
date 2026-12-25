@@ -61,6 +61,13 @@ RESTORE = """async ([a, b, c]) => { const w = async (p, s) => { const parts = p.
     const f = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable(); await f.write(Uint8Array.from(atob(s), ch => ch.charCodeAt(0))); await f.close(); };
   await w("prova-pos.mzlib", a); await w(".mzlab/prova-pos.mzlib.pkg.json", b); await w(".mzlab/catalogo.json", c); }"""
 RAW = []
+def as_ei(tech):
+    """The catalogue on the site says the technique of the package among its sources (`None`: no sources)."""
+    f = OUT / "catalogo.json"; c = json.loads(f.read_text(encoding="utf-8")); c.pop("sources", None)
+    if tech: c["sources"] = [{"id": "prova-pos", "tech": tech, "mode": "site", "name": "Prova", "group": "base", "url": "https://example.org"}]
+    f.write_text(json.dumps(c), encoding="utf-8")
+
+
 def publish(msp, version, wrong_total=False):
     """A package whose .mzlib is built by the engine of the page from `msp`: cut into pieces of 2 KiB and described in catalogo.json."""
     pg.evaluate("T.wipe()"); boot(); pg.evaluate("""async (t) => { await LIB.call("add", { file: new File([t], "x.msp", { type: "text/plain" }) }); }""", msp)
@@ -141,8 +148,13 @@ try:
             pg.evaluate("window.__F = window.fetch; window.fetch = (u, o) => (String(u).includes('api/filters?k=99') ? Promise.resolve(new Response(JSON.stringify({ filters: [{ key: 'EI Scan' }] }))) : window.__F(u, o)); E.files.push({ k: 99, file: 'gc.raw', polarity: 'positive', label: 'gc' }); LIB.open(); 0")
             pg.wait_for_function("document.querySelector('#lib-ff')?.innerText.includes('GC-EI')", timeout=20000)
             assert pg.locator("#lib-ff #lib-ff-go").count() == 0
-            pg.evaluate("window.fetch = window.__F; E.files.pop(); 0")
-        step("a GC-EI file gets no LC download button and the line says why", gc_file)
+            # with an EI package in the catalogue (`tech` of its source) the same line offers that one, as it does for an LC file
+            as_ei("gc_ei"); pg.evaluate("LIB.open(); 0")
+            go = pg.locator("#lib-ff #lib-ff-go"); go.wait_for(timeout=20000)
+            t = pg.inner_text("#lib-ff"); assert "EI" in t and "ESI" not in t and "MB" in t and go.get_attribute("title") == "Prova ESI+ MS2", t
+            assert not any(u.endswith(".bin") for u in reqs), reqs
+            as_ei(None); pg.evaluate("window.fetch = window.__F; E.files.pop(); LIB.open(); 0")
+        step("a GC-EI file gets no LC download button; it gets the one of the EI package when the catalogue has it", gc_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
             # half the piece once, then nothing: a browser may throw away the bytes that come together with the end of the line, so a second half could count as progress and start the tries again
@@ -167,6 +179,10 @@ try:
             cell = pg.locator("#lib-list td[title='prova-pos.mzlib']")
             cell.wait_for(state="visible")
             assert pg.locator("#lib-avail-list [data-one]").count() == 0
+            pol = cell.locator("xpath=..").locator("td").nth(3); assert pol.inner_text().startswith("ESI+"), pol.inner_text()
+            as_ei("gc_ei"); pg.evaluate("LIB.open(); 0")
+            pg.wait_for_function("[...document.querySelectorAll('#lib-list tr')].some(r => r.cells[3].innerText === 'EI')", timeout=20000)      # electron ionisation has no ESI polarity
+            as_ei(None); pg.evaluate("LIB.open(); 0")
             try:
                 for width, height in [(1440, 900), (1280, 800), (820, 1180), (1180, 820)]:
                     pg.set_viewport_size({"width": width, "height": height})

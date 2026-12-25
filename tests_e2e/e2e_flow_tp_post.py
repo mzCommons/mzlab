@@ -36,7 +36,8 @@ PLAN = {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "sha256": "", "ty
                   {"id": "pos", "step": "tp.position@1", "in": {"tp": "lnk.tp", "parent": "file:parent2.json"}},
                   {"id": "net", "step": "tp.network@1", "in": {"tp": "lnk.tp", "table": "lnk.tp", "samples": "file:samples.json"}},
                   {"id": "pil", "step": "tp.pillars@1", "in": {"tp": "lnk.tp", "samples": "file:samples.json"}},
-                  {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network"}}]}
+                  {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network"}},
+                  {"id": "sc2", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network", "parent": "file:parent2.json"}}]}
 
 tmp = Path(tempfile.mkdtemp(prefix="flow_tp_link_"))
 site = tmp / "site"; env = dict(os.environ, RUNNER_TEMP=str(tmp / "rt"))
@@ -97,19 +98,19 @@ try:
 
         def first():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
-            for i in ("flt", "pos", "net", "pil", "sch"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
+            for i in ("flt", "pos", "net", "pil", "sch", "sc2"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             kept = pg.evaluate(KEPT)
-            for i, n in (("flt", 1), ("pos", 1), ("net", 1), ("pil", 1), ("sch", 2)):
+            for i, n in (("flt", 1), ("pos", 1), ("net", 1), ("pil", 1), ("sch", 2), ("sc2", 2)):
                 nat = [x for x in (run / "out").iterdir() if x.name.startswith(i) and not x.name.endswith(".mzidx")]
                 assert len(nat) == n, (i, nat)
                 for f in nat:
                     assert f.name in kept, (i, f, list(kept))      # the same file name on both sides
                     assert f.read_text() == kept[f.name], (i, f.read_text()[:300], kept[f.name][:300])
-        step("tp.filter, tp.position, tp.network, tp.pillars and tp.scheme in the browser give the texts of the native flow run", first)
+        step("tp.filter, tp.position, tp.network, tp.pillars and tp.scheme (with and without the structure of the parent) in the browser give the texts of the native flow run", first)
 
         def again():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), r
-            assert not [e for e in r["ev"] if e["passo"] in ("flt", "pos", "net", "pil", "sch") and e["stato"] == "running"], r["ev"]
+            assert not [e for e in r["ev"] if e["passo"] in ("flt", "pos", "net", "pil", "sch", "sc2") and e["stato"] == "running"], r["ev"]
         step("a second run takes the texts from OPFS", again)
         b.close()
 finally:

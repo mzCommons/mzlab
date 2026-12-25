@@ -16,13 +16,27 @@ function sorted(v) {
 /** @param {string} ket @returns {string} a stable text of the canvas: key order and white space do not matter */
 export function canon(ket) { try { return JSON.stringify(sorted(JSON.parse(ket))); } catch (_) { return ket; } }
 
-/** @param {unknown} a @param {unknown} b @returns {boolean} the same tree, numbers equal within 1e-3 (a bond is ~1): rounding alone splits noise that straddles a rounding edge */
-function near(a, b) {
+/** The place of the stereo flag, the one point of a .ket whose y grows downwards. @param {any} v */
+const up = v => ({ ...v, y: -v.y });
+
+/** @param {unknown} a @param {unknown} b @param {number[]} [move] the shift of the whole drawing from `b` to `a`, set by the first point met
+ * @returns {boolean} the same tree, numbers equal within 1e-3 (a bond is ~1): rounding alone splits noise that straddles a rounding edge.
+ * Ketcher moves the whole drawing when a page laid out while hidden is shown: the points (`location`, `x` and `y`) may all have moved by the same amount. */
+function near(a, b, move = []) {
+  /** @param {number} i 0 = x, 1 = y @param {unknown} m @param {unknown} n */
+  const point = (i, m, n) => typeof m === "number" && typeof n === "number" ? Math.abs(m - n - (move[i] ??= m - n)) <= 2e-3 : near(m, n, move);
   if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-3;
-  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => near(v, b[i]));
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => near(v, b[i], move));
   if (a && b && typeof a === "object" && typeof b === "object") {
     const o = /** @type {Record<string, unknown>} */ (a), p = /** @type {Record<string, unknown>} */ (b), ka = Object.keys(o);
-    return ka.length === Object.keys(p).length && ka.every(k => k in p && near(o[k], p[k]));
+    return ka.length === Object.keys(p).length && ka.every(k => {
+      const v = o[k], w = p[k];
+      if (!(k in p)) return false;
+      if (k === "x" || k === "y") return point(k === "x" ? 0 : 1, v, w);
+      if (k === "stereoFlagPosition" && v && w) return near(up(v), up(w), move);
+      if (k === "location" && Array.isArray(v) && Array.isArray(w)) return v.length === w.length && v.every((n, i) => i < 2 ? point(i, n, w[i]) : near(n, w[i]));
+      return near(v, w, move);
+    });
   }
   return a === b;
 }
