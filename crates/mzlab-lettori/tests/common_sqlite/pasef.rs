@@ -146,7 +146,7 @@ pub const TIMS: [f64; 10] = [
 
 /// `folder` whose frames name a `TimsCalibration` row of this model with the constants `TIMS`.
 pub fn folder_mobility(cycles: usize, n1: usize, n2: usize, model: i64) -> (Vec<u8>, Vec<u8>) {
-    build(cycles, n1, n2, &[], Some(model))
+    build(cycles, n1, n2, &[], Some(model), None)
 }
 
 /// `folder` with `extra` rows of `GlobalMetadata` (`AcquisitionSoftware`, ...).
@@ -156,7 +156,12 @@ pub fn folder_with(
     n2: usize,
     extra: &[(&'static str, &'static str)],
 ) -> (Vec<u8>, Vec<u8>) {
-    build(cycles, n1, n2, extra, None)
+    build(cycles, n1, n2, extra, None, None)
+}
+
+/// `folder(1, 200, 100)` whose first MS1 peak has the count `y`.
+pub fn folder_strong(y: u32) -> (Vec<u8>, Vec<u8>) {
+    build(1, 200, 100, &[], None, Some(y))
 }
 
 fn build(
@@ -165,6 +170,7 @@ fn build(
     n2: usize,
     extra: &[(&'static str, &'static str)],
     tims: Option<i64>,
+    strong: Option<u32>,
 ) -> (Vec<u8>, Vec<u8>) {
     let mut c = Case(0x9E37_79B9_7F4A_7C15);
     let mut bin = Vec::new();
@@ -184,7 +190,12 @@ fn build(
                     })
                     .collect()
             };
-            let (per_scan, np) = peaks(&mut c, if ms1 { n1 } else { n2 }, &fin);
+            let (mut per_scan, np) = peaks(&mut c, if ms1 { n1 } else { n2 }, &fin);
+            if let Some((y, p)) = strong.zip(per_scan.iter_mut().flatten().next()) {
+                if id == 1 {
+                    p.1 = y;
+                }
+            }
             let summed: u64 = per_scan.iter().flatten().map(|x| u64::from(x.1)).sum();
             let pos = bin.len() as i64;
             bin.extend(block(&per_scan));
