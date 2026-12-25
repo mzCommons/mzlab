@@ -89,6 +89,7 @@
   },
   "IDX-HELPERS-RAW": {
     "branch": "claude/project-thread-4r5ovh",
+    "checkout": "c51a95759ad244a1af2b9190433c1b65",
     "created": 1798160063,
     "expires": 1798174463,
     "lease": 14400,
