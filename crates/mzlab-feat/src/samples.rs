@@ -136,30 +136,6 @@ pub fn digest(samples: &[Sample]) -> String {
     sha256_hex(to_json(samples).as_bytes())
 }
 
-/// The TSV with the columns of the metadata table of mzmine (`filename`, then the same fields as `samples/1`): one line per file, tab-separated.
-pub fn to_tsv(samples: &[Sample]) -> String {
-    let mut t = String::from("file\tsha256\tkind\ttime_min\treplicate\tgroup\tconcentration\tconcentration_unit\tinjection_order\tistd\tnote\n");
-    let num = |v: Option<f64>| v.map_or(String::new(), |x| format!("{x}"));
-    for s in samples {
-        let clean = |x: &str| x.replace(['\t', '\n', '\r'], " ");
-        t.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-            clean(&s.file),
-            s.sha256,
-            s.kind,
-            num(s.time_min),
-            s.replicate,
-            clean(&s.group),
-            num(s.conc),
-            s.unit.as_deref().unwrap_or(""),
-            s.order,
-            if s.istd { "si" } else { "no" },
-            clean(&s.note)
-        ));
-    }
-    t
-}
-
 fn bad() -> Error {
     Error::new("error.badSamples")
 }

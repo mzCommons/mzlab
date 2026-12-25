@@ -134,14 +134,14 @@ impl Sessions {
         self.reader(h)?.method(c)
     }
 
-    /// The spectra of sample `c` the file declares beyond the ones read, or its lost detectors when only they are (`Losses::shown`).
+    /// The spectra of sample `c` the file declares beyond the ones read, or its lost detectors or damaged chromatograms when only they are (`Losses::shown`).
     pub fn missing(&mut self, h: u32, c: usize) -> Result<usize> {
         Ok(self.reader(h)?.losses(c)?.shown())
     }
 
-    /// The key of why sample `c` has scans `missing` (`Losses::cause`), empty when none.
+    /// The key of why sample `c` has scans `missing` (`Losses::shown_cause`), empty when none.
     pub fn cause(&mut self, h: u32, c: usize) -> Result<String> {
-        Ok(self.reader(h)?.losses(c)?.cause.to_string())
+        Ok(self.reader(h)?.losses(c)?.shown_cause().to_string())
     }
 
     /// The `read-report/1` of sample `c`: the same document `file info` gives as `read_report` (`readers::report::of_reader`).

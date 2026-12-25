@@ -35,7 +35,6 @@ jobs:
       deny: ${{ steps.diff.outputs.deny }}
       misca: ${{ steps.diff.outputs.misca }}
       feat: ${{ steps.diff.outputs.feat }}
-      det: ${{ steps.diff.outputs.det }}
       wasm: ${{ steps.diff.outputs.wasm }}
     steps:
       # the diff compares two trees, so the head commit and the base commit are enough (a full clone took 130-215 s); a base that cannot be fetched falls through to "run everything"
@@ -50,18 +49,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
-          # the two WASM jobs never found anything in 3 weeks: a pull request skips them (wasm=false) and a push to main always runs them (the newest commit of main only: test.yml/rust.yml groups),
+          # `rust-wasm` never found anything in 3 weeks: a pull request skips it (wasm=false) and a push to main always runs it (the newest commit of main only: test.yml/rust.yml groups),
           # so a break is seen on main. Not filtered by crate on main: a commit replaced in the queue must not hide a WASM change.
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then PRW=false; else PRW=true; fi
           if [ -n "$BASE" ] && ! echo "$BASE" | grep -qE '^0+$'; then git fetch --no-tags --depth=1 origin "$BASE" || true; fi
           if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "feat=true" >> "$GITHUB_OUTPUT"; echo "det=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
+            echo "rust=true" >> "$GITHUB_OUTPUT"; echo "core=true" >> "$GITHUB_OUTPUT"; echo "deny=true" >> "$GITHUB_OUTPUT"; echo "misca=true" >> "$GITHUB_OUTPUT"; echo "feat=true" >> "$GITHUB_OUTPUT"; echo "wasm=$PRW" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # rust and core come from tools/ci_inputs.py: the crates and toolchain files, plus every file the crates embed (include_str!) or name in a path literal (tests/golden, tests/dati, tests/data, mzlab/web/lang, docs/schemi ...);
           # core is the same for the crates rust-core tests. A failure of the tool sets both to true.
           python3 tools/ci_inputs.py rust "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # feat: the job `rust` (tests of mzlab-feat) runs on a pull request only when the diff reaches the crates it builds (the app, a .wasm crate or mzlab-cli alone cannot change them).
-          # det: `rust-det` never runs on a pull request (2 red runs alone in 883, 19 Nov-9 Dec 2026; owner's choice): a break is seen on main. A push to main prints true for both, like a failure of the tool.
+          # A push to main prints true, like a failure of the tool.
           python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
           # rust-misc-a tests Attributio, chem, llm: it runs only when one of its crates, or a crate they depend on, changed (tools/ci_crates_toccati.py; the stable toolchain of the runner is enough for `cargo metadata`,
           # the pinned one is not installed here). Any doubt (script failure, workflow or test-runner change) runs it.
@@ -80,7 +79,8 @@ jobs:
             echo "deny=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # The Rust jobs run in parallel (own caches, own target/): lint (fmt, clippy), wasm (builds, guards), det (determinism, native vs WASI), and the native tests in groups of crates (rust: mzlab-feat, rust-core: engine, readers, libraries, rust-misc-a: Attributio, chem, llm, rust-misc-b: all the others).
+  # The Rust jobs run in parallel (own caches, own target/): lint (fmt, clippy), wasm (builds), and the native tests in groups of crates (rust: mzlab-feat, rust-core: engine, readers, libraries, rust-misc-a: Attributio, chem, llm, rust-misc-b: all the others).
+  # The memory guards and the determinism proof (native vs WASI) run on main in the `solo311` shard of test.yml, not here (tools/ci_pytest_doppi.py).
   rust-lint:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -112,8 +112,8 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: fmt and clippy against the base (tools/controlla_rust.py, tools/clippy_base.json)
         run: python3 tools/controlla_rust.py
-      # `rust-det` does not run on a pull request: without this check a module gated out of WASI breaks the build of main unseen
-      - name: The CLI compiles for WASI (what rust-det runs under node)
+      # the determinism proof does not run on a pull request: without this check a module gated out of WASI breaks the build of main unseen
+      - name: The CLI compiles for WASI (what tests/test_flow_determinismo.py runs under node)
         run: |
           rustup target add wasm32-wasip1
           cargo check --locked --target wasm32-wasip1 -p mzlab-cli --example flow
@@ -144,7 +144,7 @@ jobs:
             target
           key: ${{ steps.rcache.outputs.cache-primary-key }}
 
-  # builds and the dependency check; the guards (which build their own .wasm) run in rust-wasm-guardie at the same time
+  # builds and the dependency check
   rust-wasm:
     needs: changes
     if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.wasm == 'true'
@@ -210,124 +210,6 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             target
           key: ${{ steps.rcache.outputs.cache-primary-key }}
-
-  rust-wasm-guardie:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.wasm == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Toolchain (version pinned in rust-toolchain.toml)
-        run: rustup show
-      - id: rcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: rust-v3-${{ runner.os }}-wasmguard-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
-          # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
-          restore-keys: |
-            rust-v3-${{ runner.os }}-wasmguard-
-      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
-      - id: mtime
-        name: Reuse the compiled crates of the cache
-        run: python3 tools/ci_cargo_mtime.py restore
-      - name: numpy (the guards write the synthetic files with tools/golden.py)
-        run: python -m pip install numpy
-      # installed before the cache is saved: ~/.cargo/bin/wasm-bindgen is in the cached paths, and installing it after the save recompiled it on every run (~90 s)
-      - name: wasm-bindgen CLI (the version of Cargo.lock)
-        run: |
-          python3 tools/ci_tool.py wasm-bindgen
-      - name: Guards of memory and same bytes under a reduced budget (docs/agenti/memory.md)
-        run: |
-          python -m pip install pytest
-          python -m pytest -q tests/test_guardie_memoria.py tests/test_feat_wasm.py
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
-      - id: fresca
-        name: Skip the save while the cache of main is fresh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cache_fresca.py "rust-v3-${{ runner.os }}-wasmguard-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
-      # saved last and also after a red step (main only)
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        run: python3 tools/ci_cargo_mtime.py record
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
-
-  # Own job: the determinism proof (native vs WASI) used to run last in rust-wasm and made it the slowest job.
-  rust-det:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.det == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Toolchain (version pinned in rust-toolchain.toml)
-        run: rustup show
-      - id: rcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: rust-v3-${{ runner.os }}-det-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
-          # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
-          restore-keys: |
-            rust-v3-${{ runner.os }}-det-
-      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
-      - id: mtime
-        name: Reuse the compiled crates of the cache
-        run: python3 tools/ci_cargo_mtime.py restore
-      - name: numpy (the workflow writes the synthetic files with tools/golden.py)
-        run: python -m pip install numpy pytest
-      # the same synthetic workflow native and as WASI under node gives the same SHA-256 (docs/agenti/rust-flow.md)
-      - name: Workflow determinism, native and WASI
-        run: |
-          rustup target add wasm32-wasip1
-          python -m pip install jsonschema
-          python -m pytest -q tests/test_flow_determinismo.py
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
-      - id: fresca
-        name: Skip the save while the cache of main is fresh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cache_fresca.py "rust-v3-${{ runner.os }}-det-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
-      # saved last and also after a red step (main only)
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        run: python3 tools/ci_cargo_mtime.py record
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
-
 
   rust:
     needs: changes
@@ -622,7 +504,7 @@ jobs:
   # The one name for the protection of main: green when every Rust job passed; a skipped job is accepted only when `changes` found no Rust path (rust-core also when none of its crates changed, deny also when no manifest changed). A failed or cancelled job is red.
   rust-ok:
     if: always()
-    needs: [changes, rust, rust-core, rust-misc-a, rust-misc-b, rust-wasm, rust-wasm-guardie, rust-det, rust-lint, deny]
+    needs: [changes, rust, rust-core, rust-misc-a, rust-misc-b, rust-wasm, rust-lint, deny]
     runs-on: ubuntu-latest
     steps:
       - name: Every Rust job passed, or all were skipped because no Rust path changed
@@ -636,23 +518,20 @@ jobs:
           MISCA_DIFF: ${{ needs.changes.outputs.misca }}
           MISCA: ${{ needs.rust-misc-a.result }}
           WASM_DIFF: ${{ needs.changes.outputs.wasm }}
-          WASM: ${{ needs.rust-wasm.result }} ${{ needs.rust-wasm-guardie.result }}
+          WASM: ${{ needs.rust-wasm.result }}
           FEAT_DIFF: ${{ needs.changes.outputs.feat }}
           FEAT: ${{ needs.rust.result }}
-          DET_DIFF: ${{ needs.changes.outputs.det }}
-          DET: ${{ needs.rust-det.result }}
           JOBS: ${{ needs.rust-misc-b.result }} ${{ needs.rust-lint.result }}
         run: |
-          echo "changes: $CHANGES (rust=$RUST_DIFF core=$CORE_DIFF); rust-core: $CORE; rust-misc-a: $MISCA (misca=$MISCA_DIFF); rust: $FEAT (feat=$FEAT_DIFF); rust-det: $DET (det=$DET_DIFF); rust-misc-b rust-lint: $JOBS; rust-wasm rust-wasm-guardie: $WASM (wasm=$WASM_DIFF); deny: $DENY (deny=$DENY_DIFF)"
+          echo "changes: $CHANGES (rust=$RUST_DIFF core=$CORE_DIFF); rust-core: $CORE; rust-misc-a: $MISCA (misca=$MISCA_DIFF); rust: $FEAT (feat=$FEAT_DIFF); rust-misc-b rust-lint: $JOBS; rust-wasm: $WASM (wasm=$WASM_DIFF); deny: $DENY (deny=$DENY_DIFF)"
           [ "$CHANGES" = "success" ] || exit 1
-          case "$JOBS $WASM $CORE $DENY $MISCA $FEAT $DET" in *failure*|*cancelled*) exit 1;; esac
+          case "$JOBS $WASM $CORE $DENY $MISCA $FEAT" in *failure*|*cancelled*) exit 1;; esac
           # with a Rust diff nothing may be skipped, except the jobs whose own filter says that none of their paths changed
           if [ "$RUST_DIFF" = "true" ]; then
             case "$JOBS" in *skipped*) exit 1;; esac
             if [ "$CORE_DIFF" = "true" ]; then [ "$CORE" = "success" ] || exit 1; else [ "$CORE" = "skipped" ] || exit 1; fi
             if [ "$FEAT_DIFF" = "true" ]; then [ "$FEAT" = "success" ] || exit 1; else [ "$FEAT" = "skipped" ] || exit 1; fi
-            if [ "$DET_DIFF" = "true" ]; then [ "$DET" = "success" ] || exit 1; else [ "$DET" = "skipped" ] || exit 1; fi
             if [ "$DENY_DIFF" = "true" ]; then [ "$DENY" = "success" ] || exit 1; else [ "$DENY" = "skipped" ] || exit 1; fi
             if [ "$MISCA_DIFF" = "true" ]; then [ "$MISCA" = "success" ] || exit 1; else [ "$MISCA" = "skipped" ] || exit 1; fi
-            if [ "$WASM_DIFF" = "true" ]; then [ "$WASM" = "success success" ] || exit 1; else [ "$WASM" = "skipped skipped" ] || exit 1; fi
+            if [ "$WASM_DIFF" = "true" ]; then [ "$WASM" = "success" ] || exit 1; else [ "$WASM" = "skipped" ] || exit 1; fi
           fi

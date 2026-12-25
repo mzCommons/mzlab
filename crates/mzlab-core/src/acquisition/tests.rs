@@ -233,6 +233,24 @@ fn a_short_excerpt_of_a_wide_window_run_is_dia() {
     assert_eq!(kind(true, &picks), Some(("DDA", "tied_to_survey")));
 }
 
+/// A Q-TOF that isolates 5 m/z around each ion it picks and measures it a few times while it elutes: no DIA, though the windows are as wide.
+#[test]
+fn wide_picks_that_come_and_go_with_the_sample_are_dda() {
+    let eluting: Vec<Scan> = (0..30)
+        .flat_map(|i| {
+            (0..6).map(move |k| {
+                let rt = 1.0 + 0.3 * i as f64 + 0.02 * k as f64;
+                ms2(rt, 200.0 + 31.7 * i as f64, 5.0, true)
+            })
+        })
+        .collect();
+    assert_eq!(kind(true, &eluting), Some(("DDA", "tied_to_survey")));
+    // the same windows measured at every cycle are a DIA method with gaps
+    let centres: Vec<f64> = (0..30).map(|i| 200.0 + 31.7 * i as f64).collect();
+    let dia = Some(("DIA", "wide_windows_cycling"));
+    assert_eq!(kind(true, &cycle(&centres, 5.0, 6, true)), dia);
+}
+
 #[test]
 fn a_waters_mse_has_no_window_and_is_dia() {
     let scan = |filter: &str| Scan {

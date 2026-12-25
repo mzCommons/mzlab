@@ -1,6 +1,7 @@
 //! Streaming pre-scan of numeric fields and peak lines to establish file-wide comma evidence.
 //! Names, titles, comments, and formulas are skipped so strings like `1,2-dichloroethane` never bias numbers.
 
+use super::lines;
 use super::num::{numeric_prefix, CommaEvidence};
 use super::Format;
 
@@ -100,8 +101,8 @@ impl CommaScanner {
                 self.in_peaks = false;
                 return;
             }
-            if !super::starts_number(t)
-                && let Some((k, v)) = super::split_key(t, '=')
+            if !lines::starts_number(t)
+                && let Some((k, v)) = lines::split_key(t, '=')
             {
                 if is_numeric_key(k)
                     && let Some(first) = v.split_whitespace().next()
@@ -117,7 +118,7 @@ impl CommaScanner {
                 return;
             }
             if !raw.starts_with([' ', '\t'])
-                && let Some((k, v)) = super::split_key_mb(t)
+                && let Some((k, v)) = lines::split_key_mb(t)
             {
                 self.in_peaks = k == "PK$PEAK";
                 if let Some((sub, rest)) = v.trim().split_once(char::is_whitespace)
@@ -131,8 +132,8 @@ impl CommaScanner {
             if !self.in_peaks {
                 return;
             }
-        } else if !super::starts_number(t)
-            && let Some((k, v)) = super::split_key(t, ':')
+        } else if !lines::starts_number(t)
+            && let Some((k, v)) = lines::split_key(t, ':')
         {
             if k.eq_ignore_ascii_case("num peaks") || k.eq_ignore_ascii_case("numpeaks") {
                 self.in_peaks = true;

@@ -101,6 +101,8 @@ fn tdc_blocks_give_the_points_and_mz_of_msconvert() {
 }
 
 /// The reader (`Wiff::open` and `run`) gives every spectrum of the same runs as msconvert: id, level, retention time, polarity, and the non-zero points.
+/// Only with `estesi`, as every program that reads a `.wiff` has it: without it the reader does not set the level of the TOF MS/MS experiments.
+#[cfg(feature = "estesi")]
 #[test]
 fn the_reader_gives_the_spectra_of_msconvert() {
     use mzlab_core::wiff::Wiff;

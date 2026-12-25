@@ -297,6 +297,85 @@ fn verdict_k2(diff: f64, obs: f64, th: f64, strict: bool, tol: IsoTol) -> String
     .into()
 }
 
+/// The theoretical m/z of the isotopologue `k` nearest to `mz` (the first one on a tie).
+fn nearest_stick(sticks: &[(f64, f64)], k: i64, mz: f64) -> Option<f64> {
+    sticks
+        .iter()
+        .filter(|s| py_round((s.0 - sticks[0].0) / C13_SHIFT) == k)
+        .map(|s| s.0)
+        .fold(None, |b: Option<f64>, m| match b {
+            Some(x) if (x - mz).abs() <= (m - mz).abs() => Some(x),
+            _ => Some(m),
+        })
+}
+
+/// The row of the isotopologue cluster `c`: its signal in the MS1 against the monoisotopic peak `a_int`.
+fn row_of(
+    c: &Cluster,
+    sticks: &[(f64, f64)],
+    (mz, it): (&[f64], &[f64]),
+    a_int: f64,
+    strict: bool,
+    tol: IsoTol,
+    floor: Option<f64>,
+) -> IsoRow {
+    let t = f64::max(0.003, c.main * tol.ppm * 1e-6);
+    let sel: Vec<usize> = (0..mz.len())
+        .filter(|&i| mz[i] >= c.lo - t && mz[i] <= c.hi + t)
+        .collect();
+    let obs = if sel.is_empty() {
+        0.0
+    } else {
+        sel.iter().map(|&i| it[i]).sum::<f64>() / a_int * 100.0
+    };
+    let (obs_mz, e_ppm) = if sel.is_empty() {
+        (None, None)
+    } else {
+        let j = argmax_of(&sel, it);
+        let th_near = nearest_stick(sticks, c.k, mz[j]).unwrap_or(c.main);
+        (
+            Some(round_to(mz[j], 5)),
+            Some(round_to((mz[j] - th_near) / th_near * 1e6, 2)),
+        )
+    };
+    let th = c.rel;
+    let diff = obs - th;
+    let label = format!("A+{}", c.k);
+    if obs == 0.0 && floor.is_some_and(|f| f != 0.0 && a_int * th / 100.0 < 1.5 * f) {
+        return IsoRow {
+            k: c.k,
+            label,
+            obs_mz: None,
+            ppm: None,
+            obs: 0.0,
+            th: round_to(th, 2),
+            diff: None,
+            verdict: "below detection".into(),
+        };
+    }
+    let verdict = match c.k {
+        1 => {
+            if diff.abs() <= f64::max(10.0, 0.5 * th) {
+                "ok".to_string()
+            } else {
+                "off".to_string()
+            }
+        }
+        2 => verdict_k2(diff, obs, th, strict, tol),
+        _ => "shown only".to_string(),
+    };
+    IsoRow {
+        k: c.k,
+        label,
+        obs_mz,
+        ppm: e_ppm,
+        obs: round_to(obs, 2),
+        th: round_to(th, 2),
+        diff: Some(round_to(diff, 2)),
+        verdict,
+    }
+}
+
 /// The observed MS1 peaks (`mz`, `it`) against the pattern of `ion`; `None` when the precursor peak (A) is not in the scan. `floor` is the smallest
 /// intensity the scan recorded in the window: an absent isotopologue expected below it is 'below detection', never judged.
 pub fn compare(
@@ -339,70 +418,7 @@ pub fn compare(
             });
             continue;
         }
-        let t = f64::max(0.003, c.main * tol.ppm * 1e-6);
-        let sel: Vec<usize> = (0..mz.len())
-            .filter(|&i| mz[i] >= c.lo - t && mz[i] <= c.hi + t)
-            .collect();
-        let obs = if sel.is_empty() {
-            0.0
-        } else {
-            sel.iter().map(|&i| it[i]).sum::<f64>() / a_int * 100.0
-        };
-        let (obs_mz, e_ppm) = if sel.is_empty() {
-            (None, None)
-        } else {
-            let j = argmax_of(&sel, it);
-            let th_near = sticks
-                .iter()
-                .filter(|s| py_round((s.0 - sticks[0].0) / C13_SHIFT) == c.k)
-                .map(|s| s.0)
-                .fold(None, |b: Option<f64>, m| match b {
-                    Some(x) if (x - mz[j]).abs() <= (m - mz[j]).abs() => Some(x),
-                    _ => Some(m),
-                })
-                .unwrap_or(c.main);
-            (
-                Some(round_to(mz[j], 5)),
-                Some(round_to((mz[j] - th_near) / th_near * 1e6, 2)),
-            )
-        };
-        let th = c.rel;
-        let diff = obs - th;
-        let label = format!("A+{}", c.k);
-        if obs == 0.0 && floor.is_some_and(|f| f != 0.0 && a_int * th / 100.0 < 1.5 * f) {
-            rows.push(IsoRow {
-                k: c.k,
-                label,
-                obs_mz: None,
-                ppm: None,
-                obs: 0.0,
-                th: round_to(th, 2),
-                diff: None,
-                verdict: "below detection".into(),
-            });
-            continue;
-        }
-        let verdict = match c.k {
-            1 => {
-                if diff.abs() <= f64::max(10.0, 0.5 * th) {
-                    "ok".to_string()
-                } else {
-                    "off".to_string()
-                }
-            }
-            2 => verdict_k2(diff, obs, th, strict, tol),
-            _ => "shown only".to_string(),
-        };
-        rows.push(IsoRow {
-            k: c.k,
-            label,
-            obs_mz,
-            ppm: e_ppm,
-            obs: round_to(obs, 2),
-            th: round_to(th, 2),
-            diff: Some(round_to(diff, 2)),
-            verdict,
-        });
+        rows.push(row_of(c, &sticks, (mz, it), a_int, strict, tol, floor));
     }
     Some(summarise(rows, strict))
 }

@@ -1,15 +1,24 @@
 //! The rows of the gradient table of a Waters `_INLET.INF`.
 use super::*;
 
+fn row(t: f64, flow: f64, pct: [Option<f64>; 4]) -> Option<GradientRow> {
+    let flow = Some(flow);
+    Some(GradientRow { t, flow, pct })
+}
+
 #[test]
-fn a_gradient_row_gives_time_flow_and_percent_b() {
+fn a_gradient_row_gives_time_flow_and_the_share_of_each_solvent() {
     assert_eq!(
         gradient_row("1. Initial 0.250 65.0 35.0 Initial"),
-        Some((0.0, Some(0.25), Some(35.0)))
+        row(0.0, 0.25, [Some(65.0), Some(35.0), None, None])
     );
     assert_eq!(
         gradient_row("2. 1.00 0.300 60.0 40.0 6"),
-        Some((1.0, Some(0.3), Some(40.0)))
+        row(1.0, 0.3, [Some(60.0), Some(40.0), None, None])
+    );
+    assert_eq!(
+        gradient_row("3. 2.50 0.300 0.0 5.0 25.0 70.0 6"),
+        row(2.5, 0.3, [Some(0.0), Some(5.0), Some(25.0), Some(70.0)])
     );
     assert_eq!(gradient_row("Time Flow %A %B Curve"), None);
     assert_eq!(gradient_row("2. 1.00 0.300"), None);

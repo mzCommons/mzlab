@@ -6,7 +6,7 @@ use mzlab_core::ionscale::{Facts, ScanKind};
 use mzlab_core::ionstat::{floor_log, FloorAsk, FloorParams, OneIon};
 use mzlab_core::ionstat_ions::{floor_json_ions, ions_log, measure_ions, IonsAsk};
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::{finite, trace};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak noise: the noise of an ion-counting trace with a floor of one ion, and the S/N of a peak on it, as JSON (noise-floor/1).
@@ -63,7 +63,7 @@ fn set(p: &mut FloorParams, ask: &mut FloorAsk, name: &str, v: &str) -> Result<(
         p.one_ion = OneIon::Auto;
         return Ok(());
     }
-    let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
+    let n = finite(v).ok_or_else(|| format!("{name} needs a number"))?;
     if !n.is_finite() || n < 0.0 {
         return Err(format!("{name} must be a number not below 0"));
     }
@@ -78,7 +78,7 @@ fn set(p: &mut FloorParams, ask: &mut FloorAsk, name: &str, v: &str) -> Result<(
 }
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
-    v.and_then(|s| s.parse::<f64>().ok())
+    v.and_then(|s| finite(&s))
         .filter(|x| x.is_finite())
         .ok_or_else(|| format!("{flag} needs a number"))
 }

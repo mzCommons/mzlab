@@ -6,9 +6,7 @@ use mzlab_feat::attributio::review::adduct::adduct_key;
 use mzlab_feat::attributio::review::libraries::{find_library_files, read_records, LibFormat};
 use mzlab_feat::attributio::review::matching::{compare, delta_formulas, match_spectra, Kind, Ms2};
 use mzlab_feat::attributio::review::settings::{ReviewSettings, Value};
-use mzlab_feat::attributio::review::sources::{
-    csi_top5, gnps_hits, network_edges, sirius_formulas, sirius_hits, SourceTexts,
-};
+use mzlab_feat::attributio::review::sources::{csi_top5, gnps_hits, sirius_hits, SourceTexts};
 use serde_json::Value as J;
 use std::path::{Path, PathBuf};
 
@@ -277,29 +275,6 @@ fn source_tables_match_attributio() {
         assert_eq!(h.adduct.as_deref(), w["adduct"].as_str());
         assert_eq!(h.ik1.as_deref(), w["ik1"].as_str());
     }
-    let forms = sirius_formulas(&t);
-    let w = sources["sirius_formulas"].as_array().unwrap();
-    assert_eq!(forms.len(), w.len());
-    for (((pol, id), items), w) in forms.iter().zip(w) {
-        assert_eq!(
-            (pol.as_str(), *id),
-            (w["pol"].as_str().unwrap(), w["id"].as_i64().unwrap())
-        );
-        let wi = w["items"].as_array().unwrap();
-        assert_eq!(items.len(), wi.len());
-        for (c, x) in items.iter().zip(wi) {
-            assert_eq!(
-                (c.formula.as_str(), c.adduct.as_str(), c.ion.as_str()),
-                (
-                    x["formula"].as_str().unwrap(),
-                    x["adduct"].as_str().unwrap(),
-                    x["ion"].as_str().unwrap()
-                )
-            );
-            assert_eq!(c.rank, x["rank"].as_i64());
-            assert_eq!(c.score, x["score"].as_f64());
-        }
-    }
     let csi = csi_top5(&t);
     let w = sources["csi_top5"].as_array().unwrap();
     assert_eq!(csi.len(), w.len());
@@ -325,20 +300,9 @@ fn source_tables_match_attributio() {
 }
 
 #[test]
-fn network_and_gnps_tables_match_attributio() {
+fn the_gnps_table_matches_attributio() {
     let (g, t) = (golden(), texts());
     let sources = &g["fonti"];
-    let edges = network_edges(&t);
-    let w = sources["network_edges"].as_array().unwrap();
-    assert_eq!(edges.len(), w.len());
-    for (e, w) in edges.iter().zip(w) {
-        assert_eq!(
-            (e.a, e.b),
-            (w["a"].as_i64().unwrap(), w["b"].as_i64().unwrap())
-        );
-        assert_eq!(e.cosine, w["cosine"].as_f64());
-        assert_eq!(e.component, w["component"].as_f64());
-    }
     let gh = gnps_hits(&t);
     let w = sources["gnps_hits"].as_array().unwrap();
     assert_eq!(gh.len(), w.len());
