@@ -1,4 +1,29 @@
 {
+  "AGILENT-DUAL-PROFILE": {
+    "branch": "claude/agilent-dual-profile-17982102534943",
+    "created": 1798216096,
+    "expires": 1798230496,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/datams.rs",
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-core/src/agilent/inflate.rs",
+      "crates/mzlab-core/src/agilent/inflate_tests.rs",
+      "crates/mzlab-core/src/agilent/lcms.rs",
+      "crates/mzlab-core/src/agilent/lcms_tests.rs",
+      "crates/mzlab-core/src/agilent/lcprofile.rs",
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/src/agilent/points_check.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/scan.rs",
+      "crates/mzlab-core/src/agilent/scan_spectra.rs",
+      "crates/mzlab-core/tests/agilent_damaged_points.rs",
+      "crates/mzlab-core/tests/agilent_dual_spectra.rs",
+      "docs/agenti/agilent-lcms.md"
+    ],
+    "seen": 1798216096
+  },
   "BRUKER-ANY-FOLDER": {
     "branch": "claude/bruker-any-folder-17982141353053",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
