@@ -71,24 +71,5 @@
       "tests_e2e/e2e_scansione_fuori.py"
     ],
     "seen": 1798224529
-  },
-  "SCIEX-WASM-ROOM": {
-    "branch": "claude/sciex-module-weight-1798222256",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798224026,
-    "expires": 1798234826,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method.rs",
-      "crates/mzlab-core/src/method_wiff.rs",
-      "crates/mzlab-core/src/method_wiff/model.rs",
-      "crates/mzlab-core/src/methodinfo.rs",
-      "crates/mzlab-core/src/methodinfo/lc.rs",
-      "crates/mzlab-core/src/methodinfo/periods.rs",
-      "crates/mzlab-core/src/methodview.rs",
-      "docs/agenti/wasm-caps-log.md"
-    ],
-    "seen": 1798224026
   }
 }
