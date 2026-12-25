@@ -1,6 +1,7 @@
 {
   "CSV-SPREADSHEET-FORMS": {
     "branch": "claude/csv-spreadsheet-tables",
+    "checkout": "ea0acf1225894d17a784f8c187dacf57",
     "created": 1798172216,
     "expires": 1798201016,
     "lease": 28800,
