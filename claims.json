@@ -339,5 +339,19 @@
       "mzlab/web/lang/en/flow-card.js"
     ],
     "seen": 1798190722
+  },
+  "RELEASE-BRANCH": {
+    "branch": "claude/release-branch",
+    "created": 1798191199,
+    "expires": 1798198399,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release-start.yml",
+      ".github/workflows/release.yml",
+      "docs/agenti/release.md",
+      "tests/test_release_start.py"
+    ],
+    "seen": 1798191199
   }
 }
