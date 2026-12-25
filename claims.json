@@ -1,6 +1,7 @@
 {
   "FLOW-SIZE-ONCE": {
     "branch": "claude/container-size-once",
+    "checkout": "941a0406585f456cb5fa1948b6fab83d",
     "created": 1798225591,
     "expires": 1798254391,
     "lease": 28800,
