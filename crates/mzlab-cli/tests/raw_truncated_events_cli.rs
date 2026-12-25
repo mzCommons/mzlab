@@ -122,3 +122,24 @@ fn cli_spectrum_list_and_file_info_preserve_events_on_truncated_raw() {
         "{info}"
     );
 }
+
+#[test]
+fn cli_spectrum_header_writes_the_peak_resolution_only_on_request() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("x.raw"), build_v66_raw(6)).unwrap();
+    let ask = |more: &[&str]| {
+        let o = cli(
+            &[&["spectrum", "header", "x.raw", "--scan", "1"], more].concat(),
+            dir.path(),
+        );
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap()
+    };
+    let (plain, full) = (ask(&[]), ask(&["--peak-resolution"]));
+    assert!(plain.get("peak_resolution").is_none(), "{plain}");
+    assert_eq!(plain["pairs"], full["pairs"]);
+    let r = &full["peak_resolution"];
+    let n = r["mz"].as_array().unwrap().len();
+    assert!(n > 0, "{full}");
+    assert_eq!(r["resolution"].as_array().unwrap().len(), n);
+}

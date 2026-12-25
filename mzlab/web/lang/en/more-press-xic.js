@@ -113,6 +113,7 @@ I18N.add("en", {
   "spec.noScan.leg": "(no scan at this time)",
   "pk.precLoss": "precursor of {prec} (loss {nl})",
   "pk.loss": "{d} from precursor {prec} (loss {nl})",
+  "pk.res": "resolution {r}",
   "pk.keys": "Arrow keys: peak by m/z. Shift: by intensity. Enter: label. After a click, ← → change the scan; ↑ ↓ start on the peaks",
   "tip.peak": "<b>m/z {mz}</b><div><b>{y}</b>{abs}</div>",
   "tip.xicion": "Ion chosen for the XIC",

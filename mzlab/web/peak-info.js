@@ -3,7 +3,7 @@
 // Peak info of the spectrum cards: the extra lines of the box that opens on a peak (relative intensity, shift from the precursor, formula and notes),
 // the highlighted stick, the arrow keys that walk the peaks (announced to the screen reader) and the click that pins or removes the label of a peak.
 // The numbers are the ones of the peak table (tabella-picchi.js): `top`, `dmz` and `nl` below are used by both, so the box and the table never disagree.
-// Classic helpers used by name: I18N, EH, spanOf, lowerIdx, COMMANDS, FRAME, draw, uiSave, showHover, hideHover, putHover, M.
+// Classic helpers used by name: I18N, EH, J, spanOf, lowerIdx, COMMANDS, FRAME, draw, uiSave, showHover, hideHover, putHover, M.
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
@@ -33,12 +33,40 @@
   /** the second intensity of the box, in the other unit than the first line @param {any} p @param {any} b */
   const relOf = (p, b) => ` <span class="sm">(${I18N.num((b.y0 ?? b.y) / top(p) * 100, 1)} %)</span>`;
 
+  /** the resolution the instrument gave each peak of a scan (api/scaninfo, Thermo FT scans); null = the scan has none, undefined = not here yet */
+  /** @type {Map<string, { mz: number[], resolution: number[] } | null | undefined>} */ const RES = new Map();
+  /** the scan of one series of the drawing, or "" for a mean of scans @param {any} x */
+  const scanOf = x => (x && x.d.sid != null && x.d.scans === 1 ? `${x.f.k}|${x.d.sid}|${x.f.sha256 || x.f.file}` : "");
+  /** asks once for the resolutions of the scans drawn. Only an open box asks: a drawing also writes the box of each label, and a walk through the scans must not read a header a step @param {any} p */
+  function askResolution(p) {
+    if (p._a.hrp && !p.tip.hidden) for (const x of p._a.data) {
+      const key = scanOf(x); if (!key || RES.has(key)) continue;
+      RES.set(key, undefined); if (RES.size > 40) RES.delete(/** @type {string} */ (RES.keys().next().value));
+      J(`api/scaninfo?k=${x.f.k}&sid=${x.d.sid}`).then(h => { RES.set(key, h.peak_resolution || null); if (h.peak_resolution) again(p); }).catch(() => RES.set(key, null));
+    }
+  }
+  /** @param {any} p @param {any} b */
+  function resolution(p, b) {
+    const r = RES.get(scanOf(p._a.data.find((/** @type {any} */ x) => x.f === b.f))); if (!r) return 0;
+    const j = lowerIdx(r.mz, b.m - EPS); return j < r.mz.length && Math.abs(r.mz[j] - b.m) < EPS ? r.resolution[j] : 0;
+  }
+  /** the box of the peak j of the first series @param {any} a @param {number} j */
+  const boxOf = (a, j) => { const x = a.data[0], d = x.d; return a.tipOf({ m: d.mz[j], y: d.y[j], y0: (d.y0 || d.y)[j], f: x.f, multi: x.multi, prec: x.prec }); };
+  /** the boxes written before the resolutions came, once more: the labels of the drawing and the open box (on the peak the keys chose, or under the pointer) @param {any} p */
+  function again(p) {
+    const a = p._a, mz = a.data[0].d.mz, at = (/** @type {number} */ m) => { const j = lowerIdx(mz, m - EPS); return j < mz.length && Math.abs(mz[j] - m) < EPS ? j : -1; };
+    for (const l of a.lbls || []) if (typeof l.m === "number" && !l.ann && at(l.m) >= 0) l.tip = boxOf(a, at(l.m)).html;
+    if (p.tip.hidden) return;
+    if (p._pk && at(p._pk.m) >= 0) focusPeak(p, at(p._pk.m)); else if (p._hvAt) showHover(p, p._hvAt[0], p._hvAt[1]);
+  }
+
   /** the lines under the m/z and the intensity: shift from the precursor, formula, notes. @param {any} p @param {any} b */
   function extra(p, b) {
     const a = p._a, d = a.data[0].d; let h = "";
     const prec = precOf(p, b);
     if (prec && window.TITOLI?.fixedScan(a.data[0].f) === "PREC") h += `<div class="sm">${T("pk.precLoss", { prec: I18N.num(prec, dec(a)), nl: I18N.num(dmz(b.m, prec), dec(a)) })}</div>`;
     else if (prec) { const v = dmz(b.m, prec); h += `<div class="sm">${T("pk.loss", { d: (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), dec(a)), prec: I18N.num(prec, dec(a)), nl: I18N.num(nl(b.m, prec), dec(a)) })}</div>`; }
+    const res = resolution(p, b); if (res) h += `<div class="sm">${T("pk.res", { r: I18N.num(res, 0) })}</div>`;
     const fo = (p.fm || []).find((/** @type {any} */ z) => Math.abs(z.m - b.m) < EPS); if (fo) h += `<div><i>${EH(fo.text)}</i></div>`;
     for (const n of p.anns || []) if (Math.abs(n.x - b.m) < 0.7 && b.f === a.data[0].f) h += `<div>${EH(n.text)}</div>`;
     if (a.ms2 && typeof ms2Annotations !== "undefined" && ms2Annotations) h += ms2Annotations.peakInfo(p, b.m);       // MS² formulas: theoretical m/z, RDB, delta
@@ -56,8 +84,9 @@
 
   /** the box of a spectrum peak under the pointer: the first move of a burst is shown at once, the rest of the frame is folded into one step (profile spectra stay smooth) @param {any} p @param {number} px @param {number} py @param {() => boolean} dragging */
   function hover(p, px, py, dragging) {
+    p._hvAt = [px, py];
     if (p._hvBusy) { p._hvQ = [px, py]; return; }
-    p._hvBusy = true; showHover(p, px, py);
+    p._hvBusy = true; showHover(p, px, py); askResolution(p);
     FRAME.next(() => { p._hvBusy = false; const q = p._hvQ; p._hvQ = null; if (q && !dragging()) showHover(p, q[0], q[1]); });
   }
   /** the labels of a drawing: the peaks `pk` (tallest first, above the threshold) lose the ones switched off; the pinned ones (in the window, between ymin and ymax) are returned and leave `pk` @param {any} p @param {[number, number][]} pk @param {any} d0 @param {number} x0 @param {number} x1 @param {number} ymin @param {number} ymax */
@@ -114,11 +143,10 @@
   }
   /** the box of the peak j, at the top of its stick, and its text for the screen reader @param {any} p @param {number} j */
   function focusPeak(p, j) {
-    const a = p._a, x = a.data[0], d = x.d, m = d.mz[j];
-    const h = a.tipOf({ m, y: d.y[j], y0: (d.y0 || d.y)[j], f: x.f, multi: x.multi, prec: x.prec });
+    const a = p._a, d = a.data[0].d, m = d.mz[j], h = boxOf(a, j);
     p._pk = { m }; p._spectrumList?.select(d, j);
     const py = Math.max(M.t + 8, Math.min(a.H - M.b - 8, h.stick.y1));
-    putHover(p, h, h.px, py);
+    putHover(p, h, h.px, py); askResolution(p);
     if (p._pklive) p._pklive.textContent = h.html.replace(/<\/div>/g, ", ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/[ ,]+$/, "");
   }
   /** @param {any} p @param {KeyboardEvent} e */

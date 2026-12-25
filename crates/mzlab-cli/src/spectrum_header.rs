@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::scaninfo::RESOLUTION_KEY;
 
 use super::level::start;
 use super::{one_file, scan_index, At};
@@ -11,13 +12,14 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum header: header metadata and parameters of one mass spectrum (scaninfo/1), read from the reader or mzML header without decoding peaks.
 
-usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]
+usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--peak-resolution] [--out PATH]
 
   --scan NO     scan number (`spectrum list` prints scan_no)
   --rt MIN      scan nearest to MIN (minutes) at the level; ranges (--rt A,B) are refused
   --ms-level N  MS level for --rt (default: the file's only level, else 1)
   --id CHANNEL  restrict --rt lookup to an ms:<key> or dd:<level> channel
   --sample ID   sample id of a multi-sample file (.wiff); default first
+  --peak-resolution  add `peak_resolution` {mz, resolution}: what the instrument gave each centroid (Thermo Orbitrap .raw; absent when the scan has none)
   --out PATH    write there instead of stdout
 exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 5 scan, sample or channel not found, 6 --out not writable";
 
@@ -28,6 +30,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 
 const VALUES: &[&str] = &["--scan", "--rt", "--ms-level", "--id", "--sample", "--out"];
+
+/// The resolutions are thousands of numbers a header rarely needs: written only on request.
+const PEAKS: &str = "--peak-resolution";
 
 fn at_of(p: &Parsed) -> std::result::Result<At, String> {
     match (p.get("--rt"), p.get("--scan")) {
@@ -54,13 +59,18 @@ fn one_header(
     at: &At,
     level: Option<u8>,
     chan: Option<&str>,
+    peaks: bool,
 ) -> Result<(String, String)> {
     extract::with_tmp("scaninfo", |tmp| {
         let mut s = extract::open_sample(file, sample, tmp)?;
         let (lv, _) = start(&mut s, at, level)?;
         let sid =
             scan_index(&mut s, at, lv, chan)?.ok_or_else(|| Error::new("err.scan.outside"))?;
-        let raw = s.routes.scaninfo(sid, &mut s.mzml.r)?;
+        let mut raw = s.routes.scaninfo(sid, &mut s.mzml.r)?;
+        if let Some(at) = raw.rfind(RESOLUTION_KEY).filter(|_| !peaks) {
+            raw.truncate(at);
+            raw.push('}');
+        }
         let body = raw
             .strip_prefix('{')
             .ok_or_else(|| Error::new("error.badIndex"))?;
@@ -70,7 +80,7 @@ fn one_header(
 
 pub fn header(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, VALUES, &[])? else {
+        let Some(p) = extract::parse(args, VALUES, &[PEAKS])? else {
             return Ok(Err(HELP));
         };
         let file = one_file(&p, "spectrum header")?;
@@ -83,14 +93,15 @@ pub fn header(args: Vec<String>) -> Outcome {
             at,
             level,
             p.get("--id").map(String::from),
+            p.flag(PEAKS),
         )))
     };
-    let (sample, out, file, at, level, chan) = match go() {
+    let (sample, out, file, at, level, chan, peaks) = match go() {
         Ok(Ok(v)) => v,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
-    match one_header(&file, sample, &at, level, chan.as_deref()) {
+    match one_header(&file, sample, &at, level, chan.as_deref(), peaks) {
         Err(e) => crate::sample_select::fail(&e),
         Ok((doc, note)) => {
             let mut o = crate::emit(doc, &out);
