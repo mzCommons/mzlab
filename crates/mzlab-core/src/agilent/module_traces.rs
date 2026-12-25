@@ -20,7 +20,7 @@ pub(super) struct Found {
     pub(super) traces: Vec<Chromatogram>,
     /// The files the traces were read from, no longer listed as not decoded.
     pub(super) files: Vec<String>,
-    /// What a cut `.cg` lost.
+    /// What a cut or damaged `.cg` lost.
     pub(super) notes: Vec<String>,
 }
 
@@ -90,16 +90,17 @@ fn signals(cd: &[u8]) -> Option<Vec<Signal>> {
     c.0.is_empty().then_some(out)
 }
 
-/// The times and the values of a signal, as many as a cut `.cg` still holds.
-fn points(cg: &[u8], s: &Signal) -> (Vec<f64>, Vec<f64>) {
+/// The times and the values of a signal (each times `k`), as many as a cut or damaged `.cg` still holds: a value no module writes, not finite or past an `f32`, is left out
+/// here, or one such point would refuse the whole run (`readers_finite`).
+fn points(cg: &[u8], s: &Signal, k: f64) -> (Vec<f64>, Vec<f64>) {
     let mut c = Cursor(cg.get(s.at..).unwrap_or(&[]));
     let (first, step) = (c.f64(), c.f64());
     let (mut time, mut y) = (Vec::new(), Vec::new());
     if let (Some(first), Some(step)) = (first, step) {
-        for k in 0..s.points {
+        for i in 0..s.points {
             let Some(v) = c.f64() else { break };
-            let t = first + k as f64 * step;
-            if t.is_finite() && v.is_finite() {
+            let (t, v) = (first + i as f64 * step, v * k);
+            if t.is_finite() && v.abs() <= f64::from(f32::MAX) {
                 time.push(t);
                 y.push(v);
             }
@@ -108,24 +109,26 @@ fn points(cg: &[u8], s: &Signal) -> (Vec<f64>, Vec<f64>) {
     (time, y)
 }
 
-fn trace(module: &str, s: Signal, (time, mut intensity): (Vec<f64>, Vec<f64>)) -> Chromatogram {
-    let (mut kind, mut unit) = (ChromKind::Analog, s.unit);
-    if is_pressure(&s.name, &unit) {
+fn trace(module: &str, s: Signal, cg: &[u8]) -> Chromatogram {
+    let (mut kind, mut factor) = (ChromKind::Analog, None);
+    if is_pressure(&s.name, &s.unit) {
         kind = ChromKind::Pressure;
-        if let Some(k) = pascal_per(&unit) {
-            intensity.iter_mut().for_each(|v| *v *= k);
-            unit = "pascal".into();
-        }
-    } else if unit == "mAU" {
+        factor = pascal_per(&s.unit);
+    } else if s.unit == "mAU" {
         kind = ChromKind::Pda;
     }
+    let (time, intensity) = points(cg, &s, factor.unwrap_or(1.0));
     Chromatogram {
         index: 0,
         id: format!("{module} {}: {}", s.channel, s.name),
         kind,
         q1: None,
         q3: None,
-        unit,
+        unit: if factor.is_some() {
+            "pascal".into()
+        } else {
+            s.unit
+        },
         time,
         intensity,
     }
@@ -153,10 +156,10 @@ pub(super) fn read(files: &[(&str, &[u8])]) -> Found {
         let (mut have, mut want) = (0, 0);
         for s in list {
             want = s.points.saturating_add(want);
-            let p = points(cg, &s);
-            have += p.0.len();
-            if !p.0.is_empty() {
-                found.traces.push(trace(module, s, p));
+            let t = trace(module, s, cg);
+            have += t.time.len();
+            if !t.time.is_empty() {
+                found.traces.push(t);
             }
         }
         if have < want {
