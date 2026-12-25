@@ -95,6 +95,7 @@
   },
   "MZPEAK-WRITE": {
     "branch": "claude/mzpeak-write",
+    "checkout": "e92540b7bd104a0c86f98f7fbdd983f0",
     "created": 1798195507,
     "expires": 1798209907,
     "lease": 14400,
