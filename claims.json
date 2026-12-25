@@ -23,5 +23,24 @@
       "tests/test_caricamento_pagina.py"
     ],
     "seen": 1798169441
+  },
+  "NAME-SERIES-CONC": {
+    "branch": "claude/quant-name-index",
+    "created": 1798169917,
+    "expires": 1798198717,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/project.rs",
+      "crates/mzlab-core/src/samples/names.rs",
+      "crates/mzlab-core/tests/project_parity.rs",
+      "crates/mzlab-core/tests/samples_roles.rs",
+      "docs/agenti/samples.md",
+      "mzlab/project.py",
+      "mzlab/web/ruoli-carica.js",
+      "tests_e2e/e2e_name_series.py",
+      "tools/project_reference.py"
+    ],
+    "seen": 1798169917
   }
 }
