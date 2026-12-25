@@ -77,6 +77,38 @@ fn sharp_profile_peaks_say_high_resolution_and_unit_ones_do_not() {
 
 /// A profile scan of a time of flight over a wide range takes more than 1 MB of text.
 #[test]
+fn a_time_of_flight_of_a_gc_is_high_resolution_at_low_mz() {
+    let run = |width: f64, step: f64, cut: bool| {
+        let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+        for k in 0..20 {
+            let mut s = scan(k, width, step);
+            // peaks from 45 to 163 in place of 150 to 917
+            for (i, m) in s.mz.iter_mut().enumerate() {
+                let p = (i / (s.intensity.len() / 60)) as f64;
+                *m -= 105.0 + 11.0 * p;
+            }
+            if cut {
+                // two peaks of three lose their left side, as in an export of the tallest points
+                let n = s.intensity.len() / 60;
+                let keep = |i: usize| (i / n).is_multiple_of(3) || i % n >= n / 2;
+                let mut i = 0;
+                s.mz.retain(|_| (keep(i), i += 1).0);
+                i = 0;
+                s.intensity.retain(|_| (keep(i), i += 1).0);
+            }
+            w.spectrum(&s).unwrap();
+        }
+        let mut data = w.finish().unwrap();
+        let n = data.len() as u64;
+        read(&mut data, n).unwrap().hr1
+    };
+    assert!(run(0.045, 0.009, false));
+    assert!(run(0.045, 0.009, true));
+    assert!(!run(0.3, 0.05, false));
+    assert!(!run(0.3, 0.05, true));
+}
+
+#[test]
 fn the_scans_of_a_run_with_large_ones_are_looked_at() {
     let plain = Options {
         livello: 0,
@@ -106,22 +138,69 @@ fn an_image_current_detector_names_the_analyzer() {
     assert!(!table(&[QUAD, multiplier], 0.0, 0.4).hr1);
 }
 
-/// Few close pairs among unit gaps, as in a sparse Q-TOF run: enough for a Waters file alone.
+/// `n` unit gaps, and `pairs` centroids `apart` from another one.
+fn sparse(n: u32, pairs: u32, apart: f64) -> Spectrum {
+    let mut mz: Vec<f64> = (0..n).map(|i| 100.0 + f64::from(i)).collect();
+    mz.extend((0..pairs).map(|i| 100.0 + apart + 9.0 * f64::from(i)));
+    mz.sort_by(f64::total_cmp);
+    Spectrum {
+        intensity: vec![1.0; mz.len()],
+        mz,
+        ..Spectrum::default()
+    }
+}
+
+/// A centroider that joins the ions closer than 0.03 leaves a few near pairs in a time of flight; quadrupoles and traps have none.
 #[test]
-fn few_close_centroids_are_enough_for_a_waters_file() {
-    let high = |id: &str| {
+fn a_few_near_centroids_say_high_resolution() {
+    let high = |n, pairs, apart| {
         let mut look = Look::default();
-        let mut mz: Vec<f64> = (0..200).map(|i| 100.0 + f64::from(i)).collect();
-        mz.extend((0..7).map(|i| 110.012 + 9.0 * f64::from(i)));
-        mz.sort_by(f64::total_cmp);
-        look.add(&Spectrum {
-            id: id.into(),
-            intensity: vec![1.0; mz.len()],
-            mz,
-            ..Spectrum::default()
-        });
+        look.add(&sparse(n, pairs, apart));
         look.high()
     };
-    assert!(high("function=1 process=0 scan=4"));
-    assert!(!high("controllerType=0 controllerNumber=1 scan=4"));
+    assert!(high(200, 7, 0.012) && high(200, 7, 0.06) && high(850, 6, 0.06) && high(3000, 6, 0.06));
+    assert!(!high(200, 0, 0.06) && !high(200, 7, 0.3), "unit resolution");
+    assert!(!high(850, 2, 0.06), "two chance pairs");
+    assert!(!high(60, 6, 0.06), "too few points");
+}
+
+/// A dozen points per scan: the scans around the middle ones are looked at too.
+#[test]
+fn a_sparse_run_is_looked_at_for_longer() {
+    let run = |apart: f64| {
+        let mut w =
+            MzmlWriter::with_options(Vec::new(), &Header::default(), Options::default()).unwrap();
+        for k in 0..100 {
+            let s = Spectrum {
+                index: k,
+                id: format!("scan={}", k + 1),
+                level: 1,
+                rt: 0.01 * k as f64,
+                ..sparse(5, 1, apart)
+            };
+            w.spectrum(&s).unwrap();
+        }
+        let mut data = w.finish().unwrap();
+        let n = data.len() as u64;
+        read(&mut data, n).unwrap().hr1
+    };
+    assert!(run(0.05));
+    assert!(!run(0.4));
+}
+
+/// The points of a unit-resolution profile called centroid are near each other too: the width of the peaks decides.
+#[test]
+fn a_fine_unit_profile_called_centroid_stays_unit() {
+    let high = |width: f64, step: f64| {
+        let mut look = Look::default();
+        for k in 0..12 {
+            look.add(&Spectrum {
+                profile: false,
+                ..scan(k, width, step)
+            });
+        }
+        look.high()
+    };
+    assert!(!high(0.6, 0.05) && !high(0.6, 0.03) && !high(0.6, 0.01));
+    assert!(high(0.03, 0.005));
 }
