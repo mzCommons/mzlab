@@ -193,6 +193,12 @@ impl Reader for Centroidato {
     fn worker_cache_bytes(&self) -> usize {
         self.l.worker_cache_bytes()
     }
+    fn leave_profiles(&mut self) -> usize {
+        // the scans have other numbers from here on
+        self.last = None;
+        self.counted.fill(0);
+        self.l.leave_profiles()
+    }
     fn format(&self) -> Format {
         self.l.format()
     }
