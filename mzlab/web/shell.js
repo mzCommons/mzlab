@@ -400,8 +400,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await zipToFiles(files,rep);
   files=signRename(clashRename(files,rep),rep);
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
-  // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js)
-  if(window.MZLAB_BROWSER&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
+  // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are
+  if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     if(signal.aborted||CONVROWS.skip.delete(f.name)){CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // also the × of its queued row (upload-rows.js)
     // a converted file: its index is the last phase of the bar of the conversion
