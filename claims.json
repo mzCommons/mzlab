@@ -1,6 +1,7 @@
 {
   "DIALOG-LATE-ANSWER": {
     "branch": "claude/refusal-is-an-error",
+    "checkout": "b7a3bf55aa40450db2e3be63b1644c38",
     "created": 1798167345,
     "expires": 1798196145,
     "lease": 28800,
