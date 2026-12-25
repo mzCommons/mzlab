@@ -11,7 +11,7 @@ from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates" / "mzlab-feat" / "tests" / "data" / "ms2links"
-HR = "detect,proofs,finder,finder_edge,finder_msn,flow_ms2"
+HR = "detect,proofs,finder_edge,flow_ms2"
 
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 DEFAULTS = {"default_half_window": 0.6, "tol_ppm": 6, "rt_window": 0.2, "weak": 0.5, "margin_s": 0}

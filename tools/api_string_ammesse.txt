@@ -6,7 +6,6 @@ mzlab-feat-wasm/run_tab.rs::flow_fbmn
 mzlab-feat-wasm/run_tab.rs::flow_semi
 mzlab-feat-wasm/run_tab.rs::flow_series_csv
 # the inclusion list of one Dig: one row per precursor, capped by its length argument (a few thousand rows)
-mzlab-feat-wasm/finder.rs::inclusion_csv
 # the targets CSV of one quant run: one row per target compound (hundreds of rows)
 mzlab-feat-wasm/run_quant.rs::csv
 # the MSn graph export: one tree (library text or modifications/nodes/peaks table), tens of KB
