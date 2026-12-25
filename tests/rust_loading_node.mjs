@@ -32,6 +32,7 @@ const outcome = p => p.then(v => ({ ok: true, v }), e => ({ ok: false, cancelled
 {
   const h = { current: () => ({}), base: n => n, abort() {}, rpc: async () => ({ none: true }) };
   out.quotaJson = await outcome(makeConvertCentroids(h)("a.mzML", 1e9, null));
+  globalThis.MZLAB_DESKTOP = true; out.quotaApp = await outcome(makeConvertCentroids(h)("a.mzML", 1e9, null)); delete globalThis.MZLAB_DESKTOP;      // the app writes on the disk
   const plain = await makeConvertCentroids(h)("a.mzML", 1n, null).catch(e => e);
   out.plainError = { name: plain.name, json: plain.json || null };
 }

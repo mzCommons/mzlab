@@ -1,6 +1,6 @@
 """The desktop shim's manners, in Chromium, without Tauri and without the engine: the page of the desktop (dist/, made by prepare.py) with the fake `window.__TAURI__`.
 Each rule of an app that must not look like a browser is asserted on events the page receives: no page menu (fields and selected text keep theirs), no reload / find / print /
-view-source / back keys, no Ctrl + wheel or pinch zoom, no ghost of a dragged image or link; and on the computed style: the chrome cannot be selected and shows an arrow, tables
+view-source / back keys, no Ctrl + wheel or pinch zoom, no ghost of a dragged image or link, no question about the browser storage; and on the computed style: the chrome cannot be selected and shows an arrow, tables
 and fields stay selectable. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_manners.py"""
 import re, sys
@@ -89,6 +89,13 @@ try:
                 assert css("#mx-p", "userSelect") != "none", "a value cannot be selected"
                 assert css("html", "overscrollBehaviorY") == "none", "the page bounces or swipes back"
             step(f"{system}: chrome is not text, results and fields stay selectable", style)
+            def no_room_asked():                                 # the site copies the files, the app reads them where they are: no question about the storage of the browser (quota-lotto.js)
+                # upload0 and not upload, which waits for the engine this page does not have
+                pg.evaluate("""() => { navigator.storage.estimate = async () => ({ usage: 0, quota: 1e6 }); NATIVO.size = () => 60 << 20; window.__done = false;
+                  upload0([1, 2].map(n => new File(['x'], `big${n}.mzML`)), 'data', document.getElementById('up'), new AbortController().signal).catch(() => {}).then(() => { window.__done = true; }); }""")
+                pg.wait_for_function("window.__done || !!document.getElementById('quotadlg')?.open", timeout=30000)
+                assert not pg.evaluate("!!document.getElementById('quotadlg')?.open"), "the app asked for room in the storage of the browser"
+            step(f"{system}: a batch bigger than the browser storage opens without a question", no_room_asked)
             ctx.close()
         b.close()
 finally:

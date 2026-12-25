@@ -30,6 +30,10 @@ def test_quota_errors_keep_their_shape_and_other_errors_pass_through(out):
     assert out["plainError"]["name"] == "TypeError"
 
 
+def test_the_app_converts_without_asking_the_browser_storage(out):
+    assert out["quotaApp"]["ok"] is True
+
+
 def test_xicbin_rejects_a_non_numeric_tolerance(out):
     assert out["tolNaN"] == {"res": None, "rpc": 0}
 
