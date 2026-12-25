@@ -138,7 +138,8 @@ fn predict(f: &Fit, area: f64, rt: f64) -> (f64, f64) {
 /// the lists (`,`, `;` or tab); with `;` or tab a decimal comma is read.
 fn read_standards(bytes: &[u8]) -> Result<Vec<(u32, f64)>> {
     let bad = || Error::new(ERR_STANDARDS);
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
+    let text = mzlab_core::csv_safe::table_rows(&text);
     let text = text.trim_start_matches('\u{feff}'); // Excel starts a UTF-8 CSV with it
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
     let first = lines.next().ok_or_else(bad)?;

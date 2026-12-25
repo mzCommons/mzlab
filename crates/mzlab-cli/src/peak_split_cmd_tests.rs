@@ -146,6 +146,9 @@ fn full_depth_finds_no_valley_and_bad_settings_fail() {
         &[&PAIR[..], &["baseline=valley"]].concat(),
         &[&PAIR[..], &["line=1,2"]].concat(),
         &["file=9", "tr=0", "a=1", "b=2"],
+        // a place in a list is a whole number: 0.5 is not the first sample
+        &["file=0.5", "tr=0", "a=1", "b=2"],
+        &["file=0", "tr=-1", "a=1", "b=2"],
     ] {
         assert_ne!(run(&wiff, bad).code, 0, "{bad:?}");
     }

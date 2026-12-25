@@ -129,6 +129,7 @@ fn set(s: &mut Sample, r: &Sample, f: &str) {
 
 /// The table laid over `over`, and the file of the document each row went to.
 fn lay(text: &str, sep: Option<char>, over: Table) -> Result<(Table, Vec<String>)> {
+    let text = crate::csv_safe::past_sep(text);
     let mut recs = records(text, sep.unwrap_or_else(|| detect(text)))?;
     if let Some(head) = recs.first_mut() {
         rename(head);

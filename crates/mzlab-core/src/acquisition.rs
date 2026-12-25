@@ -1,5 +1,5 @@
 //! The acquisition kind of the plain MSn scans of a file (DIA, PRM, DDA or plain MS2) and the rule that decided it, from the scan table alone.
-//! DIA: windows that cycle (a centre seen at least 3 times) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
+//! DIA: windows that cycle (a centre seen at least 3 times, most centres over half the run if the scans are tied to a survey) and are wide (>= 5 m/z) or tile the range (centres no further apart than 1.5 widths); wide
 //! windows that tile the range, or as wide as MSe (>= 50 m/z), are DIA in an excerpt of a cycle too;
 //! PRM: a fixed precursor list cycling over the run (level 2, >= 2 centres or one in 20 scans, 5 scans per centre, each centre spread over half the run), or a list
 //! where each precursor has its own time window, when the Thermo filters say that no scan was picked from a survey scan (no flag `d`);
@@ -85,35 +85,47 @@ fn cut(v: &mut Vec<f64>) {
     v.dedup();
 }
 
-/// A fixed precursor list cycling over the whole run: MS2 only, several precursors (or one in many scans), each seen often and spread over the run.
-pub fn cycling(sc2: &[&Scan]) -> bool {
-    if sc2.is_empty() || sc2.iter().any(|s| s.level != 2) {
-        return false;
-    }
-    let key = |s: &Scan| {
-        s.precursor
-            .filter(|p| *p != 0.0)
-            .map(|p| (p * 10.0).round() as i64)
-    };
-    let mut by: std::collections::BTreeMap<i64, (f64, f64, usize)> = Default::default();
+/// The scans grouped by `key` (m/z in tenths), as `(first time, last time, scans)`; a scan without a key is left out.
+type Seen = std::collections::BTreeMap<i64, (f64, f64, usize)>;
+fn seen(sc2: &[&Scan], key: fn(&Scan) -> Option<f64>) -> Seen {
+    let mut by = Seen::new();
     for s in sc2 {
-        let Some(k) = key(s) else { return false };
-        let e = by.entry(k).or_insert((s.rt, s.rt, 0));
+        let Some(k) = key(s) else { continue };
+        let e = by
+            .entry((k * 10.0).round() as i64)
+            .or_insert((s.rt, s.rt, 0));
         (e.0, e.1, e.2) = (e.0.min(s.rt), e.1.max(s.rt), e.2 + 1);
     }
-    let (lo, hi) = sc2
-        .iter()
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
-            (a.min(s.rt), b.max(s.rt))
+    by
+}
+
+/// Most of the groups are seen over at least half of the run: the method asks for them, an ion of the sample comes and goes.
+fn over_the_run(by: &Seen) -> bool {
+    let (lo, hi) = by
+        .values()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), g| {
+            (a.min(g.0), b.max(g.1))
         });
+    let long = by.values().filter(|g| g.1 - g.0 >= PRM_SPAN * (hi - lo));
+    long.count() * 2 > by.len()
+}
+
+/// A fixed precursor list cycling over the whole run: MS2 only, several precursors (or one in many scans), each seen often and spread over the run.
+pub fn cycling(sc2: &[&Scan]) -> bool {
+    let key = |s: &Scan| s.precursor.filter(|p| *p != 0.0);
+    if sc2.is_empty() || sc2.iter().any(|s| s.level != 2 || key(s).is_none()) {
+        return false;
+    }
+    let by = seen(sc2, key);
     (by.len() >= 2 || sc2.len() >= ONE_ION_SCANS)
         && sc2.len() as f64 / by.len() as f64 >= PRM_SCANS
-        && by
-            .values()
-            .filter(|(a, b, _)| b - a >= PRM_SPAN * (hi - lo))
-            .count()
-            * 2
-            > by.len()
+        && over_the_run(&by)
+}
+
+/// The windows of a run tied to a survey scan follow the ions of the sample: each centre comes back for a while and is gone. A Q-TOF isolates 4 to
+/// 8 m/z around the ion it picked, as wide as the windows of a DIA method, whose centres last the whole run.
+fn picked_windows(sc2: &[&Scan]) -> bool {
+    !over_the_run(&seen(sc2, |s| s.iso.map(|(lo, hi)| (lo + hi) / 2.0)))
 }
 
 /// Every scan is tied to a survey scan. The first ones may have lost theirs: a run cut in time (msconvert `scanTime`) starts between a survey and
@@ -146,7 +158,8 @@ pub fn classify(survey: bool, sc2: &[&Scan]) -> Option<(&'static str, &'static s
         return Some(("DDA", "tied_to_survey"));
     }
     // an excerpt of one or two cycles is still DIA when its wide windows tile the range
-    if width >= ALL_IONS_WIDTH || dia_wide(width) && (per >= 3.0 || tiled) {
+    let cycle = || per >= 3.0 && !(linked && picked_windows(sc2));
+    if width >= ALL_IONS_WIDTH || dia_wide(width) && (tiled || cycle()) {
         return Some(("DIA", "wide_windows_cycling"));
     }
     if per >= 3.0 && tiled {

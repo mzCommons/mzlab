@@ -343,8 +343,8 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         sample
     };
     mass_check::check(ole, no, &experiments)?;
-    let method = methodinfo::method_of_sample(ole, method_no(ole, sample));
-    let method = method.or_else(|| methodinfo::method_of_sample(ole, sample));
+    let method = methodinfo::spectrometer_of_sample(ole, method_no(ole, sample));
+    let method = method.or_else(|| methodinfo::spectrometer_of_sample(ole, sample));
     activation(&mut experiments, &method);
     let dad = if with_dad { dad::DadData::read(ole, sample) } else { None };
     let dde = if ida { dad::dde_records(ole, sample, n_exp) } else { Vec::new() };

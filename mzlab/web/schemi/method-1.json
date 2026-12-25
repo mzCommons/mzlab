@@ -198,6 +198,9 @@
                         "type": "number"
                       }
                     },
+                    "q1_resolution": {
+                      "enum": ["low", "unit", "high", "open"]
+                    },
                     "dp_V": {
                       "type": "array",
                       "items": {
@@ -399,6 +402,15 @@
             "type": "object",
             "properties": {
               "t_min": {
+                "type": "number"
+              },
+              "A_pct": {
+                "type": "number"
+              },
+              "C_pct": {
+                "type": "number"
+              },
+              "D_pct": {
                 "type": "number"
               },
               "B_pct": {
