@@ -175,14 +175,15 @@ impl NumpressReader {
 
     /// The chromatogram `id`, read from its bytes with the numpress arrays plain.
     pub(super) fn trace(&mut self, id: &str) -> Result<Chromatogram> {
-        let traces = self.chromatograms_of_the_file()?.to_vec();
-        if id == "TIC" && self.tic_from_the_index(&traces) {
-            return Ok(self.index_tic());
-        }
-        let t = traces
-            .into_iter()
-            .find(|t| t.id == id)
-            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
+        // one trace copied, not the list: the index and the conversion ask for each of them
+        let listed = self.chromatograms_of_the_file()?;
+        let Some(t) = listed.iter().find(|t| t.id == id).cloned() else {
+            let traces = listed.to_vec();
+            if id == "TIC" && self.tic_from_the_index(&traces) {
+                return Ok(self.index_tic());
+            }
+            return Err(Error::new("err.channel.unknown").with("id", id));
+        };
         // the bytes of the chromatogram with its numpress arrays plain, read as a file of its own
         if t.end <= t.start || t.end - t.start > self.limits.byte {
             return Err(Error::fixed_limit("mzML chromatogram", self.limits.byte));

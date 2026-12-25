@@ -69,6 +69,8 @@ pub struct Experiment {
     pub damaged: Vec<&'static str>,
     /// How the linear ion trap is filled, for a scan of the trap (EMS, EPI) whose method says it.
     pub fill: Option<fill::Fill>,
+    /// The resolution set on Q1 (`low`, `unit`, `high`, `open`), for a scan where Q1 selects ions.
+    pub q1_resolution: Option<&'static str>,
 }
 
 pub const DAMAGED_HEADER: &str = "experiment_header";
@@ -313,6 +315,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             kind,
             damaged,
             fill: fill::read(ole, base, i, scan_code(ole, base, i)),
+            q1_resolution: q1::read(ole, base, i, scan_code(ole, base, i)),
         });
     }
     older::drop_placeholders(ole, base, &mut out);
@@ -386,6 +389,8 @@ pub mod mass_range;
 
 #[path = "methodinfo/fill.rs"]
 pub mod fill;
+#[path = "methodinfo/q1.rs"]
+pub(crate) mod q1;
 
 #[path = "methodinfo/older.rs"]
 mod older;
@@ -394,6 +399,8 @@ mod older;
 mod filerec;
 #[path = "methodinfo/lc.rs"]
 mod lc;
+#[path = "methodinfo/shimadzu_driver.rs"]
+mod shimadzu_driver;
 use filerec::file_info;
 use lc::lc;
 
@@ -448,11 +455,18 @@ fn compound(ole: &Ole, base: &str) -> Vec<Param> {
 
 fn method(ole: &Ole, base: &str) -> Method {
     Method {
+        lc: lc(ole, base),
+        ..spectrometer(ole, base)
+    }
+}
+
+/// The method without its LC program.
+fn spectrometer(ole: &Ole, base: &str) -> Method {
+    Method {
         source: source(ole, base),
         compound: compound(ole, base),
         file: file_info(ole, base),
         experiments: experiments(ole, base),
-        lc: lc(ole, base),
         ..Default::default()
     }
 }
@@ -467,6 +481,14 @@ fn digits(s: &str) -> i64 {
 
 /// The method of sample `n` of a `.wiff` (`None` when the file has no `MethodN`: the samples of a batch may outnumber the methods).
 pub fn method_of_sample(ole: &Ole, n: u32) -> Option<Method> {
+    Some(Method {
+        lc: lc(ole, &format!("MethodSubtree/Method{n}/")),
+        ..spectrometer_of_sample(ole, n)?
+    })
+}
+
+/// As `method_of_sample`, without the LC program: what the opening of the data needs. The module that only lists the streams of a `.wiff` does not carry the readers of the pumps.
+pub(crate) fn spectrometer_of_sample(ole: &Ole, n: u32) -> Option<Method> {
     let base = format!("MethodSubtree/Method{n}/");
     ole.has(&format!(
         "{base}DeviceMethod0/Period0/Experiment0/ExperimentHeader"
@@ -474,7 +496,7 @@ pub fn method_of_sample(ole: &Ole, n: u32) -> Option<Method> {
     .then(|| Method {
         name: format!("Method {n}"),
         sample: Some(n as i64),
-        ..method(ole, &base)
+        ..spectrometer(ole, &base)
     })
 }
 

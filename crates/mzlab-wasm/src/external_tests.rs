@@ -317,6 +317,10 @@ fn the_losses_keep_the_cause_the_module_gives() {
     let unnamed = l(Says(3, WIFF_NO_MASSES));
     assert_eq!(unnamed, Losses::complete(2).with_unnamed(3));
     assert_eq!(unnamed.shown(), 3);
+    // only chromatograms are damaged: every scan is read
+    let traces = l(Says(3, TRACES_ONLY));
+    assert_eq!(traces, Losses::complete(2).with_traces(3));
+    assert_eq!((traces.cause, traces.shown()), (SPECTRUM_DAMAGED, 3));
     assert_eq!(l(Says(0, "")), Losses::complete(2));
 }
 

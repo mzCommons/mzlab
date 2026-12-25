@@ -11,6 +11,7 @@ use mzlab_feat::interp::ms2link::{interpolate, parse_filter, pearson, separate, 
 use mzlab_feat::interp::store::{append, read_meta, read_row};
 use mzlab_feat::interp::tree::{states, LibNode};
 use mzlab_feat::recipe::Recipe;
+use mzlab_feat::series_parent::parent;
 use mzlab_feat::store::{read_table, write_table, Origin};
 use mzlab_feat::table::Aligned;
 
@@ -54,7 +55,7 @@ fn hyp(formula: &str, mz: f64, src: &str) -> Hyp {
 
 #[test]
 fn the_closest_hypothesis_is_the_change_and_the_others_alternatives() {
-    let p = f("C13H24N4O3S");
+    let p = parent(r#"{"neutral":"C13H24N4O3S"}"#).unwrap();
     let (a, b, far) = (
         hyp("C13H24N4O4S", 333.1591, "rule"),
         hyp("C13H24N4O3S2", 333.1593, "network"),
@@ -65,6 +66,24 @@ fn the_closest_hypothesis_is_the_change_and_the_others_alternatives() {
     assert_eq!((c[0].delta.as_str(), c[0].source), ("+O", "rule"));
     assert_eq!(c[0].ion_formula, "C13H25N4O4S");
     assert!(c[0].ppm.abs() < 0.1 && c[1].ppm.abs() > c[0].ppm.abs());
+}
+
+/// A product of a negative series, or of a sodium adduct, has the ion of its parent, not a protonated one.
+#[test]
+fn the_ion_formula_of_a_product_carries_what_the_ion_of_the_parent_carries() {
+    let ion = |adduct: &str| {
+        let p = parent(&format!(
+            r#"{{"neutral":"C13H24N4O3S","adduct":"{adduct}"}}"#
+        ));
+        let h = hyp("C13H24N4O4S", 333.1591, "rule");
+        candidates(333.1591, &p.unwrap(), &[&h])[0]
+            .ion_formula
+            .clone()
+    };
+    assert_eq!(ion("[M+H]+"), "C13H25N4O4S");
+    assert_eq!(ion("[M-H]-"), "C13H23N4O4S");
+    assert_eq!(ion("[M+Na]+"), "C13H24N4NaO4S");
+    assert_eq!(ion("[M+HCOO]-"), "C14H25N4O6S");
 }
 
 #[test]

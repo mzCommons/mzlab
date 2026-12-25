@@ -36,6 +36,6 @@ const SUGG = (() => {
   }
   /** @param {string} id the request leaves the queue (the hint no longer applies) */
   const annulla = id => { coda = coda.filter(r => r.id !== id); };
-  return { chiedi, annulla, aperto, get inCoda() { return coda.map(r => r.id); } };
+  return { chiedi, annulla, aperto };
 })();
 window.SUGG = SUGG;

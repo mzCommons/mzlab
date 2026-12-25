@@ -250,7 +250,7 @@ def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
 # the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here
 STAY_UNKNOWN = {
     "it builds the packages of the tests it runs (tools/verifica.py)": ["test_ci_e2e_cambiati", "test_verifica_aree", "test_verifica_budget", "test_verifica_cap", "test_verifica_sito", "test_verifica_skip", "test_verifica_timeout"],
-    "its cargo wrapper takes `*args` from the caller": ["test_flow_determinismo", "test_run_report_schema"],
+    "its cargo wrapper takes `*args` from the caller": ["test_flow_determinismo"],
     "it walks the whole workspace (`cargo metadata`)": ["test_third_party_notices"],
     "it probes or installs tools (`cargo --version`, `cargo install`), no package": ["test_ci_prebuilt", "test_ci_sito_pages", "test_ci_tool", "test_ci_toolchain", "test_prepara_sito_up_to_date"],
     "it only names cargo (a skip condition, a fixture, a table of commands) and may read crate files": [

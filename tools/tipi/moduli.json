@@ -329,6 +329,7 @@
     "../../mzlab/web/rust-sonda.js",
     "../../mzlab/web/memoria-avviso.js",
     "../../mzlab/web/quit-jobs.js",
+    "../../mzlab/web/view-back.js",
     "../../mzlab/web/recent-list.js",
     "../../mzlab/web/rust-supervisor.js",
     "../../mzlab/web/engine-recupera.js",

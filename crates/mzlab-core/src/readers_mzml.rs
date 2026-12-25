@@ -7,7 +7,7 @@ use crate::dad_delay::{self, Applied};
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{file_content, Header, MzmlWriter, Options, ProcStep};
-use crate::readers::{Reader, ScanEntry, Skips};
+use crate::readers::{damages_one, Reader, ScanEntry, Skips};
 #[cfg(not(target_family = "wasm"))]
 use crate::readers_centroids::{picchi, stima_profile};
 use crate::spectrum_type::{self, SpectrumType, TypeChoice};
@@ -430,7 +430,8 @@ pub fn write_indexed<W: Write>(
     conv.write(l, c, out, progress)
 }
 
-/// The chromatograms of sample `c` that hold points, numbered again from 0 as `write` writes them.
+/// The chromatograms of sample `c` that hold points, numbered again from 0 as `write` writes them. One whose data do not decode is left out
+/// (`readers_finite` counts it); a sample with no spectrum and no other chromatogram is refused with its cause.
 fn chromatograms<W: Write>(
     l: &mut dyn Reader,
     c: usize,
@@ -438,8 +439,16 @@ fn chromatograms<W: Write>(
     shift: f64,
 ) -> Result<()> {
     let mut traces = Vec::new();
+    let mut first = None;
     for v in l.chromatograms(c)? {
-        let mut t = l.chromatogram(c, &v.id)?;
+        let mut t = match l.chromatogram(c, &v.id) {
+            Ok(t) => t,
+            Err(e) if damages_one(&e) => {
+                first.get_or_insert(e);
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         // the optical traces on the MS clock when a detector delay was asked for (0: untouched)
         if shift != 0.0 && v.tipo == crate::mzml::ChromKind::Pda {
             t.time.iter_mut().for_each(|x| *x += shift);
@@ -448,6 +457,12 @@ fn chromatograms<W: Write>(
             t.index = traces.len();
             traces.push((t, v.terms));
         }
+    }
+    if let Some(e) = first
+        && traces.is_empty()
+        && l.index_without_tic(c)?.is_empty()
+    {
+        return Err(e);
     }
     w.chromatogram_list(&traces)
 }

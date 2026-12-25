@@ -17,7 +17,7 @@ from .i18n import UserError
 from .peaks import Own, join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
-from .reader.profile import LOW, is_ei, mass_profile
+from .reader.profile import LOW, is_ei, mass_profile, over_the_run
 
 MAP_POINTS_MAX = 200_000               # most points the sticks of the 3D viewer can ask for
 HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 3 ppm are the same peak when scans are averaged
@@ -222,11 +222,8 @@ class Item:
         """A fixed MS2 precursor list cycling over the run (the rule of `acquisition.rs`)."""
         if not sc2 or any(s.level != 2 for s in sc2) or any(not s.precursor for s in sc2):
             return False
-        by: dict = {}
-        for s in sc2:
-            lo, hi = by.get(round(s.precursor * 10), (s.rt, s.rt)); by[round(s.precursor * 10)] = (min(lo, s.rt), max(hi, s.rt))
-        span = max(s.rt for s in sc2) - min(s.rt for s in sc2)
-        return (len(by) >= 2 or len(sc2) >= 20) and len(sc2) / len(by) >= 5 and sum(1 for lo, hi in by.values() if hi - lo >= 0.5 * span) * 2 > len(by)
+        by = {round(s.precursor * 10) for s in sc2}
+        return (len(by) >= 2 or len(sc2) >= 20) and len(sc2) / len(by) >= 5 and over_the_run([(s.precursor, s.rt) for s in sc2])
 
     @staticmethod
     def _why(survey, sc2):
@@ -238,11 +235,14 @@ class Item:
         width = float(np.median([hi - lo for lo, hi in wins])); uniq = sorted({round((lo + hi) / 2, 1) for lo, hi in wins})
         per = len(wins) / max(len(uniq), 1)
         tiled = len(uniq) >= 8 and all(b - a <= 1.5 * max(width, 0.1) for a, b in zip(uniq, uniq[1:]))
-        if width >= 50 or width >= 5 - 1e-3 and (per >= 3 or tiled):
+        linked = survey and all(s.parent is not None for s in sc2)
+        # wide picks that come and go with the ions of the sample are DDA: the centres of a DIA method last the whole run
+        cycle = per >= 3 and not (linked and not over_the_run([(sum(s.iso) / 2, s.rt) for s in sc2 if s.iso]))
+        if width >= 50 or width >= 5 - 1e-3 and (cycle or tiled):
             return "DIA", "wide_windows_cycling"
         if per >= 3 and tiled:
             return "DIA", "tiled_windows_cycling"
-        if survey and all(s.parent is not None for s in sc2):
+        if linked:
             return ("PRM", "precursor_list_cycling") if Item._cycling(sc2) else ("DDA", "tied_to_survey")
         if per >= 5 and all(s.level == 2 for s in sc2):
             return "PRM", "precursor_list_cycling"

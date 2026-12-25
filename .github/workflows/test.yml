@@ -168,11 +168,11 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
-      # slow test files that rust.yml runs on main (rust-det, rust-wasm-guardie) are left out here, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
+      # pull request only: the slowest tests of a Rust change (memory guards, determinism) are left to main, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); push and merge_group have no base here and keep every test
       - id: doppi
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE" || BASE=; fi
@@ -242,6 +242,14 @@ jobs:
         run: |
           echo "MZLAB_PREBUILT=$RUNNER_TEMP/prebuilt" >> "$GITHUB_ENV"
           echo "MZLAB_PREBUILT_MISSES=$RUNNER_TEMP/prebuilt-misses.txt" >> "$GITHUB_ENV"
+      # the official mzML samples (checked by SHA-256): kept between runs, because their hosts answer 503 at times
+      - id: samples
+        if: steps.solo.outputs.solo != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/mzml-official
+          key: mzml-official-${{ hashFiles('tests/data/mzml_official/manifest.json') }}
+          enableCrossOsArchive: true
       # the tests spread over the 4 CPUs of the runner; --dist loadfile keeps the tests of one file in one worker (their fixtures build the .wasm once);
       # the slowest files go first (tools/ci_pytest_ordine.py). The `rest` shard skips tools/pytest_solo_311.txt: tests where Python only drives the Rust
       # binaries and .wasm and compares their output, identical on every Python; the 3.11 `solo311` shard runs only them, minus the files of tools/ci_pytest_doppi.py.
@@ -257,7 +265,7 @@ jobs:
           skip=(); alvo=(tests)
           ign=" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "
           if [ "${{ matrix.parte }}" = solo311 ]; then
-            # --ignore does not drop a file named on the command line, so the files rust-wasm already runs are left out of the list here
+            # --ignore does not drop a file named on the command line, so the files left to main are taken off the list here
             alvo=()
             while read -r t; do case "$ign" in *" --ignore=${t%%::*} "*) ;; *) alvo+=("$t") ;; esac; done < tools/pytest_solo_311.txt
             if [ ${#alvo[@]} -eq 0 ]; then echo "no solo311 test is left for this diff"; exit 0; fi
@@ -267,6 +275,19 @@ jobs:
           # the `rest` shard runs in two halves (rest-a, rest-b: tools/ci_pytest_meta.py); solo311 runs whole
           if [ "$PARTE" != solo311 ]; then export CI_PYTEST_MITA="${PARTE#rest-}"; fi
           python -m pytest -q -n auto --dist loadfile -p ci_pytest_ordine -p ci_pytest_meta -p ci_pytest_tempi -p ci_pytest_hang --durations=50 --junitxml="junit-${{ matrix.python }}-${{ matrix.parte }}.xml" "${skip[@]}" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "${alvo[@]}"
+      # only the whole set is worth keeping: a cache is never written twice under one key
+      - id: whole
+        name: Are all the official samples here
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.solo.outputs.solo != 'true' && steps.samples.outputs.cache-hit != 'true' }}
+        run: |
+          if [ "$(find target/mzml-official -type f 2>/dev/null | wc -l)" = "$(jq '.files | length' tests/data/mzml_official/manifest.json)" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save the official samples (main only)
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.whole.outputs.ok == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/mzml-official
+          key: ${{ steps.samples.outputs.cache-primary-key }}
+          enableCrossOsArchive: true
       - name: Builds the tests ran themselves
         if: ${{ !cancelled() && steps.prebuilt.outcome == 'success' }}
         run: python3 tools/ci_prebuilt.py misses "$RUNNER_TEMP/prebuilt-misses.txt"

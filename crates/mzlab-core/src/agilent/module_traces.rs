@@ -22,6 +22,8 @@ pub(super) struct Found {
     pub(super) files: Vec<String>,
     /// What a cut or damaged `.cg` lost.
     pub(super) notes: Vec<String>,
+    /// The signals that lost points, or all of them (`Losses::traces`).
+    pub(super) damaged: usize,
 }
 
 /// Reads front to back; `None` past the end.
@@ -155,8 +157,10 @@ pub(super) fn read(files: &[(&str, &[u8])]) -> Found {
         let module = stem.rsplit('/').next().unwrap_or(stem);
         let (mut have, mut want) = (0, 0);
         for s in list {
-            want = s.points.saturating_add(want);
+            let points = s.points;
+            want = points.saturating_add(want);
             let t = trace(module, s, cg);
+            found.damaged += usize::from(t.time.len() < points);
             have += t.time.len();
             if !t.time.is_empty() {
                 found.traces.push(t);

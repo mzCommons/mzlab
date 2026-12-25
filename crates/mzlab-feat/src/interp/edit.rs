@@ -8,6 +8,7 @@ use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
 
 use crate::finder_base::series::Hyp;
+use crate::series_parent::Parent;
 
 /// Relative deviation of the observed M+2/M from the expected one that still counts as consistent with the sulfur count.
 pub const M2_TOLERANCE: f64 = 0.30;
@@ -71,24 +72,14 @@ fn source_of(h: &Hyp) -> &'static str {
     }
 }
 
-/// The ion formula of a neutral one for the protonated adduct (the polarity of the series is positive in HR).
-fn protonated(neutral: &Formula) -> String {
-    let mut f = neutral.clone();
-    match f.iter_mut().find(|(e, _)| e == "H") {
-        Some(h) => h.1 += 1,
-        None => f.push(("H".into(), 1)),
-    }
-    mzlab_core::elements::fmt(&f)
-}
-
 /// The hypotheses whose ion m/z is within `MATCH_PPM` of `mz`, best first (fewest steps is not known here: smallest |ppm|, then the label).
 /// The first is the modification; the others are the alternatives. `None` formulas that do not parse are skipped.
-pub fn candidates(mz: f64, parent: &Formula, hyps: &[&Hyp]) -> Vec<Candidate> {
+pub fn candidates(mz: f64, parent: &Parent, hyps: &[&Hyp]) -> Vec<Candidate> {
     candidates_with(mz, parent, hyps, MATCH_PPM)
 }
 
 /// `candidates` within `match_ppm` instead of `MATCH_PPM`.
-pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64) -> Vec<Candidate> {
+pub fn candidates_with(mz: f64, parent: &Parent, hyps: &[&Hyp], match_ppm: f64) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = Vec::new();
     for h in hyps {
         let ppm = (mz - h.mz) / h.mz * 1e6;
@@ -99,9 +90,9 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
             continue;
         }
         let c = Candidate {
-            delta: label(&diff(&f, parent)),
+            delta: label(&diff(&f, &parent.neutral)),
             neutral_formula: mzlab_core::elements::fmt(&f),
-            ion_formula: protonated(&f),
+            ion_formula: parent.ion_formula_of(&f),
             ppm,
             source: source_of(h),
             provenance: h.provenance.clone(),
@@ -121,12 +112,12 @@ pub fn candidates_with(mz: f64, parent: &Formula, hyps: &[&Hyp], match_ppm: f64)
 }
 
 /// The change to the neutral formula `f` that an arc of the network gives a row at `mz`; `shift` = the m/z of the ion minus the neutral mass.
-pub fn of_network(f: &Formula, parent: &Formula, mz: f64, shift: f64) -> Candidate {
+pub fn of_network(f: &Formula, parent: &Parent, mz: f64, shift: f64) -> Candidate {
     let ion = mzlab_core::elements::mass(f) + shift;
     Candidate {
-        delta: label(&diff(f, parent)),
+        delta: label(&diff(f, &parent.neutral)),
         neutral_formula: mzlab_core::elements::fmt(f),
-        ion_formula: protonated(f),
+        ion_formula: parent.ion_formula_of(f),
         ppm: (mz - ion) / ion * 1e6,
         source: "network",
         provenance: String::new(),

@@ -6,7 +6,7 @@ use mzlab_feat::filters::Rule;
 use mzlab_feat::filters_blank::{BlankOpts, Quantity};
 use mzlab_feat::norm::{self, Method, Reference};
 use mzlab_feat::samples::propose;
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED};
 use mzlab_feat::{norm_propose, view};
 
 const NAMES: [&str; 4] = ["a_qc1.mzML", "a_qc2.mzML", "s1.mzML", "s2.mzML"];
@@ -193,4 +193,63 @@ fn window_parameters_round_trip_and_bad_ones_are_refused() {
     // an empty or reversed window is an error, never skipped
     assert!(view::build(&t, &samples(), &windows(&t, (6.0, 6.0), (6.5, 12.0)), &[]).is_err());
     assert!(view::build(&t, &samples(), &windows(&t, (9.0, 6.0), (6.5, 12.0)), &[]).is_err());
+}
+
+/// Standard B of `table(false)` was not found in s2: the gap filling gave its cell a trace of noise.
+fn table_with_a_filled_standard() -> Aligned {
+    let mut t = table(false);
+    let c = t.cell(2, 3);
+    (t.area[c], t.state[c]) = (500.0, CELL_FILLED);
+    t
+}
+
+#[test]
+fn a_file_scaled_by_a_gap_filled_standard_is_listed_with_its_ratio() {
+    let (t, s) = (table_with_a_filled_standard(), samples());
+    let (a, b) = (Reference::Id(t.id(0)), Reference::Id(t.id(2)));
+    let window = |r: &Reference, from: f64, to: f64| (r.clone(), from, to);
+    for m in [
+        Method::Istd(b.clone()),
+        method(&t),
+        Method::IstdWindows(vec![window(&a, 0.0, 6.5), window(&b, 6.5, 20.0)]),
+    ] {
+        let v = view::build(&t, &s, &m, &[]).unwrap();
+        // the values stay: the area can be a weak or late peak, and only the user can tell
+        assert_eq!(v.area_at(&t, 3, 3), Some(30.0 * 4e5 / 500.0));
+        let text = format!("{{\"counts\":{}}}", v.counts_json());
+        let d = parse(text.as_bytes()).unwrap();
+        let f = d.get("counts").unwrap().get("istd_filled").unwrap();
+        assert_eq!(f.get("total").and_then(|x| x.f64()), Some(1.0));
+        let one = &f.get("files").unwrap().arr()[0];
+        assert_eq!(
+            one.get("id").and_then(|x| x.f64()),
+            Some(f64::from(t.id(2)))
+        );
+        assert_eq!(one.get("file").and_then(|x| x.str()), Some("s2.mzML"));
+        assert_eq!(one.get("ratio").and_then(|x| x.f64()), Some(500.0 / 4e5));
+        assert_eq!(
+            norm::filled::warnings(&text),
+            ["warn.flow.filter.istdFilled"]
+        );
+    }
+}
+
+#[test]
+fn a_filled_cell_that_is_not_a_standard_says_nothing() {
+    let (t, s) = (table_with_a_filled_standard(), samples());
+    for m in [Method::Istd(Reference::Id(t.id(0))), Method::Median] {
+        let counts = view::build(&t, &s, &m, &[]).unwrap().counts_json();
+        assert!(!counts.contains("istd_filled"), "{counts}");
+        assert!(norm::filled::warnings(&format!("{{\"counts\":{counts}}}")).is_empty());
+    }
+}
+
+#[test]
+fn a_gap_filled_cell_is_not_a_detection_of_the_proposal() {
+    let t = table_with_a_filled_standard();
+    let c = norm_propose::propose(&t, &samples(), 0.0, 10);
+    assert_eq!(c.iter().find(|x| x.row == 2).unwrap().rate, 0.75);
+    assert!(norm_propose::propose(&t, &samples(), 0.9, 10)
+        .iter()
+        .all(|x| x.row != 2));
 }

@@ -75,11 +75,22 @@ const FILESICURI = (() => {
     return parse(await file.text(), lim);
   }
 
+  /** The text of a table file: UTF-16 when it starts with that byte order mark, else UTF-8. Bytes that are no UTF-8 are windows-1252 (the plain "CSV" of a
+   * spreadsheet on Windows: `µg/L`), unless the text has a good UTF-8 character too or a NUL. The engine has the same rule (`csv_safe::decoded`).
+   * @type {(b: Uint8Array) => string} */
+  function decode(b) {
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le", { fatal: true }).decode(b);
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be", { fatal: true }).decode(b);
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (_) { /* not UTF-8 */ }
+    const text = new TextDecoder().decode(b);
+    return /[^\x01-\x7F\uFFFD]/.test(text) ? text : new TextDecoder("windows-1252").decode(b);
+  }
+
   /** Reads a File as text (CSV, TSV, lists), refusing it by size before reading it. Throws the error of `fail`.
    * @type {(file: File, maxBytes?: number) => Promise<string>} */
   async function readText(file, maxBytes = MAX_BYTES) {
     if (file.size > maxBytes) throw big(maxBytes);
-    return file.text();
+    return decode(new Uint8Array(await file.arrayBuffer()));
   }
 
   /** Copies into `target` only the own keys it already has, when the type is the same (finite for numbers); returns `target`.
@@ -100,5 +111,5 @@ const FILESICURI = (() => {
   /** @type {(v: any, lo: number, hi: number) => number | null} */
   const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
 
-  return { parse, readJson, readText, assignKnown, num, depthOf: JSONSCAN.depthOf, countNodes: JSONSCAN.countNodes };
+  return { parse, readJson, readText, decode, assignKnown, num, depthOf: JSONSCAN.depthOf, countNodes: JSONSCAN.countNodes };
 })();

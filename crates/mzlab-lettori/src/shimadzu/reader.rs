@@ -4,14 +4,14 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SHIMADZU_PROFILE,
+    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, NO_ROOM, SHIMADZU_PROFILE,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
 
 use super::load::Fam;
 use mzlab_core::wiff::dad::DadData;
 
-use super::{meta, mrm, pda, rec, refusal, ShimadzuReader, F32_EXACT};
+use super::{meta, mrm, pda, rec, refusal, ShimadzuReader};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -24,6 +24,8 @@ impl Reader for ShimadzuReader {
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
         let cause = if self.cut {
             TRUNCATED
+        } else if self.d.profiles == bad && self.d.left {
+            NO_ROOM
         } else if self.d.profiles == bad {
             SHIMADZU_PROFILE
         } else {
@@ -40,6 +42,12 @@ impl Reader for ShimadzuReader {
             _ => Losses::of(n + bad, n, cause),
         };
         Ok(pda::told(l, self.uv.as_ref(), self.cut))
+    }
+
+    fn leave_profiles(&mut self) -> usize {
+        let n = self.d.leave_profiles();
+        self.samples[0].scansioni = self.d.indice.len();
+        n
     }
 
     /// The records of a copy cut short that lie past its end (they are the unreadable ones: the directory and the streams the index needs are whole).
@@ -83,12 +91,14 @@ impl Reader for ShimadzuReader {
             .get(a..a + n)
             .ok_or_else(|| refusal("scan outside the raw stream"))?;
         let product = self.d.products.get(k);
-        let pts = match product {
-            Some(p) => {
+        let axis = self.d.axis.filter(|a| a.covers(r));
+        let pts = match (&axis, product) {
+            (Some(a), _) => a.points(r),
+            (None, Some(p)) => {
                 let r = mrm::record(&self.d.raw, a);
                 p.points(&r.ok_or_else(|| refusal("scan outside the raw stream"))?)
             }
-            None => ascending(
+            (None, None) => ascending(
                 // an unused channel of a `.qgd` SIM record is a point of zeros; zeros in any other scan are damage, kept so that the scan is told as damaged
                 (0..f.npk)
                     .map(|j| rec::point(r, &f, j))
@@ -97,17 +107,14 @@ impl Reader for ShimadzuReader {
                     .collect(),
             ),
         };
-        let wide = pts
-            .iter()
-            .any(|p| p.1 > F32_EXACT)
-            .then(|| pts.iter().map(|p| p.1 as f64).collect());
+        let wide = super::wide(pts.iter().map(|p| p.1));
         Ok(Spectrum {
             index: k,
             id: v.id.clone(),
             level: v.livello,
             rt: v.rt,
             polarity: v.polarita,
-            profile: product.is_some(),
+            profile: product.is_some() || axis.is_some(),
             filter: v.filtro.clone(),
             precursor: v.precursore,
             mz: pts.iter().map(|p| p.0).collect(),
@@ -193,7 +200,10 @@ impl Reader for ShimadzuReader {
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra {
             sim: s.filter.contains("SIM"),
-            window: self.d.products.get(s.index).map(|p| p.window()),
+            window: match self.d.axis.filter(|_| s.profile) {
+                Some(a) => Some((a.low, a.high)),
+                None => self.d.products.get(s.index).map(|p| p.window()),
+            },
             ..SpectrumExtra::default()
         }
     }

@@ -127,7 +127,10 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         parts.push(part(
             "chromatograms",
             SKIPPED,
-            &format!("{} damaged, kept without points", losses.traces),
+            &format!(
+                "{} damaged, the points that do not decode are left out",
+                losses.traces
+            ),
             losses.cause,
         ));
     }
