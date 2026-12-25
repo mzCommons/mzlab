@@ -1,6 +1,7 @@
 {
   "DRAW-EXPORT-DELTA": {
     "branch": "claude/project-thread-is2pmm",
+    "checkout": "4f1b20b46b8d4063badfd6a03dca129b",
     "created": 1798242944,
     "expires": 1798271744,
     "lease": 28800,
