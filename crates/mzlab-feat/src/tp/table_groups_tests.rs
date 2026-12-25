@@ -13,6 +13,7 @@ fn sample(name: &str, kind: &str, minutes: Option<f64>) -> Sample {
         time_min: minutes,
         replicate: 1,
         group: String::new(),
+        condition: String::new(),
         conc: None,
         unit: None,
         order: 0,
