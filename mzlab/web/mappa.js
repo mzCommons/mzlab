@@ -113,7 +113,7 @@ window.MAPPA = (() => {
   // a fast route is asked soon after the last change, a slow one only after the pause
   const quiet = () => REG.ms && REG.ms < 30 ? 40 : QUIET;
   function regionGrid(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ A, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ pw, /** @type {number} */ ph) {
-    const f = E.files[A.k], hr = isHrF(f), step = Math.max(scanStep(), 1e-4);
+    const f = E.files[A.k], hr = isHrF(f), step = Math.max(scanStep(A.k), 1e-4);
     // never more bins than scans: no empty stripes
     const d = Math.min(2, devicePixelRatio || 1), nrt = Math.max(2, Math.min(1000, Math.max(Math.round(pw * d), Math.ceil((x1 - x0) / (A.rt1 - A.rt0) * A.nrt)), Math.floor((x1 - x0) / step)));
     // never coarser than the whole map; low resolution: bins of at least 0.1
@@ -165,7 +165,7 @@ window.MAPPA = (() => {
   // a gaussian as wide as the m/z resolution of the instrument and the spacing of the scans
   function splatOf(/** @type {Record<string, any>} */ A, /** @type {ArrayLike<number>} */ v, /** @type {Record<string, any>} */ a) {
     const hr = isHrF(E.files[A.k]), mid = (a.mz0 + a.mz1) / 2, wm = hr ? mid * HR_FWHM_PPM * 1e-6 : LR_FWHM;
-    return MAPREND.splat(v, a.nrt, a.nmz, scanStep() / ((a.rt1 - a.rt0) / a.nrt), wm / FWHM / a.dmz);
+    return MAPREND.splat(v, a.nrt, a.nmz, scanStep(A.k) / ((a.rt1 - a.rt0) / a.nrt), wm / FWHM / a.dmz);
   }
   // the cell of the zoomed region at (rt, m/z); null outside it or without a zoom
   const cellAt = (/** @type {Pannello} */ p, /** @type {number} */ rt, /** @type {number} */ mz) => p.zoom || p.zoomY ? MIRINO.cellOf(st(p).reg, rt, mz) : null;
@@ -623,7 +623,7 @@ window.MAPPA = (() => {
       nx.mz = Math.max(a.fullY[0], Math.min(a.fullY[1], cur.mz + dir * binDa(p))); set(nx); return;
     }
     fetchXic(p, cur.mz).then(xi => {
-      const t = xi && xi.tr && xi.tr[0]; if (!t || !t.rt.length) { nx.rt = Math.max(a.full[0], Math.min(a.full[1], cur.rt + dir * scanStep())); set(nx); return; }
+      const t = xi && xi.tr && xi.tr[0]; if (!t || !t.rt.length) { nx.rt = Math.max(a.full[0], Math.min(a.full[1], cur.rt + dir * scanStep(a.f.k))); set(nx); return; }
       const i0 = nearIdx(t.rt, cur.rt);
       // apex of the XIC in that direction
       if (e.shiftKey) { const i = apexStep(t, i0, dir); if (i != null) set({ ...cur, rt: t.rt[i] }); return; }
@@ -674,7 +674,7 @@ window.MAPPA = (() => {
   /** @param {Pannello} p @param {number} rt @param {number} mz @param {number} [dmz] @param {number} [drt] */
   async function snapAt(p, rt, mz, dmz, drt) {
     if (PREF.snap === false) return null; const a = p._a;
-    if (drt == null) drt = Math.min(0.2, Math.max(5 * Math.abs(a.x1 - a.x0) / (Math.abs(a.X(a.x1) - a.X(a.x0)) || 1), 1.5 * scanStep()));
+    if (drt == null) drt = Math.min(0.2, Math.max(5 * Math.abs(a.x1 - a.x0) / (Math.abs(a.X(a.x1) - a.X(a.x0)) || 1), 1.5 * scanStep(a.f.k)));
     try { const at = await J(`api/mapsnap?k=${a.f.k}&level=${a.f.lv || 1}&rt=${rt}&mz=${mz}&dmz=${dmz || a.dmz || 1}&drt=${drt}`); return at && at.rt != null ? at : null; } catch (e) { return null; }
   }
   async function addPoint(/** @type {Pannello} */ p, /** @type {number} */ px, /** @type {number} */ py) {
@@ -734,7 +734,7 @@ window.MAPPA = (() => {
   async function spectrumAt(p, rt, k) {
     const f = k != null && E.files[k] ? E.files[k] : p._a.f;
     if (p._a.pda) { await uvOpen(p, f.k, rt, rt); return; }        // the PDA map: its spectrum is the UV one (uv-spettro.js)
-    let r0 = rt - scanStep() / 2, r1 = rt + scanStep() / 2;
+    let r0 = rt - scanStep(f.k) / 2, r1 = rt + scanStep(f.k) / 2;
     const n = await nearScan(f.k, rt); if (n) { r0 = n.rt - NEAR; r1 = n.rt + NEAR; }
     newSpec(p, r0, r1, f.k);
   }

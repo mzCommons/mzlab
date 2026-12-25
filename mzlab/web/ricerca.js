@@ -98,11 +98,11 @@ function ricSpectrum() {
 /** The cursor of the chromatogram to this RT (minutes), clamped to the data; the linked spectra follow. */
 function ricGoRt(/** @type {number} */ rt, /** @type {any} */ panel = null) {
   const p = panel || ricChrom(); if (!p || !p._a) return;
-  const f = p._a.full, t = Math.min(Math.max(rt, f[0]), f[1]), s = typeof scanStep === "function" ? scanStep() : 0.01;
+  const f = p._a.full, t = Math.min(Math.max(rt, f[0]), f[1]), k = p._sk != null ? p._sk : E.cur, s = typeof scanStep === "function" ? scanStep(k) : 0.01;
   p.cur = t;
   setActive(p);
   if (p.zoom && (t < p.zoom[0] || t > p.zoom[1])) { const w = p.zoom[1] - p.zoom[0]; zoomTo(p, t - w / 2, t + w / 2); } else draw(p);      // zoomTo redraws
-  pushLinked(p, t - s / 2, t + s / 2, p._sk != null ? p._sk : E.cur, true, {});
+  pushLinked(p, t - s / 2, t + s / 2, k, true, {});
 }
 /** The scan N (the number of the file, any MS level) of a file: the cursor at its time and its spectrum in the linked spectrum panel (opened if none). */
 async function ricGoScan(/** @type {any} */ a) {
