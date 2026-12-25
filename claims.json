@@ -1,4 +1,21 @@
 {
+  "CLI-MSN-NUMBERS": {
+    "branch": "claude/cli-msn-numbers",
+    "created": 1798163803,
+    "expires": 1798192603,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ms2_annotate_cmd.rs",
+      "crates/mzlab-cli/src/ms2_annotate_cmd_tests.rs",
+      "crates/mzlab-cli/src/ms2_checks_cmd.rs",
+      "crates/mzlab-cli/src/msn_graph.rs",
+      "crates/mzlab-cli/src/msn_graph_tests.rs",
+      "crates/mzlab-cli/src/msn_lib.rs",
+      "crates/mzlab-cli/src/msn_lib_tests.rs"
+    ],
+    "seen": 1798163803
+  },
   "E2E-MSN-LIVE-EVENTS": {
     "branch": "claude/e2e-msn-events-179816259611427",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
