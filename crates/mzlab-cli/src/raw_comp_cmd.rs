@@ -12,7 +12,9 @@ use mzlab_core::rawcomp_found::{across, Nets};
 use mzlab_core::routes::Query;
 
 use crate::extract::{self, jstr, Parsed};
-use crate::raw_cmd::{choice, error_entry, missing, prov_file, provenance, warnings_of, whole_run};
+use crate::raw_cmd::{
+    choice, error_entry, missing, partial_warnings, prov_file, provenance, warnings_of, whole_run,
+};
 use crate::raw_plan::plan_of;
 use crate::raw_xic_ask::enc;
 use crate::raw_xic_cmd::{choices_of, entry_json};
@@ -184,6 +186,7 @@ fn flag_warnings(file: &str, sample: Option<u32>, result: &str) -> Vec<String> {
 
 fn one(f: &Path, sample: Option<u32>, a: &CompAsk) -> Result<(Answer, String)> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
         let out = s.routes.raw_companions(&a.ask)?;
@@ -216,6 +219,7 @@ fn one(f: &Path, sample: Option<u32>, a: &CompAsk) -> Result<(Answer, String)> {
         );
         let mut warnings = Vec::new();
         warnings_of(&s.name, s.sample, &out.members, &mut warnings);
+        partial_warnings(seen, &s.name, s.sample, &mut warnings);
         warnings.extend(flag_warnings(&s.name, s.sample, &out.result));
         let choices = choices_of(
             &s.name,
