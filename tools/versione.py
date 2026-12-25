@@ -3,7 +3,8 @@
     python3 tools/versione.py                  # all the files say the same version
     python3 tools/versione.py --tag v0.2.0     # ... and it is the one of the tag
     python3 tools/versione.py --tag v0.2.0 also runs the release gate (tools/gate_release.py); there is no way to skip it
-    python3 tools/versione.py --note v0.2.0    # prints the notes of that version from CHANGELOG.md (fails if missing or empty)
+    python3 tools/versione.py --note v0.2.0    # prints the notes of that version: docs/release/NOTES-v0.2.0.md if it exists, else its section of
+                                              # CHANGELOG.md (fails if missing, empty or too long for a GitHub release)
 Stdlib only. Used by tests/test_versione.py (required pytest job) and by .github/workflows/release.yml."""
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+MAX_NOTE = 120_000  # GitHub refuses a release text over 125,000 characters; tools/note_release.py adds about 3,500
 
 
 def versioni(root: Path = ROOT) -> dict[str, str]:
@@ -52,13 +54,18 @@ def controlla(root: Path = ROOT, tag: str | None = None) -> list[str]:
 
 
 def nota(versione: str, root: Path = ROOT) -> str:
-    """The section '## [X.Y.Z]' of CHANGELOG.md (Keep a Changelog), without the title line."""
+    """The text for users of docs/release/NOTES-vX.Y.Z.md, else the section '## [X.Y.Z]' of CHANGELOG.md (Keep a Changelog) without the title line."""
     v = versione[1:] if versione.startswith("v") else versione
     text = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(rf"^## \[{re.escape(v)}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]:\s|\Z)", text, re.M | re.S)
     body = m.group(1).strip() if m else ""
     if not body:
         raise SystemExit(f"CHANGELOG.md has no notes for {v}: write the section '## [{v}] - AAAA-MM-GG' before the tag")
+    short = root / "docs" / "release" / f"NOTES-v{v}.md"
+    if short.is_file():
+        body = short.read_text(encoding="utf-8").strip()
+    if len(body) > MAX_NOTE:  # checked in the first job: a release refused at the last step wastes every build
+        raise SystemExit(f"the notes of {v} have {len(body)} characters, the limit is {MAX_NOTE}: write a short text for users in docs/release/{short.name}")
     return body + "\n"
 
 
