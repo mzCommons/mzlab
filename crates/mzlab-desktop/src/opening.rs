@@ -167,11 +167,7 @@ pub fn plan_from_args(args: &[impl AsRef<OsStr>], cwd: Option<&Path>) -> Plan {
 /// Files that arrived before the page could take them (cold start, or the window still loading): the page empties it with `take_opened`.
 /// Refused `.scan` names wait the same way, each once, so the page can say why in its language.
 #[derive(Default)]
-pub struct Pending(
-    Mutex<Vec<PathBuf>>,
-    Mutex<Vec<String>>,
-    Mutex<Vec<PathBuf>>,
-);
+pub struct Pending(Mutex<Vec<PathBuf>>, Mutex<Vec<String>>, Mutex<Vec<PathBuf>>);
 
 impl Pending {
     pub fn push(&self, paths: impl IntoIterator<Item = PathBuf>) {
