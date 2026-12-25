@@ -135,26 +135,6 @@
     ],
     "seen": 1798160063
   },
-  "LIB-TAB-LIVE": {
-    "branch": "claude/project-thread-5kzltk",
-    "checkout": "318ebe38519b4d2d84ae4b9e9b3cad7a",
-    "created": 1798161461,
-    "expires": 1798183061,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/disegno-font.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/spettro-ident.js",
-      "tests_e2e/e2e_disegno_nascosto.py",
-      "tests_e2e/e2e_ident_ei.py",
-      "tests_e2e/e2e_ident_header.py"
-    ],
-    "seen": 1798161461
-  },
   "SESSION-REMOVED-RELOAD": {
     "branch": "claude/project-thread-078h95",
     "checkout": "786a9bdca1d1488da5a04aedaf4ba7db",
