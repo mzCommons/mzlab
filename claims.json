@@ -11,21 +11,5 @@
       "tests_e2e/e2e_mrm_tick_loading.py"
     ],
     "seen": 1798168535
-  },
-  "MZML-NUMPRESS-SHORT-FIRST": {
-    "branch": "claude/numpress-short-first-179816732629727",
-    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
-    "created": 1798168175,
-    "expires": 1798196975,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/open/np_recognize.rs",
-      "crates/mzlab-lettori/src/open/np_recognize_tests.rs",
-      "mzlab/web/gz-flusso.js",
-      "mzlab/web/lettori-modulo.js",
-      "tests/test_caricamento_pagina.py"
-    ],
-    "seen": 1798168175
   }
 }
