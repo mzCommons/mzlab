@@ -85,10 +85,11 @@ try:
         def again():
             some = [f for f in FILES if any(f.startswith(str(D / n)) for n in NAMES[:24])]          # 24 of the pairs again (all 240 take 70 s from the cache)
             drop(pg, some)
-            t0 = time.time(); pg.wait_for_function("UPBUSY === 0 && CONVROWS.rows.length > 0", timeout=300000)
+            want = 24 * (len(SAMPLES) // len(NAMES))      # the rows of this drop: right after it the list still holds the rows of the first one, all done
+            t0 = time.time(); pg.wait_for_function(f"UPBUSY === 0 && CONVROWS.rows.length === {want} && CONVROWS.rows.every(r => r.state === 'done') && !document.querySelector('#flist .cvsum')", timeout=300000)
             assert len([n for n in pg.evaluate("ST.files.map(f => f.name)") if n in set(SAMPLES)]) == len(SAMPLES), "duplicates or losses"
             print(f"   measure: second drop {time.time() - t0:.1f} s")
-            assert pg.locator("#flist .cvsum").count() == 0 and pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length") == 24 * (len(SAMPLES) // len(NAMES)), "not all from the cache"
+            assert pg.locator("#flist .cvsum").count() == 0 and pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length") == want, "not all from the cache"
         step("the same pairs again enter without duplicates", again)
         FRESH = f"http://127.0.0.1:{PORT}/?riparti=1"      # an empty storage
         def reopen():                                   # the page opened again with everything stored: the limit of the reopening grows with the files, so the list comes back (and hides the empty drop area)
