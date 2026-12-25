@@ -84,6 +84,7 @@
   },
   "SPEED-REOPEN": {
     "branch": "claude/speed-trial",
+    "checkout": "3a08db0ffae745968d1d61f2c42db101",
     "created": 1798190414,
     "expires": 1798204814,
     "lease": 14400,
