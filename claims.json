@@ -287,6 +287,7 @@
   },
   "SEC-DRAW-FRAME-ORIGIN": {
     "branch": "claude/draw-frame-policy-4860",
+    "checkout": "c89555777ae64f26a5b12f0b9b87c197",
     "created": 1798158239,
     "expires": 1798165439,
     "lease": 7200,
