@@ -7,6 +7,8 @@
 const PROV = (() => {
   /** the fields of the line, in this order; anything else the page collects is left out */
   const ORDER = ["file", "background", "snip", "smooth", "tolerance", "polarity", "acquisition", "window_lo", "window_hi", "precursor_source", "search_mz", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
+  /** the time shown, when the panel stands on one scan @param {any} p @returns {Record<string, string>} */
+  const at = p => (p.r0 != null && p.r1 != null && p.r1 - p.r0 < 0.01 ? { rt: `${((p.r0 + p.r1) / 2).toFixed(3)} min` } : {});
   /** what the page knows of the scan behind an MS2/MSn spectrum; unknown fields are left out (an average or several precursors give no single scan) @param {any} p @returns {Record<string, string>} */
   const ofScan = p => {
     /** @type {Record<string, string>} */
@@ -20,9 +22,14 @@ const PROV = (() => {
       if (j.ce != null) o.ce = j.nce ? `NCE ${+(+j.ce).toFixed(2)}` : `${+(+j.ce).toFixed(2)} eV`;
       if (j.rt != null) o.rt = `${(+j.rt).toFixed(3)} min`;
       if (j.no != null) o.scan = String(j.no);
-    } else if (!avg && p.r0 != null && p.r1 != null && p.r1 - p.r0 < 0.01) o.rt = `${((p.r0 + p.r1) / 2).toFixed(3)} min`;
+    } else if (!avg) Object.assign(o, at(p));
     if (f && (f.polarity === "positive" || f.polarity === "negative")) o.polarity = f.polarity;
     return o;
+  };
+  /** the scan of an MS1 spectrum of one file: the number the instrument gave it; a mean has none @param {any} p @returns {Record<string, string>} */
+  const ofSurvey = p => {
+    const x = (p._a && p._a.data || []).filter(/** @param {any} q */ q => q.d && q.d.scans), d = x.length === 1 ? x[0].d : null;
+    return d && d.scans === 1 && d.no != null ? { ...at(p), scan: String(d.no) } : {};
   };
   /** @param {any} p panel @returns {Record<string, string>} */
   const ofPanel = p => {
@@ -35,6 +42,7 @@ const PROV = (() => {
     if (p.smooth != null) o.smooth = p.smooth ? `on, ${p.smooth === 5 ? 5 : 3} points` : "off";
     if (p.tol != null && p.type === "xic") o.tolerance = `${p.tol} Da`;
     if (p.type === "spec" && p.level >= 2) Object.assign(o, ofScan(p));
+    else if (p.type === "spec" && !p.uv) Object.assign(o, ofSurvey(p));
     return o;
   };
   /** @param {any} [over] fields to set (or {p: panel}); the page state fills the rest @returns {Record<string, string>} */

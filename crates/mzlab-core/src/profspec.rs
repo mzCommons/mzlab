@@ -330,7 +330,7 @@ pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, (scans, div): (us
     o.0
 }
 
-/// `"i0":..,"i1":..,"n":..,"sid":..` of `window_scans`, the part both kinds of spectrum share.
+/// `"i0":..,"i1":..,"n":..,"sid":..,"no":..` of `window_scans`, the part both kinds of spectrum share.
 pub(crate) fn window_tail(o: &mut Out, b: &crate::spectrum::Binned) {
     o.raw(",\"i0\":");
     match b.in_win.first() {
@@ -345,6 +345,9 @@ pub(crate) fn window_tail(o: &mut Out, b: &crate::spectrum::Binned) {
     o.raw(",\"n\":").int(b.sel.len() as i64);
     if b.in_win.len() == 1 {
         o.raw(",\"sid\":").int(b.scan_ids[b.sel[b.in_win[0]]]);
+        if let Some(no) = b.no {
+            o.raw(",\"no\":").int(no);
+        }
     }
 }
 
