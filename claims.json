@@ -1,6 +1,7 @@
 {
   "CHANNELS-BUILT-ONCE": {
     "branch": "claude/hash-read-ahead",
+    "checkout": "5479267cc5354f01b6d6e737f1c909dd",
     "created": 1798180157,
     "expires": 1798194557,
     "lease": 14400,
