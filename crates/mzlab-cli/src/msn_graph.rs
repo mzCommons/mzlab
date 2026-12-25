@@ -493,7 +493,14 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
     // an engine error keeps its key, which gives the exit code: only the command line is a usage error
     let t = match r {
         Ok(t) => t,
-        Err(e) => return Outcome::fail_error(&e),
+        Err(e) => {
+            let mut o = Outcome::fail_error(&e);
+            // the first sample can lack what another one has
+            if e.key == "err.tree.noPath" {
+                o.stderr += &crate::sample_select::members::only_first_hint(&a.file, "msn graph");
+            }
+            return o;
+        }
     };
     match figure_files(&a, &t) {
         Err(e) => Outcome::fail(&e),

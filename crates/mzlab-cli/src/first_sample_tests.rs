@@ -334,8 +334,8 @@ fn no_command_takes_the_first_sample_in_silence() {
         (&["msn", "graph", f], &[only], &[]),
     ];
     for (args, said, chosen) in cases {
-        // these samples have no DAD matrix: another one could, so the error says it too
-        let code = u8::from(args[0] == "dad");
+        // these samples have no DAD matrix and no MSn path: another one could, so the error says it too
+        let code = u8::from(["dad", "msn"].contains(&args[0]));
         let o = run(args);
         assert_eq!(o.code, code, "{args:?}: {}", o.stderr);
         for w in said {
