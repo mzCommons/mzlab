@@ -1,4 +1,35 @@
 {
+  "AGILENT-D-IN-D": {
+    "branch": "claude/nested-d-folder-179819867531884",
+    "created": 1798203863,
+    "expires": 1798214663,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/folder_cmd.rs",
+      "crates/mzlab-cli/src/folder_cmd_tests.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/channels.rs",
+      "crates/mzlab-core/src/channels/target_tests.rs",
+      "crates/mzlab-core/src/zipread.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs",
+      "crates/mzlab-desktop/src/opening.rs",
+      "docs/agenti/agilent.md",
+      "mzlab/web/agilent-d.js",
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/cartella-puntata.js",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/lettori-famiglie.js",
+      "mzlab/web/metodo-finestra.js",
+      "mzlab/web/shell.js",
+      "tests/test_agilent_d.py",
+      "tests/test_cartella_carica.py",
+      "tests_e2e/e2e_agilent_gc_datams.py",
+      "tests_e2e/e2e_metodo.py"
+    ],
+    "seen": 1798203863
+  },
   "STORE-LISTING": {
     "branch": "claude/store-listing",
     "checkout": "4965f31fc434419592e633015a244a87",
