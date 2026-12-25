@@ -232,7 +232,7 @@ pub struct Wiff {
     /// The DAD stream was not read when the sample was opened (`open_or_refuse`: it is most of a `.wiff` and nobody may ask for it): `load_dad` reads it.
     pub(crate) dad_unread: bool,
     pub devices: Vec<crate::mzml::Chromatogram>, // pressure, flow, ... of `Devices/Device_N/DevData` (`devices.rs`)
-    /// `Component ID` of the mass spectrometer in the Log, and the creation time of the file: the header of the mzML.
+    /// `Component ID` of the mass spectrometer in the Log, and the start time of the sample (else the creation time of the file): the header of the mzML.
     pub model: Option<String>,
     pub serial: Option<String>,
     pub source_type: Option<String>,

@@ -112,7 +112,7 @@ fn kv(k: &str, v: &str) -> Option<V> {
     ])
 }
 
-/// OLE property set (MS-OLEPS): (property id, text) of the string properties and the creation time (id 12) as `YYYY-MM-DDTHH:MM:SS`, local time of the instrument PC.
+/// OLE property set (MS-OLEPS): (property id, text) of the string properties and the creation time (id 12) as `YYYY-MM-DDTHH:MM:SSZ` (UTC).
 fn properties(b: &[u8]) -> Vec<(u32, String)> {
     // every offset is a sum of numbers read from the file: checked, so that on a 32-bit target (the site) a sum past 4 GB never wraps onto other bytes
     let rd = |at: Option<usize>| {
@@ -164,7 +164,7 @@ fn properties(b: &[u8]) -> Vec<(u32, String)> {
     out
 }
 
-/// The instrument facts (model, creation time, serial, source type) of sample `n`.
+/// The instrument facts (model, start time, serial, source type) of sample `n`; the creation time of the file where it states no start time.
 pub fn run_facts_full(
     ole: &Ole,
     n: u32,
@@ -181,7 +181,8 @@ pub fn run_facts_full(
         .and_then(|r| field(r, "Serial Number:").or_else(|| field(r, "S/N:")))
         .map(str::to_string);
     let st = source_type(&log);
-    let created = props.into_iter().find(|(i, _)| *i == 12).map(|p| p.1);
+    let created = sample_time::acquired(ole, n)
+        .or_else(|| props.into_iter().find(|(i, _)| *i == 12).map(|p| p.1));
     (model, created, serial, st)
 }
 
@@ -286,7 +287,12 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
         ("schema", Some(V::s(crate::method::SCHEMA))),
         (
             "origin",
-            crate::method::origin_at(src, prop(12), path.as_deref()),
+            crate::method::origin_of_sample(
+                src,
+                prop(12),
+                sample_time::acquired(ole, n).as_deref().or(prop(12)),
+                path.as_deref(),
+            ),
         ),
         ("sample", campione(&data, get("", "Injection Volume"))),
         ("instrument", strumento(cfg, software, version)),
@@ -463,6 +469,7 @@ fn warnings(_ole: &Ole, _sample: &str, no_log: bool) -> Vec<Option<V>> {
 mod filetime;
 mod log;
 mod model;
+mod sample_time;
 use filetime::filetime;
 use model::{field, find_ci, model_of};
 

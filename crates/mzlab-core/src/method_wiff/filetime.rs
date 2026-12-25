@@ -1,7 +1,11 @@
-//! The FILETIME of a property set (100 ns ticks since 1601) as a local `YYYY-MM-DDThh:mm:ss`: the creation time of a `.wiff`.
+//! The times of a `.wiff` as text: the FILETIME of a property set (100 ns ticks since 1601, UTC: the creation of the file) and seconds since 1970.
 
 pub(super) fn filetime(ft: u64) -> String {
-    let secs = (ft / 10_000_000) as i64 - 11_644_473_600;
+    timestamp((ft / 10_000_000) as i64 - 11_644_473_600) + "Z"
+}
+
+/// `YYYY-MM-DDThh:mm:ss` of `secs` seconds after 1970-01-01, on the clock that counted them.
+pub(super) fn timestamp(secs: i64) -> String {
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // civil-from-days (Howard Hinnant)
     let z = days + 719_468;
