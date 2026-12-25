@@ -401,6 +401,15 @@
               "t_min": {
                 "type": "number"
               },
+              "A_pct": {
+                "type": "number"
+              },
+              "C_pct": {
+                "type": "number"
+              },
+              "D_pct": {
+                "type": "number"
+              },
               "B_pct": {
                 "type": "number"
               },

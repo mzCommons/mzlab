@@ -397,6 +397,16 @@
                   "null"
                 ]
               },
+              "A_pct": {
+                "type": "number",
+                "description": "Only in a program that mixes more than two solvents, as C_pct and D_pct."
+              },
+              "C_pct": {
+                "type": "number"
+              },
+              "D_pct": {
+                "type": "number"
+              },
               "flow_mL_min": {
                 "type": [
                   "number",
@@ -415,13 +425,19 @@
                       "string",
                       "null"
                     ],
-                    "description": "%A = 100 - %B (inferred)."
+                    "description": "%A of the file, or 100 minus the other solvents (inferred)."
                   },
                   "b": {
                     "type": [
                       "string",
                       "null"
                     ]
+                  },
+                  "c": {
+                    "type": "string"
+                  },
+                  "d": {
+                    "type": "string"
                   },
                   "flow": {
                     "type": [
@@ -448,6 +464,15 @@
               "type": "number"
             },
             "B_pct": {
+              "type": "number"
+            },
+            "A_pct": {
+              "type": "number"
+            },
+            "C_pct": {
+              "type": "number"
+            },
+            "D_pct": {
               "type": "number"
             },
             "flow_mL_min": {

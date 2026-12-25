@@ -156,6 +156,35 @@ fn the_run_starts_at_the_composition_of_the_pump_when_the_timetable_starts_later
 }
 
 #[test]
+fn a_pump_of_four_solvents_gives_the_share_of_each_one() {
+    let more: Option<(&str, usize)> = Some(("Solvent Composition", 2));
+    let second: Option<(&str, usize)> = Some(("Timetable", 1));
+    let doc = lc(&pump(&[
+        (None, "Flow", "0.3"),
+        (A, "Channel", "A"),
+        (A, "Percent", "10.0"),
+        (B, "Channel", "B"),
+        (B, "Percent", "20.0"),
+        (more, "Channel", "C"),
+        (more, "Percent", "70.0"),
+        (FIRST, "Time", "2.00"),
+        (FIRST, "Function", "Change Solvent Composition"),
+        (
+            FIRST,
+            "Parameter",
+            "Solvent composition A: 30.0 % B: 45.0 % C: 25.0 %",
+        ),
+        (second, "Time", "3.00"),
+        (second, "Function", "Change Flow"),
+        (second, "Parameter", "Flow: 0.4 mL/min"),
+    ]))
+    .unwrap()
+    .json();
+    let rows = "\"gradient\":[{\"t_min\":0,\"A_pct\":10,\"B_pct\":20,\"C_pct\":70,\"flow_mL_min\":0.3},{\"t_min\":2,\"A_pct\":30,\"B_pct\":45,\"C_pct\":25},{\"t_min\":3,\"flow_mL_min\":0.4}]";
+    assert!(doc.contains(rows), "{doc}");
+}
+
+#[test]
 fn the_eluents_are_the_bottles_selected_with_the_names_the_user_gave() {
     let m = pump(&[
         (A, "Channel", "A"),

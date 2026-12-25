@@ -87,36 +87,56 @@ function sourceList(/** @type {[string, Src][]} */ items) {
 /** the nice tick step for an axis of `max` minutes: at most about eight labels */
 const stepOf = (/** @type {number} */ max) => [1, 2, 5, 10, 20, 50].find(s => max / s <= 8) || 100;
 
-/** the plot of %B against time: the points of the file as a solid line, the last %B held to the end of the run as a dashed one */
+/** the solvents beyond A and B that the program mixes (a pump with four of them) */
+const moreOf = (/** @type {any[]} */ g) => ["C", "D"].filter(c => g.some(q => q[c + "_pct"] != null));
+/** the dashes that tell the solvents apart without a colour; B is the solid line */
+const DASH = /** @type {Record<string, string>} */ ({ A: "9 3 2 3", C: "7 3", D: "2 3" });
+
+/** the plot of %B against time: the points of the file as a solid line, the last %B held to the end of the run as a dashed one; every solvent in use when there are more than two */
 function plot(/** @type {any} */ lc) {
-  const g = /** @type {any[]} */ (lc.gradient || []), hold = lc.hold;
+  const g = /** @type {any[]} */ (lc.gradient || []), hold = lc.hold, many = moreOf(g).length > 0;
+  const used = many ? ["A", "B", "C", "D"].filter(c => g.some(q => q[c + "_pct"] > 0)) : ["B"];
   const last = g.length ? g[g.length - 1].t_min : 0, max = Math.max(lc.run_time_min || 0, last) || 1;
-  const w = 440, hh = Math.max(160, (g.length + 2) * 27), l = 40, r = 10, top = 10, b = 34;
+  const w = 440, hh = Math.max(160, (g.length + 2) * 27), l = 40, r = many ? 22 : 10, top = 10, b = 34;
   const X = (/** @type {number} */ v) => l + v / max * (w - l - r), Y = (/** @type {number} */ v) => top + (100 - v) / 100 * (hh - top - b);
   const ink = css("--muted"), acc = css("--accent"), line = css("--line");
   const ttl = hold ? t("method.lc.holdTip", { b: hold.shown.b, from: hold.shown.from, to: hold.shown.to }) : "";
-  let svg = `<svg role="img" aria-label="${EH(t("method.lc.plotAria"))}" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" style="background:#fff;border:1px solid ${line};border-radius:6px;flex:none;max-width:100%" font-family="system-ui" font-size="11"><path d="M${l} ${top}V${hh - b}H${w - r}" fill="none" stroke="${ink}"/>`;
+  let svg = `<svg role="img" aria-label="${EH(t(many ? "method.lc.plotAriaAll" : "method.lc.plotAria"))}" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" style="background:#fff;border:1px solid ${line};border-radius:6px;flex:none;max-width:100%" font-family="system-ui" font-size="11"><path d="M${l} ${top}V${hh - b}H${w - r}" fill="none" stroke="${ink}"/>`;
   for (const v of [0, 25, 50, 75, 100]) svg += `<path d="M${l - 3} ${Y(v)}H${l}" stroke="${ink}"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" fill="${ink}">${v}</text>`;
   for (let v = 0; v <= max; v += stepOf(max)) svg += `<path d="M${X(v)} ${hh - b}v3" stroke="${ink}"/><text x="${X(v)}" y="${hh - b + 15}" text-anchor="middle" fill="${ink}">${v}</text>`;
-  const pts = g.filter(q => q.B_pct != null);
-  // before the first point the program holds its first %B from the injection (t = 0): a dashed level, like the held end
-  if (pts.length && pts[0].t_min > 0) svg += `<line data-mlc="start" x1="${X(0)}" y1="${Y(pts[0].B_pct)}" x2="${X(pts[0].t_min)}" y2="${Y(pts[0].B_pct)}" stroke="${acc}" stroke-width="2" stroke-dasharray="5 4" opacity=".7"><title>${EH(t("method.lc.startTip", { b: pts[0].B_pct, to: pts[0].t_min }))}</title></line>`;
-  svg += `<polyline fill="none" stroke="${acc}" stroke-width="2" points="${pts.map(q => X(q.t_min) + "," + Y(q.B_pct)).join(" ")}"><title>${EH(srcText(lc.sources && lc.sources.gradient))}</title></polyline>`;
-  svg += pts.map(q => `<circle cx="${X(q.t_min)}" cy="${Y(q.B_pct)}" r="2.6" fill="${acc}"/>`).join("");
-  if (hold) svg += `<line data-mlc="hold" x1="${X(hold.from_min)}" y1="${Y(hold.B_pct)}" x2="${X(hold.to_min)}" y2="${Y(hold.B_pct)}" stroke="${acc}" stroke-width="2" stroke-dasharray="5 4" opacity=".7"><title>${EH(ttl)}</title></line>`;
-  svg += `<text x="${(l + w - r) / 2}" y="${hh - 4}" text-anchor="middle" fill="${css("--ink")}">${EH(t("method.time"))}</text><text transform="translate(11 ${(top + hh - b) / 2}) rotate(-90)" text-anchor="middle" fill="${css("--ink")}">% B</text></svg>`;
+  const names = /** @type {number[]} */ ([]);
+  for (const c of used) {
+    const k = c + "_pct", isB = c === "B", pts = g.filter(q => q[k] != null), col = isB ? acc : css("--ink"), thin = isB ? 2 : 1.5;
+    if (!pts.length) continue;
+    const level = (/** @type {string} */ mark, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ v, /** @type {string} */ tip) =>
+      `<line data-mlc="${mark}"${isB ? "" : ` data-solvent="${c}"`} x1="${X(from)}" y1="${Y(v)}" x2="${X(to)}" y2="${Y(v)}" stroke="${col}" stroke-width="${thin}" stroke-dasharray="${isB ? "5 4" : DASH[c]}" opacity="${isB ? ".7" : ".5"}">${tip ? `<title>${EH(tip)}</title>` : ""}</line>`;
+    // before the first point the program holds its first value from the injection (t = 0): a dashed level, like the held end
+    if (pts[0].t_min > 0) svg += level("start", 0, pts[0].t_min, pts[0][k], isB ? t("method.lc.startTip", { b: pts[0][k], to: pts[0].t_min }) : "");
+    svg += `<polyline fill="none" stroke="${col}" stroke-width="${thin}"${isB ? "" : ` stroke-dasharray="${DASH[c]}"`} points="${pts.map(q => X(q.t_min) + "," + Y(q[k])).join(" ")}"><title>${EH(srcText(lc.sources && lc.sources.gradient))}</title></polyline>`;
+    svg += pts.map(q => `<circle cx="${X(q.t_min)}" cy="${Y(q[k])}" r="2.6" fill="${col}"/>`).join("");
+    if (hold && hold[k] != null) svg += level("hold", hold.from_min, hold.to_min, hold[k], isB ? ttl : "");
+    if (many) {
+      // the letter of the solvent at the end of its line, above the one it would cover
+      let y = Y(pts[pts.length - 1][k]) + 4;
+      while (names.some(o => Math.abs(o - y) < 12)) y -= 12;
+      names.push(y);
+      svg += `<text data-mlc="solvent" x="${w - r + 5}" y="${y}" font-weight="600" fill="${col}">${c}</text>`;
+    }
+  }
+  svg += `<text x="${(l + w - r) / 2}" y="${hh - 4}" text-anchor="middle" fill="${css("--ink")}">${EH(t("method.time"))}</text><text transform="translate(11 ${(top + hh - b) / 2}) rotate(-90)" text-anchor="middle" fill="${css("--ink")}">${many ? "%" : "% B"}</text></svg>`;
   return svg;
 }
 
 /** the LC section: plot and table side by side, the run time under the table it belongs to */
 function lcSection(/** @type {any} */ lc, /** @type {string} */ id = "") {
   if (!lc) return "";
-  const g = /** @type {any[]} */ (lc.gradient || []), hold = lc.hold, s = lc.sources || {};
+  const g = /** @type {any[]} */ (lc.gradient || []), hold = lc.hold, s = lc.sources || {}, more = moreOf(g);
+  const moreCells = (/** @type {any} */ shown, /** @type {Src} */ src) => more.map(c => cellOf(shown[c.toLowerCase()], src)).join("");
   const th = (/** @type {string} */ k, /** @type {Src} */ src) => `<th scope="col" class="num"${tipOf(src)}>${EH(t(k))}</th>`;
   const cellOf = (/** @type {any} */ v, /** @type {Src} */ src) => `<td class="num"${tipOf(src)}>${EH(v ?? "")}</td>`;
-  const body = g.map(q => `<tr>${cellOf(q.shown.t, s.gradient)}${cellOf(q.shown.a, s.a_pct)}${cellOf(q.shown.b, s.gradient)}${cellOf(q.shown.flow, s.gradient)}</tr>`).join("");
-  const heldRow = hold ? `<tr data-mlc="holdrow" class="muted" style="font-style:italic" title="${EH(t("method.lc.holdTip", { b: hold.shown.b, from: hold.shown.from, to: hold.shown.to }))}">${cellOf(hold.shown.to, s.hold)}${cellOf(hold.shown.a, s.hold)}${cellOf(hold.shown.b, s.hold)}${cellOf(hold.shown.flow, s.hold)}</tr>` : "";
-  const tbl = g.length ? `<table class="lct" data-mlc="table"><tr>${th("method.time", s.gradient)}${th("method.lc.colA", s.a_pct)}${th("method.lc.colB", s.gradient)}${th("method.flow", s.gradient)}</tr>${body}${heldRow}</table>` : "";
+  const body = g.map(q => `<tr>${cellOf(q.shown.t, s.gradient)}${cellOf(q.shown.a, s.a_pct)}${cellOf(q.shown.b, s.gradient)}${moreCells(q.shown, s.gradient)}${cellOf(q.shown.flow, s.gradient)}</tr>`).join("");
+  const heldRow = hold ? `<tr data-mlc="holdrow" class="muted" style="font-style:italic" title="${EH(t("method.lc.holdTip", { b: hold.shown.b, from: hold.shown.from, to: hold.shown.to }))}">${cellOf(hold.shown.to, s.hold)}${cellOf(hold.shown.a, s.hold)}${cellOf(hold.shown.b, s.hold)}${moreCells(hold.shown, s.hold)}${cellOf(hold.shown.flow, s.hold)}</tr>` : "";
+  const tbl = g.length ? `<table class="lct" data-mlc="table"><tr>${th("method.time", s.gradient)}${th("method.lc.colA", s.a_pct)}${th("method.lc.colB", s.gradient)}${more.map(c => th(c === "C" ? "method.lc.colC" : "method.lc.colD", s.gradient)).join("")}${th("method.flow", s.gradient)}</tr>${body}${heldRow}</table>` : "";
   const chip = (/** @type {string} */ k, /** @type {string} */ v, /** @type {Src} */ src, /** @type {string} */ mark) => `<span${tipOf(src)} data-mlc="${mark}"><span class="muted">${EH(t(k))}</span> <b>${EH(v)}</b></span>`;
   const chips = [lc.run_time_shown != null ? chip("method.runTime", t("method.val.min", { v: lc.run_time_shown }), s.run_time, "run") : "", lc.flow_shown != null ? chip("method.flow", lc.flow_shown, s.flow, "flow") : "",
     lc.oven_shown != null ? chip("method.oven", t("method.val.C", { v: lc.oven_shown }), s.oven, "oven") : ""].filter(Boolean).join("");

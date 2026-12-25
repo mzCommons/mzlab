@@ -18,49 +18,75 @@ fn gradient(m: &LcMethod, pump: &str) -> Vec<V> {
             .find(|r| r.row == Some(row) && r.name == name)
             .and_then(|r| r.value.as_deref())
     };
-    // (time, B %, flow)
-    let mut points: Vec<(f64, Option<f64>, Option<f64>)> = Vec::new();
+    let mut points: Vec<Point> = Vec::new();
     for row in 0..=last.unwrap_or(0).min(100_000) {
         let Some(t) = cell(row, "Time").and_then(whole) else {
             continue;
         };
-        let (mut b, mut flow) = (
-            cell(row, "B").and_then(whole),
-            cell(row, "Flow").and_then(whole),
-        );
-        if let (Some(f), Some(p)) = (cell(row, "Function"), cell(row, "Parameter")) {
+        let mut p = Point {
+            t,
+            pct: CHANNELS.map(|c| cell(row, c).and_then(whole)),
+            flow: cell(row, "Flow").and_then(whole),
+        };
+        if let (Some(f), Some(text)) = (cell(row, "Function"), cell(row, "Parameter")) {
             if f.contains("Solvent Composition") {
-                b = p.split_once("B:").and_then(|(_, v)| lead(v));
+                p.pct = CHANNELS.map(|c| {
+                    let (_, v) = text.split_once(&format!("{c}:"))?;
+                    lead(v)
+                });
             } else if f == "Change Flow" {
-                flow = p.split_once(':').and_then(|(_, v)| lead(v));
+                p.flow = text.split_once(':').and_then(|(_, v)| lead(v));
             }
         }
-        if b.is_none() && flow.is_none() {
+        if p.pct[1].is_none() && p.flow.is_none() {
             continue;
         }
         match points.last_mut() {
-            Some(l) if l.0 == t => {
-                l.1 = b.or(l.1);
-                l.2 = flow.or(l.2);
+            Some(l) if l.t == t => {
+                if p.pct[1].is_some() {
+                    l.pct = p.pct;
+                }
+                l.flow = p.flow.or(l.flow);
             }
-            _ => points.push((t, b, flow)),
+            _ => points.push(p),
         }
     }
-    if points.first().is_some_and(|p| p.0 > 0.0) {
-        if let Some(b) = initial_b(m, pump) {
-            points.insert(0, (0.0, Some(b), pump_flow(m, pump)));
-        }
+    let start = initial(m, pump);
+    if points.first().is_some_and(|p| p.t > 0.0) && start[1].is_some() {
+        points.insert(
+            0,
+            Point {
+                t: 0.0,
+                pct: start,
+                flow: pump_flow(m, pump),
+            },
+        );
     }
+    // %A is what the others leave: it is written, with %C and %D, only for a pump that mixes more than two solvents.
+    let more = points.iter().any(|p| p.pct[2..].iter().flatten().any(|v| *v > 0.0));
+    let of = |p: &Point, i: usize| num(p.pct[i]).filter(|_| more);
     points
-        .into_iter()
-        .filter_map(|(t, b, f)| {
+        .iter()
+        .filter_map(|p| {
             obj(vec![
-                ("t_min", Some(V::Num(t))),
-                ("B_pct", num(b)),
-                ("flow_mL_min", num(f)),
+                ("t_min", Some(V::Num(p.t))),
+                ("A_pct", of(p, 0)),
+                ("B_pct", num(p.pct[1])),
+                ("C_pct", of(p, 2)),
+                ("D_pct", of(p, 3)),
+                ("flow_mL_min", num(p.flow)),
             ])
         })
         .collect()
+}
+
+const CHANNELS: [&str; 4] = ["A", "B", "C", "D"];
+
+/// A point of the program: minutes, the percentage of each channel, mL/min.
+struct Point {
+    t: f64,
+    pct: [Option<f64>; 4],
+    flow: Option<f64>,
 }
 
 fn pump_flow(m: &LcMethod, pump: &str) -> Option<f64> {
@@ -89,11 +115,14 @@ fn cell<'a>(row: &[(&'a str, &'a str)], name: &str) -> Option<&'a str> {
     row.iter().find(|(n, _)| *n == name).map(|(_, v)| *v)
 }
 
-/// The percentage of channel B before the first timetable row (the `Solvent Composition` table).
-fn initial_b(m: &LcMethod, pump: &str) -> Option<f64> {
+/// The percentage of each channel before the first timetable row (the `Solvent Composition` table); none for a channel that is not in use.
+fn initial(m: &LcMethod, pump: &str) -> [Option<f64>; 4] {
     let rows = channels(m, pump);
-    let b = rows.iter().find(|r| cell(r, "Channel") == Some("B"))?;
-    cell(b, "Percent").and_then(whole)
+    CHANNELS.map(|c| {
+        let r = rows.iter().find(|r| cell(r, "Channel") == Some(c))?;
+        let used = c == "B" || cell(r, "Used") != Some("No");
+        cell(r, "Percent").and_then(whole).filter(|_| used)
+    })
 }
 
 /// What a solvent of the library of the pump is called: `100.0 % Water V.03` is `Water` (the version of its entry and the share of a pure solvent say nothing).
@@ -186,7 +215,7 @@ pub(super) fn lc(m: &LcMethod) -> Option<V> {
     let lc = obj(vec![
         ("gradient", Some(V::Arr(gradient(m, pump)))),
         ("flow_mL_min", num(pump_flow(m, pump))),
-        ("B_start_pct", num(initial_b(m, pump))),
+        ("B_start_pct", num(initial(m, pump)[1])),
         (
             "oven_C",
             num(oven.and_then(|r| r.value.as_deref()).and_then(whole)),

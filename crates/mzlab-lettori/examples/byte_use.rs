@@ -76,7 +76,11 @@ impl ReadAt for Changed {
         let src = self
             .bytes
             .get(off as usize..end as usize)
-            .ok_or_else(|| Error::new("err.file.read"))?;
+            .ok_or_else(|| {
+                Error::new("err.file.read")
+                    .with("offset", off)
+                    .with("length", buf.len())
+            })?;
         buf.copy_from_slice(src);
         if let Some(a) = &self.asked {
             a.lock().unwrap().push((off, end));
