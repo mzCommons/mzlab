@@ -26,6 +26,21 @@
     ],
     "seen": 1798221793
   },
+  "FOLDER-ONE-MEMBER": {
+    "branch": "claude/one-member-identity",
+    "created": 1798222041,
+    "expires": 1798250841,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_set_tests.rs",
+      "crates/mzlab-core/src/upload/identity.rs",
+      "crates/mzlab-core/src/upload/identity_tests.rs",
+      "tests/data/folder_identity/members.json",
+      "tests/test_folder_identity.py"
+    ],
+    "seen": 1798222041
+  },
   "PUBLISH-AUTO": {
     "branch": "claude/publish-auto",
     "checkout": "4965f31fc434419592e633015a244a87",
