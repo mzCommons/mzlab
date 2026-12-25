@@ -117,6 +117,7 @@
   },
   "TPTAB-SERIES-ZEROS": {
     "branch": "claude/project-thread-kg6iq6",
+    "checkout": "2aa9be9e45084fc0906696ca3b41c7ba",
     "created": 1798160327,
     "expires": 1798189127,
     "lease": 28800,
