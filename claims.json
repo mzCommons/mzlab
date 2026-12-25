@@ -71,6 +71,22 @@
     ],
     "seen": 1798158861
   },
+  "TP-FORMULA-GROUP": {
+    "branch": "claude/flow-tp-group",
+    "created": 1798159013,
+    "expires": 1798169813,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp/table_groups.rs",
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tptab-1.json"
+    ],
+    "seen": 1798159013
+  },
   "TP-FORMULA-VIEW": {
     "branch": "claude/flow-tp-group-view",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
