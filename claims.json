@@ -1,17 +1,4 @@
 {
-  "MRM-TICK-LOADING": {
-    "branch": "claude/mrm-tick-while-loading",
-    "checkout": "b9ba1948a8aa40e190ecef389c0cf09c",
-    "created": 1798168535,
-    "expires": 1798197335,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tabs.js",
-      "tests_e2e/e2e_mrm_tick_loading.py"
-    ],
-    "seen": 1798168535
-  },
   "MZML-NUMPRESS-SHORT-FIRST": {
     "branch": "claude/numpress-short-first-179816732629727",
     "checkout": "38545d6ba43e449393115a28bcb8fb9b",
