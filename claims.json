@@ -1,6 +1,7 @@
 {
   "CENTROID-HR-UNIT": {
     "branch": "claude/centroid-heights-17981635388405",
+    "checkout": "637bcf6b98594ec5b22263d445976e88",
     "created": 1798173272,
     "expires": 1798187672,
     "lease": 14400,
