@@ -45,8 +45,9 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     // `t0` = a sample at 0 minutes; `blank_kind` is not edited here and is not read
     const k = e.kind === "calibration" ? "std" : e.kind === "t0" ? "sample" : e.kind;
     const tm = e.kind === "t0" ? 0 : TIMED.has(k) ? e.time_min ?? null : null;
+    const c = concRead(e.concentration, e.concentration_unit);
     return { role: k, type: BASE[k] || "sample", time: k === "dark" ? darkTime(tm) : tm, tconf: tm == null || e.kind === "t0" || e.time_confirmed !== false,
-      conc: e.concentration ?? null, cunit: e.concentration_unit ?? null, rep: e.rep || undefined, cx: { istd: e.istd, note: e.note, compound: e.compound, series: e.series } };
+      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { istd: e.istd, note: e.note, compound: e.compound, series: e.series } };
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }

@@ -5,7 +5,7 @@
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
   /** The notes of the engine that the box of the molecule already tells, in the words of the page. */
-  const SAID = /^(TP search|unit resolution: tp|no kinetics|tp\.link needs a (treated file|file to compare))/;
+  const SAID = /^(TP search|unit resolution: tp|no kinetics|(tp\.link|the search for products) needs a (treated file|file to compare))/;
   /** @param {File} file */
   async function library(file) {
     const bytes = await file.arrayBuffer();

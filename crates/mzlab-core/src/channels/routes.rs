@@ -22,8 +22,13 @@ const WITH_CHANNEL: [&str; 5] = [
 ];
 
 impl<R: ReadAt> Routes<R> {
-    /// The headers of the chromatograms of the mzML (SRM, SIC) and its facts; the channels are built again at the next request.
+    /// The headers of the chromatograms of the mzML (SRM, SIC) and its facts. The page asks for the channels of a file from
+    /// several places as it opens, each time with these: the channels already built stay unless one of them changed.
     pub fn pon_cromatogrammi(&mut self, name: &str, chroms: &[Chrom], facts: &Facts) {
+        let s = &self.msn.channels;
+        if s.cache.is_some() && s.name == name && s.chroms == chroms && s.facts == *facts {
+            return;
+        }
         self.msn.channels = State {
             name: name.into(),
             chroms: chroms.to_vec(),

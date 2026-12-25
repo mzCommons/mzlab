@@ -198,8 +198,6 @@ OVERRIDE = {
     "etpk.tip.rt": ("B", "repeats the RT already written on the label (CROMA-CLICK-PICCO)"),
     "tip.peakLabel": ("D", "only «Right-click: actions» (CROMA-CLICK-PICCO)"),
     "tip.peak": ("C", "spectrum hover: not the same layout as the chromatogram hover (CROMA-CLICK-PICCO)"),
-    "liste-target.js:75": ("C", "English literal in the code, not in lang/"),
-    "liste-target.js:145": ("C", "English literal in the code, not in lang/"),
     "draw.ann.tip": ("C", "bold text repeats the note; the gestures are the only new information"),
     "spec.dm.tip.ad": ("C", "gesture hint only (to merge with the common hover)"),
     "spec.dm.tip.ls": ("C", "gesture hint only (to merge with the common hover)"),

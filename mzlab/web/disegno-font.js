@@ -20,6 +20,16 @@ export function applyFont(k, size = fontSize()) {
   try { k.editor.setOptions(JSON.stringify({ fontsz: size, showStereoFlags: false })); } catch (_) { /* editor not ready: applied at its start */ }
 }
 
+/** Lays out the drawing again when Ketcher drew it while its page was hidden: there every letter measures 0 and lands far from its atom.
+ * Ketcher puts the middle of a letter on its `y`: one letter off by more than its height is enough to know.
+ * @param {any} k the ketcher object
+ * @param {Document | null} doc the page of the editor @returns {boolean} drawn again */
+export function redrawHidden(k, doc) {
+  const off = [...(doc?.querySelectorAll("svg text[y]") || [])].some(e => { const t = /** @type {SVGTextElement} */ (e), b = t.getBBox(); return b.height > 0 && Math.abs(b.y + b.height / 2 - Number(t.getAttribute("y"))) > b.height; });
+  if (off) k.editor.render.update(true);
+  return off;
+}
+
 /** Draws the size choice (three radio buttons) in `box`.
  * @param {HTMLElement} box
  * @param {() => any} getK the running ketcher, or null

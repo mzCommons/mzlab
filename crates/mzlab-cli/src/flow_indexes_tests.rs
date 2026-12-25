@@ -19,7 +19,7 @@ pub(crate) fn opened(path: &Path) {
 }
 
 /// The full opens of the indexes of `out`, by file name, since the last call for that folder.
-fn take(out: &Path) -> Vec<(String, usize)> {
+pub(crate) fn take(out: &Path) -> Vec<(String, usize)> {
     let mut m = OPENS.lock().unwrap_or_else(|e| e.into_inner());
     let m = m.get_or_insert_with(HashMap::new);
     let mine: Vec<PathBuf> = m.keys().filter(|k| k.starts_with(out)).cloned().collect();

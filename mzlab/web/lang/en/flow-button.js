@@ -363,6 +363,8 @@ I18N.add("en", {
   "flow.step.changed": "{n} settings changed",
   "flow.step.none": "Not in this plan",
   "flow.step.none.why": "Flow leaves this step out for these files.",
+  "flow.step.joined": "Part of Find signals",
+  "flow.step.joined.why": "For MRM files, Find signals also aligns the peaks of all the files.",
   "flow.step.libraries.one": "{n} library",
   "flow.step.libraries": "{n} libraries",
   "flow.step.no.library": "No library",

@@ -14,11 +14,11 @@
 
 const MAGIC = 0x4d5a4c31;                       // "MZL1"
 const pad8 = (/** @type {number} */ n) => (n + 7) & ~7;
-function libraryCatalogTitles(/** @type {{id:string,name?:string,energies?:object,replicates?:string,repeats_left_out?:number}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos) {
+function libraryCatalogTitles(/** @type {{id:string,name?:string,energies?:object,replicates?:string,repeats_left_out?:number,caution?:string}[]} */ packages, /** @type {{tipo:string,file:string}[]} */ infos, /** @type {{id?:string,tech?:string}[]} */ sources = []) {
   // Presentation only. Keep the file stem in the engine and in saved evidence.
-  const titles = new Map();
+  const titles = new Map(), ei = new Set(sources.filter(s => s.tech === "gc_ei").map(s => s.id));
   for (const p of packages) {
-    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", { catalogName: p.name.trim(), holds: { energies: p.energies, replicates: p.replicates, repeats_left_out: p.repeats_left_out } });
+    if (typeof p.name === "string" && p.name.trim()) titles.set(p.id + ".mzlib", { catalogName: p.name.trim(), holds: { energies: p.energies, replicates: p.replicates, repeats_left_out: p.repeats_left_out, caution: p.caution, ei: ei.has(p.id) } });
   }
   return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, ...titles.get(i.file) } : i);
 }
@@ -375,7 +375,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     await migrateAll();
     let voci = /** @type {LibVoce[]} */ ([]), r = {};
     if (await wasm()) { try { voci = (await foldRefresh()).voci; } catch (e_) { const e = /** @type {Lanciato} */ (e_); r = { folderError: String(e && e.name || e) }; } }
-    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...libraryCatalogTitles(FOLD.cat?.libraries || [], FOLD.infos)], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
+    return { ...r, libs: [...(await listLibraries()).map(i => (MIGFAIL.has(i.id) ? { ...i, legacyError: MIGFAIL.get(i.id) } : i)), ...libraryCatalogTitles(FOLD.cat?.libraries || [], FOLD.infos, FOLD.cat?.sources)], voci, folder: { mode: FOLD.mode, name: foldName() }, opfs: await probeOpfs() };
   }
   async function indexCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     const w = await wasm();

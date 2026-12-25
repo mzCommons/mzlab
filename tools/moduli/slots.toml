@@ -1,6 +1,6 @@
 uscita = "wasm-feat/slots"
 pacchetto = "mzlab-feat-slots-wasm"
-chiavi = { slots = 39 }
+chiavi = { slots = 4 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 200704

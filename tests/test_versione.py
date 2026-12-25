@@ -47,6 +47,22 @@ def test_notes_come_from_the_section_of_the_version(tmp_path):
         versione.nota("v4.5.6", root)
 
 
+def test_the_text_for_users_wins_and_a_text_too_long_is_refused_early(tmp_path):
+    root = _copy(tmp_path)
+    (root / "CHANGELOG.md").write_text("## [1.2.3] - 2026-12-01\n\n- " + "x" * versione.MAX_NOTE + "\n")
+    with pytest.raises(SystemExit, match="NOTES-v1.2.3.md"):
+        versione.nota("v1.2.3", root)
+    (root / "docs/release").mkdir(parents=True)
+    (root / "docs/release/NOTES-v1.2.3.md").write_text("\n## Short\n\n- y\n")
+    assert versione.nota("v1.2.3", root) == "## Short\n\n- y\n"
+
+
+def test_the_limit_leaves_room_for_the_download_table():
+    import note_release
+
+    assert len(note_release.testo("v10.10.10", "mzCommons/mzlab", "x" * versione.MAX_NOTE)) < 125_000  # GitHub's limit
+
+
 def test_sbom_lists_what_ships_and_matches_the_vendor_readme():
     doc = sbom.sbom()
     assert doc["bomFormat"] == "CycloneDX" and doc["specVersion"] == "1.5"

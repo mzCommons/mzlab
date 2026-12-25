@@ -5,9 +5,12 @@ import re
 from pathlib import Path
 
 # concentration units found in file names (separators removed, lower case) -> factor that converts them to mg/L
-UNITS_MGL = {"mgl": 1.0, "ppm": 1.0, "gl": 1000.0, "ugl": 1e-3, "ppb": 1e-3, "ngml": 1e-3, "ngl": 1e-6, "ppt": 1e-6}
+UNITS_MGL = {"ppm": 1.0, "ppb": 1e-3, "ppt": 1e-6, "gl": 1e3, "mgl": 1.0, "ugl": 1e-3, "ngl": 1e-6, "pgl": 1e-9,
+             "gml": 1e6, "mgml": 1e3, "ugml": 1.0, "ngml": 1e-3, "pgml": 1e-6, "gul": 1e9, "mgul": 1e6, "ugul": 1e3, "ngul": 1.0, "pgul": 1e-3}
 _NUM = r"\d+(?:[.,p]\d+)?"
-_UNIT = r"(ppm|ppb|ppt|[mun]?g[/_.\- ]?(?:m?l)(?:-1)?)"
+_UNIT = r"(ppm|ppb|ppt|[munp]?g[/_.\- ]?[mu]?l(?:-1)?)"
+# a unit that is not converted to mg/L: a number followed by one of these is not a concentration without a unit
+_FOREIGN = r"[_\-\s]*(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))"
 _STD = r"(^|[_\-\s])(std|stds|standard|stand|cal|calib|calibr|calibrazione|taratura|curva)(?=[_\-\s\d]|$)"
 
 
@@ -27,25 +30,47 @@ def _num(s: str) -> float:
     return float(s.replace("p", ".").replace(",", "."))
 
 
-def guess_conc(name: str) -> tuple[float, str | None] | None:
-    """(value, unit key of UNITS_MGL) read from a file name such as 'std_0.5ppm', 'STD10mgL', '5_ug-L'; the unit is None
-    when only a number follows a standard word ('std_5'). None when no concentration is written."""
-    low = _stem(name).lower().replace("\u00b5", "u").replace("\u03bc", "u")
+def _folded(name: str) -> str:
+    return _stem(name).lower().replace("\u00b5", "u").replace("\u03bc", "u")
+
+
+def _conc_with_unit(low: str) -> tuple[float, str] | None:
+    def key(u: str) -> str:
+        return re.sub(r"-1$|[/_.\- ]", "", u)
     # laboratory style: the decimal point is written as an underscore, '7_2ppm' = 7.2 ppm (only when a unit follows at once)
     m = re.search(r"(?<![\d.])(\d+)_(\d+)\s*" + _UNIT + r"(?![a-z])", low)
     if m:
-        u = re.sub(r"[/_.\- ]|-1$", "", m.group(3))
-        if u in UNITS_MGL:
-            return float(m.group(1) + "." + m.group(2)), u
+        return float(m.group(1) + "." + m.group(2)), key(m.group(3))
     m = re.search(r"(?<![\d.])(" + _NUM + r")\s*[_\-]?\s*" + _UNIT + r"(?![a-z])", low)
-    if m:
-        u = re.sub(r"[/_.\- ]|-1$", "", m.group(2))
-        if u in UNITS_MGL:
-            return _num(m.group(1)), u
+    return (_num(m.group(1)), key(m.group(2))) if m else None
+
+
+def _std_number(low: str) -> tuple[float, bool] | None:
+    """(number after the standard word, a unit that is not converted follows it or the number after it: 'std_10nM', 'std_1_10nM')."""
     m = re.search(_STD + r"[_\-\s]*(" + _NUM + r")(?!\d)", low)
-    if m:
-        return _num(m.group(3)), None
-    return None
+    if not m:
+        return None
+    rest = low[m.end():]
+    second = re.match(r"[_\-\s]*" + _NUM, rest)
+    return _num(m.group(3)), bool(re.match(_FOREIGN, rest) or second and re.match(_FOREIGN, rest[second.end():]))
+
+
+def guess_conc(name: str) -> tuple[float, str | None] | None:
+    """(value, unit key of UNITS_MGL) read from a file name such as 'std_0.5ppm', 'STD10mgL', '5_ug-L'; the unit is None
+    when only a number follows a standard word ('std_5'). None when no concentration is written, or its unit is not converted."""
+    low = _folded(name)
+    c = _conc_with_unit(low)
+    if c:
+        return c
+    n = _std_number(low)
+    return None if n is None or n[1] else (n[0], None)
+
+
+def unit_not_known(name: str) -> bool:
+    """The name of a standard gives a concentration in a unit that is not converted ('std_10nM')."""
+    low = _folded(name)
+    n = _std_number(low)
+    return _conc_with_unit(low) is None and n is not None and n[1]
 
 
 def guess_sample(name: str) -> tuple[str, float | None, str]:

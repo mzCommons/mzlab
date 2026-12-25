@@ -36,6 +36,10 @@ ALLOWED = {
     "crates/mzlab-desktop/src/selfupdate_tests.rs": "invented versions for the self-update notice",
     "crates/mzlab-lettori/tests/rosina/sintetico.mzML": "schema location of the mzML standard, which is also 1.1.0",
     "tools/mzml_msconvert_synthetic.py": "schema location of the mzML standard, which is also 1.1.0",
+    "DOWNLOAD.md": "names the release a download first came with",
+    "tests/test_changelog_prs.py": "recorded pull requests: the version proposed after 1.2.0",
+    ".github/workflows/packaging.yml": "example tag in the text of an input",
+    "tools/package_indexes.py": "example version in the usage text",
     "tests/test_bump_rehearsal.py": "names the mzML standard version 1.1.0 in STANDARD",
 }
 ALLOWED_PREFIXES = ("docs/", "mzlab/web/vendor/", "mzlab/web/esempi/", "crates/mzlab-core/vendor/", "vendor/")

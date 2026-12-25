@@ -76,12 +76,15 @@ pub fn read_table(bytes: &[u8]) -> Result<Table> {
     if bytes.starts_with(b"MZFEAT") {
         return from_mzfeat(bytes);
     }
-    let text = String::from_utf8_lossy(bytes);
-    let mut lines = text.lines();
-    let head: Vec<&str> = lines.next().unwrap_or("").split(',').collect();
+    let text = mzlab_core::csv_safe::decoded(bytes);
+    let text = mzlab_core::csv_safe::sheet(&text);
+    let mut lines = mzlab_core::csv_safe::records(&text)
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(_, l)| crate::lists::csv::split(l, ','));
+    let head = lines.next().unwrap_or_default();
     let col = |n: &str| {
         head.iter()
-            .position(|h| *h == n)
+            .position(|h| h.eq_ignore_ascii_case(n))
             .ok_or_else(|| Error::new("err.flow.formula.table").with("column", n))
     };
     let areas = head
@@ -100,9 +103,7 @@ pub fn read_table(bytes: &[u8]) -> Result<Table> {
         edges: col("rt_range:min").ok().zip(col("rt_range:max").ok()),
         charge: col("charge").ok(),
         areas,
-        rows: lines
-            .map(|l| l.split(',').map(String::from).collect())
-            .collect(),
+        rows: lines.collect(),
     })
 }
 
@@ -474,23 +475,5 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_row_of_unknown_charge_follows_the_table() {
-        let of = |text: &str| unknown_charge(&charges(&read_table(text.as_bytes()).unwrap()));
-        let table = |z: &[&str]| {
-            let rows: String = z.iter().map(|z| format!("a,300.1,5,{z}\n")).collect();
-            of(&format!("id,mz,rt,charge\n{rows}"))
-        };
-        assert_eq!(
-            table(&["1", "-1", "1", "1", "2", "0", ""]),
-            1,
-            "small molecules"
-        );
-        assert_eq!(table(&["1", "2", "-2", "3", "0"]), 0, "peptides");
-        assert_eq!(table(&["0", ""]), 0, "no known charge");
-        assert_eq!(of("id,mz,rt\na,300.1,5\n"), 0, "no column of the charge");
-    }
-}
+#[path = "flow_ms2_tests.rs"]
+mod tests;
