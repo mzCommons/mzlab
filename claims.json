@@ -45,22 +45,5 @@
       "tests/test_csv_writers_guard.py"
     ],
     "seen": 1798174626
-  },
-  "FLOW-PLAN-UNSAVED": {
-    "branch": "claude/flow-plan-unsaved",
-    "checkout": "45aacde49cbb4428a2fcbf09675dfc84",
-    "created": 1798174271,
-    "expires": 1798203071,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/quit-results.md",
-      "flow/lazy/flow-button-canvas.js",
-      "flow/lazy/flow-page.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests_e2e/e2e_flow_plan_unsaved.py"
-    ],
-    "seen": 1798174271
   }
 }
