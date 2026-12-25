@@ -49,6 +49,11 @@ fn a_copy_in_text_mode_reads_as_its_original() {
         "{doc}"
     );
     assert!(!b.losses(0).unwrap().partial());
+    let head = b.mzml_header(0).unwrap().unwrap();
+    assert!(head
+        .run_params
+        .iter()
+        .any(|p| p.1.contains("meta.textCopy")));
 }
 
 #[test]

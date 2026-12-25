@@ -37,6 +37,34 @@ impl Finished {
             text_copy: None,
         }
     }
+    /// The method document `doc` with the note of a copy in text mode, when the file is one.
+    fn noted(&self, doc: String) -> String {
+        let Some(file) = &self.text_copy else {
+            return doc;
+        };
+        let Ok(Value::Obj(mut o)) = json::parse(doc.as_bytes()) else {
+            return doc;
+        };
+        let note = [("key", "meta.textCopy"), ("place", file.as_str())];
+        let note = note.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
+        let note = Value::Obj(note.to_vec());
+        match o.iter_mut().find(|x| x.0 == "warnings") {
+            Some((_, Value::Arr(w))) => w.insert(0, note),
+            Some((_, v)) => *v = Value::Arr(vec![note]),
+            None => o.push(("warnings".into(), Value::Arr(vec![note]))),
+        }
+        let mut out = json::Out::default();
+        json::write_value(&mut out, &Value::Obj(o));
+        out.0
+    }
+    fn noted_header(&self, mut h: Option<Header>) -> Option<Header> {
+        for p in h.iter_mut().flat_map(|h| &mut h.run_params) {
+            if p.0 == crate::method::USERPARAM {
+                p.1 = self.noted(std::mem::take(&mut p.1));
+            }
+        }
+        h
+    }
     /// Checks the rows of the index of sample `c` (`full`: with the TIC). A row with a non-finite RT or TIC stays in place, with the RT of the row before
     /// (0 for the first) and no TIC, and counts as a damaged scan; the file is refused (`err.file.nonFinite`) only when no row is usable.
     fn check_rows(&mut self, c: usize, full: bool) -> Result<()> {
@@ -279,29 +307,15 @@ impl Reader for Finished {
     }
     fn method(&mut self, c: usize) -> Result<String> {
         let doc = self.inner.method(c)?;
-        let Some(file) = &self.text_copy else {
-            return Ok(doc);
-        };
-        let note = [("key", "meta.textCopy"), ("place", file.as_str())];
-        let note = note.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
-        let mut v = json::parse(doc.as_bytes())?;
-        if let Value::Obj(o) = &mut v {
-            if !o.iter().any(|x| x.0 == "warnings") {
-                o.push(("warnings".into(), Value::Arr(Vec::new())));
-            }
-            if let Some((_, Value::Arr(w))) = o.iter_mut().find(|x| x.0 == "warnings") {
-                w.insert(0, Value::Obj(note.to_vec()));
-            }
-        }
-        let mut out = json::Out::default();
-        json::write_value(&mut out, &v);
-        Ok(out.0)
+        Ok(self.noted(doc))
     }
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
-        self.inner.mzml_header(c)
+        let h = self.inner.mzml_header(c)?;
+        Ok(self.noted_header(h))
     }
     fn table_header(&mut self, c: usize) -> Result<Option<Header>> {
-        self.inner.table_header(c)
+        let h = self.inner.table_header(c)?;
+        Ok(self.noted_header(h))
     }
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         self.inner.extra_mzml(s)
