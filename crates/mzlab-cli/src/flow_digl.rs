@@ -9,7 +9,7 @@ use mzlab_feat::legacy::lr::{self, plan::Settings, summary::summary};
 use mzlab_ops::run::feat::run_tp;
 
 use crate::flow::{all_inputs, read_one, write_made, FileRunner};
-use crate::flow_base::{open, rebuild_fixed, Files};
+use crate::flow_base::{rebuild_fixed, Files, Indexes};
 use mzlab_core::flow::Artifact;
 use mzlab_feat::parent::parent_of;
 
@@ -142,8 +142,11 @@ pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         read_one(r, job, "parent")?,
     );
     let p = parent_of(&parent.1)?;
-    let mut recipe = rebuild_fixed(&lin)?;
-    let mut ix = indexes.iter().map(open).collect::<Result<Vec<_>>>()?;
+    let ixs = Indexes::open(&indexes)?;
+    let mut recipe = rebuild_fixed(&lin, &ixs)?;
+    let mut ix = (0..indexes.len())
+        .map(|k| ixs.get(k))
+        .collect::<Result<Vec<_>>>()?;
     let inputs = run_tp::dig::dig_inputs(
         RULES,
         &run_tp::LinkParent {
@@ -167,7 +170,7 @@ pub(crate) fn dig_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         &settings_json(job),
         &table.1,
         &inputs.registry,
-        &mut |k| open(&indexes[k]).map_err(|e| e.key.to_string()),
+        &mut |k| ixs.get(k).map_err(|e| e.key.to_string()),
     )
     .map_err(|e| Error::new("err.flow.dig").with("detail", e))?;
     let out = summary(&d, "{}");
