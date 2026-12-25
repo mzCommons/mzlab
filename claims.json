@@ -1,17 +1,1 @@
-{
-  "CDF-ACQUIRED-ISO": {
-    "branch": "claude/cdf-acquired-iso-179824076025663",
-    "checkout": "32796c934a484fb0a18c103649dafc81",
-    "created": 1798241155,
-    "expires": 1798251955,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/header.rs",
-      "crates/mzlab-lettori/src/andi/header_tests.rs",
-      "crates/mzlab-lettori/tests/andi_ms.rs",
-      "docs/agenti/method.md"
-    ],
-    "seen": 1798241155
-  }
-}
+{}
