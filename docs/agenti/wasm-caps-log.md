@@ -48,6 +48,8 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - New: `flowscheme` (TP-SCHEME-FIGURE): 214,880 B, cap 225,280.
 - No cap change: `chem` 682,640 -> 575,178 B (CHEM-WASM-ROOM = #7222, 24 Dec 2026), local builds of one commit, binaryen as CI. `xtb/d4.rs` replaces the D4 code of sci-form and keeps the reference tables of the 11 accepted elements, not of Z 1-118. `embed.rs` adds up the UFF terms by itself: that call was the only one that linked `rayon` (the feature `parallel` cannot be turned off: `sci-form-qm` asks for its sisters with their defaults). Same bytes out for 28 molecules in two solvents, same time.
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
+- `lettori-agilent` (AGILENT-WASM-ROOM, 25 Dec 2026): over its tolerance on `main` after #8372 and #8382; local builds 687,067 -> 663,426 B, cap unchanged. `quick-xml` at `s` for this module: it
+  reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - `lettori-shimadzu` (TEXT-MODE-COPY = #8238, 25 Dec 2026): a new function, the view over a binary file copied in text mode, 399,540 -> 403,604 B (+4,064, +1.0 %, local builds of one main). It is in every module of the
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.

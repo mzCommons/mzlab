@@ -197,7 +197,7 @@ impl AgilentD {
         let name = dev.map_or("Agilent instrument model".to_string(), |d| {
             format!("Agilent {} {}", d.model, d.name).trim().to_string()
         });
-        let low = dev.map(|d| d.name.to_lowercase()).unwrap_or_default();
+        let low = dev.map(|d| d.name.to_ascii_lowercase()).unwrap_or_default();
         let mut components = Vec::new();
         let mut add = |kind: &str, acc: &str, n: &str| {
             components.push((kind.to_string(), acc.to_string(), n.to_string()))
