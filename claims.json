@@ -429,6 +429,7 @@
   },
   "CLEANUP-SITE-HELPERS": {
     "branch": "claude/cleanup-site",
+    "checkout": "5c6c21c6e3f440dab8c959ffda9a577a",
     "created": 1798197704,
     "expires": 1798226504,
     "lease": 28800,
