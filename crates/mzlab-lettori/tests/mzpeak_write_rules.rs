@@ -131,7 +131,7 @@ fn the_stages_before_an_ms3_are_under_it_too_and_only_once() {
     let xml = String::from_utf8(written_mzml(&mut l)).unwrap();
     let at = |from: &str, mz: f64| (from.to_string(), mz);
     let (first, second) = (at("1", 500.5), at("2", 300.25));
-    assert_eq!(stages(&xml, 2), [first.clone()]);
+    assert_eq!(stages(&xml, 2), std::slice::from_ref(&first));
     assert_eq!(stages(&xml, 3), [first.clone(), second.clone()]);
     assert_eq!(
         stages(&xml, 4),
