@@ -63,35 +63,6 @@ fn r6(v: f64) -> f64 {
     (v * 1e6).round() / 1e6
 }
 
-fn strs(o: &mut Out, v: &[String]) {
-    o.raw("[");
-    for (i, s) in v.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        o.str(s);
-    }
-    o.raw("]");
-}
-
-fn ints(o: &mut Out, v: &[usize]) {
-    o.raw("[");
-    for (i, x) in v.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        o.fint(*x as i64);
-    }
-    o.raw("]");
-}
-
-fn opt_str(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(s) => o.str(s),
-        None => o.raw("null"),
-    };
-}
-
 fn cond_json(o: &mut Out, c: &CondOut) {
     o.raw("{\"id\":").str(&c.id).raw(",\"factors\":{");
     for (i, (k, v)) in c.factors.iter().enumerate() {
@@ -101,17 +72,17 @@ fn cond_json(o: &mut Out, c: &CondOut) {
         o.str(k).raw(":").str(v);
     }
     o.raw("},\"files\":");
-    ints(o, &c.files);
+    o.indices(&c.files);
     o.raw(",\"times\":").ffloats(&c.times);
     o.raw(",\"replicates\":").fint(c.replicates as i64);
     o.raw(",\"controls\":{\"t0\":");
-    ints(o, &c.controls.t0);
+    o.indices(&c.controls.t0);
     o.raw(",\"blank\":");
-    ints(o, &c.controls.blank);
+    o.indices(&c.controls.blank);
     o.raw(",\"std\":");
-    ints(o, &c.controls.std);
+    o.indices(&c.controls.std);
     o.raw(",\"dark\":");
-    ints(o, &c.controls.dark);
+    o.indices(&c.controls.dark);
     o.raw("},\"parent\":{\"k\":").fopt(c.parent.k);
     o.raw(",\"half_life\":").fopt(c.parent.half_life);
     o.raw(",\"remaining\":").fopt(c.parent.remaining);
@@ -126,16 +97,16 @@ fn row_json(o: &mut Out, r: &RowOut) {
     o.raw(",\"polarity\":").str(&m.polarity);
     o.raw(",\"rt\":").fnum(m.rt);
     o.raw(",\"neutral_formula\":");
-    opt_str(o, m.neutral_formula.as_deref());
+    o.opt_str(m.neutral_formula.as_deref());
     o.raw(",\"ppm\":").fopt(m.ppm);
     o.raw(",\"ion_formula\":");
-    opt_str(o, m.ion_formula.as_deref());
+    o.opt_str(m.ion_formula.as_deref());
     o.raw(",\"other_polarity\":")
         .fopt(m.other_polarity.map(f64::from));
     o.raw(",\"present_in\":");
-    strs(o, &r.present_in);
+    o.strs(&r.present_in);
     o.raw(",\"only_in\":");
-    opt_str(o, r.only_in.as_deref());
+    o.opt_str(r.only_in.as_deref());
     o.raw(",\"in_all\":")
         .raw(if r.in_all { "true" } else { "false" });
     o.raw(",\"cond\":[");
@@ -161,7 +132,7 @@ fn cell_json(o: &mut Out, c: &super::CondRow) {
     o.raw(",\"ratio_ref\":");
     o.fopt(c.ratio_ref.map(r6));
     o.raw(",\"shape\":");
-    opt_str(o, c.shape);
+    o.opt_str(c.shape);
     o.raw(",\"t_max\":").fopt(c.t_max);
     o.raw(",\"t_half_rise\":").fopt(c.t_half_rise);
     o.raw(",\"rate_rel\":");
@@ -215,7 +186,7 @@ fn cell_json(o: &mut Out, c: &super::CondRow) {
 pub fn to_json(g: &GroupsOut) -> String {
     let mut o = Out::default();
     o.raw("{\"format\":\"groups\",\"version\":1,\"reference\":");
-    opt_str(&mut o, g.reference.as_deref());
+    o.opt_str(g.reference.as_deref());
     o.raw(",\"norm\":\"raw\",\"conditions\":[");
     for (i, c) in g.conditions.iter().enumerate() {
         if i > 0 {
@@ -236,7 +207,7 @@ pub fn to_json(g: &GroupsOut) -> String {
             o.raw(",");
         }
         o.raw("{\"conditions\":");
-        strs(&mut o, &s.conditions);
+        o.strs(&s.conditions);
         o.raw(",\"rows\":[");
         for (j, r) in s.rows.iter().enumerate() {
             if j > 0 {

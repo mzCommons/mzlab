@@ -73,7 +73,8 @@ EXCLUDED_CRATES = ("mzlab-cli", "mzlab-desktop", "mzlab-llm")
 MODEL_ONLY = "answer to the model's tool call, never shown to a person"
 CRATES_WITHOUT_TEXT = {"err.test": "placeholder error of a unit test inside a src file", "err.test.interned": "string used by a unit test of the interner",
     "error.x": "key of a unit test of the JSON escaping", "error.memory": "prefix tested with starts_with in the CLI's error text, not a key of its own",
-    "err.llm.tool.declined": MODEL_ONLY, "err.llm.tool.skipped": MODEL_ONLY, "err.llm.tool.args": MODEL_ONLY}
+    "err.llm.tool.declined": MODEL_ONLY, "err.llm.tool.skipped": MODEL_ONLY, "err.llm.tool.args": MODEL_ONLY,
+    "warn.file.damagedTrace": "cause of the loading row, shown as conv.row.damagedTrace (mzlab/web/lr.js)"}
 CRATE_KEY = re.compile(r"""\"((?:err|error|warn|note)\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\"""")
 
 

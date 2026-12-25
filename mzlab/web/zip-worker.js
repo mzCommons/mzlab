@@ -2,7 +2,7 @@
 // @ts-strict
 // The worker that opens a .zip dropped on the site (zip-open.js is the client): the .wasm `zip` (crates/mzlab-zip-wasm, `mzlab_core::zipread`) reads the archive through
 // FileReaderSync and writes every mass-spectrometry file it holds into OPFS (mzlab/conv/gz~<tag>~<n>.zip) through sync handles, one 1 MiB block at a time, so neither the
-// archive nor a file is ever held whole. Message {id, blob, tag, max} is answered {id, doc, files: [[name, File]]} (doc = unzip-run/1) or {id, error: {error_key, params}}.
+// archive nor a file is ever held whole. Message {id, blob, name, tag, max} is answered {id, doc, files: [[name, File]]} (doc = unzip-run/1) or {id, error: {error_key, params}}.
 import { load } from "./rust-msngrafo.js";
 
 /** a sync handle can only be opened with `await` and the module calls back synchronously: every file is opened before the call (the module is first run as a dry run to list them) */
@@ -20,7 +20,7 @@ function writeAll(ah, b, at) {
   }
 }
 
-/** @param {{ id: number, blob: Blob, tag: string, max: number }} m */
+/** @param {{ id: number, blob: Blob, name: string, tag: string, max: number }} m */
 async function run(m) {
   /** @type {Map<string, { name: string, tmp: string, ah: any, at: number, keep: boolean }>} */ const slots = new Map();
   /** @type {any} */ let dir = null;
@@ -30,7 +30,7 @@ async function run(m) {
     const fr = new FileReaderSync();
     const read = (/** @type {number} */ o, /** @type {number} */ n) => new Uint8Array(fr.readAsArrayBuffer(m.blob.slice(o, o + n)));
     const none = { exists: () => false, begin: () => {}, write: () => {}, end: () => {} };
-    const plan = JSON.parse(mod.unzip(m.blob.size, read, none, m.max, true, true));
+    const plan = JSON.parse(mod.unzip(m.blob.size, m.name, read, none, m.max, true, true));
     if (plan.files.length > MAX_OPEN) throw refuse(`${plan.files.length} files: at most ${MAX_OPEN} in one archive, unzip it with another tool`);
     dir = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab", { create: true })).getDirectoryHandle("conv", { create: true });
     let k = 0;
@@ -46,7 +46,7 @@ async function run(m) {
       write: (/** @type {Uint8Array} */ b) => { writeAll(cur.ah, b, cur.at); cur.at += b.length; },
       end: (/** @type {boolean} */ keep) => { if (cur) cur.keep = keep; cur = null; },
     };
-    const doc = mod.unzip(m.blob.size, read, sink, m.max, true, false);
+    const doc = mod.unzip(m.blob.size, m.name, read, sink, m.max, true, false);
     const files = [];
     for (const s of slots.values()) {
       s.ah.flush();

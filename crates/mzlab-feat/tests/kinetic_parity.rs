@@ -1,9 +1,13 @@
 //! Kinetics against the frozen answers of the former Python engine: same shape chosen, rates equal, scale and
 //! AICc within 1e-6 relative, same leave-one-out shapes, same generation; two runs give the same bytes.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_feat::kinetic::{
     bateman, generation, grid, grid_for, ChainBank, Form, FormBank, Resample, K_PARENT_MIN, MARGIN,
 };
+use nums::nums;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -18,14 +22,6 @@ fn golden(name: &str) -> Vec<Value> {
         .clone()
 }
 
-fn floats(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
-
 fn close(a: f64, b: f64, what: &str) {
     assert!(
         (a - b).abs() <= 1e-6 * b.abs().max(1e-12),
@@ -37,7 +33,7 @@ fn close(a: f64, b: f64, what: &str) {
 fn shapes_match_python() {
     for case in golden("cinetica_forme.json") {
         let name = case["name"].as_str().unwrap();
-        let (t, y) = (floats(&case["times"]), floats(&case["y"]));
+        let (t, y) = (nums(&case["times"]), nums(&case["y"]));
         let bank = FormBank::new(&t);
         let fits = bank.fit(&y);
         let want = case["fits"].as_array().unwrap();
@@ -49,7 +45,7 @@ fn shapes_match_python() {
                 "{name}: order of the shapes"
             );
             // the rise-and-fall shape is symmetric in its two rates (formation and decay swap): compare the sorted pair
-            let (wr, n) = (floats(&w["rates"]), floats(&w["rates"]).len());
+            let (wr, n) = (nums(&w["rates"]), nums(&w["rates"]).len());
             let mut got = f.rates[..n].to_vec();
             got.sort_by(f64::total_cmp);
             let mut wr = wr;
@@ -81,11 +77,11 @@ fn shapes_match_python() {
 #[test]
 fn generation_matches_python() {
     let cases = golden("cinetica_generazione.json");
-    let t = floats(&cases[0]["times"]);
+    let t = nums(&cases[0]["times"]);
     let (forms, chain) = (FormBank::new(&t), ChainBank::new(&t, K_PARENT_MIN));
     for case in cases {
         let name = case["name"].as_str().unwrap();
-        let g = generation(&forms, &chain, &floats(&case["y"]), MARGIN).unwrap();
+        let g = generation(&forms, &chain, &nums(&case["y"]), MARGIN).unwrap();
         assert_eq!(
             g.verdict.name(),
             case["verdict"].as_str().unwrap(),
@@ -94,7 +90,7 @@ fn generation_matches_python() {
         close(g.aicc_first, case["aicc_first"].as_f64().unwrap(), name);
         close(g.aicc_second, case["aicc_second"].as_f64().unwrap(), name);
         // the chain is symmetric in its rates: the same set, in any order
-        let (mut a, mut b) = (g.rates_second.to_vec(), floats(&case["rates_second"]));
+        let (mut a, mut b) = (g.rates_second.to_vec(), nums(&case["rates_second"]));
         a.sort_by(f64::total_cmp);
         b.sort_by(f64::total_cmp);
         for (x, y) in a.iter().zip(&b) {
@@ -107,10 +103,10 @@ fn generation_matches_python() {
 fn dump() -> Vec<u8> {
     let mut out = Vec::new();
     let cases = golden("cinetica_generazione.json");
-    let t = floats(&cases[0]["times"]);
+    let t = nums(&cases[0]["times"]);
     let (forms, chain) = (FormBank::new(&t), ChainBank::new(&t, K_PARENT_MIN));
     for case in cases {
-        let y = floats(&case["y"]);
+        let y = nums(&case["y"]);
         for f in forms.fit(&y) {
             for v in [f.rates[0], f.rates[1], f.scale, f.sse, f.aicc] {
                 out.extend(v.to_le_bytes());

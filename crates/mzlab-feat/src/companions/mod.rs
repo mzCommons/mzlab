@@ -94,7 +94,8 @@ pub struct Made {
     pub warnings: Vec<&'static str>,
 }
 
-fn num(params: &[(String, Value)], k: &str, d: f64) -> f64 {
+/// The number a parameter was given, `d` without one.
+pub(crate) fn num(params: &[(String, Value)], k: &str, d: f64) -> f64 {
     params
         .iter()
         .find(|(n, _)| n == k)

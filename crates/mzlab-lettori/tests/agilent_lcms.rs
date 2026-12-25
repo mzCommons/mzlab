@@ -322,7 +322,8 @@ fn the_method_carries_the_lc_ms_sections() {
         if label.contains("MTBLS787") {
             continue;
         }
-        let m = open(&dir).method(0).unwrap();
+        let mut l = open(&dir);
+        let m = l.method(0).unwrap();
         eprintln!(
             "{label}: lc {} gradient {} modules {} sample {}",
             m.contains("\"lc\":{"),
@@ -343,8 +344,13 @@ fn the_method_carries_the_lc_ms_sections() {
             assert!(m.contains("\"nm\":254"), "{label}");
             assert!(m.contains("\"precursor_lists\":["), "{label}");
             assert!(
-                m.contains("\"place\":\"AcqData/DAD1.sd\""),
-                "{label}: DAD not decoded"
+                !m.contains("\"place\":\"AcqData/DAD1.s"),
+                "{label}: DAD decoded"
+            );
+            let uv = l.dad_data(0).unwrap().expect("the UV spectra");
+            assert_eq!(
+                uv.matrix_mau.len(),
+                uv.time_min.len() * uv.wavelengths_nm.len()
             );
             qtof += 1;
         }

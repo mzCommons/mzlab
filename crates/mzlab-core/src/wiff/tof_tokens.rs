@@ -6,14 +6,13 @@ use crate::error::Result;
 
 /// Decodes a `.wiff.scan` TOF `0xffffffff` TDC block (`size` bytes starting at `block`), returning `(tick, count)` pairs for the non-empty bins.
 /// Verifies the `0xffffffff` marker. A bin is `step` TDC ticks wide (`tof_bin_step`); the point `k` of the block (empty bins counted) sits at
-/// `first_bin + step * (k + 1)` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
+/// `first_bin + step * k` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
 pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
     let first = first_bin(block)?;
     // about one byte in two is a point on real files
     let mut pts = Vec::with_capacity(block.len() / 2);
-    tof_tokens(block, 9, 0xff, |k, count| {
-        let tick = first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
-        pts.push((tick, count));
+    marked_tokens(block, |k, count| {
+        pts.push((first.wrapping_add(step.wrapping_mul(k)), count));
     })?;
     Ok(pts)
 }
@@ -35,7 +34,7 @@ pub(super) fn count_tof_block(block: &[u8], old: bool) -> Result<usize> {
         tof_tokens(block, 0, 0, |_, _| n += 1)?;
     } else {
         first_bin(block)?;
-        tof_tokens(block, 9, 0xff, |_, _| n += 1)?;
+        marked_tokens(block, |_, _| n += 1)?;
     }
     Ok(n)
 }
@@ -46,6 +45,15 @@ fn first_bin(block: &[u8]) -> Result<u32> {
         return Err(bad("not a TOF 0xffffffff block"));
     }
     Ok(u32_at(block, 4).unwrap_or(0))
+}
+
+/// The tokens of a block with a marker start right after its first bin, at byte 8. A TripleTOF or a ZenoTOF writes a 0 there, the bin with no count that
+/// opens every scan; a QSTAR writes its first run of empty bins, and read from byte 9 the rest of that run was taken for counts and for other runs.
+fn marked_tokens(block: &[u8], mut point: impl FnMut(u32, u32)) -> Result<()> {
+    match u8_at(block, 8) {
+        Some(0) => tof_tokens(block, 9, 0xff, |k, count| point(k.wrapping_add(1), count)),
+        _ => tof_tokens(block, 8, 0xff, point),
+    }
 }
 
 /// Gives `point` the bin and the count of every token of `block` from byte `from` up to the token `end` (what follows a 0 is filling, all zeros).

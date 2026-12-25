@@ -1,6 +1,7 @@
 //! The time point of a sample name (`t0`, `3h`, `1 h 30`, `d1`): the whole-token rules of the parser in `names.rs`, which lists the spellings.
 //! Split out so each file stays small; the minutes, the written unit and the span in the name are what `names.rs` and `variables.rs` use.
 
+use super::positions::digits;
 /// Units after the number of a time: the text in the name and the unit it stands for (`s`, `min`, `h`, `d`).
 const TIME_WORDS: [(&str, &str); 22] = [
     ("min", "min"),
@@ -74,12 +75,6 @@ fn has_well_context(s: &[char]) -> bool {
 
 pub(super) fn is_sep(c: char) -> bool {
     c == '_' || c == '-' || c.is_whitespace()
-}
-fn digits(s: &[char], mut i: usize) -> usize {
-    while i < s.len() && s[i].is_ascii_digit() {
-        i += 1;
-    }
-    i
 }
 fn skip_ws(s: &[char], mut i: usize) -> usize {
     while i < s.len() && s[i].is_whitespace() {

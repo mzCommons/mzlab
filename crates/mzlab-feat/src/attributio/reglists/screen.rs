@@ -9,7 +9,6 @@
 use super::b1::{in_window, StructRow};
 use super::catalog;
 pub use super::screen_types::*;
-use crate::attributio::annotate::text::fmt_g;
 use crate::attributio::error::{CampaignError, Result};
 use crate::attributio::frame::to_num;
 use crate::attributio::tox::snapshot::MembershipRow;
@@ -131,14 +130,7 @@ fn own_crippen(_: &str) -> (Option<f64>, String) {
 }
 
 fn median(v: &[f64]) -> f64 {
-    let mut s = v.to_vec();
-    s.sortc_by(f64::total_cmp);
-    let n = s.len();
-    if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or(v, f64::NAN)
 }
 
 fn polyfit1(x: &[f64], y: &[f64]) -> (f64, f64) {
@@ -477,23 +469,4 @@ pub fn screen_campaign(
         rt_model: model,
         lists,
     })
-}
-
-/// The method paragraph of the report.
-pub fn method_lines(b2: &B2, window: Option<(f64, f64)>) -> Vec<String> {
-    let m = b2.rt_model;
-    let win = window.map_or("none".to_string(), |(lo, hi)| {
-        format!("m/z {}-{}", fmt_g(lo), fmt_g(hi))
-    });
-    vec![
-        format!("Suspects: union of lists {}; dedup by first InChIKey block; LC-ESI 'true' or 'doubtful'; [M+H]+ or [M-H]- within MS1 window ({win}).", b2.lists.join(", ")),
-        format!("Suspects already identified in B1 (same first block as a Lvl 1-3 identity): {}, not re-evaluated ('Gia identificati' sheet).", b2.already.len()),
-        "Features: all features from matrix sites brought to annotation (DETECTED, mzMine blank subtraction already applied).".into(),
-        "Adducts: [M+H]+, [M+NH4]+, [M+Na]+ (POS); [M-H]-, [M+Cl]- (NEG); tolerance 5 ppm.".into(),
-        format!("RT ~ logP model: RT = {:.2} * logP + {:.2} min, robust SD {:.2} min, on {} Lvl 2-3 features; coherent if |residual| <= {} SD. Broad criterion: excludes only gross inconsistencies.", m.slope, m.intercept, m.sd, m.n, fmt_g(RT_SD_K)),
-        "Classes: A = MS2 + matching SIRIUS formula + coherent RT; B = MS2 + one of the two; C = MS2 without the other two; D = no MS2 (not reportable); X = feature already annotated at Lvl 1-3 as another compound.".into(),
-        format!("An [M+NH4]+ or [M+Na]+ without [M+H]+ of the same suspect within {} min drops one class.", fmt_g(ISOLATED_RT_MIN)),
-        "Flags, not filters: blanks (n/N), theoretical M+2 for Cl/Br/S (to be verified in Xcalibur).".into(),
-        "No candidate is an identification: it is the working list for B3. No counts affected.".into(),
-    ]
 }

@@ -38,12 +38,8 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   /** @type {{ id: number, ps: Set<any> } | null} */ let batch = null;
   const stack = new HistoryStack(), KEYS = ["bk", "bg", "fondo", "smooth", "corr", "ref", "bgr"];
   /** @param {string} k @param {any} [v] */ const T = (k, v) => I18N.t(k, v);
-  /** The live region of the bar (barra.js creates the same one). @param {string} m */
-  const say = m => {
-    let a = document.getElementById("sb-live");
-    if (!a) { a = document.createElement("div"); a.id = "sb-live"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite"); a.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"; document.body.appendChild(a); }
-    a.textContent = ""; setTimeout(() => { /** @type {HTMLElement} */ (a).textContent = m; }, 30);
-  };
+  /** Said by the live region of the bar. @param {string} m */
+  const say = m => { if (window.BARRA) BARRA.announce(m); };
   const fullscreen = () => E.panels.find((/** @type {any} */ q) => q.el && q.el.classList.contains("max"));
   /** Visible now: the panel is open, and in full screen only that panel. The panels of every experiment type share one page, so the type in use (E.tab) does not matter. @param {any} e */
   const visible = e => { if (e.kind === "removed" && e.p === undefined) return !fullscreen();
@@ -171,6 +167,13 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   return { record, group, command, removed, opened, follow, idNow, doing: () => doing, undo, redo, sync, clear: () => { stack.clear(); moved.clear(); sync(); }, stack };
 })();
 
+/** While the undo of a removal is offered no other tab frees the copy at its start (lr-sessione.js endRemovals). @param {string} name @returns {() => void} ends it; the browser does when the page goes away */
+function undoHeld(name) {
+  let end = () => {};
+  const until = /** @type {Promise<void>} */ (new Promise(r => { end = r; }));
+  if (window.MZLAB_BROWSER && navigator.locks) navigator.locks.request("mzlab-undo:" + name, { mode: "shared" }, () => until).catch(() => {});
+  return end;
+}
 // thin wrappers: the callers (eventi.js, pannelli.js, dda.js, mappa.js, banco.js) keep their names
 /** @param {any} p */
 function pushZh(p) { if (HISTORY) HISTORY.record(p, "zoom"); }

@@ -21,7 +21,7 @@ pub struct Sample {
     /// One of `KINDS`.
     pub kind: String,
     pub time_min: Option<f64>,
-    /// 1-based among the files with the same type, time and concentration.
+    /// 1-based among the files with the same type, time and concentration (with its unit: 1 ppb and 1 ppm are two levels).
     pub replicate: u32,
     pub group: String,
     /// The group the user gave the file, else its series: with the role, the concentration and the time, the condition whose files are replicates.
@@ -37,6 +37,13 @@ pub struct Sample {
     pub reinjection: bool,
     /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
     pub sample_id: String,
+}
+
+impl Sample {
+    /// The unit of the concentration, none without one.
+    pub fn conc_unit(&self) -> Option<&str> {
+        self.conc.and(self.unit.as_deref())
+    }
 }
 
 /// The metadata proposed for `files` (`(name, SHA-256)` in the order of injection, as in the table): the roles and times of
@@ -58,7 +65,12 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
         };
         let replicate = 1 + out
             .iter()
-            .filter(|s| s.kind == kind && s.time_min == time_min && s.conc == c.conc)
+            .filter(|s| {
+                s.kind == kind
+                    && s.time_min == time_min
+                    && s.conc == c.conc
+                    && s.conc_unit() == c.conc_unit()
+            })
             .count() as u32;
         let group = if matches!(kind, "sample" | "std" | "calibration") {
             ""
@@ -106,33 +118,34 @@ pub fn to_json(samples: &[Sample]) -> String {
     samples::to_json(&samples.iter().map(core_of).collect::<Vec<_>>())
 }
 
+/// The `samples/1` proposed for `files`: `propose`, with the series the names tell when the samples are of two or more. Without it the files of two
+/// series at the same time would count as replicates. One series, or none, is written as `propose` gives it.
+pub fn propose_json(files: &[(String, String)]) -> String {
+    let mut list: Vec<_> = propose(files).iter().map(core_of).collect();
+    let named: Vec<_> = files
+        .iter()
+        .map(|(n, s)| (n.clone(), s.clone(), String::new()))
+        .collect();
+    let told = samples::propose(&named);
+    let series: std::collections::BTreeSet<&str> = told
+        .iter()
+        .filter(|c| c.role() == "sample" && c.time_min.is_some())
+        .map(|c| c.series.as_str())
+        .collect();
+    if series.len() > 1 {
+        for (c, t) in list.iter_mut().zip(&told) {
+            if series.contains(t.series.as_str()) {
+                c.series.clone_from(&t.series);
+            }
+        }
+        samples::number_replicates(&mut list);
+    }
+    samples::to_json(&list)
+}
+
 /// SHA-256 of the canonical JSON: what the `samples` operation of the `.mzflow` records and what the identities (L8) are tied to.
 pub fn digest(samples: &[Sample]) -> String {
     sha256_hex(to_json(samples).as_bytes())
-}
-
-/// The TSV with the columns of the metadata table of mzmine (`filename`, then the same fields as `samples/1`): one line per file, tab-separated.
-pub fn to_tsv(samples: &[Sample]) -> String {
-    let mut t = String::from("file\tsha256\tkind\ttime_min\treplicate\tgroup\tconcentration\tconcentration_unit\tinjection_order\tistd\tnote\n");
-    let num = |v: Option<f64>| v.map_or(String::new(), |x| format!("{x}"));
-    for s in samples {
-        let clean = |x: &str| x.replace(['\t', '\n', '\r'], " ");
-        t.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-            clean(&s.file),
-            s.sha256,
-            s.kind,
-            num(s.time_min),
-            s.replicate,
-            clean(&s.group),
-            num(s.conc),
-            s.unit.as_deref().unwrap_or(""),
-            s.order,
-            if s.istd { "si" } else { "no" },
-            clean(&s.note)
-        ));
-    }
-    t
 }
 
 fn bad() -> Error {
@@ -320,7 +333,7 @@ pub fn row_of<'a>(
         let named = all.iter().filter(|s| like(s)).collect();
         rows = not_of_other(named, |s| &s.sha256, inputs, k)?;
     }
-    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc);
+    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc, s.conc_unit());
     if rows.iter().any(|s| what(s) != what(rows[0])) {
         return Err(Doubt::Ambiguous);
     }

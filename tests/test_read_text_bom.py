@@ -1,6 +1,10 @@
-"""UTF-16 LE/BE BOM and UTF-8 BOM decoding parity across CLI table readers and web TextDecoder rule."""
+"""UTF-16 LE/BE BOM, UTF-8 BOM and windows-1252 decoding parity across CLI table readers and the rule of the page (`FILESICURI.decode`)."""
+import json
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "target" / "debug" / "mzlab-cli"
@@ -44,11 +48,15 @@ def test_cli_table_readers_accept_utf16_bom(tmp_path: Path):
     for k, p in tv.items():
         r = subprocess.run([str(CLI), "quant", "targets", "--targets", str(p), str(MRM), "--dry-run", "--json"], capture_output=True, text=True, check=True)
         assert r.stdout == ref_t.stdout, k
-    # Windows-1252 CSV byte 0xE9 (non-UTF-8) must still be accepted via lossy decoding, matching main.
+    # The plain CSV of a spreadsheet on Windows (0xE9 is no UTF-8) keeps its letters.
     w1252 = tmp_path / "targets_1252.csv"
     w1252.write_bytes(b"id,mz,rt_min,rt_max,polarity,role\nCaf\xe9,364.1,13.5,15.5,+,target\n")
     rw = subprocess.run([str(CLI), "quant", "targets", "--targets", str(w1252), str(MRM), "--dry-run", "--json"], capture_output=True, text=True, check=True)
-    assert "Caf" in rw.stdout and "364.1" in rw.stdout
+    assert "Café" in rw.stdout and "364.1" in rw.stdout
+    s1252 = tmp_path / "samples_1252.csv"
+    s1252.write_bytes("file;sample\nMRM-Sample-0min.mzML;Café\n".encode("cp1252"))
+    rs = subprocess.run([str(CLI), "sample", "import", str(s1252), str(MRM), "--json"], capture_output=True, text=True, check=True)
+    assert "Café" in rs.stdout
 
     # 3. quant carryover
     samp = tmp_path / "samp.json"
@@ -84,4 +92,31 @@ def test_web_table_upload_sites_decode_utf16_bom():
         "mzlab/web/tabella.js",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")
-        assert 'new TextDecoder("utf-16le"' in src and 'new TextDecoder("utf-16be"' in src, rel
+        assert "FILESICURI.decode(new Uint8Array(" in src and "TextDecoder(" not in src, rel
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not available")
+def test_the_page_decodes_a_table_as_the_engine():
+    """The cases of `csv_safe/sheet_tests.rs`: UTF-16 by its mark, windows-1252, a damaged place of a UTF-8 text, bytes that are no text."""
+    text = "id\tconc\tnome é\n1\t2,5\t🧪\n"
+    cases = {
+        "le": (b"\xff\xfe" + text.encode("utf-16-le"), text),
+        "be": (b"\xfe\xff" + text.encode("utf-16-be"), text),
+        "utf8": (text.encode(), text),
+        "bom": (b"\xef\xbb\xbf" + text.encode(), text),
+        "windows": (b"Caf\xe9;\xb5g/L;\x80", "Café;µg/L;€"),
+        "damaged": (b"\xc2\xb5g/L \xb5", "µg/L \ufffd"),
+        "binary": (b"a\x00\xff", "a\x00\ufffd"),
+    }
+    src = (ROOT / "mzlab/web/file-sicuri.js").read_text(encoding="utf-8")
+    code = src + """
+const cases = %s;
+(async () => {
+  const out = {};
+  for (const [k, b] of Object.entries(cases)) out[k] = [FILESICURI.decode(new Uint8Array(b)), await FILESICURI.readText(new File([new Uint8Array(b)], "x.csv"))];
+  let bad = false; try { FILESICURI.decode(new Uint8Array([0xFF, 0xFE, 0x41])); } catch (_) { bad = true; }
+  console.log(JSON.stringify({ out, bad }));
+})();""" % json.dumps({k: list(b) for k, (b, _) in cases.items()})
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8", check=True, timeout=30)
+    got = json.loads(r.stdout)
+    assert got["bad"] and got["out"] == {k: [want, want] for k, (_, want) in cases.items()}

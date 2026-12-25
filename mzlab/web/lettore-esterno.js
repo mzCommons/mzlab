@@ -20,6 +20,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd[1-4]\.ms)$/i.test(n))) return "agilent";
+  if (names.length === 1 && /\.ms$/i.test(names[0])) return "agilent";      // the `data.ms` of a ChemStation run, copied out of its folder under any name
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata|mzmlb|mz5)$/i.test(names[0])) return "aperti";
@@ -37,6 +38,9 @@ const wrap = (/** @type {(f: Function) => Function} */ g, /** @type {Record<stri
 /** a session on module `w`, by what it has: the parts of a pair, the SHA-1 of the members the page knows, or neither */
 const openOn = (/** @type {any} */ w, /** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[]} */ sums, /** @type {number} */ part) =>
   w.open_part ? w.open_part(names, sizes, read, sums, part) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read);
+
+/** `read.lean` (rust-nativo.js `leanDi`): the browser had no room for the profile scans, session `h` reads the sample without them; a file with none to leave ends in `why`, the error that asked for it */
+function leave(/** @type {any} */ w, /** @type {number} */ h, /** @type {string} */ why) { if (!(w.leave_profiles && w.leave_profiles(h))) { w.close(h); throw why; } }
 
 /** The sessions opened before the engine asks, by the members and their SHA-1: `take` gives each once. @param {Map<string, any>} loaded the modules, by family */
 function createEarly(loaded) {
@@ -92,7 +96,7 @@ export function createEsterno(native_external, table = false) {
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)), traces = told.of(read);
-    const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))();
+    const lean = /** @type {any} */ (read).lean, mine = !lean && (part === undefined || part === -1) ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))(); if (lean) g(() => leave(w, h, lean))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),

@@ -2,10 +2,14 @@
 //! Invented numbers only.
 #![cfg(feature = "brukerflex")]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
 mod common_flex;
 
 use common_flex::*;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED};
+use reader_text::mzml;
 
 type Members = Vec<(String, Vec<u8>)>;
 
@@ -23,12 +27,6 @@ fn fileset(m: &Members) -> FileSet {
 
 fn open(m: &Members) -> Box<dyn Reader> {
     mzlab_lettori::open(fileset(m), &Limits::desktop()).unwrap()
-}
-
-fn mzml(l: &mut dyn Reader) -> String {
-    let mut o = Vec::new();
-    mzlab_core::readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
-    String::from_utf8(o).unwrap()
 }
 
 #[test]

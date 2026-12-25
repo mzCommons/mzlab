@@ -65,6 +65,46 @@ pub(super) const UNITS: [(&str, &str, Option<f64>); 19] = [
     ("mm", "mm", None),
 ];
 
+/// Factor to mg/L of a unit as people write it (`ng/mL`, `ug L-1`, `ppb`), the rule of `concFactor` in `ordine.js`; `None` for a unit that is not a known mass
+/// concentration (`nM`), never a guess.
+pub fn conc_factor(unit: &str) -> Option<f64> {
+    let low = fold(unit.trim());
+    let low = ["^-1", "-1", "\u{207b}\u{b9}"]
+        .iter()
+        .find_map(|e| low.strip_suffix(e))
+        .unwrap_or(&low);
+    let key: String = low
+        .chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '/' | '_' | '.' | '\u{b7}' | '-'))
+        .collect();
+    let key = match key.strip_prefix("mcg") {
+        Some(rest) => format!("ug{rest}"),
+        None => key,
+    };
+    UNITS.iter().find(|u| u.0 == key).and_then(|u| u.2)
+}
+
+/// `conc` of unit `from` in the unit `to`, 12 significant digits (500 ppb = 0.5 ppm, not 0.50000000000000001); `None` when one of the two is not known.
+pub fn conc_in(conc: f64, from: &str, to: &str) -> Option<f64> {
+    if from == to {
+        return Some(conc);
+    }
+    let v = conc * conc_factor(from)? / conc_factor(to)?;
+    format!("{v:.11e}").parse().ok()
+}
+
+/// The unit most of `units` have, the first one on a tie; empty without any.
+pub fn main_unit<'a>(units: &[&'a str]) -> &'a str {
+    let count = |u: &str| units.iter().filter(|x| **x == u).count();
+    let mut unit = units.first().copied().unwrap_or("");
+    for &u in units {
+        if count(u) > count(unit) {
+            unit = u;
+        }
+    }
+    unit
+}
+
 /// Lower case with the micro sign as `u` and the digits after a letter kept (`T00` stays `t00`).
 pub(super) fn fold(s: &str) -> String {
     s.chars().flat_map(fold_char).collect()
@@ -330,4 +370,42 @@ pub(super) fn natural(a: &str, b: &str) -> std::cmp::Ordering {
         }
     }
     (x.len() - i).cmp(&(y.len() - j)).then_with(|| a.cmp(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{conc_factor, conc_in, main_unit};
+
+    #[test]
+    fn a_unit_as_people_write_it_has_its_factor() {
+        for u in [
+            "ng/mL",
+            "\u{b5}g/L",
+            "\u{3bc}g L-1",
+            "ug L^-1",
+            "mcg/L",
+            "ppb",
+            "PPB ",
+        ] {
+            assert_eq!(conc_factor(u), Some(1e-3), "{u}");
+        }
+        for u in ["", "nM", "mm", "counts"] {
+            assert_eq!(conc_factor(u), None, "{u}");
+        }
+    }
+
+    #[test]
+    fn a_converted_concentration_has_no_tail() {
+        assert_eq!(conc_in(500.0, "ppb", "ppm"), Some(0.5));
+        assert_eq!(conc_in(7.2, "ppm", "ng/mL"), Some(7200.0));
+        assert_eq!(conc_in(0.1 + 0.2, "nM", "nM"), Some(0.1 + 0.2));
+        assert_eq!(conc_in(1.0, "nM", "ppb"), None);
+    }
+
+    #[test]
+    fn the_unit_most_have_wins_and_the_first_on_a_tie() {
+        assert_eq!(main_unit(&["ppb", "ppm", "ppm"]), "ppm");
+        assert_eq!(main_unit(&["ppb", "ppm"]), "ppb");
+        assert_eq!(main_unit(&[]), "");
+    }
 }

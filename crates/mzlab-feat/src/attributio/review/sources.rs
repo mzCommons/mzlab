@@ -198,15 +198,6 @@ pub fn sirius_hits(texts: &SourceTexts) -> Vec<SiriusHit> {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct FormulaCandidate {
-    pub rank: Option<i64>,
-    pub formula: String,
-    pub adduct: String,
-    pub ion: String,
-    pub score: Option<f64>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct StructureCandidate {
     pub rank: Option<i64>,
     pub name: String,
@@ -235,29 +226,6 @@ fn top_n<T>(
         }
     }
     out
-}
-
-/// The candidate formulas of SIRIUS (`formula_identifications_top-5`), five per feature.
-pub fn sirius_formulas(texts: &SourceTexts) -> Vec<((String, i64), Vec<FormulaCandidate>)> {
-    let s = Sirius::load(texts, "formula_identifications_top-5");
-    if s.rows.is_empty() || !s.has("molecularFormula") {
-        return Vec::new();
-    }
-    top_n(&s, "formulaRank", 5, |s, i| FormulaCandidate {
-        rank: s.cell(i, "formulaRank").num().map(|r| r as i64),
-        formula: s.cell(i, "molecularFormula").py_str(),
-        adduct: if s.has("adduct") {
-            s.cell(i, "adduct").py_str().replace(' ', "")
-        } else {
-            String::new()
-        },
-        ion: if s.has("precursorFormula") {
-            s.cell(i, "precursorFormula").py_str()
-        } else {
-            String::new()
-        },
-        score: s.cell(i, "SiriusScoreNormalized").num(),
-    })
 }
 
 /// The CSI:FingerID candidates (`structure_identifications_top-5`), five per feature, for the RT versus logP ranking of a Level 3.
@@ -293,34 +261,6 @@ pub struct Edge {
     pub b: i64,
     pub cosine: Option<f64>,
     pub component: Option<f64>,
-}
-
-/// The edges of the GNPS2 molecular network as drawn (feature-based: the cluster id is the mzMine feature id).
-pub fn network_edges(texts: &SourceTexts) -> Vec<Edge> {
-    let mut out = Vec::new();
-    for pol in ["POS", "NEG"] {
-        for (_, text) in texts.gnps_pairs.iter().filter(|(p, _)| p == pol) {
-            let t = Tsv::parse(text);
-            if !(t.has("CLUSTERID1") && t.has("CLUSTERID2") && t.has("Cosine")) {
-                continue;
-            }
-            for r in 0..t.rows.len() {
-                let (Some(a), Some(b)) =
-                    (t.get(r, "CLUSTERID1").num(), t.get(r, "CLUSTERID2").num())
-                else {
-                    continue;
-                };
-                out.push(Edge {
-                    pol: pol.to_string(),
-                    a: a as i64,
-                    b: b as i64,
-                    cosine: t.get(r, "Cosine").num(),
-                    component: t.get(r, "ComponentIndex").num(),
-                });
-            }
-        }
-    }
-    out
 }
 
 #[derive(Debug, Clone, PartialEq)]

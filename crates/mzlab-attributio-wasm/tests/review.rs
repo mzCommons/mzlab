@@ -1,29 +1,16 @@
 //! The bridge of the Banco 2b on the synthetic campaign plus `campagna_banco`: the review of a feature and the saving of a decision through `review_with`, `decision_with`,
 //! `text_to` (pieces at offsets) give the same text as the engine's, and the decisions file is the golden one.
+#[path = "shared/walk.rs"]
+mod walk;
+
 use mzlab_attributio_wasm::{decision_with, review_with, saved_summary, text_to, Files};
 use std::path::{Path, PathBuf};
+use walk::walk;
 
 const CLASSES: &str = include_str!("../../mzlab-feat/data/classi-1.json");
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/attributio")
-}
-
-fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-    for e in std::fs::read_dir(dir).expect("folder") {
-        let p = e.expect("entry").path();
-        if p.is_dir() {
-            walk(base, &p, out);
-        } else {
-            let rel = p
-                .strip_prefix(base)
-                .expect("inside")
-                .to_string_lossy()
-                .replace('\\', "/");
-            out.retain(|(r, _)| *r != rel);
-            out.push((rel, std::fs::read(&p).expect("file")));
-        }
-    }
 }
 
 fn folder() -> (Files, Vec<(String, Vec<u8>)>) {

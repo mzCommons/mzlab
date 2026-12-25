@@ -12,7 +12,7 @@
   const ask = async request => (await app("disegno-verifica.js")).ask(JSON.stringify(request), "biot");
   /** the text of an engine error (the wasm throws `{"error_key", "params"}`, the app its error text) @param {any} e */
   const reason = e => { try { const j = JSON.parse(String(e)); return j.error_key ? G.I18N.err({ error_key: j.error_key, params: j.params || {} }).message : String(e); } catch (_) { return String(e && e.message || e); } };
-  const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
+  const hex = F.sha256;
   const WHY = /** @type {Record<string, () => string>} */ ({ query: () => T("flow.card.biot.why.query"), formula: () => T("flow.card.biot.why.formula"), no_formula_or_mass: () => T("flow.card.biot.why.none") });
 
   F.biotTitle = () => T("flow.card.biot.node");

@@ -78,7 +78,7 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
         table_sha256: "ab",
         polarity: -1,
     };
-    let one = |prec| {
+    let one = || {
         Some(Ms2 {
             mz: vec![100.0, 150.5],
             it: vec![1.0, 0.04],
@@ -87,7 +87,7 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
             from: vec![],
         })
     };
-    let sp = vec![one(250.1), one(400.2)];
+    let sp = vec![one(), one()];
     let m = mgf(&c, &sp);
     assert!(
         m.contains("PEPMASS=250.1000\nSCANS=1\nRTINSECONDS=300.00\nCHARGE=1-\n"),

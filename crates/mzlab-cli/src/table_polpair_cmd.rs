@@ -2,7 +2,7 @@
 //! one per polarity. One engine, `mzlab_feat::polpair::cross_polarity`: the same bytes as the export `cross_polarity` of the `table` `.wasm` and the
 //! app route `feat/polpair`. Not `table pair` (any two tables, adduct lists, `pair/1`): this one also asks for the same course along the series.
 
-use mzlab_core::error::Error;
+use crate::emit::{over_input, usage};
 
 use crate::samples_import::say;
 use crate::Outcome;
@@ -23,10 +23,6 @@ Stderr: the rows, the pairs and the parameters used.
 Exit codes: 0 ok (also with no pair); 1 the two tables are not of the same files; 2 usage (bad option or value, a file that is not a .mzfeat); 4 a table missing or unreadable; 6 --out cannot be written.";
 
 const KEYS: [&str; 5] = ["ppm", "rt_tol", "trend", "min_r", "min_common"];
-
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
 
 /// The value of one `--set`, as the JSON member the engine reads; `None` = refused.
 fn member(k: &str, v: &str) -> Option<String> {
@@ -96,14 +92,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     let out = p.out();
-    if let Some(o) = out.as_ref().map(|o| o.to_string_lossy().into_owned())
-        && p.pos
-            .iter()
-            .any(|i| crate::samples_import::same_file(i, &o))
-    {
-        return usage(&format!(
-            "--out {o} is also an input: an input is never overwritten"
-        ));
+    if let Some(o) = over_input(&out, p.pos.iter().map(String::as_str)) {
+        return o;
     }
     let read = |path: &str| {
         std::fs::read(path)

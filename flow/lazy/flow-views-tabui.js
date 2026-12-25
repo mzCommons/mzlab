@@ -4,8 +4,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const txt = (/** @type {any} */ v) => v === null || v === undefined ? "" : String(v);
-  const fx = (/** @type {any} */ n, d = 4) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
+  const { rounded: fx, plain: txt } = F;
   const STATUS = ["Product", "Control", "In-source fragment", "Formed, not explained", "Parent"], KIN = ["None", "Doubtful", "Possible", "Probable", "Certain"];
   /** the bits of the «via» byte: rule 1, cleavage 2, imported 4, MS2 8, network 16 */
   const VIA = /** @type {[number, string][]} */ ([[1, "rule"], [2, "cleavage"], [4, "imported"], [8, "MS2"], [16, "network"]]);
@@ -31,7 +30,7 @@
 
   /** tptab/1 → products table; the modification only for a table whose rows were interpreted, the maximum over the half-life only when the parent has one @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptab = j => ({
-    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", ...(timed(j) ? ["Maximum (parent half-lives)"] : []), "In time 0", "In blank"],
+    head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", ...(timed(j) ? ["Maximum (parent half-lives)"] : []), "In time 0", "In blank or dark"],
     rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), word(STATUS, r.status), word(KIN, r.kinship),
       r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", ...(read(j) ? [change(r)] : []), txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1), ...(timed(j) ? [F.halfLives(r.tmax_over_half_life)] : []),
       r.in_t0 ? `yes (×${fx(r.t0_ratio, 2)})` : "no", r.in_blank ? `yes (×${fx(r.blank_ratio, 2)})` : "no"]),

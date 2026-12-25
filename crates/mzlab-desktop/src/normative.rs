@@ -9,10 +9,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mzlab_feat::suspects::Suspects;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::libraries::Folder;
-use crate::update::Source;
+use crate::update::{sha256_hex, Source};
 
 pub const CATALOG: &str = "static/normative/catalogo.json";
 const PIECES: &str = "static/normative/";
@@ -30,13 +29,13 @@ pub struct NormError {
 }
 
 impl NormError {
-    fn new(key: &'static str, detail: impl Into<String>) -> Self {
+    pub(crate) fn new(key: &'static str, detail: impl Into<String>) -> Self {
         NormError {
             key,
             detail: detail.into(),
         }
     }
-    fn io(e: impl std::fmt::Display) -> Self {
+    pub(crate) fn io(e: impl std::fmt::Display) -> Self {
         NormError::new("normative.dl.err.io", e.to_string())
     }
     pub fn to_json(&self) -> String {
@@ -79,13 +78,6 @@ pub enum Check {
     Update,
 }
 
-fn hex(b: &[u8]) -> String {
-    Sha256::digest(b)
-        .iter()
-        .map(|x| format!("{x:02x}"))
-        .collect()
-}
-
 pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, NormError> {
     parse_with(bytes, FORMAT)
 }
@@ -114,12 +106,9 @@ fn fetch_catalog(src: &dyn Source) -> Result<(Catalog, Vec<u8>), NormError> {
     fetch_catalog_at(src, CATALOG, FORMAT)
 }
 
-fn fetch_catalog_at(
-    src: &dyn Source,
-    path: &str,
-    format: &str,
-) -> Result<(Catalog, Vec<u8>), NormError> {
-    let b = src.get(path).map_err(|e| {
+/// The catalogue of a package of the site; what the network said becomes the `normative.dl.err.*` key of the page.
+pub(crate) fn catalog_bytes(src: &dyn Source, path: &str) -> Result<Vec<u8>, NormError> {
+    src.get(path).map_err(|e| {
         NormError::new(
             if e.key == "update.error.offline" {
                 "normative.dl.err.offline"
@@ -128,7 +117,37 @@ fn fetch_catalog_at(
             },
             e.detail,
         )
-    })?;
+    })
+}
+
+/// One piece of a package, asked again once when it does not pass `good`.
+pub(crate) fn piece(
+    src: &dyn Source,
+    site: &str,
+    file: &str,
+    cancel: &AtomicBool,
+    good: &dyn Fn(&[u8]) -> bool,
+) -> Result<Vec<u8>, NormError> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err(NormError::new("normative.dl.err.cancelled", ""));
+    }
+    for _ in 0..2 {
+        let b = src
+            .get(&format!("{site}{file}"))
+            .map_err(|e| NormError::new("normative.dl.err.offline", e.detail))?;
+        if good(&b) {
+            return Ok(b);
+        }
+    }
+    Err(NormError::new("normative.dl.err.hash", file))
+}
+
+fn fetch_catalog_at(
+    src: &dyn Source,
+    path: &str,
+    format: &str,
+) -> Result<(Catalog, Vec<u8>), NormError> {
+    let b = catalog_bytes(src, path)?;
     Ok((parse_with(&b, format)?, b))
 }
 
@@ -202,20 +221,9 @@ fn download(
     let (cat, text) = fetch_catalog_at(src, catalog, format)?;
     let mut z = Vec::with_capacity(cat.size_compressed as usize);
     for (i, p) in cat.pieces.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(NormError::new("normative.dl.err.cancelled", ""));
-        }
-        let mut got = None;
-        for _ in 0..2 {
-            let b = src
-                .get(&format!("{pieces}{}", p.file))
-                .map_err(|e| NormError::new("normative.dl.err.offline", e.detail))?;
-            if b.len() as u64 == p.size && hex(&b) == p.sha256 {
-                got = Some(b);
-                break;
-            }
-        }
-        z.extend(got.ok_or_else(|| NormError::new("normative.dl.err.hash", p.file.clone()))?);
+        z.extend(piece(src, pieces, &p.file, cancel, &|b| {
+            b.len() as u64 == p.size && sha256_hex(b) == p.sha256
+        })?);
         progress(i + 1, cat.pieces.len());
     }
     let mut raw = Vec::new();
@@ -223,7 +231,7 @@ fn download(
         .take(MAX_RAW + 1)
         .read_to_end(&mut raw)
         .map_err(|e| NormError::new("normative.dl.err.hash", e.to_string()))?;
-    if raw.len() as u64 != cat.size || hex(&raw) != cat.sha256 {
+    if raw.len() as u64 != cat.size || sha256_hex(&raw) != cat.sha256 {
         return Err(NormError::new("normative.dl.err.hash", format));
     }
     Ok((raw, text))
@@ -255,7 +263,7 @@ pub fn import(folder: &Folder, from: &Path) -> Result<Status, NormError> {
         Some(p) => {
             let t = std::fs::read(p).map_err(NormError::io)?;
             let c = parse_catalog(&t)?;
-            if c.sha256 != hex(&raw) {
+            if c.sha256 != sha256_hex(&raw) {
                 return Err(NormError::new("normative.dl.err.hash", FILE));
             }
             t
@@ -265,7 +273,7 @@ pub fn import(folder: &Folder, from: &Path) -> Result<Status, NormError> {
             format: FORMAT.into(),
             size: raw.len() as u64,
             size_compressed: 0,
-            sha256: hex(&raw),
+            sha256: sha256_hex(&raw),
             rows: 0,
             pieces: vec![],
         })

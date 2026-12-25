@@ -1,7 +1,10 @@
 //! The text reader (`api/read`, op `lr_read`, `read/1`) in the app and in the site: the same bodies go to the app, to the core function the CLI uses
 //! and the answers must be the same bytes; the lazy `.wasm` of the site is held to the same fixture by `tests/test_text_read_wasm.py`.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/on_app.rs"]
+mod on_app;
+
 use mzlab_desktop::State;
+use on_app::on_app;
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -152,14 +155,6 @@ fn filters() -> Vec<(&'static str, String)> {
 
 fn core(_op: &str, body: &str) -> mzlab_core::error::Result<String> {
     mzlab_core::textread::route(body)
-}
-
-fn on_app(st: &State, op: &str, body: &str) -> Result<String, String> {
-    match st.rpc(op, &json!({"body": body}), &[]) {
-        Ok(Answer::Text(t)) => Ok(t),
-        Ok(Answer::Bytes(_)) => panic!("bytes"),
-        Err(e) => Err(e.key.to_string()),
-    }
 }
 
 #[test]

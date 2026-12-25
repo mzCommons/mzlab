@@ -2,16 +2,16 @@
 //! `grafo` and of `mzlab-cli mol label`), with the request as an object or as text (a bracket delta too), and keeps the key of an error; `kind: "cut"` gives `cut/1` the same way;
 //! `kind: "analysis"` gives `analysis/1`, `kind: "sel"` `selection/1` and `kind: "link"` `link/1` (every case of `tests/dati/link_golden.json`) the same way; `kind: "fragments"` gives the `frag/1` bytes of the fixture `tests/dati/frag_radicale.json`, `kind: "check"` the `check/1` bytes of `tests/dati/check_disegno.json`, `kind: "cip"` the `cip/1` bytes of `tests/dati/cip_disegno.json`, `kind: "descriptors"` the `descriptors/1` bytes of every case of `tests/dati/descriptors_disegno.json` (V2000 and V3000), `kind: "parent"` the `parent/1` bytes of every case of `tests/dati/parent_card.json`, `kind: "sdf"` the `sdf/1` bytes of `tests/dati/sdf_disegno.json`, and `kind: "mech"` the `mechanism/1` bytes of `tests/dati/mechanism_mclafferty.json`.
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/b64.rs"]
+mod b64;
+
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
+use b64::b64;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn labels_route_equals_the_function() {
@@ -294,26 +294,6 @@ fn parent_route_gives_the_bytes_of_the_fixture() {
         &[],
     );
     assert_eq!(bad.err().map(|e| e.key), Some("err.parent.rt"));
-}
-
-/// Standard base64 with padding, written here and not borrowed from the engine: the route's own decoder is under test.
-fn b64(bytes: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::new();
-    for c in bytes.chunks(3) {
-        let n = c
-            .iter()
-            .enumerate()
-            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
-        for k in 0..4 {
-            s.push(if k <= c.len() {
-                A[(n >> (18 - 6 * k) & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
 }
 
 /// The files of `tests/dati/cdxml` and the variants of `tests/test_molkit_wasm.py` (byte-order marks, UTF-16 with and without one, 8-bit text, bad UTF-8,

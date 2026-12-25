@@ -2462,10 +2462,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "mzlab-cascadefig-wasm"
+name = "mzlab-bridge"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "mzlab-cascadefig-wasm"
+version = "1.2.0"
+dependencies = [
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2541,7 +2550,7 @@ dependencies = [
 name = "mzlab-dad-wasm"
 version = "1.2.0"
 dependencies = [
- "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2583,6 +2592,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "webview2-com",
  "windows",
 ]
 
@@ -2603,6 +2613,7 @@ name = "mzlab-feat-import-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "mzlab-feat",
  "mzlab-ops",
@@ -2614,6 +2625,7 @@ name = "mzlab-feat-slots-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "mzlab-feat",
  "mzlab-ops",
@@ -2649,6 +2661,7 @@ name = "mzlab-figure-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2658,6 +2671,7 @@ name = "mzlab-filemethod-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2667,6 +2681,7 @@ name = "mzlab-finder-lr-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "mzlab-feat",
  "mzlab-feat-wasm",
@@ -2776,6 +2791,7 @@ name = "mzlab-mobility-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2802,7 +2818,7 @@ dependencies = [
 name = "mzlab-ms2annot-wasm"
 version = "1.2.0"
 dependencies = [
- "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2812,6 +2828,7 @@ name = "mzlab-msngrafo-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "mzlab-feat",
  "wasm-bindgen",
@@ -2839,6 +2856,7 @@ name = "mzlab-pack-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2862,7 +2880,7 @@ dependencies = [
 name = "mzlab-querychk-wasm"
 version = "1.2.0"
 dependencies = [
- "js-sys",
+ "mzlab-bridge",
  "mzlab-feat",
  "wasm-bindgen",
 ]
@@ -2872,6 +2890,7 @@ name = "mzlab-raw-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2884,7 +2903,7 @@ version = "1.2.0"
 name = "mzlab-rotte-wasm"
 version = "1.2.0"
 dependencies = [
- "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2893,7 +2912,7 @@ dependencies = [
 name = "mzlab-search-wasm"
 version = "1.2.0"
 dependencies = [
- "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2911,6 +2930,7 @@ name = "mzlab-ticfondo-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]
@@ -2929,6 +2949,7 @@ name = "mzlab-zip-wasm"
 version = "1.2.0"
 dependencies = [
  "js-sys",
+ "mzlab-bridge",
  "mzlab-core",
  "wasm-bindgen",
 ]

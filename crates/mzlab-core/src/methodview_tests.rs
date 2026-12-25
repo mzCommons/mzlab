@@ -240,3 +240,33 @@ fn the_view_of_a_dam_program_carries_the_source_the_reader_named() {
     );
     assert!(v.get("dad").unwrap().is_null());
 }
+
+#[test]
+fn a_program_of_four_solvents_shows_each_share_and_never_the_rest_as_percent_a() {
+    // %A from the file in one, what the others leave in the other
+    let read = r#"{"lc":{"gradient":[{"t_min":0,"A_pct":0,"B_pct":5,"C_pct":25,"D_pct":70}],"duration_min":4}}"#;
+    let left =
+        r#"{"lc":{"gradient":[{"t_min":0,"B_pct":5,"C_pct":25,"D_pct":60}],"duration_min":4}}"#;
+    for (doc, a) in [(read, "0.00"), (left, "10.00")] {
+        let v = view(doc);
+        let lc = v.get("lc").unwrap();
+        for p in [
+            lc.get("gradient").unwrap().at(0).unwrap(),
+            lc.get("hold").unwrap(),
+        ] {
+            let s = p.get("shown").unwrap();
+            assert_eq!(s.get("a").unwrap().str(), Some(a), "{doc}");
+            assert_eq!(s.get("c").unwrap().str(), Some("25.00"));
+            assert!(p.get("D_pct").unwrap().f64().unwrap() >= 60.0);
+        }
+    }
+    let two = view(LC);
+    let p = two
+        .get("lc")
+        .unwrap()
+        .get("gradient")
+        .unwrap()
+        .at(0)
+        .unwrap();
+    assert!(p.get("A_pct").is_none() && p.get("C_pct").is_none());
+}

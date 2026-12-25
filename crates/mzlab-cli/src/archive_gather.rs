@@ -318,6 +318,14 @@ impl Gather<'_> {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned();
+            // a list of ions to look for (`tp.suspects`) has no files, so no areas to export: it is whole in `run/`
+            if std::fs::read(t).is_ok_and(|b| no_files(&b)) {
+                let path = format!("run/{stem}.mzfeat");
+                for m in self.members.iter_mut().filter(|m| m.path == path) {
+                    m.note = Some("a list of ions to look for, without areas");
+                }
+                continue;
+            }
             for (kind, ext) in [("full", "csv"), ("mztab", "mzTab")] {
                 let path = format!("tables/{stem}.{ext}");
                 let from = Some(format!("run/{stem}.mzfeat"));
@@ -370,6 +378,12 @@ impl Gather<'_> {
             });
         }
     }
+}
+
+/// Whether a table reads well and holds no data file.
+fn no_files(table: &[u8]) -> bool {
+    mzlab_feat::store::table_names(&mut mzlab_feat::store::Slice(table), table.len() as u64)
+        .is_ok_and(|n| n.is_empty())
 }
 
 /// The `samples/1` the page proposes for the files of a table, when the plan names none.

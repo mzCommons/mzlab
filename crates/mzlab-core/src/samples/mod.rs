@@ -77,6 +77,7 @@ pub use short_names::{
 };
 pub use validate::{missing_role, per_tp, per_tp_json, validate, validate_json, PerTp, Warning};
 pub use validate3::validate3;
+pub use variable_classes::{conc_factor, conc_in, main_unit};
 
 use crate::error::{Error, Result};
 

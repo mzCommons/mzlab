@@ -4,7 +4,7 @@
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
 use mzlab_core::json::{parse, Value};
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Member};
 use mzlab_lettori_wasm::session::Sessions;
 
 mod common_thermo_hr;

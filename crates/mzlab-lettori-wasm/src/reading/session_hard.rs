@@ -57,6 +57,7 @@ impl Reader for Hard {
                 id: ODD_CHARS.into(),
                 tipo,
                 unita: ODD_CHARS.into(),
+                terms: Default::default(),
             })
             .collect())
     }

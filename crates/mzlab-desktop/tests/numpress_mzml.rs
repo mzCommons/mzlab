@@ -1,10 +1,13 @@
 //! An mzML with MS-Numpress arrays opened by the app: the core reader refuses it (`err.file.numpress`), the module `aperti` reads it (the same reader the site
 //! loads on demand), so the app goes through the readers of the registry like for a maker's file. Its answers must be those of the plain twin within the codec's precision.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
 use mzlab_core::readers::{FileSet, Member};
 use mzlab_desktop::mapped::Mapped;
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::rpc::MapAt;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
@@ -47,13 +50,6 @@ fn run(numpress: bool) -> Vec<u8> {
     }
     w.close_spectra().unwrap();
     w.finish().unwrap()
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 /// Opens `file` and gives the answers of TIC and of a spectrum: as a plain mzML (a picked file, registered, indexed), or, with `native`, as a dataset of the

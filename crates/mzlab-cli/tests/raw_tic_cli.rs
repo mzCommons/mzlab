@@ -2,20 +2,17 @@
 //! (`readers::tic_ms1`, what the site's engine and the app draw) bit for bit, read from the scan head; an mzML gives the trace of its scan table;
 //! a missing file exit 4, no file exit 2. The `.raw` cases need the private data repository (`MZLAB_DATI`) and skip without it.
 
+#[path = "shared/cli.rs"]
+mod cli;
+
+use cli::cli;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
-
-fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .output()
-        .unwrap()
-}
 
 fn doc(o: &Output) -> serde_json::Value {
     serde_json::from_slice(&o.stdout)

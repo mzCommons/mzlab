@@ -2,6 +2,7 @@
 //! empty lines skipped, a decimal comma read as a point when the delimiter is not a comma. Q1 is written, or worked out from `formula` + `adduct` with the
 //! masses of `mzlab_core::elements` (never typed as a number in the code). Every wrong row gives its own `error.liste.*` error and the table is refused.
 
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::elements::{adducts, ion_mz, mass};
 use mzlab_core::formula_any::parse_formula_any;
 
@@ -174,20 +175,11 @@ pub fn parse(text: &str) -> Result<Vec<Row>, Vec<RowError>> {
     }
 }
 
-fn quote(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([';', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 /// The table as the CSV the plan keeps: every column of `HEADER`, the cells as written.
 pub fn to_csv(rows: &[Row]) -> String {
     let mut out = HEADER.join(";") + "\n";
     for r in rows {
-        let line: Vec<String> = r.cells.iter().map(|c| quote(c)).collect();
+        let line: Vec<String> = r.cells.iter().map(|c| csv_cell(c, ';')).collect();
         out += &(line.join(";") + "\n");
     }
     out

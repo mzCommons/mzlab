@@ -103,14 +103,6 @@ impl Graph {
     }
 }
 
-fn atoms(o: &mut Out, a: &[usize]) {
-    o.raw("[");
-    for (i, x) in a.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).int(*x as i64);
-    }
-    o.raw("]");
-}
-
 fn cut_at(o: &mut Out, t: &Cut) {
     o.raw("{\"bond\":{\"idx\":").int(t.legame as i64);
     o.raw(",\"atoms\":[")
@@ -122,9 +114,9 @@ fn cut_at(o: &mut Out, t: &Cut) {
         .raw("},\"side\":")
         .int(t.lato as i64)
         .raw(",\"piece\":");
-    atoms(o, &t.piece);
+    o.indices(&t.piece);
     o.raw(",\"rest\":");
-    atoms(o, &t.rest);
+    o.indices(&t.rest);
     o.raw(",\"formula\":")
         .str(&t.formula)
         .raw(",\"variant\":")

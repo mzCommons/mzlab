@@ -1,31 +1,15 @@
 //! The mzTab-M of a Flow plan with the library hits and the levels of the plan (`export.mztab` with its ports `annot` and `candidates`). The same file without
 //! them is `export_table_auto` of the `table` `.wasm`, which every table loads: this rare part stays out of it.
 use js_sys::{Function, Uint8Array};
+use mzlab_bridge::JsSeriesReader;
 use mzlab_core::budget::WriteAt;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::{Index, ReadAt};
+use mzlab_core::idxread::Index;
 use mzlab_feat::export_mztab_evidence::Files;
 use mzlab_feat::flow_export_annot::unpack;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::{core, mztab::mztab_file_to, pol, sink};
 use wasm_bindgen::prelude::*;
-
-/// Bytes of file `k` held by JavaScript: `read(k, offset, length) -> Uint8Array`.
-struct JsReader(Function, u32);
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
-        let (off, len) = ((off as f64).into(), (buf.len() as f64).into());
-        let v = self.0.call3(&JsValue::NULL, &self.1.into(), &off, &len);
-        let v = v.ok().and_then(|v| v.dyn_into::<Uint8Array>().ok());
-        let v = v.ok_or_else(|| Error::new("error.io"))?;
-        if v.length() as usize != buf.len() {
-            return Err(Error::new("error.badIndex"));
-        }
-        v.copy_to(buf);
-        Ok(())
-    }
-}
 
 /// An output file held by JavaScript: `write(offset, Uint8Array)`.
 struct JsSink(Function);
@@ -67,7 +51,14 @@ pub fn export_mztab_evidence(
         spec = of_view;
     }
     let open = |(k, size): (usize, &f64)| {
-        Index::open(JsReader(index_read.clone(), k as u32), *size as u64).ok()
+        Index::open(
+            JsSeriesReader {
+                read: index_read.clone(),
+                k: k as u32,
+            },
+            *size as u64,
+        )
+        .ok()
     };
     let indexes: Vec<_> = index_sizes.iter().enumerate().filter_map(open).collect();
     let size = table.len() as u64;

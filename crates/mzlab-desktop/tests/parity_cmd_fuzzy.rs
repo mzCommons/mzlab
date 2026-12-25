@@ -1,7 +1,10 @@
 //! The search box commands (`api/cmd_fuzzy`, op `lr_cmd_fuzzy`) in the app and in the site: the same bodies go to the app, to the core function
 //! and, when `MZLAB_WASM_PKG` names the built `.wasm` (see `parity_routes.rs`), to the module of the site; the answers must be the same bytes.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/on_app.rs"]
+mod on_app;
+
 use mzlab_desktop::State;
+use on_app::on_app;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
@@ -47,14 +50,6 @@ fn bodies() -> Vec<(&'static str, String)> {
 
 fn core(_op: &str, body: &str) -> mzlab_core::error::Result<String> {
     mzlab_core::cmdfuzzy::route(body)
-}
-
-fn on_app(st: &State, op: &str, body: &str) -> Result<String, String> {
-    match st.rpc(op, &json!({"body": body}), &[]) {
-        Ok(Answer::Text(t)) => Ok(t),
-        Ok(Answer::Bytes(_)) => panic!("bytes"),
-        Err(e) => Err(e.key.to_string()),
-    }
 }
 
 #[test]

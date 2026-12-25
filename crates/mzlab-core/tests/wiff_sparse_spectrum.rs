@@ -6,6 +6,10 @@
 #![cfg(feature = "sciex")]
 #![allow(clippy::indexing_slicing)]
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -63,14 +67,6 @@ fn routes(dir: &Path, name: &str) -> Routes<Vec<u8>> {
     let idx = out.into_inner();
     let len = idx.len() as u64;
     Routes::new(Index::open(idx, len).unwrap())
-}
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
 }
 
 /// Every scan alone in its window: the line keeps each bin at its m/z (none merged), and a single bin has a zero 0.06 below and above it.

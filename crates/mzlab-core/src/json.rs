@@ -1,5 +1,9 @@
 //! A small JSON reader and writer (the `.mzidx` metadata and scan table are JSON; pulling in serde would cost size in the WASM).
 
+#[path = "json_lists.rs"]
+mod lists;
+pub use lists::{number, quoted};
+
 use std::fmt::Write as _;
 
 use crate::error::{Error, Result};

@@ -97,6 +97,7 @@ impl AgilentReader {
             indice: index,
             srm: None,
             sic: None,
+            dad: None,
         }
     }
 
@@ -164,6 +165,8 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
+/// The extension of a ChemStation file on its own.
+const LOOSE: &str = ".ms";
 /// The SIM half of a ChemStation Scan/SIM run.
 const DATA_SIM: &str = "dataSim.ms";
 /// The members read whole as the run, before `OTHERS`.
@@ -207,7 +210,14 @@ fn find(fs: &FileSet, name: &str) -> Option<usize> {
     let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
     let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
     let named = all.filter(|(_, n)| n.ends_with(&tail));
-    Some(named.min_by_key(|(_, n)| n.matches('/').count())?.0)
+    let best = named.min_by_key(|(_, n)| n.matches('/').count());
+    best.map(|(i, _)| i)
+        .or_else(|| (name == DATA_MS && alone(fs)).then_some(0))
+}
+
+/// One `.ms` file with any name and nothing beside it: a `data.ms` copied out of its folder.
+fn alone(fs: &FileSet) -> bool {
+    matches!(&fs.members[..], [m] if m.name.to_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_uppercase().ends_with(n)))
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
@@ -329,13 +339,14 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
     let mut l = AgilentReader::new(d, peak, peak_at.unwrap_or(0) as u16, peak_len, profile, ims);
     l.peak_sha1 = peak_sha1;
+    l.dad = lc.spectra.map(|s| s.0);
     Ok(Box::new(l))
 }
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "agilent-d",
     contratto: CONTRATTO,
-    estensioni: &[".d"],
+    estensioni: &[".d", LOOSE],
     riconosci,
     open,
 };
@@ -361,6 +372,9 @@ pub struct AgilentReader {
     srm: Option<Vec<Chromatogram>>,
     /// The SIC of every ion found in the SIM scans, built on the first request so the data are read once.
     sic: Option<SicTraces>,
+    /// The spectra of the diode array of a MassHunter run (`d.uv`: of a ChemStation one).
+    #[cfg_attr(target_family = "wasm", allow(dead_code))]
+    dad: Option<super::dad_spectra::Spectra>,
 }
 
 impl Reader for AgilentReader {
@@ -421,7 +435,9 @@ impl Reader for AgilentReader {
         let n = self.index(c)?.len();
         self.srm()?; // the MRM visits whose points do not decode are counted there
         let lost = self.d.losses(c, n);
-        Ok(mobility::losses(&self.ims, lost).with_detectors(self.d.detectors_lost))
+        Ok(mobility::losses(&self.ims, lost)
+            .with_detectors(self.d.detectors_lost)
+            .with_traces(self.d.traces_damaged))
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;
@@ -436,7 +452,10 @@ impl Reader for AgilentReader {
     #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
     fn dad_data(&mut self, c: usize) -> Result<Option<crate::wiff::dad::DadData>> {
         self.one(c)?;
-        Ok(self.d.uv.as_ref().map(|uv| uv.matrix()))
+        match (&self.d.uv, &mut self.dad) {
+            (Some(uv), _) => Ok(Some(uv.matrix())),
+            (_, dad) => dad.as_mut().map(|s| s.matrix()).transpose(),
+        }
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

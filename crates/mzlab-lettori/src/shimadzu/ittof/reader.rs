@@ -81,10 +81,7 @@ impl Reader for IttofReader {
         let (mz, y) = self
             .points(r)
             .ok_or_else(|| refusal(&format!("the data of scan {} are damaged", r.number)))?;
-        let wide = y
-            .iter()
-            .any(|&y| y > crate::shimadzu::F32_EXACT)
-            .then(|| y.iter().map(|&y| y as f64).collect());
+        let wide = crate::shimadzu::wide(y.iter().copied());
         Ok(Spectrum {
             index: k,
             id: v.id.clone(),
@@ -128,11 +125,13 @@ impl Reader for IttofReader {
             id: c.id,
             tipo: c.kind,
             unita: c.unit,
+            terms: Default::default(),
         };
         let tic = ChromatogramEntry {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: UNITS.into(),
+            terms: Default::default(),
         };
         let uv = self.uv.as_ref().map(|p| entry(p.trace(1)));
         Ok([Some(tic), uv].into_iter().flatten().collect())

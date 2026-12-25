@@ -10,12 +10,13 @@ pub(super) mod ratio;
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
+use mzlab_core::samples::{conc_in, main_unit};
 use mzlab_feat::value_state::under_loq;
 
 use super::curve_params::{bad_param, settings, Settings};
 use super::curve_read::{parse_responses, standards_of, state_of, Resp, Skipped, Std};
 use super::curve_write::{
-    accuracy, limits, opt_csv, opt_str, sn_limit, write_log, write_points, Log, Point,
+    accuracy, limits, opt_csv, sn_limit, write_log, write_points, Log, Point,
 };
 use super::quant::quoted;
 
@@ -38,6 +39,15 @@ static UNLISTED: Std = Std {
     role: "sample",
     dilution: 1.0,
 };
+
+/// The nominal concentration of a sample in the unit of its line; a unit left empty is that of the line.
+fn nominal(conc: f64, own: &str, unit: &str) -> Option<f64> {
+    if own.is_empty() {
+        Some(conc)
+    } else {
+        conc_in(conc, own, unit)
+    }
+}
 
 /// The response of a sample: signal, IS signal, ratio (or the signal), or the reason there is none.
 type Response = (
@@ -207,27 +217,34 @@ impl<'a> Run<'a> {
         (sig, isig, y)
     }
 
-    /// The one unit of the standards of an analyte.
+    /// The unit of the line of an analyte: the one of its standards. Standards in several units of mass per volume (500 ppb, 5 ppm) take the unit most of them
+    /// have, the first one on a tie; units that cannot be converted are an error.
     fn unit(&self, a: &str) -> Result<String> {
         let units: Vec<&str> = (self.samples.iter().map(|s| self.info(a, s)))
             .filter(|t| t.role == "standard")
             .map(|t| t.unit.as_str())
             .collect();
-        if units.iter().any(|u| *u != units[0]) {
+        let unit = main_unit(&units);
+        if units.iter().any(|u| conc_in(1.0, u, unit).is_none()) {
             return Err(Error::new("err.flow.curve.unit").with("analyte", a));
         }
-        Ok(units.first().copied().unwrap_or("").to_string())
+        Ok(unit.to_string())
     }
 
     /// The standards of an analyte, each in the fit or left out with a line of the log.
-    fn points(&mut self, a: &str, istd: Option<&str>) -> Vec<Point<'a>> {
+    fn points(&mut self, a: &str, istd: Option<&str>, unit: &str) -> Vec<Point<'a>> {
         let mut points = Vec::new();
         for s in self.samples.clone() {
             let t = self.info(a, s);
             if t.role != "standard" {
                 continue;
             }
-            let x = t.conc.unwrap_or(0.0);
+            let own = t.conc.unwrap_or(0.0);
+            let x = conc_in(own, &t.unit, unit).unwrap_or(own); // `unit` refused the units that have no factor
+            if t.unit != unit {
+                let note = format!("{own} {} -> {x} {unit}", t.unit);
+                self.note(a, s, "applied", "unit_converted", &note);
+            }
             let y = self.response(a, istd, s).2;
             let (state, sn) = self.value(a, s);
             let mut p = Point {
@@ -264,7 +281,7 @@ impl<'a> Run<'a> {
     fn curve(&mut self, o: &mut Out, csv: &mut String, a: &str) -> Result<()> {
         let istd = self.istd_of(a);
         let unit = self.unit(a)?;
-        let points = self.points(a, istd);
+        let points = self.points(a, istd, &unit);
         let used: Vec<&Point> = points.iter().filter(|p| p.out.is_none()).collect();
         let xs: Vec<f64> = used.iter().map(|p| p.x).collect();
         let ys: Vec<f64> = used.iter().filter_map(|p| p.y).collect();
@@ -274,9 +291,9 @@ impl<'a> Run<'a> {
         let f = fitted.as_ref().ok();
         let range = self.range(a, &xs, f.is_some());
         o.raw("{\"analyte\":").str(a).raw(",\"istd\":");
-        opt_str(o, istd);
+        o.opt_str(istd);
         o.raw(",\"unit\":").str(&unit).raw(",\"error\":");
-        opt_str(o, fitted.as_ref().err().copied());
+        o.opt_str(fitted.as_ref().err().copied());
         for (k, v) in [
             ("a", f.map(|f| f.a)),
             ("b", f.map(|f| f.b)),
@@ -319,7 +336,7 @@ impl<'a> Run<'a> {
     ) {
         let (f, range, points) = curve;
         let t = self.info(a, s);
-        // a QC or sample written in another unit is still reported in the unit of the curve; a QC then has no accuracy
+        // a QC or sample written in another unit is still reported in the unit of the curve; a QC whose unit cannot be converted then has no accuracy
         let other_unit = t.role != "standard" && !t.unit.is_empty() && t.unit != unit;
         if other_unit {
             let note = format!("{} -> {unit}", t.unit);
@@ -361,8 +378,8 @@ impl<'a> Run<'a> {
         let conc = back.ok().map(|b| b * t.dilution);
         let acc = (back.ok())
             .zip(
-                t.conc
-                    .filter(|c| *c > 0.0 && t.role != "sample" && !other_unit),
+                (t.conc.filter(|c| *c > 0.0 && t.role != "sample"))
+                    .and_then(|c| nominal(c, &t.unit, unit)),
             )
             .map(|(b, n)| accuracy(b, n));
         let cells = [

@@ -204,8 +204,9 @@ fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
             o.stderr,
             String::from_utf8_lossy(&o.stdout)
         );
+        let status = v.get("status").and_then(Value::str).unwrap().to_string();
         (
-            o.code,
+            (o.code, status),
             v.get("checks").unwrap().arr()[0]
                 .get("rows")
                 .unwrap()
@@ -220,11 +221,17 @@ fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
                 .collect::<Vec<_>>(),
         )
     };
-    assert_eq!(rows("other.D"), (0, vec!["na".to_string()]));
+    assert_eq!(
+        rows("other.D"),
+        ((0, "not_compared".into()), vec!["na".to_string()])
+    );
     // composto-a: 108.1 and 135.1 (135.1 is not in the SIM list), composto-b: 111
     assert_eq!(
         rows("same.D"),
-        (1, ["ok", "diff", "ok"].map(String::from).to_vec())
+        (
+            (1, "differs".into()),
+            ["ok", "diff", "ok"].map(String::from).to_vec()
+        )
     );
 }
 
@@ -260,7 +267,9 @@ fn a_shimadzu_lcm_is_checked_like_a_dam_and_what_is_not_read_is_exit_4() {
         tool("lcm_sintetico.py", &dir),
         "lcm_sintetico.py wrote no file"
     );
-    let o = check(&dir, "product.lcm", &wiff);
+    // a run that names its instrument: the maker of the method is compared with it
+    let named = wiff.with_file_name("epi3200.wiff");
+    let o = check(&dir, "product.lcm", &named);
     assert_eq!(o.code, 1, "{}", o.stderr);
     let text = String::from_utf8_lossy(&o.stdout).into_owned();
     assert_eq!(

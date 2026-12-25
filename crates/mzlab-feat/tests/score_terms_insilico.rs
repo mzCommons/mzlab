@@ -3,19 +3,15 @@
 
 #![cfg(feature = "attributio")]
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_feat::attributio::ms2_engine::insilico::{
     fragmenter_contributions, fragmenter_score, rank, read_candidates, InSilicoOpts,
 };
 use mzlab_feat::attributio::review::fragmenter::fragment_molecule;
+use nums::nums;
 use serde_json::Value;
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
 
 #[test]
 fn the_shares_of_the_explained_peaks_add_up_to_the_score() {

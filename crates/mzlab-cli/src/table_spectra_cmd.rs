@@ -18,7 +18,8 @@ pub const HELP: &str = "mzlab-cli table spectra: the MS2 spectra of the rows of 
 usage: mzlab-cli table spectra TABLE.mzfeat --index DIR [--format mgf|unit|sirius] [--samples FILE.json] [--set NAME=VALUE...] [--dry-run] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table; it is read and never changed
-  --index DIR   the folder with the `.mzidx` of every file of the table, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
+  --index DIR   the folder with the `.mzidx` of every file of the table, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`),
+                or the --out folder of `flow run`
   --format F    mgf (default; FEATURE_ID and SCANS are the row id), sirius (the SIRIUS .ms, one `feature_<row id>` per row), or unit (the MGF of a
                 unit-resolution table: the window of a scan decides alone, and a comment gives the tolerance)
   --samples F   a samples/1 document, as in `table row` (default: proposed from the file names); it says which files are blanks

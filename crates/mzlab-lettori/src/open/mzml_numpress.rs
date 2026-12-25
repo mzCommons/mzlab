@@ -27,6 +27,8 @@ use super::np_rewrite::{self, root_tag};
 #[path = "np_recognize.rs"]
 mod np_recognize;
 use np_recognize::recognize;
+#[path = "srm_spectra.rs"]
+mod srm_spectra;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzml-numpress",
@@ -128,7 +130,9 @@ impl NumpressReader {
         if self.traces.is_none() {
             let fine = self.rows.last().map_or(0, |r| r.end);
             let mut m = Mzml::new(Loan(&mut *self.data), self.dim);
-            self.traces = Some(m.chromatograms(fine)?);
+            let mut all = m.chromatograms(fine)?;
+            all.iter_mut().for_each(super::trace_id::spell);
+            self.traces = Some(all);
         }
         Ok(self.traces.as_deref().unwrap_or_default())
     }
@@ -157,14 +161,17 @@ impl NumpressReader {
                 id: "TIC".into(),
                 tipo: ChromKind::Tic,
                 unita: UNITS_TIC.into(),
+                terms: Default::default(),
             });
         }
         let mut m = Mzml::new(Loan(&mut *self.data), self.dim);
         for t in traces {
+            let (unita, terms) = m.chromatogram_says(&t)?;
             out.push(ChromatogramEntry {
                 tipo: source::kind(&t),
-                unita: m.chromatogram_unit(&t)?,
+                unita,
                 id: t.id,
+                terms,
             });
         }
         Ok(out)
@@ -172,14 +179,15 @@ impl NumpressReader {
 
     /// The chromatogram `id`, read from its bytes with the numpress arrays plain.
     pub(super) fn trace(&mut self, id: &str) -> Result<Chromatogram> {
-        let traces = self.chromatograms_of_the_file()?.to_vec();
-        if id == "TIC" && self.tic_from_the_index(&traces) {
-            return Ok(self.index_tic());
-        }
-        let t = traces
-            .into_iter()
-            .find(|t| t.id == id)
-            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))?;
+        // one trace copied, not the list: the index and the conversion ask for each of them
+        let listed = self.chromatograms_of_the_file()?;
+        let Some(t) = listed.iter().find(|t| t.id == id).cloned() else {
+            let traces = listed.to_vec();
+            if id == "TIC" && self.tic_from_the_index(&traces) {
+                return Ok(self.index_tic());
+            }
+            return Err(Error::new("err.channel.unknown").with("id", id));
+        };
         // the bytes of the chromatogram with its numpress arrays plain, read as a file of its own
         if t.end <= t.start || t.end - t.start > self.limits.byte {
             return Err(Error::fixed_limit("mzML chromatogram", self.limits.byte));
@@ -461,6 +469,7 @@ pub(crate) fn open_data(
             }),
         });
     }
+    srm_spectra::name_them(&mut *data, dim, &mut index)?;
     let stem = name
         .rsplit_once('.')
         .map_or(name.as_str(), |(s, _)| s)

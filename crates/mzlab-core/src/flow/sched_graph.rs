@@ -239,7 +239,8 @@ fn item_names(
     Some(names)
 }
 
-fn refs_of<'a>(inst: &'a Instance, port: &str) -> &'a [Ref] {
+/// What feeds the input `port` of an instance.
+pub(in crate::flow) fn refs_of<'a>(inst: &'a Instance, port: &str) -> &'a [Ref] {
     inst.ins
         .iter()
         .find(|(p, _)| p == port)

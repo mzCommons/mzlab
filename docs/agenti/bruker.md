@@ -16,7 +16,7 @@
 - `sqlite_min.rs`, `sqlite_schema.rs`, `sqlite_wal.rs`: read-only SQLite 3 reader without an SQL engine (no `rusqlite`). Table b-tree pages (5, 13) and index pages (2, 10, for `WITHOUT ROWID` tables, with reordered columns: primary key first), overflow, WAL log. Iterative walk with every pointer, length, depth and page count passed through `Limiti`; a page already seen or a cycle is an error, not an infinite loop.
 - SQLite overflow: a chain that returns to a page, or a cell that declares more bytes than the file's pages hold, is `err.file.brukerDamaged` (`tests/robustness_sqlite_overflow.rs`), never the same value copied over again.
 - `block.rs`: `tdf_bin` blocks. `zstd()` uses `ruzstd` only after reading the window and size announced by the zstd frame header (the ceiling is `Limiti.byte`) and requires the exact expected size. A block starts with `u32` length, `u32` number of scans (`ns`), then the data.
-- `calib.rs`: m/z calibration. `tables.rs`: database tables. `spectra.rs`: spectrum slicing (`stretches`: the scan ranges merged and passed to the per-scan offsets `Picchi::inizio`; `summed`: merge by TOF index, 11-bit radix of 1024 points). Bench: `examples/bruker_bench.rs` (`measurements-formats.md`). `tsf.rs`: TSF blocks. `header.rs`: `method/1` and mzML header. `tdf.rs`: `ENTRY`, `BrukerReader`.
+- `calib.rs`: m/z calibration. `tables.rs`: database tables. `spectra.rs`: spectrum slicing (`stretches`: the scan ranges merged and passed to the per-scan offsets `Picchi::inizio`; `summed`: merge by TOF index, 11-bit radix of 1024 points). Bench: `examples/bruker_bench.rs` (`measurements-formats.md`). `tsf.rs`: TSF blocks. `header.rs`: `method/1` and mzML header. `tdf.rs`: `ENTRY`, `BrukerReader`. `lc.rs`: the traces and the diode array of the LC.
 
 ## Tables read
 `Frames`, `Precursors`, `PasefFrameMsMsInfo`, `DiaFrameMsMsWindows`, `DiaFrameMsMsInfo`, `PrmFrameMsMsInfo`, `PrmTargets`, `FrameMsMsInfo`, `MzCalibration`, `TimsCalibration`, `GlobalMetadata`, `Properties`, `PropertyDefinitions`, `GroupProperties`. A missing table has no rows (not an error). Every key of `GlobalMetadata` ends up in `fields` (origin `bruker:global`); operator, serials, paths, folders, computer and user are marked `identity`.
@@ -34,6 +34,10 @@
 
 ## m/z (`MzCalibration`, `ModelType` 1)
 `t = DigitizerDelay + DigitizerTimebase·tof`. With `k = 1e6/√C1`, `u = t − C0 + C2·C4`, `s = 2u / (k + √(k² + 4·C2·u))`, `m/z = s² − C4`. No centering shift. Per-frame temperature correction: `m/z · (1 − 1e-6·(dC1·(T1frame − T1cal) + dC2·(T2frame − T2cal)))`. Non-finite constants or `C1 ≤ 0` give an error with a key, not numbers.
+
+`ModelType` 2 (otofControl 6 and later, #8328): the same law without the shift `C4` (`C3` and `C4` repeat `C0` and `C2`), then the temperature factor, then `m/z − P(m/z)`.
+`C5` and `C6` are the m/z of the first and of the last calibrant, `C7` the number of coefficients of `P`, `C8` and the next ones the coefficients, the constant first. Past an edge of the range the
+correction is `P(edge)·exp(−d²)`, `d` the distance in m/z: the residual of a BAF run (`brukerbaf/calib.rs`, `residual`). Checked on two public runs: every m/z of msconvert within 1e-7 ppm.
 
 ## Intensity
 They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity` of the `Frames` table are normalized to 100 ms: the TIC of the index is `SummedIntensities·AccumulationTime/100`. Equal TOF indices in the same spectrum are summed (msconvert leaves them as separate points: same sums).
@@ -56,7 +60,7 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - The mobility of each point does not enter the engine: only the mzML has it (see Ion mobility). In `fields` of every spectrum are the TIMS scan range and its 1/K0 range.
 
 ## Ion mobility (`TimsCalibration`, `ModelType` 2)
-`V = C2 + (C3 − C2)/C1·(n − C0 − C4)` and `1/K0 = 1/(C6 + C7/V)` (V·s/cm²), with `n` the 0-based scan of the ramp (`mobility.rs`). `Frames.TimsCalibration` names the row of each frame.
+`V = C2 + (C3 − C2)/C1·(n − C0 − C4)` and `1/K0 = 1/(C6 + C7/V)` (V·s/cm²), with `n` the 0-based scan of the ramp (`mobility.rs`). In negative mode `C2` and `C3` are negative and `V` is taken without its sign (#8329); `CollisionEnergy` is negative too, and is read as a size. `Frames.TimsCalibration` names the row of each frame.
 - Leaving out `C0` (1 in every file seen) moves every value by one scan. Check the offset with `Precursors.ScanNumber` and combined spectra; some old public per-scan mzML files are one scan off.
 - `SpectrumExtra::frame` (`mzmlwrite/frame.rs`) carries the points before the sum, one per TOF index and scan, sorted by m/z, with the 1/K0 of each. The mzML holds them with the array `MS:1003008`, 32-bit floats (short logged floats with `--numpress`, error under 1e-4). The engine, TIC, BPC and XIC of the `.d` use the sum. A frame that does not add up to the spectrum given (filtered points, centroids) is ignored.
 - A spectrum cut from a frame has `MS:1002815` in its `<scan>`: at `Precursors.ScanNumber` for DDA-PASEF, else at the middle of its scan range.
@@ -64,6 +68,15 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - Cost, measured on a whole DDA-PASEF run: about 3 characters of mzML a point for the mobility (2 with `--numpress`), and more points than the sum: the file grows by about 70%. Conversion time did not change much. 64-bit mobility would take a quarter more; a higher zlib level gains 1%.
 - Read back (`mzml/peaks_mobility.rs`, any mzML with a mobility array and ascending m/z): points of equal m/z are added, so XIC, BPC and features equal those of the `.d`. `Mobility::apart` keeps the points of the file.
 - Not done: maps, CCS.
+
+## The LC (`lc.rs`, for `bruker-baf` too)
+HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, beside the mass data.
+- `TraceSources` names each trace (`Pressure - [bar]`: name and unit; `Unit` is a code: 2 µL/min, 3 bar, 4 %, 5 °C, 9 mAU, used only when the name has no unit). `TraceChunks` holds the points in blocks: `Times` in seconds (64 bit) and `Intensities` (32 bit), little-endian. A trace with no block is not listed. `Type` 1 is a mass chromatogram, which the mass data give already: left out. `Type` 3 is an optical signal, also when it has no unit (Agilent driver). One Thermo driver writes every point three times: equal points count once.
+- `SpectrumSources` is the diode array (`XAxis` in nm, 64 bit) and `Spectra` its rows (`Time` in seconds, 32-bit values in mAU): `Reader::dad_data`, `DAD TWC` and the routes of `dad.md`. With two detectors that have spectra the first is read and the other is counted.
+- The traces follow TIC and BPC. A pressure goes to pascal; two devices with the same trace name get `#` and the number of the trace.
+- `TimeOffset` was 0 in every file seen and is not applied; msconvert does not apply it either.
+- What does not decode (a block of odd length, a spectrum of another length, a damaged page, a file that is no database) is counted as a detector not read whole (`Losses::with_detectors`, `warn.raw.detectorLost`): the scans are always read. A `-wal` of this file is not read.
+- Checked on two public Q-TOF runs: every trace equal to msconvert, point by point; msconvert does not write the UV spectra. The layout is the same in the files of 14 public studies (HyStar 4.1 to 6.3; Elute, Agilent, Dionex, Thermo and Waters pumps). The older `.u2` files hold the same data and are not decoded.
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).

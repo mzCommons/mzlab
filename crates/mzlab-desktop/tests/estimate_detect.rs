@@ -1,21 +1,17 @@
 //! The detection estimate in the app on the fixture `tests/dati/stima_detect.json`: the route `feat/estimate_detect` answers the JSON of the `.wasm`
 //! `estimate_detect` at each budget of the fixture, and `feat/detect`, under the budget of this computer, writes the bytes of the direct step.
+#[path = "shared/answer.rs"]
+mod answer;
+
 #[path = "../../mzlab-feat-wasm/tests/estimate_common/mod.rs"]
 mod common;
 
+use answer::text;
 use mzlab_core::idxread::Index;
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use mzlab_ops::run::feat::run;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn the_route_answers_the_estimate_of_the_fixture_and_detects_what_fits() {

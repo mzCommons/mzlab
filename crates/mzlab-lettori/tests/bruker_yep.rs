@@ -2,10 +2,14 @@
 //! Invented numbers only.
 #![cfg(feature = "brukeryep")]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
 mod common_yep;
 
 use common_yep::*;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED, TRUNCATED};
+use reader_text::mzml;
 
 fn fileset(yep: Vec<u8>) -> FileSet {
     let member = |(name, b): (String, Vec<u8>)| Member {
@@ -26,12 +30,6 @@ fn open(yep: Vec<u8>) -> Box<dyn Reader> {
 fn refused(yep: Vec<u8>) -> String {
     let e = mzlab_lettori::open(fileset(yep), &Limits::desktop());
     e.err().unwrap().key.to_string()
-}
-
-fn mzml(l: &mut dyn Reader) -> String {
-    let mut o = Vec::new();
-    mzlab_core::readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
-    String::from_utf8(o).unwrap()
 }
 
 #[test]

@@ -5,14 +5,6 @@ use super::rules_evaluate::{valuta, Applicata, EdgeVal, Evaluation, RuleParams, 
 use super::{Graph, Options};
 use crate::json::{round, Out};
 
-fn list(o: &mut Out, v: &[&str]) {
-    o.raw("[");
-    for (i, x) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(x);
-    }
-    o.raw("]");
-}
-
 fn applied_json(o: &mut Out, r: &Applicata) {
     o.raw("{\"id\":")
         .str(r.id)
@@ -31,7 +23,7 @@ fn applied_json(o: &mut Out, r: &Applicata) {
         .raw(",\"why\":")
         .str(r.perche)
         .raw(",\"refs\":");
-    list(o, &r.refs);
+    o.strs(&r.refs);
     o.raw("}");
 }
 
@@ -48,20 +40,13 @@ fn edge_json(o: &mut Out, g: &Graph, i: usize, a: &EdgeVal) {
     o.raw("],\"composite\":[");
     for (j, (x, y)) in a.composta.iter().enumerate() {
         o.raw(if j > 0 { "," } else { "" });
-        list(o, &[x, y]);
+        o.strs(&[x, y]);
     }
     o.raw("],\"stepped\":")
         .raw(if a.stepped { "true" } else { "false" })
         .raw(",\"warnings\":");
-    list(o, &a.warnings);
+    o.strs(&a.warnings);
     o.raw("}");
-}
-
-fn opts_text(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(x) => o.str(x),
-        None => o.raw("null"),
-    };
 }
 
 /// `fonti` (the references the rules of the arcs and the thresholds cite, by key, with their DOI and PMID) and `soglie` (the numeric thresholds of the table
@@ -97,9 +82,9 @@ fn sources_and_thresholds(o: &mut Out, v: &Evaluation) {
             .raw("{\"key\":")
             .str(k)
             .raw(",\"doi\":");
-        opts_text(o, r.doi.as_deref());
+        o.opt_str(r.doi.as_deref());
         o.raw(",\"pmid\":");
-        opts_text(o, r.pmid.as_deref());
+        o.opt_str(r.pmid.as_deref());
         o.raw("}");
     }
     o.raw("],\"thresholds\":[");
@@ -112,12 +97,12 @@ fn sources_and_thresholds(o: &mut Out, v: &Evaluation) {
             .raw(",\"why\":")
             .str(&s.perche)
             .raw(",\"origin\":");
-        opts_text(o, s.origin.as_deref());
+        o.opt_str(s.origin.as_deref());
         o.raw(",\"to_calibrate\":")
             .raw(if s.to_calibrate { "true" } else { "false" })
             .raw(",\"refs\":");
         let ks: Vec<&str> = s.refs.iter().map(|r| r.key.as_str()).collect();
-        list(o, &ks);
+        o.strs(&ks);
         o.raw("}");
     }
     o.raw("]");

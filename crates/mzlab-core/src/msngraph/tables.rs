@@ -2,6 +2,7 @@
 //! modifications (neutral losses between ions) or of the peaks, and the MSP / MassBank text of the tree. Used by the CLI and by the `.wasm` of the page (same bytes).
 
 use super::lib_export::{export_text, Format};
+use crate::csv_out::csv_text;
 use crate::error::Result;
 use crate::json::{Out, Value};
 
@@ -29,22 +30,13 @@ pub fn library_text(
     export_text(&o.0, formato, (clean, all, annotate))
 }
 
-fn cell(s: &str) -> String {
-    let s = &*crate::csv_safe::text_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 fn num(v: Option<&Value>, places: usize) -> String {
     v.and_then(Value::f64)
         .map_or(String::new(), |x| format!("{x:.places$}"))
 }
 
 fn text(v: Option<&Value>) -> String {
-    cell(v.and_then(Value::str).unwrap_or(""))
+    csv_text(v.and_then(Value::str).unwrap_or(""), ',')
 }
 
 fn find<'a>(g: &'a Value, list: &str, id: Option<&str>) -> Option<&'a Value> {
@@ -65,7 +57,7 @@ fn formula_of(n: Option<&Value>) -> (String, String) {
             .find(|c| c.get("formula").and_then(Value::str) == name)?
             .get("ppm")
     });
-    (cell(name.unwrap_or("")), num(ppm, 2))
+    (csv_text(name.unwrap_or(""), ','), num(ppm, 2))
 }
 
 /// The bond-break hypotheses of the node `id` in the key `breaks`: how many, and the formula of the best one.
@@ -119,7 +111,7 @@ fn nodes_csv(g: &Value) -> String {
             num(n.get("rel_max"), 2),
             text(f.and_then(|f| f.get("source"))),
             n.get("isolated").and_then(Value::bool).unwrap_or(false),
-            cell(&tree.join("|")),
+            csv_text(&tree.join("|"), ','),
         );
     }
     t
@@ -222,7 +214,7 @@ fn peaks_csv(g: &Value, clean: bool) -> String {
                 num(pre.and_then(|n| n.get("mz")), 5),
                 num(p.get("mz"), 5),
                 num(p.get("rel"), 2),
-                cell(node.unwrap_or("")),
+                csv_text(node.unwrap_or(""), ','),
             );
         }
     }

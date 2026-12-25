@@ -73,7 +73,8 @@ fn word_span(low: &[char], words: &[&str]) -> Option<(usize, usize)> {
     None
 }
 
-fn digits(s: &[char], mut i: usize) -> usize {
+/// The end of the run of ASCII digits that starts at `i`.
+pub(super) fn digits(s: &[char], mut i: usize) -> usize {
     while i < s.len() && s[i].is_ascii_digit() {
         i += 1;
     }

@@ -7,7 +7,6 @@
 //! A peak is good when its shape, S/N and number of points reach the limits of `QParams`; a row of the aligned table stays when at
 //! least one file has a good peak (`keep_row`) and the reasons of the files that did not are written as a code (`reason_text`).
 
-use crate::sortc;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::peakq;
@@ -87,19 +86,7 @@ impl Default for QParams {
 
 /// Median of a slice (sorted copy; even length = mean of the middle pair).
 pub(crate) fn median(v: &mut [f64]) -> f64 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    if let Some(m) = sortc::select_median(v) {
-        return m;
-    }
-    sortc::by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, 0.0)
 }
 
 /// The estimator named beside the S/N of this module (`min_snr` of `features.detect`).
@@ -426,81 +413,6 @@ pub(crate) fn assess_with<R: ReadAt, T: Default + Send>(
     Ok(total)
 }
 
-/// The row of an aligned table stays when at least one file has a good peak (`None` = the file has no peak in the row).
-pub fn keep_row(per_file: &[Option<u8>]) -> bool {
-    per_file.contains(&Some(0))
-}
-
-/// Code of the reason why a row was dropped, e.g. `Q_SHAPE<0.5 in 13/13 files`: the most common reason among the files with a peak.
-pub fn reason_text(per_file: &[Option<u8>], q: &QParams) -> String {
-    let with: Vec<u8> = per_file.iter().flatten().copied().collect();
-    if with.is_empty() {
-        return "Q_NONE no peak in any file".to_string();
-    }
-    let names = [
-        (Q_SHAPE, format!("Q_SHAPE<{}", q.min_shape)),
-        (Q_SNR, format!("Q_SNR<{}", q.min_snr)),
-        (Q_POINTS, format!("Q_POINTS<{}", q.min_points)),
-    ];
-    let mut best = (0usize, 0usize);
-    for (k, (bit, _)) in names.iter().enumerate() {
-        let n = with.iter().filter(|r| *r & bit != 0).count();
-        if n > best.0 {
-            best = (n, k);
-        }
-    }
-    if best.0 == 0 {
-        return format!("Q_OK in {0}/{0} files", with.len());
-    }
-    format!("{} in {}/{} files", names[best.1].1, best.0, with.len())
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn gauss(n: usize, c: f64, s: f64, h: f64) -> Vec<f64> {
-        (0..n)
-            .map(|i| h * libm::exp(-((i as f64 - c).powi(2)) / (2.0 * s * s)))
-            .collect()
-    }
-
-    #[test]
-    fn bell_is_good() {
-        let y = gauss(60, 30.0, 3.0, 1e6);
-        let rt: Vec<f64> = (0..60).map(|i| i as f64 * 0.01).collect();
-        let (snr, shape, fwhm, asym, gaps) = measure(&rt, &y, 20, 40, 2e4);
-        assert!(shape > 0.98, "shape {shape}");
-        assert!((fwhm - 2.3548 * 3.0).abs() < 0.3, "fwhm {fwhm}");
-        assert!(snr > 100.0 && gaps == 0);
-        assert!((asym - 1.0).abs() < 0.1, "asym {asym}");
-    }
-
-    #[test]
-    fn two_spikes_have_gaps_and_no_bell_shape() {
-        // fixed size: a 40-point trace of a test
-        let mut y = vec![0.0; 40];
-        for (i, v) in [(10, 9e5), (25, 8.8e5)] {
-            y[i] = v;
-        }
-        let rt: Vec<f64> = (0..40).map(|i| i as f64 * 0.01).collect();
-        let (_, shape, _, _, gaps) = measure(&rt, &y, 9, 26, 2e4);
-        assert!(shape < 0.8, "shape {shape}");
-        assert_eq!(gaps, 16);
-    }
-
-    #[test]
-    fn rows_stay_with_one_good_file() {
-        assert!(keep_row(&[Some(1), Some(0), None]));
-        assert!(!keep_row(&[Some(1), Some(2), None]));
-        let q = QParams::default();
-        assert_eq!(
-            reason_text(&[Some(1), Some(1), Some(3)], &q),
-            "Q_SHAPE<0.5 in 3/3 files"
-        );
-        assert_eq!(
-            reason_text(&[Some(2), Some(1), Some(2)], &q),
-            "Q_SNR<3 in 2/3 files"
-        );
-    }
-}
+#[path = "quality_tests.rs"]
+mod tests;
