@@ -91,8 +91,9 @@ try:
             step(f"{system}: chrome is not text, results and fields stay selectable", style)
             def no_room_asked():                                 # the site copies the files, the app reads them where they are: no question about the storage of the browser (quota-lotto.js)
                 # upload0 and not upload, which waits for the engine this page does not have
-                pg.evaluate("""() => { navigator.storage.estimate = async () => ({ usage: 0, quota: 1e6 }); NATIVO.size = () => 60 << 20; window.__done = false;
-                  upload0([1, 2].map(n => new File(['x'], `big${n}.mzML`)), 'data', document.getElementById('up'), new AbortController().signal).catch(() => {}).then(() => { window.__done = true; }); }""")
+                pg.evaluate("""() => { navigator.storage.estimate = async () => ({ usage: 0, quota: 1e6 }); window.__done = false;
+                  const big = n => Object.defineProperty(new File(['x'], `big${n}.mzML`), 'size', { value: 60 << 20 });
+                  upload0([1, 2].map(big), 'data', document.getElementById('up'), new AbortController().signal).catch(() => {}).then(() => { window.__done = true; }); }""")
                 pg.wait_for_function("window.__done || !!document.getElementById('quotadlg')?.open", timeout=30000)
                 assert not pg.evaluate("!!document.getElementById('quotadlg')?.open"), "the app asked for room in the storage of the browser"
             step(f"{system}: a batch bigger than the browser storage opens without a question", no_room_asked)
