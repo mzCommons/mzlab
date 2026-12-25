@@ -1,4 +1,36 @@
 {
+  "APP-PAGE-PACK": {
+    "branch": "claude/app-page-pack",
+    "created": 1798160778,
+    "expires": 1798189578,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "Cargo.lock",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/build.rs",
+      "crates/mzlab-desktop/prepare.py",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/web_file.rs",
+      "crates/mzlab-desktop/src/web_file_app.rs",
+      "crates/mzlab-desktop/src/web_file_tests.rs",
+      "crates/mzlab-desktop/src/zlib_six.rs",
+      "crates/mzlab-desktop/src/zlib_six_tests.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tauri.macos.conf.json",
+      "crates/mzlab-desktop/tests/data/letters.zst",
+      "crates/mzlab-desktop/tests/data/web.pack",
+      "crates/mzlab-desktop/tests/data/web/index.html",
+      "crates/mzlab-desktop/tests/data/web/static/dot.png",
+      "crates/mzlab-desktop/tests/data/web/static/empty.txt",
+      "crates/mzlab-desktop/tests/data/zlib_six.bin",
+      "crates/mzlab-desktop/web_file.py",
+      "docs/agenti/rust-desktop.md",
+      "tests/test_app_web_file.py"
+    ],
+    "seen": 1798160778
+  },
   "CENTROID-HR-FALLBACK": {
     "branch": "claude/centroid-hr-fallback-179815997930336",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
