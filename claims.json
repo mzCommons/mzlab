@@ -1,16 +1,4 @@
 {
-  "APEX-TEST-EARLY": {
-    "branch": "claude/apex-test-early",
-    "checkout": "73c786f4080e429a901fcd4ee96e4a52",
-    "created": 1798218629,
-    "expires": 1798222229,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_opening_as_app.py"
-    ],
-    "seen": 1798218629
-  },
   "RUN-NAME-EXT": {
     "branch": "claude/run-name-extensions-179821657931480",
     "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
