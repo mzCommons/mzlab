@@ -94,22 +94,6 @@
     ],
     "seen": 1798200109
   },
-  "INSTALLER-CHECK-HANG": {
-    "branch": "claude/installer-check-limit",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798200161,
-    "expires": 1798203761,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "crates/mzlab-desktop/tests/installer_check.py",
-      "crates/mzlab-desktop/tests/store_check.py",
-      "tests/test_installer_check.py"
-    ],
-    "seen": 1798200161
-  },
   "LONG-SESSION-PANELS": {
     "branch": "claude/long-session-panels",
     "checkout": "53b89f26ac4543b19ceb1d7426a8e467",
