@@ -91,6 +91,27 @@
     ],
     "seen": 1798190369
   },
+  "RELEASE-1.3.0-HOLD": {
+    "branch": "claude/pause-1.3.0",
+    "created": 1798190545,
+    "expires": 1798197745,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/biotools.json",
+      "docs/release/CHECKLIST-v1.3.0.md",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml"
+    ],
+    "seen": 1798190545
+  },
   "SPEED-REOPEN": {
     "branch": "claude/speed-trial",
     "checkout": "3a08db0ffae745968d1d61f2c42db101",
