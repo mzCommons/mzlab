@@ -46,36 +46,6 @@
     ],
     "seen": 1798172216
   },
-  "MZML-SRM-SCANS": {
-    "branch": "claude/numpress-short-first-179816732629727",
-    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
-    "created": 1798171823,
-    "expires": 1798200623,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlhead.rs",
-      "crates/mzlab-lettori/src/lib.rs",
-      "crates/mzlab-lettori/src/open/mod.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress_tests.rs",
-      "crates/mzlab-lettori/src/open/mzxml.rs",
-      "crates/mzlab-lettori/src/open/np_recognize.rs",
-      "crates/mzlab-lettori/src/open/np_recognize_tests.rs",
-      "crates/mzlab-lettori/src/open/srm_spectra.rs",
-      "crates/mzlab-lettori/src/open/srm_spectra_tests.rs",
-      "crates/mzlab-lettori/src/open/trace_id.rs",
-      "crates/mzlab-lettori/src/srm.rs",
-      "crates/mzlab-lettori/tests/open_mzxml_hostile.rs",
-      "docs/agenti/readers-module.md",
-      "mzlab/web/gz-flusso.js",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lettori-modulo.js",
-      "tests/test_caricamento_pagina.py"
-    ],
-    "seen": 1798171823
-  },
   "SCAN-STEP-OWN-FILE": {
     "branch": "claude/scan-step-own-file",
     "checkout": "28ae4903319a4a509beed8d47472dbc8",
