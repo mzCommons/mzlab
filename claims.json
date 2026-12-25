@@ -1,6 +1,7 @@
 {
   "APP-CARE": {
     "branch": "claude/app-care",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798197187,
     "expires": 1798225987,
     "lease": 28800,
