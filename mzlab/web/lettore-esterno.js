@@ -92,7 +92,9 @@ export function createEsterno(native_external, table = false) {
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)), traces = told.of(read);
-    const mine = part === undefined || part === -1 ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))();
+    // `read.lean` (rust-nativo.js `lean`): the browser had no room for the profile scans, the sample is read without them; a file with none to leave ends in the error that asked for it
+    const lean = /** @type {any} */ (read).lean, mine = !lean && (part === undefined || part === -1) ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))();
+    if (lean && !(w.leave_profiles && g(() => w.leave_profiles(h))())) { g(() => w.close(h))(); throw lean; }
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),

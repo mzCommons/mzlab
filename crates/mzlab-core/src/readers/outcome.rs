@@ -434,6 +434,9 @@ pub const WATERS_DAMAGED: &str = "warn.waters.damaged";
 /// Cause of the profile scans of a Shimadzu single quadrupole: whole in the file, left out because their records do not say the m/z of the samples.
 pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
 
+/// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
+pub const NO_ROOM: &str = "warn.profile.noRoom";
+
 /// The cause keys a reader may give: a key that crosses a boundary as text (the readers module of the site) is given back as its constant.
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
@@ -457,6 +460,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         BRUKER_NO_CALIBRATION,
         BRUKER_RECALIBRATION,
         SHIMADZU_PROFILE,
+        NO_ROOM,
         super::SPECTRUM_DAMAGED,
     ]
     .into_iter()

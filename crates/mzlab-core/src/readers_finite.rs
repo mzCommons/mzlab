@@ -200,6 +200,11 @@ impl Reader for Finished {
         }
         Ok(joined)
     }
+    fn leave_profiles(&mut self) -> usize {
+        self.seen.clear();
+        self.fixed.clear();
+        self.inner.leave_profiles()
+    }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
     }

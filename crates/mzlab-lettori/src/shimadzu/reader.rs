@@ -4,7 +4,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, SHIMADZU_PROFILE,
+    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, NO_ROOM, SHIMADZU_PROFILE,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
 
@@ -24,6 +24,8 @@ impl Reader for ShimadzuReader {
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
         let cause = if self.cut {
             TRUNCATED
+        } else if self.d.profiles == bad && self.d.left {
+            NO_ROOM
         } else if self.d.profiles == bad {
             SHIMADZU_PROFILE
         } else {
@@ -40,6 +42,12 @@ impl Reader for ShimadzuReader {
             _ => Losses::of(n + bad, n, cause),
         };
         Ok(pda::told(l, self.uv.as_ref(), self.cut))
+    }
+
+    fn leave_profiles(&mut self) -> usize {
+        let n = self.d.leave_profiles();
+        self.samples[0].scansioni = self.d.indice.len();
+        n
     }
 
     /// The records of a copy cut short that lie past its end (they are the unreadable ones: the directory and the streams the index needs are whole).

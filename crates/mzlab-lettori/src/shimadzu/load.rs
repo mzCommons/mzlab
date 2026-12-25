@@ -84,6 +84,29 @@ pub(super) struct Data {
     pub axis: Option<Axis>,
     /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`) with no confirmed axis: they are whole.
     pub profiles: usize,
+    /// The profile scans were left out on request (`leave_profiles`).
+    pub left: bool,
+}
+
+impl Data {
+    /// Drops the profile scans of a confirmed axis from the index and counts them among the records not read; their TIC stays in the trace of the run.
+    pub fn leave_profiles(&mut self) -> usize {
+        let Some(axis) = self.axis.take() else {
+            return 0;
+        };
+        let raw = &self.raw;
+        let stays: Vec<bool> = (self.pos.iter())
+            .map(|&(a, n, _)| !raw.get(a..a + n).is_some_and(|r| axis.covers(r)))
+            .collect();
+        let (mut i, mut j) = (stays.iter(), stays.iter());
+        self.indice.retain(|_| i.next() != Some(&false));
+        self.pos.retain(|_| j.next() != Some(&false));
+        let n = stays.len() - self.indice.len();
+        self.unreadable += n;
+        self.profiles += n;
+        self.left = n > 0;
+        n
+    }
 }
 
 fn absent(n: &str) -> Error {

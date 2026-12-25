@@ -5,7 +5,9 @@ mod common;
 use common::shimadzu::*;
 use common::shimadzu_profile::lcd2020_profiles;
 use mzlab_core::mzml::ChromKind;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, SHIMADZU_PROFILE, SPECTRUM_DAMAGED};
+use mzlab_core::readers::{
+    FileSet, Limits, Member, Reader, NO_ROOM, SHIMADZU_PROFILE, SPECTRUM_DAMAGED,
+};
 
 fn open(name: &str, b: Vec<u8>) -> mzlab_core::error::Result<Box<dyn Reader>> {
     mzlab_lettori::open_bare(
@@ -301,6 +303,32 @@ fn profile_scans_that_the_centroid_scans_do_not_confirm_stay_unread() {
     // too few ions prove nothing
     let mut l = open("p.lcd", lcd2020_profiles(1, 0.0)).unwrap();
     assert_eq!(l.losses(0).unwrap().read, 1);
+}
+
+#[test]
+fn the_profile_scans_can_be_left_out_and_are_counted() {
+    let mut l = open("p.lcd", lcd2020_profiles(6, 0.0)).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 12);
+    assert_eq!(l.leave_profiles(), 6);
+    assert_eq!(
+        (l.index(0).unwrap().len(), l.samples()[0].scansioni),
+        (6, 6)
+    );
+    for k in 0..6 {
+        let s = l.scan(0, k).unwrap();
+        // the ids stay the ones of the records
+        assert_eq!((s.profile, s.id), (false, format!("scan={}", 2 * k + 1)));
+        assert_eq!(s.mz.len(), 25);
+    }
+    let x = l.losses(0).unwrap();
+    assert_eq!((x.declared, x.read, x.cause), (12, 6, NO_ROOM));
+    // nothing more to leave, and nothing in a file with no profile scan
+    assert_eq!(l.leave_profiles(), 0);
+    let mut l = open("p.lcd", lcd2020_profiles(1, 0.0)).unwrap();
+    assert_eq!(
+        (l.leave_profiles(), l.losses(0).unwrap().cause),
+        (0, SHIMADZU_PROFILE)
+    );
 }
 
 #[test]
