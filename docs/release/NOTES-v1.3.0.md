@@ -5,6 +5,9 @@
 - **Triple quadrupole full scans.** The feature table no longer fills with noise, so it has far fewer rows. Very weak peaks can leave it.
 - **High-resolution files in profile mode, mostly Orbitrap.** Run Flow, the feature tables and `file convert --peaks mzlab` again if you compared samples. In a few files of a series, the heights could be about 7 times lower than in the others, with no warning. In files with few isolated peaks, Flow could merge the ions of one Da into one.
 - **Bruker MALDI spectra (flex) opened on the website before this version.** For some calibrations the m/z was off by almost one percent, with a warning. Open those files again.
+- **Concentrations in a unit other than mg/L.** Some units in an imported sample table (ng/mL, ppb, ug/L, pg/mL, nM) and in file names (pg/mL, µg/mL, mg/mL, nM) were read as mg/L, with no message. If you used one, check the concentrations and calculate the results again.
+- **Ion ratio of MRM targets.** A sample with no peak could pass the check, and a good one could fail when a standard had no peak. Run the check again.
+- **mzTab-M files of two or more series, or of several times.** All the samples were in one group, so the mean of each group was wrong. Export them again.
 - **SIRIUS files (`.ms`).** Those saved from an MS² spectrum had no MS1 isotope pattern in any version since 1.0.0. Export them again.
 - **GC-MS libraries of your own.** Some files write the ionisation as `EI+`, and the search skipped them. Import those libraries again.
 

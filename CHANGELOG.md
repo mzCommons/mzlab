@@ -561,6 +561,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Flow and `file convert --peaks mzlab`: the ions of a high-resolution profile file with few isolated peaks are no longer merged into one centroid per Da.
 - the «MS² search» tab lists a library as soon as it is downloaded, and follows the scan you choose in the chromatogram. The Close button of an MS² panel stays inside it after the library answer. The letters of a drawing stay on their atoms when you come back to Draw.
 - **heights change** in some high-resolution profile files, mostly Orbitrap (Flow, the table under the 2D map, `features`, `file convert --peaks mzlab`). Before, a few files of a series could have heights about 7 times lower than the others, with no warning. If you compared heights or areas of high-resolution profile files across samples, run the analysis again.
+- a chromatogram, an XIC, an MRM panel, a 2D map or the table of its points no longer shows the data of another file after a quick change of file.
+- **a concentration in a unit mzLab did not know was read as mg/L**, with no message (imported sample table: ng/mL, ppb, ug/L, pg/mL, nM; file names: pg/mL, µg/mL, mg/mL, nM). These units are now read with the right value, and one mzLab cannot convert is left out with a message. If you imported a sample table with such a unit, check the concentrations and calculate the results again.
+- **the ion ratio check could pass a sample with no peak**, and could fail a good one when a standard had no peak. A window with no peak is now left out of the ratio and of the reference.
+- whole mzML files are no longer called truncated (smallest compression, long runs) or damaged (first scan at time 0).
 
 ### Other merged changes
 - file convert --json: read_report (read-report/1) per written file (READ-REPORT-ONE 2/3)
@@ -1400,6 +1404,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Two optional packages with 47 more GNPS libraries (LIB-GNPS-DEPOSITED)
 - Read empty scans and a flex calibration as MSConvert does
 - tp: give every file its area in the table of the products
+- mzTab-M: one study variable for each series and time, so the means are no longer those of all the samples together. Export the files of a study with series or times again.
 
 ## [1.2.0] - 2026-12-16
 
