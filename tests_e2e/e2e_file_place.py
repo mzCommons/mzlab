@@ -50,10 +50,12 @@ try:
             pg.evaluate(SHOW, [n, i, "ms2"]); ready(pg)
             o["window"] = pg.evaluate("(() => { const p = E.panels.find(p => p.type === 'spec' && p.tab === 'ms2'), w = p._win; return w && [w.lo, w.hi]; })()")
             o["library precursor"] = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec' && p.tab === 'ms2')).prec")
+            o["MS2 channel"] = pg.evaluate("async () => { const c = await CANALI.canali(E.panels.find(p => p.type === 'spec' && p.tab === 'ms2').k); return +c.channels.find(x => x.ms_level === 2).group.split('|')[2]; }")
+            o["MS2 scans"] = pg.evaluate("async () => { const k = E.panels.find(p => p.type === 'spec' && p.tab === 'ms2').k; if (!DDA.ready(k)) await DDA.get(k); return DDA.ready(k).prec[0]; }")
             return o
         def right(n):
             i = FILES[n]; q = 300 + 10 * i
-            return {"UV spectrum": 100 * i, "UV table": 100 * i, "UV band": 100 * i, "pump": [str(100 * i), "bar"], "lens": i, "where": f"{i}.00", "map": [i, i], "window": [round(q - .4 * i, 4), round(q + .4 * i, 4)], "library precursor": q}
+            return {"UV spectrum": 100 * i, "UV table": 100 * i, "UV band": 100 * i, "pump": [str(100 * i), "bar"], "lens": i, "where": f"{i}.00", "map": [i, i], "window": [round(q - .4 * i, 4), round(q + .4 * i, 4)], "library precursor": q, "MS2 channel": q, "MS2 scans": q}
         def all_right():
             bad = [(n, k, v, right(n)[k]) for n in pg.evaluate("[...new Set(E.files.filter(f => !f.gone).map(f => f.file.split('.')[0]))]") for k, v in shown(n).items() if v != right(n)[k]]
             assert not bad, bad
@@ -64,6 +66,17 @@ try:
         def remove():
             pg.evaluate("n => removeAllFiles(E.files.filter(f => f.file.startsWith(n)), n)", "one"); wait_for_js(pg, "E.files.every(f => !f.file.startsWith('one'))", 20000)
             ready(pg); assert order() == ["three", "two"], order(); all_right()
+        def same_name():
+            # the engine answers with a gradient that says which of the two files it is of
+            pg.evaluate("""() => { const real = window.fetch; window.__b = 20; GRADIENTE.forget(); window.fetch = async (u, o) => String(u?.url || u).includes('api/gradient')
+                ? new Response(JSON.stringify({ gradient: { points: [{ t: 0, b: __b }, { t: 5, b: __b }] } })) : real(u, o); }""")
+            grad = lambda: pg.evaluate("async () => (await GRADIENTE.get(E.files.find(f => f.file.startsWith('two')))).points[0].b")
+            assert grad() == 20
+            for tab in ("ms2", "full"): pg.evaluate(SHOW, ["three", 3, tab]); ready(pg)      # the panels stay on a file that stays
+            pg.evaluate("removeAllFiles(E.files.filter(f => f.file.startsWith('two')), 'two')"); wait_for_js(pg, "E.files.every(f => !f.file.startsWith('two'))", 20000); pg.evaluate("__b = 40")
+            FILES["two"] = 4; write("two", 4); pg.set_input_files("#pick", [str(D / "two.mzML")])
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => f.file === 'two.mzML#MS2')", 60000); ready(pg)
+            assert order() == ["three", "two"], order(); all_right(); assert grad() == 40
         def two_panels():
             pg.evaluate(SHOW, ["one", 1, "ms2"]); ready(pg)
             # the answer with the window waits until both panels are drawn
@@ -79,6 +92,7 @@ try:
         step("two panels on the same MS2 scan: both have its isolation window", two_panels)
         step("the last file moved to the top of the list", move)
         step("a file removed from the list", remove)
+        step("another file with the name of a removed one", same_name)
 finally: r.close()
 r.report(); print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

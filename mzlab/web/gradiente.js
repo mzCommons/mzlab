@@ -2,7 +2,7 @@
 // @ts-noany
 // LC gradient (%B) of a file, read-only: from the .dam (the server) or from the file's own method document (method/1); nothing can be typed or imported.
 // The model is {source: dam|raw|file, points: [{t, b, flow?, curve?}], run_time?, solvents?}. Classic globals are used as they are (E, J, I18N, EH).
-const cache = new Map();                                     // file name -> model | null (what the server answered)
+const MODELS = {}, cache = () => FILEMEM.map(MODELS);      // file name -> model | null (what the server answered)
 const nameOf = (/** @type {FileAperto} */ f) => f.file.split("#")[0];
 /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p);
 
@@ -17,35 +17,35 @@ async function fromMethod(/** @type {FileAperto} */ f) {
 }
 // The gradient of file f: the .dam first (the server), then the file's own method.
 async function get(/** @type {FileAperto} */ f) {
-  const n = nameOf(f);
-  if (cache.has(n)) return cache.get(n);
+  const n = nameOf(f), kept = cache();
+  if (kept.has(n)) return kept.get(n);
   let g = null;
   try { g = (await J("api/gradient?k=" + f.k)).gradient; } catch (_) { /* no gradient */ }
   if (!g) g = await fromMethod(f);
-  cache.set(n, g);
+  kept.set(n, g);
   return g;
 }
-const any = () => [...cache.values()].some(Boolean);
-const forget = () => cache.clear();
+const any = () => [...cache().values()].some(Boolean);
+const forget = () => cache().clear();
 document.addEventListener("nbreset", () => { forget(); });
 
 // ---- the gradient drawn over a chromatogram: right axis 0-100 %B, ramps, area at 10 %, solid ink line
-const pending = new Set();
+const PENDING = {};
 const filesOf = (/** @type {Bag} */ p) => (typeof shownFor === "function" ? shownFor(p) : []);
 const key = (/** @type {GradModel} */ m) => JSON.stringify(m.points);
 // the gradients of the files of a panel are fetched once; when one arrives the panels are drawn again
 function ensure(/** @type {Bag} */ p) {
   if (onAxis(p)) pressEnsure(p);
   filesOf(p).forEach((/** @type {FileAperto} */ f) => {
-    const n = nameOf(f); if (f._pre || cache.has(n) || pending.has(n)) return;      // _pre: still read, its method comes with the session
-    pending.add(n);
+    const n = nameOf(f), pending = FILEMEM.map(PENDING); if (f._pre || cache().has(n) || pending.has(n)) return;      // _pre: still read, its method comes with the session
+    pending.set(n, true);
     get(f).then(g => { pending.delete(n); if (g && typeof redrawSoon === "function") redrawSoon(); }, () => pending.delete(n));
   });
 }
-const have = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => cache.get(nameOf(f)));
+const have = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => cache().get(nameOf(f)));
 // one curve if the gradients of the shown files are equal, else the one of the current file, with a note
 function curve(/** @type {Bag} */ p) {
-  const fs = filesOf(p), ms = fs.map((/** @type {FileAperto} */ f) => ({ f, m: cache.get(nameOf(f)) })).filter((/** @type {Bag} */ x) => x.m);
+  const fs = filesOf(p), ms = fs.map((/** @type {FileAperto} */ f) => ({ f, m: cache().get(nameOf(f)) })).filter((/** @type {Bag} */ x) => x.m);
   if (!ms.length) return null;
   const same = ms.every((/** @type {Bag} */ x) => key(x.m) === key(ms[0].m));
   if (same && ms.length === fs.length) return { m: ms[0].m, note: null };

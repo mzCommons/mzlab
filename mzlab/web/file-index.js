@@ -23,17 +23,19 @@ const FILEKEY = (() => {
 })();
 
 /** The memory of an open file: `id`, a number that no other file and no later place of this one has, and what a module keeps about the file (the matrix of uv-spettro.js). What is kept outside
- * CACHE is keyed by `id(f)`, never by the place: an answer that arrives after a move or a removal stays under the old number, where nobody looks. */
+ * CACHE is keyed by `id(f)`, never by the place or the name: an answer that arrives after a move or a removal stays under the old number, where nobody looks. */
 const FILEMEM = (() => {
   /** @type {WeakMap<object, any>} */
   let bags = new WeakMap(), last = 0;
   const own = (/** @type {any} */ f) => { if (!f) return { id: 0 }; let b = bags.get(f); if (!b) bags.set(f, b = { id: ++last }); return b; };
   const id = (/** @type {any} */ f) => /** @type {number} */ (own(f).id);
+  /** A Map for keys that hold only while the places stay (a name, a place): it starts empty after each change. @param {object} tag @returns {Map<string, any>} */
+  const map = tag => own(tag).m ||= new Map();
   /** `now` is the new entry of the file of `was` (the list grew): it keeps its memory. @param {any} was @param {any} now */
   const same = (was, now) => { bags.set(now, own(was)); return now; };
   /** The places changed: every answer of the engine is asked again. CACHE and CHROM1 are keyed by place, the rest by `id`. */
   function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
-  return { own, id, same, forget };
+  return { own, id, map, same, forget };
 })();
 
 const FILEIDX = (() => {

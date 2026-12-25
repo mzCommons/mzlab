@@ -5,14 +5,14 @@
 // Loaded on first use (picchi.js); window.PROFVIEW.
 const PROFVIEW = (() => {
   /** @type {Map<string, Promise<any>>} */ const cache = new Map();
-  const get = (/** @type {number} */ k, /** @type {number} */ sid, /** @type {string} */ name) => {
-    const key = `${k}|${name}|${sid}`; let q = cache.get(key);
+  const get = (/** @type {number} */ k, /** @type {number} */ sid) => {
+    const key = `${FILEMEM.id(E.files[k])}|${sid}`; let q = cache.get(key);
     if (!q) { q = J(`api/scan?k=${k}&sid=${sid}&profile=1`).catch(() => null); cache.set(key, q); if (cache.size > 40) cache.delete(/** @type {string} */ (cache.keys().next().value)); }
     return q;
   };
   /** The nodes [m/z, noise, baseline] of the scan's noise function (api/scaninfo, `thermo:noise_function`), or null. */
-  const nodes = (/** @type {number} */ k, /** @type {number} */ sid, /** @type {string} */ name) => {
-    const key = `nz|${k}|${name}|${sid}`; let q = cache.get(key);
+  const nodes = (/** @type {number} */ k, /** @type {number} */ sid) => {
+    const key = `nz|${FILEMEM.id(E.files[k])}|${sid}`; let q = cache.get(key);
     if (!q) { q = J(`api/scaninfo?k=${k}&sid=${sid}`).then(h => { const v = (h.pairs || []).find((/** @type {any} */ e) => e.name === "thermo:noise_function"); return v && v.value ? String(v.value).split(";").map(s => s.split(",").map(Number)).filter(n => n.length === 3 && n.every(isFinite)) : null; }).catch(() => null); cache.set(key, q); if (cache.size > 40) cache.delete(/** @type {string} */ (cache.keys().next().value)); }
     return q;
   };
@@ -21,9 +21,8 @@ const PROFVIEW = (() => {
     let any = false, found = false, nzAny = false, nzFound = false;
     await Promise.all(data.map(async x => {
       if (x.d.sid == null || x.d.scans !== 1) return;
-      const name = x.f.name || "";
-      if (p.pv && !x.d.pmz) { any = true; const j = await get(x.f.k, x.d.sid, name); if (j && j.pmz && j.pmz.length) { x.d = { ...x.d, pmz: j.pmz, py: j.py }; found = true; } }
-      if (p.nz) { nzAny = true; const n = await nodes(x.f.k, x.d.sid, name); if (n && n.length) { x.d = { ...x.d, nz: n }; nzFound = true; } }
+      if (p.pv && !x.d.pmz) { any = true; const j = await get(x.f.k, x.d.sid); if (j && j.pmz && j.pmz.length) { x.d = { ...x.d, pmz: j.pmz, py: j.py }; found = true; } }
+      if (p.nz) { nzAny = true; const n = await nodes(x.f.k, x.d.sid); if (n && n.length) { x.d = { ...x.d, nz: n }; nzFound = true; } }
     }));
     p._pvNone = any && !found; p._nzNone = nzAny && !nzFound;
   }
