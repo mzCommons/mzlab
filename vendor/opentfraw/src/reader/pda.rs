@@ -87,6 +87,13 @@ pub(super) fn label_unit<'a>(label: &'a str, name: &str) -> &'a str {
     bracket.or(after).unwrap_or_default().trim()
 }
 
+/// The title and the unit of a value axis (`Pressure (bar)`); `None` when it names no unit in brackets (`volts`).
+fn axis_title(axis: &str) -> Option<(&str, &str)> {
+    let (title, unit) = axis.trim().strip_suffix(')')?.rsplit_once('(')?;
+    let (title, unit) = (title.trim(), unit.trim());
+    (!title.is_empty() && !unit.is_empty()).then_some((title, unit))
+}
+
 /// The unit in the channel label: [`label_unit`], or the whole label where Chromeleon writes only the unit (`bar`, `counts`).
 pub(super) fn channel_unit<'a>(label: &'a str, name: &str) -> &'a str {
     const LONGEST: usize = 8;
@@ -265,7 +272,8 @@ impl RawFileReader {
 
     /// The channels of a controller that writes several per sample (`f64`, one after the other), one trace each. A UV detector writes millionths of an absorbance
     /// unit: traces in mAU named `UV channel A`, `B`... as the instrument method letters them. The A/D converter of the mass spectrometer writes the volts of its
-    /// inputs, named `Analog Input 1`, `2`... as the scan trailer does. Empty when the controller is neither.
+    /// inputs, named `Analog Input 1`, `2`... as the scan trailer does. A pump that writes the same layout titles its value axis `Pressure (bar)`: its channel is
+    /// `Pump Pressure 1`, in that unit, and a channel it never wrote (zero in every sample) is left out. Empty when the controller is neither.
     pub(super) fn many_channels<R: Read + Seek>(
         &self,
         r: &mut BinaryReader<R>,
@@ -313,9 +321,18 @@ impl RawFileReader {
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let data = r.read_bytes((n * stride) as usize)?;
-        let (unit, per_unit) = if volts { ("V", 1.0) } else { ("mAU", 1000.0) };
+        let axis = text(7);
+        let titled = axis_title(&axis).filter(|_| volts);
+        let (unit, per_unit) = match titled {
+            Some((_, unit)) => (unit, 1.0),
+            None if volts => ("V", 1.0),
+            None => ("mAU", 1000.0),
+        };
         let name = |c: usize| {
-            if volts {
+            if let Some((title, _)) = titled {
+                let pump = if title == "Pressure" { "Pump " } else { "" };
+                format!("{pump}{title} {}", c + 1)
+            } else if volts {
                 format!("Analog Input {}", c + 1)
             } else {
                 format!("UV channel {}", char::from(b'A' + c as u8))
@@ -335,6 +352,7 @@ impl RawFileReader {
                     .map(|b| f64_at(b, 8 * c) / per_unit)
                     .collect(),
             })
+            .filter(|t| titled.is_none() || t.values.iter().any(|v| *v != 0.0))
             .collect())
     }
 
