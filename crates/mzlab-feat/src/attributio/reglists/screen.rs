@@ -131,14 +131,7 @@ fn own_crippen(_: &str) -> (Option<f64>, String) {
 }
 
 fn median(v: &[f64]) -> f64 {
-    let mut s = v.to_vec();
-    s.sortc_by(f64::total_cmp);
-    let n = s.len();
-    if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or(v, f64::NAN)
 }
 
 fn polyfit1(x: &[f64], y: &[f64]) -> (f64, f64) {

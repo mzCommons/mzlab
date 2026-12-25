@@ -182,9 +182,7 @@ fn close_targets(scans: &[Scan]) -> Vec<f64> {
 fn close_target(s: &Scan, close: &[f64]) -> Option<String> {
     let m = target_of(s)?;
     let at = close.partition_point(|c| *c <= m).checked_sub(1)?;
-    let text = format!("{:.3}", close[at]);
-    (nominal(close[at]) == nominal(m))
-        .then(|| text.trim_end_matches('0').trim_end_matches('.').into())
+    (nominal(close[at]) == nominal(m)).then(|| crate::specwrite::rounded(close[at], 3))
 }
 
 /// The group a first scan opens; `ce_int` is the energy its label and its group name, `target` its precursor when the nominal mass is not enough.

@@ -231,11 +231,5 @@ pub(super) fn hyp_out(h: Option<&Hyp>, fs: &[Feat], o: &mut Out) {
 
 /// `numpy.median`.
 pub(super) fn median(mut v: Vec<f64>) -> f64 {
-    v.sortc_by(f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(&mut v, f64::NAN)
 }

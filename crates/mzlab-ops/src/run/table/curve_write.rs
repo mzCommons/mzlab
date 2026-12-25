@@ -40,13 +40,6 @@ pub(super) fn opt_csv(v: Option<f64>) -> String {
         .unwrap_or_default()
 }
 
-pub(super) fn opt_str(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(s) => o.str(s),
-        None => o.raw("null"),
-    };
-}
-
 /// LOD or LOQ by S/N: k·x / (S/N) averaged over the lowest standard level of the fit that has an S/N.
 pub(super) fn sn_limit(points: &[(f64, f64)], k: f64) -> Option<f64> {
     let lo = points.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
@@ -91,7 +84,7 @@ pub(super) fn write_points(o: &mut Out, points: &[Point], fr: Option<(&Fit, (f64
         o.raw(",\"used\":")
             .raw(if p.out.is_none() { "true" } else { "false" });
         o.raw(",\"reason\":");
-        opt_str(o, p.out);
+        o.opt_str(p.out);
         o.raw(",\"fit\":").opt(f.map(|f| f.predict(p.x)));
         o.raw(",\"residual\":")
             .opt(f.zip(p.y).map(|(f, y)| y - f.predict(p.x)));

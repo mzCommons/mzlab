@@ -3,39 +3,12 @@
 //! Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
 use js_sys::{Function, Reflect, Uint8Array};
+use mzlab_bridge::thrown;
 use mzlab_core::pack_read::FileSink;
 use mzlab_core::{zipread, Error, Result};
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "zip/1";
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
-
-fn what(v: &JsValue) -> String {
-    v.as_string()
-        .or_else(|| {
-            Reflect::get(v, &"message".into())
-                .ok()
-                .and_then(|m| m.as_string())
-        })
-        .unwrap_or_else(|| "callback failed".into())
-}
+mzlab_bridge::bridge!("zip/1");
 
 /// The `.zip` read through `read(offset, length)`.
 struct JsZip(Function);
@@ -50,7 +23,7 @@ impl mzlab_core::idxread::ReadAt for JsZip {
                 &(off as f64).into(),
                 &(buf.len() as f64).into(),
             )
-            .map_err(|e| input(what(&e)))?;
+            .map_err(|e| input(thrown(&e)))?;
         let a: Uint8Array = v
             .dyn_into()
             .map_err(|_| input("read did not give a Uint8Array".into()))?;
@@ -71,14 +44,14 @@ impl JsFiles {
     fn call(&self, name: &str, args: &[JsValue]) -> Result<JsValue> {
         let out = |d: String| Error::new("err.run.output").with("detail", d);
         let f: Function = Reflect::get(&self.0, &name.into())
-            .map_err(|e| out(what(&e)))?
+            .map_err(|e| out(thrown(&e)))?
             .dyn_into()
             .map_err(|_| out(format!("no {name} callback")))?;
         let a = js_sys::Array::new();
         for x in args {
             a.push(x);
         }
-        f.apply(&self.0, &a).map_err(|e| out(what(&e)))
+        f.apply(&self.0, &a).map_err(|e| out(thrown(&e)))
     }
 }
 

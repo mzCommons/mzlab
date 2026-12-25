@@ -7,6 +7,7 @@ use crate::attributio::frame::Frame;
 use crate::attributio::tox::snapshot::MembershipRow;
 use crate::attributio::tox::vocab::canon;
 use crate::sortc::SortC;
+use mzlab_core::csv_out::csv_cell;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Columns of a list file (schema A1), in order.
@@ -104,20 +105,16 @@ pub fn normalise(rows: &[ListRow]) -> Vec<ListRow> {
         .collect()
 }
 
-fn csv_cell(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([';', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 fn csv_text(header: &[&str], rows: impl Iterator<Item = Vec<String>>) -> String {
     let mut out = header.join(";");
     out.push('\n');
     for r in rows {
-        out.push_str(&r.iter().map(|c| csv_cell(c)).collect::<Vec<_>>().join(";"));
+        out.push_str(
+            &r.iter()
+                .map(|c| csv_cell(c, ';'))
+                .collect::<Vec<_>>()
+                .join(";"),
+        );
         out.push('\n');
     }
     out

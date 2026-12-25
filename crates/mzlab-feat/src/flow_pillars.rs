@@ -10,7 +10,7 @@ use mzlab_core::jsonb::{int, num, opt, text, write, Obj};
 use mzlab_core::statref::{noise_pseudocount, RefOpts, FLOOR};
 
 use crate::flow_compare::{load, number, param, Loaded};
-use crate::flow_kinetic_class::{opts_of, Opts};
+use crate::flow_kinetic_class::{choice, opts_of, Opts};
 use crate::flow_kinetic_class_cells::{cell, columns, conditions, duplicate_names, Cell, Cond};
 use crate::flow_pillars_judge::{self as judge, sign_of, Limits, AGAINST, NO_DATA, SUPPORTS};
 use crate::hypo::Rules;
@@ -67,14 +67,6 @@ fn pick<'a>(params: &[(String, Value)], conds: &'a [Cond]) -> Result<Option<&'a 
                 "no condition named '{want}' among the treated samples"
             ))
         })
-}
-
-fn choice(key: &str, value: Value, reason: &str) -> Value {
-    Obj::new()
-        .put("key", text(key))
-        .put("value", value)
-        .put("reason", text(reason))
-        .done()
 }
 
 /// One row of the report: its place, its change, the three pillars and how many support.

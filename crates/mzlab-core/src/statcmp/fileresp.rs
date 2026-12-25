@@ -22,13 +22,7 @@ pub struct Response {
 }
 
 fn median(v: &mut [f64]) -> f64 {
-    crate::sortc::slice_by(v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    crate::signal::median_or_in(v, f64::NAN)
 }
 
 /// The response of the files `cols` of `matrix` (one row per feature), or `None` with fewer than `MIN_FILES` files or `MIN_IONS` persistent ions.

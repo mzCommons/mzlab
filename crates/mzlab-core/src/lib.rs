@@ -25,6 +25,8 @@ pub mod components;
 pub mod comprep;
 pub mod comproute;
 pub mod composition;
+pub mod compound_name;
+pub mod csv_out;
 pub mod ddafinestra;
 pub mod difference;
 pub mod diffroute;

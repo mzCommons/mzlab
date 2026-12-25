@@ -7,14 +7,6 @@ use crate::json::{round, Out};
 use crate::mzmlhead::{chromid, Chrom, Mzml};
 use crate::routes::Routes;
 
-fn strs(o: &mut Out, v: &[String]) {
-    o.raw("[");
-    for (i, s) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 /// The SRM transitions of one file: `[{id, q1, q3, ce, name, dwell, polarity?, intensity_unit?, rt, y}]` (rt rounded to 4 decimals, intensity to 1).
 pub fn mrm_transitions<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
     let mut o = Out::default();
@@ -163,17 +155,17 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
         .raw(",\"serial\":")
         .str(&md.serial)
         .raw(",\"components\":");
-    strs(&mut o, &md.components);
+    o.strs(&md.components);
     o.raw(",\"analyzers\":");
-    strs(&mut o, &md.analyzers);
+    o.strs(&md.analyzers);
     o.raw(",\"software\":");
-    strs(&mut o, &md.software);
+    o.strs(&md.software);
     o.raw(",\"source_files\":");
-    strs(&mut o, &md.source_files);
+    o.strs(&md.source_files);
     o.raw(",\"conversion\":");
-    strs(&mut o, &conv);
+    o.strs(&conv);
     o.raw(",\"processing\":");
-    strs(&mut o, &proc);
+    o.strs(&proc);
     o.raw(",\"start\":")
         .str(&ts.unwrap_or_default())
         .raw(",\"scans\":")

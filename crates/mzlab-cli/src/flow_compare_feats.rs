@@ -200,16 +200,7 @@ fn area_rank_corr(a: &[f64], b: &[f64]) -> Option<f64> {
 }
 
 fn median(mut v: Vec<f64>) -> Option<f64> {
-    if v.is_empty() {
-        return None;
-    }
-    sort_by(&mut v, f64::total_cmp);
-    let n = v.len();
-    Some(if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    })
+    mzlab_core::signal::median_opt(&mut v)
 }
 
 struct Stats {

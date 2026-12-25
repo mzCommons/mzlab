@@ -1,6 +1,7 @@
 //! Benchmark statistics (`tools/bench/statistica.py`): exact McNemar, Holm step-down correction,
 //! bootstrap confidence intervals (mean, median), paired difference and non-inferiority/superiority.
 
+use crate::rng::SplitMix64;
 use std::cmp::Ordering;
 
 use crate::sortc::slice_by;
@@ -120,44 +121,17 @@ pub fn superiore(ci_low: f64, ci_high: f64, direction_up: bool, refused: bool) -
     lato && refused
 }
 
-/// Deterministic 64-bit PRNG (SplitMix64) for reproducible bootstrap draws.
-pub struct SplitMix64 {
-    state: u64,
-}
-
-impl SplitMix64 {
-    pub fn new(seed: u64) -> Self {
-        Self { state: seed }
-    }
-
-    pub fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
-    }
-
-    pub fn gen_range(&mut self, n: usize) -> usize {
-        if n == 0 {
-            0
-        } else {
-            (self.next_u64() % n as u64) as usize
-        }
-    }
-}
-
 /// Generates `n_boot` resamples of `n` indices with replacement.
 pub fn bootstrap_indices(n: usize, n_boot: usize, seed: u64) -> Vec<Vec<usize>> {
     if n == 0 || n_boot == 0 {
         return Vec::new();
     }
-    let mut rng = SplitMix64::new(seed);
+    let mut rng = SplitMix64(seed);
     let mut out = Vec::with_capacity(n_boot);
     for _ in 0..n_boot {
         let mut row = Vec::with_capacity(n);
         for _ in 0..n {
-            row.push(rng.gen_range(n));
+            row.push(rng.below(n));
         }
         out.push(row);
     }

@@ -79,8 +79,7 @@ pub(crate) fn esc(t: &str) -> String {
 }
 
 pub(super) fn num(v: f64) -> String {
-    let t = format!("{v:.2}");
-    t.trim_end_matches('0').trim_end_matches('.').to_string()
+    mzlab_core::specwrite::rounded(v, 2)
 }
 
 /// A `<text>` with its pieces: subscripts and the charge in tspans.

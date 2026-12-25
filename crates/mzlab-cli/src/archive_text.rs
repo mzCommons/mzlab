@@ -94,13 +94,6 @@ pub(crate) fn manifest(rows: &[(String, String)]) -> Vec<u8> {
         .into_bytes()
 }
 
-fn opt_str(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(t) => o.str(t),
-        None => o.raw("null"),
-    };
-}
-
 /// The `archive/1` document: the archive (file name, size, SHA-256), every member in archive order and every thing left out.
 pub(crate) fn doc(
     dry: bool,
@@ -119,7 +112,7 @@ pub(crate) fn doc(
         None => o.raw("null"),
     };
     o.raw(",\"sha256\":");
-    opt_str(&mut o, whole.map(|w| w.1));
+    o.opt_str(whole.map(|w| w.1));
     o.raw(",\"files\":[");
     for (k, (m, h)) in members.iter().zip(hashes).enumerate() {
         o.raw(if k > 0 { ",{\"path\":" } else { "{\"path\":" })
@@ -130,11 +123,11 @@ pub(crate) fn doc(
             None => o.raw("null"),
         };
         o.raw(",\"sha256\":");
-        opt_str(&mut o, h.as_deref());
+        o.opt_str(h.as_deref());
         o.raw(",\"from\":");
-        opt_str(&mut o, m.from.as_deref());
+        o.opt_str(m.from.as_deref());
         o.raw(",\"note\":");
-        opt_str(&mut o, m.note);
+        o.opt_str(m.note);
         o.raw("}");
     }
     o.raw("],\"left_out\":[");

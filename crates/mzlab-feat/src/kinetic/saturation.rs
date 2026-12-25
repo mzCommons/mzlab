@@ -18,22 +18,11 @@ const NONE: Saturation = Saturation {
     drop: 0.0,
 };
 
-fn median(v: &[f64]) -> f64 {
-    let mut s = v.to_vec();
-    crate::sortc::by(&mut s, f64::total_cmp);
-    let n = s.len();
-    if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
-}
-
 pub fn saturation(a: &[f64], flat: f64, drop: f64, min_flat: usize) -> Saturation {
     let n = a.len();
     for i in 0..(n + 1).saturating_sub(min_flat) {
         for j in (i + min_flat..=n).rev() {
-            let med = median(&a[i..j]);
+            let med = mzlab_core::signal::median_or(&a[i..j], f64::NAN);
             if med > 0.0 && a[i..j].iter().all(|v| (v / med - 1.0).abs() <= flat) {
                 let tail_min = a[j..].iter().copied().fold(f64::INFINITY, f64::min);
                 if j < n && med / tail_min.max(1e-300) > drop {

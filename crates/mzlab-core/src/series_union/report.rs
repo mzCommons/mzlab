@@ -4,8 +4,10 @@
 use super::merge::{Merged, Target};
 use super::params::Params;
 use super::read::Series;
+use crate::csv_out::csv_text;
 use crate::json::Value;
 use crate::jsonb::{int, num, text, write, Obj};
+use crate::specwrite::rounded;
 
 fn round(v: f64, d: i32) -> f64 {
     let f = 10f64.powi(d);
@@ -88,15 +90,6 @@ fn members(d: &Done, series: &[Series]) -> Value {
             })
             .collect(),
     )
-}
-
-fn fix(v: f64, d: usize) -> String {
-    let s = format!("{v:.d$}");
-    if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        s
-    }
 }
 
 /// The ids and the rows of the conflicts: kept targets of one polarity that stand within `da` and `rt_tol` of each other (they could not merge).
@@ -247,16 +240,6 @@ fn origin_of(d: &Done) -> Vec<usize> {
     d.t.members.iter().map(|m| m.series).collect()
 }
 
-/// A CSV cell: quoted when it holds a comma, a quote or a line break.
-fn cell(s: &str) -> String {
-    let s = &*crate::csv_safe::text_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 /// The target rows of the CSV and of the document, in the order of `named`; with `origin` each row also says which series hold it
 /// (`a+b` in the CSV, the names as a list in the document).
 fn target_rows(named: &[(String, &Done)], series: &[Series], origin: bool) -> (String, Vec<Value>) {
@@ -272,13 +255,13 @@ fn target_rows(named: &[(String, &Done)], series: &[Series], origin: bool) -> (S
         };
         csv += &format!(
             "{id},{},{},{},{},target",
-            fix(d.mz, 5),
-            fix(d.lo, 4),
-            fix(d.hi, 4),
+            rounded(d.mz, 5),
+            rounded(d.lo, 4),
+            rounded(d.hi, 4),
             pol_text(d.t.polarity)
         );
         csv += &if origin {
-            format!(",{}\n", cell(&names(&from).join("+")))
+            format!(",{}\n", csv_text(&names(&from).join("+"), ','))
         } else {
             "\n".into()
         };

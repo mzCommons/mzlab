@@ -7,7 +7,6 @@
 //! A peak is good when its shape, S/N and number of points reach the limits of `QParams`; a row of the aligned table stays when at
 //! least one file has a good peak (`keep_row`) and the reasons of the files that did not are written as a code (`reason_text`).
 
-use crate::sortc;
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::peakq;
@@ -87,19 +86,7 @@ impl Default for QParams {
 
 /// Median of a slice (sorted copy; even length = mean of the middle pair).
 pub(crate) fn median(v: &mut [f64]) -> f64 {
-    if v.is_empty() {
-        return 0.0;
-    }
-    if let Some(m) = sortc::select_median(v) {
-        return m;
-    }
-    sortc::by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, 0.0)
 }
 
 /// The estimator named beside the S/N of this module (`min_snr` of `features.detect`).
