@@ -47,25 +47,6 @@
     ],
     "seen": 1798172423
   },
-  "SCAN-STEP-OWN-FILE": {
-    "branch": "claude/scan-step-own-file",
-    "checkout": "28ae4903319a4a509beed8d47472dbc8",
-    "created": 1798171883,
-    "expires": 1798200683,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "mzlab/web/mappa-estrai.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/mappa3d.js",
-      "mzlab/web/metodo-registro.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_scan_step_own_file.py"
-    ],
-    "seen": 1798171883
-  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/project-thread-s085gp",
     "checkout": "4a8f91cf277046ec9d6c41ba6c884d32",
