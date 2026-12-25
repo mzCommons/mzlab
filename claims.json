@@ -449,6 +449,7 @@
   },
   "EVID-KIN-UNMEASURED": {
     "branch": "claude/project-thread-4x0zju",
+    "checkout": "f496aa96d17e44b7bcab3b369c693943",
     "created": 1798216980,
     "expires": 1798227780,
     "lease": 10800,
