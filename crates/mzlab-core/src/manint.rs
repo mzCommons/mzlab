@@ -437,7 +437,7 @@ mod fig;
 mod ionratio;
 #[path = "manint_simratio.rs"]
 mod simratio;
-pub use compound::same_compound;
+pub use compound::{role_rank, same_compound};
 use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]
