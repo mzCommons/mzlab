@@ -305,3 +305,24 @@ def means(y) -> list:
 def precursor_tol(p: float, ppm: float) -> float:
     """Half width (Da) of a precursor of a high-resolution file: its ppm, at least 1 mDa; one written with one decimal (the list of the file) is every precursor that rounds to it."""
     return max(p * ppm * 1e-6, 0.0501 if round(p, 1) == p else 1e-3)
+
+
+def ce_cell(ce: float | None) -> int | None:
+    """The cell of 0.01 eV of a collision energy: an instrument that ramps it with the m/z writes 30.12340 in one scan and 30.12342 in the next, one energy."""
+    return None if ce is None else round(ce * 100)
+
+
+def energies(v) -> list[float]:
+    """The distinct collision energies, ascending: the lowest of each cell."""
+    out: dict = {}
+    for ce in sorted(x for x in v if x is not None):
+        out.setdefault(ce_cell(ce), ce)
+    return list(out.values())
+
+
+CE_STEP = 0.1                                              # least distance (eV) between two steps of a stepped energy; a ramp over one group of precursors stays under it
+
+
+def one_energy(a: float | None, b: float | None) -> bool:
+    """Whether two precursors of one group were broken with one energy: closer than a step, or none written for either."""
+    return a is b if a is None or b is None else abs(a - b) < CE_STEP

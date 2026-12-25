@@ -58,10 +58,7 @@ fn main() {
     );
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
-    // a PASEF cycle with the constants of the mobility ramp
-    let (tdf, bin) = common_sqlite::pasef::folder_mobility(1, 400, 200, 2);
-    w("bruker_mobility/ramp.d/analysis.tdf", tdf);
-    w("bruker_mobility/ramp.d/analysis.tdf_bin", bin);
+    tims_folders(&w);
     // five frames, the copy of `tdf_bin` cut inside the fourth block: three spectra read, two counted as missing
     let b = common_sqlite::block2();
     let n = b.len() as i64;
@@ -95,6 +92,20 @@ fn main() {
         "andi/synt.cdf",
         common::andi::andi_ms(&common::andi::FLAT_RUN),
     );
+}
+
+/// timsTOF runs with the constants of the mobility and of the masses.
+fn tims_folders(w: &dyn Fn(&str, Vec<u8>)) {
+    // a PASEF cycle with the constants of the mobility ramp
+    let (tdf, bin) = common_sqlite::pasef::folder_mobility(1, 400, 200, 2);
+    w("bruker_mobility/ramp.d/analysis.tdf", tdf);
+    w("bruker_mobility/ramp.d/analysis.tdf_bin", bin);
+    // a negative run with a mass calibration of model 2, recalibrated twice after the acquisition
+    let (tdf, bin) = common_sqlite::pasef::folder_negative(1, 400, 200);
+    w("bruker_recal/minus.d/analysis.tdf", tdf);
+    w("bruker_recal/minus.d/analysis.tdf_bin", bin);
+    let recal = common_sqlite::recal::file(&[0.5, 0.25], 11);
+    w("bruker_recal/minus.d/calibration.sqlite", recal);
 }
 
 /// The samples their writer gives as a list of files.

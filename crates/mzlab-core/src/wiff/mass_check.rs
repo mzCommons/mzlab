@@ -4,21 +4,22 @@
 
 use super::Experiment;
 use crate::error::{Error, Result};
-use crate::methodinfo::mass_range;
+use crate::methodinfo::{mass_range, periods};
 use crate::ole::Ole;
 
 /// Checks the tables of the experiments of method `no` that announce a count (a header without one is read as before).
 pub(super) fn check(ole: &Ole, no: u32, experiments: &[Experiment]) -> Result<()> {
+    let base = format!("MethodSubtree/Method{no}/");
     for i in 0..experiments.len() {
-        let base = format!("MethodSubtree/Method{no}/DeviceMethod0/Period0/Experiment{i}");
+        let exp = periods::folder(ole, &base, i);
         let Some(n) = ole
-            .read(&format!("{base}/ExperimentHeader"))
+            .read(&format!("{exp}ExperimentHeader"))
             .and_then(|h| mass_range::header_count(&h))
             .filter(|n| *n > 0)
         else {
             continue;
         };
-        if let Some(d) = ole.read(&format!("{base}/MassRangeEx/MassRangeEx")) {
+        if let Some(d) = ole.read(&format!("{exp}MassRangeEx/MassRangeEx")) {
             mass_range::parse(&d, n).map_err(|why| {
                 Error::new("err.file.wiffMassRange")
                     .with("experiment", i + 1)

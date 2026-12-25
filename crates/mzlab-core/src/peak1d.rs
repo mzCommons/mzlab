@@ -3,6 +3,10 @@
 
 use crate::peakq_lr::near_idx;
 
+#[path = "peak1d_whole.rs"]
+mod whole;
+pub use whole::{auto, cut, whole};
+
 /// The peak of a trace.
 #[derive(Debug, Clone, Copy)]
 pub struct Found {
@@ -203,6 +207,17 @@ fn crossing(rt: &[f64], ys: &[f64], i: usize, o: usize, half: f64) -> f64 {
     }
 }
 
+/// FWHM (s) of `ys` between the points `l` and `r`: its first and last crossing of `half`, 0 with fewer than two points over it.
+fn width(rt: &[f64], ys: &[f64], (l, r): (usize, usize), half: f64) -> f64 {
+    let above: Vec<usize> = (l..=r).filter(|&i| ys[i] >= half).collect();
+    match (above.first(), above.last()) {
+        (Some(&a), Some(&b)) if above.len() >= 2 => {
+            (crossing(rt, ys, b, b + 1, half) - crossing(rt, ys, a, a.wrapping_sub(1), half)) * 60.0
+        }
+        _ => 0.0,
+    }
+}
+
 /// `find_peak(rt, y, rt_center, rt_tol, smooth_k, min_points)`; `None` for an empty trace or no point in the window. S/N on the raw trace.
 pub fn find_peak(
     rt: &[f64],
@@ -269,14 +284,7 @@ fn find_in(
     let (l, r) = edges(&ys, ia, thr, base + 0.5 * height, noise);
     let points = points_across(y, ia, base + 0.05 * height);
     let half = base + height / 2.0;
-    let above: Vec<usize> = (l..=r).filter(|&i| ys[i] >= half).collect();
-    let fwhm = match (above.first(), above.last()) {
-        (Some(&a), Some(&b)) if above.len() >= 2 => {
-            (crossing(rt, &ys, b, b + 1, half) - crossing(rt, &ys, a, a.wrapping_sub(1), half))
-                * 60.0
-        }
-        _ => 0.0,
-    };
+    let fwhm = width(rt, &ys, (l, r), half);
     Some(Found {
         apex_rt: rt[ia],
         height,

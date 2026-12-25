@@ -53,3 +53,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
+- `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.

@@ -202,6 +202,7 @@ fn from_part(name: &str, b: &[u8]) -> Result<Method> {
                 }
                 experiments.push(Experiment {
                     index: n,
+                    period: 0,
                     kind: opened(head, n + 1)?,
                     damaged: vec![],
                     fill: None,

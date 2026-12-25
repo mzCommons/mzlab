@@ -56,6 +56,9 @@ impl BrukerHeader {
         for (k, v) in &d.tims {
             add(Field::new("bruker:TimsCalibration", k, v), false);
         }
+        for (k, v) in &d.recalibration {
+            add(Field::new("bruker:CalibrationState", k, v), false);
+        }
         if let Some(c) = d.frames.first().and_then(|f| d.cal.get(&f.cal)) {
             add(
                 Field::new("bruker:MzCalibration", "ModelType", c.model),

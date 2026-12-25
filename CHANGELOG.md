@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
 - **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
@@ -18,6 +19,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
 
 ### Fixed
+- Libraries: when the search engine does not start, the notice says why. It showed the word `{detail}` in place of the cause.
 - Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
 
 ## [1.3.0] - on hold, not published

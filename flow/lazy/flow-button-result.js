@@ -466,7 +466,7 @@
       const saves = U.saves.files(F, g, group, plans.find(p => p.id === g.group)?.plan.steps || [], prefix, () => packed(F, g, group));
       out.append(...saves);
       // a table of another program had no run here
-      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + "flow-" + g.group + "-methods.xlsx" }));
+      if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + U.saves.named(g.group) + "-methods.xlsx" }));
       if (!g.table) continue;
       try {
         const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, both, result.libraries);

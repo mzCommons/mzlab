@@ -2,6 +2,7 @@
 //! acquisition scheme), worked out from the scan table and the `.mzidx` alone. The few facts that only the mzML header and its chromatograms
 //! hold come in through `Facts`.
 
+use crate::cespread::{cell, one_energy};
 use crate::error::Result;
 use crate::idxread::{Index, ReadAt, Scan};
 use crate::json::{round, Out};
@@ -173,14 +174,14 @@ pub(crate) fn median(v: &mut [f64]) -> Option<f64> {
 /// A (precursor, CE) key of `ms2_exps` and its count.
 type KeyCount = ((Option<f64>, Option<f64>), usize);
 
-/// The bits of a key of `ms2_exps` that are equal exactly when the values are `==`: -0.0 is 0.0; `None` for a NaN, which equals nothing.
+/// The bits of a key of `ms2_exps`, equal when the precursors are `==` and the energies are one (`cespread::cell`): -0.0 is 0.0; `None` for a NaN, which equals nothing.
 fn same_key((p, ce): (Option<f64>, Option<f64>)) -> Option<(Option<u64>, Option<u64>)> {
     let b = |x: Option<f64>| match x {
         Some(v) if v.is_nan() => None,
         Some(v) => Some(Some(if v == 0.0 { 0 } else { v.to_bits() })),
         None => Some(None),
     };
-    Some((b(p)?, b(ce)?))
+    Some((b(p)?, b(ce.map(cell))?))
 }
 
 /// The (precursor, CE) keys of the MS2 scans and their counts, in the order each key is first seen; a map finds the key (a DDA run has thousands of
@@ -235,7 +236,7 @@ pub(crate) fn ms2_exps(ms2: &[&Scan]) -> Vec<(Option<f64>, Option<f64>, usize)> 
                 if pr.is_some()
                     && g.lo.is_some()
                     && pr.unwrap() - g.lo.unwrap() <= 0.5
-                    && g.ce == ce =>
+                    && one_energy(g.ce, ce) =>
             {
                 g.n += n;
                 match g.votes.iter_mut().find(|v| v.0 == pr) {
