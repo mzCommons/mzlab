@@ -25,6 +25,7 @@
   },
   "CLI-RUN-DOT": {
     "branch": "claude/cli-run-dot-17982393701309",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798239970,
     "expires": 1798250770,
     "lease": 10800,
