@@ -106,6 +106,7 @@
   },
   "UV-PEAKS-DENSE": {
     "branch": "claude/uv-peak-edges",
+    "checkout": "db6295f319c54cebb168c7abbba81566",
     "created": 1798224169,
     "expires": 1798231369,
     "lease": 7200,
