@@ -13,12 +13,14 @@ pub struct Src {
 }
 
 impl Src {
+    #[inline(never)]
     pub fn read(at: &str) -> Self {
         Src {
             kind: "read",
             at: at.into(),
         }
     }
+    #[inline(never)]
     pub fn inferred(at: &str) -> Self {
         Src {
             kind: "inferred",
