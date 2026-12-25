@@ -54,18 +54,22 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "two",
         0,
         true,
-        "befcc4b39400623f3331d2282ee62fd3ce1c9a8d37fe5f2879f4c31dbd4f6656",
+        "52ca63b7fcef4a45f9f09e5063f472e78a8135c74f84cd523a38d7ac9763a51c",
     ),
 ];
 
 fn hash(dir: &Path, name: &str, c: usize, centroid: bool) -> String {
     let out = conv_help::mzml_wiff(dir, name, c, centroid);
-    // the version of mzLab is written twice (software and conversion report): it changes at every release, the rest must not
+    // the version of mzLab is written in the software entries (one more for centroids) and in the conversion report: it changes at every release, the rest must not
     let v = env!("CARGO_PKG_VERSION");
     let text = String::from_utf8_lossy(&out)
         .replace(
             &format!("<software id=\"mzlab\" version=\"{v}\">"),
             "<software id=\"mzlab\" version=\"V\">",
+        )
+        .replace(
+            &format!("<software id=\"mzlab-centroids\" version=\"{v}\">"),
+            "<software id=\"mzlab-centroids\" version=\"V\">",
         )
         .replace(
             &format!("&quot;version&quot;:&quot;{v}&quot;"),
