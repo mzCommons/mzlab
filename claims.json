@@ -96,6 +96,7 @@
   },
   "CONV-SRM-CE-KEPT": {
     "branch": "claude/srm-ce-kept",
+    "checkout": "a2d9d5e7b7924d2fb541d8b002c41c48",
     "created": 1798200571,
     "expires": 1798214971,
     "lease": 14400,
