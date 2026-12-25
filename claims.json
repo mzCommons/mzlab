@@ -39,5 +39,17 @@
       "crates/mzlab-cli/tests/named_run.rs"
     ],
     "seen": 1798239970
+  },
+  "README-SHORT": {
+    "branch": "claude/readme-short",
+    "created": 1798240196,
+    "expires": 1798247396,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".github/CONTRIBUTING.md",
+      "README.md"
+    ],
+    "seen": 1798240196
   }
 }
