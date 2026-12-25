@@ -9,10 +9,7 @@ from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split("\n")[:12])[:1400]))
+step = steps = Steps()
 
 tmp = tempfile.mkdtemp(prefix="name_series_")
 NAMES = ["Cal1_10ppb.mzML", "Cal2_50ppb.mzML", "QC_20ppb.mzML", "Cal3_100ppb.mzML"]

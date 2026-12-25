@@ -4,10 +4,7 @@ The scan numbers of two files are alike, so a wrong file gives a scan, not an er
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 D = synth("ddatwo"); A, B = "HR_DDA-Exploris-t30.mzML", "HR_DDA-Fusion-t30.mzML"
 r = Run(port=9296, wd="/tmp/wd_dda_two")
 FULL = "n => E.files.find(f => f.file === n + '#MS1').k"
