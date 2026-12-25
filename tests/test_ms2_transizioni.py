@@ -1,6 +1,5 @@
 """Precursor > fragment pairs of the MS2 scans (/api/ms2tr): numbers only, per precursor, usable as a chromatogram window."""
 import json
-import shutil
 import sys
 from pathlib import Path
 

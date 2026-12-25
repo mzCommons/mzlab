@@ -117,7 +117,7 @@ if __name__ == "__main__":
                 assert res2["cls"] < CLS_MAX, res2["cls"]
             step("the content fades in (120-180 ms, opacity only) when it replaces the landing", fade)
             def opacity_only():
-                kf = pg2.evaluate("""() => { const a = document.getAnimations(); return a.length; }""")
+                pg2.evaluate("""() => { const a = document.getAnimations(); return a.length; }""")
                 css = (ROOT / "mzlab" / "web" / "transizioni.css").read_text(encoding="utf-8")
                 assert "@keyframes tr-fade{from{opacity:0}}" in css
             step("the fade animates opacity only", opacity_only)

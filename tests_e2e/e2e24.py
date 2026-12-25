@@ -2,7 +2,7 @@
 # default ion (2.2), SMILES of a selection, logP, the four exports (name, transparent background, JPEG state) (2.3).
 # Runs against the local server; with SITE=<built site dir> (tools/build_site.py) it runs on the browser version instead.
 # covers: mzlab/web/draw.js
-import os, sys, subprocess, time, re, io, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys, subprocess, time, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
@@ -58,7 +58,7 @@ try:
             pg.evaluate("(async()=>{const k=%s;const ids=[...k.editor.struct().atoms.keys()];k.editor.selection({atoms:ids.slice(0,4)})})()" % KQ); pg.wait_for_timeout(1500)
             same("selection"); pg.evaluate(KQ + ".editor.selection(null)"); pg.wait_for_timeout(600)
             for fmt in ("png", "svg", "jpg", "ket"):
-                with pg.expect_download() as d: export_click(pg, fmt)
+                with pg.expect_download(): export_click(pg, fmt)
             same("exports")
             pg.click("#nav button[data-v=explore]") if pg.locator("#nav button[data-v=explore]").count() else pg.click("#nav button[data-v=data]")
             pg.wait_for_timeout(500); pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(1500); same("tab switch")

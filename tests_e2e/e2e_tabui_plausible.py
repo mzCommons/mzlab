@@ -2,7 +2,7 @@
 line, one Warning/Note item per flagged check with its row ids, and the «Not checked» note; a clean text gives the all-clear line and no list. Targets, axe in the light and dark theme, 390 px.
 The box is mounted by hand with synthetic texts in #tp-right of the built site; the real box over a real run is in e2e_pipeline.py. MZLAB_PIPE_SITE reuses a built site.
 Run from the repo root: python3 tests_e2e/e2e_tabui_plausible.py"""
-import json, os, shutil, subprocess, sys, tempfile
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

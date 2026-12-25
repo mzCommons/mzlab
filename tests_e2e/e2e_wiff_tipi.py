@@ -1,7 +1,7 @@
 """The experiment type that the list of the files shows for each sample of a .wiff with mixed experiments (synthetic, tools/wiff_mixed.py; no laboratory data), on the built site with the
 Rust engine: every sample has its own type (Full Scan, MS2 or MRM) in the state of the page and in the group of its row, not the one of the first sample or of the method.
 Needs the site and the .wasm (python tools/build_site.py + wasm, see e2e_wiff.py). Run from the repo root: python3 tests_e2e/e2e_wiff_tipi.py"""
-import json, subprocess, sys, tempfile, time
+import json, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import ROOT, wait_for_js, free_port

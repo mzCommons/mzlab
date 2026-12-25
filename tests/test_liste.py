@@ -16,8 +16,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mzlab.chem.contaminants import builtin, expand  # noqa: E402
-from mzlab.chem.elements import ADDUCT_SHIFT, ELECTRON, mass, parse_formula  # noqa: E402
+from mzlab.chem.contaminants import builtin  # noqa: E402
+from mzlab.chem.elements import ADDUCT_SHIFT, mass, parse_formula  # noqa: E402
 
 NODE = shutil.which("node")
 

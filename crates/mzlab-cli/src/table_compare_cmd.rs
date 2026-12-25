@@ -21,7 +21,7 @@ usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.j
   --samples F   a samples/1 document (`sample table`): the roles and times; without it the times are parsed from the column names
   --quantity Q  area (default) or height (.mzfeat only)
   --factor F    ratio a feature needs against the reference and the blank (default 3)
-  --pseudocount auto (default: 3 x the median of the positive blank values; with no blank and --index, the noise of each row), noise, median (3 x the median of the positive time-0 values, else 1000) or a number
+  --pseudocount auto (default: 3 x the median of the positive blank values; with no blank, the noise of each row with --index, else the smallest detected value of a .mzfeat), noise, median (3 x the median of the positive time-0 values, else 1000) or a number
   --response-band B  a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized
   --index LIST  comma list of the .mzidx of the time-0 files: without a blank, a row is absent at time 0 unless it is above the noise of its own RT window there
   --format F    json (default, compare/1) or csv (one row per feature, reasons joined by ;)

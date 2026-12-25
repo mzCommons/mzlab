@@ -1,7 +1,7 @@
 """Guard over every tooltip key of the catalog: one short sentence that says only what
 the control does. No privacy or policy promises, marketing, «not an identification» disclaimers,
 or «instead of» comparisons (docs/inventories/TOOLTIP.md, Regola)."""
-import glob, json, re
+import json, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

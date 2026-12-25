@@ -5,7 +5,7 @@
 Environment: WK_CORES=N overrides navigator.hardwareConcurrency (the index pool is min(cores - 1, 4): WK_CORES=2 forces one worker).
 Not named e2e*: tools/verifica.py does not collect it.
 """
-import json, os, subprocess, sys, threading, time
+import json, os, subprocess, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 

@@ -128,3 +128,23 @@ fn format_csv_gives_back_the_lines_of_the_file() {
     assert_eq!(run(&["ion", "read", "a", "--rows", &f]).code, 4);
     assert_eq!(run(&["ion", "read", "a", "--format", "csv"]).code, 2);
 }
+
+#[test]
+fn a_table_with_decimal_commas_is_filtered_by_its_numbers() {
+    let f = table("comma");
+    let saved = TABLE.replace(',', ";").replace('.', ",");
+    std::fs::write(&f, format!("sep=;\n{saved};;;\n")).unwrap();
+    for (typed, want) in [
+        ("305.12 5 ppm", "[0]"),
+        ("mz > 150", "[0,1]"),
+        ("rt 4-5", "[0,3]"),
+    ] {
+        let o = run(&["ion", "read", typed, "--rows", &f]);
+        let out = String::from_utf8(o.stdout).unwrap();
+        assert!(
+            out.contains(&format!("\"rows\":4,\"keep\":{want}")),
+            "{typed}: {out}"
+        );
+    }
+    std::fs::remove_file(&f).unwrap();
+}

@@ -2,7 +2,7 @@
 an aromatic ring is one dashed bond from the centre of the ring to «OH» (no circle on a whole ring), any other zone is in square brackets with the change («+O», «−2H») and the zone the fragments
 point to is hatched; an undetermined position has the brackets on the whole parent and the words «Position not determined». Every drawing has role «img» and an aria-label; «Open in Draw» loads the V3000
 (S-groups «MZLAB» / «MZLAB_ENDPTS») in the Draw tab, which reads them back. No wasm needed (drawings are fed by hand). Run from the repo root: python3 tests_e2e/e2e_tabui_tp_disegno.py"""
-import json, os, subprocess, sys, tempfile, urllib.request
+import os, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

@@ -10,12 +10,12 @@ NET = Path(__file__).resolve().parent.parent / "mzlab" / "web" / "libreria-rete.
 SETUP = """
 const N=require(%r), http=require("http"), crypto=require("crypto"), hex=b=>crypto.createHash("sha256").update(b).digest("hex");
 N.SET.waits.fill(5); N.SET.idle=300;
-const bodies=[0,1,2,3,4,5].map(i=>Buffer.alloc(400000).fill(i+1)), list=bodies.map((b,i)=>({file:i+".bin",size:b.length,sha256:hex(b)})), hits=[]; let plan=()=>null, ranges=true, slow=0, open=0, most=0;
+const bodies=[0,1,2,3,4,5].map(i=>Buffer.alloc(400000).fill(i+1)), list=bodies.map((b,i)=>({file:i+".bin",size:b.length,sha256:hex(b)})), hits=[]; let plan=()=>null, ranges=true, slow=0, open=0, most=0, gate=()=>true;
 const srv=http.createServer((q,r)=>{ const f=q.url.slice(1), i=parseInt(f), m=/bytes=(\\d+)-/.exec(q.headers.range||""), at=ranges&&m?Number(m[1]):0; hits.push([f,m?Number(m[1]):0]);
   const p=plan(i,hits.filter(h=>h[0]===f).length); let b=bodies[i].subarray(at); open++; most=Math.max(most,open); r.on("close",()=>open--);
   if(p&&p.status){ r.writeHead(p.status); return r.end(); } if(p&&p.corrupt){ b=Buffer.from(b); b[7]^=255; }
   r.writeHead(at?206:200,{"Content-Length":b.length,...(at?{"Content-Range":`bytes ${at}-${bodies[i].length-1}/${bodies[i].length}`}:{})});
-  if(typeof p==="number"){ r.write(b.subarray(0,p),()=>setTimeout(()=>r.destroy(),30)); } else if(p&&p.silent!=null) r.write(b.subarray(0,p.silent)); else setTimeout(()=>r.end(b),slow); });
+  if(typeof p==="number"){ r.write(b.subarray(0,p),()=>setTimeout(()=>r.destroy(),30)); } else if(p&&p.silent!=null) r.write(b.subarray(0,p.silent)); else { const t=Date.now(), go=()=>{ if(gate()||Date.now()-t>20000) r.end(b); else setTimeout(go,2); }; setTimeout(go,slow); } });
 await new Promise(ok=>srv.listen(0,"127.0.0.1",ok)); const base=`http://127.0.0.1:${srv.address().port}/`;
 const all=async(o={})=>{ const kept={}, seen=[]; let e=null; try{ await N.fetchAll({fetchFn:(u,x)=>fetch(u,x),base,list:list.slice(0,o.n||1),signal:o.signal,kept:async i=>!!kept[i],save:async(i,b)=>{kept[i]=hex(b)===list[i].sha256;},onBytes:(b,d,w)=>{ seen.push([b,d,w]); if(o.see)o.see(b,d,w); }}); }catch(x){e=x.key;} return {e,kept,seen}; };
 """
@@ -67,7 +67,8 @@ def test_a_wrong_piece_is_asked_once_more_from_its_start():
 
 
 def test_pieces_come_together_only_on_a_fast_line():
-    r = run("slow=40; N.SET.fast=1; const a=await all({n:6}), m1=most; most=0; N.SET.fast=1e12; const b=await all({n:6}); return {a:a.e,b:b.e,m1,m2:most,last:a.seen.at(-1),k:Object.values(a.kept)};")
+    # after the first piece the server answers only once four requests are open together, so the count does not depend on the speed of the machine
+    r = run("let four=false; gate=()=>hits.length<2||(four=four||open>=4); N.SET.idle=30000; N.SET.fast=1; const a=await all({n:6}), m1=most; most=0; gate=()=>true; slow=40; N.SET.fast=1e12; const b=await all({n:6}); return {a:a.e,b:b.e,m1,m2:most,last:a.seen.at(-1),k:Object.values(a.kept)};")
     assert r["a"] is None and r["b"] is None and r["m1"] == 4 and r["m2"] == 1, r
     assert r["last"] == [2400000, 6, False] and r["k"] == [True] * 6
 

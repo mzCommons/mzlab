@@ -40,7 +40,7 @@
         "quantity": {"enum": ["area", "height"]},
         "factor": {"type": "number"},
         "pseudocount": {"type": "number"},
-        "pseudocount_origin": {"enum": ["given", "blanks", "reference", "floor"]},
+        "pseudocount_origin": {"enum": ["given", "blanks", "detected", "reference", "floor", "noise"]},
         "floor": {"type": "number"},
         "rho_min": {"type": "number"},
         "response_band": {"type": "number", "description": "A file whose response is under this, or over its inverse, is named in warnings (default 0.5)."}
@@ -61,19 +61,34 @@
       "items": {
         "type": "object",
         "required": ["key", "params"],
-        "properties": {
-          "key": {"const": "warn.fileResponse"},
-          "params": {
-            "type": "object",
-            "required": ["file", "response", "state", "band"],
+        "oneOf": [
+          {
             "properties": {
-              "file": {"type": "string"},
-              "response": {"type": "number"},
-              "state": {"enum": ["low", "high"]},
-              "band": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+              "key": {"const": "warn.fileResponse"},
+              "params": {
+                "type": "object",
+                "required": ["file", "response", "state", "band"],
+                "properties": {
+                  "file": {"type": "string"},
+                  "response": {"type": "number"},
+                  "state": {"enum": ["low", "high"]},
+                  "band": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+                }
+              }
+            }
+          },
+          {
+            "description": "A table with cell states whose reference files hold no detected value: every row is absent there and the level of no signal comes from the other files.",
+            "properties": {
+              "key": {"const": "warn.noDetectedReference"},
+              "params": {
+                "type": "object",
+                "required": ["files"],
+                "properties": {"files": {"type": "array", "items": {"type": "string"}}}
+              }
             }
           }
-        }
+        ]
       }
     },
     "counts": {

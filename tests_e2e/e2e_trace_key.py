@@ -132,7 +132,7 @@ try:
 
         def contrast():
             pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 3)
-            n = picker_fixture(pg, "palette 1400 px")
+            picker_fixture(pg, "palette 1400 px")
             pg.evaluate("document.documentElement.dataset.theme = 'dark'"); frames(pg, 2)
             picker_fixture(pg, "palette 1400 px dark")
             pg.evaluate("document.documentElement.dataset.theme = 'light'"); frames(pg, 2)

@@ -3,12 +3,12 @@ use crate::reader::BinaryReader;
 use std::io::{Read, Seek};
 
 /// One entry in the scan index array (v66: 88 bytes).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ScanIndexEntry {
     pub index: u32,
     pub scan_event: u16,
     pub scan_segment: u16,
-    /// The kind of record the scan has in the data stream (`scan_legacy::PACKET_TYPE` is the only one told apart).
+    /// The kind of record the scan has in the data stream (`scan_legacy::PACKET_TYPES` are the only ones told apart).
     pub packet_type: u32,
     pub data_size: u32,
     pub start_time: f64,

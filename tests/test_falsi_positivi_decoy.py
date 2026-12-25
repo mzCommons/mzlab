@@ -16,7 +16,6 @@ import re
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 from mzlab.chem import elements as E
 from mzlab.explore import Item
@@ -68,17 +67,6 @@ def apply_net_change(formula_str: str, delta: dict[str, int]) -> str | None:
         if parsed[elem] < 0:
             return None
     return E.fmt({k: v for k, v in parsed.items() if v > 0})
-
-
-def estimate_snr(y: np.ndarray) -> float:
-    """Estimate chromatographic signal-to-noise ratio."""
-    if len(y) == 0:
-        return 0.0
-    baseline = np.median(y)
-    noise = np.std(y - baseline)
-    if noise <= 0:
-        return float(np.max(y) / (baseline + 1e-6))
-    return float((np.max(y) - baseline) / noise)
 
 
 def check_parent_kinetics(items: list[tuple[float, Item]], mz: float, tol: float = 0.5) -> bool:
