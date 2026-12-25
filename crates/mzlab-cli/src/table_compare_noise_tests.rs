@@ -146,8 +146,8 @@ fn pseudocount_choice(j: &str) -> (f64, String) {
 }
 
 #[test]
-fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
-    let (_d, t, i) = files("cli");
+fn without_a_blank_and_indexes_a_detected_peak_is_not_noise() {
+    let (_d, t, _i) = files("detected");
     // no index: a detected peak is not noise, so the level is the smallest detected value and the products are found (the issue of the time-0 median)
     let (code, plain, _) = run(&["table", "compare", &t, "--ref", "s_t0"]);
     assert_eq!(code, 0);
@@ -172,6 +172,21 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
     assert_eq!(classes(&median0)[3], "no_signal");
     let (pc0, why0) = pseudocount_choice(&median0);
     assert!(pc0 > 1e6 && why0.contains("--index"), "{pc0} {why0}");
+}
+
+#[test]
+fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
+    let (_d, t, i) = files("cli");
+    let median_args = [
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "median",
+    ];
+    let (_, median0, _) = run(&median_args);
     // with the index: each row is judged against the noise of its own window
     let (code, noisy, err) = run(&["table", "compare", &t, "--ref", "s_t0", "--index", &i]);
     assert_eq!(code, 0, "{err}");
