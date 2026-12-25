@@ -480,7 +480,9 @@ async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
   if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(!!j.session);
-  if (!j.session) { E.files = E.files.filter((/** @type {FileAperto} */ f) => f._pre); E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; E.progTok = null; return; }
+  if (!j.session) { E.files = E.files.filter((/** @type {FileAperto} */ f) => f._pre); E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; E.progTok = null; if (j.ended) await nbEnsure();
+    if (NB.ui?.files?.some((/** @type {Bag} */ f) => f.gone)) { NB.ui = { ...NB.ui, files: NB.ui.files.filter((/** @type {Bag} */ f) => !f.gone) }; nbSave(); }      // freed: a file of the same name that is added now is another one (lr-sessione.js endRemovals)
+    return; }
   const key = JSON.stringify(j.session.map((/** @type {Bag} */ s) => s.file));
   if (key === E.key) return; if (E.files[0]?._pre) E.files = [];      // the entries of the file being indexed (tic-provvisorio.js) give way to the session's
   const oldNames = E.files.map((/** @type {FileAperto} */ f) => f.file), mem = E._mem || {};

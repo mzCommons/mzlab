@@ -171,6 +171,13 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   return { record, group, command, removed, opened, follow, idNow, doing: () => doing, undo, redo, sync, clear: () => { stack.clear(); moved.clear(); sync(); }, stack };
 })();
 
+/** While the undo of a removal is offered no other tab frees the copy at its start (lr-sessione.js endRemovals). @param {string} name @returns {() => void} ends it; the browser does when the page goes away */
+function undoHeld(name) {
+  let end = () => {};
+  const until = /** @type {Promise<void>} */ (new Promise(r => { end = r; }));
+  if (window.MZLAB_BROWSER && navigator.locks) navigator.locks.request("mzlab-undo:" + name, { mode: "shared" }, () => until).catch(() => {});
+  return end;
+}
 // thin wrappers: the callers (eventi.js, pannelli.js, dda.js, mappa.js, banco.js) keep their names
 /** @param {any} p */
 function pushZh(p) { if (HISTORY) HISTORY.record(p, "zoom"); }

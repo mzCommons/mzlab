@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { endRemovals, inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -137,7 +137,7 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
 };
 export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
-  let items = null;                      // Item.info() of every item (objects), null = no session
+  let ended = 0, items = null;                      // Item.info() of every item (objects), null = no session
   let hr = false, lr = false;            // the kinds of file in the session: the two cannot be mixed
   const mr = createMethodRoutes({ rpc: m => rpc(m), json: (o, st) => json(o, st), items: () => items });      // the methods (.dam) and how the items were acquired
   const missing = new Map(), causes = new Map();      // name -> scans its index lacks (a truncated data file, `build_mzidx_native`) and why (`Losses::cause`: a .raw may hold them without their event; noteKey = the row text then, not a cut file): for the row of the loading, not part of the row of App.files()
@@ -178,6 +178,7 @@ export function createLr({ rb, notify = () => {} }) {
     if (fresh) return;
     try {
       const kv = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "notebook" })).info).value || "{}"), nb = (typeof NBP !== "undefined" && NBP.peek(kv)) || kv;  // a newer copy kept at pagehide (nb-pendiente.js) wins: its files open
+      ended = (await endRemovals(nb, [...files.keys()], async n => { await rpc({ op: "lr_remove", name: n }); files.delete(n); })).length; if (ended) await methodsAgain();
       const list = sessionFiles(nb.session, f => safeName(f) && files.has(safeName(f)), nb.ui && nb.ui.files);
       if (list.length) await explore({ samples: list });
     } catch (e_) { items = null; hr = lr = false; told(notify, /** @type {any} */ (e_).raw); }      // a broken notebook never stops the program
@@ -276,7 +277,7 @@ export function createLr({ rb, notify = () => {} }) {
     try {
       if (method === "GET") {
         if (path === "/api/state") return json(state());
-        if (path === "/api/session") return json(session());
+        if (path === "/api/session") return json(ended ? { ...session(), ended } : session());      // `ended`: the page forgets the marks of the files removed before it (explore.js)
         { const r = await mr.get(path, u.searchParams); if (r !== undefined) return r; }          // method, analog traces, delay, PDA, gradient
         if (path === "/api/formula") {
           try { return { status: 200, text: (await rpc({ op: "lr_formula", f: u.searchParams.get("f") || "", adduct: u.searchParams.get("adduct") || "" })).info }; }
