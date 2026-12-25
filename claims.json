@@ -99,24 +99,6 @@
     ],
     "seen": 1798163472
   },
-  "RELEASE-NOTES-LENGTH": {
-    "branch": "claude/release-notes-short",
-    "checkout": "5caa2c3e327641c083e66e7d300cde3f",
-    "created": 1798163340,
-    "expires": 1798174140,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "docs/release/CHECKLIST-TEMPLATE.md",
-      "docs/release/NOTES-v1.3.0.md",
-      "tests/test_changelog_prs.py",
-      "tests/test_versione.py",
-      "tools/changelog_prs.py",
-      "tools/versione.py"
-    ],
-    "seen": 1798163340
-  },
   "WIFF-ER-REPEATS": {
     "branch": "claude/project-thread-i9urtb",
     "checkout": "e9be4ffbea684ff7a7f294b70d23d596",
