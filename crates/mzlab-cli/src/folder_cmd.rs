@@ -113,6 +113,19 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
+/// The path with a name for an argument that stands in or under a run (`.`, `..`, `AcqData/..`): the readers know a folder of a maker by its name, and the
+/// output takes it. `None` for every other argument.
+pub(crate) fn named_run(arg: &str) -> Option<String> {
+    let p = Path::new(arg);
+    if arg.is_empty() || p.file_name().is_some() {
+        return None;
+    }
+    let full = crate::cmd::mcp::everyday(p.canonicalize().ok()?.to_str()?);
+    let dir = Path::new(&full);
+    bundle_of(dir.file_name()?.to_str()?, dir)?;
+    Some(full)
+}
+
 /// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case, unless it is a folder of runs
 /// (`folder::holds_runs`); `_FUNCnnn.DAT` inside (Waters); any name with the
 /// main file of a run inside (`folder::holds_run`); a Bruker flex sample by its spots.
