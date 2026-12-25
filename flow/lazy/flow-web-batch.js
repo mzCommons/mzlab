@@ -77,6 +77,7 @@
       const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
       const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
       files[at] = await F.planWasm.facts({ name: disk, kind: /\.mzml$/i.test(disk) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
+      files[at].container = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || "";      // the samples of one .wiff: its size counts once
     };
     for (const f of items) {
       const name = String(f && f.file || "").split("#")[0];

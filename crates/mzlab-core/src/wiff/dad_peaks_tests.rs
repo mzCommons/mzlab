@@ -136,3 +136,41 @@ fn a_one_point_spike_does_not_hide_the_peaks_of_the_trace() {
     let clean = run(&[(2.0, 254.0, 120.0), (5.0, 280.0, 300.0)]);
     assert_eq!(uv_peaks_counted(&clean, &PeakOpts::default()).unwrap().1, 0);
 }
+
+/// A trace of `n` points over 10 min, sigma 0.05 min: a peak of 900 mAU at 4 min, one of 300 right after it, one of 60 alone at 7 min.
+fn crowded(n: usize, noise: f64) -> DadData {
+    let time_min: Vec<f64> = (0..n).map(|i| 10.0 * i as f64 / n as f64).collect();
+    let mut seed = 7_u64;
+    let twc_mau: Vec<f64> = (time_min.iter())
+        .map(|t| {
+            let peak = |at: f64, h: f64| h * (-0.5 * ((t - at) / 0.05).powi(2)).exp();
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            let even = (seed >> 11) as f64 / (1_u64 << 53) as f64 - 0.5;
+            peak(4.0, 900.0) + peak(4.28, 300.0) + peak(7.0, 60.0) + noise * even
+        })
+        .collect();
+    DadData {
+        duration_min: 10.0,
+        matrix_mau: twc_mau.iter().map(|v| *v as f32).collect(),
+        twc_mau,
+        time_min,
+        wavelengths_nm: vec![254.0],
+        wl_start_nm: 254.0,
+        wl_stop_nm: 254.0,
+        wl_step_nm: 1.0,
+    }
+}
+
+#[test]
+fn the_number_of_points_does_not_change_the_peaks_nor_their_areas() {
+    // height x sigma (s) x sqrt(2 pi)
+    let truth = [900.0, 300.0, 60.0].map(|h| h * 3.0 * (2.0 * std::f64::consts::PI).sqrt());
+    for (n, noise) in [(1_500, 0.5), (30_000, 0.5), (12_000, 0.5), (12_000, 6.0)] {
+        let p = uv_peaks(&crowded(n, noise), &PeakOpts::default()).unwrap();
+        assert_eq!(p.len(), 3, "{n} {noise} {p:?}");
+        for (p, area) in p.iter().zip(truth) {
+            let off = p.area / area - 1.0;
+            assert!(off.abs() < 0.12, "{n} {noise} {off} {p:?}");
+        }
+    }
+}

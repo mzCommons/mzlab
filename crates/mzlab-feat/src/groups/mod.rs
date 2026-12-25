@@ -17,8 +17,8 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::samples::Sample;
 use presence::{CondModel, GStat};
 
-pub(crate) use presence::areas;
 pub use presence::Controls;
+pub(crate) use presence::{any_measured, areas};
 
 /// Cell states of `GroupTable::state` are the ones of `crate::table` (`CELL_DETECTED`, `CELL_FILLED`, `CELL_ABSENT`); a targeted cell counts as detected.
 pub const FORMAT: &str = "groups";
@@ -298,11 +298,7 @@ pub(crate) struct CondCalc {
 }
 
 fn calc(cx: &Ctx, r: usize, c: &CondModel) -> CondCalc {
-    let stats: Vec<GStat> = c
-        .groups
-        .iter()
-        .map(|g| presence::group_stat(cx.tb, r, g))
-        .collect();
+    let stats = presence::course(cx, r, &c.groups);
     let present = presence::is_present(&stats, cx.opts);
     let ymax = stats.iter().map(|s| s.mean).fold(0.0, f64::max);
     let kin = stats

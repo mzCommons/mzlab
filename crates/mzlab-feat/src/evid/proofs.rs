@@ -46,20 +46,12 @@ pub(super) fn kinetic_proofs(inp: &Inputs, row: usize) -> Vec<Evidence> {
     let Some(k) = &inp.kinetics else {
         return vec![];
     };
-    let nf = inp.aligned.n_files;
-    let area = |f: &usize| {
-        let a = inp.aligned.area[row * nf + f];
-        if a.is_finite() {
-            a
-        } else {
-            0.0
-        }
-    };
+    let area = |f: &usize| inp.aligned.point(row, *f);
     let (y, ctrl): (Vec<f64>, Vec<f64>) = (
         k.treated.iter().map(area).collect(),
         k.controls.iter().map(area).collect(),
     );
-    if y.len() != k.setup.times.len() || y.iter().all(|&v| v <= 0.0) {
+    if y.len() != k.setup.times.len() || !y.iter().any(|&v| v > 0.0) {
         return vec![];
     }
     let rep = kinetic_report(k.setup, &y, &ctrl);
