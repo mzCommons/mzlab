@@ -3,13 +3,13 @@
 use super::*;
 use mzlab_core::json::Value;
 
-const TABLE: &str = "name;q1;q3;polarity;rt;rt_window\nionA;300;150;+;2.0;0.3\n";
+pub(super) const TABLE: &str = "name;q1;q3;polarity;rt;rt_window\nionA;300;150;+;2.0;0.3\n";
 const FREE: &str = "name;q1;q3;polarity;rt;rt_window\nionA;300;150;+;;\n";
 /// Standard deviation of the peaks, min.
 const SIGMA: f64 = 0.08;
 
 /// A channel of Poisson counts, one point every `cycle` s over 4 min: a background of 0.3 counts and the peaks `at` (RT, height).
-fn counted(at: &[(f64, f64)], cycle: f64, seed: &mut u64) -> Channel {
+pub(super) fn counted(at: &[(f64, f64)], cycle: f64, seed: &mut u64) -> Channel {
     let mut uniform = || {
         *seed = seed
             .wrapping_mul(6364136223846793005)
@@ -41,7 +41,7 @@ fn counted(at: &[(f64, f64)], cycle: f64, seed: &mut u64) -> Channel {
 }
 
 /// height x sigma x sqrt(2 pi), in counts x s.
-fn truth(h: f64) -> f64 {
+pub(super) fn truth(h: f64) -> f64 {
     h * SIGMA * 60.0 * (2.0 * std::f64::consts::PI).sqrt()
 }
 

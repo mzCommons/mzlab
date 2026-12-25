@@ -5,7 +5,7 @@ use crate::peakq_lr::near_idx;
 
 #[path = "peak1d_whole.rs"]
 mod whole;
-pub use whole::{auto, whole};
+pub use whole::{auto, cut, whole};
 
 /// The peak of a trace.
 #[derive(Debug, Clone, Copy)]

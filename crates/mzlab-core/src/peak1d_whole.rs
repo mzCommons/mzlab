@@ -91,6 +91,25 @@ pub fn whole(
     } else {
         p.hi
     };
+    cut(rt, y, auto, (l, r), (rt_tol, smooth_k), f);
+}
+
+/// Gives `f` the limits `l` and `r` (points), with the area from the background line of the automatic integration that holds the apex and the FWHM inside
+/// them; nothing changes when there is no such peak or no area is left.
+pub fn cut(
+    rt: &[f64],
+    y: &[f64],
+    auto: &LrAuto,
+    (l, r): (usize, usize),
+    (rt_tol, smooth_k): (f64, usize),
+    f: &mut Found,
+) {
+    let ia = near_idx(rt, f.apex_rt);
+    let Some(p) = auto.peaks.iter().find(|p| p.lo <= ia && ia <= p.hi) else {
+        return;
+    };
+    let ys = smooth(y, smooth_k);
+    let base = noise_of(rt, &ys, y, ia, rt_tol).0;
     let slope = (p.base_hi - p.base_lo) / (rt[p.hi] - rt[p.lo]).max(1e-9);
     let v = crate::baseline::integrate(rt, y, l, r, |t| p.base_lo + slope * (t - rt[p.lo]));
     let area = (v.area + v.below) * 60.0;
