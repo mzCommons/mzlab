@@ -80,6 +80,11 @@ fn an_open_format_with_the_name_of_a_vendor_file_is_named() {
             e.params
         );
     }
+    let e = read("run.raw", b"CDF\x01\0\0\0\0".to_vec()).err().unwrap();
+    assert!(
+        e.key == "err.file.renamed" && e.params.contains(&("kind", "CDF".into())),
+        "{e:?}"
+    );
     let e = read("run.raw", b"<?xml version=\"1.0\"?><other/>".to_vec())
         .err()
         .unwrap();

@@ -285,24 +285,26 @@ const ONLY_HERE: [&str; 9] = [
     ".uimf",
 ];
 
-/// The open format an XML file is of, from its start.
-fn xml_kind(head: &[u8]) -> Option<&'static str> {
+/// The open format a file is of whatever its name, from its start.
+fn open_kind(head: &[u8]) -> Option<&'static str> {
     let has = |t: &str| head.windows(t.len()).any(|w| w == t.as_bytes());
     if has("<mzXML") {
         Some("mzXML")
     } else if has("<mzML") || has("<indexedmzML") {
         Some("mzML")
+    } else if head.starts_with(b"CDF\x01") || head.starts_with(b"CDF\x02") {
+        Some("CDF")
     } else {
         None
     }
 }
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is a whole mzML or mzXML); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is a whole mzML, mzXML or CDF); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
     for i in 0..fs.members.len() {
-        let kind = xml_kind(&fs.testa(i, 4096));
+        let kind = open_kind(&fs.testa(i, 4096));
         let m = &fs.members[i];
         let n = m.name.to_ascii_lowercase();
         let all_of_them = estensioni();
@@ -316,7 +318,7 @@ fn refusal(fs: &mut FileSet, name: String) -> Error {
         if m.dim == 0 {
             return Error::new("err.file.empty").with("name", short(&m.name));
         }
-        if let Some(kind) = kind.filter(|k| !n.contains(&k.to_ascii_lowercase())) {
+        if let Some(kind) = kind.filter(|k| !n.contains(&k.to_ascii_lowercase()) && *e != ".nc") {
             return Error::new("err.file.renamed")
                 .with("name", short(&m.name))
                 .with("kind", kind);
