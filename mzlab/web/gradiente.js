@@ -106,7 +106,7 @@ function needR(/** @type {Bag} */ p) {
 
 // ---- the pump pressure over a chromatogram (same right axis as the gradient, one or the other); in bar, every pressure trace of every file
 // (two pumps = two traces: none is dropped). Ink like the gradient for one file, the file colours when several files are shown; traces told apart by line width.
-const PRESS = new Map();                                     // "k|i" -> the answer of api/analog
+const PRESS = new Map();                                     // "file id|i" -> the answer of api/analog
 const pressTraces = (/** @type {FileAperto} */ f) => (f.analog || []).filter((/** @type {Bag} */ a) => a.kind === "pressure");
 // the same axis holds any other channel of the file (`p.overlay` = "an:<id>": a temperature, a flow, one more UV channel), in its own unit
 const onAxis = (/** @type {Bag} */ p) => p.overlay === "press" || String(p.overlay || "").startsWith("an:");
@@ -116,9 +116,9 @@ const axisTraces = (/** @type {Bag} */ p, /** @type {FileAperto} */ f) => (p.ove
 const pressHave = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => pressTraces(f).length);
 function pressEnsure(/** @type {Bag} */ p) {
   filesOf(p).forEach((/** @type {FileAperto} */ f) => axisTraces(p, f).forEach((/** @type {Bag} */ a) => {
-    const k = f.k + "|" + a.i; if (PRESS.has(k)) return;
+    const k = FILEMEM.id(f) + "|" + a.i; if (PRESS.has(k)) return;
     PRESS.set(k, null);
-    J(`api/analog?k=${f.k}&i=${a.i}&n=2000`).then((/** @type {Bag} */ d) => { PRESS.set(k, d); if (typeof redrawSoon === "function") redrawSoon(); }, () => {});
+    J(`api/analog?k=${f.k}&i=${a.i}&n=2000`).then((/** @type {Bag} */ d) => { PRESS.set(k, d); if (typeof redrawSoon === "function") redrawSoon(); }, () => PRESS.delete(k));
   }));
 }
 /** The unit of the first pressure curve: "bar" when the file declares a pressure unit, otherwise the unit the file gives. */
@@ -127,7 +127,7 @@ const PRESS_W = [1.6, 2.6, 1, 3.4];   // widths of the pump traces of a file (ne
 /** @returns {{ f: FileAperto, d: Bag, n: number, many: boolean }[]} n = index of the trace in its file, many = the file has more than one */
 const pressCurves = (/** @type {Bag} */ p) => filesOf(p).flatMap((/** @type {FileAperto} */ f) => {
   const ts = axisTraces(p, f);
-  return ts.map((/** @type {Bag} */ a, /** @type {number} */ n) => ({ f, d: PRESS.get(f.k + "|" + a.i), n, many: ts.length > 1 }));
+  return ts.map((/** @type {Bag} */ a, /** @type {number} */ n) => ({ f, d: PRESS.get(FILEMEM.id(f) + "|" + a.i), n, many: ts.length > 1 }));
 }).filter((/** @type {Bag} */ x) => x.d && x.d.t.length);
 const pressInk = (/** @type {Bag} */ p, /** @type {FileAperto} */ f) => (filesOf(p).length > 1 ? /** @type {string} */ (f.color) : css("--ink"));
 const pressName = (/** @type {{ d: Bag, many: boolean }} */ c) => (c.many && c.d.id ? EH(String(c.d.id)) + " " : "");

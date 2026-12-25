@@ -24,6 +24,7 @@ window.MAPPA = (() => {
   const mirOn = (/** @type {Pannello} */ p) => { const s = st(p); return s.ex ? true : s.mir != null ? s.mir : isMax(p); };
   const wide = (/** @type {Pannello} */ p) => p.el && p.el.clientWidth >= NARROW;
   // frz: the point of the right click, held while the menu is open
+  const id = FILEMEM.id;      // the keys below name the file, not its place in the list
   const point = (/** @type {Pannello} */ p) => { const s = st(p); return s.lock || s.frz || s.kp || s.hov; };
   const isHrF = (/** @type {MzFile} */ f) => !!(f && window.HR && HR.isHr(f, f.lv || 1));
 
@@ -139,7 +140,7 @@ window.MAPPA = (() => {
     const whole = () => { im.q ||= MAPREND.index(im.v, im.T, !!B); return put({ ...A, mz1: A.mz0 + A.nmz * A.dmz }, im); };
     if (!p.zoom && !p.zoomY) { s.reg = null; return whole(); }
     const r = regionGrid(p, A, x0, x1, y0, y1, pw, ph), w = regionWide(p, A, x0, x1, y0, y1, pw, ph);
-    const pk = `${A.k}|${B ? B.k : ""}|${A.level}|${norm}|${liscia() ? "s" : "d"}|${p.scale}${p.scale === "gamma" ? p.gamma || 0.6 : ""}|${mapPal()}|${mapBg(p)}|${JSON.stringify(diffOpt(!!B))}`;
+    const pk = `${id(E.files[A.k])}|${B ? id(E.files[B.k]) : ""}|${A.level}|${norm}|${liscia() ? "s" : "d"}|${p.scale}${p.scale === "gamma" ? p.gamma || 0.6 : ""}|${mapPal()}|${mapBg(p)}|${JSON.stringify(diffOpt(!!B))}`;
     const R = s.reg;
     // ask: the answer to this very request is final, also when the engine gives wider bins than asked (else it is asked again without end)
     if (regionFits(R, pk, r, x0, x1, y0, y1) || R?.pk === pk && R.ask === String(w)) return put(R, R);
@@ -226,20 +227,20 @@ window.MAPPA = (() => {
   const SIGHT = MIRINO.lru(MIRINO.budget()), AX = new Map(), FLY = new Map();
   // same moments as the cache of explore.js
   { const clear = CACHE.clear.bind(CACHE); CACHE.clear = () => { clear(); SIGHT.clear(); AX.clear(); FLY.clear(); }; }
-  const dropFile = (/** @type {number} */ k) => { SIGHT.drop(`s${k}|`); SIGHT.drop(`x${k}|`); SIGHT.drop(`x${k}+`); SIGHT.dropIf((/** @type {string} */ key) => key[0] === "s" ? key.includes(`-${k}|`) : key.includes(`+${k}|`)); for (const key of [...AX.keys()]) if (key.startsWith(`${k}|`)) AX.delete(key); };
+  const dropFile = (/** @type {number} */ at) => { const k = id(E.files[at]); SIGHT.drop(`s${k}|`); SIGHT.drop(`x${k}|`); SIGHT.drop(`x${k}+`); SIGHT.dropIf((/** @type {string} */ key) => key[0] === "s" ? key.includes(`-${k}|`) : key.includes(`+${k}|`)); for (const key of [...AX.keys()]) if (key.startsWith(`${k}|`)) AX.delete(key); };
   // with ?perf: the cost of the exact answer of each stop of the sight (tools/bench_crosshair.py)
   const MEAS = /[?&]perf\b/.test(location.search), meas = /** @type {Record<string, number>[]} */ (window.__mir = []);
   const once = (/** @type {string} */ key, /** @type {() => Promise<any>} */ fn) => { if (!FLY.has(key)) FLY.set(key, fn().finally(() => FLY.delete(key))); return FLY.get(key); };
   // {rt, sid} of the scans of the level; null until it has arrived
   const axisOf = (/** @type {MzFile} */ f) => {
-    const key = `${f.k}|${f.lv || 1}`, e = AX.get(key); if (e) return e.v;
+    const key = `${id(f)}|${f.lv || 1}`, e = AX.get(key); if (e) return e.v;
     const q = /** @type {any} */ ({ v: null }); AX.set(key, q);
     once("a" + key, () => J(`api/scan_axis?k=${f.k}&level=${f.lv || 1}`)).then((/** @type {Record<string, any>} */ j) => { q.v = { rt: Float64Array.from(j.rt), sid: j.sid }; ask(null); }, () => AX.delete(key));
     return null;
   };
-  const axisWait = async (/** @type {MzFile} */ f) => { const key = `${f.k}|${f.lv || 1}`; if (!AX.has(key)) axisOf(f); try { await FLY.get("a" + key); } catch (e) { /* no axis */ } return (AX.get(key) || {}).v || null; };
-  const specKey = (/** @type {MzFile} */ f, /** @type {Record<string, any>} */ ax, /** @type {number} */ i) => `s${f.k}|${f.lv || 1}|${ax.sid[i]}`;
-  const xicKey = (/** @type {MzFile} */ f, /** @type {Record<string, any>} */ a, /** @type {number} */ mz) => `x${f.k}${a.ref ? "+" + a.ref.k : ""}|${xicCentre(f, mz).toFixed(4)}|${xicTol(f, mz).toFixed(5)}|${f.lv || 1}`;
+  const axisWait = async (/** @type {MzFile} */ f) => { const key = `${id(f)}|${f.lv || 1}`; if (!AX.has(key)) axisOf(f); try { await FLY.get("a" + key); } catch (e) { /* no axis */ } return (AX.get(key) || {}).v || null; };
+  const specKey = (/** @type {MzFile} */ f, /** @type {Record<string, any>} */ ax, /** @type {number} */ i) => `s${id(f)}|${f.lv || 1}|${ax.sid[i]}`;
+  const xicKey = (/** @type {MzFile} */ f, /** @type {Record<string, any>} */ a, /** @type {number} */ mz) => `x${id(f)}${a.ref ? "+" + id(a.ref) : ""}|${xicCentre(f, mz).toFixed(4)}|${xicTol(f, mz).toFixed(5)}|${f.lv || 1}`;
   const specSize = (/** @type {Record<string, any>} */ sp) => (sp.mz.length + sp.y.length + (sp.pmz ? sp.pmz.length + sp.py.length : 0)) * 8 + 200, xicSize = (/** @type {Record<string, any>} */ xi) => (xi.tr || []).reduce((/** @type {number} */ n, /** @type {Record<string, any>} */ t) => n + (t.rt.length + t.y.length) * 8 + 100, 200);
   // what is already in the page for the point: the exact spectrum / XIC, or null
   // the scan of A (and of B, in a difference) nearest to the point: {f, ax, i, r, rx, j} or null while an RT axis is not in the page
@@ -249,7 +250,7 @@ window.MAPPA = (() => {
     const i = MIRINO.nearest(ax.rt, pt.rt), j = rx ? MIRINO.nearest(rx.rt, pt.rt) : -1; if (i < 0 || (r && j < 0)) return null;
     return { f, ax, i, r, rx, j };
   }
-  const specKeyAt = (/** @type {Record<string, any>} */ c) => specKey(c.f, c.ax, c.i) + (c.r ? `-${c.r.k}|${c.rx.sid[c.j]}` : "");
+  const specKeyAt = (/** @type {Record<string, any>} */ c) => specKey(c.f, c.ax, c.i) + (c.r ? `-${id(c.r)}|${c.rx.sid[c.j]}` : "");
   function specFor(/** @type {Pannello} */ p, /** @type {Record<string, any>} */ pt) {
     const s = st(p), c = scansAt(p, pt); if (!c) return null;
     const key = specKeyAt(c); if (s.spec && s.spec.key === key) return s.spec;
@@ -329,7 +330,7 @@ window.MAPPA = (() => {
     drawSide(p, pa, sp || (pv && pv.spec) || s.spec, !sp && !uv); drawBottom(p, pa, pa.none ? null : xi || (pv && pv.xic) || s.xic, !xi && !uv); return uv || (sp && (xi || pa.none));
   }
   const ask = MIRINO.latest(() => { const p = ask.panel; return p ? exact(p) : null; });
-  const ticKey = (/** @type {Record<string, any>} */ a) => `${a.f.k}|${a.ref ? a.ref.k : ""}|${a.f.lv || 1}`;
+  const ticKey = (/** @type {Record<string, any>} */ a) => `${id(a.f)}|${a.ref ? id(a.ref) : ""}|${a.f.lv || 1}`;
   // A − B of the TIC of the two files (once per pair): the overall trace of the difference
   async function fetchTic(/** @type {Pannello} */ p) {
     const s = st(p), a = p._a; if (!a || !a.ref) return;

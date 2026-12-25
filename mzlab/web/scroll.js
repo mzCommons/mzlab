@@ -18,7 +18,7 @@ function scTrim(fresh = 1) {
   for (const [k, s] of SC.m) { if (SC.m.size <= fresh || (SC.m.size <= SC.max && b <= SC.maxBytes)) break; SC.m.delete(k); b -= scBytes(s); }
 }
 const SC_AHEAD = 20;
-const scBase = (k, lv, pr) => `${k}|${lv}|${pr ?? ""}`;
+const scBase = (k, lv, pr) => `${FILEMEM.id(E.files[k])}|${lv}|${pr ?? ""}`;
 function scGet(k, lv, pr, i) {
   const key = scBase(k, lv, pr) + "|" + i, v = SC.m.get(key);
   if (v) { SC.m.delete(key); SC.m.set(key, v); }                  // the oldest one is the first to leave

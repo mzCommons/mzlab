@@ -1,6 +1,6 @@
 // @ts-strict
 // UV spectrum of the DAD / PDA (absorbance against wavelength), opened by a double click on the PDA map (mappa.js) or on the PDA trace (eventi.js).
-// A "spec" panel with `uv: true`: the matrix of each file (api/map?kind=pda, read once and held in MAT) is sliced in memory at r0..r1, one line per
+// A "spec" panel with `uv: true`: the matrix of each file (api/map?kind=pda, read once and held with the file) is sliced in memory at r0..r1, one line per
 // PDA sample shown in the source chromatogram; /api/uvspec when a reader gives the spectrum without the matrix, or when the map's matrix is a mean over blocks
 // of rows (a long run): the spectrum is the one of the row asked for. Same axes machinery as the other graphs.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
@@ -9,7 +9,7 @@ const memo = new Map();
 
 /** @param {number} k @param {number} r0 @param {number} r1 */
 function load(k, r0, r1) {
-  const key = `${k}|${r0}|${r1}`;
+  const key = `${FILEMEM.id(E.files[k])}|${r0}|${r1}`;
   if (!memo.has(key)) {
     const q = fetch(`api/uvspec?k=${k}&rt0=${r0}&rt1=${r1}`).then(async r => { const j = await r.json(); if (j.error) throw j; return j; });
     q.catch(() => memo.delete(key));
@@ -18,8 +18,8 @@ function load(k, r0, r1) {
   }
   return memo.get(key);
 }
-/** PDA matrices already resolved per file: once present, any (r0, r1) is sliced in memory in the same frame (no request while a line is dragged). @type {Record<number, any>} */
-const MAT = {};
+/** PDA matrix of a file already resolved: once present, any (r0, r1) is sliced in memory in the same frame (no request while a line is dragged). It belongs to the file, not to its place. @param {number} k */
+const mat = k => FILEMEM.own(E.files[k]).uvMatrix;
 /**
  * Mean UV spectrum of the rows with r0 <= t <= r1 of a PDA matrix (the nearest row when none falls inside); null for an empty matrix.
  * @param {any} A the object of getMap(k, "pda", "") @param {number} r0 @param {number} r1
@@ -39,17 +39,17 @@ export function sliceUv(A, r0, r1) {
 /** The trace of file k at the band nm ± hw (mean of the matrix columns inside it, one point per matrix row), from the matrix held in memory: no request. Null without a matrix or a column in the band.
  * @param {number} k @param {number} nm @param {number} hw @returns {{ rt: number[], y: number[] } | null} */
 export function bandTrace(k, nm, hw) {
-  const A = MAT[k]; if (!A || !(A.nrt > 0 && A.nmz > 0) || !A.m) return null;
+  const A = mat(k); if (!A || !(A.nrt > 0 && A.nmz > 0) || !A.m) return null;
   const c = []; for (let j = 0; j < A.nmz; j++) { const w = A.mz0 + j * A.dmz; if (Math.abs(w - nm) <= hw + 1e-9) c.push(j); }
   if (!c.length) return null;
   const rt = [], y = [];
   for (let i = 0; i < A.nrt; i++) { let a = 0; for (const j of c) a += A.m[i * A.nmz + j]; y.push(a / c.length); rt.push(A.nrt > 1 ? A.rt0 + i * (A.rt1 - A.rt0) / (A.nrt - 1) : A.rt0); }
   return { rt, y };
 }
-/** Loads the matrix of file k into MAT once; false when the file has none (a lone 1D trace, a non-wiff file). @param {number} k */
+/** Loads the matrix of file k once; false when the file has none (a lone 1D trace, a non-wiff file). @param {number} k */
 async function ensureMat(k) {
-  if (MAT[k]) return true;
-  try { const A = await getMap(k, "pda", ""); if (A && A.nrt > 0 && A.nmz > 0) { MAT[k] = A; return true; } } catch (e) { /* the uvspec request below gives the structured error */ }
+  const bag = FILEMEM.own(E.files[k]); if (bag.uvMatrix) return true;
+  try { const A = await getMap(k, "pda", ""); if (A && A.nrt > 0 && A.nmz > 0) { bag.uvMatrix = A; return true; } } catch (e) { /* the uvspec request below gives the structured error */ }
   return false;
 }
 /** @param {any} j */
@@ -62,7 +62,7 @@ const reason = j => (j && j.error_key ? I18N.t(j.error_key, j.params || {}) : T(
  */
 export async function open(from, k, r0, r1, via) {
   // the held matrix answers at once; without it one request reads it (the engine keeps it), and api/uvspec only words a file that has none
-  const slow = MAT[k] || !from || typeof stepMsg !== "function" ? null : setTimeout(() => { stepMsg(from, T("uv.reading"), false, true); from.el.setAttribute("aria-busy", "true"); }, 150);
+  const slow = mat(k) || !from || typeof stepMsg !== "function" ? null : setTimeout(() => { stepMsg(from, T("uv.reading"), false, true); from.el.setAttribute("aria-busy", "true"); }, 150);
   const has = await ensureMat(k);
   if (slow) { clearTimeout(slow); if (from.el.getAttribute("aria-busy")) { stepMsg(from, "", false, false); from.el.removeAttribute("aria-busy"); } }
   if (!has) try { await load(k, r0, r1); } catch (e) { if (window.toast) toast(/** @type {any} */ (e)?.error_key === "err.pda.none" ? T("uv.none") : reason(e)); return null; }
@@ -149,13 +149,14 @@ export async function draw(p) {
   const r0 = p.r0, r1 = p.r1;      // the time this drawing is for: the panel can be sent elsewhere while the engine answers
   /** @param {number} k @returns {Promise<any>} the slice of file k at r0..r1, or the answer of api/uvspec, or the error */
   const one = async k => {
-    if (MAT[k] || await ensureMat(k)) {
-      if (MAT[k].agg !== "mean") return sliceUv(MAT[k], r0, r1);
+    const bag = FILEMEM.own(E.files[k]);
+    if (bag.uvMatrix || await ensureMat(k)) {
+      const A = bag.uvMatrix; if (A.agg !== "mean") return sliceUv(A, r0, r1);
       // the mean of a block of rows is only a stand-in while the engine is slow to give the row (the first read of a long run)
       const q = /** @type {Promise<any>} */ (load(k, r0, r1)).catch(() => null), d = await Promise.race([q, new Promise(r => setTimeout(r, 150))]);
       if (d) return d;
       q.then(x => { if (x && tok === p._tok) drawSoon(p); });
-      return { ...sliceUv(MAT[k], r0, r1), rough: true };
+      return { ...sliceUv(A, r0, r1), rough: true };
     }
     try { return await load(k, r0, r1); } catch (e) { return { err: e }; }
   };

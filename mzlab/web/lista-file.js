@@ -152,7 +152,7 @@ function reindexAfterFree() {
     if (files.length === E.files.length && files.every((/** @type {any} */ g, /** @type {number} */ k) => g.k === k)) return;
     files.forEach((/** @type {any} */ g, /** @type {number} */ k) => { g.k = k; });
     S.sess = sess; E.files = files; E.key = JSON.stringify(sess.map((/** @type {any} */ s) => s.file));
-    FILEIDX.forget(); FILEIDX.follow(oldNames, files);
+    FILEMEM.forget(); FILEIDX.follow(oldNames, files);
     paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();

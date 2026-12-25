@@ -10,7 +10,7 @@ const RICDOVE = (() => {
   const sci = (/** @type {number} */ v) => v >= 1e4 || v < 0.1 ? v.toExponential(1).replace("e+", "e") : String(Math.round(v * 10) / 10);
   /** The row of one file for this m/z (the engine, memoised per file and mass); null when the file has no answer. */
   async function ask(/** @type {{k: number}} */ f, /** @type {number} */ mz) {
-    const key = f.k + "|" + mz;
+    const key = FILEMEM.id(f) + "|" + mz;
     if (!memo.has(key)) {
       memo.set(key, fetch(`api/rawms2?k=${f.k}&op=where&mz=${encodeURIComponent(String(mz))}`).then(r => r.json())
         .then(j => (j && !j.error && Array.isArray(j.rows) && j.rows[0] ? /** @type {WhereRow} */ (j.rows[0]) : null)).catch(() => null));

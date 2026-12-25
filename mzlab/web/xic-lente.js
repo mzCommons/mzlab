@@ -177,7 +177,7 @@
     const req = XICBTN.lensArgs(p, m); if (!req) return;
     const s = st(p);
     if (!s.wired) { s.wired = true; p.cv.addEventListener("wheel", () => close(p), { passive: true }); p.cv.addEventListener("contextmenu", () => close(p)); }
-    const key = `${req.f.k}|${req.f.lv}|${req.args.join("|")}|${req.channel || ""}`;
+    const key = `${FILEMEM.id(req.f)}|${req.f.lv}|${req.args.join("|")}|${req.channel || ""}`;
     if (cur && cur !== p) close(cur);
     cur = p; s.sticky = sticky; s.scan = viewKey(p);
     if (!want || want.key !== key) { want = { m, req, key }; s.said = ""; }
