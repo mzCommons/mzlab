@@ -898,6 +898,7 @@
   },
   "SWEEP-CLOSE-ISSUES": {
     "branch": "claude/sweep-close-issues-179821205329617",
+    "checkout": "292e4aa6416841bfb0461456f823b0cc",
     "created": 1798213557,
     "expires": 1798227957,
     "lease": 14400,
