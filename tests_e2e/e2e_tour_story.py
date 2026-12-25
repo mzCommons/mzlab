@@ -39,6 +39,8 @@ def at(pg, i, timeout=45000):
     assert pg.evaluate("document.querySelector('#tour-dialog').contains(document.activeElement)"), "the focus is in the bubble"
     pg.wait_for_function("""() => { const s = document.querySelector('#tour-spotlight').getBoundingClientRect(), d = document.querySelector('#tour-dialog').getBoundingClientRect();
         return s.width > 12 && s.height > 12 && d.left >= 0 && d.top >= 0 && d.right <= innerWidth && d.bottom <= innerHeight; }""", timeout=5000)
+    # the shade is a disc around a small target: shorter than the diagonal, it left the far corner of the page bright
+    assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#tour-spotlight')).boxShadow.match(/([\\d.]+)px$/)[1]) >= Math.hypot(innerWidth, innerHeight)"), "the shade does not reach the corners"
 
 
 def start(pg):

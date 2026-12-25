@@ -204,7 +204,7 @@ const TOUR = (() => {
         pointer-events: none;
         border-radius: 8px;
         outline: 2px solid var(--accent, #3b4350);
-        box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+        box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.45);
         z-index: 6990;
         box-sizing: border-box;
       }
