@@ -21,6 +21,7 @@
   },
   "EXAMPLES-TOUR": {
     "branch": "claude/project-thread-h843es",
+    "checkout": "906410dc5c0f4a7c81e2ad93df5bd866",
     "created": 1798160234,
     "expires": 1798189034,
     "lease": 28800,
