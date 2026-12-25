@@ -336,21 +336,6 @@
     ],
     "seen": 1798191407
   },
-  "RELEASE-BRANCH": {
-    "branch": "claude/release-branch",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798191199,
-    "expires": 1798198399,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release-start.yml",
-      ".github/workflows/release.yml",
-      "docs/agenti/release.md",
-      "tests/test_release_start.py"
-    ],
-    "seen": 1798191199
-  },
   "TP-FORMULA-VIEW": {
     "branch": "claude/flow-tp-group-view",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
