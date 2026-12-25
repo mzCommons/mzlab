@@ -14,6 +14,7 @@
   },
   "SPECTRUM-NOT-BACK": {
     "branch": "claude/spectrum-back-with-file",
+    "checkout": "69f48e51f92f429780123c61d44df95f",
     "created": 1798240332,
     "expires": 1798247532,
     "lease": 7200,
