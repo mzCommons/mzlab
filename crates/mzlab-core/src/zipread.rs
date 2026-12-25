@@ -13,6 +13,8 @@ use crate::json::Out;
 use crate::pack_read::FileSink;
 use crate::zip::Crc32;
 
+mod bare;
+
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
 const MAX_DIRECTORY: u64 = 512 << 20;
@@ -27,7 +29,7 @@ const STEP: usize = 16 << 10;
 /// Output taken from the inflate at a time.
 const OUT: usize = 64 << 10;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entry {
     pub name: String,
     pub method: u16,
@@ -440,16 +442,18 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
 }
 
 /// The whole job of `file unzip` and of the page: list, plan, refuse existing files without `force` (`err.pack.exists`, nothing written), ask the sink for the
-/// room, then write the kept entries one by one. With `dry_run` nothing is written. Returns the entries and the plan for `run_json`.
+/// room, then write the kept entries one by one. `archive` is the name of the file: it names the folder of an archive that holds only its content (`bare.rs`). With `dry_run` nothing is written. Returns the entries and the plan for `run_json`.
 pub fn unzip(
     src: &mut dyn ReadAt,
     len: u64,
+    archive: &str,
     sink: &mut dyn FileSink,
     limit: Limit,
     force: bool,
     dry_run: bool,
 ) -> Result<(Vec<Entry>, Plan)> {
-    let entries = list(src, len)?;
+    let mut entries = list(src, len)?;
+    bare::mend(&mut entries, archive);
     let p = plan(&entries, len, limit)?;
     // a file replaced with `force` gives its room back, so only the new ones are asked for
     let (mut there, mut need) = (Vec::new(), 0u64);

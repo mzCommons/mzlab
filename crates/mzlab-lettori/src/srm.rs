@@ -6,7 +6,9 @@
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
-use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry};
+use mzlab_core::readers::{
+    damages_one, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
+};
 
 /// A row of the method table closer than this (m/z) to the Q3 of a transition describes it.
 pub const Q3_TOLERANCE: f64 = 0.005;
@@ -16,7 +18,7 @@ pub const Q1_TOLERANCE: f64 = 0.005;
 const SAME_ROW: f64 = 2e-4;
 const UNITS: &str = "number of detector counts";
 
-fn srm_filter(f: &str) -> bool {
+pub(crate) fn srm_filter(f: &str) -> bool {
     let f = f.to_ascii_lowercase();
     f.contains("srm") || f.contains("mrm") || f.contains("crm")
 }
@@ -185,7 +187,12 @@ fn transitions_from_the_scans(
     let mut short = Vec::new();
     for (k, r) in rows {
         let q1 = as_written(r.precursore.unwrap_or(0.0));
-        let s = inner.scan(c, *k)?;
+        let s = match inner.scan(c, *k) {
+            Ok(s) => s,
+            // a scan whose data do not decode is counted by the read, the transitions keep the others
+            Err(e) if damages_one(&e) => continue,
+            Err(e) => return Err(e),
+        };
         let ce = ce_of_the_filter(&r.filtro);
         if s.mz.len() < ranges_of_the_filter(&r.filtro).count() {
             short.push((r, q1, ce, s.mz.clone()));
@@ -356,6 +363,11 @@ impl Reader for SrmFromScans {
         self.inner.join_moving_windows(c)
     }
     // The account `conversion/1` gives of the mzML is the reader's own: the wrapper adds traces, not gaps.
+    fn leave_profiles(&mut self) -> usize {
+        // the numbers of the scans change with it
+        self.cache.clear();
+        self.inner.leave_profiles()
+    }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         self.inner.not_carried()
     }

@@ -1,5 +1,6 @@
 //! The LC/MS part of the Agilent reader: members read besides the data, calibration, method report, and the `variante` probe.
 
+use super::super::dad_spectra::Spectra;
 use super::*;
 
 /// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent.
@@ -8,7 +9,7 @@ const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
-/// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals, spectra of the DAD…).
+/// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
 /// `MSMassCal[2].bin`: what the maker's program keeps of a file before each new calibration.
@@ -156,6 +157,8 @@ pub(super) struct LcRead {
     sizes: Vec<(String, u64)>,
     /// The detector files of a ChemStation run (`detector.rs`).
     detectors: Vec<(String, std::sync::Arc<Vec<u8>>)>,
+    /// The spectra of the diode array of a MassHunter run, with the names of their two files.
+    pub(super) spectra: Option<(Spectra, [String; 2])>,
     /// Side members that could not be read (`side`): left out and named in `warnings`.
     pub(super) unread: Vec<String>,
 }
@@ -228,9 +231,11 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
     }
     for (i, rel) in lc_extras(fs) {
         let dim = fs.members[i].dim;
-        let trace = rel
-            .get(rel.len() - 3..)
-            .is_some_and(|e| e.eq_ignore_ascii_case(".cd") || e.eq_ignore_ascii_case(".cg"));
+        let trace = rel.get(rel.len() - 3..).is_some_and(|e| {
+            [".cd", ".cg", ".sd"]
+                .iter()
+                .any(|k| e.eq_ignore_ascii_case(k))
+        });
         if (dim > UNDECODED_MAX && !trace) || dim > *left {
             sizes.push((rel, dim));
         } else {
@@ -241,13 +246,30 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
             }
         }
     }
+    let spectra = spectra(fs, &files);
     Ok(LcRead {
         cal,
         method,
+        spectra,
         files,
         sizes,
         detectors,
         unread,
+    })
+}
+
+/// The first `.sd` with its `.sp` that reads.
+fn spectra(fs: &mut FileSet, files: &[(String, Vec<u8>)]) -> Option<(Spectra, [String; 2])> {
+    files.iter().find_map(|(name, sd)| {
+        let stem = name.get(..name.len() - 3)?;
+        if !name[stem.len()..].eq_ignore_ascii_case(".sd") {
+            return None;
+        }
+        let values = format!("{stem}.sp");
+        let at = find(fs, &values)?;
+        let m = &mut fs.members[at];
+        let data = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+        Some((Spectra::read(sd, data, m.dim)?, [name.clone(), values]))
     })
 }
 
@@ -268,6 +290,19 @@ impl LcRead {
         let sizes: Vec<(&str, u64)> = self.sizes.iter().map(|(n, s)| (n.as_str(), *s)).collect();
         let d = d.with_lc_files(self.method.as_deref(), devices, &refs, &sizes, data_file);
         let mut d = d.with_detectors(&self.detectors);
+        if let Some((s, files)) = &self.spectra {
+            d.traces.insert(0, s.trace());
+            // they are read: no longer listed as not decoded
+            d.metadata
+                .retain(|i| !files.contains(&i.origin) || !i.name.starts_with("undecoded"));
+            if s.lost > 0 {
+                let n = s.found();
+                let of = n + s.lost;
+                d.notes
+                    .push(format!("{}: {n} of {of} UV spectra read", files[0]));
+                d.detectors_lost += 1;
+            }
+        }
         d.detectors_lost += self.unread.iter().filter(|n| is_detector(n)).count();
         d.notes.extend(
             self.unread
