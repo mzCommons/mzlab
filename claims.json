@@ -40,6 +40,7 @@
   },
   "DDA-ROW-OWN-FILE": {
     "branch": "claude/precursor-own-file",
+    "checkout": "af05fa207fc74ef38ea4e349d0a3773d",
     "created": 1798166626,
     "expires": 1798195426,
     "lease": 28800,
