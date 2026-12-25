@@ -55,6 +55,7 @@
   },
   "SCAN-DIGITS-ONE": {
     "branch": "claude/scan-digits",
+    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
     "created": 1798215979,
     "expires": 1798244779,
     "lease": 28800,
