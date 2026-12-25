@@ -12,30 +12,6 @@
     ],
     "seen": 1798225811
   },
-  "FLOW-SIZE-ONCE": {
-    "branch": "claude/container-size-once",
-    "checkout": "941a0406585f456cb5fa1948b6fab83d",
-    "created": 1798225788,
-    "expires": 1798254588,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_tests.rs",
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-cli/src/flow_batch_tests.rs",
-      "crates/mzlab-cli/src/flow_ms2_dia_tests.rs",
-      "crates/mzlab-core/src/flow/auto.rs",
-      "crates/mzlab-core/src/flow/auto_facts.rs",
-      "crates/mzlab-core/src/flow/auto_input.rs",
-      "crates/mzlab-core/src/flow/batch_json.rs",
-      "crates/mzlab-core/src/flow/batch_tests.rs",
-      "flow/lazy/flow-web-batch.js",
-      "mzlab/web/workflow-files.js",
-      "tests_e2e/e2e_samples_of_one_file.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798225788
-  },
   "THERMO-PUMP-VOLTS": {
     "branch": "claude/thermo-pump-ad-17982254876186",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
