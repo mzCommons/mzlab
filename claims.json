@@ -1,30 +1,4 @@
 {
-  "CLI-RAW-PARTIAL": {
-    "branch": "claude/cli-raw-partial",
-    "checkout": "68045b2b7aa04e20818944050def96b9",
-    "created": 1798163219,
-    "expires": 1798192019,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-cli/src/raw_cache_cmd.rs",
-      "crates/mzlab-cli/src/raw_cmd.rs",
-      "crates/mzlab-cli/src/raw_comp_cmd.rs",
-      "crates/mzlab-cli/src/raw_iso_cmd.rs",
-      "crates/mzlab-cli/src/raw_mdf_cmd.rs",
-      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
-      "crates/mzlab-cli/src/raw_scan_cmd.rs",
-      "crates/mzlab-cli/src/raw_where_cmd.rs",
-      "crates/mzlab-cli/src/raw_xic_cmd.rs",
-      "crates/mzlab-core/src/rawxic_reader.rs",
-      "crates/mzlab-core/src/readerxic_par.rs",
-      "docs/agenti/xic-before-index.md"
-    ],
-    "seen": 1798163219
-  },
   "E2E-MSN-LIVE-EVENTS": {
     "branch": "claude/e2e-msn-events-179816259611427",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
