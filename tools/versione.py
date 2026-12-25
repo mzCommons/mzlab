@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
-MAX_NOTE = 120_000  # GitHub refuses a release text over 125,000 characters; tools/note_release.py adds about 3,500
+MAX_NOTE = 120_000  # GitHub refuses a release text over 125,000 characters, and the release adds about 3,500 of its own
 
 
 def versioni(root: Path = ROOT) -> dict[str, str]:
