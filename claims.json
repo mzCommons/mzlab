@@ -1,4 +1,21 @@
 {
+  "BAF-GOLOMB-WHOLE": {
+    "branch": "claude/baf-golomb-whole-1798219665",
+    "created": 1798220388,
+    "expires": 1798231188,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
+      "crates/mzlab-lettori/src/brukerbaf/blocks_tests.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib_tests.rs",
+      "crates/mzlab-lettori/tests/bruker_baf.rs",
+      "crates/mzlab-lettori/tests/common_baf/mod.rs",
+      "docs/agenti/bruker-baf.md"
+    ],
+    "seen": 1798220388
+  },
   "SCAN-REFUSAL-TEST": {
     "branch": "claude/scan-refusal-test",
     "checkout": "cfa50197a57e499ebb45176e8671c902",
