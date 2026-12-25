@@ -135,21 +135,21 @@ Eleven modules of `mzlab-feat-wasm` repeated the same table, statistics and serd
   A single step is 0.2 s slower at 20 Mbps and 0.8 to 1.1 s at 4 Mbps; from the third step on the joined module is faster, and a Flow batch asks for several steps and reports. The module is lazy: nothing changes at start-up or when a file opens. Kept as one module, not split into a common and a rare half, because the steps used together are the common case.
 
 ## The small modules (WASM-JOIN-2 = #8310)
-45 files become 30. The old manifest keys stay and name the joined file; `feat-manifesto.js` and `36_feature_qc.js` start one instance per file, so the callers did not change. Sizes, raw / gzip -9 B, local builds:
+45 files become 30. The old manifest keys stay and name the joined file; `feat-manifesto.js` and `36_feature_qc.js` start one instance per file, so the callers did not change. Sizes, raw / gzip -9 B; apart = the site published from main of 25 December (5036f438), joined = local builds on the next commit:
 
 | Joined | Apart (gzip sum) | Joined | Most used one alone (gzip) |
 |---|---|---|---|
-| `hr` + `untargeted` + `formula` | 1,289,527 | 1,908,856 / 876,289 | 824,531 |
-| `table` + `slots` + `import` | 722,470 | 1,059,225 / 477,053 | 389,121 |
-| `raw` + `mobility` + `ticfondo` + `dad` | 642,838 | 1,019,805 / 469,853 | 354,167 |
-| `isofit` + `specdeconv` + `ms2annot` + `querychk` = `spectrum` | 283,754 | 274,193 / 134,315 | 100,479 |
-| `attributio-all` + `normative` | 768,964 | 1,539,818 / 688,993 | 666,871 |
-| `flowplan` + `flowtp` | 319,260 | 361,649 / 175,843 | 147,212 |
-| `lettori-sciex` + `lettori-wiffwrite` | 430,946 | 700,039 / 328,307 | 305,181 |
-| `pack` + `zip` | 98,551 | 158,680 / 79,639 | 62,277 |
-| `figure` + `cascadefig` | 92,333 | 123,682 / 62,400 | 54,464 |
+| `hr` + `untargeted` + `formula` | 1,289,375 | 1,908,856 / 876,289 | 822,313 |
+| `table` + `slots` + `import` | 721,227 | 1,059,225 / 477,053 | 389,576 |
+| `raw` + `mobility` + `ticfondo` + `dad` | 640,287 | 1,019,805 / 469,853 | 351,780 |
+| `isofit` + `specdeconv` + `ms2annot` + `querychk` = `spectrum` | 284,786 | 274,193 / 134,315 | 101,696 |
+| `attributio-all` + `normative` | 768,495 | 1,539,818 / 688,993 | 666,711 |
+| `flowplan` + `flowtp` | 327,018 | 361,649 / 175,843 | 151,196 |
+| `lettori-sciex` + `lettori-wiffwrite` | 427,604 | 700,039 / 328,307 | 312,570 |
+| `pack` + `zip` | 98,972 | 158,680 / 79,639 | 62,698 |
+| `figure` + `cascadefig` | 92,330 | 123,682 / 62,400 | 54,461 |
 
-- Modules of the first visit (packs, engine and the ones fetched by themselves): 7,082,044 -> 6,532,485 B. Whole first visit with the offline copy, 20 Mbit/s and 40 ms, two runs each with the same bytes: 15.0 -> 14.3 MB, complete after 12.0 -> 11.3 s. The page is ready after 1.38 -> 1.32 s (median of 5). The page fetched `flowplan` and `flowtp` at every first visit; now one file.
+- Modules of the first visit (packs, engine and the ones fetched by themselves): 7,131,854 -> 6,619,307 B. Whole first visit with the offline copy, 20 Mbit/s and 40 ms, two runs each with the same bytes: 15.0 -> 14.3 MB, complete after 12.0 -> 11.3 s. The page is ready after 1.38 -> 1.32 s (median of 5). The page fetched `flowplan` and `flowtp` at every first visit; now one file.
 - Levels: `mzlab-core` at `s` in all of `raw`, as before for `raw` and `mobility`; two codegen units for `raw`, `spectrum` and `pack`. `table` and `figure` stay at one: two save under 1 %.
 - Tried and left apart:
   - `flowcal` into `flowtab`: 1,733,648 / 764,634 B; a curve would wait for the whole table engine.
