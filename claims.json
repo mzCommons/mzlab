@@ -1,1 +1,13 @@
-{}
+{
+  "RAW-PINS-VERSION": {
+    "branch": "claude/raw-pins-version",
+    "created": 1798192146,
+    "expires": 1798206546,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/raw_equivalence.rs"
+    ],
+    "seen": 1798192146
+  }
+}
