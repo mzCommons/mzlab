@@ -17,13 +17,15 @@ COMMANDS.handler("files.view", {
     HIDDEN.keep(cleanupOrphanPanels);
     const id = (/** @type {number} */ was) => HISTORY ? HISTORY.idNow(was) : was;      // closed and opened again since this step: the panel of now, not a second copy
     const kept = new Set(panels.map((/** @type {any[]} */ [was]) => id(was))); E.panels.filter((/** @type {any} */ q) => q._fill && !kept.has(q.id)).forEach((/** @type {any} */ q) => closePanel(q));      // the layout that filled the empty page (fileTicks)
+    const left = (/** @type {string} */ n) => !E.files.some((/** @type {any} */ f) => f.file === n && !f.gone);      // out of the session since this step: its panels stay closed, not empty nor on another file
     let made = false;
     panels.forEach((/** @type {any[]} */ [was, rec]) => {
       const live = E.panels.find((/** @type {any} */ q) => q.id === id(was));
-      if (!live) { reopenAs(was, rec); made = true; return; }
+      if (!live) { if (!/^(spec|map)$/.test(rec.type) || !rec.k || !left(rec.k)) { reopenAs(was, rec); made = true; } return; }
       const k = E.files.findIndex((/** @type {any} */ f) => f.file === rec.k); if (rec.k && k >= 0 && live.k !== k) live.k = k;      // a spectrum that moved to another file comes back
     });
     panels.forEach((/** @type {any[]} */ [was, , rel]) => { const q = rel.fill && E.panels.find((/** @type {any} */ x) => x.id === id(was)); if (q) q._fill = true; });
+    if (made && rows.some((/** @type {any[]} */ [n]) => left(n))) HIDDEN.keep(cleanupOrphanPanels);
     if (made) placesBack(panels.map((/** @type {any[]} */ [was, rec, rel]) => [was, rec.y, rec.riga, rec.quota, PANEL_REL.map(k => rel[k] ?? null)]));      // the others moved up meanwhile
     relayout(); fitHost(); renderFileList(); renderNav(); redrawAll();
   },
