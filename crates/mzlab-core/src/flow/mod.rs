@@ -14,6 +14,7 @@ mod auto_tp_text;
 pub mod batch;
 mod batch_json;
 mod batch_own;
+mod batch_pairs;
 mod canon;
 mod check;
 mod check_format;

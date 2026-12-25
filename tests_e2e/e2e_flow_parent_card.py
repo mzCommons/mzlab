@@ -3,7 +3,7 @@ marked as predictions; the ion and the retention time are kept in the stored tex
 the peaks are shown) and keeps its file name, SHA-256 and scan (the file itself is not kept); the Draw button takes the structure of the canvas; a .sdf file goes through open/1 and gives the card of its first
 structure, with a warning, which an ion change keeps. Synthetic molecules only. Builds the site and the engine .wasm.
 Run from the repo root: python3 tests_e2e/e2e_flow_parent_card.py"""
-import json, shutil, subprocess, sys, tempfile
+import shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

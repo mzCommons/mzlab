@@ -1,7 +1,9 @@
 //! Windows of the peak table of an index: the peaks `a..b` handed to a closure, and the per-scan sums and maxima of an XIC. Used by every extraction of the engine.
 
+use std::borrow::Cow;
+
 use crate::error::{Error, Result};
-use crate::idxread::{index_bytes, Index, ReadAt};
+use crate::idxread::{Index, ReadAt};
 use crate::idxsample::OUT;
 
 impl<R: ReadAt> Index<R> {
@@ -47,20 +49,12 @@ impl<R: ReadAt> Index<R> {
         mut f: impl FnMut(usize, f64, f64),
     ) -> Result<()> {
         const STEP: u64 = 1 << 14;
-        // the table of a view, by the scans of the file
-        let view = self.sections.get(si).and_then(|s| s.view.clone());
-        let through = view.map(|v| -> Vec<u32> {
-            let at = |k: &u32| lut.get(*k as usize).copied().unwrap_or(u32::MAX);
-            v.iter().map(at).collect()
-        });
-        let lut = through.as_deref().unwrap_or(lut);
+        let (si, lut) = self.stored_in(si, lut)?;
+        let lut = &*lut;
         let (off, f4, n_scans, b) = {
             let s = &self.sections[si];
             (s.off, s.f4, s.stored() as u64, s.n_peaks)
         };
-        if lut.len() < n_scans as usize {
-            return Err(Error::new("error.badIndex"));
-        }
         let w = if f4 { 4 } else { 8 } as u64;
         let first = b.min(STEP) as usize;
         let mut work = Vec::new();
@@ -76,12 +70,12 @@ impl<R: ReadAt> Index<R> {
             let (ib, rest) = work.split_at_mut(cw);
             let (mb, pb) = rest.split_at_mut(cw);
             let pb = &mut pb[..c * 4];
-            index_bytes(&mut self.r, off[9] + i * 4, pb)?;
+            self.bytes(off[9] + i * 4, pb)?;
             if let Some((lo, hi)) = block_span(pb, n_scans, lut)? {
                 let span = (hi - lo + 1) * w as usize;
                 let base = (i + lo as u64) * w;
-                index_bytes(&mut self.r, off[8] + base, &mut ib[..span])?;
-                index_bytes(&mut self.r, off[7] + base, &mut mb[..span])?;
+                self.bytes(off[8] + base, &mut ib[..span])?;
+                self.bytes(off[7] + base, &mut mb[..span])?;
                 decode_selected(
                     &pb[lo * 4..(hi + 1) * 4],
                     &ib[..span],
@@ -94,6 +88,22 @@ impl<R: ReadAt> Index<R> {
             i += c as u64;
         }
         Ok(())
+    }
+
+    /// The section whose table holds the peaks of `si`, and `lut` for the scans of that table: those of a view are by the scans of the file, a shared section reads the table it takes its peaks from.
+    fn stored_in<'a>(&self, si: usize, lut: &'a [u32]) -> Result<(usize, Cow<'a, [u32]>)> {
+        let view = self.sections.get(si).and_then(|s| s.view.clone());
+        let lut = view.map_or(Cow::Borrowed(lut), |v| {
+            let at = |k: &u32| lut.get(*k as usize).copied().unwrap_or(OUT);
+            v.iter().map(at).collect()
+        });
+        if lut.len() < self.sections[si].stored() {
+            return Err(Error::new("error.badIndex"));
+        }
+        Ok(match self.shares(si) {
+            Some(x) => (x.table, x.lut(&lut).into()),
+            None => (si, lut),
+        })
     }
 
     /// `walk` with the peaks of the scans of a view alone, at their place in it.
@@ -146,13 +156,13 @@ impl<R: ReadAt> Index<R> {
             let (ib, rest) = work.split_at_mut(cw);
             let (mb, pb) = rest.split_at_mut(cw);
             if INTEN {
-                index_bytes(&mut self.r, off[8] + i * w, ib)?;
+                self.bytes(off[8] + i * w, ib)?;
             }
             if MZ {
-                index_bytes(&mut self.r, off[7] + i * w, mb)?;
+                self.bytes(off[7] + i * w, mb)?;
             }
             let pb = &mut pb[..c * 4];
-            index_bytes(&mut self.r, off[9] + i * 4, pb)?;
+            self.bytes(off[9] + i * 4, pb)?;
             decode_block::<MZ, INTEN>(&pb[..c * 4], &ib[..cw], &mb[..cw], c, f4, n_scans, &mut f)?;
             i += c as u64;
         }

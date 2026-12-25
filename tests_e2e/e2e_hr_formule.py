@@ -112,7 +112,7 @@ try:
             sid = sp_id(); xy = peak_xy()
             pg.evaluate("document.querySelector('#cx-els').value='C:0-30,H:0-60,N:0-6,O:0-8,S:0-2'; document.querySelector('#cx-els').dispatchEvent(new Event('input')); document.querySelector('#cx-mz').dispatchEvent(new Event('input'))")
             pg.wait_for_selector("#cx-out tr[data-i]", timeout=20000)
-            top = float(pg.input_value("#cx-mz")); calc = pg.evaluate("document.querySelector('#cx-out tr[data-i=\"0\"]').innerText"); print("first candidate:", calc.replace("\n", " ").replace("\t", " "))
+            calc = pg.evaluate("document.querySelector('#cx-out tr[data-i=\"0\"]').innerText"); print("first candidate:", calc.replace("\n", " ").replace("\t", " "))
             pg.evaluate(f"setActive(E.panels.find(q=>q.id=={sid}))"); pg.click("#cx-apply"); pg.wait_for_timeout(500)
             fm = pg.evaluate(f"E.panels.find(q=>q.id=={sid}).fm"); assert fm and abs(fm[0]["m"] - xy["m"]) < 1e-4 and fm[0]["text"], fm
             xy = peak_xy(); pg.mouse.click(xy["x"], xy["y"], button="right"); pg.wait_for_timeout(300)

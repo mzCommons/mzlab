@@ -185,3 +185,17 @@ fn a_profile_gives_its_tops() {
     assert!((num(&ions[0], "intensity").unwrap() - 1000.0).abs() < 60.0);
     assert_eq!(num(&ions[1], "scans"), Some(40.0));
 }
+
+#[test]
+fn small_intensities_are_not_written_as_zero() {
+    let of = |k: f64| {
+        let mut r = routes("", false, |_| vec![(150.1, 4e3 * k), (300.2, 250.0 * k)]);
+        let v = ask(&mut r, "");
+        let ions = v.get("ions").unwrap().arr();
+        ions.iter()
+            .map(|i| num(i, "intensity").unwrap())
+            .collect::<Vec<f64>>()
+    };
+    assert_eq!(of(1.0), [4000.0, 250.0]);
+    assert_eq!(of(2e-8), [8e-5, 5e-6]);
+}

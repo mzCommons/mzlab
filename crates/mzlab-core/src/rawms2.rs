@@ -199,6 +199,7 @@ pub(crate) fn ce_of(s: &Scan) -> Option<f64> {
         .as_ref()
         .and_then(|p| p.last())
         .map(|l| l.2)
+        .filter(|c| c.is_finite())
         .or(s.collision_energy)
         .filter(|c| c.is_finite() && *c > 0.0)
 }

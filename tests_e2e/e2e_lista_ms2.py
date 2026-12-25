@@ -32,7 +32,6 @@ try:
         step("the chevron toggles by keyboard", keys)
         def perfile():
             open_ms2(pg)
-            t = pg.inner_text("#flst .pr-container") if pg.locator("#flst .pr-container").count() else pg.inner_text("#flst")
             nums = pg.evaluate("[...document.querySelectorAll('#flst .fl.pr .pn')].map(x => x.textContent)")
             assert nums and all(re.fullmatch(r"[0-9.]+", x) for x in nums), nums      # only the precursor number
             assert "Precursor m/z" in pg.get_attribute("#flst .fl.pr input[data-pr]", "aria-label"), "the tooltip words it"

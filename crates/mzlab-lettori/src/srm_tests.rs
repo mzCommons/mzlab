@@ -8,6 +8,8 @@ struct Fake {
     metodo: String,
     /// Added to the product m/z of the scans from the third on.
     shift: f64,
+    /// The scan that counted nothing.
+    silent: Option<usize>,
 }
 
 fn entry(k: usize, rt: f64, filter: &str, q1: f64) -> ScanEntry {
@@ -44,6 +46,11 @@ impl Reader for Fake {
             (vec![100.0 + d, 150.001 + d], vec![10.0 + k as f32, 5.0])
         } else {
             (vec![200.0], vec![7.0])
+        };
+        let (mz, y) = if self.silent == Some(k) {
+            (vec![], vec![])
+        } else {
+            (mz, y)
         };
         let r = &self.indice[k];
         Ok(Spectrum {
@@ -95,6 +102,10 @@ fn fake_with(filter: &str, pol: i8, method: &str) -> SrmFromScans {
 }
 
 fn shifted(filter: &str, pol: i8, method: &str, shift: f64) -> SrmFromScans {
+    SrmFromScans::new(Box::new(four_scans(filter, pol, method, shift)))
+}
+
+fn four_scans(filter: &str, pol: i8, method: &str, shift: f64) -> Fake {
     let index = (0..4)
         .map(|k| {
             let mut v = entry(
@@ -107,7 +118,7 @@ fn shifted(filter: &str, pol: i8, method: &str, shift: f64) -> SrmFromScans {
             v
         })
         .collect();
-    SrmFromScans::new(Box::new(Fake {
+    Fake {
         campioni: vec![Sample {
             id: 1,
             name: "a".into(),
@@ -117,7 +128,8 @@ fn shifted(filter: &str, pol: i8, method: &str, shift: f64) -> SrmFromScans {
         indice: index,
         metodo: method.into(),
         shift,
-    }))
+        silent: None,
+    }
 }
 
 #[test]
@@ -145,6 +157,26 @@ fn one_trace_per_transition() {
 }
 
 /// Two products of one precursor 0.001 apart are two transitions of the method and stay two traces; the noise of an m/z stored as f32 does not split one.
+#[test]
+fn a_scan_that_counted_nothing_is_a_zero() {
+    let filter = "+ c SRM ms2 300.0@cid25.0 [99.999-100.001, 149.999-150.001]";
+    for silent in [0, 2] {
+        let mut fake = four_scans(filter, 1, "", 0.0);
+        fake.silent = Some(silent);
+        let mut l = SrmFromScans::new(Box::new(fake));
+        for id in l.chromatograms(0).unwrap() {
+            let c = l.chromatogram(0, &id.id).unwrap();
+            if c.q1 == Some(300.0) {
+                assert_eq!(c.time, [0.0, 0.2], "{}", c.id);
+                assert_eq!(c.intensity[silent / 2], 0.0, "{}", c.id);
+                assert!(c.intensity[1 - silent / 2] > 0.0, "{}", c.id);
+            } else {
+                assert!(c.intensity.iter().all(|y| *y > 0.0), "{}", c.id);
+            }
+        }
+    }
+}
+
 #[test]
 fn products_one_thousandth_apart_are_two_traces() {
     let ids = |shift: f64| -> Vec<String> {

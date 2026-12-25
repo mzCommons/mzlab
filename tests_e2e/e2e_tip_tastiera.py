@@ -47,6 +47,18 @@ try:
             # the keyboard path leaves title in place: it is the accessible name of the icon-only buttons (axe button-name)
             assert pg.evaluate("(() => { const e = document.activeElement; return !!(e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent.trim()); })()"), "the focused control keeps its accessible name"
         step("main page: the first control with a tip reached by Tab shows it", main_page)
+        def resting_pointer():
+            # a page that changes under a pointer nobody moves sends mouseover and mouseout too: the tooltip of the focused control stays
+            pg.keyboard.press("Escape"); pg.mouse.move(400, 300); pg.evaluate("document.activeElement && document.activeElement.blur()")
+            f = tab_to_tip(pg, "body", 40)
+            pg.evaluate("""() => { window.__overs = 0; document.addEventListener('mouseover', () => { window.__overs++; }, true);
+              document.body.insertAdjacentHTML('beforeend', '<div id="tt-under" title="Under the pointer" style="position:fixed;left:350px;top:250px;width:100px;height:100px;z-index:99999"></div>'); }""")
+            wait_for_js(pg, "window.__overs > 0", 4000)
+            shown(pg, f["tip"])
+            pg.mouse.move(2, 2); pg.mouse.move(410, 310); shown_text = "document.getElementById('qtip').textContent === 'Under the pointer' && !document.getElementById('qtip').hidden"
+            wait_for_js(pg, shown_text, 8000)      # a pointer that really moves takes the tooltip
+            pg.evaluate("document.getElementById('tt-under').remove()"); pg.mouse.move(2, 2)
+        step("a page that changes under a resting pointer leaves the tooltip of the focus", resting_pointer)
         def hover_keeps_text():
             # the first hover moves title to data-tip; what the title gave screen readers must stay: the name of an icon-only control, else a description
             pg.keyboard.press("Escape"); pg.evaluate("""document.body.insertAdjacentHTML('beforeend', '<div id="tt-probe" style="position:fixed;left:200px;top:200px;z-index:99999;display:flex;gap:30px"><button id="tt-icon" title="Probe icon"><svg width="12" height="12" aria-hidden="true"></svg></button><button id="tt-text" title="Probe long text">Probe</button><span id="tt-span" title="Probe note">note</span></div>')""")

@@ -35,7 +35,6 @@ ADDUCT_SHIFT = {
     "[M+Cl]-": MASS["Cl"] + ELECTRON,
     "[M+HCOO]-": MASS["C"] + MASS["H"] + 2 * MASS["O"] + ELECTRON,
 }
-DEFAULT_ADDUCT = {"positive": "[M+H]+", "negative": "[M-H]-"}
 
 _TOKEN = re.compile(r"([A-Z][a-z]?)(\d*)")
 

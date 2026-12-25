@@ -5,7 +5,6 @@ import dati_sintetici as ds
 from pathlib import Path
 
 NAMES = ["HR_t0", "HR_t30"]
-PF = 321.4567
 PFCA = [212.97918, 262.97599, 312.97279, 362.96959, 412.96640, 462.96320, 512.96001]       # [M-H]- of the C4..C10 perfluoroalkyl carboxylic acids
 RT = [3.1, 4.6, 5.9, 7.0, 8.0, 8.9, 9.7]
 FE, EL = 18.99840316273, 0.00054857990946

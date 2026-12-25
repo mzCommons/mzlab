@@ -1,7 +1,6 @@
 """The light tints of the settings (Paper, Sage, Lavender, Sky; data-tone in app.css): every one defines the same variables, and text,
 details and the active control stay readable (WCAG AA 4.5:1) on each of its backgrounds."""
 import re
-from pathlib import Path
 
 from css_all import app_css
 from test_contrasto_temi import _rgb, _ratio

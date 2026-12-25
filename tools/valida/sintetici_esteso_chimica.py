@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from mzlab.chem import elements as E
 from valida.sintetici_esteso import delta_text  # noqa: F401
 from valida.sintetici_identita import Ion, formula_inventata, fragments_of, formula_sum, validate_formula, relative_valley
 

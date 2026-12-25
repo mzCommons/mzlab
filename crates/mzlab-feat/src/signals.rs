@@ -31,6 +31,13 @@ pub fn signals_json(r: &mut dyn ReadAt, size: u64, most: usize) -> Result<String
     ix.sortc_by(|&a, &b| area[b].total_cmp(&area[a]));
     ix.truncate(most);
     ix.sortc_by(|&a, &b| rt[a].total_cmp(&rt[b]));
+    // whole numbers from 100 up; under it as many decimals as a height has
+    let tallest = ix.iter().fold(0.0, |m, &i| area[i].max(m));
+    let places = if tallest < 100.0 {
+        mzlab_core::smallint::shown_decimals(&[tallest])
+    } else {
+        0
+    };
     let pick = |f: &dyn Fn(usize) -> f64| floats(&ix.iter().map(|&i| f(i)).collect::<Vec<_>>());
     let file = origin_from_meta(&o.meta).inputs.into_iter().next();
     let doc = Obj::new()
@@ -39,7 +46,7 @@ pub fn signals_json(r: &mut dyn ReadAt, size: u64, most: usize) -> Result<String
         .i("count", mz.len() as i64)
         .put("mz", pick(&|i| round(mz[i], 5)))
         .put("rt", pick(&|i| round(f64::from(rt[i]), 4)))
-        .put("area", pick(&|i| area[i].round()));
+        .put("area", pick(&|i| round(area[i], places as i32)));
     Ok(write(&doc.done()))
 }
 

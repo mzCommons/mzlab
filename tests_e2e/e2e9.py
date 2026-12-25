@@ -35,7 +35,7 @@ try:
         step("trace stays off the y axis", edge)
         def slots():
             pg.evaluate("addPanel('spec',{tab:E.tab,k:E.cur,level:1,x:0,y:0,w:hostWidth(),h:300,full:true}); relayout()"); pg.wait_for_timeout(600)
-            before = pg.evaluate("tabPanels().map(p=>p.type)"); ys = pg.evaluate("tabPanels().map(p=>p.y)"); print('panels', before)
+            before = pg.evaluate("tabPanels().map(p=>p.type)"); print('panels', before)
             assert before[0] == "chrom" and len(before) >= 3, before
             # drag the LAST panel's header above the first one
             last = pg.evaluate("tabPanels().length - 1")

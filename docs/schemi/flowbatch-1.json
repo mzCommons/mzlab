@@ -85,6 +85,21 @@
         }
       }
     },
+    "pairs": {
+      "type": "array",
+      "description": "Only when a positive and a negative high-resolution group differ by the polarity alone: their tables paired by neutral mass and RT (features.pair@1 at its defaults)",
+      "items": {
+        "type": "object",
+        "required": ["positive", "negative", "csv", "pair"],
+        "properties": {
+          "positive": {"type": "string", "description": "the positive group"},
+          "negative": {"type": "string", "description": "the negative group"},
+          "csv": {"type": ["string", "null"], "description": "the pairs as CSV, relative to --out; null when it was not written"},
+          "pair": {"type": ["string", "null"], "description": "the pair/1 document, relative to --out; null when it was not written"},
+          "error_key": {"type": "string", "description": "why the pairing failed; the groups keep their tables"}
+        }
+      }
+    },
     "left_out": {
       "type": "array",
       "items": {"type": "object", "required": ["file", "reason", "detail"], "properties": {"file": {"type": "string"}, "reason": {"type": "string"}, "detail": {"type": "string"}}}
