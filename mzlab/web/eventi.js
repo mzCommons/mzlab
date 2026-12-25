@@ -318,7 +318,7 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
   const frozen = link ? E.panels.filter(q => q.type === "spec" && q.link === from.id).map(q => { const live = state(q); freezeSpec(q); return { id: q.id, live, still: state(q) }; }) : [];
   // Selected ranges include chromatograms, maps and background-subtracted spectra.
   const averageWindow = r0 < r1 && from.sel?.[0] === r0 && from.sel[1] === r1 ? [r0, r1] : undefined;
-  const s = addPanel("spec", { link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
+  const s = addPanel("spec", { tab: from.tab === "mrm" ? undefined : from.tab, link, src: from.id, k, r0, r1, averageWindow, level: E.files[k]?.lv || 1, prec: from.tab === "ms2" ? from.prec : null, title: from.tab === "ms2" ? ptProduct(from.prec) : PT.spec, ...extra });
   
   // Disable transition temporarily so it doesn't fly from the bottom
   s.el.classList.add("drag");
