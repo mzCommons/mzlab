@@ -152,6 +152,7 @@ try:
             n0 = n_wl()
             m = "E.panels.find(q=>q.type==='map')"
             pg.evaluate(f"(()=>{{const p={m};p.zoom=null;p.cv.scrollIntoView({{block:'center'}})}})()"); frames(pg, 3)
+            wait_still(pg, ".pnl:last-of-type")       # the panel opened by the step before slides the ones under it down
             at = lambda: pg.evaluate(f"(()=>{{const p={m},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(0.5),y:b.y+a.Y(260),t:b.y}}}})()")
             box = at(); pg.mouse.move(box["x"], box["y"]); frames(pg, 3); box = at()       # the hover can move the layout: measure again
             pg.mouse.click(box["x"], box["y"], button="right")
