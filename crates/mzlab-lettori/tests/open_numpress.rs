@@ -374,13 +374,13 @@ fn the_terms_of_an_srm_chromatogram_are_kept() {
     assert_eq!(empty, [true, false, true]);
     let out = written_mzml(&mut l);
     let n = out.len() as u64;
-    let list = mzlab_core::mzmlhead::Mzml::new(out, n)
-        .chromatograms(0)
-        .unwrap();
+    let mut m = mzlab_core::mzmlhead::Mzml::new(out, n);
+    let list = m.chromatograms(0).unwrap();
     for (entry, c) in entries.iter().zip(&list) {
-        assert_eq!((&entry.id, entry.terms), (&c.id, c.terms));
+        let terms = m.chromatogram_says(c).unwrap().1;
+        assert_eq!((&entry.id, entry.terms), (&c.id, terms));
     }
-    let t = list[1].terms;
+    let t = entries[1].terms;
     assert_eq!((t.polarity, t.ce, t.dwell), (-1, Some(25.0), Some(0.02)));
     assert_eq!((t.q1, t.q3), ([Some(0.35), None], [None, Some(0.5)]));
 }

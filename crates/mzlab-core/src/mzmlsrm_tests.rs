@@ -40,9 +40,25 @@ fn written(id: &str, t: Option<&ChromTerms>) -> Vec<u8> {
     w.finish().unwrap()
 }
 
-fn read(doc: Vec<u8>) -> ChromTerms {
+/// The terms of every chromatogram, found from the list of the file and from the list its index keeps, which must agree.
+fn all(doc: Vec<u8>) -> Vec<ChromTerms> {
     let n = doc.len() as u64;
-    Mzml::new(doc, n).chromatograms(0).unwrap()[0].terms
+    let mut m = Mzml::new(doc, n);
+    let list = m.chromatograms(0).unwrap();
+    let run = format!("{{\"n\":0{}}}", crate::chromlist::run_part(Some(&list)));
+    let kept = crate::chromlist::of_run(&crate::json::parse(run.as_bytes()).unwrap()).unwrap();
+    let mut says = |l: &[crate::mzmlhead::Chrom]| -> Vec<ChromTerms> {
+        l.iter()
+            .map(|c| m.chromatogram_says(c).unwrap().1)
+            .collect()
+    };
+    let found = says(&list);
+    assert_eq!(says(&kept), found);
+    found
+}
+
+fn read(doc: Vec<u8>) -> ChromTerms {
+    all(doc)[0]
 }
 
 #[test]
@@ -102,10 +118,5 @@ fn the_centroid_copy_keeps_them() {
     let mut out = Vec::new();
     let open = || Ok(std::io::Cursor::new(doc.clone()));
     assert!(crate::centroids::mzml_to_centroids(open, &mut out, "a.mzML", &mut |_, _| ()).unwrap());
-    let n = out.len() as u64;
-    let list = Mzml::new(out, n).chromatograms(0).unwrap();
-    assert_eq!(
-        (list[0].terms, list[1].terms),
-        (terms(), ChromTerms::default())
-    );
+    assert_eq!(all(out), [terms(), ChromTerms::default()]);
 }

@@ -287,11 +287,12 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
         let list = self.lista()?.to_vec();
         list.iter()
             .map(|c| {
+                let (unita, terms) = self.m.chromatogram_says(c)?;
                 Ok(ChromatogramEntry {
                     id: c.id.clone(),
                     tipo: kind(c),
-                    unita: self.m.chromatogram_unit(c)?,
-                    terms: c.terms,
+                    unita,
+                    terms,
                 })
             })
             .collect()
