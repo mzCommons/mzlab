@@ -1,6 +1,7 @@
 {
   "SESSION-VIEW-RESTORE": {
     "branch": "claude/session-view-restore",
+    "checkout": "697b703c37e94f25b0204ab2f359da40",
     "created": 1798176422,
     "expires": 1798198022,
     "lease": 21600,
