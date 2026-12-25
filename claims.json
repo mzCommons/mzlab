@@ -132,6 +132,20 @@
     ],
     "seen": 1798164878
   },
+  "RAW-ROW-EXTRA": {
+    "branch": "claude/raw-row-extra",
+    "created": 1798165926,
+    "expires": 1798180326,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "docs/agenti/measurements-speed-raw.md"
+    ],
+    "seen": 1798165926
+  },
   "WIN-QUIET-REMOVE": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "292e4aa6416841bfb0461456f823b0cc",
