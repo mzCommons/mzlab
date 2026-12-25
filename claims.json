@@ -1,25 +1,4 @@
 {
-  "CENTROID-HEIGHTS": {
-    "branch": "claude/centroid-heights-17981635388405",
-    "checkout": "e103c71285c54b3e90612bf2ee654035",
-    "created": 1798165294,
-    "expires": 1798194094,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/features_note_levels_tests.rs",
-      "crates/mzlab-core/src/centroids/emit.rs",
-      "crates/mzlab-core/src/centroids/mod.rs",
-      "crates/mzlab-core/src/centroids/params.rs",
-      "crates/mzlab-core/src/centroids/tests_height.rs",
-      "crates/mzlab-core/src/centroids/tests_step.rs",
-      "crates/mzlab-ops/src/run/feat/lr_note.rs",
-      "docs/agenti/cli-passi-centroid.md",
-      "tools/centroids_core.py",
-      "tools/centroids_reference.py"
-    ],
-    "seen": 1798165294
-  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
