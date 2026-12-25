@@ -47,6 +47,12 @@ def test_what_the_lc_measured_goes_with_the_run():
     assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep"]]]
 
 
+def test_a_recalibration_made_after_the_run_goes_with_the_folder():
+    code = """(()=>a.group([['analysis.tdf','t/s.d/'],['analysis.tdf_bin','t/s.d/'],['calibration.sqlite','t/s.d/'],['analysis.baf','t/b.d/'],['calibration.sqlite','t/b.d/']]
+      .map(([n,d])=>F(n,d))).runs.map(r=>a.BrukerD.taken(r)))()"""
+    assert run(code) == [["tdf", "tdfbin", "cal"], ["baf", "cal"]]
+
+
 def test_a_baf_beside_timstof_data_is_not_the_run():
     code = "(()=>a.group(['analysis.tdf','analysis.tdf_bin','analysis.baf','Calibrator.ami'].map(n=>F(n,'t/s.d/'))).runs.map(r=>a.BrukerD.taken(r)))()"
     assert run(code) == [["tdf", "tdfbin"]]
