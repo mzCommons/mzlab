@@ -163,4 +163,4 @@ pub fn append<R: ReadAt, W: WriteAt>(
     seq.pad()
 }
 
-pub use crate::interp_read::{read_meta, read_row};
+pub use crate::interp_read::{read_meta, read_row, Rows};

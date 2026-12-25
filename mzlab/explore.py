@@ -14,7 +14,7 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_mean, whole_ions
 from .i18n import UserError
-from .peaks import join_lines, levels, means, precursor_tol, shown
+from .peaks import Own, join_lines, levels, means, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, is_ei, mass_profile
@@ -787,10 +787,10 @@ class Item:
         if hr and raw1 and n == 1:                                  # one scan = its own centroids, exactly (read from the file: the peak table of a high-resolution file is float32)
             mz, y = self.run.read(int(t.scan_ids[np.flatnonzero(ok)[0]]))
             return np.arange(len(mz)), mz, y, 1
-        b = self._cells(mz, bin_da, level, hr)
-        u, inv = np.unique(b, return_inverse=True)
+        u, inv = np.unique(self._cells(mz, bin_da, level, hr), return_inverse=True)
+        self.own = Own(mz, scan) if self._step(level) else None     # the step of one scan, for the peaks of this mean (peaks.py)
         sy = np.bincount(inv, weights=y)
-        smz = np.bincount(inv, weights=y * mz) / np.maximum(sy, np.finfo(float).tiny)
+        smz = np.bincount(inv, weights=np.where(sy > 0, 0, 1)[inv] * mz + y * mz) / np.where(sy > 0, sy, np.bincount(inv))       # a cell of zeros has the mean m/z
         if hr:
             smz, sy = join_lines(inv, scan, smz, sy, self.profile(level)["tol"]); u = self._cells(smz, bin_da, level, hr)
         return u, smz, sy / n, n

@@ -215,6 +215,10 @@ fn the_plan_gives_the_table_with_the_view_and_the_interpretation_of_the_page() {
         &hypotheses(),
     );
     let got = run(&dir, "{}").unwrap();
+    // `features.align`, `features.gapfill` and `tp.link` open each index once
+    let opens = crate::flow_base::flow_indexes_tests::take(&dir);
+    assert_eq!(opens.len(), NAMES.len(), "{opens:?}");
+    assert!(opens.iter().all(|(_, n)| *n == 3), "{opens:?}");
     assert_eq!(got, by_hand(&dir, &|_| {}, RULES));
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     assert_eq!(

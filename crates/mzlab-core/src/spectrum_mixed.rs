@@ -113,6 +113,7 @@ impl<R: ReadAt> Routes<R> {
             sel: all.sel,
             in_win: all.in_win,
             scan_ids: all.scan_ids,
+            own: None,
         };
         let mut json = match rebin {
             Some(rb) => crate::nominalbin::bins_json(&b, rb),
@@ -132,7 +133,7 @@ impl<R: ReadAt> Routes<R> {
 /// The peaks of the profile scans of the window, by the rule of their resolution.
 fn profile_side(p: &Binned, step: f64, hr: &HrProfile, sum: bool) -> (Vec<f64>, Vec<f64>) {
     if hr.on {
-        let made = crate::hrpeaks::Made::of(hr, p.n, sum);
+        let made = crate::hrpeaks::Made::of(hr, p.n, sum, p.own.as_ref());
         return crate::hrpeaks::hr_peaks(&p.mz, &p.y, step, made, 0.002);
     }
     profile_peaks(&p.mz, &p.y, 0.002)

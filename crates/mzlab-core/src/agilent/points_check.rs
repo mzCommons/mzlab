@@ -30,10 +30,17 @@ fn kind_of(r: &ScanRec) -> (i32, bool) {
     (r.scan_type, AgilentD::is_profile(r))
 }
 
-/// The intensities add up to the `TIC` of the record, to the rounding of the programs that write one of the two in whole numbers or with a short mantissa.
+/// The highest abundance `data.ms` can store (`datams`): a saturated point reads this, and the total counted what the detector gave.
+const CEILING: f64 = (0x3FFF << 9) as f64;
+
+/// The intensities add up to the `TIC` of the record, to the rounding of the programs that write one of the two in whole numbers or with a short mantissa:
+/// one count for each point of a scan in whole numbers, which in a weak scan of many points is more than a share of the total. A total larger than the sum
+/// is no damage when a point is saturated.
 fn adds_up(r: &ScanRec, y: &[f64]) -> bool {
     let sum: f64 = y.iter().sum();
-    (sum - r.tic).abs() <= 2.0 + 0.005 * r.tic.abs()
+    let cut = y.iter().all(|v| v.fract() == 0.0);
+    let slack = 2.0 + 0.005 * r.tic.abs() + if cut { y.len() as f64 } else { 0.0 };
+    (sum - r.tic).abs() <= slack || (r.tic > sum && y.contains(&CEILING))
 }
 
 /// The points as an m/z axis: every position above zero (`x` as stored: an m/z, or a flight time).

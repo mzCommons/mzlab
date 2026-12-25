@@ -55,17 +55,18 @@ fn from_mzfeat(bytes: &[u8]) -> Result<(Vec<Expected>, bool)> {
     if table.tp.is_empty() || table.tp.parent_row == NO_PARENT {
         return Err(Error::new("error.tpNoBlock"));
     }
-    let (_, ids) = store::read_meta(&mut Slice(bytes), bytes.len() as u64)?
+    let size = bytes.len() as u64;
+    let interp = store::Rows::open(&mut Slice(bytes), size)?
         .ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let (mut list, mut sign) = (Vec::new(), 0.0);
-    for id in ids {
-        let Some(row) = (0..table.len()).find(|&r| table.id(r) == id) else {
+    for &id in &interp.ids {
+        let Some(row) = table.row_of_id(id) else {
             continue;
         };
         if table.tp.status.get(row) != Some(&ST_TP) {
             continue;
         }
-        let Some(text) = store::read_row(&mut Slice(bytes), bytes.len() as u64, id)? else {
+        let Some(text) = interp.text(&mut Slice(bytes), size, id)? else {
             continue;
         };
         let v = json::parse(text.as_bytes())?;

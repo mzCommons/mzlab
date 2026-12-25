@@ -1,5 +1,5 @@
-# Triage queue (tools/triage_queue.py): once a day keeps one open issue "Triage queue" with the numbers of the open `bug` and `suggestion`
-# issues not labelled `triaged`; a Claude chat then works through it (docs/agenti/triage.md). Issue text is never read into a shell.
+# Triage queue (tools/triage_queue.py): once a day lists in the summary of the run the numbers of the open `bug` and `suggestion`
+# issues not labelled `triaged`; a Claude chat then works through them (docs/agenti/triage.md). Issue text is never read into a shell.
 name: triage
 
 on:
@@ -19,12 +19,12 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read         # the checkout
-      issues: write          # the "Triage queue" issue
+      issues: write          # the labels
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create the labels the forms and the triage use, when missing
         run: python3 tools/issue_labels.py --apply
-      - name: List the issues to triage and update the "Triage queue" issue
+      - name: List the issues to triage
         run: python3 tools/triage_queue.py | tee -a "$GITHUB_STEP_SUMMARY"

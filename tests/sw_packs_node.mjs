@@ -13,16 +13,16 @@ const src = fs.readFileSync(path.join(root, "mzlab/web/sw.js"), "utf8").replace(
 const part = fs.readFileSync(path.join(root, "mzlab/web/sw-packs.js"), "utf8");
 const real = process.argv[2] ? fs.readFileSync(process.argv[2]) : null;
 const sha = b => crypto.createHash("sha256").update(b).digest("hex");
-const O = "https://x.test/", ZSTD = "static/wasm-lettori/zstd/mzlab_lettori_wasm_bg.wasm";
-const FILES = { "index.html": "<html>", "static/a.js": "a()", "static/b.js": "b()", "static/c.wasm": "wasm c", "static/d.json": "{}", "static/e.png": "png", [ZSTD]: real || "decoder", "static/lang/en/x.json": "{\"x\":1}" };
+const O = "https://x.test/", START = "static/startup-pack-0123456789abcdef.json", ZSTD = "static/wasm-lettori/zstd/mzlab_lettori_wasm_bg.wasm";
+const FILES = { "index.html": "<html>", "static/a.js": "a()", "static/b.js": "b()", "static/c.wasm": "wasm c", "static/d.json": "{}", "static/e.png": "png", [ZSTD]: real || "decoder", "static/big.wasm": "engine ".repeat(40000), [START]: JSON.stringify([["a.js", "a()\n//# sourceURL=static/a.js\n"], ["b.js", "other\n//# sourceURL=static/b.js\n"]]), "static/lang/en/x.json": "{\"x\":1}" };
 
-/** A zstd frame of one stored block (at most 255 bytes); the stand-in decoder strips the same 9 bytes. */
-const pack = body => { const b = Buffer.from(body), h = 1 | (b.length << 3); return Buffer.concat([Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x20, b.length, h & 255, h >> 8, 0]), b]); };
-function sito(groups = [["static/c.wasm", ZSTD].slice(0, real ? 1 : 2), ["index.html", "static/a.js", "static/b.js", "static/d.json"]]) {
-  const net = { ...FILES }, index = groups.map(g => {
-    const z = pack(g.map(p => FILES[p]).join("")), file = `static/packs/${sha(z).slice(0, 16)}.zst`;
+/** A zstd frame of one stored block (at most 255 bytes), or what a pack with a prefix holds: the header of a frame of any size, then the last block. */
+const pack = (body, after = false) => { const b = Buffer.from(body), h = 1 | (b.length << 3); return Buffer.concat([Buffer.from([0x28, 0xb5, 0x2f, 0xfd, ...(after ? [0, 0x70] : [0x20, b.length]), h & 255, h >> 8, 0]), b]); };
+function sito(groups = [["static/c.wasm", ZSTD].slice(0, real ? 1 : 2), ["index.html", "static/a.js", "static/b.js", "static/d.json"]], prefix = []) {
+  const net = { ...FILES }, list = g => g.map(p => [p, Buffer.byteLength(FILES[p])]), index = groups.map((g, i) => {
+    const z = pack(g.map(p => FILES[p]).join(""), !!prefix[i]), file = `static/packs/${sha(z).slice(0, 16)}.zst`;
     net[file] = z;
-    return { file, sha256: sha(z), files: g.map(p => [p, Buffer.byteLength(FILES[p])]) };
+    return { file, sha256: sha(z), files: list(g), ...(prefix[i] ? { prefix: list(prefix[i]) } : {}) };
   });
   net["static/packs/index.json"] = JSON.stringify(index);
   return { net, index };
@@ -30,19 +30,21 @@ function sito(groups = [["static/c.wasm", ZSTD].slice(0, real ? 1 : 2), ["index.
 
 /** The exports of the module as sw.js calls them, on a memory that grows at every call (a view kept across a call would be empty). */
 const finto = () => {
-  const st = { memory: { buffer: new ArrayBuffer(1024) }, freed: 0, calls: 0 };
+  const st = { memory: { buffer: new ArrayBuffer(1 << 20) }, freed: 0, calls: 0 };
   return { st, WebAssembly: { compile: async () => ({}), Module: { imports: () => [] }, instantiate: async () => ({ exports: {
     get memory() { return st.memory; }, __wbindgen_malloc: () => 16, __wbindgen_free: () => { st.freed++; },
     zstd_decode(at, n) {
       st.calls++;
-      const old = new Uint8Array(st.memory.buffer), body = old.slice(at + 9, at + n);
-      st.memory = { buffer: new ArrayBuffer(4096) };
+      const old = new Uint8Array(st.memory.buffer), blocks = [];
+      for (let i = at + 6; i < at + n;) { const h = old[i] | old[i + 1] << 8 | old[i + 2] << 16; blocks.push(old.slice(i + 3, i += 3 + (h >> 3))); }
+      const body = Buffer.concat(blocks);
+      st.memory = { buffer: new ArrayBuffer(1 << 20) };
       new Uint8Array(st.memory.buffer).set(body, 512);
       return [512, body.length, 0, 0];
     } } }) } };
 };
 
-async function riempi({ net }, { packs = true, seen = [], earlier = false, light = false, wait = () => null } = {}) {
+async function riempi({ net }, { packs = true, seen = [], earlier = false, light = false, wait = () => null, give = "" } = {}) {
   const listeners = {}, stores = new Map(), st = { fetches: [], clock: 0 }, dec = finto();
   const url = r => new URL(typeof r === "string" ? r : r.url).href;
   const open = async name => {
@@ -73,7 +75,7 @@ async function riempi({ net }, { packs = true, seen = [], earlier = false, light
   listeners.install({ waitUntil() {} });
   const end = Date.now() + 5000;
   let full = false;
-  while (!light && !(full = !!(await app.match(O + ".fill-done"))) && Date.now() < end && !(net[ZSTD] === undefined && st.fetches.length > 12)) await new Promise(r => setTimeout(r, 5));
+  while (!light && !(full = !!(await app.match(O + ".fill-done"))) && Date.now() < end && !((net[ZSTD] === undefined || give) && st.fetches.length > 12 && stores.get("mzlab-app-abc").size > 6)) await new Promise(r => setTimeout(r, 5));
   if (light) await new Promise(r => setTimeout(r, 100));
   const cached = {};
   for (const [k, v] of stores.get("mzlab-app-abc")) cached[k.slice(O.length)] = [sha(Buffer.from(await v.clone().arrayBuffer())), v.headers.get("Content-Type"), v.headers.get("Cross-Origin-Embedder-Policy")];
@@ -121,6 +123,27 @@ const uno = ["index.html", "static/a.js", "static/b.js", "static/c.wasm", "stati
   u.index[1].files[1][1]++;
   u.net["static/packs/index.json"] = JSON.stringify(u.index);
   intera(await riempi(u), "wrong size");
+}
+{ // a pack that starts from files of the cache; a file it lacks there is fetched (once), and one that cannot be had leaves the pack out
+  const s = () => sito([["static/c.wasm"], ["static/a.js", "static/b.js"]], [["static/big.wasm", "static/d.json"], ["static/c.wasm"]]);
+  const w = await riempi(s(), { seen: ["static/big.wasm", "static/d.json"] });
+  intera(w, "prefix");
+  assert.deepEqual(["static/a.js", "static/b.js", "static/c.wasm", "static/big.wasm", "static/d.json"].map(w.got), [0, 0, 0, 0, 0]);
+  const v = await riempi(s());
+  intera(v, "prefix not in the cache");
+  assert.deepEqual(["static/a.js", "static/c.wasm", "static/big.wasm", "static/d.json"].map(v.got), [0, 0, 1, 1]);
+  const t = s();
+  delete t.net["static/d.json"];
+  const u = await riempi(t, { give: "static/d.json" });
+  assert.ok(!u.full && u.cached["static/c.wasm"][0] === sha(FILES["static/c.wasm"]), "the file comes on its own");
+  assert.equal(u.got("static/c.wasm"), 1);
+  assert.equal(u.got("static/a.js"), 0, "the next pack starts from it");
+}
+{ // the scripts of a start-up pack in the cache are stored as files too, checked one by one
+  const w = await riempi(sito([["static/c.wasm"]]), { seen: [START] });
+  intera(w, "start-up packs");
+  assert.deepEqual([w.got("static/a.js"), w.got("static/b.js")], [0, 1], "b.js is not the file of the manifest there");
+  assert.equal(w.cached["static/a.js"][1], "application/javascript; charset=utf-8");
 }
 { // no index (a site copied without the folder), no `packs` in the manifest
   const s = sito();

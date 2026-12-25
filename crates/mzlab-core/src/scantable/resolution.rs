@@ -212,6 +212,49 @@ pub(crate) fn reader_names_it(l: &mut dyn Reader, c: usize, h: &mut Header) -> R
     Ok(())
 }
 
+/// The resolution of a run told while its scans go by, for the centroider, which has no scan table to ask (`Table::hr1`): the analyzer that the header or
+/// the filter names, else the peaks. The survey scans count, or the others in a run without survey.
+#[derive(Default)]
+pub(crate) struct Sharp {
+    survey: Seen,
+    others: Seen,
+}
+
+#[derive(Default)]
+struct Seen {
+    look: Look,
+    filters: Vec<String>,
+}
+
+impl Sharp {
+    pub fn add(&mut self, s: &Spectrum) {
+        let seen = if s.level == 1 {
+            &mut self.survey
+        } else {
+            &mut self.others
+        };
+        seen.look.add(s);
+        seen.filters.push(s.filter.clone());
+    }
+
+    /// Whether the run is high resolution; `h`: its header.
+    pub fn high(self, h: &Header) -> bool {
+        let seen = if self.survey.filters.is_empty() {
+            self.others
+        } else {
+            self.survey
+        };
+        let head = Head::da_testata(h);
+        let an = |f: &String| head.as_ref().map_or("?", |x| x.analyzer(f, None));
+        let rows: Vec<(&'static str, Option<f64>)> =
+            seen.filters.iter().map(|f| (an(f), None)).collect();
+        if rows.iter().all(|r| open(r.0)) {
+            return seen.look.high();
+        }
+        hr_of(&rows)
+    }
+}
+
 #[cfg(test)]
 #[path = "tests_resolution.rs"]
 mod tests;

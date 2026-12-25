@@ -1,5 +1,5 @@
 //! The generic reader of tables: finds the tables of a document whose header row names the wanted columns and turns their rows into entries. Which columns,
-//! and in which annex of the text, is data in `normative/sources.json` (`params`), so a new list of the same shape needs no code.
+//! and in which annex of the text, is data in `data/regulatory/sources.json` (`params`), so a new list of the same shape needs no code.
 
 use mzlab_core::json::Value;
 

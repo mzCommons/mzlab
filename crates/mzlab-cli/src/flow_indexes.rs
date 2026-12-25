@@ -1,4 +1,4 @@
-//! The indexes of a series opened once for one step of the alignment (`features.align`, `features.gapfill`): the check of the kind, the recipe, the
+//! The indexes of a series opened once for one step (`features.align`, `features.gapfill`, `tp.link`, `tp.dig_lr`): the check of the kind, the recipe, the
 //! facts of the files and the gap filling each take a copy over a new handle of the same file (`Index::over`) instead of opening and parsing it again.
 //! A file whose size or time of change differs from the first open is opened again in full, so a copy never meets other bytes. Past the check of the kind
 //! only the first indexes whose tables fit in `KEEP_BYTES` stay in memory; the others are opened in full each time, as before.
@@ -72,6 +72,12 @@ impl Indexes {
     /// Where `path` is among the opened indexes.
     pub(crate) fn position(&self, path: &PathBuf) -> Option<usize> {
         self.files.iter().position(|f| &f.path == path)
+    }
+
+    /// The index of `path` as `open` would give it now: `get` when it is one of these files, a full open for any other.
+    pub(crate) fn of(&self, path: &PathBuf) -> Result<Index<File>> {
+        self.position(path)
+            .map_or_else(|| open(path), |k| self.get(k))
     }
 
     /// Index `k` as `open` would give it now: a copy of its tables over a new handle, or a full open when it was not kept or the file changed since.

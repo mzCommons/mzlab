@@ -146,7 +146,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       # A bundle saved while a source failed is dropped here and rebuilt (LIB-PACK-PARTIAL).
       - name: Validate the restored library files
         id: cached
@@ -161,7 +161,7 @@ jobs:
           sys.path.insert(0, "tools")
           import librerie_pacchetti as l, genera_sospetti as g
           print("massbank=" + l.ZIP_SHA256[:20])
-          print("extra=" + l.extra.pin())
+          print("extra=" + l.extra.pin() + l.deposited.pin()[:8])
           print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
           PY
       - name: Restore the MassBank download
@@ -228,7 +228,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       - name: Restore the suspect index from the cache (pinned CC BY sources, never committed)
         id: suscache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -258,24 +258,24 @@ jobs:
         with:
           path: site/static/mzfinder/sospetti
           key: sospetti-${{ hashFiles('tools/genera_sospetti.py') }}
-      # the regulatory lists are committed text (normative/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
+      # the regulatory lists are committed text (data/regulatory/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
       - name: Restore the regulatory-list package from the cache
         id: normcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('normative/lists/**', 'normative/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       - name: Pack the regulatory lists (mzlab-cli db normative pack, no network)
         if: steps.normcache.outputs.cache-hit != 'true'
         run: |
           cargo build --locked --release -p mzlab-cli
-          target/release/mzlab-cli db normative pack normative/ site/static/normative/
+          target/release/mzlab-cli db normative pack data/regulatory/ site/static/normative/
       - name: Save the regulatory-list package in the cache
         if: steps.normcache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('normative/lists/**', 'normative/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       # the in-silico candidates are the PubChemLite structures in mass-range pieces, packed natively; downloaded by the user on a click, never code in a .wasm
       - name: Restore the in-silico candidate package from the cache
         id: inscache
@@ -567,6 +567,7 @@ jobs:
           }
           one mzlab-desktop-Windows '*.exe' "${p}Windows.exe"
           one mzlab-desktop-Windows-arm64 '*.exe' "${p}Windows-ARM64.exe"
+          one mzlab-offline-Windows '*.exe' "${p}Windows-offline.exe"
           one mzlab-desktop-macOS '*.dmg' "${p}Mac.dmg"
           one mzlab-desktop-Linux '*.AppImage' "${p}Linux.AppImage"
           one mzlab-desktop-Linux '*.deb' "${p}Linux.deb"

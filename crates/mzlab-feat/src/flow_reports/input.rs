@@ -49,6 +49,7 @@ pub(super) fn file_uid(s: &Sample) -> String {
         order: s.order,
         istd: s.istd,
         note: s.note.clone(),
+        condition: String::new(),
         reinjection: s.reinjection,
     })
 }

@@ -75,7 +75,7 @@ def whole_ions(item, level: int, hr: bool, mean: tuple, join: bool = True, least
     peaks, from `least` of the highest."""
     if join and exact_points(item, level, hr):
         u, mz, y, n = mean
-        return (u, *hr_peaks(mz, y, item._step(level), item.profile(level, hr)["tol"] if n > 1 else 0.0, max(n, 1), least), n)
+        return (u, *hr_peaks(mz, y, item._step(level), item.profile(level, hr)["tol"] if n > 1 else 0.0, max(n, 1), least, getattr(item, "own", None) if n > 1 else None), n)
     if not join or item.hr_on(level, hr) or item._step(level):
         return mean
     u, mz, y, n = mean

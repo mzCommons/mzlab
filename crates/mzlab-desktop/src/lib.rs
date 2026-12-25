@@ -27,6 +27,7 @@ pub mod job_signal;
 mod job_signal_tests;
 pub use early::test_index_pause;
 pub mod engine;
+mod engine_cache;
 pub mod export_saved;
 mod feat;
 mod feat_attributio;

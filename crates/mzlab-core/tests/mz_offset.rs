@@ -66,6 +66,18 @@ fn two_numbers_with_the_larger_second_are_a_range_not_a_negative_mz() {
     assert_eq!(get("288.2-18", "")["mz"].as_f64().unwrap(), 270.2);
 }
 
+/// A lone hydrogen has no proton to lose: no `[M-H]-` in the list, and asking for it is refused.
+#[test]
+fn a_lone_hydrogen_has_no_deprotonated_ion() {
+    let j: serde_json::Value = serde_json::from_str(&formula_mz("H", None).unwrap()).unwrap();
+    assert!(j["adducts"].get("[M-H]-").is_none());
+    assert!(j["adducts"].get("[M+H]+").is_some());
+    let e = formula_mz("H", Some("[M-H]-")).unwrap_err();
+    assert_eq!(e.key, "err.formula.mzLow");
+    let j: serde_json::Value = serde_json::from_str(&formula_mz("CH4", None).unwrap()).unwrap();
+    assert!(j["adducts"].get("[M-H]-").is_some());
+}
+
 #[test]
 fn a_shift_that_leaves_no_ion_is_refused() {
     for t in ["251.5-250.8", "0.5-1", "C2H6-100"] {

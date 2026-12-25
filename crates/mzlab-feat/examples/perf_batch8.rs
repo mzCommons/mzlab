@@ -125,6 +125,7 @@ fn bench_norm(refs: &[&FileFeatures], files: usize) {
             order: k as u32 + 1,
             istd: false,
             note: String::new(),
+            condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
         })

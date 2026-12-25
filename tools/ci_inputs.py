@@ -35,7 +35,7 @@ FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picc
 DESKTOP_NATIVE = aree.DESKTOP_NATIVE
 SHIM_STATIC = re.compile(r"(crates/mzlab-desktop/|tools/ci_inputs\.py$|\.github/workflows/desktop\.yml$)")
 SITE_STATIC = re.compile(
-    r"(crates/|" + BUILD_INPUTS + r"|mzlab/|flow/|TP_Mine/|tests_e2e/|tests/golden/|tools/moduli/|docs/schemi/|\.github/workflows/sito-rust\.yml$)"
+    r"(crates/|" + BUILD_INPUTS + r"|mzlab/(?!proxy/)|flow/|TP_Mine/|tests_e2e/|tests/golden/|tools/moduli/|docs/schemi/|\.github/workflows/sito-rust\.yml$)"
 )
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 TRAILING = ").,;:'"  # punctuation that follows a path in a message

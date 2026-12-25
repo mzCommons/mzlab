@@ -38,7 +38,7 @@ pub(crate) mod flow_indexes_tests;
 use crate::flow::{io, FileRunner, Lineage, Made};
 use crate::flow_made::named_preset;
 use crate::flow_pace::{Gate, Gated};
-use flow_indexes::Indexes;
+pub(crate) use flow_indexes::Indexes;
 
 #[path = "flow_recipe.rs"]
 mod recipe_of;

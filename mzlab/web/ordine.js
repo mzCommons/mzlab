@@ -6,8 +6,24 @@
 // by growing concentration, else natural alphabetical order (file2 before file10).
 
 const TIME_UNITS = { s: 1 / 60, min: 1, h: 60, d: 1440 };
-// concentration labels of the load table -> factor to mg/L
-const CONC_MGL = { "mg/L": 1, "µg/L": 1e-3, "ng/L": 1e-6, "g/L": 1e3 };
+// concentration units, letters only -> factor to mg/L (UNITS_MGL of mzlab/project.py: the keys the engine reads in the file names)
+const CONC_MGL = /** @type {Record<string, number>} */ ({ ppm: 1, ppb: 1e-3, ppt: 1e-6, gl: 1e3, mgl: 1, ugl: 1e-3, ngl: 1e-6, pgl: 1e-9, gml: 1e6, mgml: 1e3, ugml: 1, ngml: 1e-3, pgml: 1e-6, gul: 1e9, mgul: 1e6, ugul: 1e3, ngul: 1, pgul: 1e-3 });
+// labels of the unit menus
+const CONC_UNITS = ["mg/L", "µg/L", "ng/L", "g/L"];
+
+/** Factor to mg/L of a unit as people write it (`ng/mL`, `ug L-1`, `ppb`) or of a key; null when the program does not know it. @param {unknown} unit @returns {number | null} */
+function concFactor(unit) {
+  const k = String(unit ?? "").toLowerCase().replace(/[µμ]/g, "u").replace(/(\^?-1|⁻¹)$/, "").replace(/[\s/_.·-]+/g, "").replace(/^mcg/, "ug");
+  return Object.hasOwn(CONC_MGL, k) ? CONC_MGL[k] : null;
+}
+/** A concentration read from a file with its unit, in a unit of the menus (`10 ng/mL` = 10 µg/L). A unit the program does not know stays as written: never mg/L. @param {number | null | undefined} conc @param {unknown} unit */
+function concRead(conc, unit) {
+  if (conc == null || !unit) return { conc: conc ?? null, cunit: null };
+  const f = concFactor(unit);
+  if (f == null) return { conc, cunit: String(unit) };
+  const cunit = f >= 1e3 ? "g/L" : f >= 1 ? "mg/L" : f >= 1e-3 ? "µg/L" : "ng/L";
+  return { conc: +(conc * f / Number(concFactor(cunit))).toPrecision(12), cunit };
+}
 
 // natural comparison of two strings: digit runs compare as numbers, the rest case-insensitively by code point (no locale: same order everywhere)
 function naturalCmp(a, b) {
@@ -20,11 +36,10 @@ function naturalCmp(a, b) {
   return sa.length === sb.length ? 0 : sa.length < sb.length ? -1 : 1;
 }
 
-// concentration of a file in mg/L (null if none); cunit is the label of CONC_MGL, or a key of the name units (ppm, ugl...)
+// concentration of a file in mg/L (null if none, or if its unit is not known); no unit = mg/L
 function concMgL(f) {
-  if (f.conc == null) return null;
-  const fac = CONC_MGL[f.cunit] ?? { ppm: 1, ppb: 1e-3, ppt: 1e-6, mgl: 1, ugl: 1e-3, ngml: 1e-3, ngl: 1e-6, gl: 1e3 }[f.cunit] ?? 1;
-  return f.conc * fac;
+  const fac = f.cunit ? concFactor(f.cunit) : 1;
+  return f.conc == null || fac == null ? null : f.conc * fac;
 }
 
 // comparator for the files of a list: the rule is decided on the whole list, so the order is the same whatever the order they arrive in
@@ -116,7 +131,7 @@ function timeTag(min) {
 
 const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " " + tunitLabel(listUnit(min));
 
-if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag };
+if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concFactor, concRead, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag };
 
 /** The cells of a line of a CSV or TSV: a field may be in double quotes (`""` is a quote), and the ' that mzLab puts before a name a spreadsheet would run as a formula
  * is taken off. @param {string} line @param {string} sep @returns {string[]} */

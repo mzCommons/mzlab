@@ -411,3 +411,61 @@ fn entries_that_damage_puts_out_of_reach_are_counted() {
     assert_eq!(damaged("Method", 1, 0x21), 1);
     assert_eq!(damaged("Sample", 0x42, 9), 1);
 }
+
+/// `chain_bytes` as it is written in the format: one sector after another.
+fn by_sector(o: &Ole, start: u32, cap: usize) -> Vec<u8> {
+    let (mut out, mut sid, mut seen) = (Vec::new(), start, 0);
+    while sid < END && out.len() < cap && seen <= o.fat.len().min(o.len() / o.ss) {
+        out.extend(o.sector(sid));
+        sid = o.fat.get(sid as usize).copied().unwrap_or(END);
+        seen += 1;
+    }
+    out
+}
+
+/// A file with a stretch of it that does not read.
+struct Scratched(Vec<u8>, std::ops::Range<u64>);
+impl ReadAt for Scratched {
+    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<()> {
+        if off < self.1.end && self.1.start < off + buf.len() as u64 {
+            return Err(bad());
+        }
+        self.0.read_at(off, buf)
+    }
+}
+
+#[test]
+fn a_chain_read_in_runs_gives_the_bytes_of_its_sectors() {
+    // 64 sectors of data with a chain that runs, jumps back and forth, loops, or leaves the file
+    let mut f = file(9, &[entry("Root Entry", 5, NONE, NONE, NONE)]);
+    let data = (f.len() / 512 - 1) as u32;
+    f.extend((0..64 * 512u32).map(|i| (i * 7 + i / 512) as u8));
+    let chains: [&[u32]; 6] = [
+        &[0, 1, 2, 3, 4, 5],
+        &[0, 1, 2, 9, 10, 11, 3, 4, 50],
+        &[5, 4, 3, 2],
+        &[0, 1, 2, 0],
+        &[60, 61, 62, 63, 64, 65, 7, 8],
+        &[63, 90, 91, 2, 3],
+    ];
+    for chain in chains {
+        for (cut, scratch) in [(0, 0..0), (700, 0..0), (0, 2100..2101)] {
+            let mut b = f.clone();
+            b.truncate(f.len() - cut);
+            let from = u64::from(data + 1) * 512;
+            let (len, scratch) = (b.len() as u64, from + scratch.start..from + scratch.end);
+            let src = Box::new(Scratched(b, scratch));
+            let mut o = Ole::open_at(src, len, "x", &Limits::held()).unwrap();
+            for w in chain.windows(2) {
+                o.fat[(data + w[0]) as usize] = data + w[1];
+            }
+            for cap in [0, 1, 512, 513, 1500, 4000, usize::MAX] {
+                let start = data + chain[0];
+                assert!(
+                    o.chain_bytes(start, cap) == by_sector(&o, start, cap),
+                    "{chain:?}, cut {cut}, {cap} bytes"
+                );
+            }
+        }
+    }
+}
