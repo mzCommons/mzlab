@@ -762,7 +762,7 @@ function renderFileList() {
   // the files still being read or converted: one progress row each, under the open ones (upload-rows.js)
   const back = FRAME.focus(Q("#flst")); Q("#flst").innerHTML = pre + body + UPROWS.html(); back();
   UPROWS.wire(Q("#fl-up")); UPROWS.paint();
-  if (window.BARRA) BARRA.fitNames();
+  if (window.BARRA) { BARRA.fitNames(); BARRA.syncMode(); }      // a tick can show or hide a tool: MS² search is there for a GC-MS file
   Q("#flst").querySelectorAll("input[data-pr]").forEach((/** @type {CampoDati} */ x) => x.onchange = () => ms2Toggle(x.dataset.pr, x.checked, +(/** @type {string} */ (x.dataset.pk))));
   { const dl = Q("#ddalist"); if (dl) dl.onclick = () => DDA.openList(); }
   Q("#flst").querySelectorAll("[data-pg]").forEach((/** @type {ElementoDati} */ x) => { x.onclick = () => ms2Goto(x.dataset.pg); x.ondblclick = () => ms2Spectrum(x.dataset.pg); });
