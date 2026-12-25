@@ -74,6 +74,7 @@
   },
   "HUNT-NOTES-REST": {
     "branch": "claude/hunt-notes-rest",
+    "checkout": "a2a0ec2972f2424d9c970ee89bb47269",
     "created": 1798159353,
     "expires": 1798188153,
     "lease": 28800,
