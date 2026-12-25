@@ -95,16 +95,7 @@ pub fn noise_from_hist(h: &Hist) -> Option<Noise> {
 
 /// Median of a slice (sorted in place; `NaN` for an empty one).
 pub(crate) fn median(v: &mut [f64]) -> f64 {
-    if v.is_empty() {
-        return f64::NAN;
-    }
-    sortc::by(v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, f64::NAN)
 }
 
 /// Mass tolerance: three robust sigma (1.4826 MAD) of the errors in ppm, within the bounds. Returns `(ppm, sigma)`.

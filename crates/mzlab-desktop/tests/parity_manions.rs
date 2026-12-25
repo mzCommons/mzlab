@@ -1,6 +1,9 @@
 //! The ion scale of the integrations table in the app (`rpc.rs` op `manint` with `ions`, and `manionchoices`) is the text `mzlab-cli peak table --ions`
 //! writes for the same traces and request; the unchanged op without `ions` stays the cps table. The wasm leg is `tests/test_manions_wasm.py`.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
 
@@ -27,13 +30,6 @@ fn trace(scale: f64) -> String {
 
 const WINDOWS: &str =
     "[{\"file\":0,\"tr\":0,\"a\":1.7,\"b\":2.3},{\"file\":1,\"tr\":0,\"a\":1.7,\"b\":2.3}]";
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn the_app_and_the_cli_write_the_same_ion_table_and_choices() {

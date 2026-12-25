@@ -34,6 +34,13 @@ def test_runs_are_grouped_and_the_other_files_pass():
     assert runs[2] == ["c.D", ["datams"], []]
 
 
+def test_a_folder_inside_one_of_its_name_is_the_run():
+    """An archive x.D.zip extracted into a folder of its name gives x.D/x.D, with a small file of the system in the outer one."""
+    code = """(()=>{const g=a.group([F('MSScan.bin','x.D/x.D/AcqData/'),F('MSPeak.bin','x.D/x.D/AcqData/'),F('desktop.ini','x.D/'),F('analysis.tdf','y.d/y.d/'),F('analysis.tdf_bin','y.d/y.d/')]);
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.root,Object.keys(r.files).sort(),r.missing])]})()"""
+    assert run(code) == [[], [["x.D/x.D/", ["peak", "scan"], []], ["y.d/y.d/", ["tdf", "tdfbin"], []]]]
+
+
 def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_is_a_run():
     # synthetic shape of a GC/MS .D copied without MSScan.bin: data.ms at the top, AcqData holds Contents.xml only
     code = """(()=>{const fs=[F('data.ms','x/s1.D/'),F('Contents.xml','x/s1.D/AcqData/'),F('acqmeth.txt','x/s1.D/'),F('checksum.xml','x/s1.D/'),F('GC.ini','x/s1.D/')];
@@ -90,3 +97,15 @@ def test_the_notice_of_a_folder_that_is_not_whole_names_the_one_missing_file():
       return [k(['MSPeak.bin','MSProfile.bin']),k(['MSScan.bin']),k(['Contents.xml']),k(['MSScan.bin','MSProfile.bin'])]})()"""
     # with a profile file the engine tells what is missing: it knows which scans need MSPeak.bin
     assert run(code) == ["err.file.agilentNoScan", "err.file.agilentNoPeaks", "err.file.notAgilentDList", ""]
+
+
+def test_a_chemstation_file_outside_a_d_folder():
+    """A folder of any name with DATA.MS is a run; a .ms file is told by its first bytes from the text SIRIUS reads."""
+    code = """(async()=>{const g=a.group([F('DATA.MS','t/QC/'),F('acqmeth.txt','t/QC/'),F('BLANK.MS','t/'),F('data.ms','')]);
+      const b=(n,x)=>a.foreignMs(new File([new Uint8Array(x)],n));
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.name,r.root,Object.keys(r.files).sort(),r.missing]),
+        await Promise.all([b('BLANK.MS',[1,0x32,0]),b('x.ms',[62,99]),b('x.ms',[]),b('a_data.ms',[]),b('x.txt',[0])])]})()"""
+    rest, runs, foreign = run(code)
+    assert rest == ["BLANK.MS", "data.ms"]
+    assert runs == [["QC.D", "t/QC/", ["acqmeth", "datams"], []]]
+    assert foreign == [False, True, True, False, False]

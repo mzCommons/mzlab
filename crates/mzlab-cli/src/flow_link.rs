@@ -23,23 +23,17 @@ use mzlab_feat::nature::{of_indexes, open_polarity, polarity_estimate};
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 
-fn param(job: &Job, name: &str) -> Option<f64> {
-    job.resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == name)
-        .and_then(|(_, v)| v.f64())
-}
-
 /// The thresholds of the step over `LinkParams::default()`.
 pub fn link_params(job: &Job) -> LinkParams {
-    mzlab_ops::run::feat::interp::link_params(&|n| param(job, n))
+    mzlab_ops::run::feat::interp::link_params(&|n| job.param(n).and_then(|v| v.f64()))
 }
 
 /// The plan sets the polarity of the link only when the instance writes it; else the detection's polarity decides.
 fn given_polarity(job: &Job) -> Option<f64> {
     let given = job.instance.params.iter().any(|(k, _)| k == "polarity");
-    param(job, "polarity").filter(|_| given)
+    job.param("polarity")
+        .and_then(|v| v.f64())
+        .filter(|_| given)
 }
 
 /// What `link` needs of the job, read from the files: every index is opened once, here, for the whole step.
@@ -106,7 +100,7 @@ fn link_bytes(
         table,
         &roles,
         &mut recipe,
-        (polarity, param(job, "min_score")),
+        (polarity, job.param("min_score").and_then(|v| v.f64())),
         LinkSeries {
             indexes: &mut ix,
             peaks: &mut stored,

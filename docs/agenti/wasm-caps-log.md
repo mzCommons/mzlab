@@ -51,3 +51,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - `lettori-shimadzu` (TEXT-MODE-COPY = #8238, 25 Dec 2026): a new function, the view over a binary file copied in text mode, 399,540 -> 403,604 B (+4,064, +1.0 %, local builds of one main). It is in every module of the
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
+- `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.

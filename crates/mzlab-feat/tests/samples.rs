@@ -43,6 +43,13 @@ fn types_times_and_replicates_come_from_the_names() {
 }
 
 #[test]
+fn one_number_in_two_units_is_not_a_replicate() {
+    let s = propose(&files(&["std_1ppb_a", "std_1ppm_a", "std_1ppb_b"]));
+    let seen: Vec<_> = s.iter().map(|x| (x.conc_unit(), x.replicate)).collect();
+    assert_eq!(seen, [(Some("ppb"), 1), (Some("ppm"), 1), (Some("ppb"), 2)]);
+}
+
+#[test]
 fn json_roundtrip_digest_and_edits() {
     let s = propose(&files(&SERIES));
     let text = to_json(&s);

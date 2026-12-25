@@ -152,6 +152,7 @@ function cursorLine(p, broadcast = true) {
     syncDetectorSpectrum(p, q, p.cur);
   });
   const bar = () => (typeof BARRE === "undefined" ? null : BARRE); if (bar()) bar().sync(p); else if (p.ints.length) loadScript("barre-maniglie.js").then(() => bar() && bar().sync(p));          // loaded when a window exists
+  if (p.type === "map" && a && a.cur !== p.cur) drawSoon(p);      // the line of a map is part of its picture
   if (!a || !a.X || p.type === "spec" || p.type === "map" || p.cur == null || p.cur < a.x0 || p.cur > a.x1) { c.hidden = true; if (h) h.hidden = true; return; }
   // on the pixel of the axis tick (frame() rounds it): a fractional left put the line up to a pixel off the tick, worse on a 2x screen
   const l = p.cv.offsetLeft + Math.round(a.X(p.cur)) + "px", y = p.cv.offsetTop + M.t + "px";      // both read before the writes: one layout

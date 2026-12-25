@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 # `interp` only, no default features: neither `legacy` nor the structure graph are carried
 mzlab-feat = { path = "../mzlab-feat", default-features = false, features = ["interp"] }
 wasm-bindgen = "0.2"

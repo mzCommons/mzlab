@@ -1,6 +1,7 @@
 //! The text pieces of a `search/1` answer: a row as JSON text, and the numbers written as the page writes them (`toFixed`, `String(x)`,
 //! `Math.round`). Shared by every group of the search box.
 
+use crate::json::number as jn;
 use crate::json::Out;
 
 /// A row as JSON text: kind, label key, values (strings, or raw JSON with `raw`), then `act` closes it with the detail key and the action.
@@ -51,14 +52,6 @@ impl Row {
 pub fn quote(t: &str) -> String {
     let mut o = Out::default();
     o.str(t);
-    o.0
-}
-
-/// A JSON number (null when not finite).
-#[inline(never)]
-pub fn jn(v: f64) -> String {
-    let mut o = Out::default();
-    o.num(v);
     o.0
 }
 

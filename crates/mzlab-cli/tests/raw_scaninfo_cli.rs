@@ -3,22 +3,18 @@
 //! matches `Routes::scaninfo` pairs, validates against `scaninfo/1`, and handles exit codes 2, 4, and 5.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 
 #[path = "../../mzlab-lettori/tests/common/thermo.rs"]
 mod thermo;
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
-}
 
 fn json_out(o: &Output) -> serde_json::Value {
     serde_json::from_slice(&o.stdout)

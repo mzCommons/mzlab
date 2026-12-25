@@ -4,10 +4,14 @@
 //! of the `.mzidx` and the same MRM traces, byte for byte. On the synthetic folder of `common_waters` (invented numbers), so it runs in CI.
 #![allow(clippy::indexing_slicing)]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{mzidx_reader, readers_mzml, Result};
+use mzlab_core::{readers_mzml, Result};
 use mzlab_lettori_wasm::session::Sessions;
 use mzlab_wasm::external::{ExternalReader, Module};
+use reader_text::{rows, traces};
 
 mod common_waters;
 
@@ -40,29 +44,6 @@ fn mzml(l: &mut dyn Reader) -> String {
     let mut o = Vec::new();
     readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
     String::from_utf8(o).unwrap()
-}
-
-fn rows(l: &mut dyn Reader) -> String {
-    let mut t = mzidx_reader::righe(l, 0).unwrap();
-    let index = l.index(0).unwrap().to_vec();
-    mzidx_reader::rows_json(&mut t, &index)
-}
-
-/// Every chromatogram (id, times and intensities) as text: the MRM functions reach the page as traces.
-fn traces(l: &mut dyn Reader) -> String {
-    let ids: Vec<String> = l
-        .chromatograms(0)
-        .unwrap()
-        .iter()
-        .map(|c| c.id.clone())
-        .collect();
-    ids.iter()
-        .map(|id| {
-            let c = l.chromatogram(0, id).unwrap();
-            format!("{id} {:?} {:?}", c.time, c.intensity)
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// The site receives the files of a folder in the order the browser lists them: it must not change what is written.

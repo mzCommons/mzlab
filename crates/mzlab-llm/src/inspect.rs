@@ -71,19 +71,6 @@ pub(crate) fn n(x: f64) -> Value {
     Value::Num(sig4(x))
 }
 
-pub(crate) fn median(v: &mut [f64]) -> Option<f64> {
-    if v.is_empty() {
-        return None;
-    }
-    sortc::by(v, f64::total_cmp);
-    let k = v.len() / 2;
-    Some(if v.len() % 2 == 1 {
-        v[k]
-    } else {
-        (v[k - 1] + v[k]) / 2.0
-    })
-}
-
 pub(crate) struct Obj(pub(crate) Vec<(String, Value)>);
 
 impl Obj {

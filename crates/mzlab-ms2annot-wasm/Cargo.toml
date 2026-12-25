@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 # the same features as the other lazy modules, so a build of all in one cargo run unifies nothing new
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti", "ms2annot"] }
 wasm-bindgen = "0.2"

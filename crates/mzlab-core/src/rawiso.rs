@@ -8,6 +8,7 @@ use crate::idxread::ReadAt;
 use crate::ionpattern::ion_counts;
 use crate::json::round;
 use crate::mzcal::{Offset, Spec};
+use crate::rawxic::query::{refused, Checked};
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
 
@@ -27,6 +28,9 @@ pub use crate::spillrule::{ISO_MIN_CORR, SPILL_MAX, SPILL_MIN};
 pub const DEFAULT_ADDUCT: &str = "[M+H]+";
 
 /// The thresholds of the verdicts and the ones of the judge of M (`raw xic`).
+/// The error key of a parameter outside its range.
+const PARAM: &str = "err.raw.isotopes.param";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Params {
     pub min_counts: f64,
@@ -62,54 +66,6 @@ impl Default for Params {
     }
 }
 
-fn bad(name: &str, v: &str) -> Error {
-    Error::new("err.raw.isotopes.param")
-        .with("name", name.to_string())
-        .with("value", v.to_string())
-}
-
-fn num(q: &Query, k: &str) -> Result<Option<f64>> {
-    match q.some(k) {
-        None => Ok(None),
-        Some(v) => v
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .filter(|x| x.is_finite())
-            .map(Some)
-            .ok_or_else(|| bad(k, v)),
-    }
-}
-
-fn range(q: &Query, k: &str, d: f64, lo: f64, hi: f64) -> Result<f64> {
-    match num(q, k)? {
-        None => Ok(d),
-        Some(x) if (lo..=hi).contains(&x) => Ok(x),
-        Some(x) => Err(bad(k, &x.to_string())),
-    }
-}
-
-fn count(q: &Query, k: &str, d: usize) -> Result<usize> {
-    match num(q, k)? {
-        None => Ok(d),
-        Some(x) if (1.0..=1e6).contains(&x) && x.fract() == 0.0 => Ok(x as usize),
-        Some(x) => Err(bad(k, &x.to_string())),
-    }
-}
-
-/// `rt=A,B`: two numbers, the first under the second.
-fn window_of(q: &Query) -> Result<(f64, f64)> {
-    let rt = q.some("rt").ok_or_else(|| bad("rt", ""))?;
-    let w: Vec<f64> = rt
-        .split(',')
-        .filter_map(|t| t.trim().parse::<f64>().ok().filter(|x| x.is_finite()))
-        .collect();
-    match w[..] {
-        [a, b] if a < b && rt.split(',').count() == 2 => Ok((a, b)),
-        _ => Err(bad("rt", rt)),
-    }
-}
-
 /// The formula and the adduct (the default one when a formula comes without): an unknown adduct or element is refused here, before any file is opened, and a
 /// charge other than 1 has no M+1 at +1 Da.
 fn formula_of(q: &Query) -> Result<(Option<String>, Option<String>)> {
@@ -138,9 +94,9 @@ fn formula_of(q: &Query) -> Result<(Option<String>, Option<String>)> {
 }
 
 /// The thresholds of the verdicts and of the judge of M, each inside its range.
-fn params_of(q: &Query) -> Result<Params> {
+fn params_of(c: &Checked) -> Result<Params> {
     let d = Params::default();
-    let r = |k: &str, d: f64, lo: f64, hi: f64| range(q, k, d, lo, hi);
+    let r = |k: &str, d: f64, lo: f64, hi: f64| c.range(k, d, lo, hi);
     Ok(Params {
         min_counts: r("min_counts", d.min_counts, 0.0, 1e9)?,
         z_ok: r("z_ok", d.z_ok, 0.0, 1e3)?,
@@ -153,14 +109,7 @@ fn params_of(q: &Query) -> Result<Params> {
         spill_min: r("spill_min", d.spill_min, 0.0, 1e3)?,
         spill_max: r("spill_max", d.spill_max, 0.0, 1e3)?,
         iso_min_corr: r("iso_min_corr", d.iso_min_corr, -1.0, 1.0)?,
-        x: rawxic::Thresholds {
-            min_sn: r("min_sn", d.x.min_sn, 0.0, 1e6)?,
-            min_points: count(q, "min_points", d.x.min_points)?,
-            alpha: r("alpha", d.x.alpha, 1e-6, 0.5)?,
-            side_min: r("side_min", d.x.side_min, 0.0, 1e4)?,
-            gates: d.x.gates,
-            gap_min: r("gap_min", d.x.gap_min, 0.0, 1e4)?,
-        },
+        x: c.thresholds(d.x)?,
     })
 }
 
@@ -183,24 +132,22 @@ impl Ask {
     /// `mz=M&rt=A,B[&formula=F][&adduct=A][&bin=nominal][&ms_level=N][&mz_offset=TEXT][&min_counts=..&z_ok=..&z_bad=..&c13_pct=..&carbon_k=..&m2_ratio=..&m2_k=..
     /// &min_r=..&spill_min=..&spill_max=..&iso_min_corr=..&min_sn=..&min_points=..&alpha=..&side_min=..&gap_min=..][&figure=1]`; a value out of its range is refused, so is a formula the catalogue cannot read.
     pub fn of(q: &Query) -> Result<Ask> {
-        let mz = match num(q, "mz")? {
-            Some(x) if x > 0.0 => x,
-            _ => return Err(bad("mz", q.some("mz").unwrap_or(""))),
-        };
-        let rt = window_of(q)?;
+        let c = Checked { q, err: PARAM };
+        let mz = c.mz()?;
+        let rt = c.pair("rt")?.ok_or_else(|| c.bad("rt", ""))?;
         if let Some(v) = q.some("bin").filter(|v| *v != "nominal") {
-            return Err(bad("bin", v));
+            return Err(c.bad("bin", v));
         }
-        let level = match num(q, "ms_level")? {
+        let level = match c.num("ms_level")? {
             None => 1,
             Some(x) if (1.0..=10.0).contains(&x) && x.fract() == 0.0 => x as u8,
-            Some(x) => return Err(bad("ms_level", &x.to_string())),
+            Some(x) => return Err(c.bad("ms_level", &x.to_string())),
         };
         let (formula, adduct) = formula_of(q)?;
         let figure = match q.some("figure") {
             None => false,
             Some("1") => true,
-            Some(v) => return Err(bad("figure", v)),
+            Some(v) => return Err(c.bad("figure", v)),
         };
         Ok(Ask {
             mz,
@@ -210,17 +157,17 @@ impl Ask {
             formula,
             adduct,
             figure,
-            p: params_of(q)?,
+            p: params_of(&c)?,
         })
     }
 
     /// `z_ok` must be under `z_bad` (a ratio cannot be consistent and inconsistent at once) and `spill_min` under `spill_max` (an empty band).
     fn check(&self) -> Result<()> {
         if self.p.z_ok > self.p.z_bad {
-            return Err(bad("z_ok", &self.p.z_ok.to_string()));
+            return Err(refused(PARAM, "z_ok", &self.p.z_ok.to_string()));
         }
         if self.p.spill_min > self.p.spill_max {
-            return Err(bad("spill_min", &self.p.spill_min.to_string()));
+            return Err(refused(PARAM, "spill_min", &self.p.spill_min.to_string()));
         }
         Ok(())
     }

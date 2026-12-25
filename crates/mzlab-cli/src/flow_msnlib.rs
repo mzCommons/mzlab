@@ -87,16 +87,8 @@ pub fn table_step() -> Step {
     }
 }
 
-fn param<'a>(job: &'a Job, name: &str) -> Option<&'a Value> {
-    job.resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == name)
-        .map(|(_, v)| v)
-}
-
 fn flag(job: &Job, name: &str) -> bool {
-    param(job, name).and_then(Value::bool) == Some(true)
+    job.param(name).and_then(Value::bool) == Some(true)
 }
 
 fn graph_of(r: &FileRunner, job: &Job) -> Result<(Value, String)> {
@@ -111,7 +103,7 @@ fn graph_of(r: &FileRunner, job: &Job) -> Result<(Value, String)> {
 
 /// The library text of the graph `g` (written as `json`) with the parameters of the step.
 pub(crate) fn library_text(g: &Value, json: &str, job: &Job) -> Result<String> {
-    let text_param = |n: &str, d: &'static str| param(job, n).and_then(Value::str).unwrap_or(d);
+    let text_param = |n: &str, d: &'static str| job.param(n).and_then(Value::str).unwrap_or(d);
     msngraph::library_text(
         g,
         json,
@@ -128,7 +120,7 @@ pub(crate) fn library_text(g: &Value, json: &str, job: &Job) -> Result<String> {
 pub(crate) fn library_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let (g, json) = graph_of(r, job)?;
     let text = library_text(&g, &json, job)?;
-    let ext = if param(job, "format").and_then(Value::str) == Some("massbank") {
+    let ext = if job.param("format").and_then(Value::str) == Some("massbank") {
         "txt"
     } else {
         "msp"
@@ -140,7 +132,8 @@ pub(crate) fn library_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
 
 pub(crate) fn table_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let (g, _) = graph_of(r, job)?;
-    let view = param(job, "view")
+    let view = job
+        .param("view")
         .and_then(Value::str)
         .unwrap_or("modifications");
     let text = msngraph::table_text(&g, view, flag(job, "clean"));

@@ -4,16 +4,17 @@
 
 #![cfg(feature = "sciex")]
 
+#[path = "shared/mzml_text.rs"]
+mod mzml_text;
+
+use mzml_text::index_of;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mzlab_core::idxread::Index;
 use mzlab_core::iteminfo::{facts_from, item_info, Meta};
-use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::upload::prepare;
 use serde_json::Value;
 
 /// The mzML of the MS3 sample, written by the reader the site and the app share.
@@ -50,14 +51,6 @@ fn ms3_mzml() -> Option<Vec<u8>> {
     let xml = mzlab_core::readers_mzml::write(&mut *l, 1, Vec::new(), &mut |_, _| {}).unwrap();
     let _ = std::fs::remove_dir_all(&out);
     Some(xml)
-}
-
-fn index_of(bytes: &[u8]) -> Index<Vec<u8>> {
-    let mut src = bytes.to_vec();
-    let p = prepare(&mut src, bytes.len() as u64, "t.mzML").unwrap();
-    let (idx, _) = build_mzml_to_vec(&p.table, bytes, 64 << 20).unwrap();
-    let len = idx.len() as u64;
-    Index::open(idx, len).unwrap()
 }
 
 fn get(r: &mut Routes<Vec<u8>>, path: &str, q: &str) -> Value {

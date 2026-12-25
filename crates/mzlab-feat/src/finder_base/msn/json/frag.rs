@@ -4,7 +4,7 @@ use mzlab_core::json::{round, Out};
 
 use super::super::localize::Localization;
 use super::super::{MsnTree, Node};
-use super::{opt_str, rounded};
+use super::rounded;
 use crate::finder_base::fragtree::{loss_mass, loss_str, vec_of, COMPARE_NONE, MIN_REL};
 
 /// One node of `frag_tree`.
@@ -149,15 +149,15 @@ fn nodes(t: &MsnTree, smiles: Option<&str>) -> Vec<FNode> {
 
 fn fnode(o: &mut Out, n: &FNode) {
     o.raw("{\"id\":").str(&n.id).raw(",\"parent\":");
-    opt_str(o, n.parent.as_deref());
+    o.opt_str(n.parent.as_deref());
     o.raw(",\"level\":")
         .int(n.level as i64)
         .raw(",\"kind\":")
         .str(if n.frag { "frag" } else { "ion" });
     o.raw(",\"mz\":").opt(n.mz).raw(",\"formula\":");
-    opt_str(o, n.formula.as_deref());
+    o.opt_str(n.formula.as_deref());
     o.raw(",\"rel\":").opt(n.rel).raw(",\"loss\":");
-    opt_str(o, n.loss.as_deref());
+    o.opt_str(n.loss.as_deref());
     o.raw(",\"loss_mass\":")
         .opt(n.loss.as_deref().and_then(loss_mass))
         .raw(",\"ppm\":")

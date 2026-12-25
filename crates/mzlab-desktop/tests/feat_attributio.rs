@@ -1,17 +1,14 @@
 //! The route `feat/attributio/review` of the app (Banco 2b) on the synthetic campaign plus the folder `campagna_banco`: the review of a feature has its proposal, and a decision
 //! answers the golden `feature_decisions.csv` that the engine tests and the reference tool share. The route writes nothing on the disk, whatever the request names.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::path::Path;
 
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, String)>) {
     for e in std::fs::read_dir(dir).unwrap() {

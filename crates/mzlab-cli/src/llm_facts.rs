@@ -3,12 +3,13 @@
 //! reuse an inspection instead of indexing again. The sources are the answers of the engine routes the page asks for the same files (items of `Item.info()`, `/api/scan_stats`, `/api/mrm`,
 //! `/api/metodo`, `samples/1 propose`), assembled in the same order as `flow/lazy/flow-llm-facts.js`, so the page and the CLI give the same bytes.
 
+use mzlab_core::json::quoted;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::idxread::Index;
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::json::{parse, Out, Value};
+use mzlab_core::json::{parse, Value};
 use mzlab_core::lr::{open_items, Sample};
 use mzlab_core::mzidx::build_mzml;
 use mzlab_core::mzmlhead::Mzml;
@@ -24,12 +25,6 @@ use crate::Outcome;
 const DOC_MAX: u64 = mzlab_core::method_fit::DOC_MAX as u64;
 /// The default budget of the inspection, in tokens (the page's).
 pub(crate) const BUDGET: u64 = 30000;
-
-fn quoted(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
-}
 
 /// The mzML files of `dir`, sorted by name (the order the page opens them in the tests).
 fn files_of(dir: &Path) -> Result<Vec<PathBuf>, String> {

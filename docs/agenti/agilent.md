@@ -2,7 +2,7 @@
 
 `crates/mzlab-core/src/agilent/`: pure Rust, no new crate. A `.D` folder is read from its files: `AcqData/MSScan.bin` (index, one record per scan) and `AcqData/MSPeak.bin` (the points), plus the small files (`MSTS.xml`, `Devices.xml`, `Contents.xml`, `MSTree2.bin`, `acqmeth.txt` in the `.D` folder).
 
-The Agilent 7000D GC/TQ in full scan with centroids (MS1, positive EI, `f32` points) is also supported: read like the 5977. NOT read: SIM, MRM and product-ion of the TQ. Tested on synthetic `.D`; verification on the real `.D` (13,002 scans, record TIC = sum of the points) is left to the local machine.
+The Agilent 7000D GC/TQ in full scan with centroids (MS1, positive EI, `f32` points) is also supported: read like the 5977. NOT read: SIM, MRM and product-ion of the TQ. Tested on synthetic `.D`.
 
 LC/MS runs (QqQ, Q-TOF): `agilent-lcms.md`.
 
@@ -11,11 +11,11 @@ The format was derived from three real runs of a 5977 single-quadrupole GC/MS (E
 ## Files of a `.D` folder and what they are for
 - `AcqData/MSScan.bin`: index (format below). `AcqData/MSPeak.bin`: points. These two are enough to read everything.
 - `AcqData/MSTS.xml`: time segments (`TimeSegment`: `StartTime`, `EndTime` in minutes, `NumOfScans`). `NumOfScans` counts by TIME: the scan straddling two SIM segments may have the previous segment in the record and `MSTS.xml` the next (a difference of 1 between the two counts; the total matches).
-- `AcqData/MSIndex.bin` (only in SIM runs): for each segment a short header (with the number of scans of the segment) and the scan times (f64, minutes); the first segment was verified: times equal to those of the records. The reader does not need it.
+- `AcqData/MSIndex.bin` (only in SIM runs): for each segment a short header (with the number of scans of the segment) and the scan times (f64, minutes) equal to those of the records. The reader does not need it.
 - `AcqData/MSTree2.bin`: `u32 86, u32 5`, three texts (`u8` length + bytes: device, technique, instrument), four f64 (first and last time, minimum and maximum m/z), `00 01 01 00 00 00`, scan type text ("Scan", "SelectedIon"), `u32 1`, polarity text ("Positive"), `u32` number of scans, then the times. `info::tree` reads only the head and gives `None` if the shape is different.
 - `MSTree2.bin` after the times: the TIC of each scan as `f32` (equal to the records in all three runs; tested in `tests/agilent_tree.rs`), then one block per ion: `01 00 00 00 00 00 00 00 00 00 00 00` (in the first block; the following blocks start with `01` and an index), a `u32`, the ion (m/z, f64), `u32` 1, four `u32` at zero, the number of values and the values as `f32`.
 - In the SIM run of the data (3 ions, 3417 scans) the values of an ion are its intensities in the 1142 scans that contain it (equal to `MSPeak.bin`); in the full-scan run (ion 51.0, 216 values) they are NOT the intensities of `MSPeak.bin` (1639.9 against 1453 in the fourth scan): it is a value computed from the raw data with an unknown rule.
-- After the ion blocks there is a long tail of increasing `u32` (up to 4.8 MB) not decoded. None of this is additional original data: they are copies and derivatives of the records and of `MSPeak.bin`.
+- After the ion blocks there is a long tail of increasing `u32` (up to 4.8 MB) not decoded. These are copies and derivatives of the records and of `MSPeak.bin`.
 - `AcqData/Devices.xml` (name, model, serial, firmware), `Contents.xml` (date, separation technique 2 = GC, software), `sample_info.xml` and `sequence.xml` (sample, operator, vial: not read), `acqmeth.txt` (UTF-16, the method; `method::parse`), `*.M/` (data analysis method: not read), `data.ms` (old ChemStation format, "GC / MS Data File": the source data from which `IndexedDataConverter.log` generated `AcqData`; not read), `checksum.xml`, `GC.ini`, `runstart.txt`, `PRE_POST.INI`, `TEMPBASE`.
 
 ## Everything a `.D` contains and whether I extract it
@@ -113,7 +113,8 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 - Tests on the real data: the keys of the document and of its sections are those of `method-1.json`, every name/value of the side files is in `fields` (count and one by one), the whole texts are in `raw`, and the mzML carries the same document with the SHA-1 of `MSPeak.bin`.
 
 ## As `Lettore` (`src/agilent/reader.rs`, `tests/agilent_reader.rs`)
-- Registered in `LETTORI` as `agilent-d` (extension `.d`). The members of the `FileSet` have the folder's names (`AcqData/MSScan.bin`, `acqmeth.txt`, …; a prefix `x.D/` gives the run name). `riconosci`: `Si` with an `MSScan.bin` whose head has a plausible record offset (byte 88) and an `MSPeak.bin`, `Forse` without `MSPeak.bin`; a `data.ms` (or `MSD1.MS`) with the bytes `01 32` is `Si`. Nothing else counts, the extension alone does not.
+- Registered in `LETTORI` as `agilent-d` (extensions `.d`, `.ms`). Members have the folder's names (`AcqData/MSScan.bin`, `acqmeth.txt`, …; a prefix `x.D/` names the run). `riconosci`: `Si` with an `MSScan.bin` whose head has a plausible record offset (byte 88) and an `MSPeak.bin`, `Forse` without `MSPeak.bin`; a `data.ms` or `MSD1.MS` that starts with `01 32` is `Si`. The extension alone does not count.
+- A ChemStation file alone opens under any name (`alone`); a folder of any name with `DATA.MS` or `MSD1.MS` is a run (`agBare` of `agilent-d.js`, `bundle_of` of `file list`), a `.ms` of another program is left out of it.
 - `open` reads whole only the index and the small files (counted against `Limiti::byte`, the entries against `Limiti::voci`); they come in transfers of at most 1 MiB, and a cancelled read (`err.load.cancelled`, `err.flow.cancelled`) stops the open also when the member is optional (`tests/agilent_open_reads.rs`); `MSPeak.bin` stays a `ReadAt`: `scansione(0, k)` reads only the bytes of scan `k` (same `Spectrum` as `AgilentD::run`, tested on all runs). A run with only `data.ms` is served from the text read at opening.
 - `indice`: the scans with points, with `Posizione` in `MSPeak.bin`; the SIM filter has no ions (they are in the spectrum); in the site `ExternalReader` adds them to the scan (`filter_with_ions`), as the linked reader writes them. `intestazione`: every field of the record (also the extra ones of the xsd) with the CV where there is one. `cromatogrammi`: TIC, BPC and a SIC for each ion of the SIM groups of the method; the SIC is computed by reading the SIM scans on request. `metodo`: the `method/1` document without the SHA-1 of `MSPeak.bin` (not everything is read to compute it).
 

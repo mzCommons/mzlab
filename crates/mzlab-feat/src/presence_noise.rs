@@ -115,16 +115,6 @@ fn file_noise<R: ReadAt>(index: &mut Index<R>, rows: &[(f64, f64)]) -> Result<Ve
     Ok(out)
 }
 
-fn median(mut v: Vec<f64>) -> f64 {
-    sortc::by(&mut v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
-}
-
 /// The reference columns of the table and whether it has a blank, for `kind`.
 fn reference(
     kind: Kind,
@@ -207,7 +197,7 @@ pub fn row_noise_text(
             if v.is_empty() {
                 f64::NAN
             } else {
-                median(v)
+                mzlab_core::signal::median_or(&v, f64::NAN)
             }
         })
         .collect();

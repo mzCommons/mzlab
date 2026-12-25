@@ -295,31 +295,27 @@ pub fn snip_baseline(y: &[f64], iters: usize) -> Vec<f64> {
         .collect()
 }
 
-/// Median (even length: the mean of the middle pair) found by selection; `empty` for no values. A NaN falls back to a `total_cmp` sort (NaN last), never panics.
-/// Copies of `fn median` in core/feat that sort with `total_cmp` are this function.
-pub fn median_or(v: &[f64], empty: f64) -> f64 {
+/// Median (even length: the mean of the middle pair) found by selection; `None` for no values. Reorders `v`: a caller that needs it sorted sorts it.
+/// A NaN falls back to a `total_cmp` sort (NaN last), never panics. The one median of the engine: no module writes its own.
+pub fn median_opt(v: &mut [f64]) -> Option<f64> {
     if v.is_empty() {
-        return empty;
+        return None;
     }
-    let mut s = v.to_vec();
-    median_or_in(&mut s, empty)
+    crate::sortc::select_median(v).or_else(|| {
+        crate::sortc::by(v, f64::total_cmp);
+        let n = v.len();
+        Some((v[(n - 1) / 2] + v[n / 2]) / 2.0)
+    })
 }
 
-/// `median_or` that reorders `v` instead of copying it.
+/// `median_opt` with `empty` for no values.
 pub fn median_or_in(v: &mut [f64], empty: f64) -> f64 {
-    if v.is_empty() {
-        return empty;
-    }
-    if let Some(m) = crate::sortc::select_median(v) {
-        return m;
-    }
-    crate::sortc::by(v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    median_opt(v).unwrap_or(empty)
+}
+
+/// `median_or_in` on a copy of `v`.
+pub fn median_or(v: &[f64], empty: f64) -> f64 {
+    median_or_in(&mut v.to_vec(), empty)
 }
 
 /// `np.interp(x, xp, fp)` for a non-empty ascending `xp`: clamped outside the grid, exact at a node.

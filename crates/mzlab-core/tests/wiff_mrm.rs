@@ -1,11 +1,15 @@
 //! The MRM transitions of a `.wiff` method (Q1, Q3, collision energy, dwell, name) reach the chromatograms, the mzML and the `/api/mrm` reader
 //! (`transizioni` of `tools/wiff_riferimento.py`). Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
+#[path = "shared/wiff_pair.rs"]
+mod wiff_pair;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use wiff_pair::set;
 
 use mzlab_core::mzmlhead::Mzml;
-use mzlab_core::readers::{self, FileSet, Limits, Member};
+use mzlab_core::readers::{self, Limits};
 use serde_json::Value;
 
 /// The reference files of test `tag`: one folder per test, since the tests run in parallel and the script rewrites its folder.
@@ -31,24 +35,6 @@ fn reference(tag: &str) -> Option<(PathBuf, Value)> {
     Some((out, json))
 }
 
-fn pair(dir: &Path, name: &str) -> FileSet {
-    let member = |file: String| {
-        let bytes = std::fs::read(dir.join(&file)).unwrap();
-        Member {
-            name: file,
-            dim: bytes.len() as u64,
-            data: Box::new(bytes),
-            sha1: None,
-        }
-    };
-    FileSet {
-        members: vec![
-            member(format!("{name}.wiff")),
-            member(format!("{name}.wiff.scan")),
-        ],
-    }
-}
-
 #[test]
 fn the_transitions_of_the_method_survive_wiff_to_mzml_to_read() {
     let Some((dir, want)) = reference("the_transitions_of_the_method_survive_wiff_to_mzml_to_read")
@@ -56,7 +42,7 @@ fn the_transitions_of_the_method_survive_wiff_to_mzml_to_read() {
         return;
     };
     let want = want["transizioni"]["transitions"].as_array().unwrap();
-    let mut l = readers::open(pair(&dir, "transizioni"), &Limits::sito()).unwrap();
+    let mut l = readers::open(set(&dir, "transizioni"), &Limits::sito()).unwrap();
     let bytes = mzlab_core::readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     // every precursor of a transition has its activation, the energy and the dwell are written for the readers that know them
@@ -161,7 +147,7 @@ fn a_negative_mode_energy_is_written_as_its_magnitude() {
         return;
     };
     let want = want["transizioni"]["negative"].as_array().unwrap();
-    let mut l = readers::open(pair(&dir, "transizioni_neg"), &Limits::sito()).unwrap();
+    let mut l = readers::open(set(&dir, "transizioni_neg"), &Limits::sito()).unwrap();
     let bytes = mzlab_core::readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert!(!text.contains("ce=-"), "a signed energy in an id");

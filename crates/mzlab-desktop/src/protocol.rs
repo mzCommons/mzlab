@@ -241,7 +241,7 @@ fn insilico_route(state: &State, route: &str) -> Response {
     use crate::insilico as ins;
     use std::sync::atomic::Ordering;
     let lib = &state.libs;
-    let fail = |e: ins::InsilicoError| json(400, e.to_json());
+    let fail = |e: crate::normative::NormError| json(400, e.to_json());
     let status = |s: ins::Status| json(200, serde_json::to_string(&s).unwrap_or_default());
     match route {
         "status" => status(ins::status(lib)),

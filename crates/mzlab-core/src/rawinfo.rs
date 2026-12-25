@@ -97,19 +97,6 @@ fn pol_word(p: i8) -> &'static str {
     }
 }
 
-pub(crate) fn median(v: &mut [f64]) -> Option<f64> {
-    if v.is_empty() {
-        return None;
-    }
-    crate::sortc::slice_by(v, f64::total_cmp);
-    let n = v.len();
-    Some(if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    })
-}
-
 impl<R: ReadAt> Routes<R> {
     /// `/api/rawinfo?probe=N[&offset_mz=M[&offset_rt=T]]`: the `raw-info/1` members of this sample as one JSON object.
     pub fn raw_info_route(&mut self, q: &Query) -> Result<Option<String>> {
@@ -396,7 +383,9 @@ pub fn grid_json(p: Option<&Probe>) -> String {
             })
             .unwrap_or_default();
         // |v| <= cand / 2, so the Euclidean remainder is one add (no `fmod` in the .wasm)
-        let phase = median(&mut f).map_or(f64::NAN, |v| if v < 0.0 { v + cand } else { v });
+        let phase =
+            crate::signal::median_opt(&mut f)
+                .map_or(f64::NAN, |v| if v < 0.0 { v + cand } else { v });
         let kind = if (cand - 1.0).abs() <= NOMINAL_TOL {
             "nominal"
         } else {
@@ -406,7 +395,7 @@ pub fn grid_json(p: Option<&Probe>) -> String {
         o.raw(",\"phase_da\":").num(round(phase, 4));
         o.raw(",\"kind\":").str(kind);
     } else {
-        let step = median(&mut d).unwrap_or(f64::NAN);
+        let step = crate::signal::median_opt(&mut d).unwrap_or(f64::NAN);
         o.raw("{\"step_da\":").num(round(step, 4));
         o.raw(",\"phase_da\":null,\"kind\":\"continuous\"");
     }

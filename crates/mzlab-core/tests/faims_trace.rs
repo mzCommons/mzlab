@@ -2,19 +2,20 @@
 //! Invented values.
 #![allow(clippy::indexing_slicing)]
 
+#[path = "fake_reader/routes.rs"]
+mod routes;
+
 #[path = "fake_reader/mod.rs"]
 mod finto;
 
-use std::io::Cursor;
+use routes::routes;
 
 use finto::{Card, Finto};
-use mzlab_core::idxread::Index;
 use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::readers::Reader;
 use mzlab_core::readerxic::{piece, Ask, Trace};
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::{mzidx, upload};
 
 const VOLTS: [&str; 3] = ["-40.00", "-60.00", "-80.00"];
 const CYCLES: usize = 80;
@@ -63,15 +64,6 @@ fn run(volts: usize) -> Finto {
         extra: Default::default(),
     };
     Finto::from_sheets(cards.into_iter().enumerate().map(sheet).collect())
-}
-
-fn routes(l: &mut Finto) -> Routes<Vec<u8>> {
-    let p = upload::prepare_reader(l, 0, &[], "x.raw").unwrap();
-    let mut out = Cursor::new(Vec::new());
-    mzidx::build_reader(&p.table, l, 0, &mut out, mzidx::DEFAULT_BUDGET).unwrap();
-    let b = out.into_inner();
-    let size = b.len() as u64;
-    Routes::new(Index::open(b, size).unwrap())
 }
 
 fn ask(r: &mut Routes<Vec<u8>>, path: &str, q: &str) -> Value {

@@ -33,6 +33,9 @@ top = D / "serie"
 agilent_sintetico.write_old(top, "gcsynth.D", 60, gc=True)
 agilent_sintetico.write_old(top / "cut", "incompleta.D", 60, gc=True)
 (top / "cut/incompleta.D/data.ms").unlink()
+loose = D / "loose"; (loose / "QC").mkdir(parents=True)      # the data.ms of a run in a folder without .D, and copied out under its own name beside a text of SIRIUS
+for to in ("QC/DATA.MS", "blank7.MS"): shutil.copy(top / "gcsynth.D/data.ms", loose / to)
+(loose / "caffeine.ms").write_text(">compound caffeine\n>parentmass 195.1\n")
 lc = agilent_sintetico.write_lcmsd_uv(top / "lc")      # an LC/MSD run of two signals with its diode array, and the method with their polarity
 cut = agilent_sintetico.write_lcmsd_uv(top / "lccut", "uvcut.D", cut=300)
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -68,6 +71,13 @@ try:
         def drop():
             pg = page(); pg.evaluate(DROP, tree(top / "gcsynth.D")); loaded(pg)
         step("drop: the same folder, dropped, loads as one file, no notice", drop)
+        def copied_out():
+            pg = page(); pg.set_input_files("#pick", str(loose / "blank7.MS")); pg.wait_for_function("ST.files.length === 1 && !UPBUSY", timeout=60000)
+            assert names(pg) == ["blank7"], names(pg)
+            pg = page(); pg.set_input_files("#pickdir", str(loose)); pg.wait_for_function("ST.files.length === 2 && !UPBUSY", timeout=60000)
+            assert sorted(names(pg)) == ["QC", "blank7"], names(pg)
+            assert "1 file" in pg.inner_text("#cartinfo"), pg.inner_text("#cartinfo")
+        step("a data.ms outside its .D opens, alone and in a folder; a text of its extension is ignored", copied_out)
         def signals():
             pg = page(); pg.set_input_files("#pickdir", str(lc)); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
             pg.wait_for_function("ST.files.filter(f => f.polarity).length === 2", timeout=60000)

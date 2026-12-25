@@ -2,6 +2,7 @@
 //! same shape wins in at least 80 % of the fits. The random generator is `SplitMix64`: the same seed gives the same bytes everywhere.
 
 use super::forms::{Form, FormBank};
+pub use mzlab_core::rng::SplitMix64;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Resample {
@@ -29,19 +30,6 @@ impl Stability {
 
     pub fn stable(&self) -> bool {
         self.n > 0 && self.same as f64 >= 0.8 * self.n as f64
-    }
-}
-
-pub struct SplitMix64(pub u64);
-
-impl SplitMix64 {
-    #[allow(clippy::should_implement_trait)] // not an Iterator: infinite, never `None`
-    pub fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
     }
 }
 

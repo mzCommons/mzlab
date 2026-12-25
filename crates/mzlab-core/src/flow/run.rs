@@ -46,6 +46,14 @@ pub struct Job<'a> {
     pub item_root: Option<String>,
 }
 
+impl Job<'_> {
+    /// The value of the parameter `name`, defaults included; `None` when the step has no such parameter.
+    pub fn param(&self, name: &str) -> Option<&Value> {
+        let found = self.resolved.params.iter().find(|(k, _)| k == name);
+        found.map(|(_, v)| v)
+    }
+}
+
 /// What a job made and measured.
 #[derive(Debug, Clone, Default)]
 pub struct Outcome {

@@ -84,7 +84,7 @@ function paintFiles() {
   const blankCol = dark && P.blankDark ? P.blankDark : P.blank;
   const stdCol = dark && P.stdDark ? P.stdDark : P.std;
   E.files.forEach((/** @type {FileAperto} */ f) => { f.rank = null; });
-  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && ESP.voce(f.kind)?.spettri === false && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => a.conc - b.conc || a.k - b.k), inCal = new Set(cal);
+  const cal = E.files.filter((/** @type {FileAperto} */ f) => !f.gone && ESP.voce(f.kind)?.spettri === false && f.type === "standard" && f.conc != null).sort((/** @type {FileAperto} */ a, /** @type {FileAperto} */ b) => (concMgL(a) ?? a.conc) - (concMgL(b) ?? b.conc) || a.k - b.k), inCal = new Set(cal);
   PLAIN = !!P.plain || (UIP.pal === "time" && !inScale.size && !cal.length);
   const units = placeFiles();
   if (!PLAIN) {

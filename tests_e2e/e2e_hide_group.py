@@ -50,6 +50,13 @@ try:
             box("mrm", True); box("full", True)
             ints = pg.evaluate("E.panels.filter(q => q.tab === 'mrm').map(q => q.ints.length)"); assert sum(ints) > 0 and len(ints) == sum("|mrm|" in s for s in want), ints
         step("«only this file», then the group shown again", solo)
+        def closed():
+            box("full", False); pg.evaluate("HISTORY.undo()"); ready(pg); assert "xic" in pg.evaluate("E.panels.map(q => q.type)"), "the undo opens the group again"
+            pg.evaluate("closePanelWithUndo(E.panels.find(q => q.type === 'xic'))"); ready(pg)
+            pg.evaluate("setVisOf([E.files.find(f => f.kind === 'full' && f.vis)], false)"); ready(pg); assert "full" in tabs(), "a file of the group is still shown"
+            assert "xic" not in pg.evaluate("E.panels.map(q => q.type)"), "the closed panel came back with a change of the ticks"
+            pg.evaluate("HISTORY.undo()"); pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate("E.panels.filter(q => q.type === 'xic').length") == 1, "undo of the close"
+        step("a panel opened again by an undo and then closed stays closed", closed)
         def reload():
             pg.evaluate("E.panels.sort(LAYOUT.ordine)"); before = [s.split("|")[4:] for s in pg.evaluate(SHAPE) if "|mrm|" in s]
             box("mrm", False); pg.evaluate("uiSave(true)"); ready(pg); pg.reload(); ready(pg)

@@ -47,8 +47,13 @@ pub const BRUKER: &[&str] = &[
     "x.d/analysis.tdf_bin",
     "x.d/analysis.tsf",
     "x.d/analysis.tsf_bin",
+    "x.d/chromatography-data.sqlite",
 ];
-pub const BRUKER_BAF: &[&str] = &["x.d/analysis.baf", "x.d/Calibrator.ami"];
+pub const BRUKER_BAF: &[&str] = &[
+    "x.d/analysis.baf",
+    "x.d/Calibrator.ami",
+    "x.d/chromatography-data.sqlite",
+];
 pub const BRUKER_FLEX: &[&str] = &[
     "x/0_B1/1/1SRef/fid",
     "x/0_B1/1/1SRef/acqus",

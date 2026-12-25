@@ -4,7 +4,8 @@
 
 use super::{key_of, Channel, Row, Sample};
 pub use crate::ion_judge::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
-use crate::ion_judge::{median, Judged, APEX_TOL};
+use crate::ion_judge::{Judged, APEX_TOL};
+use crate::signal::median_opt as median;
 
 /// The group of a row.
 pub(super) type Ion = Judged;

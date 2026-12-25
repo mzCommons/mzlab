@@ -1,11 +1,14 @@
 //! The optical detector (DAD) in the desktop engine: the ops `lr_pda`, `lr_pda_map`, `lr_pda_spectrum`, `lr_pda_wavelength` and `lr_pda_propose` answer, for a demo mzML with the
 //! matrix and for a synthetic `.wiff` + `.wiff.scan` pair with a DAD, the very strings of the routes of `mzlab-core` that the wasm engine runs on the same file.
 //! The pair is written by `tools/wiff_riferimento.py` (no binary in the repository); the wiff cases are skipped when python3 is not there.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 use mzlab_core::{itemroutes, readers_mzml};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -15,13 +18,6 @@ const PEAK_RT: f64 = 1.0;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 /// `uv.wiff` (DAD with a peak at 260 nm, 1.0 min) and `plain.wiff` (no detector) in `dir`; false when python3 cannot write them.
