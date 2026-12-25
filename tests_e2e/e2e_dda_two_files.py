@@ -1,6 +1,6 @@
 """Two DDA files on screen: a scan chosen in a list of one file is opened from that file, also when the Full Scan shows the other one or the file is not ticked.
 The scan numbers of two files are alike, so a wrong file gives a scan, not an error. Invented data (tools/dati_sintetici.py)."""
-# covers: mzlab/web/dda.js, mzlab/web/msn-elenco.js
+# covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/msn-elenco.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -23,6 +23,14 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); load(pg, [D / A, D / B], 6000, 2)
         pg.evaluate("setVisOf(E.files, true)"); wait_for_js(pg, "E.panels.some(q => q.type === 'spec' && q.duo != null && q._a)", 60000); ready(pg)
+        def alone():
+            # each file shown alone fills the MS2 panel by itself, as the first one does: the scan of its tallest ion fragmented nearby
+            for name in (A, B, A):
+                pg.evaluate("n => soloFile(E.files.find(f => f.file === n + '#MS1'))", name); ready(pg)
+                try: wait_for_js(pg, f"(n => {{ const [a, b, sid] = ({SEEN})(); return a === n && b === n && sid != null; }})('{name}')", 15000)
+                except Exception: raise AssertionError(f"{name}: {pg.evaluate(SEEN)}")
+            pg.evaluate("setVisOf(E.files, true)"); ready(pg)
+        step("a file shown alone opens an MS2 of its own", alone)
         def precursors():
             full_on(pg, B); pg.evaluate("DDA.openList()"); wait_for_js(pg, "!!document.querySelector('#ddatb tr[data-r]')")
             named = pg.evaluate("n => document.querySelector('#bigdlg').innerText.includes(n.replace('.mzML', ''))", A)
