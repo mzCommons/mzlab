@@ -24,8 +24,12 @@ use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, Sample,
 use load::{Data, Fam};
 use meta::Meta;
 
-/// Above this intensity an `f32` loses counts: the spectrum then keeps the exact values.
-const F32_EXACT: u64 = 1 << 24;
+/// The counts as `f64`, only when an `f32` cannot hold one of them: the site decides by the same rule (`transport::decode_scansione`), so its mzML has the same bytes.
+fn wide(y: impl Iterator<Item = u64> + Clone) -> Option<Vec<f64>> {
+    y.clone()
+        .any(|v| f64::from(v as f32) != v as f64)
+        .then(|| y.map(|v| v as f64).collect())
+}
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "shimadzu",

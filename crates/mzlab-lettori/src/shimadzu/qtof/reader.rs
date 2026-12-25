@@ -100,10 +100,7 @@ impl Reader for QtofReader {
         let (mz, y, profile) = self
             .points(r)
             .ok_or_else(|| refusal(&format!("the data of scan {} are damaged", r.number)))?;
-        let wide = y
-            .iter()
-            .any(|&y| y > crate::shimadzu::F32_EXACT)
-            .then(|| y.iter().map(|&y| y as f64).collect());
+        let wide = crate::shimadzu::wide(y.iter().copied());
         Ok(Spectrum {
             index: k,
             id: v.id.clone(),

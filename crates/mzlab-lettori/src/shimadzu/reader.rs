@@ -11,7 +11,7 @@ use mzlab_core::readers::{
 use super::load::Fam;
 use mzlab_core::wiff::dad::DadData;
 
-use super::{meta, mrm, pda, rec, refusal, ShimadzuReader, F32_EXACT};
+use super::{meta, mrm, pda, rec, refusal, ShimadzuReader};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -99,10 +99,7 @@ impl Reader for ShimadzuReader {
                     .collect(),
             ),
         };
-        let wide = pts
-            .iter()
-            .any(|p| p.1 > F32_EXACT)
-            .then(|| pts.iter().map(|p| p.1 as f64).collect());
+        let wide = super::wide(pts.iter().map(|p| p.1));
         Ok(Spectrum {
             index: k,
             id: v.id.clone(),
