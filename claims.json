@@ -1,6 +1,7 @@
 {
   "CLEANUP-PYTHON-UNUSED": {
     "branch": "claude/cleanup-python",
+    "checkout": "0ca66a4aeb5d4f41b6b013f6e21f9b93",
     "created": 1798191029,
     "expires": 1798219829,
     "lease": 28800,
