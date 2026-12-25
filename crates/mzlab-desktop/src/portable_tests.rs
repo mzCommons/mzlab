@@ -37,6 +37,8 @@ fn home_is_beside_the_program() {
     assert_eq!(home_of(mac, None), Some(PathBuf::from("/stick")));
 }
 
+// Unix paths: they are not absolute on Windows
+#[cfg(unix)]
 #[test]
 fn a_mac_app_under_a_random_path_belongs_to_the_folder_it_was_put_in() {
     let exe = Path::new(

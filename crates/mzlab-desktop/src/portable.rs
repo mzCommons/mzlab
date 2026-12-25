@@ -52,6 +52,7 @@ fn detect() -> Option<PathBuf> {
 
 /// The folder of the bundle that macOS shows again, read-only, under a random path (App Translocation: an app with the download mark). `source` is what
 /// that place mirrors: the bundle itself. Without this the marker beside it is not found and the settings go to the Mac in silence.
+#[cfg(unix)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn home_of_mirror(exe: &Path, source: &Path) -> Option<PathBuf> {
     exe.components()
