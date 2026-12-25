@@ -147,17 +147,5 @@
       "mzlab/reader/profile.py"
     ],
     "seen": 1798201696
-  },
-  "WIFF-TOF-TEST-FEATURE": {
-    "branch": "claude/tof-reference-estesi",
-    "checkout": "1514218ed9754d0c848f0bdd16f4f6b1",
-    "created": 1798201657,
-    "expires": 1798208857,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/tests/wiff_tof_reference.rs"
-    ],
-    "seen": 1798201657
   }
 }
