@@ -97,5 +97,16 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798191271
+  },
+  "MAIN-RED-SAMPLE-CONDITION": {
+    "branch": "claude/main-red-sample-condition",
+    "created": 1798191701,
+    "expires": 1798198901,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs"
+    ],
+    "seen": 1798191701
   }
 }
