@@ -17,6 +17,7 @@
   "quit.jobs.text": "Text of that question. {what} = the running jobs, such as '2 conversions, 1 index build'.",
   "quit.jobs.keep": "Button (the safe default): do not quit, let the jobs go on.",
   "quit.jobs.quit": "Button: quit now and lose the jobs in progress.",
+  "view.back": "Short notice after the process that draws the page of the desktop app ended and the app loaded the page again; files stay open.",
   "win.group": "Accessible name of the group of window buttons (minimise, maximise, close) at the right end of the header in the Windows and Linux app.",
   "win.min": "Name of the button that minimises the app window.",
   "win.max": "Name of the button that maximises the app window.",

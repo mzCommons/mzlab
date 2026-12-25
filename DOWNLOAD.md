@@ -63,8 +63,20 @@ If macOS says that the app contains malware or will damage your computer, stop, 
 
 ## Windows and Linux
 
-- **Windows**: open the verified `.exe`. If SmartScreen warns about an unrecognized app, choose **More info** to review the file. Select **Run anyway** only if you trust it and your organization permits it.
+- **Windows**: open the verified `.exe`. If SmartScreen warns about an unrecognized app, choose **More info** to review the file. Select **Run anyway** only if you trust it and your organization permits it. Smart App Control, a different protection of Windows 11, blocks programs without a known signature and has no **Run anyway**. If it blocks mzLab, use the [browser version](https://mzcommons.github.io/mzlab/): you do not have to turn the protection off.
 - **Linux**: install the `.deb` with your package manager, or make the AppImage executable with `chmod +x "FILE"` and run `"./FILE"`. Substitute the actual filename in both commands.
+
+### Linux: an empty window
+Some graphics drivers, above all NVIDIA with Wayland, leave the window empty. From the release after 1.3.0 mzLab avoids the known case by itself. If the window stays empty, start mzLab from a terminal with `WEBKIT_DISABLE_DMABUF_RENDERER=1 mzlab` (for the AppImage write `"./FILE"` in place of `mzlab`). If this helps, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose) with the name of your graphics card.
+
+## Remove mzLab
+
+Your data files are never touched.
+
+- **Windows**: **Settings > Apps > Installed apps**, then mzLab and **Uninstall**. Tick the box about the application data to remove settings and saved sessions too.
+- **Mac**: move mzLab from **Applications** to the Trash. Settings and saved sessions are in `~/Library/Application Support/io.github.freeesta.mzlab`, temporary files in `~/Library/Caches/io.github.freeesta.mzlab`.
+- **Linux**: remove the `mz-lab` package, or delete the AppImage. Settings and saved sessions are in `~/.local/share/io.github.freeesta.mzlab`, temporary files in `~/.cache/io.github.freeesta.mzlab`. If you made the AppImage the program for your files, delete `~/.local/share/applications/mzlab.desktop` too.
+- **USB stick**: delete the folder of the program. Everything is in it.
 
 ## Source and license
 <https://github.com/mzCommons/mzlab>, MIT license. Cite mzLab with the DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752).

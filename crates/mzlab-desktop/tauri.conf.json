@@ -28,7 +28,9 @@
     "targets": "all",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
     "category": "Education",
-    "shortDescription": "mzLab desktop",
+    "homepage": "https://mzcommons.github.io/mzlab/",
+    "copyright": "Copyright (c) 2026 Federico Cristaudo, MIT license",
+    "shortDescription": "Free analysis of mass spectrometry data",
     "longDescription": "Free analysis of mass spectrometry data (LC-MS, GC-MS): low-resolution triple-quadrupole and high-resolution non-targeted screening, feature tables and reproducible reports. Files never leave your computer.",
     "macOS": {
       "minimumSystemVersion": "11.0",
@@ -37,7 +39,7 @@
       "dmg": { "background": "dmg-background.png", "windowSize": { "width": 660, "height": 400 }, "appPosition": { "x": 180, "y": 190 }, "applicationFolderPosition": { "x": 480, "y": 190 } }
     },
     "windows": { "nsis": { "installerIcon": "icons/icon.ico", "sidebarImage": "windows-sidebar.bmp", "headerImage": "windows-header.bmp", "installerHooks": "windows/associations.nsh" } },
-    "linux": { "deb": { "depends": ["desktop-file-utils", "shared-mime-info"], "desktopTemplate": "linux/main.desktop", "files": { "/usr/bin/mzlab-cli": "cli-bin/mzlab-cli", "/usr/share/mime/packages/mzlab.xml": "linux/mzlab-mime.xml" } } },
+    "linux": { "deb": { "depends": ["desktop-file-utils", "shared-mime-info"], "desktopTemplate": "linux/main.desktop", "files": { "/usr/bin/mzlab-cli": "cli-bin/mzlab-cli", "/usr/share/mime/packages/mzlab.xml": "linux/mzlab-mime.xml", "/usr/share/metainfo/io.github.freeesta.mzlab.metainfo.xml": "linux/io.github.freeesta.mzlab.metainfo.xml" } } },
     "fileAssociations": [
       { "ext": ["mzML"], "name": "mzML", "description": "mzML mass spectrometry data", "mimeType": "application/x-mzml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzXML"], "name": "mzXML", "description": "mzXML mass spectrometry data", "mimeType": "application/x-mzxml", "role": "Viewer", "rank": "Default" },

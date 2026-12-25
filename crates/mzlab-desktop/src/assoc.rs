@@ -155,12 +155,21 @@ fn exec_safe(p: &Path) -> Option<String> {
     .then(|| s.to_string())
 }
 
+/// Added after 1.3.0: the icon (written beside, `write_own`), and the class of the window that lets the dock put it under that icon.
+const LOOK: &str = "Icon=io.github.freeesta.mzlab\nStartupWMClass=mzlab\n";
+
 /// The text of the `.desktop` file written for an AppImage (no package installs one).
 pub fn desktop_text(exec: &str) -> String {
     let mimes: String = KINDS.iter().map(|k| format!("{};", k.mime)).collect();
     format!(
-        "[Desktop Entry]\nType=Application\nName=mzLab\nComment=Analysis of mass spectrometry data\nExec=\"{exec}\" %F\nTerminal=false\nCategories=Education;Science;\nMimeType={mimes}\n"
+        "[Desktop Entry]\nType=Application\nName=mzLab\nComment=Analysis of mass spectrometry data\nExec=\"{exec}\" %F\nTerminal=false\nCategories=Education;Science;\n{LOOK}MimeType={mimes}\n"
     )
+}
+
+/// A file written here for `exec`, by this version or by one before `LOOK`.
+fn is_own(text: &str, exec: &str) -> bool {
+    let now = desktop_text(exec);
+    text == now || text == now.replace(LOOK, "")
 }
 
 /// The MIME definition of the four kinds (`~/.local/share/mime/packages/mzlab.xml`); a kind that shares its name with another format has a `magic` rule,
@@ -265,6 +274,8 @@ fn refresh(tool: &str, arg: &Path) {
     let _ = crate::sys_command::system(tool).arg(arg).output();
 }
 
+const ICON: &[u8] = include_bytes!("../icons/128x128.png");
+
 /// The `.desktop` written for an AppImage, in the folder of the user.
 const OWN: &str = "mzlab.desktop";
 
@@ -275,6 +286,10 @@ fn write_own(d: &Dirs, image: &Path) -> Result<(), &'static str> {
     let apps = d.data_home.join("applications");
     write_if_changed(&apps.join(OWN), &desktop_text(&exec))
         .map_err(|_| "the .desktop file could not be written")?;
+    // without it the system only shows a plain icon
+    let icons = d.data_home.join("icons/hicolor/128x128/apps");
+    let _ = std::fs::create_dir_all(&icons);
+    let _ = std::fs::write(icons.join("io.github.freeesta.mzlab.png"), ICON);
     refresh("update-desktop-database", &apps);
     Ok(())
 }
@@ -311,7 +326,7 @@ pub fn apply_linux(d: &Dirs, appimage: Option<&Path>) -> Applied {
 }
 
 /// After Yes, a new version is often a new AppImage beside the old one, which is then deleted: the `.desktop` written for the old file is
-/// pointed at the running one, only when the program it starts is gone. True when it was written.
+/// pointed at the running one, only when the program it starts is gone; the file of an older version gets its icon. True when it was written.
 pub fn follow_appimage(d: &Dirs, image: &Path) -> bool {
     let Ok(text) = std::fs::read_to_string(d.data_home.join("applications").join(OWN)) else {
         return false;
@@ -320,7 +335,8 @@ pub fn follow_appimage(d: &Dirs, image: &Path) -> bool {
         return false;
     };
     // only a file written here, and not one whose program still works
-    text == desktop_text(old.0) && !Path::new(old.0).exists() && write_own(d, image).is_ok()
+    let same = Path::new(old.0) == image && text != desktop_text(old.0);
+    is_own(&text, old.0) && (same || !Path::new(old.0).exists()) && write_own(d, image).is_ok()
 }
 
 /// `Default` when the user's `mimeapps.list` names the installed program (or the `.desktop` of the running AppImage) for all four kinds,
@@ -330,7 +346,7 @@ pub fn standing_linux(d: &Dirs, appimage: Option<&Path>) -> Standing {
         Some(image) => {
             let ours = std::fs::read_to_string(d.data_home.join("applications").join(OWN));
             match (ours, exec_safe(image)) {
-                (Ok(t), Some(e)) if t == desktop_text(&e) => OWN.to_string(),
+                (Ok(t), Some(e)) if is_own(&t, &e) => OWN.to_string(),
                 _ => return Standing::Other,
             }
         }

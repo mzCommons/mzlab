@@ -265,6 +265,29 @@ fn the_desktop_file_follows_only_when_the_old_appimage_is_gone_and_the_file_is_o
     assert!(!follow_appimage(&d, new), "a file made by the user stays");
 }
 
+/// The menu and the dock show the icon of the app, also after a Yes given to a version that wrote none.
+#[test]
+fn the_desktop_file_of_an_appimage_has_its_icon() {
+    let t = tempfile::tempdir().unwrap();
+    let d = dirs(t.path());
+    let image = Path::new("/b/mzLab.AppImage");
+    assert_eq!(apply_linux(&d, Some(image)).outcome, "done");
+    let own = d.data_home.join("applications/mzlab.desktop");
+    let text = std::fs::read_to_string(&own).unwrap();
+    let line = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)).unwrap();
+    let icon = format!("icons/hicolor/128x128/apps/{}.png", line("Icon="));
+    assert!(d.data_home.join(icon).is_file());
+    let before: String = text
+        .lines()
+        .filter(|l| !l.starts_with("Icon=") && !l.starts_with("StartupWMClass="))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    std::fs::write(&own, &before).unwrap();
+    assert_eq!(standing_linux(&d, Some(image)), Standing::Default);
+    assert!(follow_appimage(&d, image), "the older file gets the icon");
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), text);
+}
+
 /// The `.deb` defines the types its `.desktop` file claims: without a definition the system sees an mzML as plain XML and opens another program.
 #[test]
 fn the_package_defines_every_type_it_claims() {
