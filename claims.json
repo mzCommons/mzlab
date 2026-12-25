@@ -1,1 +1,13 @@
-{}
+{
+  "FLOW-WHY-MISSING": {
+    "branch": "claude/project-thread-bq98rd",
+    "created": 1798165002,
+    "expires": 1798193802,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tools/moduli/hr.toml"
+    ],
+    "seen": 1798165002
+  }
+}
