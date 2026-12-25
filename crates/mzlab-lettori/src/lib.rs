@@ -50,6 +50,7 @@ pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
 pub mod srm;
+mod textcopy;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -249,7 +250,10 @@ fn open_as(
         .map(|m| m.name.clone())
         .unwrap_or_default();
     let bytes = fs.members.iter().map(|m| m.dim).sum();
-    let v = riconosci(&mut fs).ok_or_else(|| refusal(&fs, name))?;
+    let copied = textcopy::undo(&mut fs);
+    let Some(v) = riconosci(&mut fs) else {
+        return Err(refusal(&mut fs, name));
+    };
     // only a build with the SCIEX reader names it: the other families must not pull it in
     #[cfg(any(feature = "sciex", feature = "tutte"))]
     let sciex = (listing || only.is_some()) && v.id == mzlab_core::wiff::reader::ENTRY.id;
@@ -281,7 +285,9 @@ fn open_as(
     if wrap {
         l = Box::new(srm::SrmFromScans::new(l));
     }
-    Ok(Box::new(finite::Finished::new(l).of_size(bytes)))
+    let mut l = finite::Finished::new(l).of_size(bytes);
+    l.text_copy = copied;
+    Ok(Box::new(l))
 }
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
@@ -298,11 +304,27 @@ const ONLY_HERE: [&str; 9] = [
     ".uimf",
 ];
 
+/// The open format a file is of whatever its name, from its start.
+fn open_kind(head: &[u8]) -> Option<&'static str> {
+    let has = |t: &str| head.windows(t.len()).any(|w| w == t.as_bytes());
+    if has("<mzXML") {
+        Some("mzXML")
+    } else if has("<mzML") || has("<indexedmzML") {
+        Some("mzML")
+    } else if head.starts_with(b"CDF\x01") || head.starts_with(b"CDF\x02") {
+        Some("CDF")
+    } else {
+        None
+    }
+}
+
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
-fn refusal(fs: &FileSet, name: String) -> Error {
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is a whole mzML, mzXML or CDF); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
-    for m in &fs.members {
+    for i in 0..fs.members.len() {
+        let kind = open_kind(&fs.testa(i, 4096));
+        let m = &fs.members[i];
         let n = m.name.to_ascii_lowercase();
         let all_of_them = estensioni();
         let Some(e) = all_of_them
@@ -314,6 +336,11 @@ fn refusal(fs: &FileSet, name: String) -> Error {
         };
         if m.dim == 0 {
             return Error::new("err.file.empty").with("name", short(&m.name));
+        }
+        if let Some(kind) = kind.filter(|k| !n.contains(&k.to_ascii_lowercase()) && *e != ".nc") {
+            return Error::new("err.file.renamed")
+                .with("name", short(&m.name))
+                .with("kind", kind);
         }
         if ONLY_HERE.contains(e) {
             // a `.wiff.scan` has no signature of its own: its pair is refused for the `.wiff` beside it, which is the file to name (only a build with

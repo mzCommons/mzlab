@@ -124,3 +124,41 @@ fn an_adduct_left_on_auto_gives_the_registry_of_the_polarity() {
     assert_eq!(of(Some("[M+H]+")), of(None));
     assert_ne!(of(Some("[M+NH4]+")), of(None));
 }
+
+/// Two rows with the mass of the parent in a series of three files: the parent at 5 min and a small isomer at 9 min. The third file ends at 8 min, so it
+/// says nothing about the isomer (`CELL_NA`, area NaN). The time of the parent is the one of the strong row, whatever the length of a file.
+#[test]
+fn a_file_that_ends_early_does_not_choose_the_parent() {
+    use mzlab_feat::table::{Aligned, CELL_DETECTED, CELL_NA};
+    let table = |last: (f64, u8)| {
+        let t = Aligned {
+            n_files: 3,
+            mz: vec![300.0, 300.0],
+            rt: vec![5.0, 9.0],
+            area: vec![9000.0, 8000.0, 7000.0, 30.0, 20.0, last.0],
+            height: vec![900.0, 800.0, 700.0, 3.0, 2.0, last.0 as f32],
+            apex_rt: vec![
+                5.0,
+                5.0,
+                5.0,
+                9.0,
+                9.0,
+                if last.0.is_nan() { f32::NAN } else { 9.0 },
+            ],
+            width: vec![0.2; 6],
+            state: vec![
+                CELL_DETECTED,
+                CELL_DETECTED,
+                CELL_DETECTED,
+                CELL_DETECTED,
+                CELL_DETECTED,
+                last.1,
+            ],
+            ..Aligned::default()
+        };
+        mzlab_feat::store::write_table(&t, &Recipe::default(), &Default::default())
+    };
+    let whole = parent_rt(&table((10.0, CELL_DETECTED)), 300.0, &[0]).unwrap();
+    let early = parent_rt(&table((f64::NAN, CELL_NA)), 300.0, &[0]).unwrap();
+    assert_eq!((whole, early), (5.0, 5.0));
+}

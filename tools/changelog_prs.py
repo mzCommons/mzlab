@@ -4,8 +4,10 @@
     python3 tools/changelog_prs.py                    # write `## [X.Y.Z] - date` into CHANGELOG.md (Unreleased entries move into it)
     python3 tools/changelog_prs.py --json             # stable keys: version, previous, prs, missing, sections
     python3 tools/changelog_prs.py --from-json FILE   # a recorded API answer instead of the network (tests)
+    python3 tools/changelog_prs.py --branch release/9.3   # only what that branch holds: main up to the cut, and the fixes picked since
 
 PRs merged into main after the previous `v*` tag are read through the REST API (`gh api`, `per_page=100&page=N`). Added -> minor, else patch; never major.
+A tag made on a release branch counts from the commit where the branch left main, less the fixes picked into it (`(#N)` in their subject).
 A PR without the section is listed under `missing` and its title goes under "Other merged changes", after the three kinds, so nothing is dropped silently.
 A section may hold several lines (`Added: ... Fixed: ...`): each goes under its own kind. The footer of the PR body (Queue IDs, Closes #N, signature) is left out.
 Exit codes: 0 ok, 2 usage, 3 nothing to release, 4 network. Stdlib only."""
@@ -42,8 +44,27 @@ def api(path: str):
     return json.loads(r.stdout)
 
 
-def fetch(repo: str = REPO) -> dict:
-    """The newest `v*` tag (name and commit date) and the PRs merged into main after it."""
+PICKED = re.compile(r"\(#(\d+)\)$")
+
+
+def cut(repo: str, ref: str) -> tuple[str, str, set[int]]:
+    """Where `ref` leaves main (commit, date) and the PRs picked into it after that. For a commit of main: itself, and none."""
+    got = api(f"repos/{repo}/compare/main...{ref}?per_page=250")
+    if got["ahead_by"] > len(got["commits"]):
+        raise Network(f"{ref} is {got['ahead_by']} commits away from main: too many to read")
+    base, own = got["merge_base_commit"], (PICKED.search(c["commit"]["message"].split("\n")[0].strip()) for c in got["commits"])
+    return base["sha"], base["commit"]["committer"]["date"], {int(m.group(1)) for m in own if m}
+
+
+def between(pulls: list[dict], start: tuple, end: tuple | None = None) -> list[dict]:
+    """The PRs on main after `start` that the release at `start` does not hold, and that the branch cut at `end` holds. Both are answers of `cut`."""
+    def upto(p, c):
+        return p.get("merge_commit_sha") == c[0] or p["merged_at"] <= c[1] or p["number"] in c[2]
+    return [p for p in pulls if not upto(p, start) and (end is None or upto(p, end))]
+
+
+def fetch(repo: str = REPO, branch: str | None = None) -> dict:
+    """The newest `v*` tag (name and date of its place on main) and the PRs merged into main after it."""
     tags = []
     for page in range(1, 6):
         got = api(f"repos/{repo}/tags?per_page=100&page={page}")
@@ -53,14 +74,15 @@ def fetch(repo: str = REPO) -> dict:
     if not tags:
         raise Network("no v* tag found")
     best = max(tags, key=lambda t: tuple(map(int, TAG.match(t["name"]).groups())))
-    date = api(f"repos/{repo}/commits/{best['commit']['sha']}")["commit"]["committer"]["date"]
+    start = cut(repo, best["name"])
+    date = start[1]
     pulls = []
     for page in range(1, 60):
         got = api(f"repos/{repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page={page}")
-        pulls += [p for p in got if p.get("merged_at") and p["merged_at"] > date]
+        pulls += [p for p in got if p.get("merged_at")]
         if len(got) < 100 or got[-1]["updated_at"] < date:
             break
-    return {"tag": {"name": best["name"], "date": date}, "pulls": pulls}
+    return {"tag": {"name": best["name"], "date": date}, "pulls": between(pulls, start, cut(repo, branch) if branch else None)}
 
 
 def changelog_lines(body: str | None) -> list[tuple[str, str]] | None:
@@ -129,11 +151,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="print the section, write nothing")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     ap.add_argument("--from-json", metavar="FILE", help="a recorded API answer {tag, pulls} instead of the network")
+    ap.add_argument("--branch", metavar="release/X.Y", help="only the PRs that this branch holds")
     ap.add_argument("--changelog", default=str(ROOT / "CHANGELOG.md"), help="file to write (default CHANGELOG.md)")
     ap.add_argument("--date", default=None, help="date of the section, YYYY-MM-DD (default today, UTC)")
     a = ap.parse_args(argv)
     try:
-        data = json.loads(Path(a.from_json).read_text(encoding="utf-8")) if a.from_json else fetch()
+        data = json.loads(Path(a.from_json).read_text(encoding="utf-8")) if a.from_json else fetch(branch=a.branch)
     except Network as e:
         print("ERROR network:", e, file=sys.stderr)
         return 4

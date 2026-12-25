@@ -1,4 +1,4 @@
-"""/api/scanbin: the same scans as /api/spectra, as a binary block (header length + JSON header + float64 m/z and float32 intensities)."""
+"""/api/scanbin: the same scans as /api/spectra, as a binary block (header length + JSON header + float64 m/z and int32 or float64 intensities)."""
 import json, struct, sys
 from pathlib import Path
 import numpy as np
@@ -17,11 +17,12 @@ def decode(blob: bytes):
     for s in head["scans"]:
         n, npf = s["n"], s["np"]
         mz = np.frombuffer(blob, "<f8", n, off); off += 8 * n
-        y = np.frombuffer(blob, "<f4", n, off); off += 4 * n
+        ys = lambda n, off, dec: np.frombuffer(blob, "<i4", n, off) / 10 ** dec if s["w"] == 4 else np.frombuffer(blob, "<f8", n, off)
+        y = ys(n, off, s["dec"]); off += s["w"] * n
         pmz = py = None
         if npf:
             pmz = np.frombuffer(blob, "<f8", npf, off); off += 8 * npf
-            py = np.frombuffer(blob, "<f4", npf, off); off += 4 * npf
+            py = ys(npf, off, s["pdec"]); off += s["w"] * npf
         out.append({**s, "mz_a": mz, "y_a": y, "pmz_a": pmz, "py_a": py})
     assert off == len(blob), "the block has no trailing bytes"
     return head, out
@@ -54,9 +55,19 @@ def test_scanbin_equals_spectra(apps, which, level):
     assert head["n"] == ref["n"] and len(scans) == len(ref["scans"])
     for s, r in zip(scans, ref["scans"]):
         assert s["i"] == r["i"] and s["sid"] == r["sid"] and abs(s["rt"] - r["rt"]) < 1e-9 and s["mode"] == r["mode"]
-        assert np.allclose(s["mz_a"], r["mz"], atol=2e-3) and np.allclose(s["y_a"], r["y"], rtol=1e-4, atol=0.2)
+        assert s["mz_a"].tolist() == r["mz"] and s["y_a"].tolist() == r["y"], "the digits of a scan do not depend on the way it is read"
         if r["mode"] == "profile":
-            assert np.allclose(s["pmz_a"], r["pmz"], atol=2e-3)
+            assert s["pmz_a"].tolist() == r["pmz"] and s["py_a"].tolist() == r["py"]
+
+
+def test_a_tall_scan_is_sent_in_float64(apps, monkeypatch):
+    app = apps[0]
+    k = [i for i, it in enumerate(app.session.items) if it.kind() == "full"][0]
+    item = app.session.items[k]; plain = item.scans
+    monkeypatch.setattr(item, "scans", lambda *a, **kw: [{**r, "y": np.asarray(r["y"], float) * 1e6} for r in plain(*a, **kw)])
+    ref = app.spectra(k, 0, 1, 1, None, 0.1)
+    for s, r in zip(decode(get(app, k=k, i0=0, i1=1, level=1)[2])[1], ref["scans"]):
+        assert s["w"] == 8 and s["y_a"].tolist() == r["y"]
 
 
 def test_scanbin_is_smaller_than_json(apps):

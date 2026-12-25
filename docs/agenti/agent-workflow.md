@@ -11,7 +11,13 @@ Each worker gets one checkout, one task and its acceptance tests. Report the PR 
 3. For an authorized PR use `gh pr merge NUMBER --auto --squash --match-head-commit SHA` with the reviewed SHA. GitHub waits for mandatory checks. Optional jobs and comment resolution may fall outside branch protection. Verify those separately. A new push requires another review. The head match guards the request, not future changes.
 4. Confirm the merge before starting dependent tasks. Never bypass checks. Use GitHub notifications instead of repeated polling.
 
-The workflow `auto-merge-sweep.yml` turns on auto-merge for each open PR that is not a draft and has no conflict, so step 3 is needed only when the sweep has not reached a PR. A PR that must wait for another one stays a draft. Independent PRs can finish in either order. Native GitHub Merge Queue requires repository configuration and workflow support for merge groups.
+The workflow `auto-merge-sweep.yml` turns on auto-merge for each open PR that is not a draft and has no conflict, so step 3 is needed only when the sweep has not reached a PR. A PR that must wait for another one stays a draft. Independent PRs can finish in either order. 
+**Together with the main of now (`union.yml`, `tools/ci_union.py`).** Two pull requests can be green alone and red together. When every other required check is green, the workflow merges up to 8 ready pull requests with the current `main`, runs the quick checks on the result (size limits, types, quick tests, clippy and compile, about 5 min) and writes the commit status `union`. Auto-merge waits for it while `union` is a required check of main.
+
+A red batch is split in halves; the pull request that is red alone gets a red status and one comment. Its owner merges `main` in and fixes it. A red one is tried again when main has moved.
+- Trial that writes nothing on GitHub: `gh api -X POST repos/mzCommons/mzlab/actions/workflows/union.yml/dispatches -f ref=main -f 'inputs[prs]=12 34'`.
+- To turn it off, take `union` out of the required checks of main (repository rule set): an owner or the coordinator does it. If the workflow itself is broken nothing merges until then.
+- GitHub's merge queue is not used: the auto-merge of the sweep is made with GITHUB_TOKEN, and a merge group queued that way is reported to start no run.
 
 For a dependency chain run `python3 tools/agent_merge.py NUMBER:SHA NUMBER:SHA` with full reviewed head SHAs in order. The default is a dry run. Add `--apply` to admit the first unmerged head when eligible. A closed or changed prerequisite stops the queue. The coordinator invokes it again on a merge notification. It never schedules itself, discovers unrelated PRs or bypasses required checks. Keep independent chains separate. A pending optional job does not block GitHub auto-merge; each job that can hide a defect is read by a required one (`ci-selection.md`).
 
