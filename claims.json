@@ -25,35 +25,6 @@
     ],
     "seen": 1798216096
   },
-  "BRUKER-ANY-FOLDER": {
-    "branch": "claude/bruker-any-folder-17982141353053",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798215823,
-    "expires": 1798237423,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/runfolder.rs",
-      "crates/mzlab-core/src/zipread.rs",
-      "crates/mzlab-core/src/zipread/tests.rs",
-      "crates/mzlab-lettori/src/folder.rs",
-      "crates/mzlab-lettori/tests/bruker_flex.rs",
-      "docs/agenti/agilent.md",
-      "docs/agenti/bruker.md",
-      "docs/agenti/waters.md",
-      "docs/manual/files/formats.md",
-      "mzlab/web/agilent-d.js",
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/waters-raw.js",
-      "tests/test_agilent_d.py",
-      "tests/test_cartella_puntata_d.py",
-      "tests/test_waters_raw.py"
-    ],
-    "seen": 1798215823
-  },
   "DATA-BY-FILE": {
     "branch": "claude/data-by-file",
     "checkout": "cc54b21db2a949d08405b07ef00d4f5e",
