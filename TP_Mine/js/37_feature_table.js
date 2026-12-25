@@ -108,11 +108,19 @@
     return list.flatMap(r => (r.fshow && r.fmembers ? r.fmembers.filter(m => peaks.has(m)).sort((a, b) => a.rt - b.rt) : [r]));
   }
 
+  /** the lines of the trend: for each series the places of its samples in time order, t0 first; a t0 without a series starts every line; one line when no sample has a series
+   * @param {any[]} cs @returns {{ name: string, at: number[] }[]} */
+  function trendLines(cs) {
+    const timed = cs.map((c, i) => ({ i, s: c.series || "", t: c.kind === "t0" ? 0 : c.kind === "sample" ? c.time_min : null })).filter(x => x.t != null).sort((a, b) => a.t - b.t);
+    const own = new Set(timed.filter(x => x.t > 0).map(x => x.s));
+    const names = own.size > 1 ? [...own].sort() : [""], shared = (/** @type {any} */ x) => own.size < 2 || (x.t === 0 && !own.has(x.s));
+    return names.map(name => ({ name, at: timed.filter(x => shared(x) || x.s === name).map(x => x.i) })).filter(l => l.at.length > 1);
+  }
+
   /** the columns of the table and the two readers they share (identity text, level) */
   function columns(/** @type {any} */ o, /** @type {number} */ n, /** @type {(s: any) => string} */ esc) {
     const TT = G.TPTAB;
-    // the order of the timed samples for the trend: t0 and the treated ones, by minutes
-    const timed = o.cs ? o.cs.map((/** @type {any} */ c, /** @type {number} */ i) => ({ i, t: c.kind === "t0" ? 0 : c.kind === "sample" ? c.time_min : null })).filter((/** @type {any} */ x) => x.t != null).sort((/** @type {any} */ a, /** @type {any} */ b) => a.t - b.t) : [];
+    const lines = trendLines(o.cs || []);
     const levelOf = (/** @type {FtRow} */ r) => (o.levels ? o.levels.get(r.id) : null);
     const best = (/** @type {FtRow} */ r) => Math.max(0, ...r.areas);
     const identText = (/** @type {FtRow} */ r) => { const iv = o.interpText ? o.interpText(r.id) : ""; if (iv) return iv; const x = (o.identsOf(r.id) || [])[0]; return x && x.formula ? x.formula : `m/z ${r.mz.toFixed(4)}`; };
@@ -121,7 +129,7 @@
       { key: "identity", label: "Identity", help: "ft.col.identity", sticky: true, width: 200, sort: identText, cell: (/** @type {FtRow} */ r) => esc(identText(r)), text: identText },
       { key: "mz", label: "<i>m/z</i>", help: "ft.col.mz", num: true, sort: (/** @type {FtRow} */ r) => r.mz, cell: (/** @type {FtRow} */ r) => r.mz.toFixed(4), text: (/** @type {FtRow} */ r) => r.mz.toFixed(4) },
       { key: "rt", label: "RT", help: "ft.col.rt", num: true, sort: (/** @type {FtRow} */ r) => r.rt, cell: (/** @type {FtRow} */ r) => (r.fshow && r.fmembers ? [...r.fmembers].map(x => x.rt).sort((a, b) => a - b).map(t => t.toFixed(2)).join(", ") : r.rt.toFixed(2)), text: (/** @type {FtRow} */ r) => r.rt.toFixed(2) },
-      { key: "trend", label: "Trend", help: "ft.col.trend", cell: (/** @type {FtRow} */ r) => (timed.length > 1 ? TT.spark(timed.map((/** @type {any} */ x) => r.areas[x.i]), "area") : ""), text: () => "" },
+      { key: "trend", label: "Trend", help: "ft.col.trend", cell: (/** @type {FtRow} */ r) => (lines.length ? TT.spark(lines.map(l => ({ name: l.name, areas: l.at.map(i => r.areas[i]) })), "area") : ""), text: () => "" },
       { key: "cells", label: "Cells", help: "ft.col.cells", cell: (/** @type {FtRow} */ r) => TT.cells(r.states), text: (/** @type {FtRow} */ r) => r.states.join(" ") },
       { key: "max", label: "Max area", help: "ft.col.maxarea", num: true, sort: best, cell: (/** @type {FtRow} */ r) => sci(best(r)), text: (/** @type {FtRow} */ r) => String(best(r)) },
       { key: "id", label: "ID", help: "ft.col.id", num: true, off: true, sort: (/** @type {FtRow} */ r) => r.id, cell: (/** @type {FtRow} */ r) => String(r.id), text: (/** @type {FtRow} */ r) => String(r.id) },

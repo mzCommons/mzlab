@@ -53,3 +53,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   - `untargeted` and `formula` into `hr`: cap 1,945,600 -> 2,007,040. `slots` and `import` into `table`: 827,392 -> 1,114,112. `mobility`, `ticfondo` and `dad` into `raw`: 757,760 -> 1,073,152.
   - `isofit`, `specdeconv`, `ms2annot` and `querychk` into the new `spectrum`: 290,816. `normative` into `attributio-all`: 1,536,000 -> 1,622,016. `flowtp` into `flowplan`: 339,968 -> 380,928.
   - `lettori-wiffwrite` into `lettori-sciex`: 647,168 -> 737,280. `zip` into `pack`: 147,456 -> 167,936. `cascadefig` into `figure`: 114,688 -> 131,072.
+- `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.

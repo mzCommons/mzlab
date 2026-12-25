@@ -1,15 +1,14 @@
 /* shared panel bar (pbar.js): one row under the header, the tools of the selected panel; the tool groups of every panel header are hidden (expand and close stay) */
 /* Above every panel: front() in pannelli.js raises a panel's z-index by one per click (up to 5000 before it renumbers) and the bar must never slide under it. Below the header (6000). */
-#pbar{position:sticky;top:calc(var(--hh,40px) + var(--tbh,0px));z-index:5500;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+#pbar{position:sticky;top:calc(var(--hh,40px) + var(--tbh,0px));z-index:5500;box-sizing:border-box;display:flex;align-items:center;min-height:40px;margin:0 0 var(--sp-3);border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;overflow-y:hidden;white-space:nowrap}
 #pbar[hidden]{display:none}
 /* The file label arrives after the first TIC. Keep the readout and tools in place. */
 #pbar .pbchip{display:flex;flex:1 1 auto;min-width:min(20ch,22%);max-width:min(48ch,36%);overflow:hidden;white-space:nowrap;font-weight:600;color:var(--ink)}
 /* the chip takes the room the bar leaves it (up to 48ch), so a file name shows whole; only a name that still does not fit is cut in the middle: «Po3_Gassi…OA_ddaPOS» (pbar.js chipText). Its width does not depend on its text, so the tools do not move when the label arrives */
 #pbar .pbk{flex:none;white-space:pre}#pbar .pbf-a{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#pbar .pbf-b{flex:none}
 #pbar:not(.phone) .pbtools{flex:none}#pbar .pbhint{color:var(--muted)}
-#pbar .pbread{flex:none;box-sizing:content-box;width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
+#pbar .pbread{flex:none;box-sizing:content-box;width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
 /* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears; a margin (the reading and the gap after it), so the box of the tools does not move either (no layout shift) */
-#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 21px)}
 #pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -22,9 +21,9 @@
 /* the bar at phone width (pbar.js, under 600 px): one row of 44 px targets with the 4 main tools of the kind (--po orders them), «More» sticks at the right edge with a fade, and the other tools (data-pm) are the same buttons in a bottom sheet while #pbar[data-more] */
 #pbar .pbmore,#pbar .pbscrim{display:none}
 @media (max-width:599px){
-#pbar{gap:4px;padding:0 4px;min-height:44px}
-#pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:calc(12px*var(--tz,1));width:24ch}
-#pbar:not([data-more]) .pbchip+.pbtools{margin-left:0}#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(24ch + 11px);font-size:calc(12px*var(--tz,1))}
+#pbar{min-height:44px}
+#pbar .pbchip{max-width:22%}#pbar .pbread{font-size:calc(12px*var(--tz,1));width:24ch}
+#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(24ch + 11px);font-size:calc(12px*var(--tz,1))}
 #pbar .bt,#pbar select{min-height:44px;min-width:44px}
 #pbar.phone .pbtools{gap:2px}#pbar.phone .tbg{display:contents}
 #pbar.phone .pbtools [data-a]{order:var(--po,0)}
@@ -44,7 +43,7 @@
 .wiffchoose .wc-cen input:checked{background:var(--accent);border-color:var(--accent)}.wiffchoose .wc-cen input:checked::after{left:19px;background:var(--panel)}
 .wiffchoose .wc-cen input:disabled{opacity:var(--off)}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.wiffchoose .wc-cen input::after{transition:none}}
-.wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line)}.wiffchoose thead th{vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
+.wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line);vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
 .wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--accent);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}
 .wiffchoose .wc-fname{overflow-wrap:anywhere}.wiffchoose .wc-fn{color:var(--muted);font-weight:400;white-space:nowrap}
 
@@ -72,7 +71,7 @@ html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js rem
 /* the tools row of Data (back, file, undo, + panels, Method) stays in view under the header while the panels scroll; #pbar sticks under it (pbar.js sets --tbh). Above the panels (front() counts up from 10), below the header (6000) and the expanded panel (9000). */
 #tools{overflow-y:hidden}   /* a bar that scrolls sideways must not scroll up and down: with the pointer over it the wheel moved its content and cut it, instead of the page */
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
-.xbl-pop{position:fixed;z-index:60;max-width:min(520px,calc(100vw - 16px));overflow:auto}.xbl-pop p{margin:0}.xbl-pop .xbl-h,.xbl-pop .xbl-win,.xbl-pop .xbl-none{color:var(--muted)}.xbl-skip{margin:0;padding-left:16px}.xbl-tab .xbl-ratio{font-weight:600}.xbl-tab .xbl-why{color:var(--muted)}
-.xbl-tab th,.xbl-tab td{white-space:nowrap}.xbl-pop .xb-row{justify-content:flex-start}
-.xbl-pop{overscroll-behavior:contain;touch-action:manipulation}.xbl-tab td,.xbl-tab th{font-variant-numeric:tabular-nums}.xbl-pop select{min-height:24px}@media (pointer:coarse){.xbl-pop select{min-height:40px}}
+.xbl-pop{position:fixed;z-index:60;max-width:min(520px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;touch-action:manipulation}.xbl-pop p{margin:0}.xbl-pop .xbl-h,.xbl-pop .xbl-win,.xbl-pop .xbl-none{color:var(--muted)}.xbl-skip{margin:0;padding-left:16px}.xbl-tab .xbl-ratio{font-weight:600}.xbl-tab .xbl-why{color:var(--muted)}
+.xbl-tab th,.xbl-tab td{white-space:nowrap;font-variant-numeric:tabular-nums}.xbl-pop .xb-row{justify-content:flex-start}
+.xbl-pop select{min-height:24px}@media (pointer:coarse){.xbl-pop select{min-height:40px}}
 .xbl-body{display:flex;flex-direction:column;gap:6px;padding-right:20px}

@@ -21,7 +21,7 @@ pub struct Sample {
     /// One of `KINDS`.
     pub kind: String,
     pub time_min: Option<f64>,
-    /// 1-based among the files with the same type, time and concentration.
+    /// 1-based among the files with the same type, time and concentration (with its unit: 1 ppb and 1 ppm are two levels).
     pub replicate: u32,
     pub group: String,
     /// The group the user gave the file, else its series: with the role, the concentration and the time, the condition whose files are replicates.
@@ -37,6 +37,13 @@ pub struct Sample {
     pub reinjection: bool,
     /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
     pub sample_id: String,
+}
+
+impl Sample {
+    /// The unit of the concentration, none without one.
+    pub fn conc_unit(&self) -> Option<&str> {
+        self.conc.and(self.unit.as_deref())
+    }
 }
 
 /// The metadata proposed for `files` (`(name, SHA-256)` in the order of injection, as in the table): the roles and times of
@@ -58,7 +65,12 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
         };
         let replicate = 1 + out
             .iter()
-            .filter(|s| s.kind == kind && s.time_min == time_min && s.conc == c.conc)
+            .filter(|s| {
+                s.kind == kind
+                    && s.time_min == time_min
+                    && s.conc == c.conc
+                    && s.conc_unit() == c.conc_unit()
+            })
             .count() as u32;
         let group = if matches!(kind, "sample" | "std" | "calibration") {
             ""
@@ -296,7 +308,7 @@ pub fn row_of<'a>(
         let named = all.iter().filter(|s| like(s)).collect();
         rows = not_of_other(named, |s| &s.sha256, inputs, k)?;
     }
-    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc);
+    let what = |s: &'a Sample| (&s.kind, s.time_min, &s.group, s.conc, s.conc_unit());
     if rows.iter().any(|s| what(s) != what(rows[0])) {
         return Err(Doubt::Ambiguous);
     }

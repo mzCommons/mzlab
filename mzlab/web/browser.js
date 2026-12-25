@@ -156,16 +156,18 @@
     try { return await fetchApi(url, init); }
     finally { if (tr) tr.push(`fetch< ${url.slice(0, 80)} ${Math.round(performance.now() - t0)}ms`); }
   };
+  // the engine names a refusal by its key only (`{"error_key", "params"}`): the page looks for `error`, so a refusal without it would be read as data
+  const spoken = (/** @type {number} */ status, /** @type {any} */ text) => status >= 400 && typeof text === "string" && /^\s*\{\s*"error_key"/.test(text) ? JSON.stringify((o => ({ error: o.error_key, ...o }))(JSON.parse(text))) : text;
   const fetchApi = async (url, init) => {
     await ready;
     const method = (init.method || "GET").toUpperCase();
     const rb = await rustReady;
     if (rb && (method === "GET" || method === "POST") && RUST_ROUTES.test(url)) {
       const r = await rb.handle(method, url, init);
-      if (r) return new Response(r.buf || r.text, { status: r.status, headers: { "Content-Type": r.buf ? "application/octet-stream" : r.type || "application/json", "X-Py-Ms": String(r.ms || 0), "X-Engine": "rust", ...(r.disposition ? { "Content-Disposition": r.disposition } : {}) } });
+      if (r) return new Response(r.buf || spoken(r.status, r.text), { status: r.status, headers: { "Content-Type": r.buf ? "application/octet-stream" : r.type || "application/json", "X-Py-Ms": String(r.ms || 0), "X-Engine": "rust", ...(r.disposition ? { "Content-Disposition": r.disposition } : {}) } });
     }
     const a = await lr.handle(method, url, init);
-    if (a) return new Response(a.text, { status: a.status, headers: { "Content-Type": "application/json", "X-Engine": "rust" } });
+    if (a) return new Response(spoken(a.status, a.text), { status: a.status, headers: { "Content-Type": "application/json", "X-Engine": "rust" } });
     // a request the engine could not answer (tests: it must stay empty)
     (window.MZLAB_LR_MISS = window.MZLAB_LR_MISS || []).push(method + " " + url);
     return json({ error: "operation not available", error_key: rb && rb.disabled ? "load.err.engineLost" : "err.route.unavailable", params: {} }, 501);

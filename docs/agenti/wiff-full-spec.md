@@ -234,8 +234,8 @@ For each non-empty TOF scan $i$, at `marker_pos = SampleIdxTable.offset + 24 + I
 2. **TDC Block (`Idx[i].size` bytes at `marker_pos`)**:
    - `+0` (`u32`): `0xffffffff` (`TOF_START`).
    - `+4` (`u32`): `first_bin` (TDC tick index, a multiple of `step`).
-   - `+8` (`u8`): `0x00`.
-   - `+9..size`: Bytecode stream; `k` counts bins from 0 (empty ones too) and the point `k` sits at tick `first_bin + step * (k + 1)` (ProteoWizard's m/z, equal to 1e-9 on public TripleTOF 5600 and ZenoTOF runs):
+   - `+8..size`: Bytecode stream; `k` counts bins from 0 (empty ones too) and the point `k` sits at tick `first_bin + step * k` (ProteoWizard's m/z, equal to 1e-9 on public TripleTOF 5600, ZenoTOF and QSTAR Pulsar runs):
+     - `0x00` at `+8` only: one bin with no count (`k += 1`). It opens every TripleTOF and ZenoTOF block; a QSTAR block opens with its first run or count.
      - `0x81..=0xfb`: skip $z = b - 0x80$ empty bins (`k += z`).
      - `0xfc` + `u8 z`, `0xfd` + `u16 z`, `0xfe` + `u32 z`: skip $z$ empty bins (`k += z`).
      - `0x01..=0x7b`: emit point `k` with count $c = b$, then `k += 1`.
