@@ -10,7 +10,7 @@ const CATALOG: &str = r#"{"format":"libraries/2","piece":4194304,"libraries":[
  {"id":"x-pos","name":"X ESI+","polarity":1,"size":20000000},
  {"id":"x-neg","name":"X ESI-","polarity":-1,"size":8000000},
  {"id":"std","name":"Standards","polarity":0,"size":40000},
- {"id":"gc","name":"GC-EI","polarity":1,"size":3000000,"optional":true}],"sources":[]}"#;
+ {"id":"gc","name":"GC-EI","polarity":1,"size":3000000,"optional":true}],"sources":[{"id":"gc","tech":"gc_ei"}]}"#;
 
 fn wasm(catalog: &Path, counts: &Path) -> Option<serde_json::Value> {
     let pkg = std::env::var("MZLAB_LIBPICK_WASM_PKG").ok()?;
