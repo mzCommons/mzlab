@@ -1,5 +1,5 @@
 //! `features.estimate@1` of one indexed file, for `flow run` and for the page: the values the Pipeline panel proposes (noise floor, minimum height, m/z
-//! tolerance, peak width, RT tolerance, dead time, mass defect), measured by `run::preview`. The text is `estimates/1`, the preview without the histograms
+//! tolerance, peak width, RT tolerance, dead time, mass defect), measured by `run_preview`. The text is `estimates/1`, the preview without the histograms
 //! and the example traces; each value keeps the numbers it comes from. What the plan does not write (polarity, axis, the unit profile) comes from the
 //! file, the rule of `mzlab_feat::nature`. Called by `mzlab-cli` (`flow_estimate.rs`) and by the bridge (`flow_estimate` of `lib.rs`).
 
@@ -8,12 +8,12 @@ use mzlab_core::flow::value_text;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::nature::{estimate, of_indexes, polarity_estimate};
-use mzlab_feat::params_bands::preview_banded;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::steps::recipe_map;
 
 use super::lr_note::{note_of, notices_value, Notice};
 use super::nominal_note::{member_of, split_cuts};
+use super::run_preview::preview_with;
 
 /// The members of the preview that are measurements; the histograms and the example traces are drawings for the panel.
 const KEPT: &[&str] = &[
@@ -127,7 +127,8 @@ pub fn estimate_of<R: ReadAt>(
         .and_then(|(_, v)| v.f64())
         .filter(|w| *w >= 1.0);
     let (recipe, estimates) = recipe_of(index, &recipe_params(given))?;
-    let p = banded_preview(index, &recipe, width)?;
+    let adjusted = mzlab_feat::lrscreen::adjusted(index, recipe.clone())?;
+    let p = preview_with(index, &adjusted, false, width)?;
     let notices = note_of(&recipe, index).notices;
     let nominal = member_of(index, &recipe, cuts)?;
     let cycle = mzlab_core::scanstats::ms1_cycle_min(&index.scans, recipe.detect.polarity);
@@ -135,19 +136,4 @@ pub fn estimate_of<R: ReadAt>(
         estimate_text(&recipe, name, &p, &notices, nominal, cycle)?,
         estimates,
     ))
-}
-
-/// `run::preview` of the file (the floor estimated from its intensities) with the `bands` member when a `width` is given (`band_width` of the step).
-fn banded_preview<R: ReadAt>(
-    index: &mut Index<R>,
-    r: &Recipe,
-    width: Option<f64>,
-) -> Result<String> {
-    let mut p = r.detect.clone();
-    if let Some(si) = index.survey_of(p.polarity)
-        && let Some(n) = mzlab_feat::params_height::section_noise(index, si)?
-    {
-        p.floor = n.floor;
-    }
-    preview_banded(index, &p, width)
 }
