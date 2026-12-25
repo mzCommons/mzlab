@@ -109,6 +109,8 @@ pub struct Layout {
     pub skipped: Vec<String>,
     /// The fields (first, past the last) of one `SpectrumParamValues` block, when the layout knows them: `with_spectra` repeats it.
     block: Option<(usize, usize)>,
+    /// The same record with its other spectrum, the profile (`with_spectra`): `profiles_of` reads where the profile of each scan lies.
+    profile: Option<Box<Layout>>,
 }
 
 impl Layout {
@@ -137,6 +139,7 @@ impl Layout {
             index,
             record_len: at,
             skipped: Vec::new(),
+            profile: None,
             block,
         })
     }
@@ -456,3 +459,4 @@ pub use records::parse;
 mod lc;
 #[path = "scan_spectra.rs"]
 mod spectra;
+pub(crate) use spectra::{profiles_of, ProfileAt};

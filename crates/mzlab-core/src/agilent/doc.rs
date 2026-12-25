@@ -277,12 +277,16 @@ fn warnings(d: &AgilentD) -> Vec<V> {
     }
     let note = |k: &str, o: &str| obj(vec![("key", Some(V::s(k))), ("place", text(o))]);
     let undecoded = seen.into_iter().map(|o| note("meta.notDecoded", o));
-    // a field of an unknown type skipped by its size is not damage: the program does not decode it
+    // a field of an unknown type skipped by its size, or a spectrum of a kind not read, is not damage: the program does not decode it
     let left_out = d.notes.iter().map(|o| {
         note(
-            if ["MSScan.xsd:", "IMSFrameMeth.xml:"]
-                .iter()
-                .any(|f| o.starts_with(f))
+            if [
+                "MSScan.xsd:",
+                "MSScan.bin: each record holds",
+                "IMSFrameMeth.xml:",
+            ]
+            .iter()
+            .any(|f| o.starts_with(f))
             {
                 "meta.notDecoded"
             } else {
