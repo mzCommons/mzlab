@@ -1,6 +1,6 @@
-"""The answer of a file that is no longer shown arrives after the one of the file on screen: an XIC (a chromatogram takes the same way), an MRM panel and a 2D map keep the file shown (grafici.js drawLines and drawMap). The requests of one file are held in the page and let go when the other file is drawn. Example files only."""
-# covers: mzlab/web/grafici.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+"""The answer of a file that is no longer shown arrives after the one of the file on screen: an XIC (a chromatogram takes the same way), an MRM panel, a 2D map and the table of its points keep the file shown (grafici.js drawLines and drawMap, mappa-tabella.js). The requests of one file are held in the page and let go when the other file is drawn. Example files only."""
+# covers: mzlab/web/grafici.js, mzlab/web/mappa-tabella.js
+import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
@@ -47,17 +47,43 @@ def lines(names, make, what):
 # with the labels of the peaks on, their answer draws the panel again and hides the defect for the slower ones: off here
 XIC = "() => { const x = addPanel('xic', {}); x.etpk = false; addTrace(x, 451.7, ''); draw(x); return [x.id]; }"
 MRM = "() => E.panels.filter(q => ESP.mrm(q)).map(q => q.id)"
+SHOW = "([id, k]) => { const q = E.panels.find(x => x.id === id); q.k = k; ctl(q); draw(q); }"      # the file chosen in the header of the map
+AT = "id => { const q = E.panels.find(x => x.id === id); return q._a && q._a.f ? q._a.f.file : null; }"
+def table():
+    # a point in each file, with its own measures: the table under the map keeps the ones of the file shown
+    names = ["FullScan-0min.mzML", "FullScan-30min.mzML"]; ctx, pg = page(p, names)
+    rows = "id => { const t = E.panels.find(x => x.id === id).el.querySelector('.mztab tbody'); return t ? t.innerText.trim() : ''; }"
+    add = "id => { const q = E.panels.find(x => x.id === id), a = q._a; return MAPPA.addPointAt(q, (a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2, 120); }"
+    def on(k, name): pg.evaluate(SHOW, [i, k]); until(pg, AT, i, name, "the file of the map"); ready(pg); hold(pg, 60)       # the table is asked 30 ms after the map
+    try:
+        a, b = (pg.evaluate("n => E.files.find(f => f.file === n).k", n) for n in names)
+        pg.evaluate("setVisOf(E.files, true)"); ready(pg); i = pg.evaluate("k => addPanel('map', { k }).id", a); until(pg, AT, i, names[0], "first drawing"); ready(pg)
+        seen = []
+        for k, name in ((a, names[0]), (b, names[1])):
+            on(k, name); old = pg.evaluate(rows, i); pg.evaluate(add, i); wait_for_js(pg, f"(({rows})({i})) !== {json.dumps(old)} && (({rows})({i})) !== ''"); seen.append(pg.evaluate(rows, i))
+        assert seen[0] != seen[1], "the two files give the same row: the case is not tested"
+        pg.evaluate("k => __hold(k, 'mappunti')", a); pg.evaluate(SHOW, [i, a]); wait_for_js(pg, "__held > 0")
+        pg.evaluate("id => { E.panels.find(x => x.id === id).el.querySelector('.mztab tbody').textContent = ''; }", i)      # so the row of file b is seen to arrive
+        pg.evaluate(SHOW, [i, b]); until(pg, rows, i, seen[1], "the row of the file shown")
+        # a change of the height of the table draws it again and can hide the defect after some ms: every row written is kept
+        pg.evaluate("id => { const box = E.panels.find(x => x.id === id).el.querySelector('.mztab'); window.__rows = []; new MutationObserver(() => { const t = box.querySelector('tbody'); if (t) __rows.push(t.innerText.trim()); }).observe(box, { childList: true, subtree: true }); }", i)
+        let_go(pg); got = pg.evaluate("__rows"); assert seen[0] not in got, f"the late answer was written in the table: {got}"
+        assert pg.evaluate(rows, i) == seen[1]
+        # a click on the map of file b whose answer arrives with file a on screen: no point is added to file a
+        pg.evaluate("k => __hold(k, 'mapsnap')", b); pg.evaluate(f"id => {{ ({add})(id); }}", i); wait_for_js(pg, "__held > 0")
+        pg.evaluate(SHOW, [i, a]); until(pg, AT, i, names[0], "the file shown"); let_go(pg)
+        assert pg.evaluate("id => MAPPA.pts(E.panels.find(x => x.id === id)).length", i) == 1, "the late point was added to the other file"
+    finally: ctx.close()
 def maps():
     names = ["FullScan-0min.mzML", "FullScan-30min.mzML"]; ctx, pg = page(p, names)
     try:
         a, b = (pg.evaluate("n => E.files.find(f => f.file === n).k", n) for n in names)
         pg.evaluate("setVisOf(E.files, true)"); ready(pg)
-        i = pg.evaluate("k => addPanel('map', { k }).id", b); AT = "id => { const q = E.panels.find(x => x.id === id); return q._a && q._a.f ? q._a.f.file : null; }"
+        i = pg.evaluate("k => addPanel('map', { k }).id", b)
         until(pg, AT, i, names[1], "first drawing"); ready(pg)
         whole = "id => { const v = E.panels.find(x => x.id === id)._a.grid.v; let s = 0; for (const x of v) s += x; return s; }"; sum_b = pg.evaluate(whole, i)
         pg.evaluate("CACHE.clear()"); pg.evaluate("k => __hold(k, 'map')", a)
-        show = "([id, k]) => { const q = E.panels.find(x => x.id === id); q.k = k; ctl(q); draw(q); }"      # the file chosen in the header of the map
-        pg.evaluate(show, [i, a]); wait_for_js(pg, "__held > 0"); hold(pg, 30); pg.evaluate(show, [i, b]); hold(pg, 30)      # two maps in 12 ms are one drawing
+        pg.evaluate(SHOW, [i, a]); wait_for_js(pg, "__held > 0"); hold(pg, 30); pg.evaluate(SHOW, [i, b]); hold(pg, 30)      # two maps in 12 ms are one drawing
         let_go(pg); got = pg.evaluate(AT, i); assert got == names[1], f"after the late answer: {got}"
         assert pg.evaluate(whole, i) == sum_b, "the matrix is the one of the file shown"
     finally: ctx.close()
@@ -66,6 +92,7 @@ with sync_playwright() as p:
     step("XIC: a late answer of a hidden file is not drawn", lines(["FullScan-0min.mzML", "FullScan-30min.mzML"], XIC, "xic"))
     step("MRM: a late answer of a hidden file is not drawn", lines(["MRM-Sample-0min.mzML", "MRM-Sample-30min.mzML"], MRM, "mrm"))
     step("2D map: a late answer of the file shown before is not drawn", maps)
+    step("points of the 2D map: a late answer of the file shown before is neither written in the table nor added", table)
     r.b.close()
 r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
