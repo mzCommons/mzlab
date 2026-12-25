@@ -1,4 +1,4 @@
-//! `normative/sources.json`: what is read (the pinned URLs of every list and of the resolvers) and the tags of each list. The pins are SHA-256 of the bytes
+//! `data/regulatory/sources.json`: what is read (the pinned URLs of every list and of the resolvers) and the tags of each list. The pins are SHA-256 of the bytes
 //! read: `null` the first time, filled by `--update-pins`, checked by every other build.
 
 use std::path::Path;

@@ -41,7 +41,7 @@ Repository layout:
 | `crates/` | The Rust engine: core, file readers, CLI, desktop app, WebAssembly builds |
 | `mzlab/` | The web interface (plain HTML and JavaScript in `mzlab/web/`) and the Python reference used only by tests |
 | `TP_Mine/`, `flow/` | Web modules for transformation products and for multi-step plans (Flow) |
-| `normative/` | Regulatory substance lists with their sources |
+| `data/regulatory/` | Regulatory substance lists with their sources |
 | `mzlab/proxy/` | Cloudflare Worker of the optional AI assistant demo |
 | `tests/`, `tests_e2e/`, `fuzz/` | Python tests, browser tests (Playwright), fuzz targets |
 | `tools/`, `docs/`, `vendor/` | Development tools, documentation, vendored third-party code |

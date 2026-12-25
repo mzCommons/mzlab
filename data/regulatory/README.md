@@ -1,4 +1,4 @@
-# Regulatory lists (`normative/`)
+# Regulatory lists (`data/regulatory/`)
 
 One CSV per list in `lists/` (schema A1 plus `entry_ref;ec;dtxsid;form;status`, separator `;`), the provenance of every input in `provenance.json`, the entries that could not be tied to a structure in `unresolved.tsv`, and the pins and hand-checked overrides in `sources.json` and `overrides.tsv`. The package the site and the app download is built from this text: `mzlab-cli db normative pack normative/ OUT/`.
 
@@ -22,7 +22,7 @@ The ECHA Candidate List (ECHA's terms forbid replicating its databases in whole 
 
 ## Rebuild
 ```
-mzlab-cli db normative build --cache DIR --out normative/ [--allow-large]
-mzlab-cli db normative pack normative/ OUT/
+mzlab-cli db normative build --cache DIR --out data/regulatory/ [--allow-large]
+mzlab-cli db normative pack data/regulatory/ OUT/
 ```
 `build` needs the network the first time (every URL goes into `--cache` with its SHA-256 and date; a changed source stops the build until `--update-pins`); with a warm cache it is offline and byte-identical. `pack` never uses the network. Details: `docs/agenti/normative.md`.
