@@ -106,6 +106,31 @@ pub fn to_json(samples: &[Sample]) -> String {
     samples::to_json(&samples.iter().map(core_of).collect::<Vec<_>>())
 }
 
+/// The `samples/1` proposed for `files`: `propose`, with the series the names tell when the samples are of two or more. Without it the files of two
+/// series at the same time would count as replicates. One series, or none, is written as `propose` gives it.
+pub fn propose_json(files: &[(String, String)]) -> String {
+    let mut list: Vec<_> = propose(files).iter().map(core_of).collect();
+    let named: Vec<_> = files
+        .iter()
+        .map(|(n, s)| (n.clone(), s.clone(), String::new()))
+        .collect();
+    let told = samples::propose(&named);
+    let series: std::collections::BTreeSet<&str> = told
+        .iter()
+        .filter(|c| c.role() == "sample" && c.time_min.is_some())
+        .map(|c| c.series.as_str())
+        .collect();
+    if series.len() > 1 {
+        for (c, t) in list.iter_mut().zip(&told) {
+            if series.contains(t.series.as_str()) {
+                c.series.clone_from(&t.series);
+            }
+        }
+        samples::number_replicates(&mut list);
+    }
+    samples::to_json(&list)
+}
+
 /// SHA-256 of the canonical JSON: what the `samples` operation of the `.mzflow` records and what the identities (L8) are tied to.
 pub fn digest(samples: &[Sample]) -> String {
     sha256_hex(to_json(samples).as_bytes())

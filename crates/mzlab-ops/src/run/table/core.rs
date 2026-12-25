@@ -156,7 +156,7 @@ pub fn report_json<R: ReadAt>(
     Ok(report::to_json(&t, &s, v.as_ref(), table_sha256))
 }
 
-/// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate and group are read from the names).
+/// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate, group and, with two or more, series are read from the names).
 pub fn samples_json(files_json: &str) -> Result<String> {
     let v = mzlab_core::json::parse(files_json.as_bytes())?;
     let files: Vec<(String, String)> = v
@@ -177,7 +177,7 @@ pub fn samples_json(files_json: &str) -> Result<String> {
             )
         })
         .collect();
-    Ok(samples::to_json(&samples::propose(&files)))
+    Ok(samples::propose_json(&files))
 }
 
 /// The `qc/2` of a table under the view `spec` (empty = the whole table): per file the cells and the total, per condition the agreement of the replicates, the standard.

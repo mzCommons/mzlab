@@ -359,7 +359,7 @@
     const q = m.quality;
     if (!q) { none(panel, "Quality", m.missing && m.missing.quality); return; }
     const flags = (q.flags || []).map(f => FLAG[f] || f), dt = (/** @type {string} */ t, /** @type {string} */ v, /** @type {string} */ k) => `<dt${k ? tt(k) + (G.TPHELP ? ` tabindex="0"` : "") : ""}>${t}</dt><dd>${v}</dd>`;
-    panel.insertAdjacentHTML("beforeend", `<dl class="tpr-q">${dt("Shape", esc(q.shape == null ? "–" : fin(q.shape) ? fix(q.shape, 2) : q.shape), "")}${dt("S/N", fin(q.snr) ? sci(/** @type {number} */ (q.snr)) : "–", "")}${dt("FWHM", fin(q.fwhm) ? esc(String(q.fwhm)) : "–", "")}`
+    panel.insertAdjacentHTML("beforeend", `<dl class="tpr-q">${dt("Shape", esc(q.shape == null ? "–" : fin(q.shape) ? fix(q.shape, 2) : q.shape), "")}${dt("S/N", fin(q.snr) ? sci(/** @type {number} */ (q.snr)) : "–", "")}${dt("FWHM", fin(q.fwhm) ? fix(/** @type {number} */ (q.fwhm), 1) + " scans" : "–", "")}`
       + dt("Warnings", flags.length ? esc(flags.join(", ")) : "none", "ft.q.flags") + dt("M+1/M", q.isoM1 == null ? "–" : esc(fin(q.isoM1) ? fix(q.isoM1, 2) : q.isoM1), "") + dt("In the blank", esc(presence(q.blank)), "") + dt("In t0", esc(presence(q.t0)), "")
       + dt("Left out of the view by", (q.rejected || []).length ? esc((q.rejected || []).join(", ")) : "nothing", "") + `</dl>`);
   }

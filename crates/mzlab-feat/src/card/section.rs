@@ -63,8 +63,8 @@ fn xic(o: &mut H, e: &Value, row: &Value) {
     o.t(" min · S/N ")
         .n(qn("snr"), 1)
         .t(" · FWHM ")
-        .n(qn("fwhm"), 2);
-    o.t(" · shape ").n(qn("shape"), 2).t("</p>");
+        .n(qn("fwhm"), 1);
+    o.t(" scans · shape ").n(qn("shape"), 2).t("</p>");
 }
 
 /// The MS2 slot: the table's MS2 file and every link of the `ms2links/1` with its provenance.

@@ -39,6 +39,7 @@ fn what(m: &Member) -> String {
         ("run", "svg") => "a figure written by the run (SVG 1.1)".into(),
         ("run", "mzml") => "an mzML written by the run (mzML 1.1)".into(),
         ("run", "txt" | "tsv") => "a text file written by the run".into(),
+        ("run", "mzfeat") if m.note.is_some() => format!("{} (binary; needs mzLab to read)", m.note.unwrap_or("")),
         ("run", _) => "a working file of mzLab (binary; needs mzLab to read; what it holds is also in tables/ and the JSON files)".into(),
         _ => String::new(),
     }
