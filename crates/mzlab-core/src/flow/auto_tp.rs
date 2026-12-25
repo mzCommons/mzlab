@@ -331,13 +331,11 @@ fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
     let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
     step(o, "tpn", "tp.network@1", &ins, &[]);
     ids.push("tpn".into());
-    step(
-        o,
-        "tpd",
-        "tp.scheme@1",
-        &[("tp", tp), ("network", "tpn.network")],
-        &[],
-    );
+    let mut ins = vec![("tp", tp), ("network", "tpn.network")];
+    if structure {
+        ins.push(("parent", "file:parent.json"));
+    }
+    step(o, "tpd", "tp.scheme@1", &ins, &[]);
     ids.push("tpd".into());
     if structure {
         let ins = [("tp", tp), ("parent", "file:parent.json")];
