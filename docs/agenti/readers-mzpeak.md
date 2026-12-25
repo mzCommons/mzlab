@@ -1,6 +1,6 @@
 # mzPeak (HUPO-PSI draft 0.9) on a minimal Parquet reader
 
-Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`. Read only: the writer waits until the specification is final (`docs/studies/RAW_ACCESS_STUDY.md`).
+Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`. Read only: the writer waits until the specification is final.
 
 ## The draft is pinned
 - The version this reader is written for is `DRAFT = "0.9"` in `mzpeak/mod.rs` (the specification pages and the example files of HUPO-PSI/mzPeak of December 2026). The UI says it where it lists the formats (`err.file.notAccepted`, the file association of the app).
