@@ -110,8 +110,6 @@ window.QUALITA = {
   windowEnd(x, cur, other, at, step, lo, hi) { const n = v => (v == null ? NaN : v); return call({ op: "wend", rt: f64(x), cur, other, at: n(at), step: step | 0, lo: n(lo), hi: n(hi) }); },
   /** The peaks worth a label (at most maxN, height >= rel of the tallest, S/N >= snr), by RT: [{ apex, rt, height, snr }] (apex = index into the trace), or null. */
   labels(x, y, maxN, rel, snr, ends) { return call({ op: "labels", rt: f64(x), y: f64(y), maxN, rel, snr, ends: !!ends }); },
-  /** The tallest point of a spectrum { x, y } (m/z or nm; refine = parabola through the apex), null when none or without the engine. */
-  mainPeak(x, y, refine) { return call({ op: "mainpeak", x: f64(x), y: f64(y), refine: !!refine }); },
   /** The steadiest flat window of a trace: { i0, i1 (exclusive), level (median) } as indices into y, or null (too short, or without the engine). */
   async flatWindow(y) {
     const v = await call({ op: "flat", y: f64(y) });

@@ -19,11 +19,10 @@ fn plain_zstd_arrays_give_the_exact_values() {
     for (k, x) in scan.iter().enumerate() {
         let s = z.scan(0, k).unwrap();
         assert_eq!(s.mz, x.mz, "scan {k} m/z");
-        assert_eq!(
-            s.wide.as_deref().unwrap_or(&[]),
-            &x.intensities[..],
-            "scan {k} intensities"
-        );
+        // whole counts fit in 32 bits: the scan has no 64-bit copy, the values are the same
+        assert!(s.wide.is_none(), "scan {k}");
+        let y: Vec<f64> = (0..s.intensity.len()).map(|i| s.intensity_f64(i)).collect();
+        assert_eq!(y, x.intensities, "scan {k} intensities");
     }
 }
 
