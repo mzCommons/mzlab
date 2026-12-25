@@ -4,6 +4,7 @@
 
 use mzlab_core::error::Result;
 use mzlab_core::json::{parse, Value};
+use mzlab_core::smallint::rounded_one;
 use mzlab_core::xlsx::{num, text, word, Cell, Sheet};
 
 use crate::tp_block::{
@@ -38,6 +39,11 @@ const HEAD: [&str; 18] = [
 
 fn number(v: &Value, key: &str) -> Option<f64> {
     v.get(key).and_then(Value::f64)
+}
+
+/// An area or a height with the figures of the record: one decimal, more when it is small.
+fn intensity(v: Option<f64>) -> Cell {
+    num(v.map(rounded_one), usize::MAX)
 }
 
 fn whole(v: &Value, key: &str) -> u8 {
@@ -125,8 +131,8 @@ fn product_row(row: &Value) -> Vec<Cell> {
         word(kinship_of(whole(row, "kinship"))),
         word(&via_of(whole(row, "via"))),
         num(number(row, "n_det"), usize::MAX),
-        num(number(row, "max_area"), 1),
-        num(number(row, "max_height"), 1),
+        intensity(number(row, "max_area")),
+        intensity(number(row, "max_height")),
         num(number(row, "tmax"), 3),
         num(median, 3),
         rising,
@@ -135,19 +141,36 @@ fn product_row(row: &Value) -> Vec<Cell> {
     ]
 }
 
-/// The areas of every row at every time of the run: one column per time, in the order of the record.
+/// The title of each treated file: its time, its series when the run has two or more, and the number of the replicate when that is not enough.
+fn time_heads(doc: &Value) -> Vec<String> {
+    let list = |key: &str| doc.get(key).map(|v| v.arr().to_vec()).unwrap_or_default();
+    let series = list("time_series");
+    let mut heads: Vec<String> = Vec::new();
+    for (i, t) in list("times").iter().filter_map(Value::f64).enumerate() {
+        let mut head = format!("t = {t} min");
+        if let Some(s) = series.get(i).and_then(Value::str).filter(|s| !s.is_empty()) {
+            head = format!("{head}, {s}");
+        }
+        heads.push(head);
+    }
+    let same = |i: usize, upto: usize| heads[..upto].iter().filter(|h| **h == heads[i]).count();
+    (0..heads.len())
+        .map(|i| match same(i, heads.len()) {
+            1 => heads[i].clone(),
+            _ => format!("{}, replicate {}", heads[i], same(i, i) + 1),
+        })
+        .collect()
+}
+
+/// The areas of every row in every treated file of the run: one column per file, in the order of the record.
 fn kinetic_rows(doc: &Value, rows: &[Value]) -> Vec<Vec<Cell>> {
-    let times: Vec<f64> = match doc.get("times") {
-        Some(v) => v.arr().iter().filter_map(Value::f64).collect(),
-        None => vec![],
-    };
     let mut head = vec![word("feature"), word("change")];
-    head.extend(times.iter().map(|t| text(&format!("t = {t} min"))));
+    head.extend(time_heads(doc).iter().map(|h| text(h)));
     let mut out = vec![head];
     for row in rows {
         let mut line = vec![num(number(row, "id"), usize::MAX), changed(row, "delta")];
         if let Some(v) = row.get("series") {
-            line.extend(v.arr().iter().map(|a| num(a.f64(), 1)));
+            line.extend(v.arr().iter().map(|a| intensity(a.f64())));
         }
         out.push(line);
     }

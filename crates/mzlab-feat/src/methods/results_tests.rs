@@ -116,3 +116,23 @@ fn the_areas_have_one_column_per_time_of_the_run() {
     assert_eq!(cell(k, 2, 2), "90400");
     assert_eq!(cell(k, 3, 4), "880.1");
 }
+
+#[test]
+fn two_series_and_replicates_have_a_title_each_and_small_areas_keep_their_figures() {
+    let two = r#"{"schema":"tptab/1","parent":1,"times":[5,5,5,30],"time_series":["TiO2","UV","UV","UV"],"controls":{"t0":1,"blank":0},
+      "rows":[{"row":0,"id":7,"mz":291.0812,"rt":4.211,"status":0,"max_area":0.0123456,"max_height":0.004,"series":[0.0123456,0.0021,0,5120.5]}]}"#;
+    let s = result_sheets(Some(two.as_bytes())).unwrap();
+    let line = |r: usize| -> Vec<String> { (2..6).map(|c| cell(&s[1], r, c)).collect() };
+    assert_eq!(
+        line(0),
+        [
+            "t = 5 min, TiO2",
+            "t = 5 min, UV, replicate 1",
+            "t = 5 min, UV, replicate 2",
+            "t = 30 min, UV"
+        ]
+    );
+    assert_eq!(line(1), ["0.0123456", "0.0021", "0", "5120.5"]);
+    assert_eq!(cell(&s[0], 1, 11), "0.0123456");
+    assert_eq!(cell(&s[0], 1, 12), "0.004");
+}

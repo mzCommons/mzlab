@@ -167,14 +167,47 @@ fn the_row_is_read_in_the_condition_where_it_is_strongest() {
             .filter_map(|x| x.f64())
             .collect()
     };
-    // row 316: strongest in G1 (9e5), the others count 0; row 330: in G2 (5e5)
-    assert_eq!(series(0), [9e5, 0.0, 0.0, 0.0, 0.0, 0.0]);
-    assert_eq!(series(1), [0.0, 5e5, 0.0, 0.0, 0.0, 0.0]);
+    // every file keeps its area: a 0 is a file with no peak, never a condition the row is not strongest in
+    assert_eq!(series(0), [9e5, 8e5, 7e5, 9e5, 8e5, 6e5]);
+    assert_eq!(series(1), [0.0, 5e5, 0.0, 0.0, 4e5, 0.0]);
+    assert_eq!(
+        texts(&v, "time_series"),
+        ["G1", "G2", "G3", "G4", "G5", "G6"]
+    );
+    // row 316: strongest in G1 (9e5, the first of the tie); row 330: in G2 (5e5)
+    let max = |i: usize| rows[i].get("max_area").and_then(|x| x.f64());
+    assert_eq!((max(0), max(1)), (Some(9e5), Some(5e5)));
     assert_eq!(
         v.get("times").unwrap().arr().len(),
         6,
         "the axis is the one of all the treated files"
     );
+}
+
+#[test]
+fn the_time_of_the_maximum_is_the_one_of_the_strongest_condition() {
+    // the same largest area in A (30 min) and in B (10 min): the tie goes to A, and so do its time and its height
+    let mut cs = vec![file("t0", "t0", "", Some(0.0), 1)];
+    for (i, (g, m)) in [("A", 10.0), ("A", 30.0), ("B", 10.0), ("B", 30.0)]
+        .iter()
+        .enumerate()
+    {
+        cs.push(file(
+            &format!("{g}_{m}"),
+            "sample",
+            g,
+            Some(*m),
+            2 + i as u32,
+        ));
+    }
+    number_replicates(&mut cs);
+    let t = table(&[(316.0, 4.0, vec![0.0, 1e5, 6e5, 6e5, 2e5])], 5);
+    let text = table_json_cond(&t, &samples_of(&cs), Some(&[0]), Some((&cs, &[]))).unwrap();
+    let v = parse(text.as_bytes()).unwrap();
+    let row = &v.get("rows").unwrap().arr()[0];
+    assert_eq!(row.get("tmax").and_then(|x| x.f64()), Some(30.0));
+    assert!(text.contains("\"series\":[100000,600000,600000,200000]"));
+    assert_eq!(texts(&v, "time_series"), ["A", "B", "A", "B"]);
 }
 
 #[test]
@@ -194,7 +227,7 @@ fn with_one_condition_the_text_is_the_one_without_conditions() {
         plain,
         table_json_cond(&t, &s, Some(&[0, 1, 2, 3]), Some((&cs, &[]))).unwrap()
     );
-    assert!(!plain.contains("groups"));
+    assert!(!plain.contains("groups") && !plain.contains("time_series"));
 }
 
 /// blank, t0 and five times for each of the conditions A and B.

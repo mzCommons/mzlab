@@ -35,8 +35,9 @@ none) and there is no sheet: the workbook is the seven of the methods.
    over the half-life of the parent, whether it is still rising at the last time, and the t0 and the blank. The
    codes of the block `tp/2` are written as words (`product`, `formed, not explained`, `probable`,
    `rule, MS2`), never as numbers.
-2. **Kinetics (areas)**: one row per feature and one column per treated time of the run, with the area the run
-   measured. The t0 is a control, not a time of the course, so it has no column.
+2. **Kinetics (areas)**: one row per feature and one column per treated file of the run, with the area the run
+   measured (0 = no peak in the file). The title has the time, the series when the run has two or more, and the
+   replicate when two files share both. The t0 is a control, not a time of the course, so it has no column.
 
 The structure of a product and its reactivity are not here yet: the structure of a generated hypothesis is
 only its formula (#7768).

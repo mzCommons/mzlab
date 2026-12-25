@@ -30,7 +30,7 @@ usage: mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--json] [--o
 One row per product, per row formed and not explained, and for the parent: status, kinship, largest area, `tmax` (min), t0 and blank, areas in time.
 `tmax_over_half_life`: time of the maximum / half-life of the parent, per series, with median, min and max over the `n` series. A series whose maximum is its last
 time is `still_rising`: its value is a lower bound, and `at_least` names the statistics that are lower bounds too. Absent when the parent does not decay.
-With two or more series `groups` (groups/1) has the presence and the kinetics in each.
+With two or more series `time_series` names the series of each time and `groups` (groups/1) has the presence and the kinetics in each.
 Exit codes: 0 ok; 1 the table has no products; 2 usage; 4 table or samples missing or unreadable; 6 --out cannot be written.";
 
 /// The `samples/1` the names of the files propose, with their series: a product has a course in each.

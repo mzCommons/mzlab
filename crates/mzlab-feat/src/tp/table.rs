@@ -7,6 +7,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out};
+use mzlab_core::smallint::rounded_one;
 
 use super::*;
 use crate::aligned::no_peak;
@@ -78,9 +79,10 @@ struct CondCx {
 }
 
 /// `table_json` with the metadata `samples/1` of the files and what the caller knows of the best hypothesis of each row. With two or more conditions
-/// `times` stays the time axis of all the treated files; a row's `series`, `in_t0` and `in_blank` are the ones of the condition where the row is strongest
-/// (the files of the others count 0 in `series`, ties go to the first condition), and `groups` (`groups/1`) holds the detail of every condition together
-/// with `network` (the times of each condition and whether the network read it). With fewer than two conditions the text is the one of `table_json`.
+/// `times` stays the time axis of all the treated files, `series` the areas of the row in every one of them and `time_series` the condition of each; a row's
+/// `max_*`, `tmax`, `in_t0` and `in_blank` are the ones of the condition where the row is strongest (ties go to the first condition), and `groups` (`groups/1`)
+/// holds the detail of every condition together with `network` (the times of each condition and whether the network read it). With fewer than two conditions
+/// the text is the one of `table_json`.
 pub fn table_json_cond(
     t: &Aligned,
     s: &[Sample],
@@ -165,6 +167,7 @@ pub fn table_json_with(
     if let Some((cs, infos)) = cond.filter(|_| !conds.is_empty()) {
         let g = super::groups_json(t, cs, list, infos)?;
         o.raw(",\"groups\":").raw(g.as_deref().unwrap_or("null"));
+        time_series_json(&mut o, &conds, &treated);
         network_json(&mut o, &conds, &treated);
     }
     o.raw("}");
@@ -215,6 +218,16 @@ fn strongest<'a>(t: &Aligned, row: usize, conds: &'a [CondCx]) -> Option<&'a Con
     top.map(|x| x.0)
 }
 
+/// `"time_series"`: the condition of each entry of `times` (empty for a treated file in none).
+fn time_series_json(o: &mut Out, conds: &[CondCx], treated: &[(f64, usize)]) {
+    for (i, &(_, k)) in treated.iter().enumerate() {
+        let id = conds.iter().find(|c| c.keep[k]).map_or("", |c| &c.id);
+        o.raw(if i > 0 { "," } else { ",\"time_series\":[" })
+            .str(id);
+    }
+    o.raw(if treated.is_empty() { "" } else { "]" });
+}
+
 /// `"network"`: the number of treated times of each condition and whether the network read its correlations (it needs at least `NetParams::points`).
 fn network_json(o: &mut Out, conds: &[CondCx], treated: &[(f64, usize)]) {
     let need = super::NetParams::default().points.max(2);
@@ -240,7 +253,7 @@ struct Cx<'a> {
     tr_files: &'a [usize],
     t0: &'a [usize],
     blank: &'a [usize],
-    /// With conditions: the treated files of the condition the row is read in (the others count 0).
+    /// With conditions: the treated files of the condition the row is read in (the others are only in `series`).
     keep: Option<&'a [bool]>,
     changes: &'a [(u32, String)],
     /// The series where the parent has a half-life; empty = the rows have no `tmax_over_half_life`.
@@ -261,17 +274,11 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
     let kept = |k: usize| keep.is_none_or(|v| v[k]);
     let series: Vec<f64> = tr_files
         .iter()
-        .map(|&k| {
-            if kept(k) {
-                round(measured(t, r, k), 1)
-            } else {
-                0.0
-            }
-        })
+        .map(|&k| rounded_one(measured(t, r, k)))
         .collect();
     let (mut max_a, mut tmax) = (0.0, None);
     for (i, &a) in series.iter().enumerate() {
-        if a > max_a {
+        if a > max_a && kept(treated[i].1) {
             max_a = a;
             tmax = Some(treated[i].0);
         }
@@ -309,7 +316,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         .raw(",\"max_area\":")
         .num(max_a)
         .raw(",\"max_height\":")
-        .num(round(max_h, 1));
+        .num(rounded_one(max_h));
     o.raw(",\"tmax\":").opt(tmax);
     super::tmax::row_json(o, t, r, courses);
     o.raw(",\"in_t0\":")
