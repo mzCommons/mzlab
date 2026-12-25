@@ -462,6 +462,7 @@
   },
   "TRANSITIONS-WHOLE-PEAK": {
     "branch": "claude/transitions-whole-peak",
+    "checkout": "3270c3c1d9e84ae29a789b4be2ab23d9",
     "created": 1798216733,
     "expires": 1798223933,
     "lease": 7200,
