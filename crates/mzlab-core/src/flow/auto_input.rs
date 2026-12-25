@@ -43,9 +43,9 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
 }
 
 /// The options of the Flow button: the preset (empty = `auto`), the libraries (`[{"name","sha256","bytes","kind"}]`, `kind` `suspects` for a
-/// suspect list) and the edits, one `INSTANCE.NAME=VALUE` per line.
+/// suspect list and `lists` for a regulatory list) and the edits, one `INSTANCE.NAME=VALUE` per line.
 pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
-    let (mut libs, mut suspects) = (Vec::new(), Vec::new());
+    let (mut libs, mut suspects, mut lists) = (Vec::new(), Vec::new(), Vec::new());
     for l in json::parse(libraries.as_bytes())?.arr() {
         let s = |k: &str| l.get(k).and_then(|v| v.str()).unwrap_or("").to_string();
         if s("name").is_empty() {
@@ -53,6 +53,7 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
         }
         let to = match s("kind").as_str() {
             "suspects" => &mut suspects,
+            "lists" => &mut lists,
             _ => &mut libs,
         };
         to.push(Library {
@@ -66,6 +67,7 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
         preset: if preset.is_empty() { "auto" } else { preset }.into(),
         libraries: libs,
         suspects,
+        lists,
         sets: edits.map(String::from).collect(),
         ..Options::default()
     })

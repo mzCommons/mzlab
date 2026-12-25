@@ -128,9 +128,16 @@ fn a_stretch_and_a_list_of_scans_take_only_their_scans() {
         ),
         (Some(4.0), Some(2.0), Some(50.0))
     );
-    assert!(r
-        .spec_ions_route(&Query::parse("level=1&rt0=5&rt1=6"))
-        .is_err());
+    // a stretch with no scan is named, and a level the file lacks says no infinite times
+    let mut lost = |q: &str| {
+        let e = r.spec_ions_route(&Query::parse(q)).unwrap_err();
+        e.params[0].1.to_string()
+    };
+    assert_eq!(
+        lost("level=1&rt0=5&rt1=6"),
+        "between 5 and 6 min at MS level 1"
+    );
+    assert_eq!(lost("level=2"), "at MS level 2");
 }
 
 #[test]
@@ -177,4 +184,18 @@ fn a_profile_gives_its_tops() {
     assert!((num(&ions[0], "mz").unwrap() / 300.1 - 1.0).abs() < 2e-6);
     assert!((num(&ions[0], "intensity").unwrap() - 1000.0).abs() < 60.0);
     assert_eq!(num(&ions[1], "scans"), Some(40.0));
+}
+
+#[test]
+fn small_intensities_are_not_written_as_zero() {
+    let of = |k: f64| {
+        let mut r = routes("", false, |_| vec![(150.1, 4e3 * k), (300.2, 250.0 * k)]);
+        let v = ask(&mut r, "");
+        let ions = v.get("ions").unwrap().arr();
+        ions.iter()
+            .map(|i| num(i, "intensity").unwrap())
+            .collect::<Vec<f64>>()
+    };
+    assert_eq!(of(1.0), [4000.0, 250.0]);
+    assert_eq!(of(2e-8), [8e-5, 5e-6]);
 }

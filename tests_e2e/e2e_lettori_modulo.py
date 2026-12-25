@@ -195,7 +195,6 @@ try:
             pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
             pg.click("#opbtn")
             pg.wait_for_function("E.files.some(f => !f._pre) && E.pending.length === 0", timeout=120000)
-            li = pg.locator("#flist .cvsum li[data-cvmiss]")
             # the list is drawn again while the loading ends (the row can be absent for one frame): wait for the row and read its number in the same step
             wait_for_js(pg, "() => document.querySelectorAll('#flist .cvsum li[data-cvmiss]').length === 1")
             n = int(pg.get_attribute("#flist .cvsum li[data-cvmiss]", "data-cvmiss"))

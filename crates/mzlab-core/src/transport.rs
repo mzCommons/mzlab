@@ -9,13 +9,13 @@
 //! Scan: `u8 level, i8 polarity, u8 flags (1 profile, 2 intensities are f64, 4 has a precursor), u8 0, u32 points, f64 rt, f64 precursor`, then `f64 mz[points]` and
 //! the intensities (`f32[points]`, or `f64[points]` with flag 2: the file holds 64-bit ones). The id and the filter are not sent: the engine has them in the index.
 //!
-//! Extras of a scan (`extra.rs`, since version 3; the product window joined it in 4, the combination of scans in 5, the fill time of a trap in 6, the points with their mobility in 7, the kind of that mobility in 8, the number of the experiment in 9): what the mzML says of it besides its points, asked apart (`scan_extra`).
+//! Extras of a scan (`extra.rs`, since version 3; the product window joined it in 4, the combination of scans in 5, the fill time of a trap in 6, the points with their mobility in 7, the kind of that mobility in 8, the number of the experiment in 9, the charge of the plain precursor in 10): what the mzML says of it besides its points, asked apart (`scan_extra`).
 use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::readers::{Position, ScanEntry};
 
 /// Version of this format; the module answers it (`protocollo()`) and the first word of an index repeats it.
-pub const PROTOCOLLO: u32 = 9;
+pub const PROTOCOLLO: u32 = 10;
 
 mod extra;
 #[cfg(feature = "mobility")]
@@ -269,7 +269,9 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
     let flag = t[2];
     let n = u32::from_le_bytes([t[4], t[5], t[6], t[7]]) as usize;
     let (intensity, wide) = match y {
-        Intensity::Larghe(y) if flag & WIDE != 0 && y.len() == n => larghe(y),
+        Intensity::Larghe(y) if flag & WIDE != 0 && y.len() == n => {
+            (y.iter().map(|&x| x as f32).collect(), Some(y))
+        }
         Intensity::Strette(f) if flag & WIDE == 0 && f.len() == n => (f, None),
         _ => return Err(guasto("scan")),
     };
@@ -277,7 +279,7 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
         return Err(guasto("scan"));
     }
     let prec = f64_di(&t[16..24]);
-    Ok(Spectrum {
+    let mut s = Spectrum {
         index: k,
         id: String::new(),
         level: t[0],
@@ -289,17 +291,9 @@ pub fn scan_from_parts(k: usize, t: &[u8], mz: Vec<f64>, y: Intensity) -> Result
         mz,
         intensity,
         wide,
-    })
-}
-
-/// 64-bit intensities as 32-bit ones, kept as they are only when a 32-bit one cannot hold them.
-fn larghe(y: Vec<f64>) -> (Vec<f32>, Option<Vec<f64>>) {
-    let f: Vec<f32> = y.iter().map(|&x| x as f32).collect();
-    let without_loss = y
-        .iter()
-        .zip(&f)
-        .all(|(&a, &c)| a == f64::from(c) || (a.is_nan() && c.is_nan()));
-    (f, (!without_loss).then_some(y))
+    };
+    s.narrow();
+    Ok(s)
 }
 
 /// The scan `k` of a block written by `encode_scan`; its `id` and `filter` are empty (the index has them).

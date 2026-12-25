@@ -9,6 +9,8 @@
 *.ico binary
 *.icns binary
 *.wasm binary
+# The test of web.pack compares these files byte for byte, on Windows too
+crates/mzlab-desktop/tests/data/** -text
 
 # Third-party bundles (Ketcher, OpenChemLib): no diffs, not counted as project code
 mzlab/web/vendor/** -diff linguist-vendored

@@ -7,6 +7,9 @@ use mzlab_core::json::Value;
 use super::names;
 use super::table::{PVal, Param};
 
+/// `mzpeak_write` gives this name to a start time without its offset from UTC, which `start_time` must have.
+const LOCAL_START: &str = "startTimeStamp";
+
 pub fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -271,11 +274,18 @@ pub fn run_open(meta: &Value, note: Option<&str>) -> String {
     if let Some(v) = g("default_source_file_id") {
         let _ = write!(o, " defaultSourceFileRef=\"{}\"", esc(&v));
     }
-    if let Some(v) = g("start_time") {
+    let mut params = json_params(run.and_then(|r| r.get("parameters")));
+    let is_local = |p: &Param| p.name == LOCAL_START && matches!(p.value, Some(PVal::Text(_)));
+    let local = params.iter().position(is_local);
+    let local = local.and_then(|i| match params.remove(i).value {
+        Some(PVal::Text(t)) => Some(t),
+        _ => None,
+    });
+    if let Some(v) = g("start_time").or(local) {
         let _ = write!(o, " startTimeStamp=\"{}\"", esc(&v));
     }
     o.push('>');
-    o.push_str(&params_xml(run.and_then(|r| r.get("parameters"))));
+    params.iter().for_each(|p| o.push_str(&param_xml(p)));
     if let Some(n) = note {
         o.push_str(&param_xml(&Param {
             accession: None,

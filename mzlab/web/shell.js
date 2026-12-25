@@ -60,18 +60,19 @@ if(S.view!=="data"){$("#v-draw").hidden=S.view!=="draw";document.documentElement
 const sz=(/** @type {number | null | undefined} */ b)=>b==null?"—":b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" kB";
 /** @param {unknown} [body] @param {BodyInit} [raw] */ async function post(/** @type {string} */ u,body,raw){const r=await fetch(u,{method:"POST",body:raw??JSON.stringify(body||{})});const j=await r.json();if(j.error)throw I18N.err(j);return j}
 // concentration units: key -> [label, factor to mg/L]; the names carry the unit (std_0.5ppm), the table shows the one chosen in its header
-const CU=/** @type {Record<string, [string, number]>} */ ({mgl:["mg/L",1],ugl:["µg/L",1e-3],ngl:["ng/L",1e-6],gl:["g/L",1e3]}),CUN={ppm:"mgl",ppb:"ugl",ppt:"ngl",mgl:"mgl",ugl:"ugl",ngml:"ugl",ngl:"ngl",gl:"gl"};
-const CUF=/** @type {Record<string, number>} */ ({ppm:1,ppb:1e-3,ppt:1e-6,mgl:1,ugl:1e-3,ngml:1e-3,ngl:1e-6,gl:1e3});
+const CU=/** @type {Record<string, [string, number]>} */ ({mgl:["mg/L",1],ugl:["µg/L",1e-3],ngl:["ng/L",1e-6],gl:["g/L",1e3]});
 ST.unit="mgl";
 const roundc=(/** @type {number | string | null | undefined} */ v)=>v==null?null:+(+v).toPrecision(6);
 // concentration exists only for standards (in an MRM experiment they feed the calibration line)
 const isCal=(/** @type {FileRiga} */ f)=>f.type==="standard";
-// value from the name, in the unit of the table
-const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:roundc(f.cunit&&Object.hasOwn(CUF,f.cunit)?f.conc*CUF[f.cunit]/CU[ST.unit][1]:f.conc);const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
+// a concentration in the unit of the table: null when its unit is not known (never taken as the one of the table), as it is when it has none
+const inTableUnit=(/** @type {number} */ v,/** @type {unknown} */ u)=>{const k=u?concFactor(u):CU[ST.unit][1];return k==null?null:roundc(v*k/CU[ST.unit][1])};
+const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:inTableUnit(f.conc,f.cunit);const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)
     gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,kept:o&&o.kept,tc:o&&o.tc,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
+  askUnits(ST.files.filter((/** @type {FileRiga} */ f)=>!old[f.name]));
   if(typeof CONV!=="undefined")CONV.forget(Object.keys(old).filter(n=>!ST.files.some((/** @type {FileRiga} */ f)=>f.name===n)));
   if(list.some(f=>!old[f.name]))hrMixPreselect();
   // roles and times proposed from the names by the engine (samples/1)
@@ -109,7 +110,7 @@ const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 function unitTo(/** @type {string} */ k){const r=CU[ST.unit][1]/CU[k][1];ST.files.forEach((/** @type {FileRiga} */ f)=>{if(f.conc!=null)f.conc=roundc(f.conc*r)});ST.unit=k}
 // the open files with one unit give it to the table (a saved session, an undone change)
 function pullOpen(){const open=new Map(SAMPLES.files().map((/** @type {any} */ g)=>[g.file,g])),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g)continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
-    if(isCal(f)&&g.conc!=null){const a=Object.keys(CU).find(k=>CU[k][0]===g.cunit);f.conc=a?roundc(g.conc*CU[a][1]/CU[ST.unit][1]):g.conc}}}
+    if(isCal(f)&&g.conc!=null)f.conc=inTableUnit(g.conc,g.cunit)}}
 document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
 function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.files,el=$("#flist");
@@ -121,7 +122,7 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
   const ents=/** @type {{ f: FileRiga, i: number, h: string }[]} */ ([]);F.map((/** @type {FileRiga} */ f,/** @type {number} */ i)=>({f,i})).sort((/** @type {{ f: FileRiga }} */ a,/** @type {{ f: FileRiga }} */ b)=>CONVROWS.rank(a.f.name)-CONVROWS.rank(b.f.name)).forEach((/** @type {{ f: FileRiga, i: number }} */ {f,i})=>{
     ents.push({f,i,h:xr(f,`<tr data-grp="${loadGrp(f).key}"><td><input type="checkbox" data-i="${i}" data-k="use" ${f.use?"checked":""}></td><td><span class="ldname" title="${esc(f.name)}">${OPENNOW.isOpen(f.name)?`<button type="button" class="lnk" data-open="${esc(f.name)}" aria-label="${esc(I18N.t("load.table.open",{name:f.name}))}">${esc(noExt(f.name))}</button>`:esc(noExt(f.name))}</span>${f.hr?` <span class="muted sm">${I18N.t("load.row.hr")}</span>`:""}${CONVQ.label(f.name)?` <span class="muted sm" data-cvq="${esc(f.name)}">${esc(CONVQ.label(f.name))}</span>`:""} ${typeof polSign==="function"?polSign(f,F):""}</td><td>${expCell(f)}</td>`+
    RUOLI.roleCell(f,i)+(showTime?RUOLI.timeCell(f,i,tu):"")+
-   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
+   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.conc==null&&f.cunit==="?"?`class="guess" placeholder="${I18N.t("load.unit.ask")}" title="${I18N.t("load.unit.title")}"`:f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
    `<td class="num muted">${sz(f.size)}</td><td style="white-space:nowrap">${CONV.has(f.name)?`<button type="button" class="sec sm dlic" data-dl="${esc(f.name)}" aria-haspopup="menu" aria-label="${I18N.t("conv.dl")}" title="${I18N.t("conv.dl.title")}">${CONV.ICON}</button> `:""}<button data-rm="${i}" title="${esc(I18N.t("files.row.remove",{name:f.name}))}" aria-label="${esc(I18N.t("files.row.remove",{name:f.name}))}">&times;</button></td></tr>`)})});
   const R=window.GROUPSTAB?GROUPSTAB.rows(ents,ncol):ents.map(x=>x.h);
   // above 500 rows the body comes in chunks of 200 per frame (1000 rows in one go cost 150 ms); the handlers are wired once the last chunk is in
@@ -183,6 +184,7 @@ const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].ma
  // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~5 MB, HRMS ~3 MB, GC ~3 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
  const setOpen=(/** @type {boolean} */ on)=>{ch.hidden=!on;ch.style.display=on?"flex":"none";b.setAttribute("aria-expanded",on?"true":"false")};
  b.onclick=()=>setOpen(ch.hidden);
+ $("#demostory").onclick=()=>{setOpen(false);window.TOUR?.story()};
  ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{setOpen(false);b.disabled=true;try{await upload([],"data",DEMO_SETS[o.dataset.demo])}finally{b.disabled=false}})})();
 // files of the instruments are not read by the program (no reader of proprietary formats): a message with the recipe instead of a generic error
 // full screen of the whole app (Fullscreen API; the button stays hidden where the browser has none, e.g. iPhone)

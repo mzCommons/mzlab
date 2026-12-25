@@ -6,10 +6,7 @@
 use std::collections::HashMap;
 
 use super::annotate::types::Feature;
-use super::formula::{
-    best_common_adduct, ion_mz, neutral_equivalent, parse_adduct, ppm, structure_fit,
-    STRUCTURE_TOL_PPM,
-};
+use super::formula::{best_common_adduct, ion_mz, neutral_equivalent, parse_adduct, ppm};
 use super::rt_logp::{rt_vs_batch, FitInput, Fitted, Z_FLAG};
 
 pub const CHECK_COVERAGE: &str = "coverage";
@@ -359,55 +356,6 @@ pub fn check_xlogp_rt(ctx: &Context) -> Vec<Finding> {
                     Value::Num(round1(z)),
                 ));
             }
-        }
-    }
-    out
-}
-
-/// The library entries of a polarity with their structure checked against their own precursor; built by the caller from the rows of the annotation export.
-pub fn mzlib_check_row(
-    pol: &str,
-    compound_name: &str,
-    adduct: Option<&str>,
-    precursor: Option<f64>,
-    mol_formula: Option<&str>,
-    inchi_key: Option<&str>,
-) -> MzlibCheck {
-    let (ppm, ok) = structure_fit(mol_formula, adduct, precursor, pol, STRUCTURE_TOL_PPM);
-    MzlibCheck {
-        pol: pol.to_string(),
-        name: super::readers::gnps::clean_library_hit_name(compound_name),
-        inchi_key: inchi_key.map(str::to_string),
-        mol_formula: mol_formula.unwrap_or("nan").to_string(),
-        structure_ppm: ppm,
-        structure_ok: ok,
-    }
-}
-
-/// Every library hit of the annotation export of both polarities with its structure checked against its own precursor (`mzlib_structure_check`).
-pub fn mzlib_structure_check(c: &super::Campaign, io: &super::Io) -> Vec<MzlibCheck> {
-    let mut out = Vec::new();
-    for pol in ["POS", "NEG"] {
-        let Some(path) = super::readers::mzmine::annotation_file(c, io, pol) else {
-            continue;
-        };
-        let Some(bytes) = io.read(&path) else {
-            continue;
-        };
-        let Ok(frame) = super::Frame::parse(&String::from_utf8_lossy(&bytes), ',') else {
-            continue;
-        };
-        let col = |n: &str| frame.col(n);
-        for r in 0..frame.len() {
-            let s = |n: &str| col(n).and_then(|i| frame.str_na(r, i));
-            out.push(mzlib_check_row(
-                pol,
-                s("compound_name").unwrap_or("nan"),
-                s("adduct"),
-                col("precursor_mz").and_then(|i| frame.num(r, i)),
-                s("mol_formula"),
-                s("inchi_key"),
-            ));
         }
     }
     out

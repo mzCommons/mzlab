@@ -1,5 +1,4 @@
 """tools/metrics_copilot.py with a fake GitHub API: Copilot against chat PRs, sensitive paths, reviews, verdicts, storage."""
-import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

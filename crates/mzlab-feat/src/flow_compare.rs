@@ -169,9 +169,12 @@ fn csv(_table: &[u8], _name: &str) -> Result<Loaded> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn csv(table: &[u8], name: &str) -> Result<Loaded> {
-    let text = std::str::from_utf8(table)
-        .map_err(|_| unreadable("the table is neither a .mzfeat nor a text CSV"))?;
-    let t = read_full(text, name, 0, 0).map_err(|e| unreadable(e.msg))?;
+    let text = mzlab_core::csv_safe::decoded(table);
+    if text.contains(char::REPLACEMENT_CHARACTER) {
+        return Err(unreadable("the table is neither a .mzfeat nor a text CSV"));
+    }
+    let text = mzlab_core::csv_safe::sheet(&text);
+    let t = read_full(text.trim_start(), name, 0, 0).map_err(|e| unreadable(e.msg))?;
     if t.samples.is_empty() {
         return Err(unreadable("no datafile:<name>:area column"));
     }
@@ -274,6 +277,28 @@ fn meta_of(l: &Loaded, rows: Vec<Option<Sample>>) -> Vec<Option<CmpCol>> {
         .collect()
 }
 
+/// A table with cell states (`.mzfeat`) knows a detected peak from none, so its level of no signal is a detected value, never the median of the
+/// time-0 areas; `pseudocount_rule` `median` asks for that median on any table (a table of integrated windows always takes it).
+pub(crate) fn detected_rule(table: &[u8], params: &[(String, Value)]) -> bool {
+    table.starts_with(b"MZFEAT")
+        && param(params, "pseudocount_rule").and_then(Value::str) != Some("median")
+}
+
+/// The pseudocount of the steps that judge a feature against the time-0 columns (`table.kinetic_class`, `table.trend`, `table.pillars`) and where it comes
+/// from; `of_role` gives the values of the columns with a role (`blank`, `t0`, `sample`).
+pub(crate) fn level_pseudocount(
+    table: &[u8],
+    params: &[(String, Value)],
+    floor: f64,
+    of_role: &dyn Fn(&str) -> Vec<f64>,
+) -> (f64, &'static str) {
+    if detected_rule(table, params) {
+        let cells = [of_role("t0"), of_role("sample")].concat();
+        return mzlab_core::statref::detected_pseudocount(of_role("blank"), cells, floor);
+    }
+    mzlab_core::statref::noise_pseudocount(of_role("blank"), of_role("t0"), floor)
+}
+
 /// The table, the samples and the options of a call, as the engine takes them (`left_out` gets the choices of `Loaded::left_out`): `go` runs on them (`compare`, `plan`, or the choice of the noise rule).
 fn with_inputs<T>(
     params: &[(String, Value)],
@@ -299,6 +324,7 @@ fn with_inputs<T>(
         rho_min: number(params, "rho_min"),
         response_band: number(params, "response_band"),
         row_noise: None,
+        detected: detected_rule(table, params),
     };
     opts.row_noise = crate::presence_noise::from_params(params)?.filter(|_| opts.pseudo.is_none());
     let states = area_states(params).map_err(|w| {

@@ -104,7 +104,6 @@ try:
         step("dropped on the Ungrouped header, or on the gap after the last group, a file leaves its group; undo", ungroup)
         def midflight():
             pg.evaluate("document.querySelector('#flst .fl').dataset.mark = '1'")
-            first = pg.evaluate("document.querySelector('#flst .fl .nm').textContent")
             name = pg.evaluate("(document.querySelector('#flst .fl[data-mark] .nm').textContent || '').replace(/\\.mzML$/, '')")
             def arrival():
                 pg.evaluate("renderFileList()")

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "mzlab" / "web"
 
 PRELUDE = f"""
-import {{ infoDi, vecchio, CORRENTI }} from {(WEB / "manifesto.js").as_uri()!r};
+import {{ infoDi, vecchio, nuovo, CORRENTI, MASSIMI }} from {(WEB / "manifesto.js").as_uri()!r};
 import {{ limpia }} from {(WEB / "pulizia.js").as_uri()!r};
 const enc = new TextEncoder();
 const idx = (ver, meta) => {{ const m = enc.encode(JSON.stringify(meta)), h = new DataView(new ArrayBuffer(64));
@@ -28,8 +28,14 @@ def run(body):
 
 def test_the_current_versions_follow_the_rust_constants():
     feat = int(re.search(r"pub const FEAT_VERSION: u32 = (\d+);", (ROOT / "crates/mzlab-feat/src/lib.rs").read_text()).group(1))
-    got = run("""await out(async () => CORRENTI);""")
-    assert got["feat"] == feat and got["idx"] == 5
+    idx = int(re.search(r"pub const VERSION_MAX: u32 = (\d+);", (ROOT / "crates/mzlab-core/src/idx_newer.rs").read_text()).group(1))
+    now, most = run("""await out(async () => [CORRENTI, MASSIMI]);""")
+    assert now == {"feat": feat, "idx": 5} and most == {"feat": feat, "idx": idx}
+
+
+def test_an_index_with_shared_peaks_is_neither_old_nor_newer():
+    got = run("""await out(async () => [5, 6, 7].map(v => [vecchio("idx", { versione_formato: v }), nuovo("idx", { versione_formato: v })]));""")
+    assert got == [[False, False], [False, False], [False, True]]
 
 
 def test_the_information_is_read_from_the_meta_of_the_file():

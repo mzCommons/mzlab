@@ -182,10 +182,14 @@ fn transitions_from_the_scans(
     rows: &[(usize, ScanEntry)],
 ) -> Result<Vec<Transition>> {
     let mut tr: Vec<Transition> = Vec::new();
+    let mut short = Vec::new();
     for (k, r) in rows {
         let q1 = as_written(r.precursore.unwrap_or(0.0));
         let s = inner.scan(c, *k)?;
         let ce = ce_of_the_filter(&r.filtro);
+        if s.mz.len() < ranges_of_the_filter(&r.filtro).count() {
+            short.push((r, q1, ce, s.mz.clone()));
+        }
         for (i, &q3) in s.mz.iter().enumerate() {
             let y = s.intensity_f64(i);
             // one trace per label as it is written (3 decimals): two transitions 0.001 apart stay two, as in the method
@@ -214,7 +218,33 @@ fn transitions_from_the_scans(
             tr[j].intensity.push(y);
         }
     }
+    for (r, q1, ce, mz) in short {
+        for (lo, hi) in ranges_of_the_filter(&r.filtro) {
+            let inside = |v: f64| (lo - 1e-3..=hi + 1e-3).contains(&v);
+            if !mz.iter().any(|v| inside(*v)) {
+                let same = |t: &&mut Transition| {
+                    milli(t.q1) == milli(q1) && t.polarity == r.polarita && t.ce == ce
+                };
+                let mut fit = tr.iter_mut().filter(same).filter(|t| inside(t.q3));
+                // two traces in one range: the scan does not say which one it measured
+                if let (Some(t), None) = (fit.next(), fit.next()) {
+                    let at = t.time.partition_point(|v| *v < r.rt);
+                    t.time.insert(at, r.rt);
+                    t.intensity.insert(at, 0.0);
+                }
+            }
+        }
+    }
     Ok(tr)
+}
+
+/// The product ranges of a filter: `[76.039-76.041, 115.229-115.231]`. A scan with no signal in one holds no point for it: the detector counted zero.
+fn ranges_of_the_filter(f: &str) -> impl Iterator<Item = (f64, f64)> + '_ {
+    let list = f.split_once('[').and_then(|(_, r)| r.split_once(']'));
+    list.map_or("", |(r, _)| r).split(',').filter_map(|t| {
+        let (lo, hi) = t.split_once('-')?;
+        Some((lo.trim().parse().ok()?, hi.trim().parse().ok()?))
+    })
 }
 
 fn chromatogram_of((index, t): (usize, Transition)) -> Chromatogram {

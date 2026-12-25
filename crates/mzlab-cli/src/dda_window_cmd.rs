@@ -133,7 +133,12 @@ pub fn run(args: Vec<String>) -> Outcome {
     let _ = std::fs::remove_dir_all(&tmp);
     match r {
         Err(e) => Outcome::fail_error(&e),
-        Ok(t) => crate::emit(t + "\n", &c.out),
+        Ok(t) => {
+            let mut o = crate::emit(t + "\n", &c.out);
+            o.stderr +=
+                &crate::sample_select::members::only_first_hint(&c.file, "spectrum dda-window");
+            o
+        }
     }
 }
 

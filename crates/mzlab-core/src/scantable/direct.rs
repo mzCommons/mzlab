@@ -78,6 +78,7 @@ impl Rows {
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
         self.timed += usize::from(!extra.untimed);
+        self.from_zero |= self.rows.is_empty() && extra.untimed;
         self.rows.push(row);
         true
     }
@@ -101,6 +102,7 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
             hi: half.map(|h| p + h),
             act: Some(act),
             ce: extra.ce,
+            charge: extra.charge.filter(|z| *z != 0).map(i64::from),
             ..Prec::default()
         });
         m.prec = Some(p);
@@ -108,6 +110,7 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
         m.iso = (!extra.no_window).then(|| (p - half.unwrap_or(0.5), p + half.unwrap_or(0.5)));
         m.act = Some(act.into());
         m.ce = extra.ce;
+        m.charge = extra.charge.filter(|z| *z != 0).map(i64::from);
     } else if extra.whole_range(sp) {
         m.precs.push(Prec {
             act: Some("HCD"),
@@ -122,6 +125,14 @@ fn plain_msn(sp: &Spectrum, extra: &SpectrumExtra, filt: &str) -> Msn {
             Some(p) => Some(p[p.len() - 1].1.clone()),
             None => activation_in_filter(filt),
         };
+    }
+    if m.path.is_none() && sp.level > 2 {
+        let first = extra
+            .params
+            .iter()
+            .find(|(k, _)| k == crate::wiff::modes::PARENT_PARAM);
+        let first = first.and_then(|(_, v)| float(v));
+        m.path = stages::listed(&m.precs, first, sp.level, &Default::default());
     }
     m
 }

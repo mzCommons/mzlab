@@ -214,7 +214,11 @@
       // the rows of one RT (features.companions of the run, or `item.companions` picked beside the table or made by the map): a column, a tab and a chip
       const comp = item.companions || await runMade(item, "features.companions", "table").catch(() => null), roots = comp ? F.rtGroups(JSON.parse(comp.text)) : null;
       if (roots) { const g = F.groupHooks(); hooks.extraCols = hooks.extraCols.concat(g.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(g.extraTabs); }
-      table = G.PIPET.mount(box, { ...hooks, bg, session, names, kin: F.kineticOf(data, cs, names), groups: roots, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      // the shown product rows of one formula (tp_table of a table with the tp.link block): one row per formula from the start, every peak one click away
+      let tpd = null; if (data.meta && data.meta.tp && session.tpTable && F.formulaGroups) { try { tpd = await session.tpTable(); } catch (_) { /* a table without products has no formula groups */ } }
+      const fgs = tpd ? F.formulaGroups(tpd) : null;
+      if (fgs) { const g = F.formulaHooks(); hooks.extraCols = hooks.extraCols.concat(g.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(g.extraTabs); }
+      table = G.PIPET.mount(box, { ...hooks, bg, session, names, kin: F.kineticOf(data, cs, names), groups: roots, fgroups: fgs, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();

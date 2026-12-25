@@ -18,31 +18,31 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "fill_time",
         0,
         false,
-        "75f93c193bbf3a8c2f124caf0881b03b4dc6a1effbf1e85f33f4dff27ff70da9",
+        "bdf67a24f352b00de35e12ae79766c57ab94b709ec7367571c622dbd4eb38ce2",
     ),
     (
         "one",
         0,
         false,
-        "a7d53433b94f9201bc45738305e0c6bf38a0bfaad8dee328e1c11569593d8426",
+        "4c4d08329f2f067e145721091cd614a45fe241cf74d1fd8a976ad702ed60162a",
     ),
     (
         "ida",
         0,
         false,
-        "af8ff1b6f2a5edba7c07a4f9cb8c6d7d7ef47bdae0ddd2c4fc04b38e559cafed",
+        "732838b99f4663ed628596eab83c33d2801b602175f595b53d08d0d395e9ae74",
     ),
     (
         "energia",
         0,
         false,
-        "e1ed2b200d2f8b969e5b5477e1c64e6c9c30ddac60f4e42960109cc618ed9d45",
+        "7d81e603f48c8323a2200801f7b20c3e12c84d9f7b58d7b74eb9a00b9ba6030b",
     ),
     (
         "serie",
         0,
         false,
-        "85fb0369e81e9c8d03e74e5e5b7c0a8853e08d89a32a7c2a994ca4b307dc533d",
+        "47bf8682d4b12b52a4dd3eac1c2dd81f2911a1ff4b6695f57ddd21f325a51e3b",
     ),
     (
         "two",
@@ -54,18 +54,22 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "two",
         0,
         true,
-        "befcc4b39400623f3331d2282ee62fd3ce1c9a8d37fe5f2879f4c31dbd4f6656",
+        "52ca63b7fcef4a45f9f09e5063f472e78a8135c74f84cd523a38d7ac9763a51c",
     ),
 ];
 
 fn hash(dir: &Path, name: &str, c: usize, centroid: bool) -> String {
     let out = conv_help::mzml_wiff(dir, name, c, centroid);
-    // the version of mzLab is written twice (software and conversion report): it changes at every release, the rest must not
+    // the version of mzLab is written in the software entries (one more for centroids) and in the conversion report: it changes at every release, the rest must not
     let v = env!("CARGO_PKG_VERSION");
     let text = String::from_utf8_lossy(&out)
         .replace(
             &format!("<software id=\"mzlab\" version=\"{v}\">"),
             "<software id=\"mzlab\" version=\"V\">",
+        )
+        .replace(
+            &format!("<software id=\"mzlab-centroids\" version=\"{v}\">"),
+            "<software id=\"mzlab-centroids\" version=\"V\">",
         )
         .replace(
             &format!("&quot;version&quot;:&quot;{v}&quot;"),

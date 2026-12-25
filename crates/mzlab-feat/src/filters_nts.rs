@@ -11,7 +11,7 @@ pub(crate) fn needed(fraction: f64, n: usize) -> usize {
     ((fraction * n as f64).round() as usize).max(1)
 }
 
-/// The groups of replicates: the sample files (not blanks, dark files or QC) with the same series, role, time and concentration, or with the same group when
+/// The groups of replicates: the sample files (not blanks, dark files or QC) with the same series, role, time and concentration with its unit, or with the same group when
 /// the group is set to something other than the role. Groups in order of their first file.
 pub fn replicate_groups(samples: &[Sample], labels: &Labels) -> Vec<Vec<usize>> {
     let mut keys: Vec<String> = Vec::new();
@@ -29,11 +29,12 @@ pub fn replicate_groups(samples: &[Sample], labels: &Labels) -> Vec<Vec<usize>> 
             format!("g|{group}")
         } else {
             format!(
-                "r|{}|{}|{:?}|{:?}",
+                "r|{}|{}|{:?}|{:?}|{:?}",
                 labels.series_of(k),
                 s.kind,
                 s.time_min,
-                s.conc
+                s.conc,
+                s.unit.as_ref().filter(|_| s.conc.is_some())
             )
         };
         match keys.iter().position(|x| *x == key) {

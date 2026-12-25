@@ -1,6 +1,6 @@
 {
   "schema": "flow-presets/1",
-  "doc": "Presets of the Flow button: each one is a list of steps for one kind of acquisition. The compiler (mzlab_core::flow::auto) fills the placeholders: @files (the files of the group), @samples (its samples/1 list), @libraries (the library files given), @polarity (1 or -1 as the files hold it). A step with `when: set` is there only when an edit (`--set flt.blank_ratio=3`, `--set frm.tol_ppm=5`) names it; `a.table|b.table` reads the first one the plan has. Site, app and CLI read this one file.",
+  "doc": "Presets of the Flow button: each one is a list of steps for one kind of acquisition. The compiler (mzlab_core::flow::auto) fills the placeholders: @files (the files of the group), @samples (its samples/1 list), @libraries (the library files given), @lists (the regulatory package given) and @lists+ (the lists after it), @polarity (1 or -1 as the files hold it). A step with `when: set` is there only when an edit (`--set flt.blank_ratio=3`, `--set frm.tol_ppm=5`) names it; `a.table|b.table` reads the first one the plan has, `?a.out` is read only when the plan has the step `a`. Site, app and CLI read this one file.",
   "presets": [
     {
       "id": "auto",
@@ -58,7 +58,8 @@
         {"id": "lnk", "step": "features.ms2_link@1", "when": "ms2", "in": {"index": "idx.index", "table": "gap.table"}},
         {"id": "mat", "step": "table.match@1", "when": "ms2+library", "in": {"table": "gap.table", "samples": "@samples", "index": "idx.index", "library": "@libraries"}},
         {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
-        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?lvl.annot"}},
+        {"id": "reg", "step": "annot.regulatory@1", "when": "lists", "in": {"annot": "lvl.annot", "lists": "@lists", "imported_lists": "@lists+"}},
+        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?reg.annot|lvl.annot"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}}
       ]
@@ -87,7 +88,8 @@
         {"id": "sus", "step": "screen.suspects@1", "when": "suspects", "in": {"table": "gap.table", "suspects": "@suspects", "spectra": "ms2.spectra", "formulas": "?frm.formulas"}},
         {"id": "mat", "step": "spectra.match@1", "when": "ms2+library", "in": {"query": "ms2.spectra", "library": "@libraries"}},
         {"id": "lvl", "step": "annot.level@1", "when": "ms2+library", "in": {"candidates": "mat.hits"}},
-        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?lvl.annot"}}
+        {"id": "reg", "step": "annot.regulatory@1", "when": "lists", "in": {"annot": "lvl.annot", "lists": "@lists", "imported_lists": "@lists+"}},
+        {"id": "ann", "step": "export.annotations@1", "when": "identified", "in": {"table": "gap.table", "candidates": "?mat.hits", "screen": "?sus.screen", "formulas": "?frm.formulas", "annot": "?reg.annot|lvl.annot"}}
       ]
     }
   ]

@@ -174,13 +174,11 @@ def poll(pg, expr, timeout=240.0):
 def static_sets(site: str):
     """What index.html and carica.js declare: render-blocking scripts/styles, preloads, the list of lazy scripts in its load order."""
     html = (Path(site) / "index.html").read_text(encoding="utf-8")
-    head = html.split("</head>")[0]
     scripts = set(re.findall(r'<script src="(static/[^"]+)"', html))
     styles = set(re.findall(r'<link rel="stylesheet" href="(static/[^"]+)"', html))
     pre = set(re.findall(r'<link rel="preload"[^>]*href="(static/[^"]+)"', html))
     c = (Path(site) / "static" / "carica.js").read_text(encoding="utf-8")
     L = re.search(r'var L ?= ?\[(.*?)\];', c, re.S).group(1)
-    lst = [x.split(":")[-1] for x in re.findall(r'"([^"]+)"', L)]
     classic = [x for x in re.findall(r'"([^"]+)"', L) if not x.startswith("m:")]
     mods = [x[2:] for x in re.findall(r'"([^"]+)"', L) if x.startswith("m:")]
     return {"scripts": scripts, "styles": styles, "preload": pre, "lazy": [x.split(":")[-1] for x in classic] + ["shell.js"] + mods}
@@ -229,7 +227,7 @@ def kind_of(url: str, ent, sets) -> str:
 
 def run_visit(b, base, mode, cpu, trace_path=None):
     """One visit. cold: new context, first visit (service worker installs, the page reloads once for isolation); warm: second visit in the same context."""
-    thr = mr.Throttle(b, "cpu4") if cpu > 1 else None
+    mr.Throttle(b, "cpu4") if cpu > 1 else None
     c = b.new_context(viewport={"width": 1400, "height": 900})
     c.add_init_script(mr.PROBE)
     pg = c.new_page()
@@ -237,7 +235,6 @@ def run_visit(b, base, mode, cpu, trace_path=None):
     if trace_path:
         b.start_tracing(page=pg, path=trace_path, categories=["devtools.timeline", "v8.execute", "v8", "disabled-by-default-devtools.timeline", "loading", "blink.user_timing", "toplevel"])
     pg.goto(base + "#/data"); poll(pg, usable)
-    snaps = []
     if mode == "warm":
         # first visit over; wait until its service worker has filled the cache in the background, then measure the second one
         poll(pg, "caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('mzlab-app-')).map(n => caches.open(n).then(c => c.match('.fill-done'))))).then(a => a.some(Boolean))", 600)

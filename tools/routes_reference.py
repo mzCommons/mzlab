@@ -8,7 +8,6 @@ plain file), and prints "<mzML path>" lines. No compound names.
 """
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -94,7 +94,7 @@ def _beside_the_survey(scans) -> set:
 def link_parents(run, refs: dict):
     """Parent of every MSn scan. MS2: the Full Scan its spectrumRef names; when that is missing, the last MS1 before it with the same polarity
     (of a Waters file: the survey, never the lock mass, `_beside_the_survey`).
-    MS3 and above: the last scan of the level below whose path is this path without its last stage (nominal masses); without a path, the scan the
+    MS3 and above: the last scan of the level below whose path is this path without its last stage (nominal masses); without a path in the filter, the scan the
     spectrumRef names if it is one level below; otherwise None (in a direct infusion the generations between are often not in the file)."""
     by_native = {s.native: s.index for s in run.scans}
     last: dict = {}
@@ -111,7 +111,7 @@ def link_parents(run, refs: dict):
             s.parent = by_native.get(ref) if ref else None
             if s.parent is None:
                 s.parent = last.get(s.polarity, last.get(0))
-        elif s.path:
+        elif s.path and "@" in (s.filter or ""):
             s.parent = last_path.get((s.level - 1, _path_key(s.path[:-1])))
         else:
             j = by_native.get(refs.get(s.index))

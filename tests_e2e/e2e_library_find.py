@@ -1,6 +1,5 @@
 """Find a compound in the installed libraries: the form calls the worker's `find`, lists the hits, flags a duplicate and shows an engine error."""
 # covers: mzlab/web/libreria-trova.js, mzlab/web/libreria-corpo.js
-import json
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright

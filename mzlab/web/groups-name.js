@@ -12,17 +12,17 @@ window.GRUNOME = (() => {
       inp.setAttribute("aria-label", t("groups.tab.rename", { g: shown })); inp.placeholder = g ? "" : t("groups.move.none");
       msg.className = "tg-err sm"; msg.setAttribute("role", "alert");
       let done = false;
-      const close = () => { done = true; inp.replaceWith(b); msg.remove(); b.focus(); };
+      const close = (/** @type {boolean} */ stay) => { done = true; inp.replaceWith(b); msg.remove(); if (stay) b.focus(); GROUPSTAB.free(); };
       const save = (/** @type {boolean} */ stay) => {
         if (done) return;
         if (GROUPS.renameTo(g, inp.value) === "clash") {
           if (stay) { inp.setAttribute("aria-invalid", "true"); msg.textContent = t("groups.tab.dup", { g: inp.value.trim() }); return; }
-          close(); return;
+          close(stay); return;
         }
-        const want = inp.value.trim(); close();   // the table is drawn again with the new name; the focus follows it
-        if (want) setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector(`.tg-name[data-gn="${CSS.escape(want.slice(0, 40))}"]`))?.focus(), 80);
+        const want = inp.value.trim(); close(stay);   // the table is drawn again with the new name; the focus follows it, unless the user has already moved it
+        if (want && stay) setTimeout(() => document.activeElement === document.body && /** @type {HTMLElement | null} */ (document.querySelector(`.tg-name[data-gn="${CSS.escape(want.slice(0, 40))}"]`))?.focus(), 80);
       };
-      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(true); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } e.stopPropagation(); });
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(true); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); } e.stopPropagation(); });
       inp.addEventListener("input", () => { inp.removeAttribute("aria-invalid"); msg.textContent = ""; });
       inp.addEventListener("blur", () => save(false));
       b.replaceWith(inp); inp.after(msg); inp.focus(); inp.select();

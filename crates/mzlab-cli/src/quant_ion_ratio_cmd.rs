@@ -1,5 +1,5 @@
 //! `mzlab-cli quant ion-ratio`: the qualifier / quantifier area ratio of every MRM transition in every file, checked against the median of the standards with the
-//! historic band of Commission Decision 2002/657/EC (`mzlab_feat::legacy::lr::mrm`, the function the site's `finder_lr` .wasm and the app call). With a target
+//! historic band of Commission Decision 2002/657/EC (`mzlab_feat::legacy::lr::mrm`, the function of the `finder_lr` .wasm). With a target
 //! list (`--targets`, `quant_ion_ratio_list.rs`) the ions are SIM ions or extracted ions, which share no precursor.
 
 use std::fs::File;
@@ -9,6 +9,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::Limits;
+use mzlab_feat::attributio::frame::csv_field;
 use mzlab_feat::legacy::lr::{mrm, plan::FileLr};
 
 use crate::Outcome;
@@ -70,9 +71,9 @@ fn csv(doc: &Value) -> String {
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
             s += &format!(
                 "{},{},{},{},{},{},{},{},{}\n",
-                name.replace(',', " "),
+                csv_field(name, ','),
                 r.get("type").and_then(Value::str).unwrap_or(""),
-                q,
+                csv_field(q, ','),
                 n(ratio),
                 n(reference),
                 n(t),

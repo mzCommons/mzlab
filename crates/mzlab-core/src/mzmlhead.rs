@@ -136,7 +136,7 @@ fn pyfloat(s: &str) -> Option<f64> {
 }
 
 /// Header of one `<chromatogram>`: id, kind and, for SRM, Q1, Q3, collision energy, name, dwell time.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Chrom {
     pub index: usize,
     pub id: String,

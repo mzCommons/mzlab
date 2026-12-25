@@ -43,6 +43,7 @@ def test_standards_by_concentration_units_converted():
     fs = [f("s_a", conc=1, cunit="mg/L"), f("s_b", conc=500, cunit="µg/L"), f("s_c", conc=2, cunit="mg/L"), f("s_d", conc=0.4, cunit="g/L")]
     assert order(fs) == ["s_b", "s_a", "s_c", "s_d"]
     assert order([f("p", conc=1, cunit="ppb"), f("q", conc=1, cunit="ppm")]) == ["p", "q"]
+    assert order([f("a", conc=9, cunit="pg/mL"), f("b", conc=1, cunit="ng/mL"), f("c", conc=1, cunit="nM")]) == ["a", "b", "c"], "a unit that is not known has no place on the scale"
 
 
 @needs_node

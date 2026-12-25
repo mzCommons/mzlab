@@ -65,11 +65,37 @@ const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relations
 const SM: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const PR: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
 
+/// The most UTF-16 units Excel reads in a cell: with one more it calls the whole file damaged.
+const CELL_MAX: usize = 32_767;
+/// The end of a text that was longer: a reader sees that the cell is not all of it.
+const CUT: &str = "... (cut)";
+
+/// A text as XML: without the control characters XML 1.0 has no way to write, and cut at `CELL_MAX`.
+#[inline(never)]
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let long = s.encode_utf16().count() > CELL_MAX;
+    let (mut o, mut room) = (String::new(), CELL_MAX - CUT.len());
+    for c in s.chars() {
+        if long {
+            match room.checked_sub(c.len_utf16()) {
+                Some(left) => room = left,
+                None => break,
+            }
+        }
+        match c {
+            '&' => o.push_str("&amp;"),
+            '<' => o.push_str("&lt;"),
+            '>' => o.push_str("&gt;"),
+            '"' => o.push_str("&quot;"),
+            '\t' | '\n' | '\r' => o.push(c),
+            '\0'..='\x1f' | '\u{fffe}' | '\u{ffff}' => {}
+            _ => o.push(c),
+        }
+    }
+    if long {
+        o.push_str(CUT);
+    }
+    o
 }
 
 /// The column letters of a 0-based index (A..Z, AA..).
@@ -219,4 +245,29 @@ pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
     files.extend(pages.iter().map(|(n, x)| (n.as_str(), x.as_bytes())));
     // small text parts never reach the limits of the plain zip format
     crate::zip::zip_stored(&files).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_is_always_valid_xml() {
+        assert_eq!(
+            esc("a\u{b}b\u{1}<\"&\">\tc\nd\u{ffff}é"),
+            "ab&lt;&quot;&amp;&quot;&gt;\tc\ndé"
+        );
+    }
+
+    #[test]
+    fn a_text_longer_than_a_cell_is_cut_and_says_so() {
+        let full = "b".repeat(CELL_MAX);
+        assert_eq!(esc(&full), full);
+        let cut = esc(&(full + "b"));
+        assert_eq!(cut.len(), CELL_MAX);
+        assert!(cut.ends_with("b... (cut)"));
+        // two UTF-16 units each: never a half of one
+        let wide = esc(&"\u{1f9ea}".repeat(CELL_MAX));
+        assert_eq!(wide.encode_utf16().count(), CELL_MAX);
+    }
 }

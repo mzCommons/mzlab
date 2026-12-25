@@ -1,4 +1,4 @@
-"""Smartphone, the read-only table viewer (mzlab/web/telefono-tabelle.js, button «View tables» of the phone card; row PHONE-VIEWER of docs/studies/MZFLOW_STUDY.md).
+"""Smartphone, the read-only table viewer (mzlab/web/telefono-tabelle.js, button «View tables» of the phone card).
 At 390 px: the card gets a second button; it opens the list of tables (empty in a browser that never ran a Flow, with «Open .mzfeat…»); a real `.mzfeat` of the synthetic series
 (tools/feat_mirato.py, aligned by the native example) chosen from disk opens one feature at a time with its slots behind tabs, one slot shown, previous / next and «Go» by id;
 nothing runs: only the viewer scripts and the two table .wasm are fetched, never the engine, the drawing modules or the detection .wasm. The charts of the filled XIC, isotopes and MS2 slots come from the `.mztraces`

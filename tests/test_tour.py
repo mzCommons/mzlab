@@ -55,9 +55,9 @@ def test_fits_left_target():
 def test_every_step_id_has_its_texts_in_the_language_file():
     # the keys are built from the step id at run time (`tour.<id>.title`, `.text`): a renamed id without its keys only shows as a console warning
     import re
-    ids = re.findall(r'\bid: "(\w+)"', JS.read_text(encoding="utf-8"))
+    ids = [i for f in sorted(JS.parent.glob("tour*.js")) for i in re.findall(r'\bid: "(\w+)"', f.read_text(encoding="utf-8"))]
     keys = set(re.findall(r'"(tour\.[\w.]+)"', (JS.parent / "lang" / "en" / "tour.js").read_text(encoding="utf-8")))
-    assert len(ids) >= 20, ids
+    assert len(ids) >= 45, ids
     missing = [k for i in ids for k in (f"tour.{i}.title", f"tour.{i}.text") if k not in keys]
     assert not missing, missing
     assert all(k[:-4] + ".title" in keys for k in keys if k.endswith(".try") and k.count(".") == 2), keys

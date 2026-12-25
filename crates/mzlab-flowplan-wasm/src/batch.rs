@@ -144,6 +144,16 @@ impl FlowBatch {
         Ok(self.b.report(k, pass))
     }
 
+    /// The tables of both polarities to pair now that the groups are done (`batch_pairs.rs`): `[{"pos","neg","csv","doc","params"}]`.
+    pub fn twins(&self) -> String {
+        self.b.twins_json()
+    }
+
+    /// The pairing that writes `csv` failed.
+    pub fn twins_failed(&mut self, csv: &str, error_key: &str) {
+        self.b.twins_failed(csv, error_key);
+    }
+
     /// `flowbatch/1`: the memory of one job, how many run at once, and the paths written under the output folder, one per line.
     pub fn document(&self, budget_mb: f64, workers: usize, written: &str) -> String {
         let room = Room { budget_mb, workers };

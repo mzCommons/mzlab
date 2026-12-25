@@ -2,9 +2,8 @@
 # covers: mzlab/web/pannelli.js, mzlab/web/app.css, mzlab/web/arrange.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from lib_hr import ds, load
+from lib_hr import ds
 import numpy as np
-from pathlib import Path
 D = HERE / "shots" / "panel_pulse_tmp"; D.mkdir(parents=True, exist_ok=True)
 for t in (0, 60): ds.full_scan(D / f"B_FullMass-t{t}.mzML", t, np.random.default_rng(2026 + t))
 steps = []

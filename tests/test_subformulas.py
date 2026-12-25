@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import dati_sintetici as ds  # noqa: E402
 from mzlab.app import App  # noqa: E402
-from mzlab.chem.elements import ion_mz, mass, parse_formula  # noqa: E402
+from mzlab.chem.elements import mass, parse_formula  # noqa: E402
 from mzlab.chem.subformulas import ELECTRON, subformulas  # noqa: E402
 from mzlab.i18n import UserError  # noqa: E402
 

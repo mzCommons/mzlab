@@ -5,7 +5,6 @@ mzlab-feat-wasm/lib.rs::detect_file
 mzlab-feat-wasm/series_js.rs::align_series
 mzlab-feat-wasm/lib.rs::build_evidence
 mzlab-feat-wasm/lib.rs::state
-mzlab-feat-wasm/finder.rs::finder_transformations
 # the pyramid of map tiles (about 1/8 of the index) is handed once per file to the worker, which writes it to OPFS
 mzlab-wasm/cache.rs::tiles_export
 # RV-05: the readers module hands the index and each scan to the engine as one binary block (`transport.rs`), by design

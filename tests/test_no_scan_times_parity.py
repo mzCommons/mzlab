@@ -10,7 +10,8 @@ from cargo_util import build, cli_argv, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
-TIMES = {"none": lambda i: None, "gap": lambda i: None if i in (2, 4) else i * 0.1 + 0.1, "all": lambda i: i * 0.1 + 0.1}
+TIMES = {"none": lambda i: None, "zero": lambda i: i * 0.1 if i else None,
+         "gap": lambda i: None if i in (2, 4) else i * 0.1 + 0.1, "all": lambda i: i * 0.1 + 0.1}
 NODE = """const [dir, mzml, out] = process.argv.slice(2);
 const w = require(dir + '/mzlab_wasm.js'), fs = require('fs'), path = require('path'), b = fs.readFileSync(mzml), fd = fs.openSync(out, 'w');
 const read = (o, n) => b.subarray(o, o + n), p = Array.from(w.prepare_upload(b.length, read, path.basename(mzml), undefined, undefined, 0));

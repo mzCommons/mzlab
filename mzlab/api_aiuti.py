@@ -7,7 +7,7 @@ import json
 import numpy as np
 
 from .app import rounded
-from .differenza import NORMS, area, norm_factor, subtract_spectrum, subtract_trace
+from .differenza import NORMS, area, norm_factor, subtract_trace
 from .explore import MAP_POINTS_MAX, check_agg, diff_tolerant, map_cells, rt_groups, subtract_constant
 from .i18n import UserError
 

@@ -156,7 +156,7 @@ export async function mount(host, f) {
     const x = flat[r]; if (!x) return; st.cur = r;
     if (a === "tic") return openTic(V, x.g);
     if (a === "xic") return openXicOf(V, x.g);
-    if (x.i != null) { closeDlg(); return void DDA.showMs2(D, x.g.mz, x.i); }
+    if (x.i != null) { closeDlg(); return void DDA.showMs2(D, x.g.mz, x.i, V.f.k); }
     if (!st.all) { if (open.has(x.g)) open.delete(x.g); else open.add(x.g); build(); } else paint(true);
   }
   R.onclick = ev => { const t = /** @type {Element} */ (ev.target), r = /** @type {HTMLElement | null} */ (t.closest("[data-r]")); if (!r) return; const b = /** @type {HTMLElement | null} */ (t.closest("button[data-a]")); act(+(r.dataset.r || 0), b ? b.dataset.a : ""); };

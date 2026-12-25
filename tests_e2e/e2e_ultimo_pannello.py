@@ -23,7 +23,7 @@ try:
             pg.click("#np-spec"); wait_for_js(pg, "E.panels.filter(p => p.el).length >= 2"); assert ticked() >= 1
         step("a sample with two panels", add_two)
         def one_by_one():
-            n0 = npan(); vis0 = pg.evaluate("E.files.filter(f => f.vis).map(f => f.k)")
+            npan(); vis0 = pg.evaluate("E.files.filter(f => f.vis).map(f => f.k)")
             while npan() > 1: pg.locator(".pnl .hd .x").last.click(); ready(pg)
             assert ticked() >= 1 and pg.evaluate(WORK) == "panels", "with one panel left the files stay ticked"
             pg.locator(".pnl .hd .x").last.click(); wait_for_js(pg, f"{WORK} === 'landing'")

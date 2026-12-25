@@ -8,7 +8,9 @@ import init, { Passata } from "./wasm/mzlab_wasm.js";
 
 /** @type {Map<number, { fine: () => string[] | undefined, aggiorna: (b: Uint8Array) => void}>} */
 const passate = new Map();
-const STEP = 8 << 20;                                 // bytes read at a time from the copy (`end` with a file)
+// `end` with a file: pieces of STEP bytes, AHEAD of them asked for. The bytes of a read reach a worker only between two pieces (hashing is synchronous): with one large piece
+// ahead the hash waited for the disk a third of the time
+const STEP = 4 << 20, AHEAD = 4;
 let ready = /** @type {Promise<unknown> | null} */ (null);
 // the script and its engine glue are here: the page hashes in this worker from now on (impronta.js `up`)
 postMessage({ op: "up" });
@@ -24,10 +26,12 @@ onmessage = async ev => {
     else if (m.op === "upd") { passate.get(m.id)?.aggiorna(m.b); postMessage({ op: "ack", id: m.id }); }
     else if (m.op === "end") {
       const p = passate.get(m.id); passate.delete(m.id);
-      // the next piece is read while this one is hashed; other members' messages go on meanwhile
+      // other members' messages go on between two pieces
       if (p && m.file) {
-        const at = (/** @type {number} */ o) => o < m.file.size ? m.file.slice(o, o + STEP).arrayBuffer() : null;
-        for (let o = 0, next = at(o); next; o += STEP) { const b = new Uint8Array(await next); next = at(o + STEP); p.aggiorna(b); if (m.tick) postMessage({ op: "read", id: m.id, n: b.length }); }
+        const asked = /** @type {Promise<ArrayBuffer>[]} */ ([]); let at = 0;
+        const ask = () => { for (; asked.length < AHEAD && at < m.file.size; at += STEP) { const r = m.file.slice(at, at + STEP).arrayBuffer(); r.catch(() => {}); asked.push(r); } };
+        ask();
+        for (let next = asked.shift(); next; next = asked.shift()) { const b = new Uint8Array(await next); ask(); p.aggiorna(b); if (m.tick) postMessage({ op: "read", id: m.id, n: b.length }); }
       }
       const out = p ? p.fine() : null;                  // `fine` consumes the object: nothing to free
       postMessage({ op: "fine", id: m.id, out: out ? Array.from(out) : null });

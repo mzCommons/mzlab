@@ -25,7 +25,10 @@ Fixtures: `tools/mzml_variants.py OUT_DIR` (25 synthetic files, invented numbers
 | index list that skips spectra (a file cut or edited by hand) | `scantable/tests_listed.rs` | the list is set aside and the file walked (`scantable/listed_check.rs`: the `index` attributes must follow the list, no `</spectrum>` right before the first listed one, no `<spectrum` after the last one before `</spectrumList>`) |
 | mzMLb, imzML | – | not read |
 
-Public files from other writers (524, drafts 0.93 to 1.1): `docs/studies/MZML_ANY_FILE_STUDY.md`.
+First scan without a time: when only the first scan lacks a `scan start time`, it is at 0 and the file is whole.
+MSConvert states no time for a SCIEX scan at 0.
+
+Public files from other writers (524, drafts 0.93 to 1.1): study: any mzML (private).
 Not tested here: the site `.wasm` engine and the desktop app on the same fixtures (same core code, but no e2e per variant).
 
 ## Measurements (large synthetic file, 700 scans × 100 000 points, profile)

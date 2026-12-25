@@ -447,6 +447,19 @@ fn trace_csv(text: &str) -> Result<String> {
     ))
 }
 
+/// The files read as their first sample because no option says which: one hint each (stderr).
+fn first_samples(c: &Req) -> String {
+    let cmd = format!("dad {}", c.verb);
+    let which = [("--sample", c.sample), ("--minus-sample", c.minus_sample)];
+    let asked = c.files.iter().chain(c.minus.iter()).zip(which);
+    asked
+        .filter(|(_, (_, sample))| sample.is_none())
+        .map(|(f, (option, _))| {
+            crate::sample_select::members::first_hint(f, &cmd).replace("--sample", option)
+        })
+        .collect()
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     if let [verb, rest @ ..] = args.as_slice()
         && crate::cmd::wants_help(rest)
@@ -477,19 +490,22 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(t) => {
             let mut o = crate::emit(t, &c.out);
             o.stderr += &notes;
-            // the MS side reads the first sample unless --sample is given
-            if c.sample.is_none() && ["ms-at", "delay", "peaks"].contains(&c.verb.as_str()) {
-                let cmd = format!("dad {}", c.verb);
-                o.stderr += &crate::sample_select::members::first_hint(&c.files[0], &cmd);
-            }
+            o.stderr += &first_samples(&c);
             o
         }
-        Err(e) => Outcome::fail_error(&e).with_hint(match e.key {
+        Err(e) => {
+            let mut o = Outcome::fail_error(&e).with_hint(match e.key {
             "err.sample.unknown" => "list the samples with `mzlab-cli sample list FILE --json`",
             "err.session.fileNotFound" => "check the path",
             "err.dad.delayNoPeaks" => "no delay can be trusted here: give the lag in minutes yourself, `dad ms-at FILE --rt T --offset MIN` or `dad peaks FILE --offset MIN`",
             _ => "see mzlab-cli dad --help",
-        }),
+        });
+            // the first sample can lack what another one has
+            if e.key == "err.pda.none" {
+                o.stderr += &first_samples(&c);
+            }
+            o
+        }
     }
 }
 

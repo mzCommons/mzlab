@@ -14,6 +14,7 @@ I18N.add("en", {
   "flow.card.kc.origin.given": "given",
   "flow.card.kc.origin.blanks": "from the blanks",
   "flow.card.kc.origin.reference": "from the T0 columns",
+  "flow.card.kc.origin.detected": "smallest detected value",
   "flow.card.kc.origin.floor": "floor",
   "flow.card.kc.params": "parameters: {list}",
   "flow.card.kc.unread": "The class counts could not be read.",

@@ -36,8 +36,8 @@
     return out;
   };
   /** The decoder, from the module `zstd` of the manifest; null when it cannot be had. */
-  const decodificadorDe = async (/** @type {Record<string, string>} */ man) => {
-    const m = await kit.traerFill(new Request(kit.dirDe(ZSTD)), man[ZSTD]);
+  const decodificadorDe = async (/** @type {Record<string, string>} */ man, /** @type {Cache | null} */ cache = null) => {
+    const hit = cache && await cache.match(kit.dirDe(ZSTD)), m = hit ? { res: hit, ok: true } : await kit.traerFill(new Request(kit.dirDe(ZSTD)), man[ZSTD]);
     return m.ok ? decodificador(await m.res.arrayBuffer()) : null;
   };
   /** The scripts the page ran from the start-up packs (tools/startup_packs.py), stored as the files they are too: they are in the cache already. */
@@ -64,12 +64,52 @@
     have.add(req.url);
     return new Uint8Array(await res.arrayBuffer());
   };
+  /** After a deploy: a file that did not change is copied from the earlier caches. A module that did comes as its difference from the copy there, when the
+   * site has one for those bytes (`delta.json`: a pack of one file whose prefix is that copy); else, or if it is wrong, it is left to the packs. */
+  const llenarPrevias = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have, /** @type {string[]} */ todo, /** @type {string[]} */ names) => {
+    const queue = todo.filter(p => !have.has(kit.dirDe(p))), changed = /** @type {string[]} */ ([]);
+    const put = async (/** @type {string} */ p, /** @type {Response} */ f) => { await kit.guardarFill(cache, p, f); have.add(kit.dirDe(p)); };
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let p = queue.pop(); p !== undefined && !kit.stop(); p = queue.pop()) {
+        const prev = await kit.heredado(new Request(kit.dirDe(p)), man[p]);
+        if (prev) await put(p, prev); else if (p.endsWith(".wasm")) changed.push(p);
+      }
+    }));
+    const r = changed.length ? await fetch(kit.dirDe("static/packs/delta.json"), kit.NC) : null;
+    if (!r?.ok) return;
+    const delta = /** @type {Record<string, { size: number, from: Record<string, [string, string]> }>} */ (await r.json());
+    /** @type {Awaited<ReturnType<typeof decodificadorDe>>} */
+    let dec = null;
+    for (const p of changed.sort()) for (const n of delta[p] ? names : []) {
+      try {
+        // the page has just taken some from the network while the earlier worker was active: the browser still holds those
+        const near = await fetch(new Request(kit.dirDe(p), { mode: "same-origin" }), { cache: "only-if-cached" }).catch(() => null);
+        if (near?.ok && await kit.shaDe(near) === man[p]) { await put(p, near); break; }
+        const hit = await caches.match(kit.dirDe(p), { cacheName: n }), way = hit && delta[p].from[await kit.shaDe(hit)];
+        if (!hit || !way) continue;
+        const { res, ok } = await kit.traerFill(new Request(kit.dirDe(way[0])), way[1]);
+        dec = dec || await decodificadorDe(man, cache);
+        if (!ok || !dec) continue;
+        const z = new Uint8Array(await res.arrayBuffer()), before = new Uint8Array(await hit.arrayBuffer());
+        await kit.quieto();
+        if (kit.stop()) return;
+        const { out, libre } = dec(z, delta[p].size, [before]), f = new Response(out.slice(), { headers: { "Content-Type": MIME.wasm } });
+        libre();
+        if (await kit.shaDe(f) !== man[p]) continue;
+        await put(p, f);
+        break;
+      } catch (err) { dec = null; console.warn("[mzLab] sw: difference not used", p, String(err)); }      // a decoder that failed is not used again
+    }
+  };
   /** Fills from the packs what is not in `have` (and adds it there). A pack is at most 4 MB unpacked: the decoder holds the worker, and with it the
    * requests of the page, for about 0.05 s a MB on a slow PC, so it runs only when the page is quiet. */
-  const llenarPacks = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have) => {
-    if (!kit.packs() || (await kit.previas()).length) return;                    // after a deploy most files are copied from the earlier cache
+  const llenarPacks = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have, /** @type {string[]} */ todo) => {
+    if (!kit.packs()) return;
     await kit.quieto();
     await llenarInicio(cache, man, have);
+    const names = await kit.previas();
+    if (names.length) await llenarPrevias(cache, man, have, todo, names).catch(err => console.warn("[mzLab] sw: earlier copies not used", String(err)));
+    if (kit.stop() || !todo.some(p => MIME[p.slice(p.lastIndexOf(".") + 1)] && !have.has(kit.dirDe(p)))) return;
     const r = await fetch(kit.dirDe("static/packs/index.json"), kit.NC);
     if (!r.ok) return;
     /** @type {Awaited<ReturnType<typeof decodificador>> | null} */
@@ -79,7 +119,7 @@
       if (pk.files.reduce((s, f) => s + (have.has(kit.dirDe(f[0])) ? 0 : f[1]), 0) * 2 < size) continue;     // mostly here already: one by one is less
       const { res, ok } = await kit.traerFill(new Request(kit.dirDe(pk.file)), pk.sha256);
       if (!ok) continue;
-      dec = dec || await decodificadorDe(man);
+      dec = dec || await decodificadorDe(man, cache);
       if (!dec) return;
       const z = new Uint8Array(await res.arrayBuffer()), prefix = [];
       for (const [p] of pk.prefix || []) prefix.push(await deCache(cache, p, man, have));

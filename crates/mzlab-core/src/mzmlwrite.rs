@@ -239,6 +239,8 @@ pub struct SpectrumExtra {
     /// `MS:1000045` collision energy (eV) and half-width of the isolation window (m/z) of a spectrum with a plain `Spectrum::precursor`: written in its `<precursor>`.
     pub ce: Option<f64>,
     pub iso_half: Option<f64>,
+    /// `MS:1000041` charge state of the ion of that `<precursor>`.
+    pub charge: Option<i32>,
     /// No `<isolationWindow>` in that `<precursor>`, only the selected ion: a neutral-loss scan, whose selected ion is its loss, as ProteoWizard writes it.
     pub no_window: bool,
     /// The ion of that `<precursor>` was fragmented in a beam-type cell: `MS:1000422` instead of the `MS:1000133` written when the reader does not say.
