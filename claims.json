@@ -1,6 +1,7 @@
 {
   "QUANT-STEPS-ONCE": {
     "branch": "claude/targets-same-trace",
+    "checkout": "4e156e14bb6c43b5891b0f1f861032ab",
     "created": 1798157274,
     "expires": 1798186074,
     "lease": 28800,
