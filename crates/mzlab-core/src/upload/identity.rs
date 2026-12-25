@@ -104,13 +104,14 @@ fn digest<'a>(prints: impl Iterator<Item = (&'a str, &'a str)>, sample: u32) -> 
     (hex(&sha.finalize()), hex(&probe.finalize()))
 }
 
-/// `sha256` and `probe` of sample `sample` of a set: those of its member when it has one, otherwise `digest` of the members that make the run.
+/// `sha256` and `probe` of sample `sample` of a set: those of its member when one makes the run (`analysis.yep`: the page sends it alone, the CLI with
+/// the rest of the folder), otherwise `digest` of the members that make it.
 pub(super) fn set_print(members: &[Fingerprint], sample: u32) -> (String, String) {
-    if let [m] = members {
-        return (m.sha256.clone(), m.probe.clone());
-    }
     let names: Vec<&str> = members.iter().map(|m| m.name.as_str()).collect();
     let kept = members_of(&names);
+    if let [one] = kept[..] {
+        return (members[one].sha256.clone(), members[one].probe.clone());
+    }
     let prints = kept
         .iter()
         .map(|&i| (members[i].sha256.as_str(), members[i].probe.as_str()));

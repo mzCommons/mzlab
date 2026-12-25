@@ -54,6 +54,10 @@ fn a_folder_has_one_identity_in_any_order_and_with_its_other_files() {
         back.reverse();
         assert_eq!(set_print(&prints(&back), 1), one, "{folder}");
         assert_eq!(set_print(&prints(&run), 1), one, "{folder}");
+        if let [file] = &run[..] {
+            assert_eq!(one.0, print(file).sha256, "{folder}: the file itself");
+            continue;
+        }
         // the order the app has always given keeps the identity of 1.2
         assert_eq!(as_it_came(&prints(&run), 1), one.0, "{folder}");
         assert_ne!(set_print(&prints(&run), 2), one, "{folder}: another sample");
@@ -95,6 +99,13 @@ fn a_saved_work_knows_its_file_by_the_new_and_by_the_old_identity() {
     assert!(is_same(&source(&m, &now), &before));
     assert!(is_same(&source(&m, &before), &now));
     assert!(is_same(&source(&m, &now), &now));
+    // a run of one file, saved with the whole folder by an earlier CLI or app
+    let (_, listed, _) = cases().pop().unwrap();
+    let m = prints(&listed);
+    assert!(is_same(
+        &source(&m, &set_print(&m, 1).0),
+        &as_it_came(&m, 1)
+    ));
     // another file, and a work that says nothing
     let mut other = m.clone();
     other[0].sha256 = print("other").sha256;

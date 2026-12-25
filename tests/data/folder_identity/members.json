@@ -7,5 +7,7 @@
    "run": ["_FUNC001.DAT", "_FUNC001.IDX", "_HEADER.TXT", "_extern.inf"]},
   {"folder": "tims.d", "listed": ["analysis.tdf_bin", "123.m/microTOFQImpacTemAcquisition.method", "SampleInfo.xml", "analysis.tdf"],
    "run": ["analysis.tdf", "analysis.tdf_bin"]},
-  {"folder": "baf.d", "listed": ["Calibrator.ami", "analysis.baf", "analysis.baf_idx"], "run": ["analysis.baf", "Calibrator.ami"]}
+  {"folder": "baf.d", "listed": ["Calibrator.ami", "analysis.baf", "analysis.baf_idx"], "run": ["analysis.baf", "Calibrator.ami"]},
+  {"folder": "baf_alone.d", "listed": ["analysis.baf_idx", "analysis.baf", "123.m/submethods.xml"], "run": ["analysis.baf"]},
+  {"folder": "trap.d", "listed": ["analysis.0.result_c", "analysis.yep", "SampleInfo.xml"], "run": ["analysis.yep"]}
 ]
