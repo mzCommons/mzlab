@@ -4,8 +4,12 @@
 //! `ATTRIBUTIO_SRC=<attributio/src> python3 tools/attributio_reference.py --campaign <campaign folder> --output <folder>` and set `MZLAB_ORO_LIVELLI=<folder>`
 //! (the test then compares `<folder>/livelli.json` with no tolerance).
 
+#[path = "shared/campaigns.rs"]
+mod campaigns;
+
 #[macro_use]
 mod attributio_common;
+use campaigns::find_campaigns;
 use mzlab_feat::attributio::annotate::{gnps_comparer, load_annotations, BasicCuration, Feature};
 use mzlab_feat::attributio::campaign::{Campaign, Env};
 use mzlab_feat::attributio::checks::*;
@@ -247,29 +251,6 @@ fn the_isotonic_fit_is_monotone_and_a_late_peak_is_an_outlier() {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ real data
-fn find_campaigns(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    if dir.join("campaign.toml").is_file() {
-        out.push(dir.to_path_buf());
-        return;
-    }
-    if depth == 0 {
-        return;
-    }
-    if let Ok(rd) = std::fs::read_dir(dir) {
-        let mut subs: Vec<PathBuf> = rd
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.is_dir()
-                    && !p
-                        .file_name()
-                        .is_some_and(|n| n.to_string_lossy().starts_with('.'))
-            })
-            .collect();
-        subs.sort();
-        subs.iter().for_each(|s| find_campaigns(s, depth - 1, out));
-    }
-}
 
 #[test]
 fn real_campaigns_get_a_level_and_a_basis_for_every_feature() {

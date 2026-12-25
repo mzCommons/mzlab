@@ -1,38 +1,17 @@
 //! `features.pair@1` on two synthetic tables (invented neutral masses: two known pairs, an RT decoy at the mass of a third species, a mass decoy at the
 //! right RT and one positive row alone): the pairs and the `pair/1` are the ones of `mzlab_feat::polarity_pair`, every row is listed as paired or unmatched
 //! and the bytes are the same on every call.
+#[path = "shared/pair_table.rs"]
+mod pair_table;
+
 mod version_free;
+use pair_table::table;
 use version_free::version_free;
 
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::pair::pair_text;
-use mzlab_feat::recipe::Recipe;
-use mzlab_feat::store::{write_table, Origin};
-use mzlab_feat::table::{Aligned, CELL_DETECTED};
 
 const H: f64 = 1.007276;
-
-fn table(rows: &[(f64, f64)]) -> Vec<u8> {
-    let mut t = Aligned::with_capacity(2, rows.len());
-    for (mz, rt) in rows {
-        t.mz.push(*mz);
-        t.rt.push(*rt);
-        for h in [1e5, 2e5] {
-            t.area.push(h * 6.0);
-            t.height.push(h as f32);
-            t.apex_rt.push(*rt as f32);
-            t.width.push(0.08);
-            t.state.push(CELL_DETECTED);
-        }
-    }
-    let origin = Origin {
-        inputs: (0..2)
-            .map(|k| (format!("c{k}.mzML"), format!("{k:02x}").repeat(32)))
-            .collect(),
-        ..Origin::default()
-    };
-    write_table(&t, &Recipe::default(), &origin)
-}
 
 /// Neutral masses A 180.06339, B 250.12, C 310.2 (alone in the positive table; in the negative table at 9.9 min and 0.1 Da off at 3.12 min).
 fn tables() -> [(&'static str, Vec<u8>); 2] {

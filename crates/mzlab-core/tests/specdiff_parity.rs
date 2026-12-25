@@ -1,9 +1,13 @@
 //! `/api/spectrum` with a background (`bgk`) from the index(es) answers like `api.dispatch` (`tools/background_reference.py`: synthetic low-resolution
-//! centroid, low-resolution profile, high-resolution centroid and profile sessions): same lines, numbers within 1e-9; a request Python refuses is left to Python.
+//! centroid, low-resolution profile, high-resolution centroid and profile sessions): differences lines, numbers within 1e-9; a request Python refuses is left to Python.
 //! Skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead). `MZLAB_FONDO_DIR` = a folder already written by the script.
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/json_same.rs"]
+mod json_same;
+
+use json_same::differences;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -15,26 +19,6 @@ use serde_json::Value;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn same(path: &str, got: &Value, want: &Value, bad: &mut Vec<String>) -> usize {
-    match (got, want) {
-        (Value::Number(a), Value::Number(b)) => {
-            let (a, b) = (a.as_f64().unwrap(), b.as_f64().unwrap());
-            if !(a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)) {
-                bad.push(format!("{path}: {a} against {b}"));
-            }
-            1
-        }
-        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a.iter().zip(b).enumerate().map(|(i, (x, y))| same(&format!("{path}[{i}]"), x, y, bad)).sum(),
-        (Value::Object(a), Value::Object(b)) if a.keys().eq(b.keys()) => b.iter().map(|(k, y)| same(&format!("{path}.{k}"), &a[k], y, bad)).sum(),
-        (a, b) => {
-            if a != b {
-                bad.push(format!("{path}: {} against {}", a.to_string().chars().take(70).collect::<String>(), b.to_string().chars().take(70).collect::<String>()));
-            }
-            1
-        }
-    }
 }
 
 fn open(out: &Path, name: &str) -> Routes<std::fs::File> {
@@ -95,7 +79,7 @@ fn spectrum_with_background_like_python() {
         };
         answered += 1;
         let before = bad.len();
-        compared += same("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
+        compared += differences("", &serde_json::from_str(&got).unwrap(), &c["result"], &mut bad);
         bad[before..].iter_mut().for_each(|b| *b = format!("{label}: {b}"));
     }
     assert!(answered > 60 && compared > 3_000, "only {answered} answers and {compared} values compared");

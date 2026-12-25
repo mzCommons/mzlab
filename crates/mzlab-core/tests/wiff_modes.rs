@@ -4,8 +4,16 @@
 
 #![cfg(feature = "sciex")]
 
+#[path = "shared/wiff_pair.rs"]
+mod wiff_pair;
+
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use wiff_pair::{detail, set};
 
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::wiff::{container, Wiff};
@@ -39,58 +47,8 @@ fn generate() -> Option<(PathBuf, Value)> {
     Some((dir, json))
 }
 
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
-
 fn close(a: f64, b: f64) -> bool {
     a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
-}
-
-/// The cause of a refusal as one text: the keys of the readers module (`wiffScanType`, `wiffPeriods`, `wiffNeeds2`) spelled as the reference writes them, else `detail`.
-fn detail(e: &mzlab_core::error::Error) -> String {
-    let p = |n: &str| {
-        e.params
-            .iter()
-            .find(|(k, _)| *k == n)
-            .map(|(_, v)| v.clone())
-            .unwrap_or_default()
-    };
-    match e.key {
-        "err.file.wiffScanType" => format!(
-            "scan type code {} (experiment {})",
-            p("code"),
-            p("experiment")
-        ),
-        "err.file.wiffPeriods" => format!("periods={}", p("periods")),
-        "err.file.wiffNeeds2" => "wiff2".into(),
-        k => {
-            assert_eq!(k, "err.file.wiff");
-            p("detail")
-        }
-    }
-}
-
-fn set(dir: &Path, name: &str) -> FileSet {
-    let member = |file: String| {
-        let bytes = std::fs::read(dir.join(&file)).unwrap();
-        Member {
-            name: file,
-            dim: bytes.len() as u64,
-            data: Box::new(bytes),
-            sha1: None,
-        }
-    };
-    FileSet {
-        members: vec![
-            member(format!("{name}.wiff")),
-            member(format!("{name}.wiff.scan")),
-        ],
-    }
 }
 
 fn check(dir: &Path, tag: &str, sample: &Value) {

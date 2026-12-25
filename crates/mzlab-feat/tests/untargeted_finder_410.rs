@@ -3,6 +3,10 @@
 //! number of peaks of the pattern are compared. The mzML files are written again by `tools/bench/oro_mzmine.py --generate` (skipped without python3 and numpy).
 #![cfg(feature = "untargeted")]
 
+#[path = "untargeted_common/mzmine.rs"]
+mod mzmine;
+
+use mzmine::generate;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -42,19 +46,6 @@ fn rows() -> Vec<Row> {
             }
         })
         .collect()
-}
-
-fn generate() -> Option<PathBuf> {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("untargeted_oro");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let ok = Command::new("python3")
-        .arg(root.join("tools/bench/oro_mzmine.py"))
-        .arg("--generate")
-        .arg(&dir)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-    ok.then_some(dir)
 }
 
 #[test]

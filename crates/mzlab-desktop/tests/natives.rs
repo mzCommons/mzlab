@@ -1,18 +1,14 @@
 //! A sample read as the maker wrote it (a synthetic Agilent `.D` folder): `natsamples` lists it, `lr_put` with `nat` registers it without copying the
 //! members, `lr_index` builds its `.mzidx` from the reader, the routes answer, `nat2mzml` writes its mzML, and a new run of the app finds it again.
+#[path = "shared/answer.rs"]
+mod answer;
+
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 
-use mzlab_desktop::rpc::Answer;
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn state(dir: &std::path::Path) -> State {
     let st = State::new();

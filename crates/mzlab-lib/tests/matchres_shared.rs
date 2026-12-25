@@ -1,29 +1,14 @@
 //! An identity candidate that shares no peak with the query only matches the precursor mass: `min_shared` (default 1) leaves it out, 0 keeps it.
+#[path = "shared/spectra.rs"]
+mod spectra;
+
 use mzlab_lib::build::{build_in_memory, BuildOpts};
 use mzlab_lib::frag_tol::FragTol;
 use mzlab_lib::libset::LibSet;
 use mzlab_lib::matchres::{match_query, MatchParams};
 use mzlab_lib::read::{Library, CACHE_BYTES};
 use mzlab_lib::search::{Query, Tol};
-use mzlab_lib::spec::{Meta, Spectrum};
-
-fn sp(name: &str, key: &str, mz: &[f64]) -> Spectrum {
-    Spectrum {
-        prec: 200.1,
-        pol: 1,
-        mz: mz.to_vec(),
-        it: vec![100.0; mz.len()],
-        meta: Meta {
-            name: name.into(),
-            inchikey: key.into(),
-            accession: format!("ACC-{name}"),
-            ..Meta::default()
-        },
-        rt: None,
-        ri: None,
-        ei: false,
-    }
-}
+use spectra::sp;
 
 #[test]
 fn a_precursor_only_match_is_not_a_candidate_unless_asked() {

@@ -2,6 +2,9 @@
 //! Invented numbers only.
 #![cfg(feature = "uimf")]
 
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
 mod common_shell;
 mod common_sqlite;
 mod common_uimf;
@@ -9,6 +12,7 @@ mod common_uimf;
 use common_shell::mobility_units;
 use common_uimf::*;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, BRUKER_NO_CALIBRATION};
+use reader_text::mzml;
 
 fn fileset(b: Vec<u8>) -> FileSet {
     FileSet {
@@ -28,12 +32,6 @@ fn open(run: &Run) -> Box<dyn Reader> {
 fn refused(run: &Run) -> String {
     let e = mzlab_lettori::open(fileset(file(run)), &Limits::sito());
     e.err().unwrap().to_string()
-}
-
-fn mzml(l: &mut dyn Reader) -> String {
-    let mut o = Vec::new();
-    mzlab_core::readers_mzml::write(l, 0, &mut o, &mut |_, _| {}).unwrap();
-    String::from_utf8(o).unwrap()
 }
 
 /// The m/z of a bin, with the numbers of `common_uimf::run`.

@@ -2,6 +2,10 @@
 //! opposite sign are both recovered, not averaged away), corrects a table with the fit of the polarity it was detected in, and `features.detect`
 //! with polarity 0 refuses the file (`err.flow.detect.polarity`, the two counts) while 1 and -1 are accepted.
 
+#[path = "shared/b64.rs"]
+mod b64;
+
+use b64::b64;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{parse, Value};
 use mzlab_core::mzidx::build_mzml_to_vec;
@@ -16,24 +20,6 @@ const NEG: [f64; 6] = [161.0453, 273.1528, 385.2219, 497.0874, 609.3315, 721.263
 const SCANS: usize = 40;
 const POS_PPM: f64 = 4.0;
 const NEG_PPM: f64 = -3.0;
-
-fn b64(data: &[u8]) -> String {
-    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::new();
-    for c in data.chunks(3) {
-        let n = (u32::from(c[0]) << 16)
-            | (u32::from(*c.get(1).unwrap_or(&0)) << 8)
-            | u32::from(*c.get(2).unwrap_or(&0));
-        for i in 0..4 {
-            s.push(if i <= c.len() {
-                T[(n >> (18 - 6 * i) & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
-}
 
 fn array(acc: &str, v: &[f64]) -> String {
     let raw: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();

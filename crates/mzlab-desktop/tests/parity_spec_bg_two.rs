@@ -2,9 +2,12 @@
 //! the app, the site's engine, the CLI and the engine `.wasm` (`MZLAB_WASM_PKG`, run by `tests/test_parita_rotte_app.py`) give the same text.
 //! Synthetic centroid file, numbers invented: a background ion that steps from 900 (before the peak) to 1000 (under it) to 1100 (after it), a peak ion
 //! of 200 that rises to 5000 under the peak, and an ion of 50 present only outside the peak (clipped below zero).
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::idxread::Index;
 use mzlab_core::routes::{Query, Routes};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -72,13 +75,6 @@ fn diff<R: mzlab_core::idxread::ReadAt>(r: &mut Routes<R>, q: &str) -> String {
     mzlab_core::specdiff::spectrum_diff(r, None, &req)
         .unwrap()
         .unwrap()
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 #[test]

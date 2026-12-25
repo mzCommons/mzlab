@@ -1,15 +1,11 @@
 //! `trace_fondo` against the values `fondo.js` gave on synthetic traces before the arithmetic moved to Rust
 //! (tests/golden/fondo_trace.json, made by running the former JS: 4 traces, 12 background cases, 4 front detections, 3 SNIP windows).
-use mzlab_core::trace_fondo::{apply, front, snip_baseline, Fondo, Stat};
-use serde_json::Value;
+#[path = "shared/nums.rs"]
+mod nums;
 
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
+use mzlab_core::trace_fondo::{apply, front, snip_baseline, Fondo, Stat};
+use nums::nums;
+use serde_json::Value;
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * b.abs().max(1.0)

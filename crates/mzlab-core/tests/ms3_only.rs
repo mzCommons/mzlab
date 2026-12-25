@@ -4,6 +4,10 @@
 
 #![cfg(feature = "sciex")]
 
+#[path = "shared/mzml_text.rs"]
+mod mzml_text;
+
+use mzml_text::index_of;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -50,14 +54,6 @@ fn ms3_mzml() -> Option<Vec<u8>> {
     let xml = mzlab_core::readers_mzml::write(&mut *l, 1, Vec::new(), &mut |_, _| {}).unwrap();
     let _ = std::fs::remove_dir_all(&out);
     Some(xml)
-}
-
-fn index_of(bytes: &[u8]) -> Index<Vec<u8>> {
-    let mut src = bytes.to_vec();
-    let p = prepare(&mut src, bytes.len() as u64, "t.mzML").unwrap();
-    let (idx, _) = build_mzml_to_vec(&p.table, bytes, 64 << 20).unwrap();
-    let len = idx.len() as u64;
-    Index::open(idx, len).unwrap()
 }
 
 fn get(r: &mut Routes<Vec<u8>>, path: &str, q: &str) -> Value {

@@ -1,9 +1,12 @@
 //! The feature table of a Flow run opens in the app (APP-FLOW-FEATSTATE): the `.mzfeat` the default plan (Import data, Build feature table) writes is read back
 //! by the page (`flow/read`, base64), handed to the app with `feat/table` `hold`, and the views of the table answer as for a table built in mzFinder.
 //! Before `hold` the same view is `error.featState`: the app had never held the table of a Flow run, so the Results showed that raw key instead of the table.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::path::Path;
 
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use mzlab_feat::store::Slice;
 use mzlab_ops::run::table::core::{attrib_json, row_json, samples_json, view_json};
@@ -16,13 +19,6 @@ const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"ra
 {"id":"det","step":"features.detect@1","in":{"index":["idx.index"]}},
 {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
 {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 /// The default plan run in a folder of its own: the app, the bytes of the gap-filled table, the same bytes as base64 (what `flow/read` hands the page), their SHA-256 and the samples.
 fn a_run(data: &Path) -> (State, Vec<u8>, String, String, String) {

@@ -2,6 +2,10 @@
 //! on the times 0, 5, 10, 20, 30, 45, 60 min. Share of the true arcs A->B and B->C that `tp::network::arcs` keeps (correlation 0.8 on at least 4 treated
 //! times; parent->product needs the opposite sign), and how the kinetic coupling judges the intermediate B. Numbers: `docs/agenti/mzfeat-tp.md` (MISURA).
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use mzlab_feat::evid::rowproofs::NONE;
 use mzlab_feat::hypo::Rules;
 use mzlab_feat::kinetic::{
@@ -14,18 +18,6 @@ const TIMES: [f64; 7] = [0.0, 5.0, 10.0, 20.0, 30.0, 45.0, 60.0];
 const O: f64 = 15.994915;
 const K1: f64 = 0.05;
 const CHAINS: usize = 50;
-
-struct Lcg(u64);
-
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
 
 /// Areas of A, B and C at `TIMES` for the rate `k2`: response factors 1, 0.5 and 0.4, multiplicative noise of 5 % (uniform).
 fn chain(k2: f64, rng: &mut Lcg) -> [Vec<f64>; 3] {

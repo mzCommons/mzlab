@@ -2,6 +2,10 @@
 //! the label and the evidence of `edge_evidence` on a grid of steps, MS2 and ratios; and, on peaks of the synthetic identity series with their
 //! traces and MS2 spectra, the same pairs, arcs, roles, families and alternatives as the plain loops of the reference.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::{Path, PathBuf};
 
 use mzlab_feat::family::evidence::{edge_evidence, EdgeKind, Pair, ProofKind, Ratio, Rules, Spec};
@@ -19,16 +23,8 @@ fn golden(name: &str) -> Value {
     serde_json::from_slice(&std::fs::read(&p).unwrap_or_else(|e| panic!("{p:?}: {e}"))).unwrap()
 }
 
-fn f64s(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
-
 fn spec(r: &Rules, v: &Value) -> Option<Spec> {
-    (!v.is_null()).then(|| r.strongest(&f64s(&v["mz"]), &f64s(&v["it"])).unwrap())
+    (!v.is_null()).then(|| r.strongest(&nums(&v["mz"]), &nums(&v["it"])).unwrap())
 }
 
 fn kind_name(k: EdgeKind) -> &'static str {
@@ -106,7 +102,7 @@ fn edge_evidence_like_python() {
         let ratio = if c["areas_lo"].is_null() {
             Ratio::Unavailable
         } else {
-            mzlab_feat::family::evidence::ratio_of(&f64s(&c["areas_lo"]), &f64s(&c["areas_up"]), &r)
+            mzlab_feat::family::evidence::ratio_of(&nums(&c["areas_lo"]), &nums(&c["areas_up"]), &r)
         };
         let (lo, up) = (spec(&r, &c["ms2_lo"]), spec(&r, &c["ms2_up"]));
         let e = edge_evidence(
@@ -155,7 +151,7 @@ fn edge_evidence_like_python() {
 
 fn table(rows: &Value) -> FileFeatures {
     let n = rows["mz"].as_array().unwrap().len();
-    let col = |k: &str| f64s(&rows[k]);
+    let col = |k: &str| nums(&rows[k]);
     let mut f = FileFeatures {
         mz: col("mz"),
         dt: rows["dt"].as_f64().unwrap(),
@@ -276,7 +272,7 @@ fn families_like_python() {
             (
                 k.parse().unwrap(),
                 v[0].as_u64().unwrap() as u32,
-                f64s(&v[1]),
+                nums(&v[1]),
             )
         })
         .collect();
@@ -371,7 +367,7 @@ fn family_record_json() {
             (
                 k.parse().unwrap(),
                 v[0].as_u64().unwrap() as u32,
-                f64s(&v[1]),
+                nums(&v[1]),
             )
         })
         .collect();
