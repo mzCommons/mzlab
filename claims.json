@@ -430,5 +430,18 @@
       "tests_e2e/e2e_zoom_y_denso.py"
     ],
     "seen": 1798242048
+  },
+  "PANELS-TWICE": {
+    "branch": "claude/panels-twice",
+    "created": 1798242355,
+    "expires": 1798249555,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_hide_group.py"
+    ],
+    "seen": 1798242355
   }
 }
