@@ -421,3 +421,41 @@ fn several_standards_and_the_proposal_give_the_view_of_the_page() {
     assert!(run(&d, r#"{"normalize":"istd_nearest","istd_ids":"1,99"}"#).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The standard was detected in the samples and only gap filled in the blank: the step ends `ok`, the record warns and the view names the file.
+#[test]
+fn a_standard_that_is_only_gap_filled_is_a_warning_of_the_record() {
+    let d = dir("istd_filled");
+    std::fs::write(d.join("table.mzfeat"), blank_table()).unwrap();
+    std::fs::write(d.join("samples.json"), samples::to_json(&propose(&files()))).unwrap();
+    let run = |id: u32| {
+        let plan = format!(
+            r#"{{"format":"mzflow/2","inputs":[{{"name":"table.mzfeat","type":"table"}},{{"name":"samples.json","type":"samples"}}],"steps":[
+            {{"id":"f","step":"table.filter@2","in":{{"table":"file:table.mzfeat","samples":"file:samples.json"}},"params":{{"normalize":"istd","istd_id":{id}}}}}]}}"#
+        );
+        let work = d.join(format!("work{id}"));
+        std::fs::create_dir_all(&work).unwrap();
+        let (run, prov) = crate::flow::run_plan(plan.as_bytes(), &d, &work, 1, None).unwrap();
+        assert!(
+            run.skipped.is_empty() && !prov.contains("\"error\""),
+            "{prov}"
+        );
+        (prov, std::fs::read_to_string(work.join("f.json")).unwrap())
+    };
+    let (prov, view) = run(1);
+    assert!(
+        prov.contains("\"warnings\":[\"warn.flow.filter.istdFilled\"]"),
+        "{prov}"
+    );
+    assert!(
+        view.contains("\"istd_filled\":{\"total\":1,\"files\":[{\"id\":1,"),
+        "{view}"
+    );
+    // the standard found in every file: no warning, no key
+    let (prov, view) = run(2);
+    assert!(
+        !prov.contains("istdFilled") && !view.contains("istd_filled"),
+        "{prov}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
