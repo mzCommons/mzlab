@@ -62,7 +62,13 @@ impl<R: ReadAt> Routes<R> {
         let mask = scan_mask(q.some("scans"), self.idx.scans.len())?;
         let taken = self.taken(level, (a.min(b), a.max(b)), want, mask.as_deref())?;
         let Some(t) = taken.filter(|t| t.n > 0) else {
-            let id = format!("between {a} and {b} min at MS level {level}");
+            let whole = a.is_infinite() && b.is_infinite();
+            let span = if whole {
+                String::new()
+            } else {
+                format!("between {a} and {b} min ")
+            };
+            let id = format!("{span}at MS level {level}");
             return Err(Error::new("err.scan.unknown").with("id", id));
         };
         let profile = self.idx.scans.iter().any(|s| s.level == level && s.profile);
