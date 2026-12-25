@@ -20,26 +20,26 @@ const NAMED: &str = "MS:1000786";
 const TIME: &str = "MS:1000595";
 /// Columns a member can have: past them an array goes with the metadata of its entity.
 const MAX_COLS: usize = 32;
-/// The names the specification recommends.
+/// The column names the specification recommends (not the names of the vocabulary) and their terms.
 const NAMES: [(&str, &str); 18] = [
-    ("MS:1000514", "mz"),
-    ("MS:1000515", "intensity"),
-    ("MS:1000516", "charge"),
-    ("MS:1000517", "signal_to_noise"),
-    (TIME, "time"),
-    ("MS:1000617", "wavelength"),
-    ("MS:1002530", "baseline"),
-    ("MS:1002529", "resolution"),
-    ("MS:1002893", "ion_mobility"),
-    ("MS:1003007", "raw_ion_mobility"),
-    ("MS:1002816", "mean_ion_mobility"),
-    ("MS:1003154", "deconvoluted_ion_mobility"),
-    ("MS:1003008", "raw_inverse_reduced_ion_mobility"),
-    ("MS:1003006", "mean_inverse_reduced_ion_mobility"),
-    ("MS:1003155", "deconvoluted_inverse_reduced_ion_mobility"),
-    ("MS:1003153", "raw_drift_time"),
-    ("MS:1002477", "mean_drift_time"),
-    ("MS:1003156", "deconvoluted_drift_time"),
+    ("mz", "MS:1000514"),
+    ("intensity", "MS:1000515"),
+    ("charge", "MS:1000516"),
+    ("signal_to_noise", "MS:1000517"),
+    ("time", TIME),
+    ("wavelength", "MS:1000617"),
+    ("baseline", "MS:1002530"),
+    ("resolution", "MS:1002529"),
+    ("ion_mobility", "MS:1002893"),
+    ("raw_ion_mobility", "MS:1003007"),
+    ("mean_ion_mobility", "MS:1002816"),
+    ("deconvoluted_ion_mobility", "MS:1003154"),
+    ("raw_inverse_reduced_ion_mobility", "MS:1003008"),
+    ("mean_inverse_reduced_ion_mobility", "MS:1003006"),
+    ("deconvoluted_inverse_reduced_ion_mobility", "MS:1003155"),
+    ("raw_drift_time", "MS:1003153"),
+    ("mean_drift_time", "MS:1002477"),
+    ("deconvoluted_drift_time", "MS:1003156"),
 ];
 
 /// A `<binaryDataArray>` as the first pass sees it.
@@ -326,7 +326,7 @@ impl Signal {
         order.sort_by_key(|&i| std::cmp::Reverse(self.cols[i].used));
         for (k, &i) in order.iter().enumerate() {
             let c = &self.cols[i];
-            let short = NAMES.iter().find(|(a, _)| *a == c.acc).map(|n| n.1);
+            let short = NAMES.iter().find(|n| n.1 == c.acc).map(|n| n.0);
             let short = short.map_or_else(|| clean(&c.name), String::from);
             let first = !order[..k].iter().any(|&j| {
                 let d = &self.cols[j];

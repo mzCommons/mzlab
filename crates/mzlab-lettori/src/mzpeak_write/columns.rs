@@ -277,10 +277,10 @@ pub fn ion() -> Cols {
 pub fn mobility(p: &mut Vec<Param>) -> [Val; 2] {
     let known = |p: &Param| {
         matches!(
-            (p.acc.as_str(), p.unit.as_str()),
-            ("MS:1002815", "MS:1002814" | "")
-                | ("MS:1002476", "UO:0000028" | "")
-                | ("MS:1001581", "UO:0000218" | "")
+            (p.unit.as_str(), p.acc.as_str()),
+            ("MS:1002814" | "", "MS:1002815")
+                | ("UO:0000028" | "", "MS:1002476")
+                | ("UO:0000218" | "", "MS:1001581")
         )
     };
     let Some((i, v)) = (p.iter().position(known)).and_then(|i| Some((i, p[i].number()?))) else {

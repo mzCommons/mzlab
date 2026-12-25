@@ -7,3 +7,8 @@ parte = "lettori"
 tetto = 700416
 misura = 665416
 nota = "the mzML validator and the mzPeak writer: both need the PSI-MS table; no reader"
+
+[exception]
+cap = 700416
+date = "2026-12-25"
+reason = "the mzPeak writer (MZPEAK-WRITE, #6061), Claude's choice under the module rule: it needs the PSI-MS table of the validator (265 KB), so a module of its own would carry the table twice; both load only on request"

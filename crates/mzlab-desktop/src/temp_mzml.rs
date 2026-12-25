@@ -11,7 +11,9 @@ fn is_run_temp(name: &str) -> bool {
         return false;
     };
     let digits = rest.chars().take_while(char::is_ascii_digit).count();
-    digits > 0 && rest[digits..].starts_with('-') && (name.ends_with(".mzML") || name.ends_with(".mzpeak"))
+    digits > 0
+        && rest[digits..].starts_with('-')
+        && (name.ends_with(".mzML") || name.ends_with(".mzpeak"))
 }
 
 /// Removes the temporary mzML files of other runs in `dir` that nobody has touched for `older_than` (a running app keeps writing or reading its own);

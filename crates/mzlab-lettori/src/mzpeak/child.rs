@@ -331,10 +331,10 @@ impl Precursors {
 
     /// The `<precursor>` of chromatogram `k`, when it has a target (the Q1 of a transition).
     pub fn of_trace(&self, xml: &mut String, k: usize) {
-        if let Some(rows) = self.rows.get(&(k as i64)) {
-            if let Some(i) = rows.iter().position(|&r| self.windows.at[0][r].is_some()) {
-                self.one(xml, k, rows, i);
-            }
+        if let Some(rows) = self.rows.get(&(k as i64))
+            && let Some(i) = rows.iter().position(|&r| self.windows.at[0][r].is_some())
+        {
+            self.one(xml, k, rows, i);
         }
     }
 

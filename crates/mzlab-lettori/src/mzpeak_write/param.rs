@@ -22,10 +22,10 @@ pub struct Seen(pub BTreeSet<String>);
 
 impl Seen {
     pub fn term(&mut self, acc: &str) {
-        if let Some((cv, _)) = acc.split_once(':') {
-            if !self.0.contains(cv) {
-                self.0.insert(cv.into());
-            }
+        if let Some((cv, _)) = acc.split_once(':')
+            && !self.0.contains(cv)
+        {
+            self.0.insert(cv.into());
         }
     }
     fn param(&mut self, p: &Param) {

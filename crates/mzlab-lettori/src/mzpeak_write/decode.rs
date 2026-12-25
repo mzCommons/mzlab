@@ -63,8 +63,10 @@ impl Decoder {
         self.text.retain(|c| !c.is_ascii_whitespace());
         let zlib = |e: String| Error::new("err.file.zlib").with("detail", e);
         let lengths = |m: usize| {
-            let e = Error::new("err.file.mzmlLengths").with("scan", id);
-            e.with("a", n).with("b", m)
+            Error::new("err.file.mzmlLengths")
+                .with("scan", id)
+                .with("a", n)
+                .with("b", m)
         };
         self.raw.clear();
         if !matches!(p.codec, Codec::Numpress(..)) {
