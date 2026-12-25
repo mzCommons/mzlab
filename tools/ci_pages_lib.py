@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 
+from librerie_gnps import IDS as GNPS_IDS
 from librerie_trasporto import PROFILES
 from librerie_pacchetti import CATALOG_FORMAT, OPTIONAL_IDS, PACKAGE_IDS
 
@@ -46,7 +47,7 @@ def valid(root: Path) -> bool:
                 return False
             # a bundle built while a source was missing (a failed download) is published but never reused
             contributors = lib.get("contributors")
-            required = ("MoNA",) if name == "mzlab-mona" else ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI and MoNA LC have no MSnLib or GNPS input
+            required = ("MoNA",) if name == "mzlab-mona" else ("GNPS",) if name in GNPS_IDS else ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI and MoNA LC have no MSnLib or GNPS input
             if name in PROFILES:
                 if lib.get("optional") is not True or lib.get("kind") != "experimental":
                     return False

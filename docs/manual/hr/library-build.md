@@ -1,6 +1,6 @@
 # How the mzLab libraries are built
 
-The window "Spectral libraries" offers four libraries made by mzLab: **mzLab ESI+ MS²**, **mzLab ESI− MS²**, **mzLab GC-EI** and **mzLab MoNA LC-MS/MS**. The last two are optional. They are copies of free public libraries and a few lab standards, filtered, merged and packed in one format. This page gives the sources, the licenses and the commands to build them again.
+The window "Spectral libraries" offers these libraries made by mzLab: **mzLab ESI+ MS²**, **mzLab ESI− MS²**, **mzLab GC-EI**, **mzLab MoNA LC-MS/MS**, **mzLab GNPS extra ESI+** and **mzLab GNPS extra ESI−**. Only the first two are the default choice. They are copies of free public libraries and a few lab standards, filtered, merged and packed in one format. This page gives the sources, the licenses and the commands to build them again.
 
 ## Sources and licenses
 
@@ -19,8 +19,10 @@ The numbers come from the packages on the site on 21 December 2026 (the file `st
 | GC-EI | MassBank Europe, release 2026.03 | 1,504 | per record, free licenses only |
 | GC-EI | MS-DIAL public GC-MS library VS3 (Kovats RI) | 10,479 | CC BY-SA, per record |
 | MoNA LC-MS/MS | MassBank of North America (MoNA), both polarities | 17,242 | per record: CC0, CC BY, CC BY-SA |
+| GNPS extra ESI+ | 47 more libraries deposited in GNPS (24 December 2026) | 55,522 | CC0 1.0 |
+| GNPS extra ESI− | the same 47 libraries | 16,655 | CC0 1.0 |
 
-Totals: ESI+ 97,031 spectra (22.5 MB to download), ESI− 53,310 spectra (10.4 MB), GC-EI 11,983 spectra (3.0 MB), MoNA LC-MS/MS 17,242 spectra (2.5 MB). The GC-MS records of MoNA are read too, but none is left in GC-EI after the repeats are removed. Many MoNA LC-MS/MS spectra are also in ESI+ and ESI−.
+Totals: ESI+ 97,031 spectra (22.5 MB to download), ESI− 53,310 spectra (10.4 MB), GC-EI 11,983 spectra (3.0 MB), MoNA LC-MS/MS 17,242 spectra (2.5 MB), GNPS extra 55,522 spectra in ESI+ (11.9 MB) and 16,655 in ESI− (3.2 MB). The GC-MS records of MoNA are read too, but none is left in GC-EI after the repeats are removed. Many MoNA LC-MS/MS spectra are also in ESI+ and ESI−.
 
 Sources and their release or version:
 
@@ -29,6 +31,12 @@ Sources and their release or version:
 - GNPS, Wang M. et al., Nature Biotechnology 2016, https://external.gnps2.org/gnpslibrary.
 - MS-DIAL public library, Tsugawa H. et al., Nature Methods 2015, Zenodo doi:10.5281/zenodo.10951913.
 - MoNA, https://mona.fiehnlab.ucdavis.edu.
+
+## The two GNPS extra libraries
+
+These two libraries add compounds, and they also add wrong names. In a test with 13,016 spectra of known compounds, more best candidates were right (5,114 instead of 4,989 in ESI+, 1,865 instead of 1,832 in ESI−), but the wrong ones went from 237 to 436 in ESI+ and from 124 to 157 in ESI−. The window therefore shows **More wrong names** next to them, and mzLab never picks them for you. Use them when the default libraries give no answer, and check each name: mirror plot, retention time, a standard.
+
+Each spectrum keeps the names of the people who deposited it. `LICENSE.txt` in the package lists the 47 libraries.
 
 ## What stays out
 

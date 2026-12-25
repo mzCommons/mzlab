@@ -136,7 +136,7 @@ fn offline_zip_uses_slim_pieces_and_leaves_optional_profiles_alone() {
     let (mut pkg, pieces, full) = package();
     let mut libraries = Vec::new();
     let mut bodies = Vec::new();
-    for id in ["mzlab-expanded-pos", "msnlib-single-pos"] {
+    for id in ["mzlab-expanded-pos", "msnlib-single-pos", "mzlab-gnps-pos"] {
         let mut optional = pkg.clone();
         optional.id = id.into();
         for (i, p) in optional.pieces.iter_mut().enumerate() {
@@ -176,6 +176,7 @@ fn offline_zip_uses_slim_pieces_and_leaves_optional_profiles_alone() {
     assert_eq!(ids, ["mzlab-pos"]);
     assert!(!dir.join("mzlab-expanded-pos.mzlib").exists());
     assert!(!dir.join("msnlib-single-pos.mzlib").exists());
+    assert!(!dir.join("mzlab-gnps-pos.mzlib").exists());
     assert_eq!(std::fs::read(dir.join("mzlab-pos.mzlib")).unwrap(), full);
     let side: serde_json::Value = serde_json::from_slice(
         &std::fs::read(dir.join(".mzlab/mzlab-pos.mzlib.pkg.json")).unwrap(),

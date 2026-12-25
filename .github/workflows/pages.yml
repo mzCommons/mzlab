@@ -289,7 +289,7 @@ jobs:
       - name: Fingerprint the package builder, inputs and locked dependencies
         id: bundle
         run: |
-          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
+          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
           test -n "$key"
           # GNPS URLs are mutable. Refresh both the filtered sources and the finished bundle each ISO week.
           epoch=$(date -u +%G-W%V)
@@ -336,7 +336,7 @@ jobs:
           sys.path.insert(0, "tools")
           import librerie_pacchetti as l, genera_sospetti as g
           print("massbank=" + l.ZIP_SHA256[:20])
-          print("extra=" + l.extra.pin())
+          print("extra=" + l.extra.pin() + l.deposited.pin()[:8])
           print("fonti=" + hashlib.sha256(" ".join(h for s in g.SOURCES for _, h, _ in s["files"]).encode()).hexdigest()[:20])
           PY
       - name: Restore the MassBank download
