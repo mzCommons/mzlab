@@ -59,13 +59,22 @@ fn the_file_has_three_profiles_and_the_default_is_photocatalysis() {
     let met = Rules::parse_profile(&file(), Some("metabolism_I_II")).unwrap();
     assert_eq!(
         met.rules.len(),
-        r.rules.len() + 5,
-        "phase I inherited, phase II added"
+        r.rules.len() + 7,
+        "phase I inherited, two more phase I reactions and phase II added"
     );
     assert!(met
         .rules
         .iter()
         .any(|x| x.id == "glucuronidation" && x.delta_text == "+C6H8O6"));
+    // the two phase I reactions the photocatalysis table has not: the ring opens, the carbonyl goes back to an alcohol
+    assert!(met
+        .rules
+        .iter()
+        .any(|x| x.id == "o_demethylenation" && x.delta_text == "-CH2+H2"));
+    assert!(met
+        .rules
+        .iter()
+        .any(|x| x.id == "ketone_reduction" && x.delta_text == "+H2"));
     assert_eq!(
         Rules::parse_profile(&file(), Some("ozone_chlorine"))
             .err()
