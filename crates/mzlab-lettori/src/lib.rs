@@ -19,6 +19,8 @@ pub mod folder;
 pub mod hdf5;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 pub mod mzpeak;
+#[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
+pub mod mzpeak_write;
 pub use mzlab_core::readers_finite as finite;
 pub mod json;
 pub mod not_carried;
@@ -52,10 +54,14 @@ pub mod waters;
     feature = "hdf5",
     feature = "mzpeak",
     feature = "mzxml",
+    feature = "mzpeak-write",
     feature = "zstd",
     feature = "tutte"
 ))]
 pub mod zstd_hook;
+
+#[cfg(any(feature = "aperti", feature = "mzpeak-write", feature = "tutte"))]
+mod zstd_array;
 
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
 #[cfg(any(feature = "aperti", feature = "tutte"))]

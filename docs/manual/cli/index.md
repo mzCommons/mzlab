@@ -32,7 +32,7 @@ Download it from the [latest release](https://github.com/mzCommons/mzlab/release
 
 | Family | Examples | What for |
 |---|---|---|
-| `file` | `info`, `convert`, `validate`, `channels`, `method` | open, describe, convert and check files |
+| `file` | `info`, `convert`, `mzpeak`, `validate`, `channels`, `method` | open, describe, convert and check files |
 | `trace` | `chrom`, `xic`, `background` | chromatograms, XICs, background removal |
 | `spectrum` | `get`, `list`, `compare`, `export` | spectra and their comparison |
 | `peak` | `auto`, `auto-lr`, `area`, `noise`, `table` | integration and S/N |

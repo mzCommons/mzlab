@@ -1,4 +1,4 @@
-//! The child tables of the spectra (scans, precursors, selected ions) as mzML text. The columns are decoded once for the whole table,
+//! The child tables of the spectra and of the chromatograms (scans, precursors, selected ions, products) as mzML text. The columns are decoded once for the whole table,
 //! never per spectrum: a run has as many spectra as the tables have rows.
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -80,12 +80,18 @@ impl Scans {
         }
     }
 
-    /// The `<scanList>` of spectrum `k`, whose id is `id`.
-    pub fn write(&self, xml: &mut String, k: usize, id: &str) {
+    /// The `<scanList>` of spectrum `k`, whose id is `id`; `how` is the term that says how the scans were combined.
+    pub fn write(&self, xml: &mut String, k: usize, id: &str, how: Option<&str>) {
         let Some(rows) = self.rows.get(&(k as i64)) else {
             return;
         };
-        let _ = write!(xml, "<scanList count=\"{}\"><cvParam cvRef=\"MS\" accession=\"MS:1000795\" name=\"no combination\" value=\"\"/>", rows.len());
+        let (how, name) = match how {
+            Some(h @ "MS:1000571") => (h, "sum of spectra"),
+            Some(h @ "MS:1000573") => (h, "median of spectra"),
+            Some(h @ "MS:1000575") => (h, "mean of spectra"),
+            _ => ("MS:1000795", "no combination"),
+        };
+        let _ = write!(xml, "<scanList count=\"{}\"><cvParam cvRef=\"MS\" accession=\"{how}\" name=\"{name}\" value=\"\"/>", rows.len());
         for &r in rows {
             xml.push_str("<scan");
             if let Some(c) = self.config[r] {
@@ -173,8 +179,8 @@ fn activation_terms(method: Option<&str>, energy: Option<f64>) -> String {
 
 /// The ions selected by the precursors.
 struct Ions {
-    /// The rows by `(source_index, precursor_index)`.
-    rows: HashMap<(i64, i64), Vec<usize>>,
+    /// The rows by `(source_index, precursor_index)`; the second is null when the parent spectrum is not in the file.
+    rows: HashMap<(i64, Option<i64>), Vec<usize>>,
     mz: Vec<Option<f64>>,
     charge: Vec<Option<i64>>,
     intensity: Vec<Option<f64>>,
@@ -185,9 +191,9 @@ struct Ions {
 impl Ions {
     fn new(t: &Table) -> Ions {
         let (s, p) = (t.ints("source_index"), t.ints("precursor_index"));
-        let mut rows: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-        for (i, key) in s.into_iter().zip(p).enumerate() {
-            if let (Some(s), Some(p)) = key {
+        let mut rows: HashMap<(i64, Option<i64>), Vec<usize>> = HashMap::new();
+        for (i, (s, p)) in s.into_iter().zip(p).enumerate() {
+            if let Some(s) = s {
                 rows.entry((s, p)).or_default().push(i);
             }
         }
@@ -202,10 +208,18 @@ impl Ions {
         }
     }
 
-    fn write(&self, xml: &mut String, key: (i64, i64)) {
-        let Some(rows) = self.rows.get(&key) else {
-            return;
+    /// The ions of precursor `j` of the `n` that a spectrum has from the same parent. The table does not say which ion is of which precursor: one each when
+    /// the numbers agree, else all with the first.
+    fn write(&self, xml: &mut String, key: (i64, Option<i64>), (j, n): (usize, usize)) {
+        let rows = self.rows.get(&key).map_or(&[][..], Vec::as_slice);
+        let rows = match rows.len() == n {
+            true => &rows[j..=j],
+            false if j == 0 => rows,
+            false => &[],
         };
+        if rows.is_empty() {
+            return;
+        }
         let _ = write!(xml, "<selectedIonList count=\"{}\">", rows.len());
         for &r in rows {
             xml.push_str("<selectedIon>");
@@ -248,15 +262,41 @@ impl Ions {
     }
 }
 
-/// The precursors of the spectra, with their ions.
+/// The isolation windows of a table of precursors or of products.
+struct Windows {
+    /// Target, lower and upper offset.
+    at: [Vec<Option<f64>>; 3],
+    params: Vec<Vec<Param>>,
+}
+
+impl Windows {
+    fn new(t: &Table) -> Windows {
+        Windows {
+            at: [
+                t.f64s("isolation_window.isolation_window_target"),
+                t.f64s("isolation_window.isolation_window_lower_offset"),
+                t.f64s("isolation_window.isolation_window_upper_offset"),
+            ],
+            params: t.params("isolation_window.parameters"),
+        }
+    }
+
+    fn write(&self, xml: &mut String, r: usize) {
+        xml.push_str("<isolationWindow>");
+        let at = [self.at[0][r], self.at[1][r], self.at[2][r]];
+        xml.push_str(&isolation_terms(at));
+        let params = self.params[r].iter();
+        params.for_each(|p| xml.push_str(&param_xml(p)));
+        xml.push_str("</isolationWindow>");
+    }
+}
+
+/// The precursors of the spectra or of the chromatograms, with their ions.
 pub struct Precursors {
     rows: HashMap<i64, Vec<usize>>,
-    source: Vec<Option<i64>>,
     index: Vec<Option<i64>>,
     id: Vec<Option<String>>,
-    /// Target, lower and upper offset of the isolation window.
-    window: [Vec<Option<f64>>; 3],
-    window_params: Vec<Vec<Param>>,
+    windows: Windows,
     method: Vec<Option<String>>,
     energy: Vec<Option<f64>>,
     activation_params: Vec<Vec<Param>>,
@@ -265,18 +305,11 @@ pub struct Precursors {
 
 impl Precursors {
     pub fn new(t: &Table, ions: Option<&Table>) -> Precursors {
-        let source = t.ints("source_index");
         Precursors {
-            rows: by_source(&source),
-            source,
+            rows: by_source(&t.ints("source_index")),
             index: t.ints("precursor_index"),
             id: t.texts("precursor_id"),
-            window: [
-                t.f64s("isolation_window.isolation_window_target"),
-                t.f64s("isolation_window.isolation_window_lower_offset"),
-                t.f64s("isolation_window.isolation_window_upper_offset"),
-            ],
-            window_params: t.params("isolation_window.parameters"),
+            windows: Windows::new(t),
             method: t.texts("activation.dissociation_method"),
             energy: t.f64s("activation.collision_energy"),
             activation_params: t.params("activation.parameters"),
@@ -290,28 +323,81 @@ impl Precursors {
             return;
         };
         let _ = write!(xml, "<precursorList count=\"{}\">", rows.len());
-        for &r in rows {
-            xml.push_str("<precursor");
-            if let Some(p) = &self.id[r] {
-                let _ = write!(xml, " spectrumRef=\"{}\"", esc(p));
-            }
-            xml.push_str("><isolationWindow>");
-            let iso_r = [self.window[0][r], self.window[1][r], self.window[2][r]];
-            xml.push_str(&isolation_terms(iso_r));
-            self.window_params[r]
-                .iter()
-                .for_each(|p| xml.push_str(&param_xml(p)));
-            xml.push_str("</isolationWindow>");
-            if let (Some(s), Some(p), Some(ions)) = (self.source[r], self.index[r], &self.ions) {
-                ions.write(xml, (s, p));
-            }
-            xml.push_str("<activation>");
-            xml.push_str(&activation_terms(self.method[r].as_deref(), self.energy[r]));
-            self.activation_params[r]
-                .iter()
-                .for_each(|p| xml.push_str(&param_xml(p)));
-            xml.push_str("</activation></precursor>");
+        for i in 0..rows.len() {
+            self.one(xml, k, rows, i);
         }
         xml.push_str("</precursorList>");
+    }
+
+    /// The `<precursor>` of chromatogram `k`, when it has a target (the Q1 of a transition).
+    pub fn of_trace(&self, xml: &mut String, k: usize) {
+        if let Some(rows) = self.rows.get(&(k as i64)) {
+            if let Some(i) = rows.iter().position(|&r| self.windows.at[0][r].is_some()) {
+                self.one(xml, k, rows, i);
+            }
+        }
+    }
+
+    /// Row `rows[i]` of the entity `k`.
+    fn one(&self, xml: &mut String, k: usize, rows: &[usize], i: usize) {
+        let r = rows[i];
+        xml.push_str("<precursor");
+        if let Some(p) = &self.id[r] {
+            let _ = write!(xml, " spectrumRef=\"{}\"", esc(p));
+        }
+        xml.push('>');
+        self.windows.write(xml, r);
+        if let Some(ions) = &self.ions {
+            let same = |x: &&usize| self.index[**x] == self.index[r];
+            let place = (
+                rows[..i].iter().filter(same).count(),
+                rows.iter().filter(same).count(),
+            );
+            ions.write(xml, (k as i64, self.index[r]), place);
+        }
+        xml.push_str("<activation>");
+        xml.push_str(&activation_terms(self.method[r].as_deref(), self.energy[r]));
+        self.activation_params[r]
+            .iter()
+            .for_each(|p| xml.push_str(&param_xml(p)));
+        xml.push_str("</activation></precursor>");
+    }
+}
+
+/// The product windows (the Q3 of a transition).
+pub struct Products {
+    rows: HashMap<i64, Vec<usize>>,
+    windows: Windows,
+}
+
+impl Products {
+    pub fn new(t: &Table) -> Products {
+        Products {
+            rows: by_source(&t.ints("source_index")),
+            windows: Windows::new(t),
+        }
+    }
+
+    /// The `<productList>` of spectrum `k`.
+    pub fn write(&self, xml: &mut String, k: usize) {
+        let Some(rows) = self.rows.get(&(k as i64)) else {
+            return;
+        };
+        let _ = write!(xml, "<productList count=\"{}\">", rows.len());
+        rows.iter().for_each(|&r| self.one(xml, r));
+        xml.push_str("</productList>");
+    }
+
+    /// The `<product>` of chromatogram `k`.
+    pub fn of_trace(&self, xml: &mut String, k: usize) {
+        if let Some(&r) = self.rows.get(&(k as i64)).and_then(|r| r.first()) {
+            self.one(xml, r);
+        }
+    }
+
+    fn one(&self, xml: &mut String, r: usize) {
+        xml.push_str("<product>");
+        self.windows.write(xml, r);
+        xml.push_str("</product>");
     }
 }

@@ -2713,6 +2713,7 @@ dependencies = [
  "mzlab-rawsynth",
  "mzlab-wasm",
  "opentfraw",
+ "quick-xml",
  "ruzstd",
  "serde_json",
  "sha2 0.11.3",

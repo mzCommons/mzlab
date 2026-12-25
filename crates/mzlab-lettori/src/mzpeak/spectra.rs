@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use super::auxiliary::Aux;
-use super::child::{Precursors, Scans};
+use super::child::{Precursors, Products, Scans};
 use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::table::{PVal, Param, Table};
@@ -144,6 +144,7 @@ pub struct Inputs<'a> {
     pub scans: Option<&'a Table>,
     pub prec: Option<&'a Table>,
     pub ions: Option<&'a Table>,
+    pub products: Option<&'a Table>,
     pub meta_cols: Vec<Mapped>,
     pub scan_cols: Vec<Mapped>,
     /// The arrays that the signal file of profile data / of peaks gives per spectrum (`None`: no file).
@@ -183,6 +184,8 @@ pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
     let extra = m.params("parameters");
     let scans = i.scans.map(|s| Scans::new(s, mapped_rows(s, &i.scan_cols)));
     let precursors = i.prec.map(|p| Precursors::new(p, i.ions));
+    let products = i.products.map(Products::new);
+    let how = m.texts("spectra_combination");
     let start = xml.len();
     for k in 0..m.rows {
         // room for all the spectra from the size of the first ones: a text that doubles takes three times its size for a moment
@@ -221,9 +224,12 @@ pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
         xml.push_str(&polarity_xml(pol[k]));
         extra[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
         if let Some(s) = &scans {
-            s.write(xml, k, &id);
+            s.write(xml, k, &id, how[k].as_deref());
         }
         if let Some(p) = &precursors {
+            p.write(xml, k);
+        }
+        if let Some(p) = &products {
             p.write(xml, k);
         }
         xml.push_str(&array_list(list.0, list.1, k));

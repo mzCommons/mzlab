@@ -1,6 +1,6 @@
 // @ts-check
 // @ts-strict
-// The worker of the readers modules (crates/mzlab-lettori-wasm, wasm-lettori/<family>/): opens the files of a family that the engine does not read and writes their mzML into OPFS (rust-opfs.js rawSink).
+// The worker of the readers modules (crates/mzlab-lettori-wasm, wasm-lettori/<family>/): opens the files of a family that the engine does not read and writes their mzML into OPFS (rust-opfs.js rawSink); an mzML becomes an mzPeak the same way (`valida`).
 // An mzML with zstd arrays makes `aperti` load the module `zstd` (the decoder alone). The .wasm of a family is fetched on the first message that names it (never the others) and checked against its SHA-256 in wasm-lettori/manifest.json (carica-modulo.js), and loaded afresh after a wasm trap. Messages: probe, toMzml, cancel (the page also ends the worker, a running conversion cannot listen).
 import { rawSink } from "./rust-opfs.js";
 import { loadModulo as load, forgetIfTrapped, installZstd } from "./carica-modulo.js";
@@ -46,6 +46,13 @@ async function run(m) {
       post({ progress: { opened: Math.min(99, Math.floor(100 * bytes / most)) } });
     });
     if (m.op === "valida") return post({ text: w.validate_mzml(names[0], sizes[0], from) });
+    if (m.op === "mzpeak") {
+      const s = sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
+      // a full disk is told as such, not as a writer that failed
+      try { w.write_mzpeak(names[0], sizes[0], from, (/** @type {Uint8Array} */ p) => s.write(p), (/** @type {number} */ pc) => post({ progress: { pc } })); } catch (e) { throw s.error() || e; }
+      const r = await s.finish(); sink = null;
+      return post(r);
+    }
     if (m.op === "probe") return post({ info: JSON.parse(w.probe(names, sizes, from)) });
     sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
     const s = sink, before = proof(blobs, from.raw);
@@ -66,8 +73,8 @@ async function run(m) {
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
     // the bridge gives a failed read as a wrong index: the file that changed is named here, as the CLI and the app do
     const err = read && read.lost >= 0 ? { error_key: "err.file.gone", params: { name: m.members[read.lost].name } } : errOf(e, m.fam);
-    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti` has no decoder, the module `zstd` (the decoder alone) has; it is loaded, `aperti` calls it through `mzlabZstd` and reads the file again from the start
-    if (m.fam === "aperti" && err.error_key === "error.zstdModule" && !m.zstdTried) {
+    // an mzML with zstd arrays, an mzPeak with zstd pages, or an mzMLb with zstd chunks: `aperti` and `valida` have no decoder, the module `zstd` (the decoder alone) has; it is loaded, they call it through `mzlabZstd` and the file is read again from the start
+    if ((m.fam === "aperti" || m.fam === "valida") && err.error_key === "error.zstdModule" && !m.zstdTried) {
       try { await installZstd(); } catch (e2) { const d = /** @type {any} */ (e2); post({ error: { error_key: "err.file.moduleLoad", params: { family: "zstd", detail: String(d && d.message || d) } } }); return; }
       return run({ ...m, zstdTried: true });         // once per request; the decoder may be there already (another request installed it)
     }

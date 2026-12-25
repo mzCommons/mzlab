@@ -1,14 +1,21 @@
-//! The chromatograms of the run as mzML (`chromatograms_metadata` and its precursor table); their arrays are placeholders like those of the spectra.
+//! The chromatograms of the run as mzML (`chromatograms_metadata` with its precursors and products); their arrays are placeholders like those of the spectra.
 use std::fmt::Write;
 
 use super::auxiliary::Aux;
+use super::child::{Precursors, Products};
 use super::head::{esc, param_xml, polarity_xml};
 use super::names;
 use super::spectra::placeholder;
-use super::table::{PVal, Param, Table};
+use super::table::{Param, Table};
 
 /// `<chromatogramList>`: `cols` are the arrays of `chromatograms_data` (`None`: no data file).
-pub fn build(meta: &Table, prec: Option<&Table>, cols: Option<&[&str]>, aux: &mut Aux) -> String {
+pub fn build(
+    meta: &Table,
+    prec: Option<&Precursors>,
+    products: Option<&Products>,
+    cols: Option<&[&str]>,
+    aux: &mut Aux,
+) -> String {
     let (ids, pol, kind) = (
         meta.texts("id"),
         meta.ints("scan_polarity"),
@@ -19,12 +26,6 @@ pub fn build(meta: &Table, prec: Option<&Table>, cols: Option<&[&str]>, aux: &mu
         meta.texts("data_processing_id"),
         meta.params("parameters"),
     );
-    let (src, target) = prec.map_or((Vec::new(), Vec::new()), |p| {
-        (
-            p.ints("source_index"),
-            p.f64s("isolation_window.isolation_window_target"),
-        )
-    });
     let mut xml = format!("<chromatogramList count=\"{}\">", meta.rows);
     for k in 0..meta.rows {
         let id = ids[k]
@@ -50,12 +51,11 @@ pub fn build(meta: &Table, prec: Option<&Table>, cols: Option<&[&str]>, aux: &mu
         }
         xml.push_str(&polarity_xml(pol[k]));
         params[k].iter().for_each(|p| xml.push_str(&param_xml(p)));
-        if let Some(q1) = src
-            .iter()
-            .position(|s| *s == Some(k as i64))
-            .and_then(|r| target[r])
-        {
-            xml.push_str(&isolation_xml(q1));
+        if let Some(p) = prec {
+            p.of_trace(&mut xml, k);
+        }
+        if let Some(p) = products {
+            p.of_trace(&mut xml, k);
         }
         let points = cols.map_or(0, |_| n[k].unwrap_or(0).max(0) as usize);
         let more = aux.fit(k, cols.unwrap_or_default(), points);
@@ -77,18 +77,4 @@ pub fn build(meta: &Table, prec: Option<&Table>, cols: Option<&[&str]>, aux: &mu
     }
     xml.push_str("</chromatogramList>");
     xml
-}
-
-/// The isolation window target of a chromatogram (SRM: the Q1 m/z).
-fn isolation_xml(q1: f64) -> String {
-    let p = Param {
-        accession: Some("MS:1000827".into()),
-        name: "isolation window target m/z".into(),
-        value: Some(PVal::Text(q1.to_string())),
-        unit: Some("MS:1000040".into()),
-    };
-    format!(
-        "<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>",
-        param_xml(&p)
-    )
 }

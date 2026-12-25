@@ -67,7 +67,7 @@ const stub = (name, id) => new File([], name, { type: tag(id) });
 // Taken and dropped, never answered: nothing of the WASM worker's memory protocol applies here. There is no .wasm to compile and the native engine keeps its
 // own memory, so the four messages `ordered()` sends first (rust-supervisor.js) would come back from the native `rpc` as operations it has not (#7642).
 const DROPPED = new Set(["recycle", "module", "policy", "budget", "down"]);
-const FREE = new Set(["lr_index", "lr_index_cen", "lr_cancel", "lr_warm", "nat2mzml", "mzml2cen", "natscan", "natsamples"]);
+const FREE = new Set(["lr_index", "lr_index_cen", "lr_cancel", "lr_warm", "nat2mzml", "mzml2cen", "mzpeak", "natscan", "natsamples"]);
 const LOOSE = new Set(["lr_put", "lr_warm_claim", "lr_entry"]);
 const SESSION = new Set(["lr_clear", "lr_boot", "lr_remove"]);
 let line = Promise.resolve(), session = line, turn = Date.now();   // later than every place given in the runs before
@@ -108,13 +108,13 @@ async function handle(m) {
     let buf = null, len = 0, n = 0, info = null, files = null;
     switch (m.op) {
       case "open": info = await (await get("open", { slot: m.slot, id: await fileId(m.blob) })).text(); break;
-      case "nat2mzml": case "mzml2cen": {                                                              // «Download .mzML» of a sample of a maker's file: written on the disk by the native side, saved from there
+      case "nat2mzml": case "mzml2cen": case "mzpeak": {                                                              // «Download .mzML» of a sample of a maker's file: written on the disk by the native side, saved from there
         // one long native call: ask now and then how far it has got (`id` of the message is the number the native side keeps the progress under)
         const poll = setInterval(async () => {
-          try { const p = await (await get("rawprogress", { id })).json(); if (p.scansTotal) postMessage({ id, op: "progress", written: p.written, scans: p.scans, scansTotal: p.scansTotal }); } catch (_) { /* optional */ }
+          try { const p = await (await get("rawprogress", { id })).json(); if (p.scansTotal) postMessage(m.op === "mzpeak" ? { id, op: "progress", pc: p.scans } : { id, op: "progress", written: p.written, scans: p.scans, scansTotal: p.scansTotal }); } catch (_) { /* optional */ }
         }, 300);
         let out;
-        try { out = await (await post("rpc", undefined, JSON.stringify({ op: m.op, name: m.name, pid: id, compression: m.compression || "standard", dad_delay: m.dad_delay }))).json(); } finally { clearInterval(poll); }
+        try { out = await (await post("rpc", undefined, JSON.stringify({ op: m.op, name: m.name, pid: id, compression: m.compression || "standard", dad_delay: m.dad_delay, dad: m.dad, title: m.title, mzml: m.mzml }))).json(); } finally { clearInterval(poll); }
         if (out.none) { postMessage({ id, op: m.op, none: true }); return; }          // mzml2cen: no profile spectrum, nothing to reduce
         postMessage({ id, op: m.op, n: 0, parts: [], tid: out.id, size: out.size, dad_delay: out.dad_delay });      // dad_delay: the evidence of an asked detector delay
         return;
