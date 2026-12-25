@@ -1,4 +1,18 @@
 {
+  "TP-FORMULA-GROUP": {
+    "branch": "claude/flow-tp-group",
+    "created": 1798158698,
+    "expires": 1798169498,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp/table_groups.rs",
+      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
+      "docs/schemi/tptab-1.json"
+    ],
+    "seen": 1798158698
+  },
   "TP-FORMULA-VIEW": {
     "branch": "claude/flow-tp-group-view",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
