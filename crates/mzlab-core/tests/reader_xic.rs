@@ -197,6 +197,9 @@ fn raw_xic_without_an_index_is_the_route_of_the_index() {
         for (k, c) in l.cards.iter_mut().enumerate() {
             let p = &mut c.spettro.polarity;
             *p = p.abs() * if k < 250 { 1 } else { -1 };
+            // the terms that give a sign to a scan that has none (read with the feature `cv-extra`)
+            c.extra.cv_params.clear();
+            c.extra.params.retain(|p| p.0 != "cv:MS:1000130");
         }
         l
     };
