@@ -1,4 +1,27 @@
 {
+  "FOLDER-ONE-IDENTITY": {
+    "branch": "claude/one-file-identity",
+    "created": 1798214785,
+    "expires": 1798243585,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lr.rs",
+      "crates/mzlab-core/src/upload.rs",
+      "crates/mzlab-core/src/upload/identity.rs",
+      "crates/mzlab-core/src/upload/identity_tests.rs",
+      "crates/mzlab-core/tests/folder_identity.rs",
+      "crates/mzlab-core/tests/lr_parity.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/mzidx.md",
+      "mzlab/web/lr-functions.js",
+      "mzlab/web/lr-sessione.js",
+      "tests/data/folder_identity/members.json",
+      "tests/test_folder_identity.py"
+    ],
+    "seen": 1798214785
+  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
