@@ -161,7 +161,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "SHA-256 of the scan index (.mzidx) of the file, from `files` of the ms2links/1."
+                    "description": "SHA-256 of the source of the file, as in the table (of its scan index up to 1.2), from `files` of the ms2links/1."
                   },
                   "ce": {
                     "type": [
