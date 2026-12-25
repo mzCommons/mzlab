@@ -1,1 +1,17 @@
-{}
+{
+  "RUN13-TEST-REDS": {
+    "branch": "claude/first-run-13-reds",
+    "created": 1798238355,
+    "expires": 1798241955,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_app_web_file.py",
+      "tests/test_store_msix.py",
+      "tests_e2e/e2e_canali.py",
+      "tests_e2e/e2e_uv_spettro.py",
+      "tests_e2e/e2e_wiff_240.py"
+    ],
+    "seen": 1798238355
+  }
+}
