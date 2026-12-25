@@ -17,6 +17,20 @@
     ],
     "seen": 1798220388
   },
+  "FOLDER-ONE-MEMBER": {
+    "branch": "claude/one-member-identity",
+    "created": 1798220754,
+    "expires": 1798249554,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/upload/identity.rs",
+      "crates/mzlab-core/src/upload/identity_tests.rs",
+      "docs/agenti/mzidx.md",
+      "tests/data/folder_identity/members.json"
+    ],
+    "seen": 1798220754
+  },
   "MANINT-AUTO-SAME-SPLIT": {
     "branch": "claude/manint-auto-same-split",
     "checkout": "64789338338b4fa4893d33d594fd5902",
