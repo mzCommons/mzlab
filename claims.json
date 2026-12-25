@@ -84,5 +84,17 @@
       "tools/versione.py"
     ],
     "seen": 1798160612
+  },
+  "WINGET-FIRST-PR": {
+    "branch": "claude/project-thread-o4ktfx",
+    "created": 1798160844,
+    "expires": 1798175244,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      "docs/agenti/packaging.md"
+    ],
+    "seen": 1798160844
   }
 }
