@@ -31,10 +31,10 @@ def export_matrix(pg):
             pg.evaluate("limits => { window.libraryTestLimits = limits; window.libraryExportText = null; }",
                         {"search": identities, "analogs": analogs})
             pg.click("#lw-go")
-            pg.wait_for_function("""() => document.querySelector('#lw-list').childElementCount > 0 &&
-              document.querySelector('#lw-msg').textContent !== I18N.t('lib.searching')""")
-            status = pg.inner_text("#lw-msg")
-            assert f"Candidate spectra {identities} · Analogs {analogs} · " in status, status
+            pg.wait_for_function("""n => document.querySelector('#lw-list').childElementCount > 0 &&
+              document.querySelector('#lw-msg').textContent === '' && document.querySelector('#lw-tab-an').textContent.includes('(' + n + ')')""", analogs)
+            assert pg.inner_text("#lw-msg") == "", pg.inner_text("#lw-msg")   # the counts are on the tabs, once
+            assert f"({analogs})" in pg.inner_text("#lw-tab-an"), pg.inner_text("#lw-tab-an")
             if not identities and not analogs:
                 pg.click("#lw-dl summary")
                 pg.click("#lw-xlsx")
@@ -110,7 +110,7 @@ try:
             head = pg.inner_text("#lw-list thead")
             for col in ("Name", "Entropy", "Cosine", "Shared peaks", "Δ ppm", "Adduct", "Library"):
                 assert col in head, (col, head)
-            assert "Cosine" in pg.inner_text("#lw-detail .lw-meta")
+            assert "Cosine" not in pg.inner_text("#lw-detail .lw-meta")   # entropy, cosine, shared peaks and Δ ppm are columns of the row, once
             pg.click("#lw-more summary"); m = pg.inner_text("#lw-more")
             for col in ("Reverse", "Explained intensity", "Polarity", "License", "CC BY", "InChIKey"):
                 assert col in m, (col, m)
@@ -237,12 +237,28 @@ try:
             x = pg.evaluate("""(() => { const c = document.querySelector('#lw-cv'), g = c._mg, b = c.getBoundingClientRect();
               return {x: b.left + g.X(g.q.mz[0]), y: b.top + g.mid - 10}; })()""")
             pg.mouse.move(x["x"], x["y"]); wait_for_js(pg, "document.querySelector('#lw-strip').innerText.includes('exp. m/z')")
-            assert "pinned" not in pg.inner_text("#lw-strip")
+            assert pg.locator("#lw-pinbox[hidden]").count() == 1   # hovering reads under the plot and pins nothing
             pg.mouse.click(x["x"], x["y"]); pg.mouse.move(5, 5)
-            assert "pinned" in pg.inner_text("#lw-strip") and pg.locator(".lw-pin:not([hidden])").count() == 1   # a pin survives the pointer leaving
+            label = pg.inner_text("#lw-pinbox")
+            assert "m/z" in label and pg.locator(".lw-pin:not([hidden])").count() == 1, label   # a pin survives the pointer leaving
             pg.keyboard.press("ArrowRight"); pg.keyboard.press("Escape")
-            wait_for_js(pg, "document.querySelector('.lw-pin').hidden && !document.querySelector('#lw-strip').innerText.includes('pinned')")
+            wait_for_js(pg, "document.querySelector('.lw-pin').hidden && document.querySelector('#lw-pinbox').hidden")
         step("stable strip under the mirror: hover, click pins, arrows step, Escape clears", strip)
+        def zoom():
+            pg.locator("#libwhat tr.row[data-k=id]").first.click()
+            wait_for_js(pg, "document.querySelector('#lw-cv')?._mg")
+            box = pg.locator("#lw-cv").bounding_box()
+            y = box["y"] + box["height"] * 0.6
+            pg.mouse.move(box["x"] + box["width"] * 0.3, y); pg.mouse.down()
+            pg.mouse.move(box["x"] + box["width"] * 0.55, y, steps=8); pg.mouse.up()
+            wait_for_js(pg, "document.querySelector('#lw-cv')._zoomMz")
+            view = pg.evaluate("() => { const g = document.querySelector('#lw-cv')._mg; return [g.lo, g.hi, g.full[0], g.full[1]]; }")
+            assert view[0] > view[2] and view[1] < view[3], view   # the drag shows a part of the spectrum
+            assert pg.is_visible("#lw-zreset")
+            pg.locator("#lw-cv").focus(); pg.keyboard.press("0")
+            wait_for_js(pg, "!document.querySelector('#lw-cv')._zoomMz")
+            assert not pg.is_visible("#lw-zreset")
+        step("zoom of the mirror: drag a band, «Whole spectrum» appears, 0 goes back", zoom)
         def other_row():
             pg.click("#lw-tab-id"); rows = pg.locator("#libwhat tr.row[data-k=id]:not([hidden])"); n = rows.count(); absent = 0
             for i in range(n):

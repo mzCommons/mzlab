@@ -178,6 +178,8 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 |---|---|---|
 | `msn graph`, synthetic infusion of 27 MB (`synthetic_data_msn.msn_infusion`, 3000 rounds) | 3.44 s | 0.86 s |
 
+The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
+
 ## Checksums of the index cache (INDEX-SUM-FAST)
 `file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
 
@@ -189,3 +191,6 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 | Waters `.raw`, 0.2 GB | 3.2 → 1.8 s | 6.7 → 5.2 s |
 
 What is left is the SHA-256 of the source, the name of the entry: one stream, it cannot be split.
+
+## Rows of the interpretation read from one opening (TP-ROWS-ONE-OPEN)
+The steps that read `interp/1` row by row opened the `.mzfeat` twice per row, and its meta grows with the rows. Series of 10 HR DDA files, a few thousand interpreted rows, `cli` profile, 4 vCPU, the other steps already made, before = `main` 91fc8c05: `tp.network` 43 → 0.1 s, `tp.position` 42 → 0.1 s, `tp.filter` 37 → 0.2 s, the whole `flow run` 48 → 4 s. Same bytes.

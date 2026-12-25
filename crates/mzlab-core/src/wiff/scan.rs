@@ -7,6 +7,7 @@
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
+use crate::wiff::points;
 
 #[path = "pairs.rs"]
 mod pairs;
@@ -25,69 +26,7 @@ pub struct Points {
     pub ranges: Vec<[f64; 4]>,
 }
 
-struct Nibbles<'a> {
-    buf: &'a [u8],
-    at: usize,
-}
-
-impl Nibbles<'_> {
-    fn nib(&mut self) -> Option<u32> {
-        let b = *self.buf.get(self.at >> 1)?;
-        let v = if self.at & 1 == 0 { b >> 4 } else { b & 15 };
-        self.at += 1;
-        Some(v as u32)
-    }
-
-    /// The next whole byte (the rest of the current one is dropped); 0 means a u32 follows.
-    fn long(&mut self) -> Option<u32> {
-        self.at += self.at & 1;
-        let i = self.at >> 1;
-        let v = *self.buf.get(i)? as u32;
-        self.at += 2;
-        if v != 0 {
-            return Some(v);
-        }
-        let w = self.buf.get(i + 1..i + 5)?;
-        self.at += 8;
-        Some(u32::from_le_bytes([w[0], w[1], w[2], w[3]]))
-    }
-}
-
-/// `(bin, count)` of up to `n` points: nibble 1..7 a point of that count; 0 a point with a long count; 8 a long skip; 9..15 a skip of nibble - 8.
-pub fn decode(buf: &[u8], n: usize) -> Vec<(u64, u32)> {
-    decode_used(buf, n).0
-}
-
-/// As `decode`, with the bytes of `buf` the points took (a final half byte counts whole).
-fn decode_used(buf: &[u8], n: usize) -> (Vec<(u64, u32)>, usize) {
-    let mut out = Vec::with_capacity(n.min(buf.len().saturating_mul(2)));
-    let (mut r, mut pos) = (Nibbles { buf, at: 0 }, 0u64);
-    while out.len() < n {
-        let Some(t) = r.nib() else { break };
-        match t {
-            0 => match r.long() {
-                Some(c) => out.push((pos, c)),
-                None => break,
-            },
-            1..=7 => out.push((pos, t)),
-            8 => match r.long() {
-                Some(s) => {
-                    pos += s as u64;
-                    continue;
-                }
-                None => break,
-            },
-            _ => {
-                pos += (t - 8) as u64;
-                continue;
-            }
-        }
-        pos += 1;
-    }
-    (out, r.at.div_ceil(2))
-}
-
-/// Bytes a decoded point holds at once: `(bin, count)` (16), m/z and intensity (16), the f32 and f64 intensities of the spectrum (12).
+/// Bytes a decoded point may hold at once: m/z and intensity (16), the f32 and f64 intensities of the spectrum (12), and 16 for a copy its caller makes.
 const POINT_BYTES: usize = 44;
 /// The memory one scan may take: the budget of the target (the site 192 MB, the app 1 GB).
 const BUDGET: usize = if cfg!(target_family = "wasm") {
@@ -391,49 +330,74 @@ fn read_sized(
     if n > 0 {
         scan.read_at(at + h.len as u64, &mut data)?;
     }
-    let (pts, used) = if n > 0 {
-        decode_used(&data, n)
+    let Some(&[start, _, step, _]) = h.ranges.first() else {
+        return Ok(Ok(None));
+    };
+    let start = truncate_milli(start);
+    let (mut mz, mut intensity) = (Vec::new(), Vec::new());
+    let (got, used) = if n == 0 {
+        (0, 0)
+    } else if keep {
+        (mz, intensity) = (vec![0.0; n], vec![0.0; n]);
+        points::walk(&data, n, |i, bin, count| {
+            if let (Some(m), Some(y)) = (mz.get_mut(i), intensity.get_mut(i)) {
+                (*m, *y) = (bin as f64, f64::from(count));
+            }
+        })
     } else {
-        (Vec::new(), 0)
+        points::count(&data, n)
     };
     // a stream that ends before the points its head declares is a damaged block: never a scan read short
-    if pts.len() != h.n {
+    if got != h.n {
         return Ok(Err(Cause::Bytes));
     }
     let left = size.saturating_sub(h.len).saturating_sub(used);
     if size > 0 && (h.len + used > size || left > PADDING) {
         return Ok(Err(Cause::Bytes));
     }
-    let Some(&r0) = h.ranges.first() else {
-        return Ok(Ok(None));
-    };
+    let version = h.ranges.len();
     if !keep {
-        return Ok(Ok(Some(Scanned::Counted {
-            n: pts.len(),
-            version: h.ranges.len(),
-        })));
+        return Ok(Ok(Some(Scanned::Counted { n: got, version })));
     }
-    let start = truncate_milli(r0[0]);
-    let mz: Vec<f64> = pts.iter().map(|&(b, _)| start + b as f64 * r0[2]).collect();
-    let intensity = pts
-        .iter()
-        .zip(&mz)
-        .map(|(&(_, c), &m)| {
-            c as f64
-                * h.ranges
-                    .iter()
-                    .skip(1)
-                    .rev()
-                    .find(|r| m > r[0])
-                    .map_or(r0[3], |r| r[3])
-        })
-        .collect();
+    for m in &mut mz {
+        *m = start + *m * step;
+    }
+    apply_scales(&h.ranges, &mz, &mut intensity);
     Ok(Ok(Some(Scanned::Points(Points {
         mz,
         intensity,
-        version: h.ranges.len(),
+        version,
         ranges: h.ranges,
     }))))
+}
+
+/// Turns the counts into intensities: each times the scale of the last range that starts below its m/z, or of the first range.
+fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
+    let Some((first, later)) = ranges.split_first() else {
+        return;
+    };
+    let mut scale = |from: usize, to: usize, by: f64| {
+        for c in counts.get_mut(from..to).into_iter().flatten() {
+            *c *= by;
+        }
+    };
+    // the m/z of a block grow when its step does not go back (a damaged head may say anything): each range then holds one stretch of points
+    if mz.is_sorted() {
+        let mut end = mz.len();
+        for r in later.iter().rev() {
+            let from = mz
+                .partition_point(|m| m.partial_cmp(&r[0]) != Some(std::cmp::Ordering::Greater))
+                .min(end);
+            scale(from, end, r[3]);
+            end = from;
+        }
+        scale(0, end, first[3]);
+        return;
+    }
+    for (i, m) in mz.iter().enumerate() {
+        let r = later.iter().rev().find(|r| *m > r[0]).unwrap_or(first);
+        scale(i, i + 1, r[3]);
+    }
 }
 
 /// The start mass cut down to 0.001 as the vendor library does (msconvert agrees with it): a start stored one float step under a round value, such as
@@ -481,7 +445,7 @@ pub fn read_mrm<R: ReadAt>(
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, truncate_milli};
+    use super::truncate_milli;
 
     #[test]
     fn start_mass_is_cut_to_a_thousandth() {
@@ -493,19 +457,6 @@ mod tests {
         assert_eq!(truncate_milli(149.98_f64.next_down()), 149.979);
         assert_eq!(truncate_milli(1.001), 1.001);
         assert_eq!(truncate_milli(200.0004), 200.0);
-    }
-
-    #[test]
-    fn nibble_stream() {
-        // a point of 3, a skip of 2, a point of 5, a point with the long count 300 (byte 0, then a u32) after the skipped low nibble
-        assert_eq!(
-            decode(&[0x3a, 0x50, 0x00, 0x2c, 0x01, 0x00, 0x00], 3),
-            vec![(0, 3), (3, 5), (4, 300)]
-        );
-        // a long skip of 20 bins, then a point of 1
-        assert_eq!(decode(&[0x80, 0x14, 0x10], 1), vec![(20, 1)]);
-        // a stream that ends early gives the points it has
-        assert_eq!(decode(&[0x11], 5).len(), 2);
     }
 }
 

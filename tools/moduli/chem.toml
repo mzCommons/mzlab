@@ -4,8 +4,8 @@ chiavi = { chem = 14 }
 wasm_opt = "@estesi"
 parte = "a"
 tetto = 655360
-misura = 681888
-nota = "ETKDG geometry and GFN2-xTB of the parent; sci-form 2.0.0 (D4 data for Z 1-118): 565577 -> 652561, cap raised by the owner above 5 %; sci-form 3.1.0 (layer crates) 649478, built as the cdylib alone (LTO); sci-form 3.3.0 (new aromaticity perception, +31.7 kB) 689077 with @motore, 680229 with @estesi; fukui_view (density, drawn structure) 681888, mzlab-core at opt z"
+misura = 575178
+nota = "ETKDG geometry and GFN2-xTB of the parent; sci-form 2.0.0 (D4 data for Z 1-118): 565577 -> 652561, cap raised by the owner above 5 %; sci-form 3.1.0 (layer crates) 649478, built as the cdylib alone (LTO); sci-form 3.3.0 (new aromaticity perception, +31.7 kB) 689077 with @motore, 680229 with @estesi; fukui_view (density, drawn structure) 681888, mzlab-core at opt z; D4 rows of the 11 elements only and no thread pool 575178"
 
 # the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
 [exception]

@@ -9,14 +9,16 @@ use crate::ionfill::Fills;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
-use crate::peakq::{half_width, quality};
-use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
-use crate::smallint::{rounded, rounded_one};
+use crate::smallint::rounded;
 
 use crate::rawxic_judge::{judge_filled, step_seconds};
+
+#[path = "rawxic_tallest.rs"]
+mod tallest_peak;
+pub use tallest_peak::{hit_of, peaks_of, tallest, tallest_of};
 
 #[path = "rawxic_window.rs"]
 mod window;
@@ -63,67 +65,6 @@ pub struct Hit {
     pub half_pts: usize,
     pub fwhm_s: f64,
     pub asym: Option<f64>,
-}
-
-/// The tallest peak of a trace between `x0` and `x1`, how many peaks the window holds, the half window used and whether the apex sits on the first
-/// or last scan of the window (the peak may go on outside it). The one function behind the `quant targets` numbers and the `raw xic` ones.
-pub fn tallest(
-    rt: &[f64],
-    y: &[f64],
-    x0: f64,
-    x1: f64,
-    smooth_half: usize,
-    valley_pct: f64,
-) -> (Option<Hit>, usize, usize, bool) {
-    let lp = LrAutoParams {
-        half: smooth_half,
-        valley: valley_pct / 100.0,
-        snr: 0.0,
-        min_pts: 2,
-        despike: true,
-        split: Split::Drop,
-    };
-    let r = lr_auto_integrate(rt, y, x0, x1, lp);
-    let mut best: Option<usize> = None;
-    for (k, pk) in r.peaks.iter().enumerate() {
-        if best.is_none_or(|b| pk.height > r.peaks[b].height) {
-            best = Some(k);
-        }
-    }
-    let Some(b) = best else {
-        return (None, 0, r.half, false);
-    };
-    let pk = r.peaks[b];
-    let inside: Vec<usize> = (0..rt.len())
-        .filter(|&i| rt[i] >= x0 && rt[i] <= x1)
-        .collect();
-    let edge = inside.first() == Some(&pk.apex) || inside.last() == Some(&pk.apex);
-    (
-        Some(hit_of(rt, y, &pk, r.noise)),
-        r.peaks.len(),
-        r.half,
-        edge,
-    )
-}
-
-/// One peak of `lr_auto_integrate` as a `Hit`, its numbers rounded as the answers print them: what the shape gates of every surface judge
-/// (`shape_gates::ShapeGates::lr_checks` for `peak auto-lr` and `peak table --auto`).
-pub fn hit_of(rt: &[f64], y: &[f64], pk: &LrAutoPeak, noise: f64) -> Hit {
-    let q = quality(rt, y, pk.lo, pk.hi, noise);
-    let (half_pts, fwhm) = half_width(rt, y, pk.lo, pk.hi);
-    Hit {
-        area: rounded_one(pk.area * SECONDS),
-        height: rounded_one(pk.height),
-        sn: round(pk.sn, 2),
-        rt: rt[pk.apex],
-        points: pk.hi - pk.lo + 1,
-        shape: round(q.gaussian, 3),
-        start_rt: rt[pk.lo],
-        end_rt: rt[pk.hi],
-        half_pts,
-        fwhm_s: round(fwhm * SECONDS, 2),
-        asym: q.asymmetry.map(|a| round(a, 2)),
-    }
 }
 
 /// The thresholds of the verdict and the error of the Currie levels.

@@ -7,6 +7,8 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::readers::Limits;
 
+use chain::Src;
+
 const END: u32 = 0xFFFF_FFFE;
 const FREE: u32 = 0xFFFF_FFFF;
 
@@ -112,28 +114,6 @@ impl Ole {
         o.streams = o.paths(limits)?;
         o.find_long_heads();
         Ok(o)
-    }
-
-    fn sector(&self, sid: u32) -> Vec<u8> {
-        let off = (sid as u64)
-            .saturating_add(1)
-            .saturating_mul(self.ss as u64);
-        self.src.read(off, self.ss)
-    }
-
-    fn len(&self) -> usize {
-        usize::try_from(self.src.len()).unwrap_or(usize::MAX)
-    }
-
-    /// The sectors of the chain from `start`, up to `cap` bytes: a chain is at most as long as the file has sectors, so a loop ends after one pass.
-    fn chain_bytes(&self, start: u32, cap: usize) -> Vec<u8> {
-        let (mut out, mut sid, mut seen) = (Vec::new(), start, 0);
-        while sid < END && out.len() < cap && seen <= self.fat.len().min(self.len() / self.ss) {
-            out.extend(self.sector(sid));
-            sid = self.fat.get(sid as usize).copied().unwrap_or(END);
-            seen += 1;
-        }
-        out
     }
 
     fn parse_dir(&self, start: u32, limits: &Limits) -> Result<Vec<Entry>> {
@@ -427,6 +407,7 @@ impl Ole {
     }
 }
 
+mod chain;
 mod heads;
 #[cfg(feature = "wiffwrite")]
 mod inventory;
@@ -445,29 +426,6 @@ struct Entry {
     child: u32,
     start: u32,
     size: u32,
-}
-
-/// The bytes of the file, read at offsets (a `Vec<u8>` is one too).
-struct Src(std::cell::RefCell<Box<dyn ReadAt>>, u64);
-
-impl Src {
-    fn len(&self) -> u64 {
-        self.1
-    }
-
-    /// Up to `n` bytes at `off`, cut at the end of the file (a read that fails gives what a cut file would: nothing).
-    #[inline(never)]
-    fn read(&self, off: u64, n: usize) -> Vec<u8> {
-        let end = off.saturating_add(n as u64).min(self.1);
-        if off >= end {
-            return Vec::new();
-        }
-        let mut b = vec![0u8; usize::try_from(end - off).unwrap_or(n)];
-        match self.0.borrow_mut().read_at(off, &mut b) {
-            Ok(()) => b,
-            Err(_) => Vec::new(),
-        }
-    }
 }
 
 pub struct Ole {

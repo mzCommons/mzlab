@@ -30,7 +30,7 @@ def built(tmp_path_factory):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "finder", runner=run)))
     (root / "run.js").write_text(NODE)
     out = root / "package"
-    run(str(cli_bin()), "db", "normative", "pack", "normative", str(out))
+    run(str(cli_bin()), "db", "normative", "pack", "data/regulatory", str(out))
     return root, pkg / "mzlab_feat_wasm.js", out
 
 
